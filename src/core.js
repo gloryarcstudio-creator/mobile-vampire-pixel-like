@@ -67,7 +67,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -582,6 +582,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].lob && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].lob.max) continue;   // so many squirrels about at once
     if (ENEMIES[type].sap && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].sap.max) continue;   // so many sappers about at once
     if (ENEMIES[type].siege && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].siege.max) continue;   // so many crossbows on the walls at once
+    if (ENEMIES[type].lens && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].lens.max) continue;   // so many lenses about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -1055,7 +1056,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap || d.siege;
+  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap || d.siege || d.lens;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
@@ -1234,6 +1235,7 @@ function enemySystem(s, dt) {
     }
     if (e.actCd > 0) e.actCd -= dt;
     if ((e.fearT > 0 || e.lost) && def.siege && e.state) { e.state = null; e.spr = null; e.siegeCd = def.siege.every; }   // a crossbowman scared off (or lost) leaves his stand
+    if ((e.fearT > 0 || e.lost) && def.lens && e.state) { e.state = null; e.spr = null; e.lensCd = def.lens.every; }   // a lens-bearer scared off (or lost) drops the light
     if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
@@ -1293,6 +1295,8 @@ function enemySystem(s, dt) {
       [vx, vy] = convictAct(s, e, dt, dx, dy, d, spd);
     } else if (def.siege) {
       [vx, vy] = arbalistAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.lens) {
+      [vx, vy] = lensmanAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -3655,6 +3659,88 @@ function quarrelStep(s, z, dt) {
   s.dmgSrc = src; s.quarrelKills += s.kills - k0;
   if (z.t >= z.life) { z.dead = true; addFx(s, { type: 'quarrelstuck', x: z.x, y: z.y, a: Math.atan2(ny, nx), t: 0, life: 1.4 }); }
 }
+// Солнцелов: walks keeping his distance; near the hero (on screen, his `every` s past, `gap` s after anyone's last) he
+// plants the staff and lifts the lens ('lift'), holds it up ('focus': the spot of sunlight is a hazard of its own, see
+// sunStep) and lowers it ('cool'). While the lens is up he stands, turned toward the hero
+function lensmanAct(s, e, dt, dx, dy, d, spd) {
+  const L = ENEMIES[e.type].lens, h = s.hero;
+  if (e.lensCd === undefined) e.lensCd = L.first;
+  if (e.spr && !['lift', 'focus', 'cool'].includes(e.state)) e.spr = null;   // knocked out of his business by something else
+  if (e.state === 'lift' || e.state === 'focus' || e.state === 'cool') {
+    e.cdx = dx < 0 ? -1 : 1; e.cdy = 0;
+    if ((e.stateT -= dt) > 0) return [0, 0];
+    if (e.state === 'lift') {   // the lens is up: the light falls on the sand short of the hero's feet, on his side
+      const fy = h.y + CONFIG.bog.foot, ux = e.x - h.x, uy = e.y - fy, ul = Math.hypot(ux, uy) || 1, o = Math.min(L.start, ul * 0.5);
+      s.hazards.push({ kind: 'sun', x: h.x + ux / ul * o, y: fy + uy / ul * o, vx: 0, vy: 0, r: L.r0, dmg: e.shotDmg, foeDmg: L.foe,
+        by: e.type, from: e.id, t: 0, life: L.hold, v: 0, inT: 0, tick: 0, ftick: L.tick * 0.5, scorch: 0, out: -1, dead: false });
+      e.state = 'focus'; e.stateT = L.hold; s.lensSpots++; s.events.push('sunlit');
+    } else if (e.state === 'focus') { e.state = 'cool'; e.stateT = L.cool; e.spr = 'lensman'; }
+    else { e.state = null; e.spr = null; e.lensCd = L.every * (0.85 + (e.id % 4) * 0.1); }
+    return [0, 0];
+  }
+  let vx = dx / d * spd, vy = dy / d * spd;
+  const seen = Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6;
+  if (!seen) {}   // off screen he comes on
+  else if (d < L.keep * 0.7) { vx = -vx; vy = -vy; }
+  else if (d < L.keep * 1.1) { const sd = e.id % 2 ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+  if ((e.lensCd -= dt) <= 0 && d < L.near && seen && s.t - s.lastLens >= L.gap) {
+    e.state = 'lift'; e.stateT = L.set; e.spr = 'lensmanSet'; s.lastLens = s.t; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0;
+    s.events.push('lensup');
+    return [0, 0];
+  }
+  return [vx, vy];
+}
+// a spot of sunlight on the sand: it grows, creeps after the hero's feet (no farther than `reach` from the lens), burns
+// him once his feet have stood in it `grace` s, singes every foe in it; it goes out when the lens is lowered or its
+// bearer falls or runs (`out`: the moment it began to fade)
+function sunStep(s, z, dt) {
+  const L = ENEMIES[z.by].lens, h = s.hero;
+  if (z.out < 0) {
+    const o = s.enemies.find(e => e.id === z.from);
+    if (!o || o.dead || o.state !== 'focus') z.out = z.t;
+    else {
+      z.r = L.r0 + (L.r - L.r0) * Math.min(1, z.t / L.grow);
+      const ox = z.x - o.x, oy = z.y - o.y, ol = Math.hypot(ox, oy);
+      if (ol > L.reach) { z.x = o.x + ox / ol * L.reach; z.y = o.y + oy / ol * L.reach; }   // the lens can throw it no farther
+      const fx = h.x - z.x, fy = h.y + CONFIG.bog.foot - z.y, fl = Math.hypot(fx, fy);
+      z.v = Math.min(L.speed, z.v + L.acc * dt);
+      const v = Math.min(z.v, fl / dt);
+      z.vx = fl > 0 ? fx / fl * v : 0; z.vy = fl > 0 ? fy / fl * v : 0;
+    }
+  }
+  if (z.out >= 0) {   // fading: it stands and dims, and burns no more
+    z.vx = 0; z.vy = 0;
+    if (z.t - z.out >= 0.35) z.dead = true;
+    return;
+  }
+  const kx = (h.x - z.x) / z.r, ky = (h.y + CONFIG.bog.foot - z.y) / (z.r * L.sq);
+  if (kx * kx + ky * ky < 1 && !(h.dashT > 0) && !h.fly) z.inT += dt; else z.inT = 0;
+  z.tick -= dt;
+  if (z.inT >= L.grace && z.tick <= 0 && h.iframes <= 0) {
+    z.tick = L.tick;
+    if (hurtHero(s, z.dmg, z.by, z.x, z.y) !== false) { s.lensBurns++; s.events.push('sunburn'); }
+    addFx(s, { type: 'sunsear', x: h.x, y: h.y + CONFIG.bog.foot, t: 0, life: 0.5 });
+  }
+  if ((z.ftick -= dt) <= 0) {
+    z.ftick = L.tick;
+    const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    let n = 0;
+    forEnemiesNear(s, z.x, z.y, z.r, e => {
+      if (e.id === z.from || e.boss || e.prop || e.sleep) return;
+      const ex = (e.x - z.x) / (z.r + e.r * 0.5), ey = (e.y + e.r * 0.5 - z.y) / ((z.r + e.r * 0.5) * L.sq);
+      if (ex * ex + ey * ey >= 1) return;
+      s.lensFoes++; n++;
+      damageEnemy(s, e, z.foeDmg, 0, 0, 0);
+      addFx(s, { type: 'sunsear', x: e.x, y: e.y + e.r * 0.5, foe: true, t: 0, life: 0.4 });
+    });
+    s.dmgSrc = src; s.lensKills += s.kills - k0;
+    if (n) s.events.push('sunfoe');
+  }
+  if ((z.scorch -= dt) <= 0 && z.t > L.grow * 0.5) {   // it leaves a scorched trail on the sand
+    z.scorch = 0.16;
+    addFx(s, { type: 'sunscorch', x: z.x, y: z.y, r: z.r * 0.55, seed: (z.from * 0.618 + z.t * 3.7) % 1, t: 0, life: 2.4 });
+  }
+}
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
@@ -4005,6 +4091,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'quarrel') { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
+    if (z.kind === 'sun') { sunStep(s, z, dt); continue; }   // Солнцелов's spot of sunlight, creeping after the hero
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.sap && !z.lit) sapWait(s, z); else if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
@@ -5447,7 +5534,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -7146,7 +7233,7 @@ function loadRun(json) {
   s.starT = s.starT ?? s.t + 60; s.starN = s.starN || 0; s.star = s.star || null; s.shards = s.shards || 0;
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
-  s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;

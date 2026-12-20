@@ -552,6 +552,90 @@ namespace Twilight.Core
           s.dmgSrc = src; s.quarrelKills += s.kills - k0;
           if (z.t >= z.life) { z.dead = true; addFx(s, new Fx { type = "quarrelstuck", x = z.x, y = z.y, a = Atan2(ny, nx), t = 0, life = 1.4 }); }
         }
+        // Солнцелов: walks keeping his distance; near the hero (on screen, his `every` s past, `gap` s after anyone's last) he
+        // plants the staff and lifts the lens ('lift'), holds it up ('focus': the spot of sunlight is a hazard of its own, see
+        // sunStep) and lowers it ('cool'). While the lens is up he stands, turned toward the hero
+        internal static (double, double) lensmanAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var L = ENEMIES[e.type].lens; var h = s.hero;
+          if (double.IsNaN(e.lensCd)) e.lensCd = L.first;
+          if (T(e.spr) && !Has(new[] { "lift", "focus", "cool" }, e.state)) e.spr = null;   // knocked out of his business by something else
+          if (e.state == "lift" || e.state == "focus" || e.state == "cool") {
+            e.cdx = dx < 0 ? -1 : 1; e.cdy = 0;
+            if ((e.stateT -= dt) > 0) return (0, 0);
+            if (e.state == "lift") {   // the lens is up: the light falls on the sand short of the hero's feet, on his side
+              var fy = h.y + CONFIG.bog.foot; var ux = e.x - h.x; var uy = e.y - fy; var ul = Or(Hypot(ux, uy), 1); var o = Min(L.start, ul * 0.5);
+              s.hazards.Add(new Hazard { kind = "sun", x = h.x + ux / ul * o, y = fy + uy / ul * o, vx = 0, vy = 0, r = L.r0, dmg = e.shotDmg, foeDmg = L.foe,
+                by = e.type, from = e.id, t = 0, life = L.hold, v = 0, inT = 0, tick = 0, ftick = L.tick * 0.5, scorch = 0, @out = -1, dead = false });
+              e.state = "focus"; e.stateT = L.hold; s.lensSpots++; s.events.Add("sunlit");
+            } else if (e.state == "focus") { e.state = "cool"; e.stateT = L.cool; e.spr = "lensman"; }
+            else { e.state = null; e.spr = null; e.lensCd = L.every * (0.85 + (e.id % 4) * 0.1); }
+            return (0, 0);
+          }
+          var vx = dx / d * spd; var vy = dy / d * spd;
+          var seen = Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6;
+          if (!seen) {}   // off screen he comes on
+          else if (d < L.keep * 0.7) { vx = -vx; vy = -vy; }
+          else if (d < L.keep * 1.1) { var sd = T(e.id % 2) ? 0.5 : -0.5; vx = -dy / d * spd * sd; vy = dx / d * spd * sd; }
+          if ((e.lensCd -= dt) <= 0 && d < L.near && seen && s.t - s.lastLens >= L.gap) {
+            e.state = "lift"; e.stateT = L.set; e.spr = "lensmanSet"; s.lastLens = s.t; e.cdx = dx < 0 ? -1 : 1; e.cdy = 0;
+            s.events.Add("lensup");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
+        // a spot of sunlight on the sand: it grows, creeps after the hero's feet (no farther than `reach` from the lens), burns
+        // him once his feet have stood in it `grace` s, singes every foe in it; it goes out when the lens is lowered or its
+        // bearer falls or runs (`out`: the moment it began to fade)
+        internal static void sunStep(Game s, Hazard z, double dt)
+        {
+          var L = ENEMIES[z.by].lens; var h = s.hero;
+          if (z.@out < 0) {
+            var o = s.enemies.Find(e => e.id == z.from);
+            if (o == null || o.dead || o.state != "focus") z.@out = z.t;
+            else {
+              z.r = L.r0 + (L.r - L.r0) * Min(1, z.t / L.grow);
+              var ox = z.x - o.x; var oy = z.y - o.y; var ol = Hypot(ox, oy);
+              if (ol > L.reach) { z.x = o.x + ox / ol * L.reach; z.y = o.y + oy / ol * L.reach; }   // the lens can throw it no farther
+              var fx = h.x - z.x; var fy = h.y + CONFIG.bog.foot - z.y; var fl = Hypot(fx, fy);
+              z.v = Min(L.speed, z.v + L.acc * dt);
+              var v = Min(z.v, fl / dt);
+              z.vx = fl > 0 ? fx / fl * v : 0; z.vy = fl > 0 ? fy / fl * v : 0;
+            }
+          }
+          if (z.@out >= 0) {   // fading: it stands and dims, and burns no more
+            z.vx = 0; z.vy = 0;
+            if (z.t - z.@out >= 0.35) z.dead = true;
+            return;
+          }
+          var kx = (h.x - z.x) / z.r; var ky = (h.y + CONFIG.bog.foot - z.y) / (z.r * L.sq);
+          if (kx * kx + ky * ky < 1 && !(h.dashT > 0) && h.fly == null) z.inT += dt; else z.inT = 0;
+          z.tick -= dt;
+          if (z.inT >= L.grace && z.tick <= 0 && h.iframes <= 0) {
+            z.tick = L.tick;
+            if (hurtHero(s, z.dmg, z.by, z.x, z.y) != false) { s.lensBurns++; s.events.Add("sunburn"); }
+            addFx(s, new Fx { type = "sunsear", x = h.x, y = h.y + CONFIG.bog.foot, t = 0, life = 0.5 });
+          }
+          if ((z.ftick -= dt) <= 0) {
+            z.ftick = L.tick;
+            var src = s.dmgSrc; var k0 = s.kills; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+            double n = 0;
+            forEnemiesNear(s, z.x, z.y, z.r, e => {
+              if (e.id == z.from || e.boss || e.prop || e.sleep) return;
+              var ex = (e.x - z.x) / (z.r + e.r * 0.5); var ey = (e.y + e.r * 0.5 - z.y) / ((z.r + e.r * 0.5) * L.sq);
+              if (ex * ex + ey * ey >= 1) return;
+              s.lensFoes++; n++;
+              damageEnemy(s, e, z.foeDmg, 0, 0, 0);
+              addFx(s, new Fx { type = "sunsear", x = e.x, y = e.y + e.r * 0.5, foeHit = true, t = 0, life = 0.4 });
+            });
+            s.dmgSrc = src; s.lensKills += s.kills - k0;
+            if (T(n)) s.events.Add("sunfoe");
+          }
+          if ((z.scorch -= dt) <= 0 && z.t > L.grow * 0.5) {   // it leaves a scorched trail on the sand
+            z.scorch = 0.16;
+            addFx(s, new Fx { type = "sunscorch", x = z.x, y = z.y, r = z.r * 0.55, seed = (z.from * 0.618 + z.t * 3.7) % 1, t = 0, life = 2.4 });
+          }
+        }
         // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
         // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
         internal static (double, double) convictAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)

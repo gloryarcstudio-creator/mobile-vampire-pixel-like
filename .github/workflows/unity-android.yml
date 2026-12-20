@@ -126,11 +126,18 @@ jobs:
           python3 - <<'PY'
           import zipfile, struct, zlib
           z = zipfile.ZipFile('build/Android/Twilight.apk')
+          # a release build shortens resource paths (res/mipmap-xxhdpi/app_icon.png becomes res/-B.png), so take every
+          # square picture under res/ of a launcher icon's size: 36–192 for the legacy icon, 81–432 for the adaptive layers
+          shown = 0
           for n in sorted(z.namelist()):
-              if 'mipmap' not in n and 'app_icon' not in n and 'ic_launcher' not in n: continue
-              b = z.read(n)
-              if not b.startswith(b'\x89PNG'): print(n, len(b), 'bytes'); continue
+              b = z.read(n) if n.startswith('res/') else b''
+              named = 'mipmap' in n or 'app_icon' in n or 'ic_launcher' in n
+              if not b.startswith(b'\x89PNG'):
+                  if named and not n.endswith('.xml'): print(n, len(b), 'bytes')
+                  continue
               w, h, depth, ctype = struct.unpack('>IIBB', b[16:26])
+              if not named and (w != h or w not in (36, 48, 72, 96, 144, 192, 81, 108, 162, 216, 324, 432)): continue
+              shown += 1
               data, i = b'', 8
               while i < len(b):
                   ln, tp = struct.unpack('>I4s', b[i:i + 8]); data += b[i + 8:i + 8 + ln] if tp == b'IDAT' else b''; i += 12 + ln
@@ -154,6 +161,7 @@ jobs:
               print(n, w, 'x', h, 'opaque', len(seen), 'of', len(px), 'mean rgb', mean)
           for n in z.namelist():
               if n.endswith('.xml') and ('anydpi' in n): print(n, len(z.read(n)), 'bytes (binary xml)')
+          print(shown, 'icon-sized pictures of', sum(n.endswith('.png') for n in z.namelist()), 'PNGs in the APK')
           PY
 
       - uses: actions/upload-artifact@v7

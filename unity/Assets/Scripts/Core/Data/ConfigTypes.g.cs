@@ -1761,6 +1761,7 @@ namespace Twilight.Core
         public EnemyDefDive dive;
         public EnemyDefSong song;
         public EnemyDefBlow blow;
+        public EnemyDefLens lens;
         public EnemyDefSting sting;
         public EnemyDefMimic mimic;
         public bool thief;
@@ -2267,6 +2268,31 @@ namespace Twilight.Core
         public double push = double.NaN;
         public double sting = double.NaN;
         public double rest = double.NaN;
+    }
+
+    public sealed partial class EnemyDefLens
+    {
+        public double keep = double.NaN;
+        public double near = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double gap = double.NaN;
+        public double set = double.NaN;
+        public double hold = double.NaN;
+        public double cool = double.NaN;
+        public double start = double.NaN;
+        public double speed = double.NaN;
+        public double acc = double.NaN;
+        public double reach = double.NaN;
+        public double r0 = double.NaN;
+        public double r = double.NaN;
+        public double grow = double.NaN;
+        public double sq = double.NaN;
+        public double grace = double.NaN;
+        public double tick = double.NaN;
+        public double dmg = double.NaN;
+        public double foe = double.NaN;
+        public double max = double.NaN;
     }
 
     public sealed partial class EnemyDefSting

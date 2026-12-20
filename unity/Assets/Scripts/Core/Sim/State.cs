@@ -346,6 +346,11 @@ namespace Twilight.Core
         public double quarrelKills = double.NaN;
         public double quarrelGrazes = double.NaN;
         public double lastQuarrel = double.NaN;
+        public double lensSpots = double.NaN;
+        public double lensBurns = double.NaN;
+        public double lensFoes = double.NaN;
+        public double lensKills = double.NaN;
+        public double lastLens = double.NaN;
         public List<Foe> gyres;
         public double gyreUp = double.NaN;
         public double gyreChips = double.NaN;
@@ -879,6 +884,7 @@ namespace Twilight.Core
         public double whirlCd = double.NaN;
         public double siegeCd = double.NaN;
         public double siegeShots = double.NaN;
+        public double lensCd = double.NaN;
         public double aimA = double.NaN;
         public bool aimLock;
         public double rallyT = double.NaN;
@@ -1455,6 +1461,14 @@ namespace Twilight.Core
         public bool safe;
         public string mode;
         public bool sprung;
+        // Солнцелов's spot of sunlight: its pace, how long the hero's feet have stood in it, the burn and singe clocks,
+        // the next scorch mark, when it began to go out (-1 while it burns)
+        public double v = double.NaN;
+        public double inT = double.NaN;
+        public double tick = double.NaN;
+        public double ftick = double.NaN;
+        public double scorch = double.NaN;
+        public double @out = double.NaN;
     }
 
     // s.thunder.bolts[]

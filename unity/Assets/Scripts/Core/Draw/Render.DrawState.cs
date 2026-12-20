@@ -37,6 +37,7 @@ namespace Twilight.Core
         // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
         const double LEADER_TELL = 1;
         // edge arrows to finds left off screen: the arrow's colour per pickup kind
+        static readonly double[] LENS_AT = { 17, 4 }, LENS_WALK = { 16, 5 };   // Солнцелов: the middle of his lens in his sprites (sprites.js)
         static readonly JsMap<string> FIND_ARROW = new JsMap<string> { { "starshard", "#ffffff" }, { "chest", "#ffcf5a" },
             { "magnet", "#7cc4ff" }, { "scroll", "#a9d2ff" }, { "freeze", "#c8f0ff" }, { "drum", "#ffb04a" }, { "flies", "#dcff8a" },
             { "ward", "#ff7a64" }, { "mirage", "#e0a8ff" }, { "key", "#d0844a" }, { "chalk", "#f2eedf" } };

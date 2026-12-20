@@ -53,6 +53,8 @@ namespace Twilight.Core
                 w.balls = null; w.hit = null; w.hx = double.NaN; w.vines = null;
             }
             s.jolts = new List<Jolt>(); s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
+            // a save from before Солнцелов (C218) lacks his counts
+            if (double.IsNaN(s.lastLens)) { s.lastLens = -1e9; s.lensSpots = 0; s.lensBurns = 0; s.lensFoes = 0; s.lensKills = 0; }
             if (s.passives != null) foreach (var id in new List<string>(s.passives.Keys)) if (!PASSIVES.Has(id)) s.passives.Remove(id);
             s.boons = s.boons ?? new JsMap<double>();
             foreach (var id in new List<string>(s.boons.Keys)) if (!BOONS.Has(id)) s.boons.Remove(id);

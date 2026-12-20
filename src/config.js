@@ -1293,6 +1293,17 @@ const ENEMIES = {
   // goes through) and the grit stings him once a blast, `sting` times his bite. Then `rest` s
   blower:   { name: 'Ветродуй',         sprite: 'blower',   hp: 30,  speed: 22, dmg: 6,  r: 6,  xp: 5, from: 230, weight: 1.2,
               blow: { keep: 62, range: 88, first: 3, every: 8, gap: 3, tell: 0.9, blow: 1.1, len: 95, arc: 0.34, push: 80, sting: 0.6, rest: 0.6 } },
+  // Солнцелов (Поющие пески): a desert hermit with a great polished lens on a staff. He keeps `keep` off; with the hero
+  // within `near` and on screen, `first` s and then about `every` s after his last, and `gap` s after any other one, he
+  // plants the staff and lifts the lens (`set` s), then holds it up for `hold` s: a spot of sunlight lights up on the
+  // sand `start` short of the hero's feet on his side and creeps after them at up to `speed` (getting going at `acc`),
+  // no farther than `reach` from him, growing from `r0` to `r` over `grow` s (`sq` of that deep, as it lies on the sand).
+  // Once the hero's feet have been in it `grace` s in a row he burns: the bite every `tick` s (a dash goes through).
+  // Every foe in it takes `foe` every `tick` (not the bearer, not a boss). Then he lowers the lens (`cool` s) and walks
+  // on. The light goes out when he falls or is scared off. At most `max` of them about
+  lensman:  { name: 'Солнцелов',        sprite: 'lensman',  hp: 40,  speed: 19, dmg: 6,  r: 6,  xp: 6, from: 270, weight: 1.1,
+              lens: { keep: 90, near: 160, first: 2.5, every: 7, gap: 2, set: 0.8, hold: 5, cool: 0.7, start: 46, speed: 30, acc: 70,
+                      reach: 190, r0: 3, r: 11, grow: 0.7, sq: 0.6, grace: 0.35, tick: 0.5, dmg: 5, foe: 12, max: 2 } },
   scorpion: { name: 'Барханный скорпион', sprite: 'scorpion', hp: 44, speed: 21, dmg: 9,  r: 6,  xp: 5, from: 190, weight: 3,
               sting: { near: 20, reach: 30, lead: 0.8, lunge: 0.15, stop: 6, r: 8, windup: 0.6, rest: 0.45, every: 3, first: 0.8, mul: 1.8 } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
@@ -1383,6 +1394,7 @@ const LORE = {
   face: 'Голова забытого колосса, засыпанная по подбородок. Таких по пескам много, но у этой на лбу золотой знак. Подойдёшь, и она открывает глаза и поёт: песня идёт по кругу, как луч маяка, и режет всё на своём пути. Пока лик молчит, его можно разбить.',
   vulture: 'Лысый гриф с крыльями шире всадника. Кружит высоко над головой, и стрелы его не достают: видна только тень на песке. Зависнув, высматривает, куда ты идёшь, а на песке ложится его путь. Потом падает камнем вдоль него и снова набирает высоту. Пока пикирует, он низко, и его можно сбить.',
   blower: 'Пустынный дух из красной глины, приземистый и пузатый, в обрывках выцветшего кушака. Близко не подходит: держится поодаль, а потом упирается ногами, набирает полные щёки и дует. Песок летит клином, сбивает с ног и сечёт лицо. Кто попал в порыв, того относит прочь, иной раз прямо в толпу. Уйди вбок, пока он надувается, или проскочи порыв рывком.',
+  lensman: 'Отшельник в выгоревшем балахоне с огромной линзой на посохе. Говорят, он когда-то шлифовал стёкла для маяка, который так и не построили. Близко не подходит: втыкает посох в песок, поднимает линзу, и на песке у тебя под ногами вспыхивает пятно солнца. Оно ползёт за тобой, медленнее шага, и жжёт, если в нём задержаться. Враги в пятне горят тоже. Линза держит солнце даже ночью.',
   scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
@@ -1452,9 +1464,9 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
-    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower'], from: { wraith: 160, troll: 250 },
+    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower', 'lensman'], from: { wraith: 160, troll: 250 },
     swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', prints: ['#86622f', '#d9b67e'], ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
@@ -1675,6 +1687,7 @@ const TIPS = {
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   blower: { run: true, text: 'Ветродуй надувает щёки: светлый клин на песке показывает, куда он дунет. Уйди из клина вбок, иначе порыв отнесёт тебя прочь' },
   guardthrow: { run: true, text: 'Страж вырывает из земли глыбу: если держаться от него подальше, он швырнёт её в тебя. Где темнеет круг его цвета, туда она и упадёт: не стой на месте' },
+  lensman: { run: true, text: 'Солнцелов поднял линзу: по песку за тобой ползёт пятно солнца. Не стой в нём, оно медленнее тебя. Заведи его в толпу: враги в нём горят' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   sapper: { run: true, text: 'Гоблин-подрывник поставил заряд: обойди его. Подойдёшь близко, фитиль вспыхнет и через миг рванёт. Взрыв бьёт и врагов, а в облаке газа поджигает его' },

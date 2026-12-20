@@ -590,11 +590,11 @@ namespace Twilight.Core
             return;
           }
           var charging = a.state == "windup" || a.state == "dash" || a.state == "rest" || a.state == "aim" || a.state == "rush";
-          var flip = charging || d.thief || T(d.watch) || T(d.chain) || (T(d.dive) && a.state != "sky") || (T(d.hook) && T(a.state)) || (T(d.sting) && T(a.state)) || (T(d.blast) && T(a.state)) || (T(d.blow) && T(a.state)) || (T(d.eat) && T(a.gem)) || (T(d.sap) && T(a.state)) || (T(d.siege) && T(a.state)) || a.fearT > 0 || T(a.lost) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+          var flip = charging || d.thief || T(d.watch) || T(d.chain) || (T(d.dive) && a.state != "sky") || (T(d.hook) && T(a.state)) || (T(d.sting) && T(a.state)) || (T(d.blast) && T(a.state)) || (T(d.blow) && T(a.state)) || (T(d.eat) && T(a.gem)) || (T(d.sap) && T(a.state)) || (T(d.siege) && T(a.state)) || (T(d.lens) && T(a.state)) || a.fearT > 0 || T(a.lost) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
           var jit = (a.fearT > 0 && !ice && Floor(s.t * 20 + a.id) % 3 == 0) || (a.state == "windup" && !ice && !hop) || (T(d.blast) && a.state == "swell" && !ice && a.stateT < d.blast.fuse * 0.65) || (T(d.song) && a.state == "wake" && !ice) || (T(d.egg) && a.hatchT < d.egg.crack && !ice && Floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 == 0) || a.state == "slam" || a.state == "aim" || a.state == "roar" || a.state == "root" || (a.state == "heft" && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (T(Floor(s.t * 30) % 2) ? 1 : -1) : 0;
           var raise = a.state == "slam" ? Round((1 - a.stateT / d.slam.windup) * 5) : a.state == "heft" ? Round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
           double afr = T(d.egg) ? Min(2, Floor(Max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : T(d.song) ? (a.state == "sing" ? 1 + Floor(s.t * 8) % 2 : a.state == "wake" ? 1 : 0) : hop ? hfr : d.thief ? (a.state == "perch" || ice ? 0 : 1 + Floor(s.t * 12 + a.phase) % 3)
-            : ice ? fr : T(d.siege) ? (a.state == "span" ? Floor(s.t * 5 + a.phase) : a.state == "sight" && a.aimLock ? 1 : T(a.state) ? 0 : fr) : T(d.sap) ? (a.state == "run" || a.state == "flee" ? Floor(s.t * 14 + a.phase) : a.state == "plant" ? Floor(s.t * 12) : T(a.state) ? 0 : fr) : a.state == "dash" || a.state == "rush" ? Floor(s.t * 16) : T(d.dive) ? Floor(s.t * 4 + a.phase) : T(d.watch) ? (a.state == "turn" ? 0 : a.state == "horn" ? Floor(s.t * 12) : fr) : T(a.state) ? 0 : fr;   // a vulture's slow wingbeat
+            : ice ? fr : T(d.lens) && T(a.state) ? (a.state == "focus" ? Floor(s.t * 6 + a.phase) : 0) : T(d.siege) ? (a.state == "span" ? Floor(s.t * 5 + a.phase) : a.state == "sight" && a.aimLock ? 1 : T(a.state) ? 0 : fr) : T(d.sap) ? (a.state == "run" || a.state == "flee" ? Floor(s.t * 14 + a.phase) : a.state == "plant" ? Floor(s.t * 12) : T(a.state) ? 0 : fr) : a.state == "dash" || a.state == "rush" ? Floor(s.t * 16) : T(d.dive) ? Floor(s.t * 4 + a.phase) : T(d.watch) ? (a.state == "turn" ? 0 : a.state == "horn" ? Floor(s.t * 12) : fr) : T(a.state) ? 0 : fr;   // a vulture's slow wingbeat
           if (slowed && T(SLOW_RING[a.slowBy]) && !T(d.dive) && !d.@float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + (double)sz.h / 2 - 1, Max(4, Round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
           if (d.thief && !ice) glow(sx, sy + bob, 16, "rgba(255,214,90,A)", 0.22 + Sin(s.t * 8) * 0.08);   // the hoard glints
           if (T(d.sap) && (a.state == "light" || a.state == "run") && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
@@ -668,6 +668,10 @@ namespace Twilight.Core
           }
           if (T(d.chainBall)) convictBall(a, X, Y, sx + jit, py, (double)sz.h / 2, flip, false);
           spr(pose, pfr, sx + jit, py, flip, hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
+          if (T(d.lens) && (a.state == "lift" || a.state == "focus") && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
+            var (lx, ly) = lensAt(a, sx + jit, py, flip); var lk = a.state == "focus" ? 1 : 1 - a.stateT / d.lens.set;
+            l.globalCompositeOperation = "lighter"; glow(lx, ly, 5 + 6 * lk, "rgba(255,230,140,A)", (0.35 + 0.45 * lk) * (0.85 + 0.15 * Sin(s.t * 20))); l.globalCompositeOperation = "source-over";
+          }
           // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
           // standing in the flame round the hero doesn't pulse into a white cloud every tick
           if (a.flash > 0 && a.soft) spr(pose, pfr, sx + jit, py, flip, true, (double.IsNaN(alpha) ? 1 : alpha) * 0.4 * Min(1, a.flash / 0.1));

@@ -3551,6 +3551,74 @@ const META = {
       && arbT.loose && arbT.lost === Math.round(arbT.dmg) && arbT.foe >= 27 && arbT.foe <= 33 && arbT.hitFx && arbT.cnt === '2,2,2' && arbT.stuck
       && arbT.turn >= 2.15 && arbT.turn <= 2.25 && arbT.held && arbT.walk === '2,0' && arbT.dash === 0 && arbT.nodash === 1
       && arbT.cap === 2 && arbT.where === 'ruins' && arbT.spr === '29,29,29', JSON.stringify(arbT));
+  // Солнцелов (96 from the hero, inside the default 220-wide view): lifts the lens (0.8 s), the spot lights up short of a standing hero's feet, creeps onto them, burns after
+  // 0.35 s inside, then every 0.5 s; a skeleton in it is singed; lowered (or its bearer felled) the light goes out; a hero
+  // walking round him is never burnt; a dash goes through; no farther than `reach` from him; two at most, dunes only
+  const lensT = await game(() => {
+    const S = window.__sr;
+    const mk = () => {
+      const g = createGame(8, { map: 'dunes' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    const L = S.ENEMIES.lensman.lens, foot = S.CONFIG.bog.foot, r = {};
+    { // a hero standing still: the light comes on, creeps onto his feet and burns him; a skeleton beside him is singed
+      const g = mk(), h = g.hero, hx = h.x, hy = h.y;
+      const e = S.spawnEnemy(g, 'lensman', hx + 96, hy), foe = S.spawnEnemy(g, 'skeleton', hx + 4, hy + 6);
+      e.lensCd = 0; foe.speed = 0; foe.dmg = 0; foe.hp = foe.maxHp = 500;
+      const seen = []; let last = null, litAt = -1, burnAt = -1, hp0 = h.hp, burns = [], gone = -1;
+      for (let i = 0; i < 9 * 60; i++) {
+        g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = hx; h.y = hy; foe.x = hx + 4; foe.y = hy + 6; e.x = hx + 96; e.y = hy;
+        if ((e.state || '-') !== last) { last = e.state || '-'; seen.push(last + '@' + g.t.toFixed(2)); }
+        const z = g.hazards.find(q => q.kind === 'sun' && !q.dead);
+        if (g.events.includes('sunlit')) { litAt = g.t; r.start = +Math.hypot(z.x - hx, z.y - hy - foot).toFixed(1); r.r0 = z.r; }
+        if (z && litAt > 0 && g.t - litAt > 0.6 && g.t - litAt < 0.62) r.creep = +Math.hypot(z.vx, z.vy).toFixed(1);
+        if (g.events.includes('sunburn')) { if (burnAt < 0) { burnAt = g.t; r.lost = Math.round(hp0 - h.hp); r.inT = +z.inT.toFixed(2); } burns.push(g.t); }
+        if (litAt > 0 && !z && gone < 0) gone = g.t;
+        if (!r.scorch && g.fx.some(f => f.type === 'sunscorch')) r.scorch = true;   // the trail fades in 2.4 s: look while it is there
+      }
+      r.states = seen.slice(0, 4).map(x => x.split('@')[0]).join(' ');
+      const t = seen.map(x => +x.split('@')[1]); r.set = +(t[1] - t[0]).toFixed(2); r.hold = +(t[2] - t[1]).toFixed(2);
+      r.gap = burns.length > 1 ? +(burns[1] - burns[0]).toFixed(2) : 0; r.burns = burns.length; r.dmg = +e.shotDmg.toFixed(1);
+      r.foe = Math.round(500 - foe.hp); r.out = gone > 0 ? +(gone - t[2]).toFixed(2) : -1; r.scorch = !!r.scorch; r.sear = g.fx.some(f => f.type === 'sunsear') || g.lensBurns > 0;
+      r.cnt = [g.lensSpots, g.lensBurns].join(); r.singed = g.lensFoes > 0;
+    }
+    { // a hero walking round him is never burnt
+      const g = mk(), h = g.hero; const e = S.spawnEnemy(g, 'lensman', h.x + 110, h.y); e.lensCd = 0; e.speed = 0;
+      for (let i = 0; i < 9 * 60; i++) { h.iframes = 0; const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1; S.stepGame(g, 1 / 60, { x: -dy / d, y: dx / d }); }
+      r.walk = [g.lensSpots, g.lensBurns].join();
+    }
+    { // a dash through the spot: no burn; felling the bearer puts the light out; the light stays within reach of him
+      const g = mk(), h = g.hero; const e = S.spawnEnemy(g, 'lensman', h.x + 60, h.y); e.lensCd = 0; e.speed = 0; const ex = e.x, ey = e.y;
+      while (e.state !== 'focus' && g.t < 5) { h.iframes = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); e.x = ex; e.y = ey; }
+      const z = g.hazards.find(q => q.kind === 'sun');
+      for (let i = 0; i < 60; i++) { h.x = z.x; h.y = z.y - foot; h.dashT = 0.3; h.dashX = 0; h.dashY = 0; h.iframes = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); e.x = ex; e.y = ey; }
+      r.dash = g.lensBurns; h.dashT = 0;
+      // the hero 250 off (no farther: foes left far behind wrap round to the front) with the light thrown onto his feet:
+      // it is pulled back to the reach
+      for (let i = 0; i < 30; i++) {
+        h.x = ex - 180; h.y = ey + 170; h.iframes = 0; if (i === 0) { z.x = h.x; z.y = h.y + foot; }
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 }); e.x = ex; e.y = ey;
+      }
+      r.reach = Math.round(Math.hypot(z.x - ex, z.y - ey));
+      e.dead = true;
+      for (let i = 0; i < 3; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      r.fell = z.out >= 0 && !z.dead; for (let i = 0; i < 30; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.fellGone = z.dead;
+    }
+    { // no more than two about at once
+      const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.lensman; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = g3.enemies.filter(o => !o.dead && o.type === 'lensman').length; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('lensman')).map(([id]) => id).join();
+    r.spr = ['lensman', 'lensmanSet'].map(n => S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Солнцелов: поднимает линзу (0,8 с) и держит 5 с; пятно вспыхивает в 46 шагах от ног стоящего героя, ползёт к ним не быстрее 30, жжёт через 0,35 с внутри, потом раз в 0,5 с; скелета рядом опаляет; опущенная линза (или сражённый Солнцелов) гасит свет; идущего кругом не жжёт, рывок сквозь; дальше 190 от него не уходит; не больше двух, только в песках',
+    lensT.states === 'lift focus cool -' && lensT.set >= 0.78 && lensT.set <= 0.83 && lensT.hold >= 4.98 && lensT.hold <= 5.03 && lensT.start >= 45 && lensT.start <= 47 && lensT.r0 >= 3 && lensT.r0 < 3.3
+      && lensT.creep > 25 && lensT.creep <= 30 && lensT.lost === Math.round(lensT.dmg) && lensT.inT >= 0.35 && lensT.inT <= 0.4 && lensT.gap >= 0.49 && lensT.gap <= 0.52 && lensT.burns >= 7
+      && lensT.foe >= 12 * 5 && lensT.out >= 0.3 && lensT.out <= 0.4 && lensT.scorch && lensT.sear && lensT.singed && lensT.walk.endsWith(',0') && +lensT.walk.split(',')[0] >= 1
+      && lensT.dash === 0 && lensT.reach >= 185 && lensT.reach <= 191 && lensT.fell && lensT.fellGone && lensT.cap === 2 && lensT.where === 'dunes' && lensT.spr === '30,30', JSON.stringify(lensT));
   // Пленный стрелок: tied at the edge of the screen; standing at his stake for 2 s cuts him free, then he follows at the
   // hero's back and shoots the foes; when his time is up he leaves a purse and goes; left alone he slips away (own states)
   const captT = await game(() => {

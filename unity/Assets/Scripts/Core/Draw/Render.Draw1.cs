@@ -456,6 +456,52 @@ namespace Twilight.Core
           l.globalAlpha = 1;
         }
 
+        // Солнцелов: the scorched trail the spot of sunlight leaves on the sand; a glint where the light will fall while he
+        // lifts the lens; then the spot itself: a warm halo, a bright pool, a white-hot heart, a rim of heat running round it
+        // (white and red, blinking, once it has the hero's feet) and smoke curling up off the heart
+        for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f];
+          if (f.type != "sunscorch") continue;
+          var cx = X(f.x); var cy = Y(f.y); var R = f.r * PPU;
+          if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+          pxEllipse(l, cx, cy, R, R * 0.6, "rgba(64,30,10," + (0.2 * (1 - f.t / f.life)).toFixed(3) + ")", f.seed);
+        }
+        for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+          if (e.dead || e.state != "lift" || ENEMIES[e.type].lens == null) continue;
+          var L = ENEMIES[e.type].lens; var fy = h.y + CONFIG.bog.foot; var ux = e.x - h.x; var uy = e.y - fy; var ul = Or(Hypot(ux, uy), 1); var o = Min(L.start, ul * 0.5);
+          var cx = X(h.x + ux / ul * o); var cy = Y(fy + uy / ul * o); var k = 1 - e.stateT / L.set;
+          if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+          l.globalCompositeOperation = "lighter";
+          glow(cx, cy, 4 + 10 * k, "rgba(255,200,90,A)", 0.2 + 0.4 * k);
+          l.globalCompositeOperation = "source-over";
+          if (T(Floor(s.t * 14) % 2)) { l.fillStyle = "#fff4c8"; l.fillRect(Round(cx) - 1, Round(cy), 3, 1); l.fillRect(Round(cx), Round(cy) - 1, 1, 3); }
+        }
+        for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
+          if (z.dead || z.kind != "sun") continue;
+          var cx = X(z.x); var cy = Y(z.y); var R = z.r * PPU; var sq = ENEMIES[z.by].lens.sq;
+          if (cx < -R - 6 || cy < -R - 6 || cx > W + R + 6 || cy > H + R + 6) continue;
+          var fade = z.@out >= 0 ? Max(0, 1 - (z.t - z.@out) / 0.35) : Min(1, z.t / 0.15); var fl = Floor(s.t * 12 + z.from) % 2;
+          l.globalCompositeOperation = "lighter";
+          pxEllipse(l, cx, cy, R + 4, (R + 4) * sq, "rgba(255,130,30," + (0.16 * fade).toFixed(3) + ")");
+          pxEllipse(l, cx, cy, R, R * sq, "rgba(255,186,70," + (0.3 * fade).toFixed(3) + ")");
+          pxEllipse(l, cx, cy, R * 0.62, R * 0.62 * sq, "rgba(255,232,150," + (0.36 * fade).toFixed(3) + ")");
+          pxEllipse(l, cx + (T(fl) ? 1 : 0), cy, R * 0.28 + 1, (R * 0.28 + 1) * sq, "rgba(255,255,236," + (0.75 * fade).toFixed(3) + ")");
+          l.globalCompositeOperation = "source-over";
+          var hot = z.inT > 0 && z.@out < 0;
+          for (int i = 0; i < 14; i++) {   // the rim of heat
+            var a = (double)i / 14 * PI * 2 + s.t * 1.6;
+            l.fillStyle = hot ? (T(Floor(s.t * 16) % 2) ? "#fff4d8" : "#ff4a2a") : T(i % 2) ? "rgba(255,220,130,0.85)" : "rgba(255,150,50,0.7)";
+            l.globalAlpha = fade;
+            l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * R * sq), hot ? 2 : 1, 1);
+          }
+          for (int i = 0; i < 3; i++) {   // smoke off the heart
+            var q = (s.t * 0.9 + (double)i / 3 + z.from * 0.13) % 1;
+            l.globalAlpha = fade * (1 - q) * 0.7;
+            l.fillStyle = q < 0.3 ? "#8a7a68" : "#5e544a";
+            l.fillRect(Round(cx + Sin(q * 5 + i * 2) * 2 + (i - 1) * 2), Round(cy - 2 - q * 16), q < 0.5 ? 1 : 2, 1);
+          }
+          l.globalAlpha = 1;
+        }
+
         // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
         // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];

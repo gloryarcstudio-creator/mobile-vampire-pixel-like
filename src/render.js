@@ -114,6 +114,35 @@ function createRenderer(canvas) {
     }
   }
   // Самострельщик's quarrel: a pale rush of air behind, a thick dark shaft, red fletching, an iron head with a bright tip
+  // Солнцелов: where the middle of his lens is on the screen, for his sprite drawn at (x, y) (LENS_AT, sprites.js)
+  // (an elite is drawn bigger, always in his walking sprite, where the lens is a little lower: LENS_WALK)
+  function lensAt(e, x, y, flip) {
+    if (e.elite) {
+      const sp = SP[ENEMIES[e.type].sprite][0], k = (sp.w > 24 ? 1.5 : 2) * (e.grow || 1), dw = Math.round(sp.w * k), dh = Math.round(sp.h * k);
+      return [Math.round(x - dw / 2) + ((flip ? sp.w - 1 - LENS_WALK[0] : LENS_WALK[0]) + 0.5) * k, Math.round(y - dh / 2 - (k - 1) * 4) + (LENS_WALK[1] + 0.5) * k];
+    }
+    const sp = SP[e.spr || ENEMIES[e.type].sprite][0];
+    return [Math.round(x - sp.w / 2) + (flip ? sp.w - 1 - LENS_AT[0] : LENS_AT[0]) + 0.5, Math.round(y - sp.h / 2) + LENS_AT[1] + 0.5];
+  }
+  // the light from the lens down to the spot on the sand: a pale shaft, a brighter thread in it, motes running down it
+  function drawSunBeam(s, z, X, Y) {
+    const o = s.enemies.find(e => e.id === z.from);
+    if (!o || o.dead) return;
+    const fade = z.out >= 0 ? Math.max(0, 1 - (z.t - z.out) / 0.35) : Math.min(1, z.t / 0.15);
+    const [x0, y0] = lensAt(o, X(o.x), Y(o.y), o.cdx < 0), x1 = X(z.x), y1 = Y(z.y), len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 2 || fade <= 0) return;
+    l.globalCompositeOperation = 'lighter';
+    l.strokeStyle = `rgba(255,200,100,${(0.12 * fade).toFixed(3)})`; l.lineWidth = 4;
+    l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+    l.strokeStyle = `rgba(255,240,190,${(0.28 * fade).toFixed(3)})`; l.lineWidth = 1;
+    l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+    l.fillStyle = `rgba(255,250,225,${(0.8 * fade).toFixed(3)})`;
+    for (let i = 0; i < 3; i++) {
+      const q = (s.t * 1.8 + i / 3) % 1;
+      l.fillRect(Math.round(x0 + (x1 - x0) * q), Math.round(y0 + (y1 - y0) * q), 1, 1);
+    }
+    l.globalCompositeOperation = 'source-over';
+  }
   function drawQuarrel(s, z, X, Y) {
     const x = X(z.x), y = Y(z.y), v = Math.hypot(z.vx, z.vy) || 1, dx = z.vx / v, dy = z.vy / v, back = Math.min(30, Math.hypot(z.x - z.ox, z.y - z.oy) * PPU);
     if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
@@ -3050,6 +3079,52 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
 
+    // Солнцелов: the scorched trail the spot of sunlight leaves on the sand; a glint where the light will fall while he
+    // lifts the lens; then the spot itself: a warm halo, a bright pool, a white-hot heart, a rim of heat running round it
+    // (white and red, blinking, once it has the hero's feet) and smoke curling up off the heart
+    for (const f of s.fx) {
+      if (f.type !== 'sunscorch') continue;
+      const cx = X(f.x), cy = Y(f.y), R = f.r * PPU;
+      if (cx < -R || cy < -R || cx > W + R || cy > H + R) continue;
+      pxEllipse(l, cx, cy, R, R * 0.6, `rgba(64,30,10,${(0.2 * (1 - f.t / f.life)).toFixed(3)})`, f.seed);
+    }
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'lift' || !ENEMIES[e.type].lens) continue;
+      const L = ENEMIES[e.type].lens, fy = h.y + CONFIG.bog.foot, ux = e.x - h.x, uy = e.y - fy, ul = Math.hypot(ux, uy) || 1, o = Math.min(L.start, ul * 0.5);
+      const cx = X(h.x + ux / ul * o), cy = Y(fy + uy / ul * o), k = 1 - e.stateT / L.set;
+      if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+      l.globalCompositeOperation = 'lighter';
+      glow(cx, cy, 4 + 10 * k, 'rgba(255,200,90,A)', 0.2 + 0.4 * k);
+      l.globalCompositeOperation = 'source-over';
+      if (Math.floor(s.t * 14) % 2) { l.fillStyle = '#fff4c8'; l.fillRect(Math.round(cx) - 1, Math.round(cy), 3, 1); l.fillRect(Math.round(cx), Math.round(cy) - 1, 1, 3); }
+    }
+    for (const z of s.hazards) {
+      if (z.dead || z.kind !== 'sun') continue;
+      const cx = X(z.x), cy = Y(z.y), R = z.r * PPU, sq = ENEMIES[z.by].lens.sq;
+      if (cx < -R - 6 || cy < -R - 6 || cx > W + R + 6 || cy > H + R + 6) continue;
+      const fade = z.out >= 0 ? Math.max(0, 1 - (z.t - z.out) / 0.35) : Math.min(1, z.t / 0.15), fl = Math.floor(s.t * 12 + z.from) % 2;
+      l.globalCompositeOperation = 'lighter';
+      pxEllipse(l, cx, cy, R + 4, (R + 4) * sq, `rgba(255,130,30,${(0.16 * fade).toFixed(3)})`);
+      pxEllipse(l, cx, cy, R, R * sq, `rgba(255,186,70,${(0.3 * fade).toFixed(3)})`);
+      pxEllipse(l, cx, cy, R * 0.62, R * 0.62 * sq, `rgba(255,232,150,${(0.36 * fade).toFixed(3)})`);
+      pxEllipse(l, cx + (fl ? 1 : 0), cy, R * 0.28 + 1, (R * 0.28 + 1) * sq, `rgba(255,255,236,${(0.75 * fade).toFixed(3)})`);
+      l.globalCompositeOperation = 'source-over';
+      const hot = z.inT > 0 && z.out < 0;
+      for (let i = 0; i < 14; i++) {   // the rim of heat
+        const a = i / 14 * Math.PI * 2 + s.t * 1.6;
+        l.fillStyle = hot ? (Math.floor(s.t * 16) % 2 ? '#fff4d8' : '#ff4a2a') : i % 2 ? 'rgba(255,220,130,0.85)' : 'rgba(255,150,50,0.7)';
+        l.globalAlpha = fade;
+        l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * sq), hot ? 2 : 1, 1);
+      }
+      for (let i = 0; i < 3; i++) {   // smoke off the heart
+        const q = (s.t * 0.9 + i / 3 + z.from * 0.13) % 1;
+        l.globalAlpha = fade * (1 - q) * 0.7;
+        l.fillStyle = q < 0.3 ? '#8a7a68' : '#5e544a';
+        l.fillRect(Math.round(cx + Math.sin(q * 5 + i * 2) * 2 + (i - 1) * 2), Math.round(cy - 2 - q * 16), q < 0.5 ? 1 : 2, 1);
+      }
+      l.globalAlpha = 1;
+    }
+
     // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
     // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
     for (const z of s.hazards) {
@@ -4347,11 +4422,11 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
+        : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       if (d.sap && (a.state === 'light' || a.state === 'run') && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
@@ -4425,6 +4500,10 @@ function createRenderer(canvas) {
       }
       if (d.chainBall) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
       spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      if (d.lens && (a.state === 'lift' || a.state === 'focus') && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
+        const [lx, ly] = lensAt(a, sx + jit, py, flip), k = a.state === 'focus' ? 1 : 1 - a.stateT / d.lens.set;
+        l.globalCompositeOperation = 'lighter'; glow(lx, ly, 5 + 6 * k, 'rgba(255,230,140,A)', (0.35 + 0.45 * k) * (0.85 + 0.15 * Math.sin(s.t * 20))); l.globalCompositeOperation = 'source-over';
+      }
       // a scorch (the holy flame's tick, a burn): a pale wash over its own colours, not the white of a blow, so a crowd
       // standing in the flame round the hero doesn't pulse into a white cloud every tick
       if (a.flash > 0 && a.soft) spr(pose, pfr, sx + jit, py, flip, true, (alpha ?? 1) * 0.4 * Math.min(1, a.flash / 0.1));
@@ -5087,7 +5166,8 @@ function createRenderer(canvas) {
             }
           }
         }
-        for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
+        for (const z of s.hazards) if (!z.dead && z.kind === 'sun') light(X(z.x), Y(z.y), z.r * PPU + 14, z.out >= 0 ? 0.4 : 0.85);   // Солнцелов's spot: sunlight in the night
+        for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -5254,6 +5334,7 @@ function createRenderer(canvas) {
       }
     }
     l.globalCompositeOperation = 'source-over';
+    for (const z of s.hazards) if (!z.dead && z.kind === 'sun') drawSunBeam(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'quarrel') drawQuarrel(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
@@ -6777,6 +6858,17 @@ function createRenderer(canvas) {
         l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
         l.fillStyle = 'rgba(30,20,14,0.35)'; l.fillRect(x - 2, y, 5, 1);
         for (let i = 0; i < 8; i++) { const px = x - dx * Math.round(i * 0.7) + (i > 4 ? wob : 0), py = y - i; l.fillStyle = i < 6 ? '#3a2414' : '#d8483a'; l.fillRect(px, py, 1, 1); l.fillStyle = i < 6 ? '#8a5a30' : '#f0e6d0'; l.fillRect(px + dx, py, 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'sunsear') {   // Солнцелов's light burns: a white-hot fleck, a puff of smoke going up, sparks (more on the hero)
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), n = f.foe ? 2 : 4;
+        if (k < 0.3) { l.fillStyle = '#fffbe0'; l.fillRect(x - 1, y - 1, 3, 2); }
+        l.globalAlpha = 1 - k;
+        l.fillStyle = '#6a5e52'; l.fillRect(x - 1, Math.round(y - 3 - k * 10), 2, 2); l.fillRect(x + 1, Math.round(y - 6 - k * 12), 1, 1);
+        for (let i = 0; i < n; i++) {
+          const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.7;
+          l.fillStyle = i % 2 ? '#ffd27a' : '#ff8a30';
+          l.fillRect(Math.round(x + Math.cos(a) * k * 9), Math.round(y + Math.sin(a) * k * 9 + k * k * 6), 1, 1);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'graze') {   // a foe's shot just missed the hero: pale wind streaks trail it as it flies on
         const k = f.t / f.life, vl = Math.hypot(f.vx, f.vy) || 1, ux = f.vx / vl, uy = f.vy / vl;

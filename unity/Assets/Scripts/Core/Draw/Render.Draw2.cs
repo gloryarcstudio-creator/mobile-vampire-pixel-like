@@ -567,7 +567,8 @@ namespace Twilight.Core
                 }
               }
             }
-            for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && T(z.kind) && z.kind != "meteor") light(X(z.x), Y(z.y), z.r * PPU + (z.kind == "ember" ? 8 : 2), z.kind == "ember" ? 0.7 : 0.3); }   // orbs glow on top anyway
+            for (var (l_y, i_y) = (s.hazards, 0); i_y < l_y.Count; i_y++) { var z = l_y[i_y]; if (!z.dead && z.kind == "sun") light(X(z.x), Y(z.y), z.r * PPU + 14, z.@out >= 0 ? 0.4 : 0.85); }   // Солнцелов's spot: sunlight in the night
+            for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && T(z.kind) && z.kind != "meteor" && z.kind != "sun") light(X(z.x), Y(z.y), z.r * PPU + (z.kind == "ember" ? 8 : 2), z.kind == "ember" ? 0.7 : 0.3); }   // orbs glow on top anyway
             for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "meteor") { var q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); } }
             if (T(s.chalk)) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
             if (T(s.vein) && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -737,6 +738,7 @@ namespace Twilight.Core
           }
         }
         l.globalCompositeOperation = "source-over";
+        for (var (l_y, i_y) = (s.hazards, 0); i_y < l_y.Count; i_y++) { var z = l_y[i_y]; if (!z.dead && z.kind == "sun") drawSunBeam(s, z, X, Y); }
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "quarrel") drawQuarrel(s, z, X, Y); }
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && !T(z.kind)) {
           if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);

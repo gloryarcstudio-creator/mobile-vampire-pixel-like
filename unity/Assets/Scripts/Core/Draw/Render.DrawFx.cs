@@ -58,7 +58,7 @@ namespace Twilight.Core
             l.globalAlpha = 1 - k;
             for (int i = 0; i < 6; i++) {
               var a = f.a + (i - 2.5) * 0.32; var r = 2 + k * (10 + i * 2);
-              l.fillStyle = i % 3 == 0 ? "#fff2c8" : T(f.foe) ? "#e0d6c0" : "#ff7a6a";
+              l.fillStyle = i % 3 == 0 ? "#fff2c8" : f.foeHit ? "#e0d6c0" : "#ff7a6a";
               l.fillRect(Round(x + Cos(a) * r), Round(y + Sin(a) * r), i % 3 == 0 ? 2 : 1, 1);
             }
             l.globalAlpha = 1;
@@ -67,6 +67,17 @@ namespace Twilight.Core
             l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
             l.fillStyle = "rgba(30,20,14,0.35)"; l.fillRect(x - 2, y, 5, 1);
             for (int i = 0; i < 8; i++) { var px = x - dx * Round(i * 0.7) + (i > 4 ? wob : 0); var py = y - i; l.fillStyle = i < 6 ? "#3a2414" : "#d8483a"; l.fillRect(px, py, 1, 1); l.fillStyle = i < 6 ? "#8a5a30" : "#f0e6d0"; l.fillRect(px + dx, py, 1, 1); }
+            l.globalAlpha = 1;
+          } else if (f.type == "sunsear") {   // Солнцелов's light burns: a white-hot fleck, a puff of smoke going up, sparks (more on the hero)
+            var k = f.t / f.life; var x = Round(X(f.x)); var y = Round(Y(f.y)); var n = f.foeHit ? 2 : 4;
+            if (k < 0.3) { l.fillStyle = "#fffbe0"; l.fillRect(x - 1, y - 1, 3, 2); }
+            l.globalAlpha = 1 - k;
+            l.fillStyle = "#6a5e52"; l.fillRect(x - 1, Round(y - 3 - k * 10), 2, 2); l.fillRect(x + 1, Round(y - 6 - k * 12), 1, 1);
+            for (int i = 0; i < n; i++) {
+              var a = -PI / 2 + (i - (n - 1) / 2.0) * 0.7;
+              l.fillStyle = T(i % 2) ? "#ffd27a" : "#ff8a30";
+              l.fillRect(Round(x + Cos(a) * k * 9), Round(y + Sin(a) * k * 9 + k * k * 6), 1, 1);
+            }
             l.globalAlpha = 1;
           } else if (f.type == "graze") {   // a foe's shot just missed the hero: pale wind streaks trail it as it flies on
             var k = f.t / f.life; var vl = Or(Hypot(f.vx, f.vy), 1); var ux = f.vx / vl; var uy = f.vy / vl;

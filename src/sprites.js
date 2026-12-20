@@ -4339,6 +4339,52 @@ function mkBlower(f, pose) {
   for (const [x, y] of [[5, 21], [18, 20.5], [9, 24]]) PF.px(p, x + (f % 2), y, S[2]);
   return PF.outline(p, { color: '#140a04' });
 }
+// Солнцелов: a dried-up desert hermit in a faded indigo robe with ochre bands and a hood of sun-bleached linen, a red wrap over
+// his mouth, two amber points for eyes in the shade of the hood, a long staff topped with a great round lens in a brass
+// ring. Walking, he carries the staff leaning forward, the lens over his head; `set` (lensmanSet): the staff planted
+// upright before him, both hands up on it, the lens lifted high and blazing (frame 1: the glint moves)
+const LENS_LINEN = ['#3a2a1c', '#6a5034', '#9c7e54', '#cdb282', '#efe0b8'];
+const LENS_ROBE = ['#121628', '#222a4c', '#36426e', '#52628e', '#7a8cb2'];   // faded indigo, dark against the gold sand
+const LENS_BAND = ['#5a3a1c', '#9c6a32', '#d0a056'];
+const LENS_WRAP = ['#3a1010', '#6e2218', '#9a3a26'];
+const LENS_HAND = ['#2a160c', '#5a3420', '#8a5634'];
+const LENS_AT = [17, 4], LENS_WALK = [16, 5];   // where the middle of the lens is in his sprite (24 wide), facing right: set, walking
+function mkLensman(f, pose) {
+  const p = PF.create(24, 30), set = pose === 'set';
+  const ph = f / 4 * Math.PI * 2, sw = set ? 0 : Math.sin(ph) * 1.2, b = set ? 0 : f % 2 ? 1 : 0;
+  // feet peeping out under the hem
+  PF.ellipse(p, 8 + sw, 28, 1.8, 1, LENS_HAND); PF.ellipse(p, 12.4 - sw, 28, 1.8, 1, LENS_HAND);
+  // the back arm (walking it swings; set, it is up on the staff)
+  if (!set) PF.capsule(p, 6.5, 13 + b, 5 - sw * 0.6, 19 + b, 1.4, 1.2, LENS_LINEN.slice(0, 3));
+  // the robe, flaring to the ground, two faded bands across it
+  PF.poly(p, [[6.5, 10 + b], [13.5, 10 + b], [16, 28], [4, 28]], LENS_ROBE, { vShade: 0.45, sideShade: 0.5 });
+  PF.poly(p, [[5.3, 20 + b * 0.5], [14.6, 20 + b * 0.5], [14.9, 21.6 + b * 0.5], [5, 21.6 + b * 0.5]], LENS_BAND);
+  PF.poly(p, [[4.6, 24.6], [15.4, 24.6], [15.7, 25.8], [4.4, 25.8]], LENS_BAND);
+  PF.line(p, 10, 12 + b, 9.4, 27, LENS_ROBE[1]);   // a fold down the front
+  // the hood: peaked, its rim casting the face into shadow; amber eyes, a dark wrap over the mouth
+  PF.poly(p, [[5.4, 11 + b], [7, 3.6 + b], [9.6, 1.8 + b], [13.4, 4.4 + b], [14.6, 11 + b]], LENS_LINEN, { vShade: 0.3, sideShade: 0.6 });
+  PF.ellipse(p, 11.2, 7.4 + b, 2.6, 2.6, ['#140c08', '#24160e', '#36241a'], { rim: false });
+  PF.poly(p, [[8.6, 8.6 + b], [14, 8.2 + b], [13.8, 10.6 + b], [9, 11 + b]], LENS_WRAP);
+  PF.px(p, 10.6, 6.8 + b, '#ffb43a'); PF.px(p, 12.6, 6.8 + b, '#ffb43a'); PF.px(p, 12.6, 6.2 + b, '#ffe59a');
+  // the staff and its lens
+  const [lx, ly] = set ? LENS_AT : [LENS_WALK[0] + 0.4, LENS_WALK[1] + 0.4 + b], foot = set ? [17, 28.5] : [11 - sw * 0.3, 28];
+  PF.line(p, foot[0], foot[1], lx, ly + 3.4, R.wood[1]); PF.line(p, foot[0] + 0.8, foot[1], lx + 0.8, ly + 3.4, R.wood[3]);
+  PF.ellipse(p, lx + 0.4, ly, 3.6, 3.6, R.gold.slice(0, 4), { rim: false });   // the brass ring
+  PF.ellipse(p, lx + 0.4, ly, 2.5, 2.5, set ? ['#c8a050', '#ffe28a', '#fff6cc', '#ffffff'] : R.glass, { rim: false, bias: 0.6 });
+  if (set) { PF.px(p, lx + (f ? 1.4 : -0.6), ly - (f ? 0.6 : 1.4), '#ffffff'); PF.px(p, lx + 0.4, ly, '#ffffff'); }
+  else { PF.px(p, lx - 0.4, ly - 1, R.glass[3]); PF.px(p, lx + 1.2, ly + 1.2, R.glass[1]); }
+  // the near arm and hand on the staff
+  if (set) {
+    PF.capsule(p, 7, 12, 15.6, 12.6, 1.3, 1.1, LENS_LINEN.slice(1, 4));
+    PF.capsule(p, 12.6, 11.6, 16.2, 9.6, 1.3, 1.1, LENS_LINEN.slice(1, 5));
+    PF.ellipse(p, 16.6, 12.6, 1.2, 1.1, LENS_HAND); PF.ellipse(p, 16.8, 9.6, 1.2, 1.1, LENS_HAND);
+  } else {
+    const hx = foot[0] + (lx - foot[0]) * 0.55, hy = foot[1] + (ly + 3.4 - foot[1]) * 0.55;
+    PF.capsule(p, 12, 12.4 + b, hx - 0.6, hy, 1.3, 1.1, LENS_LINEN.slice(1, 5));
+    PF.ellipse(p, hx, hy, 1.2, 1.1, LENS_HAND);
+  }
+  return PF.outline(p, { color: '#120a06' });
+}
 function mkCrystal(v) {   // a cluster of violet crystals breaking out of a rock
   const p = PF.create(v ? 18 : 13, v ? 20 : 14);
   const cx = v ? 9 : 6.5, cy = v ? 17 : 11.5;
@@ -5851,6 +5897,8 @@ const SPRITES = {
   blower: { n: 4, make: f => mkBlower(f) },
   blowerTell: { n: 1, make: () => mkBlower(0, 'tell') },
   blowerBlow: { n: 1, make: () => mkBlower(0, 'blow') },
+  lensman: { n: 4, make: f => mkLensman(f) },
+  lensmanSet: { n: 2, make: f => mkLensman(f, 'set') },
   toad:     { n: 4, make: mkToad },             // 0 sit, 1 crouch, 2 leap, 3 land
   drowned:  { n: 4, make: mkDrowned },
   boggolem: { n: 4, make: f => mkGolem(f, { stone: R.peat, moss: R.weed.slice(1), rune: R.marshL, shard: R.bark }) },

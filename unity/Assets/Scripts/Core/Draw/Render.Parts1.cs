@@ -89,6 +89,37 @@ namespace Twilight.Core
             if (i >= 8) { l.fillStyle = "#d8cfbe"; l.fillRect(Round(x - dx * i + dy * 1.4), Round(y - dy * i - dx * 1.4), 1, 1); l.fillRect(Round(x - dx * i - dy * 1.4), Round(y - dy * i + dx * 1.4), 1, 1); }
           }
         }
+        // Солнцелов: where the middle of his lens is on the screen, for his sprite drawn at (x, y) (LENS_AT, sprites.js)
+        // (an elite is drawn bigger, always in his walking sprite, where the lens is a little lower: LENS_WALK)
+        static (double, double) lensAt(Foe e, double x, double y, bool flip)
+        {
+          if (e.elite) {
+            var sp = SP[ENEMIES[e.type].sprite][0]; var k = (sp.w > 24 ? 1.5 : 2) * (Or(e.grow, 1)); var dw = Round(sp.w * k); var dh = Round(sp.h * k);
+            return (Round(x - dw / 2) + ((flip ? sp.w - 1 - LENS_WALK[0] : LENS_WALK[0]) + 0.5) * k, Round(y - dh / 2 - (k - 1) * 4) + (LENS_WALK[1] + 0.5) * k);
+          }
+          var sq = SP[Or(e.spr, ENEMIES[e.type].sprite)][0];
+          return (Round(x - sq.w / 2.0) + (flip ? sq.w - 1 - LENS_AT[0] : LENS_AT[0]) + 0.5, Round(y - sq.h / 2.0) + LENS_AT[1] + 0.5);
+        }
+        // the light from the lens down to the spot on the sand: a pale shaft, a brighter thread in it, motes running down it
+        static void drawSunBeam(Game s, Hazard z, Func<double, double> X, Func<double, double> Y)
+        {
+          var o = s.enemies.Find(e => e.id == z.from);
+          if (o == null || o.dead) return;
+          var fade = z.@out >= 0 ? Max(0, 1 - (z.t - z.@out) / 0.35) : Min(1, z.t / 0.15);
+          var (x0, y0) = lensAt(o, X(o.x), Y(o.y), o.cdx < 0); var x1 = X(z.x); var y1 = Y(z.y); var len = Hypot(x1 - x0, y1 - y0);
+          if (len < 2 || fade <= 0) return;
+          l.globalCompositeOperation = "lighter";
+          l.strokeStyle = "rgba(255,200,100," + (0.12 * fade).toFixed(3) + ")"; l.lineWidth = 4;
+          l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+          l.strokeStyle = "rgba(255,240,190," + (0.28 * fade).toFixed(3) + ")"; l.lineWidth = 1;
+          l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+          l.fillStyle = "rgba(255,250,225," + (0.8 * fade).toFixed(3) + ")";
+          for (int i = 0; i < 3; i++) {
+            var q = (s.t * 1.8 + (double)i / 3) % 1;
+            l.fillRect(Round(x0 + (x1 - x0) * q), Round(y0 + (y1 - y0) * q), 1, 1);
+          }
+          l.globalCompositeOperation = "source-over";
+        }
         // Самострельщик's quarrel: a pale rush of air behind, a thick dark shaft, red fletching, an iron head with a bright tip
         static void drawQuarrel(Game s, Hazard z, Func<double, double> X, Func<double, double> Y)
         {

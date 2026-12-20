@@ -4,6 +4,7 @@
 // of the low-res frame at the steps asked for. The clock (performance.now) moves 1000/60 ms a step; Math.random is 0.5.
 //   node js/frames.js OUT.json --seed 1 --map forest --hero wanderer --steps 1800 --frames 300,600,…
 //                    [--every 300] [--size 390x844] [--dpr 3] [--draw-every 1] [--chal a,b] [--give bolt:1] [--god] [--dump K]
+//                    [--from K] (frames of --every from step K on) [--if-hazard sun] (keep a frame only while such a hazard is about)
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -13,7 +14,8 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const OUT = process.argv[2];
 const steps = +arg('steps', 600), every = +arg('every', 0), size = arg('size', '390x844').split('x').map(Number);
 const frames = arg('frames', '') ? arg('frames').split(',').map(Number) : [];
-if (every) for (let k = every; k <= steps; k += every) if (!frames.includes(k)) frames.push(k);
+const from = +arg('from', 0), ifHazard = arg('if-hazard', '');
+if (every) for (let k = every; k <= steps; k += every) if (k >= from && !frames.includes(k)) frames.push(k);
 frames.sort((a, b) => a - b);
 const sc = {
   seed: +arg('seed', 1), map: arg('map', 'forest'), hero: arg('hero', 'wanderer'), steps,
@@ -77,7 +79,7 @@ const sc = {
   let at = 0;
   for (const K of [...frames, steps]) {
     if (K <= at) continue;
-    const res = await page.evaluate(({ K, sc }) => {
+    const res = await page.evaluate(({ K, sc, ifHazard }) => {
       const S = window.__S, s = window.__s;
       while (window.__k < K && !s.over) {
         const k = ++window.__k;
@@ -94,10 +96,10 @@ const sc = {
       }
       const c = document.getElementById('c'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       let bin = ''; for (let i = 0; i < d.length; i += 8192) bin += String.fromCharCode.apply(null, d.subarray(i, i + 8192));
-      return { k: window.__k, w: c.width, h: c.height, rgba: btoa(bin), over: s.over };
-    }, { K, sc });
+      return { k: window.__k, w: c.width, h: c.height, rgba: btoa(bin), over: s.over, has: !ifHazard || s.hazards.some(z => !z.dead && z.kind === ifHazard) };
+    }, { K, sc, ifHazard });
     at = res.k;
-    if (frames.includes(K) && res.k === K) out.frames.push({ k: res.k, w: res.w, h: res.h, rgba: res.rgba });
+    if (frames.includes(K) && res.k === K && res.has) out.frames.push({ k: res.k, w: res.w, h: res.h, rgba: res.rgba });
     if (res.over) break;
   }
   if (sc.dump >= 0) fs.writeFileSync(OUT.replace(/\.json$/, '') + `.state${sc.dump}.json`, await page.evaluate(() => window.__dumpText));

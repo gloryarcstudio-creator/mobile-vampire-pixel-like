@@ -155,6 +155,7 @@ namespace Twilight.App
             ["blowtell"] = ("blower", 0.1),
             ["whirlup"] = ("convict", 0.1),
             ["siegeaim"] = ("arbalist", 0.1),
+            ["sunlit"] = ("lensman", 0.1),
             ["lay"] = ("brooder", 0.6),
             ["swellup"] = ("bloater", 0.1),
             ["conethrow"] = ("squirrel", 0.1),
