@@ -15,6 +15,7 @@ namespace Twilight.Core
         internal Foe charmS, veinS, gyreS;
         internal Camel camelS;   // Призрачный караван
         internal Mound mound;
+        internal Stake stakeK, stakeRope, next;   // Частокол: a stake, and the rope from it to the next one
         internal bool altarStone, moon;
         internal Trader peddler;
         internal Captive captive;

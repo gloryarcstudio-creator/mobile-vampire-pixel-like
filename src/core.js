@@ -57,6 +57,7 @@ function createGame(seed, opts = {}) {
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0,   // Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -465,6 +466,7 @@ function stepGame(s, dt, input) {
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   if (s.stats.dread > 0) dreadSystem(s);
+  if (s.stakes.length) stakeSystem(s, dt);   // Частокол
   enemySystem(s, dt);
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
@@ -1431,7 +1433,8 @@ function enemySystem(s, dt) {
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
     if (s.caravan && !s.caravan.end && !def.float && !def.wobble && !def.ghost && !def.dive && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && e.caravanHeld !== s.caravan.n) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
-    if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
+    if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;
+    if (s.stakes.length && !def.float && !def.wobble && !def.ghost && !def.dive && !e.prop && stakePush(s, e) && e.dead) continue;   // Частокол: walkers go round it   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
 
     // contact damage
     if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
@@ -5061,6 +5064,125 @@ function kiteAct(s, w, ws, dt) {
   w.hx = h.x; w.hy = h.y;
 }
 
+// Частокол: a stake is a post `r` thick at its foot. Stakes of one row stand in order (`i`), so two standing side by side
+// make a wall between them: a foe's feet (a circle `e.r` × 0.6) are set back out of the stake or the wall between two,
+// along the way out, and it slides along the row to its end. A stake comes up `lag` s after the one before it and blocks
+// from then on. At most `rows` rows stand: a new one pulls up the oldest. A stake wounds a pressing foe through its
+// weapon's damage (`dmgSrc` the weapon); `fxGap` s apart at most it throws chips. In its last `sink` s it sinks back.
+// A row comes up no nearer the hero than `near`; Калёный острог's arc spans no more than `arc` radians
+const STAKE = { r: 2.5, lag: 0.05, rows: 4, sink: 0.35, fxGap: 0.12, burstFx: 0.3, near: 10, arc: 3.5 };
+function stakesAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, fy = h.y + CONFIG.bog.foot;
+  w.cd -= dt;
+  if (w.cd > 0) return;
+  if (h.fly) { w.cd = 0.1; return; }   // not from the air
+  let tgt = null, td = ws.reach * st.area;   // the nearest walker: the stakes come up in its way
+  forEnemiesNear(s, h.x, fy, td, e => {
+    const def = ENEMIES[e.type];
+    if (e.dead || e.prop || e.sleep || e.under || e.boss || e.illusion || def.float || def.wobble || def.ghost || def.dive) return;
+    const d = Math.hypot(e.x - h.x, e.y + e.r * 0.6 - fy);
+    if (d < td) { td = d; tgt = e; }
+  });
+  if (!tgt && !h.moving) { w.cd = 0.1; return; }   // nobody near and standing: wait
+  w.cd = ws.cd * st.cd;
+  let ux = -h.dirX, uy = -h.dirY, D = ws.back * st.area;   // nobody near: behind him, the way he came
+  if (tgt && td > 0) { ux = (tgt.x - h.x) / td; uy = (tgt.y + tgt.r * 0.6 - fy) / td; D = Math.max(STAKE.near, td); }   // up through its feet
+  const n = Math.max(1, Math.round(ws.count)), gap = ws.gap * st.area, row = ++s.stakeN, a0 = Math.atan2(uy, ux), da = Math.min(gap / D, STAKE.arc / Math.max(1, n - 1));
+  for (let i = 0; i < n; i++) {
+    const o = i - (n - 1) / 2, a = a0 + o * da, kx = ws.arc ? Math.cos(a) : ux, ky = ws.arc ? Math.sin(a) : uy;   // which way is out
+    const x = ws.arc ? h.x + kx * D : h.x + ux * D - uy * o * gap;
+    const y = ws.arc ? fy + ky * D : fy + uy * D + ux * o * gap;
+    s.stakes.push({ row, i, x, y, t: -i * STAKE.lag, life: ws.life * st.dur, hp: ws.wear, wear: ws.wear, dmg: ws.dmg, rehit: ws.rehit * st.cd, kb: ws.kb,
+      src: w.id, hot: !!ws.arc, splinter: ws.splinter || 0, burst: (ws.burst || 0) * st.area, rise: ws.rise || 1, ux: kx, uy: ky, up: false, lean: kx < 0 ? -1 : 1, seed: s.rng(), fxAt: 0, dead: false });
+  }
+  if (s.stakes[0].row <= row - STAKE.rows) s.stakes = s.stakes.filter(k => k.row > row - STAKE.rows);
+  s.stakeRows++; s.events.push('stakeup');
+}
+// their time: a stake that has stood its `life` is gone, and so is a broken one
+function stakeSystem(s, dt) {
+  let gone = false;
+  for (const k of s.stakes) {
+    if (k.dead) { gone = true; continue; }
+    k.t += dt;
+    if (k.t >= k.life) { k.dead = true; gone = true; }
+    else if (!k.up && k.t >= 0) stakeRise(s, k);
+  }
+  if (gone) s.stakes = s.stakes.filter(k => !k.dead);
+}
+// a stake bursts up: every walker standing on it is run through (`rise` × its damage) and thrown out on the far side
+// of the row from the hero
+function stakeRise(s, k) {
+  k.up = true;
+  const src = s.dmgSrc; s.dmgSrc = k.src;
+  forEnemiesNear(s, k.x, k.y, STAKE.r + 16, e => {
+    const def = ENEMIES[e.type];
+    if (e.dead || e.prop || e.sleep || e.under || e.boss || e.illusion || def.float || def.wobble || def.ghost || def.dive) return;
+    const foot = e.r * 0.6, R = STAKE.r + foot, fx = e.x - k.x, fy = e.y + foot - k.y;
+    if (fx * fx + fy * fy >= R * R) return;
+    const along = fx * k.ux + fy * k.uy;
+    if (along < R) { e.x += k.ux * (R - along); e.y += k.uy * (R - along); }
+    e.stakeAt = s.t + k.rehit; s.stakeRisen++;
+    if (e.stakeRow !== k.row) { e.stakeRow = k.row; s.stakeFoes++; }
+    damageEnemy(s, e, k.dmg * k.rise, k.ux, k.uy, k.kb * 2);
+  });
+  s.dmgSrc = src;
+}
+// one foe against the stakes: set back out of the nearest it overlaps (a post, or the wall between two side by side),
+// wounded by that stake now and then. A guardian or the Lord doesn't stop: the stake under his feet breaks
+function stakePush(s, e) {
+  const S = s.stakes, foot = e.r * 0.6, R = STAKE.r + foot;
+  let hit = null;
+  for (let j = 0; j < S.length; j++) {
+    const a = S[j];
+    if (a.dead || a.t < 0) continue;
+    const b = S[j + 1], wall = b && b.row === a.row && b.i === a.i + 1 && !b.dead && b.t >= 0;
+    const fx = e.x, fy = e.y + foot, ex = wall ? b.x - a.x : 0, ey = wall ? b.y - a.y : 0, L2 = ex * ex + ey * ey;
+    const u = L2 > 1e-9 ? Math.max(0, Math.min(1, ((fx - a.x) * ex + (fy - a.y) * ey) / L2)) : 0;
+    const px = a.x + ex * u, py = a.y + ey * u, dx = fx - px, dy = fy - py, d2 = dx * dx + dy * dy;
+    if (d2 >= R * R) continue;
+    const k = wall && u > 0.5 ? b : a;
+    if (e.boss) { stakeBreak(s, k, true); continue; }
+    const d = Math.sqrt(d2);
+    let nx, ny;
+    if (d > 1e-6) { nx = dx / d; ny = dy / d; }
+    else { const h = s.hero; nx = wall ? -ey : 1; ny = wall ? ex : 0; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if ((h.x - px) * nx + (h.y + CONFIG.bog.foot - py) * ny > 0) { nx = -nx; ny = -ny; } }   // right on it: out on the far side from the hero
+    e.x = px + nx * R; e.y = py + ny * R - foot;
+    if (e.kbx * nx + e.kby * ny < 0) { e.kbx = 0; e.kby = 0; }   // a blow that would knock it through spends itself on the stakes
+    hit = { k, nx, ny };
+  }
+  if (!hit || e.boss) return false;
+  const k = hit.k;
+  if (e.stakeRow !== k.row) { e.stakeRow = k.row; s.stakeFoes++; }
+  if (s.t < (e.stakeAt || 0) || k.dead) return true;
+  e.stakeAt = s.t + k.rehit;
+  const src = s.dmgSrc; s.dmgSrc = k.src;
+  damageEnemy(s, e, k.dmg, hit.nx, hit.ny, k.kb);
+  s.dmgSrc = src;
+  s.stakeHits++;
+  if (s.t >= k.fxAt) { k.fxAt = s.t + STAKE.fxGap; addFx(s, { type: 'stakehit', x: k.x + hit.nx * STAKE.r, y: k.y + hit.ny * STAKE.r, fire: k.hot, t: 0, life: 0.3 }); s.events.push('stakehit'); }
+  if (--k.hp <= 0) stakeBreak(s, k, false);
+  return true;
+}
+// a stake breaks: chips fly, and a red-hot one (Калёный острог) bursts, wounding all round it
+function stakeBreak(s, k, trod) {
+  if (k.dead) return;
+  k.dead = true; s.stakeBroken++; if (trod) s.stakeTrod++;
+  addFx(s, { type: 'stakebreak', x: k.x, y: k.y, fire: k.hot, side: k.lean, seed: k.seed, t: 0, life: 0.5 });
+  s.events.push('stakebreak');
+  if (!k.splinter) return;
+  const src = s.dmgSrc; s.dmgSrc = k.src;
+  forEnemiesNear(s, k.x, k.y, k.burst + 8, e => {
+    if (e.dead || e.prop || e.sleep || e.under) return;
+    const dx = e.x - k.x, dy = e.y + e.r * 0.6 - k.y, d = Math.hypot(dx, dy);
+    if (d > k.burst + e.r * 0.6) return;
+    damageEnemy(s, e, k.dmg * k.splinter, dx / (d || 1), dy / (d || 1), k.kb * 2);
+    s.stakeSplint++;
+  });
+  s.dmgSrc = src;
+  addFx(s, { type: 'splinters', x: k.x, y: k.y, r: k.burst, seed: k.seed, t: 0, life: STAKE.burstFx });
+  s.events.push('splinter');
+}
+
 // Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
 // the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
 const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24, healMax: 3 };   // `healMax`: the most Перевозчица mends a burst
@@ -5454,6 +5576,7 @@ function weaponSystem(s, dt) {
       case 'well': wellAct(s, w, ws, dt); break;
       case 'flail': flailAct(s, w, ws, dt); break;
       case 'kite': kiteAct(s, w, ws, dt); break;
+      case 'stakes': stakesAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -7445,7 +7568,8 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint']) s[k] = s[k] || 0;
+  s.stakes = s.stakes || [];
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;

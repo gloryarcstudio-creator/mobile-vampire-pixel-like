@@ -1239,6 +1239,37 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * 0.7 + k * 3), 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "stakehit") {   // Частокол: a foe runs onto a stake: chips of wood fly off it (sparks off a red-hot one)
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 7;
+            for (int j = 0; j < 3; j++) {
+              var a = j * 2.1 + f.x * 1.7; var dd = 1 + k * 7;
+              l.globalAlpha = 1 - k; l.fillStyle = f.fire ? (T(j % 2) ? "#ffd060" : "#ff7a2a") : (T(j % 2) ? "#e4c48c" : "#a87a44");
+              l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * 0.6 + k * k * 6), 1 + (j == 0 ? 1 : 0), 1);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "stakebreak") {   // a stake snaps: its point spins off away from the hero, chips and a puff of dust
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
+            l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Round(cx), Round(cy), Round(3 + k * 7), Round(1 + k * 3), "#8a7a62"); l.globalAlpha = 1;
+            double px = Round(cx + f.side * k * 12), py = Round(cy - 14 - Sin(k * PI) * 8 + k * 10); var spin = Floor(k * 8) % 2;
+            l.globalAlpha = 1 - k * k;
+            l.fillStyle = f.fire ? "#ff8a2a" : "#c09058"; l.fillRect(px, py, T(spin) ? 3 : 1, T(spin) ? 1 : 3);
+            l.fillStyle = f.fire ? "#fff0b0" : "#f6e6c0"; l.fillRect(px + (T(spin) ? 2 : 0), py, 1, 1);
+            for (int j = 0; j < 5; j++) {
+              var a = j * 1.26 + f.seed * 6; var dd = 2 + k * 10;
+              l.fillStyle = f.fire ? (T(j % 2) ? "#ffd060" : "#ff5a1a") : (T(j % 2) ? "#e4c48c" : "#6a4a26");
+              l.fillRect(Round(cx + Cos(a) * dd), Round(cy - 6 + Sin(a) * dd * 0.6 + k * k * 8), 1, 1);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "splinters") {   // Калёный острог: a broken stake bursts into red-hot splinters flying out all round
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 6; var R = f.r * PPU;
+            if (k < 0.35) { l.globalCompositeOperation = "lighter"; glow(cx, cy, Round(R * 0.6), "rgba(255,140,50,A)", 0.4 * (1 - k / 0.35)); l.globalCompositeOperation = "source-over"; }
+            for (int j = 0; j < 9; j++) {
+              double a = j * 0.698 + f.seed * 6, d0 = R * k, d1 = R * Min(1, k + 0.18);
+              l.globalAlpha = 1 - k; l.fillStyle = T(j % 3) ? "#ff8a2a" : "#fff0a0";
+              double ax = cx + Cos(a) * d0, ay = cy + Sin(a) * d0 * 0.6, bx = cx + Cos(a) * d1, by = cy + Sin(a) * d1 * 0.6;
+              for (int q = 0; q <= 2; q++) l.fillRect(Round(ax + (bx - ax) * q / 2.0), Round(ay + (by - ay) * q / 2.0), 1, 1);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "ravenpeck") {   // Чёрный ворон: the beak strikes, a white glint and two black feathers fluttering down
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 4;
             if (k < 0.4) { l.globalAlpha = 1 - k / 0.4; l.fillStyle = "#ffffff"; l.fillRect(cx - 2, cy, 5, 1); l.fillRect(cx, cy - 2, 1, 5); }

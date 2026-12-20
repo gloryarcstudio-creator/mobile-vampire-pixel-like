@@ -1190,6 +1190,36 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+1 змей и +8 урона", mod = new WNums { count = 1.0, dmg = 8.0 } },
                     },
                 } },
+                { "stakes", new WeaponDef
+                {
+                    name = "Частокол",
+                    icon = "iStakes",
+                    kind = "stakes",
+                    max = 6.0,
+                    desc = "Ряд острых кольев пробивается из земли под ближайшими врагами и встаёт стеной. Кого проткнул, того отбрасывает; кто давит на частокол, ранится о колья и обходит его.",
+                    @base = new WNums
+                    {
+                        dmg = 14.0,
+                        cd = 2.5,
+                        count = 5.0,
+                        life = 5.0,
+                        wear = 6.0,
+                        rehit = 0.5,
+                        back = 30.0,
+                        gap = 8.0,
+                        kb = 20.0,
+                        reach = 110.0,
+                        rise = 2.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+5 урона", mod = new WNums { dmg = 5.0 } },
+                        new WeaponDefLevel { text = "+2 кола", mod = new WNums { count = 2.0 } },
+                        new WeaponDefLevel { text = "Встаёт чаще, колья крепче", mod = new WNums { cd = -0.5, wear = 3.0 } },
+                        new WeaponDefLevel { text = "+5 урона, протыкает сильнее", mod = new WNums { dmg = 5.0, rise = 0.5 } },
+                        new WeaponDefLevel { text = "+2 кола и +5 урона", mod = new WNums { count = 2.0, dmg = 5.0 } },
+                    },
+                } },
             };
             foreach (var kv in WEAPONS_EVOLVED) m[kv.Key] = kv.Value;
             return m;
@@ -1548,6 +1578,34 @@ namespace Twilight.Core
                     max = 1.0,
                     desc = "Три змея с драконьими мордами на длинных нитках режут сильнее, а задетый враг пугается и бежит прочь.",
                     @base = new WNums { dmg = 32.0, count = 3.0, len = 100.0, rehit = 0.35, kb = 45.0, fear = 1.4 },
+                } },
+                { "stockade", new WeaponDef
+                {
+                    name = "Калёный острог",
+                    icon = "iStockade",
+                    kind = "stakes",
+                    from = "stakes",
+                    needs = "temper",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Калёные колья встают дугой вокруг героя, протыкают и ранят сильнее, а сломанный кол разлетается раскалёнными щепками.",
+                    @base = new WNums
+                    {
+                        dmg = 34.0,
+                        cd = 1.8,
+                        count = 11.0,
+                        life = 5.5,
+                        wear = 12.0,
+                        rehit = 0.4,
+                        back = 30.0,
+                        gap = 8.0,
+                        kb = 26.0,
+                        reach = 120.0,
+                        rise = 2.5,
+                        arc = 1.0,
+                        splinter = 1.2,
+                        burst = 20.0,
+                    },
                 } },
             };
         }

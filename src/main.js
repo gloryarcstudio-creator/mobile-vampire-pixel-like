@@ -1797,6 +1797,7 @@ const W_NUM_BY = {
   thread: { count: 'Колышки', twang: 'Звенит раз в', span: 'Нить длиной', life: 'Стоят', range: '', kb: '', slow: '' },
   raven: { count: 'Вороны', cd: 'Бросается раз в', execute: 'Добивает раненых до', speed: '', range: '' },
   kite: { count: 'Змеи', len: 'Нитка длиной', rehit: 'Режет врага раз в', kb: '' },
+  stakes: { count: 'Колья', cd: 'Встаёт раз в', wear: 'Выдерживает ударов', rise: '', rehit: 'Ранит врага раз в', life: 'Стоит', reach: '', back: '', gap: '', kb: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»

@@ -542,6 +542,20 @@ namespace Twilight.Core
             l.fillRect(Round(X(e.x + e.sdx * (14 + i * 7))), Round(Y(e.y + e.sdy * (14 + i * 7))), 1, 1);
           }
         }
+        // Частокол: fresh earth thrown up round each stake as it bursts out of the ground (a ring of clods running out and a
+        // dark scar that stays while it stands)
+        foreach (var k in s.stakes) {
+          if (k.dead || k.t < 0) continue;
+          double cx = X(k.x), cy = Y(k.y);
+          if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+          double fade = Max(0, Min(1, (k.life - k.t) / Sim.STAKE.sink));
+          l.globalAlpha = 0.5 * fade; pxEllipse(l, Round(cx), Round(cy) + 1, 5, 2, "#1a120a"); l.globalAlpha = 1;
+          if (k.t < 0.3) {
+            double q = k.t / 0.3, R = 3 + q * 7;
+            l.fillStyle = "rgba(92,70,44," + (0.8 * (1 - q)).toFixed(3) + ")";
+            for (var i = 0; i < 7; i++) { var a = i * 0.9 + k.seed * 6; l.fillRect(Round(cx + Cos(a) * R), Round(cy + 1 + Sin(a) * R * 0.45 - Sin(q * PI) * 3), 1 + (i & 1), 1); }
+          }
+        }
 
         // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
         // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)

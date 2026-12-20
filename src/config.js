@@ -840,6 +840,27 @@ const WEAPONS = {
       { text: '+1 змей и +8 урона', mod: { count: 1, dmg: 8 } },
     ],
   },
+  // Частокол (C222): every `cd` s (× the cooldown stat) a row of `count` sharpened stakes, `gap` apart (× area), bursts up
+  // out of the ground across the way of the nearest walker within `reach` (× area), right under its feet, square to the
+  // line from the hero; with no walker near, `back` behind a running hero, across the way he came (a standing hero waits).
+  // A walker the stakes come up under is run through (`rise` × `dmg`) and thrown out on the far side. The row stands
+  // `life` s (× duration). Walkers can't pass between stakes standing side by side: they slide along the row and go
+  // round its ends (bats, gnats, spirits and divers pass over; a guardian or the Lord tramples a stake flat). A walker
+  // pressing on the row takes `dmg` from the nearest stake and is pushed back `kb`, no sooner than `rehit` s (× the
+  // cooldown stat) after its last wound; each wound costs that stake one of its `wear`, and a worn stake breaks and
+  // leaves a gap. The hero walks through his own stakes. STAKE in core.js has the rest
+  stakes: {
+    name: 'Частокол', icon: 'iStakes', kind: 'stakes', max: 6,
+    desc: 'Ряд острых кольев пробивается из земли под ближайшими врагами и встаёт стеной. Кого проткнул, того отбрасывает; кто давит на частокол, ранится о колья и обходит его.',
+    base: { dmg: 14, cd: 2.5, count: 5, life: 5, wear: 6, rehit: 0.5, back: 30, gap: 8, kb: 20, reach: 110, rise: 2 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: '+2 кола', mod: { count: 2 } },
+      { text: 'Встаёт чаще, колья крепче', mod: { cd: -0.5, wear: 3 } },
+      { text: '+5 урона, протыкает сильнее', mod: { dmg: 5, rise: 0.5 } },
+      { text: '+2 кола и +5 урона', mod: { count: 2, dmg: 5 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -995,6 +1016,14 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Драконий змей', icon: 'iDragonKite', kind: 'kite', from: 'kite', needs: 'dread', evolved: true, max: 1,
     desc: 'Три змея с драконьими мордами на длинных нитках режут сильнее, а задетый враг пугается и бежит прочь.',
     base: { dmg: 32, count: 3, len: 100, rehit: 0.35, kb: 45, fear: 1.4 },
+  },
+  // Калёный острог: the stakes come up in an arc on a circle round the hero through the walker's feet (`arc`; no wider
+  // than STAKE.arc), their points glowing from the fire. A stake that breaks bursts into hot splinters: `splinter` ×
+  // `dmg` to every walker within `burst` (× area) of it
+  stockade: {
+    name: 'Калёный острог', icon: 'iStockade', kind: 'stakes', from: 'stakes', needs: 'temper', evolved: true, max: 1,
+    desc: 'Калёные колья встают дугой вокруг героя, протыкают и ранят сильнее, а сломанный кол разлетается раскалёнными щепками.',
+    base: { dmg: 34, cd: 1.8, count: 11, life: 5.5, wear: 12, rehit: 0.4, back: 30, gap: 8, kb: 26, reach: 120, rise: 2.5, arc: 1, splinter: 1.2, burst: 20 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

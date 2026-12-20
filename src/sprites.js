@@ -2638,6 +2638,25 @@ const ICON_MAKERS = {
       PF.line(p, 10 + g * 1.2, 4.6, 10 + g * 3.6, 3.9, '#1a0606');
     }
     PF.line(p, 7.5, 9.6, 12.5, 9.6, '#200404'); PF.px(p, 8.2, 10.2, '#ffffff'); PF.px(p, 11.8, 10.2, '#ffffff'); },
+  iStakes: p => {   // Частокол: three sharpened stakes in a row on a heap of earth, lashed together with rope, the middle one tallest
+    const W = ['#5a3a1c', '#8a6034', '#c09058', '#e4c48c', '#f6e6c0'], BK = ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'];
+    PF.ellipse(p, 8, 14.5, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e', '#7c6a3e'], { flat: 0.45 });
+    for (const [x, t] of [[3.5, 4], [8, 1], [12.5, 3]]) {
+      PF.capsule(p, x, 14.5, x, t + 5, 1.7, 1.6, BK);
+      PF.poly(p, [[x - 1.9, t + 5.4], [x, t], [x + 0.1, t + 5.4]], W.slice(2), { vShade: -0.5 });
+      PF.poly(p, [[x + 0.1, t + 5.4], [x + 0.1, t], [x + 1.9, t + 5.4]], W.slice(0, 3), { vShade: -0.5 });
+      PF.px(p, x, t + 1, W[4]);
+    }
+    PF.line(p, 2, 9, 14, 9, '#c8a460'); PF.line(p, 2, 10, 14, 10, '#8c6a34'); },
+  iStockade: p => {   // Калёный острог: an arc of stakes round a heap of earth, their points glowing red-hot, sparks over them
+    const H = ['#5a1206', '#b0300c', '#f06a1a', '#ffb040', '#fff0b0'], BK = ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'];
+    PF.ellipse(p, 8, 13.5, 7.6, 2.4, ['#1e1a10', '#3a3220', '#5a4c2e', '#7c6a3e'], { flat: 0.4 });
+    for (const [x, b, t] of [[1.8, 14.2, 7], [5, 12.4, 3.5], [8, 12, 2.2], [11, 12.4, 3.5], [14.2, 14.2, 7]]) {
+      PF.capsule(p, x, b + 1, x, t + 4.4, 1.4, 1.3, BK);
+      PF.poly(p, [[x - 1.6, t + 4.6], [x, t], [x + 1.6, t + 4.6]], H.slice(1), { vShade: -0.6 });
+      PF.px(p, x, t + 0.6, H[4]);
+    }
+    for (const [x, y] of [[3, 1], [9.5, 0], [13, 1.5]]) PF.px(p, x, y, '#ffcf60'); },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -5376,6 +5395,41 @@ function mkDamLog(v) {
   return PF.outline(p, { ink: '#140c06' });
 }
 
+// Частокол (C222): a stake hewn from a young trunk, bark on the shaft, a long point cut in two pale facets (lit from the
+// left), a band of rope lashing a third of the way down, fresh earth heaped round its foot. Frame `v`: wear (0 whole,
+// 1 cracked down from the point, 2 split, the point snapped off short) + 3 × lean (0 upright, 1 leaning right: the
+// renderer flips it for the left). `hot` (Калёный острог): the point and the cracks glow from the fire
+const STAKE_WOOD = ['#5a3a1c', '#8a6034', '#c09058', '#e4c48c', '#f6e6c0'];
+const STAKE_HOTW = ['#5a1206', '#b0300c', '#f06a1a', '#ffb040', '#fff0b0'];
+const STAKE_ROPE = ['#4a3418', '#8c6a34', '#c8a460'];
+function mkStake(v, hot) {
+  const wear = v % 3, lean = v >= 3 ? 1 : 0, p = PF.create(11, 23);
+  const AX = y => 5 + lean * (20 - y) * 0.1;   // the axis: leaning, the top sits further right
+  const top = wear === 2 ? 4 : 0.5;            // split: the point snapped off
+  PF.ellipse(p, 5, 20.5, 4.6, 1.7, R.mud.slice(0, 4), { flat: 0.45 });   // heaped earth
+  PF.capsule(p, AX(20), 20, AX(8), 8, 2.2, 2, R.bark, { contrast: 0.8 });   // the shaft
+  const ramp = hot ? STAKE_HOTW : STAKE_WOOD, tx = AX(top), cx = AX(8);
+  if (wear < 2) {
+    PF.poly(p, [[cx - 2.4, 8.6], [tx, top], [cx + 0.2, 8.6]], ramp.slice(2), { vShade: -0.5, sideShade: 0.1 });   // the lit facet
+    PF.poly(p, [[cx + 0.2, 8.6], [tx + 0.1, top], [cx + 2.4, 8.6]], ramp.slice(0, 3), { vShade: -0.5, sideShade: 0.1 });   // the shaded facet
+    PF.px(p, Math.round(tx), Math.round(top) + 1, ramp[4]);   // a glint at the point
+  } else {   // a jagged stump of splinters
+    PF.poly(p, [[cx - 2.4, 9], [cx - 1.6, 4.4], [cx - 0.6, 6], [cx + 0.4, 3.6], [cx + 1.2, 5.6], [cx + 2.4, 4.8], [cx + 2.4, 9]], ramp.slice(1), { vShade: -0.4 });
+    PF.px(p, Math.round(cx + 0.4), 4, ramp[4]);
+  }
+  PF.line(p, cx - 2, 8.6, cx + 2, 8.6, ramp[1]);   // the cut edge of the bark
+  for (let i = 0; i < 2; i++) PF.line(p, AX(12 + i) - 2.2, 12 + i, AX(12 + i) + 2.2, 12 + i, STAKE_ROPE[2 - i]);   // the rope lashing
+  PF.px(p, Math.round(AX(12) - 1), 12, STAKE_ROPE[0]); PF.px(p, Math.round(AX(13) + 1), 13, STAKE_ROPE[0]);
+  PF.line(p, AX(15) - 1, 15, AX(19) - 1, 19, R.bark[1]); PF.line(p, AX(16) + 1, 16, AX(19) + 1, 19, R.bark[3]);   // bark furrows
+  if (wear >= 1) {   // a crack down from the point (glowing on a hot stake)
+    const c = hot ? '#ff8a2a' : '#2a1608';
+    PF.line(p, AX(3) + 0.3, Math.max(3, top + 1), AX(7), 7, c); PF.line(p, AX(7), 7, AX(10) - 0.6, 10, c);
+    if (wear === 2) PF.line(p, AX(10) - 0.6, 10, AX(15) + 0.4, 15, c);
+  }
+  PF.px(p, 1, 20, R.mud[4]); PF.px(p, 8, 21, R.mud[3]); PF.px(p, 2, 21, R.mud[1]);   // clods
+  return PF.outline(p, { ink: '#140c06' });
+}
+
 // Жернов (Павшая застава): an old millstone on its edge, its face to the viewer, the tread showing past it. Its dressing
 // is 8 furrows 45° apart, so 4 frames 11.25° apart turn it smoothly; the eye in the middle is round for the same reason
 const GRANITE = ['#29231f', '#463d35', '#695e50', '#8f836f', '#b9ab92', '#d6caae'];
@@ -6013,6 +6067,8 @@ const SPRITES = {
   beaver: { n: 4, make: f => mkBeaver(f, false) },
   beaverSlap: { n: 1, make: () => mkBeaver(0, true) },
   damLog: { n: 2, make: v => mkDamLog(v) },
+  stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
+  stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
   millstone: { n: 4, make: v => mkMillstone(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },

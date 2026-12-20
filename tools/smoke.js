@@ -3119,6 +3119,63 @@ const META = {
   check('Воздушный змей: без врагов на бегу змей летит позади, у стоящего ветер несёт его по кругу; к врагу в 60 шагах вылетает над ним; нитка режет врага на 20 раз в 0,5 с, у руки героя не режет, сам змей режет; второй змей; числа на карточках; Драконий змей из змея и Страшной личины пугает простого врага, но не элиту',
     kiteT.trail && kiteT.still && kiteT.over === 'true,true,true' && kiteT.cut === '4,true,0,4' && kiteT.two === 2
       && kiteT.card === 'Урон 20 → 26|Нитка длиной 80 → 94|Змеи 1 → 2|Режет врага раз в 0,5 → 0,38 с · Урон 26 → 32|Змеи 2 → 3 · Урон 32 → 40' && kiteT.evo === '-/dragonkite' && kiteT.dragon === 'true,true,true,false' && kiteT.icons, JSON.stringify(kiteT));
+  // Частокол: a row of 5 stakes bursts up square across the way of the nearest walker, through its feet: it is run through
+  // (twice the damage) and thrown out on the far side; pressing on the middle it is wounded every 0.5 s and held there,
+  // and after 6 wounds the stake breaks and it walks through the gap. The hero walks through his own stakes, a bat flies
+  // over, a guardian tramples them. Running alone, the row comes up 30 behind him; standing alone, none. After 5 s the
+  // row is gone. Card numbers; Калёный острог from the stakes and Калёный наконечник: an arc round the hero, and a stake
+  // that breaks bursts into splinters (own states)
+  const stakesT = await game(() => {
+    const S = window.__sr, F = S.CONFIG.bog.foot, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.xpNext = 1e9;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y, sp) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = sp; e.y = y - e.r * 0.6; return e; };   // feet at y
+    const step = (g, n, inp) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); };
+    const r = {};
+    { const A = mk('stakes'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x - 60, h.y + F, 0), fx = e.x;
+      step(g, 30); w.cd = 1e9;
+      const k = g.stakes, xs = k.map(q => q.x), ys = k.map(q => q.y);
+      r.row = [k.length, Math.max(...xs) - Math.min(...xs) < 0.01, Math.abs(Math.min(...xs) - fx) < 0.5, Math.round(Math.max(...ys) - Math.min(...ys))].join();
+      r.risen = [g.stakeRisen, 1e4 - e.hp, e.x + e.r * 0.6 < Math.min(...xs) - 2.5].join();
+      e.speed = 30; const hp0 = e.hp; let held = true, mid = k[2], firstHits = 0;
+      for (let i = 0; i < 60 * 2.6; i++) { step(g, 1); if (e.x > mid.x - 2.5 - e.r * 0.6 + 0.01) held = false; if (i === 119) firstHits = g.stakeHits; }
+      r.press = [held, firstHits, Math.round(hp0 - e.hp), mid.hp, g.stakeBroken].join();
+      step(g, 60 * 1.2);
+      r.broke = [g.stakeBroken, mid.dead, e.x > mid.x].join();
+      step(g, 60 * 2); r.gone = g.stakes.length; }
+    { const A = mk('stakes'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x - 60, h.y + F, 0);
+      step(g, 30); w.cd = 1e9; e.x = h.x - 200; const rx = g.stakes[0].x; for (const k of g.stakes) k.life = 1e9;
+      step(g, 120, { x: -1, y: 0 }); r.heroThrough = h.x < rx - 10;
+      step(g, 120, { x: 1, y: 0 }); const b = foe(g, 'bat', rx - 20, g.stakes[2].y, 60); let bx = -1e9; for (let i = 0; i < 120; i++) { step(g, 1); bx = Math.max(bx, b.x); } r.batOver = bx > rx + 3;
+      const gd = foe(g, 'golem', rx - 30, g.stakes[2].y - 12, 40); gd.boss = true; gd.x = rx - 30; step(g, 90); r.trod = [g.stakeTrod >= 1, gd.x > rx].join(); }
+    { const A = mk('stakes'), g = A.g, h = A.h; let hx = 0;
+      for (let i = 0; i < 40 && !g.stakeRows; i++) { hx = h.x; step(g, 1, { x: 1, y: 0 }); }
+      const k = g.stakes; r.alone = [k.length, Math.round(k[2].x - hx), k.every(q => Math.abs(q.x - k[0].x) < 0.01)].join(); }
+    { const A = mk('stakes'), g = A.g; step(g, 60); r.still = g.stakeRows; }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'stakes', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    { const A = mk('stakes', 6), g = A.g;
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'temper', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const A = mk('stockade'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x - 50, h.y, 0), hx = h.x, hy = h.y + F;
+      step(g, 40); w.cd = 1e9;
+      const k = g.stakes, ds = k.map(q => Math.hypot(q.x - hx, q.y - hy)), as = k.map(q => Math.atan2(q.y - hy, q.x - hx));
+      const span = Math.max(...as.map(a => Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI)))));
+      r.arc = [k.length, Math.max(...ds) - Math.min(...ds) < 0.01, Math.round(ds[0]), span <= 1.751, k.every(q => q.hot)].join();
+      const n = foe(g, 'skeleton', k[5].x + 4, k[5].y - 10, 0), hp0 = n.hp; k[5].hp = 1; e.x = k[5].x - 5; e.y = k[5].y - e.r * 0.6; e.speed = 30;
+      step(g, 40); r.splinter = [k[5].dead, g.stakeSplint >= 1, n.hp < hp0].join(); }
+    r.icons = !!S.renderer.iconURL('iStakes', 3) && !!S.renderer.iconURL('iStockade', 3) && S.renderer.sprite('stake', 4).height === 23 && S.renderer.sprite('stakeHot', 2).height === 23;
+    return r;
+  });
+  check('Частокол: колья встают поперёк пути ближайшего врага и протыкают его, держат и ранят раз в 0,5 с, ломаются, герой проходит, летучие и страж нет; без врагов позади бегущего; числа на карточках; Калёный острог',
+    stakesT.row === '5,true,true,32' && /^1,(2[5-9]|3[01]),true$/.test(stakesT.risen) && /^true,4,[67][0-9],1,0$/.test(stakesT.press) && stakesT.broke === '1,true,true'
+      && stakesT.gone === 0 && stakesT.heroThrough && stakesT.batOver && stakesT.trod === 'true,true' && /^5,-(29|30|31),true$/.test(stakesT.alone) && stakesT.still === 0
+      && stakesT.card === 'Урон 14 → 19|Колья 5 → 7|Встаёт раз в 2,5 → 2 с · Выдерживает ударов 6 → 9|+Урон 19 → 24|Колья 7 → 9 · Урон 24 → 29'
+      && stakesT.evo === '-/stockade' && stakesT.arc === '11,true,50,true,true' && stakesT.splinter === 'true,true,true' && stakesT.icons, JSON.stringify(stakesT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)

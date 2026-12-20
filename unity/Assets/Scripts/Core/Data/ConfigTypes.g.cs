@@ -1308,9 +1308,13 @@ namespace Twilight.Core
         public double sage = double.NaN;
         public double rehit = double.NaN;
         public double fear = double.NaN;
+        public double wear = double.NaN;
+        public double back = double.NaN;
+        public double rise = double.NaN;
+        public double splinter = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear" };
+        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -1387,6 +1391,10 @@ namespace Twilight.Core
                     case "sage": return sage;
                     case "rehit": return rehit;
                     case "fear": return fear;
+                    case "wear": return wear;
+                    case "back": return back;
+                    case "rise": return rise;
+                    case "splinter": return splinter;
                     default: return double.NaN;
                 }
             }
@@ -1462,6 +1470,10 @@ namespace Twilight.Core
                     case "sage": sage = value; return;
                     case "rehit": rehit = value; return;
                     case "fear": fear = value; return;
+                    case "wear": wear = value; return;
+                    case "back": back = value; return;
+                    case "rise": rise = value; return;
+                    case "splinter": splinter = value; return;
                     default: throw new System.ArgumentException("WNums has no field " + key);
                 }
             }

@@ -182,6 +182,7 @@ namespace Twilight.Core
             wispSystem(s, dt);
             if (s.watch != null || s.t >= s.watchT) watchSystem(s, dt);
             if (s.stats.dread > 0) dreadSystem(s);
+            if (s.stakes.Count > 0) stakeSystem(s, dt);   // Частокол
             enemySystem(s, dt);
             if (s.shackle != null) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
             if (s.chalk != null) chalkSystem(s, dt);

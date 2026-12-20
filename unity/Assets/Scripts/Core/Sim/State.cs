@@ -254,6 +254,15 @@ namespace Twilight.Core
         public double kiteCuts = double.NaN;
         public double kiteFrights = double.NaN;
         public double kiteSlowed = double.NaN;
+        public List<Stake> stakes;                         // Частокол: the stakes standing
+        public double stakeN = double.NaN;
+        public double stakeRows = double.NaN;
+        public double stakeHits = double.NaN;
+        public double stakeRisen = double.NaN;
+        public double stakeFoes = double.NaN;
+        public double stakeBroken = double.NaN;
+        public double stakeTrod = double.NaN;
+        public double stakeSplint = double.NaN;
         public double watchT = double.NaN;
         public Watch watch;
         public double watchN = double.NaN;
@@ -894,6 +903,8 @@ namespace Twilight.Core
         public double stepA = double.NaN;
         public double chalkN = double.NaN;
         public double chalkAt = double.NaN;
+        public double stakeRow = double.NaN;               // Частокол: the last row it ran into
+        public double stakeAt = double.NaN;                // and when the stakes may wound it again
         public double shackCd = double.NaN;
         public double shackT = double.NaN;
         public double wx = double.NaN;
@@ -1635,6 +1646,34 @@ namespace Twilight.Core
         public double ax = double.NaN;
         public double ay = double.NaN;
         public double i = double.NaN;
+    }
+
+    // s.stakes[] (Частокол)
+    public sealed partial class Stake
+    {
+        public double row = double.NaN;
+        public double i = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double hp = double.NaN;
+        public double wear = double.NaN;
+        public double dmg = double.NaN;
+        public double rehit = double.NaN;
+        public double kb = double.NaN;
+        public string src;
+        public bool hot;
+        public double splinter = double.NaN;
+        public double burst = double.NaN;
+        public double rise = double.NaN;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+        public bool up;
+        public double lean = double.NaN;
+        public double seed = double.NaN;
+        public double fxAt = double.NaN;
+        public bool dead;
     }
 
     // s.gas[]

@@ -19,18 +19,18 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim",
-            "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip",
-            "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow",
-            "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush", "twinpop",
-            "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit", "kill",
-            "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare", "zap",
-            "cast", "castup", "draw", "loose", "throw", "bite", "leap", "pounce",
-            "cut", "clank", "crush", "propbreak", "idolshot", "sling", "ricochet", "meteor",
-            "swallow", "gulp", "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer",
-            "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr",
-            "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance",
-            "charmchip", "fright"
+            "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe",
+            "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper",
+            "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup",
+            "conethrow", "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush",
+            "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit",
+            "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare",
+            "zap", "cast", "castup", "draw", "loose", "throw", "bite", "leap",
+            "pounce", "cut", "clank", "crush", "propbreak", "idolshot", "sling", "ricochet",
+            "meteor", "swallow", "gulp", "reap", "sickle", "bladeswing", "prism", "hammerup",
+            "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit",
+            "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance",
+            "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -77,6 +77,10 @@ namespace Twilight.Core.Sound
                 // string, each one a note on from the last (a pentatonic run, so a web ringing in a crowd plays a little tune)
                 ["ravendive"] = (250, () => { tone(900, 420, 0.22, "sine", 0.004); puff(0.12, 0.012); }),   // Чёрный ворон: a whoosh as it folds its wings and drops
                 ["kitecut"] = (110, () => { tone(2100, 1500, 0.035, "triangle", 0.006); tone(700, 520, 0.05, "square", 0.003, 0.005); }),   // Воздушный змей: the string's thin zing as it bites
+                ["stakeup"] = (180, () => { tone(150, 70, 0.07, "square", 0.012); puff(0.08, 0.012); tone(420, 300, 0.03, "triangle", 0.004, 0.02); }),   // Частокол: the stakes thump up out of the ground
+                ["stakehit"] = (120, () => { tone(520, 380, 0.03, "triangle", 0.006); scrape(0.03, 0.006); }),   // a foe runs onto a stake: a dull knock of wood
+                ["stakebreak"] = (140, () => { scrape(0.09, 0.016); tone(300, 120, 0.08, "sawtooth", 0.005); }),   // a stake snaps
+                ["splinter"] = (160, () => { puff(0.1, 0.014); tone(1400, 600, 0.08, "sawtooth", 0.004); tone(900, 300, 0.1, "square", 0.003, 0.02); }),   // Калёный острог: a hot stake bursts into splinters
                 ["ravenpeck"] = (120, () => { tone(1500, 1100, 0.03, "square", 0.007); tone(240, 160, 0.05, "triangle", 0.01, 0.01); }),   // the beak's knock
                 ["ravenexec"] = (200, () => { tone(520, 360, 0.09, "sawtooth", 0.011); tone(330, 250, 0.16, "sawtooth", 0.009, 0.08); }),   // finished off: a harsh caw, two notes
                 ["pegthrow"] = (200, () => { tone(1100, 600, 0.08, "sine", 0.005); tone(150, 90, 0.05, "square", 0.006, 0.22); }),

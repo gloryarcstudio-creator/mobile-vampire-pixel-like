@@ -3197,6 +3197,20 @@ function createRenderer(canvas) {
         l.fillRect(Math.round(X(e.x + e.sdx * (14 + i * 7))), Math.round(Y(e.y + e.sdy * (14 + i * 7))), 1, 1);
       }
     }
+    // Частокол: fresh earth thrown up round each stake as it bursts out of the ground (a ring of clods running out and a
+    // dark scar that stays while it stands)
+    for (const k of s.stakes) {
+      if (k.dead || k.t < 0) continue;
+      const cx = X(k.x), cy = Y(k.y);
+      if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+      const fade = Math.max(0, Math.min(1, (k.life - k.t) / STAKE.sink));
+      l.globalAlpha = 0.5 * fade; pxEllipse(l, Math.round(cx), Math.round(cy) + 1, 5, 2, '#1a120a'); l.globalAlpha = 1;
+      if (k.t < 0.3) {
+        const q = k.t / 0.3, R = 3 + q * 7;
+        l.fillStyle = `rgba(92,70,44,${(0.8 * (1 - q)).toFixed(3)})`;
+        for (let i = 0; i < 7; i++) { const a = i * 0.9 + k.seed * 6; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + 1 + Math.sin(a) * R * 0.45 - Math.sin(q * Math.PI) * 3), 1 + (i & 1), 1); }
+      }
+    }
 
     // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
     // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
@@ -3934,6 +3948,12 @@ function createRenderer(canvas) {
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
+    for (let j = 0; j < s.stakes.length; j++) {   // Частокол: the stakes, and the rope between two standing side by side
+      const k = s.stakes[j], n = s.stakes[j + 1];
+      if (k.dead || k.t < 0) continue;
+      actors.push({ stakeK: k, x: k.x, y: k.y - CONFIG.bog.foot });
+      if (n && !n.dead && n.row === k.row && n.i === k.i + 1 && n.t >= STAKE.lag && k.t < k.life - STAKE.sink && n.t < n.life - STAKE.sink) actors.push({ stakeRope: k, next: n, x: k.x, y: Math.max(k.y, n.y) - CONFIG.bog.foot + 0.01 });
+    }
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
@@ -4105,6 +4125,27 @@ function createRenderer(canvas) {
         }
         heroBar(h, sx, sy, s);
         seenHero = { fr, sx, sy, blink };
+        continue;
+      }
+      if (a.stakeK) {   // Частокол: bursts up out of the ground point first, stands leaning out towards the foes, cracks as it wears,
+        // and at the end sinks back; Калёный острог's points glow
+        const k = a.stakeK, wr = k.hp <= k.wear / 3 ? 2 : k.hp <= k.wear * 2 / 3 ? 1 : 0, sp = SP[k.hot ? 'stakeHot' : 'stake'][wr + (k.seed < 0.6 ? 3 : 0)];
+        const sx = X(k.x), foot = Y(k.y) + 2;
+        if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 40) continue;
+        const up = Math.min(1, k.t / 0.08), sink = Math.max(0, Math.min(1, (k.life - k.t) / STAKE.sink));
+        const hgt = Math.max(1, Math.round(sp.h * Math.min(up, sink)));
+        l.drawImage(k.lean < 0 ? sp.f : sp.n, 0, 0, sp.w, hgt, Math.round(sx - sp.w / 2), foot - hgt, sp.w, hgt);   // the point comes up first and goes down last
+        if (k.hot) { l.globalCompositeOperation = 'lighter'; glow(sx + k.lean, foot - hgt + 3, 6, 'rgba(255,130,40,A)', 0.22 + 0.08 * Math.sin(s.t * 7 + k.seed * 9)); l.globalCompositeOperation = 'source-over'; }
+        continue;
+      }
+      if (a.stakeRope) {   // a rope lashing two stakes together, sagging between them, a dark under-line so it reads on snow
+        const k = a.stakeRope, n = a.next, x0 = X(k.x), y0 = Y(k.y) - 7, x1 = X(n.x), y1 = Y(n.y) - 7, len = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
+        if (x0 < -30 && x1 < -30 || x0 > W + 30 && x1 > W + 30 || y0 < -30 && y1 < -30 || y0 > H + 40 && y1 > H + 40) continue;
+        for (let i = 1; i < len; i++) {
+          const q = i / len, x = Math.round(x0 + (x1 - x0) * q), y = Math.round(y0 + (y1 - y0) * q + Math.sin(q * Math.PI) * 1.6);
+          l.fillStyle = '#2e1e0c'; l.fillRect(x, y + 1, 1, 1);
+          l.fillStyle = i % 3 ? '#b89458' : '#d8b878'; l.fillRect(x, y, 1, 1);
+        }
         continue;
       }
       if (a.mound && a.mound.dam) {   // Бобр-запрудник: a stake of the dam shoots up out of the mire, stands, and at the end sinks back
@@ -4899,7 +4940,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.camelS) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -6589,6 +6630,37 @@ function createRenderer(canvas) {
           const a = j * 2.1 + f.x, dd = 2 + k * 8;
           l.globalAlpha = 1 - k; l.fillStyle = f.dragon ? (j % 2 ? '#ffd27a' : '#ff5a3a') : (j % 2 ? '#fff2c8' : '#ff7a6a');
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'stakehit') {   // Частокол: a foe runs onto a stake: chips of wood fly off it (sparks off a red-hot one)
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 7;
+        for (let j = 0; j < 3; j++) {
+          const a = j * 2.1 + f.x * 1.7, dd = 1 + k * 7;
+          l.globalAlpha = 1 - k; l.fillStyle = f.fire ? (j % 2 ? '#ffd060' : '#ff7a2a') : (j % 2 ? '#e4c48c' : '#a87a44');
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.6 + k * k * 6), 1 + (j === 0), 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'stakebreak') {   // a stake snaps: its point spins off away from the hero, chips and a puff of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy), Math.round(3 + k * 7), Math.round(1 + k * 3), '#8a7a62'); l.globalAlpha = 1;
+        const px = Math.round(cx + f.side * k * 12), py = Math.round(cy - 14 - Math.sin(k * Math.PI) * 8 + k * 10), spin = Math.floor(k * 8) % 2;
+        l.globalAlpha = 1 - k * k;
+        l.fillStyle = f.fire ? '#ff8a2a' : '#c09058'; l.fillRect(px, py, spin ? 3 : 1, spin ? 1 : 3);
+        l.fillStyle = f.fire ? '#fff0b0' : '#f6e6c0'; l.fillRect(px + (spin ? 2 : 0), py, 1, 1);
+        for (let j = 0; j < 5; j++) {
+          const a = j * 1.26 + f.seed * 6, dd = 2 + k * 10;
+          l.fillStyle = f.fire ? (j % 2 ? '#ffd060' : '#ff5a1a') : (j % 2 ? '#e4c48c' : '#6a4a26');
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy - 6 + Math.sin(a) * dd * 0.6 + k * k * 8), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'splinters') {   // Калёный острог: a broken stake bursts into red-hot splinters flying out all round
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 6, R = f.r * PPU;
+        if (k < 0.35) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, Math.round(R * 0.6), 'rgba(255,140,50,A)', 0.4 * (1 - k / 0.35)); l.globalCompositeOperation = 'source-over'; }
+        for (let j = 0; j < 9; j++) {
+          const a = j * 0.698 + f.seed * 6, d0 = R * k, d1 = R * Math.min(1, k + 0.18);
+          l.globalAlpha = 1 - k; l.fillStyle = j % 3 ? '#ff8a2a' : '#fff0a0';
+          const ax = cx + Math.cos(a) * d0, ay = cy + Math.sin(a) * d0 * 0.6, bx = cx + Math.cos(a) * d1, by = cy + Math.sin(a) * d1 * 0.6;
+          for (let q = 0; q <= 2; q++) l.fillRect(Math.round(ax + (bx - ax) * q / 2), Math.round(ay + (by - ay) * q / 2), 1, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'ravenpeck') {   // Чёрный ворон: the beak strikes, a white glint and two black feathers fluttering down

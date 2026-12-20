@@ -22,6 +22,12 @@ namespace Twilight.Core
         if (s.caravan != null) foreach (var c in s.caravan.camels) actors.Add(new Foe { camelS = c, x = c.x, y = c.y - CONFIG.bog.foot });   // Призрачный караван
         for (var (l_c, i_c) = (s.gyres, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead && !c.hid && !c.gone) actors.Add(new Foe { gyreS = c, x = c.x, y = c.y }); }
         for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; actors.Add(new Foe { mound = m, x = m.x, y = m.y }); }
+        for (int j = 0; j < s.stakes.Count; j++) {   // Частокол: the stakes, and the rope between two standing side by side
+          var k = s.stakes[j]; var n = j + 1 < s.stakes.Count ? s.stakes[j + 1] : null;
+          if (k.dead || k.t < 0) continue;
+          actors.Add(new Foe { stakeK = k, x = k.x, y = k.y - CONFIG.bog.foot });
+          if (n != null && !n.dead && n.row == k.row && n.i == k.i + 1 && n.t >= Sim.STAKE.lag && k.t < k.life - Sim.STAKE.sink && n.t < n.life - Sim.STAKE.sink) actors.Add(new Foe { stakeRope = k, next = n, x = k.x, y = Max(k.y, n.y) - CONFIG.bog.foot + 0.01 });
+        }
         if (T(al)) actors.Add(new Foe { altarStone = true, x = al.x, y = al.y - 9 / PPU });
         if (T(s.trader)) actors.Add(new Foe { peddler = s.trader, x = s.trader.x, y = s.trader.y - 2 / PPU });
         if (T(s.captive)) actors.Add(new Foe { captive = s.captive, x = s.captive.x, y = s.captive.y });
@@ -199,6 +205,27 @@ namespace Twilight.Core
             }
             heroBar(h, sx, sy, s);
             seenHero = new SeenHero { fr = fr, sx = sx, sy = sy, blink = blink };
+            return;
+          }
+          if (a.stakeK != null) {   // Частокол: bursts up out of the ground point first, stands leaning out towards the foes, cracks as it wears,
+            // and at the end sinks back; Калёный острог's points glow
+            var k = a.stakeK; int wr = k.hp <= k.wear / 3 ? 2 : k.hp <= k.wear * 2 / 3 ? 1 : 0; var sp = SP[k.hot ? "stakeHot" : "stake"][wr + (k.seed < 0.6 ? 3 : 0)];
+            double sx = X(k.x), foot = Y(k.y) + 2;
+            if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 40) return;
+            double up = Min(1, k.t / 0.08), sink = Max(0, Min(1, (k.life - k.t) / Sim.STAKE.sink));
+            double hgt = Max(1, Round(sp.h * Min(up, sink)));
+            l.drawImage(k.lean < 0 ? sp.f : sp.n, 0, 0, sp.w, hgt, Round(sx - (double)sp.w / 2), foot - hgt, sp.w, hgt);   // the point comes up first and goes down last
+            if (k.hot) { l.globalCompositeOperation = "lighter"; glow(sx + k.lean, foot - hgt + 3, 6, "rgba(255,130,40,A)", 0.22 + 0.08 * Sin(s.t * 7 + k.seed * 9)); l.globalCompositeOperation = "source-over"; }
+            return;
+          }
+          if (a.stakeRope != null) {   // a rope lashing two stakes together, sagging between them, a dark under-line so it reads on snow
+            var k = a.stakeRope; var n = a.next; double x0 = X(k.x), y0 = Y(k.y) - 7, x1 = X(n.x), y1 = Y(n.y) - 7, len = Max(1, Round(Hypot(x1 - x0, y1 - y0)));
+            if (x0 < -30 && x1 < -30 || x0 > W + 30 && x1 > W + 30 || y0 < -30 && y1 < -30 || y0 > H + 40 && y1 > H + 40) return;
+            for (var i = 1; i < len; i++) {
+              double q = i / len, x = Round(x0 + (x1 - x0) * q), y = Round(y0 + (y1 - y0) * q + Sin(q * PI) * 1.6);
+              l.fillStyle = "#2e1e0c"; l.fillRect(x, y + 1, 1, 1);
+              l.fillStyle = i % 3 != 0 ? "#b89458" : "#d8b878"; l.fillRect(x, y, 1, 1);
+            }
             return;
           }
           if (T(a.mound) && T(a.mound.dam)) {   // Бобр-запрудник: a stake of the dam shoots up out of the mire, stands, and at the end sinks back

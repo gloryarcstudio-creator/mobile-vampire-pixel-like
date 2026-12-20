@@ -1569,6 +1569,27 @@ const WEAPONS = {
       { text: '+1 змей и +8 урона', mod: { count: 1, dmg: 8 } },
     ],
   },
+  // Частокол (C222): every `cd` s (× the cooldown stat) a row of `count` sharpened stakes, `gap` apart (× area), bursts up
+  // out of the ground across the way of the nearest walker within `reach` (× area), right under its feet, square to the
+  // line from the hero; with no walker near, `back` behind a running hero, across the way he came (a standing hero waits).
+  // A walker the stakes come up under is run through (`rise` × `dmg`) and thrown out on the far side. The row stands
+  // `life` s (× duration). Walkers can't pass between stakes standing side by side: they slide along the row and go
+  // round its ends (bats, gnats, spirits and divers pass over; a guardian or the Lord tramples a stake flat). A walker
+  // pressing on the row takes `dmg` from the nearest stake and is pushed back `kb`, no sooner than `rehit` s (× the
+  // cooldown stat) after its last wound; each wound costs that stake one of its `wear`, and a worn stake breaks and
+  // leaves a gap. The hero walks through his own stakes. STAKE in core.js has the rest
+  stakes: {
+    name: 'Частокол', icon: 'iStakes', kind: 'stakes', max: 6,
+    desc: 'Ряд острых кольев пробивается из земли под ближайшими врагами и встаёт стеной. Кого проткнул, того отбрасывает; кто давит на частокол, ранится о колья и обходит его.',
+    base: { dmg: 14, cd: 2.5, count: 5, life: 5, wear: 6, rehit: 0.5, back: 30, gap: 8, kb: 20, reach: 110, rise: 2 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: '+2 кола', mod: { count: 2 } },
+      { text: 'Встаёт чаще, колья крепче', mod: { cd: -0.5, wear: 3 } },
+      { text: '+5 урона, протыкает сильнее', mod: { dmg: 5, rise: 0.5 } },
+      { text: '+2 кола и +5 урона', mod: { count: 2, dmg: 5 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1724,6 +1745,14 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Драконий змей', icon: 'iDragonKite', kind: 'kite', from: 'kite', needs: 'dread', evolved: true, max: 1,
     desc: 'Три змея с драконьими мордами на длинных нитках режут сильнее, а задетый враг пугается и бежит прочь.',
     base: { dmg: 32, count: 3, len: 100, rehit: 0.35, kb: 45, fear: 1.4 },
+  },
+  // Калёный острог: the stakes come up in an arc on a circle round the hero through the walker's feet (`arc`; no wider
+  // than STAKE.arc), their points glowing from the fire. A stake that breaks bursts into hot splinters: `splinter` ×
+  // `dmg` to every walker within `burst` (× area) of it
+  stockade: {
+    name: 'Калёный острог', icon: 'iStockade', kind: 'stakes', from: 'stakes', needs: 'temper', evolved: true, max: 1,
+    desc: 'Калёные колья встают дугой вокруг героя, протыкают и ранят сильнее, а сломанный кол разлетается раскалёнными щепками.',
+    base: { dmg: 34, cd: 1.8, count: 11, life: 5.5, wear: 12, rehit: 0.4, back: 30, gap: 8, kb: 26, reach: 120, rise: 2.5, arc: 1, splinter: 1.2, burst: 20 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -5411,6 +5440,25 @@ const ICON_MAKERS = {
       PF.line(p, 10 + g * 1.2, 4.6, 10 + g * 3.6, 3.9, '#1a0606');
     }
     PF.line(p, 7.5, 9.6, 12.5, 9.6, '#200404'); PF.px(p, 8.2, 10.2, '#ffffff'); PF.px(p, 11.8, 10.2, '#ffffff'); },
+  iStakes: p => {   // Частокол: three sharpened stakes in a row on a heap of earth, lashed together with rope, the middle one tallest
+    const W = ['#5a3a1c', '#8a6034', '#c09058', '#e4c48c', '#f6e6c0'], BK = ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'];
+    PF.ellipse(p, 8, 14.5, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e', '#7c6a3e'], { flat: 0.45 });
+    for (const [x, t] of [[3.5, 4], [8, 1], [12.5, 3]]) {
+      PF.capsule(p, x, 14.5, x, t + 5, 1.7, 1.6, BK);
+      PF.poly(p, [[x - 1.9, t + 5.4], [x, t], [x + 0.1, t + 5.4]], W.slice(2), { vShade: -0.5 });
+      PF.poly(p, [[x + 0.1, t + 5.4], [x + 0.1, t], [x + 1.9, t + 5.4]], W.slice(0, 3), { vShade: -0.5 });
+      PF.px(p, x, t + 1, W[4]);
+    }
+    PF.line(p, 2, 9, 14, 9, '#c8a460'); PF.line(p, 2, 10, 14, 10, '#8c6a34'); },
+  iStockade: p => {   // Калёный острог: an arc of stakes round a heap of earth, their points glowing red-hot, sparks over them
+    const H = ['#5a1206', '#b0300c', '#f06a1a', '#ffb040', '#fff0b0'], BK = ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'];
+    PF.ellipse(p, 8, 13.5, 7.6, 2.4, ['#1e1a10', '#3a3220', '#5a4c2e', '#7c6a3e'], { flat: 0.4 });
+    for (const [x, b, t] of [[1.8, 14.2, 7], [5, 12.4, 3.5], [8, 12, 2.2], [11, 12.4, 3.5], [14.2, 14.2, 7]]) {
+      PF.capsule(p, x, b + 1, x, t + 4.4, 1.4, 1.3, BK);
+      PF.poly(p, [[x - 1.6, t + 4.6], [x, t], [x + 1.6, t + 4.6]], H.slice(1), { vShade: -0.6 });
+      PF.px(p, x, t + 0.6, H[4]);
+    }
+    for (const [x, y] of [[3, 1], [9.5, 0], [13, 1.5]]) PF.px(p, x, y, '#ffcf60'); },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });
@@ -8149,6 +8197,41 @@ function mkDamLog(v) {
   return PF.outline(p, { ink: '#140c06' });
 }
 
+// Частокол (C222): a stake hewn from a young trunk, bark on the shaft, a long point cut in two pale facets (lit from the
+// left), a band of rope lashing a third of the way down, fresh earth heaped round its foot. Frame `v`: wear (0 whole,
+// 1 cracked down from the point, 2 split, the point snapped off short) + 3 × lean (0 upright, 1 leaning right: the
+// renderer flips it for the left). `hot` (Калёный острог): the point and the cracks glow from the fire
+const STAKE_WOOD = ['#5a3a1c', '#8a6034', '#c09058', '#e4c48c', '#f6e6c0'];
+const STAKE_HOTW = ['#5a1206', '#b0300c', '#f06a1a', '#ffb040', '#fff0b0'];
+const STAKE_ROPE = ['#4a3418', '#8c6a34', '#c8a460'];
+function mkStake(v, hot) {
+  const wear = v % 3, lean = v >= 3 ? 1 : 0, p = PF.create(11, 23);
+  const AX = y => 5 + lean * (20 - y) * 0.1;   // the axis: leaning, the top sits further right
+  const top = wear === 2 ? 4 : 0.5;            // split: the point snapped off
+  PF.ellipse(p, 5, 20.5, 4.6, 1.7, R.mud.slice(0, 4), { flat: 0.45 });   // heaped earth
+  PF.capsule(p, AX(20), 20, AX(8), 8, 2.2, 2, R.bark, { contrast: 0.8 });   // the shaft
+  const ramp = hot ? STAKE_HOTW : STAKE_WOOD, tx = AX(top), cx = AX(8);
+  if (wear < 2) {
+    PF.poly(p, [[cx - 2.4, 8.6], [tx, top], [cx + 0.2, 8.6]], ramp.slice(2), { vShade: -0.5, sideShade: 0.1 });   // the lit facet
+    PF.poly(p, [[cx + 0.2, 8.6], [tx + 0.1, top], [cx + 2.4, 8.6]], ramp.slice(0, 3), { vShade: -0.5, sideShade: 0.1 });   // the shaded facet
+    PF.px(p, Math.round(tx), Math.round(top) + 1, ramp[4]);   // a glint at the point
+  } else {   // a jagged stump of splinters
+    PF.poly(p, [[cx - 2.4, 9], [cx - 1.6, 4.4], [cx - 0.6, 6], [cx + 0.4, 3.6], [cx + 1.2, 5.6], [cx + 2.4, 4.8], [cx + 2.4, 9]], ramp.slice(1), { vShade: -0.4 });
+    PF.px(p, Math.round(cx + 0.4), 4, ramp[4]);
+  }
+  PF.line(p, cx - 2, 8.6, cx + 2, 8.6, ramp[1]);   // the cut edge of the bark
+  for (let i = 0; i < 2; i++) PF.line(p, AX(12 + i) - 2.2, 12 + i, AX(12 + i) + 2.2, 12 + i, STAKE_ROPE[2 - i]);   // the rope lashing
+  PF.px(p, Math.round(AX(12) - 1), 12, STAKE_ROPE[0]); PF.px(p, Math.round(AX(13) + 1), 13, STAKE_ROPE[0]);
+  PF.line(p, AX(15) - 1, 15, AX(19) - 1, 19, R.bark[1]); PF.line(p, AX(16) + 1, 16, AX(19) + 1, 19, R.bark[3]);   // bark furrows
+  if (wear >= 1) {   // a crack down from the point (glowing on a hot stake)
+    const c = hot ? '#ff8a2a' : '#2a1608';
+    PF.line(p, AX(3) + 0.3, Math.max(3, top + 1), AX(7), 7, c); PF.line(p, AX(7), 7, AX(10) - 0.6, 10, c);
+    if (wear === 2) PF.line(p, AX(10) - 0.6, 10, AX(15) + 0.4, 15, c);
+  }
+  PF.px(p, 1, 20, R.mud[4]); PF.px(p, 8, 21, R.mud[3]); PF.px(p, 2, 21, R.mud[1]);   // clods
+  return PF.outline(p, { ink: '#140c06' });
+}
+
 // Жернов (Павшая застава): an old millstone on its edge, its face to the viewer, the tread showing past it. Its dressing
 // is 8 furrows 45° apart, so 4 frames 11.25° apart turn it smoothly; the eye in the middle is round for the same reason
 const GRANITE = ['#29231f', '#463d35', '#695e50', '#8f836f', '#b9ab92', '#d6caae'];
@@ -8786,6 +8869,8 @@ const SPRITES = {
   beaver: { n: 4, make: f => mkBeaver(f, false) },
   beaverSlap: { n: 1, make: () => mkBeaver(0, true) },
   damLog: { n: 2, make: v => mkDamLog(v) },
+  stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
+  stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
   millstone: { n: 4, make: v => mkMillstone(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
@@ -9083,6 +9168,7 @@ function createGame(seed, opts = {}) {
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0,   // Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -9491,6 +9577,7 @@ function stepGame(s, dt, input) {
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   if (s.stats.dread > 0) dreadSystem(s);
+  if (s.stakes.length) stakeSystem(s, dt);   // Частокол
   enemySystem(s, dt);
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
@@ -10457,7 +10544,8 @@ function enemySystem(s, dt) {
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
     if (s.caravan && !s.caravan.end && !def.float && !def.wobble && !def.ghost && !def.dive && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && e.caravanHeld !== s.caravan.n) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
-    if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
+    if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;
+    if (s.stakes.length && !def.float && !def.wobble && !def.ghost && !def.dive && !e.prop && stakePush(s, e) && e.dead) continue;   // Частокол: walkers go round it   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
 
     // contact damage
     if (def.thief) {   // a hand on the magpie: every touch knocks a third of its strength out of it
@@ -14087,6 +14175,125 @@ function kiteAct(s, w, ws, dt) {
   w.hx = h.x; w.hy = h.y;
 }
 
+// Частокол: a stake is a post `r` thick at its foot. Stakes of one row stand in order (`i`), so two standing side by side
+// make a wall between them: a foe's feet (a circle `e.r` × 0.6) are set back out of the stake or the wall between two,
+// along the way out, and it slides along the row to its end. A stake comes up `lag` s after the one before it and blocks
+// from then on. At most `rows` rows stand: a new one pulls up the oldest. A stake wounds a pressing foe through its
+// weapon's damage (`dmgSrc` the weapon); `fxGap` s apart at most it throws chips. In its last `sink` s it sinks back.
+// A row comes up no nearer the hero than `near`; Калёный острог's arc spans no more than `arc` radians
+const STAKE = { r: 2.5, lag: 0.05, rows: 4, sink: 0.35, fxGap: 0.12, burstFx: 0.3, near: 10, arc: 3.5 };
+function stakesAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, fy = h.y + CONFIG.bog.foot;
+  w.cd -= dt;
+  if (w.cd > 0) return;
+  if (h.fly) { w.cd = 0.1; return; }   // not from the air
+  let tgt = null, td = ws.reach * st.area;   // the nearest walker: the stakes come up in its way
+  forEnemiesNear(s, h.x, fy, td, e => {
+    const def = ENEMIES[e.type];
+    if (e.dead || e.prop || e.sleep || e.under || e.boss || e.illusion || def.float || def.wobble || def.ghost || def.dive) return;
+    const d = Math.hypot(e.x - h.x, e.y + e.r * 0.6 - fy);
+    if (d < td) { td = d; tgt = e; }
+  });
+  if (!tgt && !h.moving) { w.cd = 0.1; return; }   // nobody near and standing: wait
+  w.cd = ws.cd * st.cd;
+  let ux = -h.dirX, uy = -h.dirY, D = ws.back * st.area;   // nobody near: behind him, the way he came
+  if (tgt && td > 0) { ux = (tgt.x - h.x) / td; uy = (tgt.y + tgt.r * 0.6 - fy) / td; D = Math.max(STAKE.near, td); }   // up through its feet
+  const n = Math.max(1, Math.round(ws.count)), gap = ws.gap * st.area, row = ++s.stakeN, a0 = Math.atan2(uy, ux), da = Math.min(gap / D, STAKE.arc / Math.max(1, n - 1));
+  for (let i = 0; i < n; i++) {
+    const o = i - (n - 1) / 2, a = a0 + o * da, kx = ws.arc ? Math.cos(a) : ux, ky = ws.arc ? Math.sin(a) : uy;   // which way is out
+    const x = ws.arc ? h.x + kx * D : h.x + ux * D - uy * o * gap;
+    const y = ws.arc ? fy + ky * D : fy + uy * D + ux * o * gap;
+    s.stakes.push({ row, i, x, y, t: -i * STAKE.lag, life: ws.life * st.dur, hp: ws.wear, wear: ws.wear, dmg: ws.dmg, rehit: ws.rehit * st.cd, kb: ws.kb,
+      src: w.id, hot: !!ws.arc, splinter: ws.splinter || 0, burst: (ws.burst || 0) * st.area, rise: ws.rise || 1, ux: kx, uy: ky, up: false, lean: kx < 0 ? -1 : 1, seed: s.rng(), fxAt: 0, dead: false });
+  }
+  if (s.stakes[0].row <= row - STAKE.rows) s.stakes = s.stakes.filter(k => k.row > row - STAKE.rows);
+  s.stakeRows++; s.events.push('stakeup');
+}
+// their time: a stake that has stood its `life` is gone, and so is a broken one
+function stakeSystem(s, dt) {
+  let gone = false;
+  for (const k of s.stakes) {
+    if (k.dead) { gone = true; continue; }
+    k.t += dt;
+    if (k.t >= k.life) { k.dead = true; gone = true; }
+    else if (!k.up && k.t >= 0) stakeRise(s, k);
+  }
+  if (gone) s.stakes = s.stakes.filter(k => !k.dead);
+}
+// a stake bursts up: every walker standing on it is run through (`rise` × its damage) and thrown out on the far side
+// of the row from the hero
+function stakeRise(s, k) {
+  k.up = true;
+  const src = s.dmgSrc; s.dmgSrc = k.src;
+  forEnemiesNear(s, k.x, k.y, STAKE.r + 16, e => {
+    const def = ENEMIES[e.type];
+    if (e.dead || e.prop || e.sleep || e.under || e.boss || e.illusion || def.float || def.wobble || def.ghost || def.dive) return;
+    const foot = e.r * 0.6, R = STAKE.r + foot, fx = e.x - k.x, fy = e.y + foot - k.y;
+    if (fx * fx + fy * fy >= R * R) return;
+    const along = fx * k.ux + fy * k.uy;
+    if (along < R) { e.x += k.ux * (R - along); e.y += k.uy * (R - along); }
+    e.stakeAt = s.t + k.rehit; s.stakeRisen++;
+    if (e.stakeRow !== k.row) { e.stakeRow = k.row; s.stakeFoes++; }
+    damageEnemy(s, e, k.dmg * k.rise, k.ux, k.uy, k.kb * 2);
+  });
+  s.dmgSrc = src;
+}
+// one foe against the stakes: set back out of the nearest it overlaps (a post, or the wall between two side by side),
+// wounded by that stake now and then. A guardian or the Lord doesn't stop: the stake under his feet breaks
+function stakePush(s, e) {
+  const S = s.stakes, foot = e.r * 0.6, R = STAKE.r + foot;
+  let hit = null;
+  for (let j = 0; j < S.length; j++) {
+    const a = S[j];
+    if (a.dead || a.t < 0) continue;
+    const b = S[j + 1], wall = b && b.row === a.row && b.i === a.i + 1 && !b.dead && b.t >= 0;
+    const fx = e.x, fy = e.y + foot, ex = wall ? b.x - a.x : 0, ey = wall ? b.y - a.y : 0, L2 = ex * ex + ey * ey;
+    const u = L2 > 1e-9 ? Math.max(0, Math.min(1, ((fx - a.x) * ex + (fy - a.y) * ey) / L2)) : 0;
+    const px = a.x + ex * u, py = a.y + ey * u, dx = fx - px, dy = fy - py, d2 = dx * dx + dy * dy;
+    if (d2 >= R * R) continue;
+    const k = wall && u > 0.5 ? b : a;
+    if (e.boss) { stakeBreak(s, k, true); continue; }
+    const d = Math.sqrt(d2);
+    let nx, ny;
+    if (d > 1e-6) { nx = dx / d; ny = dy / d; }
+    else { const h = s.hero; nx = wall ? -ey : 1; ny = wall ? ex : 0; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if ((h.x - px) * nx + (h.y + CONFIG.bog.foot - py) * ny > 0) { nx = -nx; ny = -ny; } }   // right on it: out on the far side from the hero
+    e.x = px + nx * R; e.y = py + ny * R - foot;
+    if (e.kbx * nx + e.kby * ny < 0) { e.kbx = 0; e.kby = 0; }   // a blow that would knock it through spends itself on the stakes
+    hit = { k, nx, ny };
+  }
+  if (!hit || e.boss) return false;
+  const k = hit.k;
+  if (e.stakeRow !== k.row) { e.stakeRow = k.row; s.stakeFoes++; }
+  if (s.t < (e.stakeAt || 0) || k.dead) return true;
+  e.stakeAt = s.t + k.rehit;
+  const src = s.dmgSrc; s.dmgSrc = k.src;
+  damageEnemy(s, e, k.dmg, hit.nx, hit.ny, k.kb);
+  s.dmgSrc = src;
+  s.stakeHits++;
+  if (s.t >= k.fxAt) { k.fxAt = s.t + STAKE.fxGap; addFx(s, { type: 'stakehit', x: k.x + hit.nx * STAKE.r, y: k.y + hit.ny * STAKE.r, fire: k.hot, t: 0, life: 0.3 }); s.events.push('stakehit'); }
+  if (--k.hp <= 0) stakeBreak(s, k, false);
+  return true;
+}
+// a stake breaks: chips fly, and a red-hot one (Калёный острог) bursts, wounding all round it
+function stakeBreak(s, k, trod) {
+  if (k.dead) return;
+  k.dead = true; s.stakeBroken++; if (trod) s.stakeTrod++;
+  addFx(s, { type: 'stakebreak', x: k.x, y: k.y, fire: k.hot, side: k.lean, seed: k.seed, t: 0, life: 0.5 });
+  s.events.push('stakebreak');
+  if (!k.splinter) return;
+  const src = s.dmgSrc; s.dmgSrc = k.src;
+  forEnemiesNear(s, k.x, k.y, k.burst + 8, e => {
+    if (e.dead || e.prop || e.sleep || e.under) return;
+    const dx = e.x - k.x, dy = e.y + e.r * 0.6 - k.y, d = Math.hypot(dx, dy);
+    if (d > k.burst + e.r * 0.6) return;
+    damageEnemy(s, e, k.dmg * k.splinter, dx / (d || 1), dy / (d || 1), k.kb * 2);
+    s.stakeSplint++;
+  });
+  s.dmgSrc = src;
+  addFx(s, { type: 'splinters', x: k.x, y: k.y, r: k.burst, seed: k.seed, t: 0, life: STAKE.burstFx });
+  s.events.push('splinter');
+}
+
 // Сумеречный омут: `open` s to open fully; at the rim it drags `edge` of its pull, an elite `elite` of it; the burst throws
 // the foes out `kb`; `picks`: at most this many foes are weighed as the spot to open on
 const WELL = { open: 0.25, edge: 0.45, elite: 0.5, kb: 50, picks: 24, healMax: 3 };   // `healMax`: the most Перевозчица mends a burst
@@ -14480,6 +14687,7 @@ function weaponSystem(s, dt) {
       case 'well': wellAct(s, w, ws, dt); break;
       case 'flail': flailAct(s, w, ws, dt); break;
       case 'kite': kiteAct(s, w, ws, dt); break;
+      case 'stakes': stakesAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -16471,7 +16679,8 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint']) s[k] = s[k] || 0;
+  s.stakes = s.stakes || [];
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;
@@ -19945,6 +20154,20 @@ function createRenderer(canvas) {
         l.fillRect(Math.round(X(e.x + e.sdx * (14 + i * 7))), Math.round(Y(e.y + e.sdy * (14 + i * 7))), 1, 1);
       }
     }
+    // Частокол: fresh earth thrown up round each stake as it bursts out of the ground (a ring of clods running out and a
+    // dark scar that stays while it stands)
+    for (const k of s.stakes) {
+      if (k.dead || k.t < 0) continue;
+      const cx = X(k.x), cy = Y(k.y);
+      if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+      const fade = Math.max(0, Math.min(1, (k.life - k.t) / STAKE.sink));
+      l.globalAlpha = 0.5 * fade; pxEllipse(l, Math.round(cx), Math.round(cy) + 1, 5, 2, '#1a120a'); l.globalAlpha = 1;
+      if (k.t < 0.3) {
+        const q = k.t / 0.3, R = 3 + q * 7;
+        l.fillStyle = `rgba(92,70,44,${(0.8 * (1 - q)).toFixed(3)})`;
+        for (let i = 0; i < 7; i++) { const a = i * 0.9 + k.seed * 6; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + 1 + Math.sin(a) * R * 0.45 - Math.sin(q * Math.PI) * 3), 1 + (i & 1), 1); }
+      }
+    }
 
     // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
     // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
@@ -20682,6 +20905,12 @@ function createRenderer(canvas) {
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
+    for (let j = 0; j < s.stakes.length; j++) {   // Частокол: the stakes, and the rope between two standing side by side
+      const k = s.stakes[j], n = s.stakes[j + 1];
+      if (k.dead || k.t < 0) continue;
+      actors.push({ stakeK: k, x: k.x, y: k.y - CONFIG.bog.foot });
+      if (n && !n.dead && n.row === k.row && n.i === k.i + 1 && n.t >= STAKE.lag && k.t < k.life - STAKE.sink && n.t < n.life - STAKE.sink) actors.push({ stakeRope: k, next: n, x: k.x, y: Math.max(k.y, n.y) - CONFIG.bog.foot + 0.01 });
+    }
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
@@ -20853,6 +21082,27 @@ function createRenderer(canvas) {
         }
         heroBar(h, sx, sy, s);
         seenHero = { fr, sx, sy, blink };
+        continue;
+      }
+      if (a.stakeK) {   // Частокол: bursts up out of the ground point first, stands leaning out towards the foes, cracks as it wears,
+        // and at the end sinks back; Калёный острог's points glow
+        const k = a.stakeK, wr = k.hp <= k.wear / 3 ? 2 : k.hp <= k.wear * 2 / 3 ? 1 : 0, sp = SP[k.hot ? 'stakeHot' : 'stake'][wr + (k.seed < 0.6 ? 3 : 0)];
+        const sx = X(k.x), foot = Y(k.y) + 2;
+        if (sx < -20 || foot < -10 || sx > W + 20 || foot > H + 40) continue;
+        const up = Math.min(1, k.t / 0.08), sink = Math.max(0, Math.min(1, (k.life - k.t) / STAKE.sink));
+        const hgt = Math.max(1, Math.round(sp.h * Math.min(up, sink)));
+        l.drawImage(k.lean < 0 ? sp.f : sp.n, 0, 0, sp.w, hgt, Math.round(sx - sp.w / 2), foot - hgt, sp.w, hgt);   // the point comes up first and goes down last
+        if (k.hot) { l.globalCompositeOperation = 'lighter'; glow(sx + k.lean, foot - hgt + 3, 6, 'rgba(255,130,40,A)', 0.22 + 0.08 * Math.sin(s.t * 7 + k.seed * 9)); l.globalCompositeOperation = 'source-over'; }
+        continue;
+      }
+      if (a.stakeRope) {   // a rope lashing two stakes together, sagging between them, a dark under-line so it reads on snow
+        const k = a.stakeRope, n = a.next, x0 = X(k.x), y0 = Y(k.y) - 7, x1 = X(n.x), y1 = Y(n.y) - 7, len = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
+        if (x0 < -30 && x1 < -30 || x0 > W + 30 && x1 > W + 30 || y0 < -30 && y1 < -30 || y0 > H + 40 && y1 > H + 40) continue;
+        for (let i = 1; i < len; i++) {
+          const q = i / len, x = Math.round(x0 + (x1 - x0) * q), y = Math.round(y0 + (y1 - y0) * q + Math.sin(q * Math.PI) * 1.6);
+          l.fillStyle = '#2e1e0c'; l.fillRect(x, y + 1, 1, 1);
+          l.fillStyle = i % 3 ? '#b89458' : '#d8b878'; l.fillRect(x, y, 1, 1);
+        }
         continue;
       }
       if (a.mound && a.mound.dam) {   // Бобр-запрудник: a stake of the dam shoots up out of the mire, stands, and at the end sinks back
@@ -21647,7 +21897,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.camelS) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -23339,6 +23589,37 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'stakehit') {   // Частокол: a foe runs onto a stake: chips of wood fly off it (sparks off a red-hot one)
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 7;
+        for (let j = 0; j < 3; j++) {
+          const a = j * 2.1 + f.x * 1.7, dd = 1 + k * 7;
+          l.globalAlpha = 1 - k; l.fillStyle = f.fire ? (j % 2 ? '#ffd060' : '#ff7a2a') : (j % 2 ? '#e4c48c' : '#a87a44');
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.6 + k * k * 6), 1 + (j === 0), 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'stakebreak') {   // a stake snaps: its point spins off away from the hero, chips and a puff of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy), Math.round(3 + k * 7), Math.round(1 + k * 3), '#8a7a62'); l.globalAlpha = 1;
+        const px = Math.round(cx + f.side * k * 12), py = Math.round(cy - 14 - Math.sin(k * Math.PI) * 8 + k * 10), spin = Math.floor(k * 8) % 2;
+        l.globalAlpha = 1 - k * k;
+        l.fillStyle = f.fire ? '#ff8a2a' : '#c09058'; l.fillRect(px, py, spin ? 3 : 1, spin ? 1 : 3);
+        l.fillStyle = f.fire ? '#fff0b0' : '#f6e6c0'; l.fillRect(px + (spin ? 2 : 0), py, 1, 1);
+        for (let j = 0; j < 5; j++) {
+          const a = j * 1.26 + f.seed * 6, dd = 2 + k * 10;
+          l.fillStyle = f.fire ? (j % 2 ? '#ffd060' : '#ff5a1a') : (j % 2 ? '#e4c48c' : '#6a4a26');
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy - 6 + Math.sin(a) * dd * 0.6 + k * k * 8), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'splinters') {   // Калёный острог: a broken stake bursts into red-hot splinters flying out all round
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 6, R = f.r * PPU;
+        if (k < 0.35) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, Math.round(R * 0.6), 'rgba(255,140,50,A)', 0.4 * (1 - k / 0.35)); l.globalCompositeOperation = 'source-over'; }
+        for (let j = 0; j < 9; j++) {
+          const a = j * 0.698 + f.seed * 6, d0 = R * k, d1 = R * Math.min(1, k + 0.18);
+          l.globalAlpha = 1 - k; l.fillStyle = j % 3 ? '#ff8a2a' : '#fff0a0';
+          const ax = cx + Math.cos(a) * d0, ay = cy + Math.sin(a) * d0 * 0.6, bx = cx + Math.cos(a) * d1, by = cy + Math.sin(a) * d1 * 0.6;
+          for (let q = 0; q <= 2; q++) l.fillRect(Math.round(ax + (bx - ax) * q / 2), Math.round(ay + (by - ay) * q / 2), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'ravenpeck') {   // Чёрный ворон: the beak strikes, a white glint and two black feathers fluttering down
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4;
         if (k < 0.4) { l.globalAlpha = 1 - k / 0.4; l.fillStyle = '#ffffff'; l.fillRect(cx - 2, cy, 5, 1); l.fillRect(cx, cy - 2, 1, 5); }
@@ -24708,6 +24989,10 @@ function createAudio() {
     // string, each one a note on from the last (a pentatonic run, so a web ringing in a crowd plays a little tune)
     ravendive: [250, () => { tone(900, 420, 0.22, 'sine', 0.004); puff(0.12, 0.012); }],   // Чёрный ворон: a whoosh as it folds its wings and drops
     kitecut: [110, () => { tone(2100, 1500, 0.035, 'triangle', 0.006); tone(700, 520, 0.05, 'square', 0.003, 0.005); }],   // Воздушный змей: the string's thin zing as it bites
+    stakeup: [180, () => { tone(150, 70, 0.07, 'square', 0.012); puff(0.08, 0.012); tone(420, 300, 0.03, 'triangle', 0.004, 0.02); }],   // Частокол: the stakes thump up out of the ground
+    stakehit: [120, () => { tone(520, 380, 0.03, 'triangle', 0.006); scrape(0.03, 0.006); }],   // a foe runs onto a stake: a dull knock of wood
+    stakebreak: [140, () => { scrape(0.09, 0.016); tone(300, 120, 0.08, 'sawtooth', 0.005); }],   // a stake snaps
+    splinter: [160, () => { puff(0.1, 0.014); tone(1400, 600, 0.08, 'sawtooth', 0.004); tone(900, 300, 0.1, 'square', 0.003, 0.02); }],   // Калёный острог: a hot stake bursts into splinters
     ravenpeck: [120, () => { tone(1500, 1100, 0.03, 'square', 0.007); tone(240, 160, 0.05, 'triangle', 0.01, 0.01); }],   // the beak's knock
     ravenexec: [200, () => { tone(520, 360, 0.09, 'sawtooth', 0.011); tone(330, 250, 0.16, 'sawtooth', 0.009, 0.08); }],   // finished off: a harsh caw, two notes
     pegthrow: [200, () => { tone(1100, 600, 0.08, 'sine', 0.005); tone(150, 90, 0.05, 'square', 0.006, 0.22); }],
@@ -25236,7 +25521,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -27405,6 +27690,7 @@ const W_NUM_BY = {
   thread: { count: 'Колышки', twang: 'Звенит раз в', span: 'Нить длиной', life: 'Стоят', range: '', kb: '', slow: '' },
   raven: { count: 'Вороны', cd: 'Бросается раз в', execute: 'Добивает раненых до', speed: '', range: '' },
   kite: { count: 'Змеи', len: 'Нитка длиной', rehit: 'Режет врага раз в', kb: '' },
+  stakes: { count: 'Колья', cd: 'Встаёт раз в', wear: 'Выдерживает ударов', rise: '', rehit: 'Ранит врага раз в', life: 'Стоит', reach: '', back: '', gap: '', kb: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
