@@ -520,6 +520,28 @@ namespace Twilight.Core
           fanFill(cx, cy, J.start * PPU, L, z.a0, z.a, "rgba(40,14,6,0.22)");
           fanFill(cx, cy, J.start * PPU, L, z.a, a2, "rgba(255,120,40,0.16)");
         }
+        // Водомерка: rings run out on the water from the tips of its legs at each push of the oars (brighter on the mire),
+        // and a few pale dots ahead of it show the line it skates along
+        foreach (var f in s.fx) {
+          if (f.type != "skate") continue;
+          double cx = X(f.x), cy = Y(f.y), k = f.t / f.life, fl = f.dx < 0 ? -1 : 1;
+          if (cx < -30 || cy < -30 || cx > W + 30 || cy > H + 30) continue;
+          l.fillStyle = f.wet ? "rgba(200,236,222," + (0.6 * (1 - k)).toFixed(3) + ")" : "rgba(176,186,150," + (0.45 * (1 - k)).toFixed(3) + ")";
+          double rx = 1 + 4.5 * k, ry = rx * 0.55, n = Max(8, Round(rx * 5));
+          foreach (var (ox, oy) in SKATE_TIPS) {
+            double tx = cx + ox * fl, ty = cy + 0.5 + oy;
+            for (var i = 0; i < n; i++) { var a = i / n * PI * 2; l.fillRect(Round(tx + Cos(a) * rx), Round(ty + Sin(a) * ry), 1, 1); }
+          }
+        }
+        foreach (var e in s.enemies) {
+          if (e.dead || double.IsNaN(e.sdx) || ENEMIES[e.type].skate == null) continue;
+          double cx = X(e.x), cy = Y(e.y);
+          if (cx < -40 || cy < -40 || cx > W + 40 || cy > H + 40) continue;
+          for (var i = 0; i < 3; i++) {
+            l.fillStyle = "rgba(214,230,206," + JsNum.ToString(SKATE_DOTS[i]) + ")";
+            l.fillRect(Round(X(e.x + e.sdx * (14 + i * 7))), Round(Y(e.y + e.sdy * (14 + i * 7))), 1, 1);
+          }
+        }
 
         // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
         // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)

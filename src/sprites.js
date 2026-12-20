@@ -1914,6 +1914,35 @@ function mkTick(f) {
   return PF.outline(p, { color: '#100606' });
 }
 
+// Водомерка: seen from above, facing right. A slender olive body with a pale stripe down the back, big eyes, short
+// front legs held up by the head, and two pairs of long thin legs with raised knees: the middle pair are the oars (0 gliding,
+// spread out to the sides; 1 reaching forward for a stroke; 2 swept back in the push), the hind pair trail behind
+const STRID = ['#1c160a', '#3a2e14', '#5c4a22', '#806a34', '#b09a5c'], STRID_LEG = ['#2a200e', '#8c7a44'], STRID_KNEE = '#bca868', STRID_TIP = '#eaf6e2';
+function mkStrider(f) {
+  const p = PF.create(28, 21), cy = 10.5;
+  PF.ellipse(p, 14.5, cy, 7.4, 2.6, STRID.slice(0, 4), { bias: 0.45 });   // the slender body
+  PF.ellipse(p, 8.6, cy, 2.8, 1.6, STRID.slice(0, 3), { rim: false, bias: 0.45 });   // the tapering tail end
+  PF.line(p, 9, cy - 0.5, 19, cy - 0.5, STRID[4]);   // a pale stripe down the back
+  PF.ellipse(p, 22, cy, 2, 1.7, STRID.slice(0, 4), { rim: false });   // the head
+  PF.outline(p, { color: '#0c0906' });
+  const oar = [[13, 9.8], [20.5, 9], [4, 8.4]][f], hind = [[1.5, 6.2], [2.6, 5.2], [0.6, 7]][f];
+  for (const sg of [-1, 1]) {
+    const leg = (x0, y0, kx, ky, tx, ty) => {   // body to a raised knee to the tip resting on the water: a dark leg, lit along its top
+      PF.line(p, x0, cy + sg * y0, kx, cy + sg * ky, STRID_LEG[1]);
+      PF.line(p, kx, cy + sg * ky, tx, cy + sg * ty, STRID_LEG[1]);
+      PF.px(p, kx, cy + sg * ky, STRID_KNEE);
+      PF.px(p, tx, cy + sg * ty, STRID_TIP);
+    };
+    leg(15.5, 2.2, (15.5 + oar[0]) / 2 + 1, oar[1] * 0.6, oar[0], oar[1]);   // the oars
+    leg(12, 2, 7.2, 3.8, hind[0], hind[1]);   // the hind legs
+    leg(20.5, 1.4, 22.2, 3, 24.2 + (f === 1 ? 0.8 : 0), 3.6);   // the short front legs
+  }
+  PF.px(p, 22.8, cy - 1.4, '#e8b040'); PF.px(p, 22.8, cy + 1.4, '#e8b040');   // big amber eyes
+  PF.px(p, 24.2, cy - 0.6, STRID_LEG[1]); PF.px(p, 24.2, cy + 0.6, STRID_LEG[1]);   // feelers
+  PF.px(p, 25.2, cy - 1.2, STRID_LEG[1]); PF.px(p, 25.2, cy + 1.2, STRID_LEG[1]);
+  return p;
+}
+
 // Пустынный гриф: broad dark wings with fingered tips, a pale ruff, a bald red head with a hooked beak; seen from below as
 // it glides (wings rise and fall slowly), and with its wings swept up and back as it dives
 const VULT = ['#1c100a', '#36200f', '#54341c', '#76502c', '#9a7044'], RUFF = ['#9c8c74', '#cfc2a6', '#f0e6d2'], BALD = ['#6a2422', '#a8443a', '#da7a66'];
@@ -5871,6 +5900,7 @@ const SPRITES = {
   sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },
   cone: { n: 4, make: mkCone },
   tick:     { n: 4, make: mkTick },
+  strider:  { n: 3, make: mkStrider },          // Водомерка: 0 glide, 1 reach, 2 push
   vulture:  { n: 4, make: mkVulture },
   vultureDive: { n: 1, make: mkVultureDive },
   rootlingCast: { n: 2, make: f => mkRootling(f, true) },

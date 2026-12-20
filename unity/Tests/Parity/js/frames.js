@@ -4,7 +4,7 @@
 // of the low-res frame at the steps asked for. The clock (performance.now) moves 1000/60 ms a step; Math.random is 0.5.
 //   node js/frames.js OUT.json --seed 1 --map forest --hero wanderer --steps 1800 --frames 300,600,…
 //                    [--every 300] [--size 390x844] [--dpr 3] [--draw-every 1] [--chal a,b] [--give bolt:1] [--god] [--dump K]
-//                    [--from K] (frames of --every from step K on) [--if-hazard sun] (keep a frame only while such a hazard is about)
+//                    [--from K] (frames of --every from step K on) [--if-hazard sun] (keep a frame only while such a hazard is about; a flag works too: --if-hazard drop)
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -98,7 +98,7 @@ const sc = {
       }
       const c = document.getElementById('c'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       let bin = ''; for (let i = 0; i < d.length; i += 8192) bin += String.fromCharCode.apply(null, d.subarray(i, i + 8192));
-      return { k: window.__k, w: c.width, h: c.height, rgba: btoa(bin), over: s.over, has: !ifHazard || s.hazards.some(z => !z.dead && z.kind === ifHazard) };
+      return { k: window.__k, w: c.width, h: c.height, rgba: btoa(bin), over: s.over, has: !ifHazard || s.hazards.some(z => !z.dead && (z.kind === ifHazard || z[ifHazard] === true)) };
     }, { K, sc, ifHazard });
     at = res.k;
     if (frames.includes(K) && res.k === K && res.has) out.frames.push({ k: res.k, w: res.w, h: res.h, rgba: res.rgba });

@@ -57,6 +57,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.lastLens)) { s.lastLens = -1e9; s.lensSpots = 0; s.lensBurns = 0; s.lensFoes = 0; s.lensKills = 0; }
             // and before Горнодув (C220)
             if (double.IsNaN(s.lastJet)) { s.lastJet = -1e9; s.jetSweeps = 0; s.jetBurns = 0; s.jetFoes = 0; s.jetKills = 0; }
+            if (double.IsNaN(s.skateSeen)) { s.skateSeen = 0; s.skateBites = 0; s.skateTurns = 0; s.skateSprays = 0; s.skateWet = 0; }
             // and before Призрачный караван (C219)
             if (double.IsNaN(s.caravanT)) {
                 s.caravanT = MAPS[s.mapId].caravan ? s.t + 30 : 1e9;

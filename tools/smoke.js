@@ -3669,6 +3669,67 @@ const META = {
     bellowsT.states === 'pump blow cool -' && bellowsT.set >= 0.88 && bellowsT.set <= 0.93 && bellowsT.sweep >= 1.18 && bellowsT.sweep <= 1.23 && Math.abs(bellowsT.aim - Math.PI) < 0.01
       && bellowsT.lost === Math.round(bellowsT.dmg) && bellowsT.foe >= 16 && bellowsT.foe <= 20 && bellowsT.cnt === '1,1,1' && bellowsT.ev === 'jetup,jetfire,jetburn,jetfoe'
       && bellowsT.back === 0 && bellowsT.side === 0 && bellowsT.dash === 0 && bellowsT.jet && bellowsT.out && bellowsT.cap === 2 && bellowsT.where === 'ash' && bellowsT.spr === '26x26,26x26', JSON.stringify(bellowsT));
+  // Водомерка: skates in straight runs (a push up to `speed`, a glide down to `min` of it), faster on the mire; past the
+  // edge of the view it turns round on a line through the hero; it bites him and bounces off; once past him, a stroke
+  // flings drops back at him (none while he is ahead of it); so many at once; only in the marsh
+  const striderT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.strider.skate, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'marsh' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    // a strider at (ox, oy) from a hero who stands still, heading (sx, sy); `n` steps; reports its track
+    const run = (ox, oy, sx, sy, n, dry, blink) => {
+      const chance = S.CONFIG.bog.chance; if (dry) S.CONFIG.bog.chance = 0;   // no pools of mire on the way
+      const g = mk(), h = g.hero, hx = h.x, hy = h.y, e = S.spawnEnemy(g, 'strider', hx + ox, hy + oy);
+      e.sdx = sx; e.sdy = sy; e.skT = 0;
+      const hp0 = h.hp, track = [], ev = new Set();
+      for (let i = 0; i < n; i++) {
+        const x0 = e.x, y0 = e.y, sd = [e.sdx, e.sdy];
+        g.events.length = 0; if (!blink) h.iframes = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = hx; h.y = hy;
+        track.push({ v: Math.hypot(e.x - x0, e.y - y0) * 60, dy: e.y - y0, sd, after: [e.sdx, e.sdy], x: e.x, y: e.y });
+        for (const k of g.events) ev.add(k);
+      }
+      S.CONFIG.bog.chance = chance;
+      return { g, e, h, hx, hy, track, ev, lost: Math.round(hp0 - h.hp) };
+    };
+    { // a straight run far below the hero: no swerve, a push to `speed` and a glide down to `min`
+      const o = run(-90, 110, 1, 0, 84, true), v = o.track.slice(1).map(t => t.v);
+      r.swerve = +Math.max(...o.track.map(t => Math.abs(t.dy))).toFixed(3); r.top = Math.round(Math.max(...v)); r.low = Math.round(Math.min(...v));
+      r.sprays0 = o.g.skateSprays; }
+    { // on the mire it skates faster: the same stroke in the middle of a pool
+      const g = mk(), B = S.CONFIG.bog, h = g.hero; let pool = null;
+      for (let i = -4; i <= 4 && !pool; i++) for (let j = -4; j <= 4 && !pool; j++) { const q = S.bogPool(g, Math.floor(h.x / B.cell) + i, Math.floor(h.y / B.cell) + j); if (q && q.r > 18 && Math.hypot(q.x - h.x, q.y - h.y) > 70 && Math.hypot(q.x - h.x, q.y - h.y) < 100) pool = q; }
+      const e = S.spawnEnemy(g, 'strider', pool.x - 6, pool.y); e.sdx = 1; e.sdy = 0; e.skT = K.push - 1 / 60;
+      const hx = h.x, hy = h.y, x0 = e.x; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.x = hx; h.y = hy;
+      r.wet = +((e.x - x0) * 60 / K.speed).toFixed(2); }
+    { // past the right edge of the view it turns round, on a line through the hero
+      const o = run(60, 30, 1, 0, 120, true), i = o.track.findIndex(t => t.after[0] !== t.sd[0]);
+      const t = o.track[i], ux = o.hx - t.x, uy = o.hy - t.y, ul = Math.hypot(ux, uy);
+      r.turnAt = i >= 0 ? Math.round(t.x - o.hx - o.g.view.w / 2) : null; r.turnAim = i >= 0 ? +((t.after[0] * ux + t.after[1] * uy) / ul).toFixed(3) : 0; r.turns = o.g.skateTurns; }
+    { // straight at the hero: one bite, and off it goes back the way it came
+      const o = run(-40, 0, 1, 0, 40, true, true);   // (he blinks after a blow, as in a run)
+      r.bite = o.lost; r.bites = o.g.skateBites; r.back = o.e.sdx < 0; r.dmg = +o.e.dmg.toFixed(1); }
+    { // past him 14 off his feet: the next stroke flings drops back at him
+      const o = run(-30, 14, 1, 0, 70, true), drops = [];
+      r.sprays = o.g.skateSprays; r.wetHits = o.g.skateWet; r.sprayLost = o.lost;
+      r.ev = ['striderin', 'skate', 'skatespray'].filter(k => o.ev.has(k)).join(); r.shot = +o.e.shotDmg.toFixed(1); }
+    { // ahead of it and off its line: no spray
+      const o = run(-60, 30, 1, 0, 20, true); r.ahead = o.g.skateSprays; }
+    { const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.strider; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = g3.enemies.filter(o => !o.dead && o.type === 'strider').length; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('strider')).map(([id]) => id).join();
+    r.spr = [0, 1, 2].map(f => S.renderer.sprite('strider', f).width + 'x' + S.renderer.sprite('strider', f).height).join();
+    return r;
+  });
+  check('Водомерка: скользит по прямой, гребок до 140 и скольжение до 40% от этого, по трясине в 1,4 раза быстрее; за краем экрана разворачивается на героя; укусив, отскакивает назад; проскочив мимо, брызжет каплями в героя, а впереди себя нет; не больше трёх; только в топи',
+    striderT.swerve === 0 && striderT.top >= 136 && striderT.top <= 141 && striderT.low >= 54 && striderT.low <= 60 && striderT.sprays0 === 0 && striderT.wet >= 1.36 && striderT.wet <= 1.42
+      && striderT.turnAt >= 6 && striderT.turnAt <= 12 && striderT.turnAim > 0.999 && striderT.turns === 1 && striderT.bite === Math.round(striderT.dmg) && striderT.bites === 1 && striderT.back
+      && striderT.sprays >= 1 && striderT.wetHits >= 1 && striderT.sprayLost >= Math.round(striderT.shot) && striderT.ev === 'striderin,skate,skatespray' && striderT.ahead === 0
+      && striderT.cap === 3 && striderT.where === 'marsh' && striderT.spr === '28x21,28x21,28x21', JSON.stringify(striderT));
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
   // knocks a bundle off every 0.45 s (a gem, a coin or a potion); weapons don't; past the far edge it fades with the rest

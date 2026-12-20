@@ -1775,6 +1775,7 @@ namespace Twilight.Core
         public EnemyDefHook hook;
         public EnemyDefMuck muck;
         public EnemyDefDam dam;
+        public EnemyDefSkate skate;
         public EnemyDefRise rise;
         public double armor = double.NaN;
         public EnemyDefRaise raise;
@@ -2094,6 +2095,29 @@ namespace Twilight.Core
         public double sink = double.NaN;
         public double rest = double.NaN;
         public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefSkate
+    {
+        public double speed = double.NaN;
+        public double push = double.NaN;
+        public double glide = double.NaN;
+        public double min = double.NaN;
+        public double pool = double.NaN;
+        public double margin = double.NaN;
+        public double max = double.NaN;
+        public EnemyDefSkateSpray spray;
+    }
+
+    public sealed partial class EnemyDefSkateSpray
+    {
+        public double near = double.NaN;
+        public double n = double.NaN;
+        public double spread = double.NaN;
+        public double speed = double.NaN;
+        public double life = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
     }
 
     public sealed partial class EnemyDefRise

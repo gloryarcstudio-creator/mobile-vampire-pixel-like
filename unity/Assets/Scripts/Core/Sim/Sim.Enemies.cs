@@ -149,6 +149,7 @@ namespace Twilight.Core
                 else if (T(def.siege)) (vx, vy) = arbalistAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.lens)) (vx, vy) = lensmanAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.jet)) (vx, vy) = bellowsAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.skate)) (vx, vy) = striderAct(s, e, dt, dx, dy, d, slow);
                 else if (T(def.hook)) (vx, vy) = anglerAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.sting)) (vx, vy) = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
                 else if (T(def.snare)) (vx, vy) = rootAct(s, e, dt, dx, dy, d, spd);
@@ -322,7 +323,7 @@ namespace Twilight.Core
                 }
                 else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)
                 {
-                    hurtHero(s, e.dmg, e.type);
+                    if (hurtHero(s, e.dmg, e.type) && T(def.skate)) s.skateBites++;
                     if (e.state == "dive") s.diveHits = Or(s.diveHits, 0) + 1;   // Пустынный гриф: counted for the balance runs and «Песчаный вихрь»
                 }
             }

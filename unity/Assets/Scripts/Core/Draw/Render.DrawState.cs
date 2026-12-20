@@ -39,6 +39,8 @@ namespace Twilight.Core
         const double LEADER_TELL = 1;
         // edge arrows to finds left off screen: the arrow's colour per pickup kind
         static readonly double[] LENS_AT = { 17, 4 }, LENS_WALK = { 16, 5 };
+        static readonly (double, double)[] SKATE_TIPS = { (-10, -8.4), (-10, 8.4), (-13.4, -7), (-13.4, 7) };   // Водомерка: its leg tips in the push frame, from the sprite's middle (facing right)
+        static readonly double[] SKATE_DOTS = { 0.42, 0.28, 0.16 };   // and the dots ahead of it, fading
         static readonly double[] BELLOWS_TIP = { 24, 15.5 };   // Горнодув: the nozzle's mouth in his set sprite (26 wide), facing right
         static readonly double[][] PACK_AT = { new double[] { 14.6, 13.4 }, new double[] { 22.2, 13.4 }, new double[] { 18.4, 7.6 }, new double[] { 10.8, 17 }, new double[] { 26, 17 } };   // Призрачный караван: where the bundles sit on a camel   // Солнцелов: the middle of his lens in his sprites (sprites.js)
         static readonly JsMap<string> FIND_ARROW = new JsMap<string> { { "starshard", "#ffffff" }, { "chest", "#ffcf5a" },

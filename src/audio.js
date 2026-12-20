@@ -585,6 +585,8 @@ function createAudio() {
     sunfoe:  [160, () => { scrape(0.1, 0.012); tone(2400, 1800, 0.06, 'square', 0.003); }],
     // Горнодув: the bellows drawn and squeezed (a husky wheeze, the boards creaking); the jet roaring out (a long hiss of
     // fire over a low rumble); the hero caught in it (a hot sizzle); foes caught (a short crackle)
+    skate:   [450, () => { tone(1500, 2300, 0.035, 'sine', 0.004); tone(700, 1100, 0.05, 'triangle', 0.003, 0.03); }],   // Водомерка: a flick of its oars on the water
+    skatespray: [250, () => { puff(0.12, 0.012); tone(1100, 520, 0.09, 'sine', 0.006); }],   // ...and a splash flung back
     jetup:   [450, () => { puff(0.4, 0.02); tone(110, 78, 0.14, 'triangle', 0.018); tone(240, 170, 0.07, 'square', 0.004, 0.32); tone(72, 60, 0.3, 'sawtooth', 0.005, 0.36); }],
     jetfire: [500, () => { scrape(0.9, 0.018); puff(1.1, 0.03); tone(92, 58, 1.0, 'sawtooth', 0.01); tone(180, 120, 0.8, 'triangle', 0.008, 0.05); }],
     jetburn: [250, () => { scrape(0.25, 0.024); tone(1700, 1100, 0.2, 'sawtooth', 0.005); tone(260, 150, 0.12, 'triangle', 0.018); }],
@@ -1001,7 +1003,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,

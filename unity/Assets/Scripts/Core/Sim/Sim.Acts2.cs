@@ -664,6 +664,48 @@ namespace Twilight.Core
           }
           return (dx / d * spd, dy / d * spd);
         }
+        // Водомерка: skates in straight runs, a push of the oars and a glide, the same way each time. It sets off (and turns
+        // round once it is past an edge of the screen) on a line through where the hero stands; it bounces off the hero when it
+        // runs into him. Between turns it never swerves to chase him, but once it is past him, each stroke flings water back at him
+        internal static void striderAim(Game s, Foe e, EnemyDefSkate K)
+        {
+          var h = s.hero; double ax = h.x - e.x, ay = h.y - e.y, al = Or(Hypot(ax, ay), 1);
+          e.sdx = ax / al; e.sdy = ay / al;
+        }
+        internal static (double, double) striderAct(Game s, Foe e, double dt, double dx, double dy, double d, double slow)
+        {
+          var K = ENEMIES[e.type].skate; var h = s.hero; var fy = e.y + e.r * 0.6;
+          if (double.IsNaN(e.sdx)) { striderAim(s, e, K); e.skT = 0; }
+          var P = K.push + K.glide; var seen = Abs(e.x - h.x) < s.view.w / 2 && Abs(e.y - h.y) < s.view.h / 2;
+          if ((e.skT += dt) >= P) {   // another push of the oars: rings run out from the tips of its legs
+            e.skT -= P;
+            if (seen) {
+              addFx(s, new Fx { type = "skate", x = e.x, y = e.y, dx = e.sdx, dy = e.sdy, wet = bogAt(s, e.x, fy) != null, t = 0, life = 0.7 }); s.events.Add("skate");
+              var S = K.spray; var hd = Or(Hypot(dx, dy), 1);
+              if (hd < S.near && dx * e.sdx + dy * e.sdy < 0) {   // the hero is behind it: the stroke flings a spray of water at him
+                var a0 = Atan2(dy, dx);
+                for (var i = 0; i < S.n; i++) {
+                  var a = a0 + (i - (S.n - 1) / 2) * S.spread;
+                  s.hazards.Add(new Hazard { x = e.x, y = e.y, vx = Cos(a) * S.speed, vy = Sin(a) * S.speed, r = S.r, dmg = e.shotDmg, t = 0, life = S.life, dead = false, drop = true, by = e.type });
+                }
+                s.skateSprays++; s.events.Add("skatespray");
+              }
+            }
+          }
+          if (seen && !e.skSeen) { e.skSeen = true; s.skateSeen++; s.events.Add("striderin"); }
+          double hw = s.view.w / 2 - K.margin, hh = s.view.h / 2 - K.margin, rx = e.x - h.x, ry = e.y - h.y;
+          if ((rx > hw && e.sdx > 0) || (rx < -hw && e.sdx < 0) || (ry > hh && e.sdy > 0) || (ry < -hh && e.sdy < 0)) {   // past the edge: round it turns
+            striderAim(s, e, K); s.skateTurns++;
+          }
+          if (d < e.r + h.r && e.sdx * dx + e.sdy * dy > 0) {   // it ran into the hero (and bit him): off it goes the other way
+            double nx = dx / d, ny = dy / d, p = e.sdx * nx + e.sdy * ny;
+            e.sdx -= 2 * p * nx; e.sdy -= 2 * p * ny;
+          }
+          var u = e.skT < K.push ? e.skT / K.push : 1 - (e.skT - K.push) / K.glide;
+          var v = K.speed * (K.min + (1 - K.min) * (e.skT < K.push ? u : u * u)) * slow * (bogAt(s, e.x, fy) != null ? K.pool : 1);
+          e.cdx = e.sdx < 0 ? -1 : 1; e.cdy = 0;
+          return (e.sdx * v, e.sdy * v);
+        }
         // is a body of radius r at (x, y) in the part of the fan the jet swept this step, from angle a0 to a1?
         internal static bool jetCross(Hazard z, EnemyDefJet J, double a0, double a1, double x, double y, double r)
         {

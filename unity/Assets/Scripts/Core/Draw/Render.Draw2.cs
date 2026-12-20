@@ -723,6 +723,7 @@ namespace Twilight.Core
           if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
           if (z.arrow) { glow(zx, zy, 7, "rgba(255,210,140,A)", 0.3); continue; }
           if (z.quill) continue;
+          if (z.drop) { glow(zx, zy, 5, "rgba(150,225,255,A)", 0.3); continue; }   // Водомерка's spray
           if (T(z.numb)) {   // Ледяная ворожея's hex: a cold glow, snow dust left hanging behind it
             glow(zx, zy, 13 + Sin(s.t * 9 + z.x) * 1.5, "rgba(140,210,255,A)", 0.6);
             for (int k = 1; k <= 5; k++) {
@@ -753,6 +754,12 @@ namespace Twilight.Core
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && !T(z.kind)) {
           if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
           else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
+          else if (z.drop) {   // a drop of marsh water: a pale streak behind it, a white glint on top
+            double zx = Round(X(z.x)), zy = Round(Y(z.y)), vl = Or(Hypot(z.vx, z.vy), 1);
+            l.fillStyle = "rgba(160,214,236,0.45)"; l.fillRect(Round(zx - z.vx / vl * 2.5), Round(zy - z.vy / vl * 2.5), 1, 1);
+            l.fillStyle = "#8cc8e4"; l.fillRect(zx - 1, zy - 1, 2, 2);
+            l.fillStyle = "#ffffff"; l.fillRect(zx - 1, zy - 1, 1, 1);
+          }
           else if (T(z.numb)) {
             double zx = Round(X(z.x)); double zy = Round(Y(z.y));
             snowflake(zx, zy, 5.5, s.t * 5 + z.x);

@@ -112,7 +112,9 @@ namespace Twilight.Core
             if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
               if (s.stats.shell > 0 && flyingShot(z) && shellTurn(s, z)) continue;   // Перламутровая раковина: it glances off
               z.dead = true;
-              if (hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t) && T(z.numb)) numbHero(s, z.numb);   // traced back to where it was shot from
+              var hit = hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from
+              if (hit && T(z.numb)) numbHero(s, z.numb);
+              if (hit && z.drop) s.skateWet++;
               addFx(s, new Fx { type = "puff", x = z.x, y = z.y, r = 4, t = 0, life = 0.3 });
             } else if (!T(z.kind) && !z.grazed) {   // a near miss: it came within a step of him (not while he blinks after a blow; a dash counts)
               var g = rr + CONFIG.graze;          // and has flown on past him

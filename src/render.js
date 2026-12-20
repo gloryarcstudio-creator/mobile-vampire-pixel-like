@@ -3175,6 +3175,28 @@ function createRenderer(canvas) {
       fanFill(cx, cy, J.start * PPU, L, z.a0, z.a, 'rgba(40,14,6,0.22)');
       fanFill(cx, cy, J.start * PPU, L, z.a, a2, 'rgba(255,120,40,0.16)');
     }
+    // Водомерка: rings run out on the water from the tips of its legs at each push of the oars (brighter on the mire),
+    // and a few pale dots ahead of it show the line it skates along
+    for (const f of s.fx) {
+      if (f.type !== 'skate') continue;
+      const cx = X(f.x), cy = Y(f.y), k = f.t / f.life, fl = f.dx < 0 ? -1 : 1;
+      if (cx < -30 || cy < -30 || cx > W + 30 || cy > H + 30) continue;
+      l.fillStyle = f.wet ? `rgba(200,236,222,${(0.6 * (1 - k)).toFixed(3)})` : `rgba(176,186,150,${(0.45 * (1 - k)).toFixed(3)})`;
+      const rx = 1 + 4.5 * k, ry = rx * 0.55, n = Math.max(8, Math.round(rx * 5));
+      for (const [ox, oy] of [[-10, -8.4], [-10, 8.4], [-13.4, -7], [-13.4, 7]]) {
+        const tx = cx + ox * fl, ty = cy + 0.5 + oy;
+        for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; l.fillRect(Math.round(tx + Math.cos(a) * rx), Math.round(ty + Math.sin(a) * ry), 1, 1); }
+      }
+    }
+    for (const e of s.enemies) {
+      if (e.dead || e.sdx === undefined || !ENEMIES[e.type].skate) continue;
+      const cx = X(e.x), cy = Y(e.y);
+      if (cx < -40 || cy < -40 || cx > W + 40 || cy > H + 40) continue;
+      for (let i = 0; i < 3; i++) {
+        l.fillStyle = `rgba(214,230,206,${[0.42, 0.28, 0.16][i]})`;
+        l.fillRect(Math.round(X(e.x + e.sdx * (14 + i * 7))), Math.round(Y(e.y + e.sdy * (14 + i * 7))), 1, 1);
+      }
+    }
 
     // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
     // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
@@ -4501,11 +4523,11 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
-        : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
+        : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
       if (d.sap && (a.state === 'light' || a.state === 'run') && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
@@ -5403,6 +5425,7 @@ function createRenderer(canvas) {
       if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
       if (z.arrow) { glow(zx, zy, 7, 'rgba(255,210,140,A)', 0.3); continue; }
       if (z.quill) continue;
+      if (z.drop) { glow(zx, zy, 5, 'rgba(150,225,255,A)', 0.3); continue; }   // Водомерка's spray
       if (z.numb) {   // Ледяная ворожея's hex: a cold glow, snow dust left hanging behind it
         glow(zx, zy, 13 + Math.sin(s.t * 9 + z.x) * 1.5, 'rgba(140,210,255,A)', 0.6);
         for (let k = 1; k <= 5; k++) {
@@ -5433,6 +5456,12 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
       else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
+      else if (z.drop) {   // a drop of marsh water: a pale streak behind it, a white glint on top
+        const zx = Math.round(X(z.x)), zy = Math.round(Y(z.y)), vl = Math.hypot(z.vx, z.vy) || 1;
+        l.fillStyle = 'rgba(160,214,236,0.45)'; l.fillRect(Math.round(zx - z.vx / vl * 2.5), Math.round(zy - z.vy / vl * 2.5), 1, 1);
+        l.fillStyle = '#8cc8e4'; l.fillRect(zx - 1, zy - 1, 2, 2);
+        l.fillStyle = '#ffffff'; l.fillRect(zx - 1, zy - 1, 1, 1);
+      }
       else if (z.numb) {
         const zx = Math.round(X(z.x)), zy = Math.round(Y(z.y));
         snowflake(zx, zy, 5.5, s.t * 5 + z.x);

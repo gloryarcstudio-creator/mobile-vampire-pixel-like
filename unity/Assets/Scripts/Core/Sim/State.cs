@@ -367,6 +367,11 @@ namespace Twilight.Core
         public double jetFoes = double.NaN;
         public double jetKills = double.NaN;
         public double lastJet = double.NaN;
+        public double skateSeen = double.NaN;   // Водомерка: striders seen, bites, turns at the edge, sprays, drops on the hero
+        public double skateBites = double.NaN;
+        public double skateTurns = double.NaN;
+        public double skateSprays = double.NaN;
+        public double skateWet = double.NaN;
         public List<Foe> gyres;
         public double gyreUp = double.NaN;
         public double gyreChips = double.NaN;
@@ -902,6 +907,8 @@ namespace Twilight.Core
         public double siegeShots = double.NaN;
         public double lensCd = double.NaN;
         public double jetCd = double.NaN, jetA = double.NaN, jetDir = double.NaN;   // Горнодув
+        public double sdx = double.NaN, sdy = double.NaN, skT = double.NaN;   // Водомерка: its way, time into the stroke
+        public bool skSeen;
         public double caravanHeld = double.NaN;
         public double aimA = double.NaN;
         public bool aimLock;
@@ -1408,6 +1415,7 @@ namespace Twilight.Core
         public double dx = double.NaN;
         public double dy = double.NaN;
         public double side = double.NaN;
+        public bool wet;   // skate: rings on the mire
         public bool pearl;
         public bool snow;
         public double arc = double.NaN;
@@ -1494,6 +1502,7 @@ namespace Twilight.Core
         public double from = double.NaN;
         public List<double> hit;            // ids already struck
         public double a0 = double.NaN, a = double.NaN, dir = double.NaN;   // Горнодув's jet: first edge, angle now, which way it turns
+        public bool drop;   // Водомерка's spray
         public bool hitHero;
         [JsName("hit")] public bool hitB;   // struck the hero already
         public bool struck;
