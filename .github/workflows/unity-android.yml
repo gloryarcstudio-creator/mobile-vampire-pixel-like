@@ -118,6 +118,13 @@ jobs:
             -androidExportType androidPackage
           ls -la build/Android
 
+      # what the launcher gets: the adaptive icon's layers (a mostly clear foreground PNG is the small one) and its XML
+      - name: App icon in the APK
+        run: |
+          res=unity/Library/Bee/Android/Prj/IL2CPP/Gradle/launcher/src/main/res
+          ls -la "$res"/mipmap-xxxhdpi "$res"/mipmap-anydpi-v26 || true
+          cat "$res"/mipmap-anydpi-v26/*.xml || true
+
       - uses: actions/upload-artifact@v7
         with:
           name: Twilight-Android-0.1.${{ github.run_number }}
