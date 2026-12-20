@@ -2667,6 +2667,35 @@ const META = {
     flyT.start === 'kite/90' && flyT.s.trail > flyT.w.trail + 10 && flyT.s.trail <= 100.01 && flyT.w.trail <= 80.01
       && flyT.s.slowBy === 'kite' && flyT.s.slowT > 0.5 && flyT.s.slowed >= 1 && flyT.w.slowBy === '-' && flyT.w.slowed === 0
       && flyT.s.pace < flyT.w.pace * 0.7 && flyT.frames > 15 && flyT.alt > 15 && flyT.card === 3, JSON.stringify(flyT));
+  // Порубежник: he starts with Частокол and 85 health; his rows are 7 stakes (5 + 2), and each time they come up a
+  // second row comes up under the nearest walker the first doesn't reach (one foe 50 to the left, one 50 to the right:
+  // two rows, each through its own foe's feet). A foe standing by the first one gets no row of its own. The wanderer's
+  // stakes come up in one row of 5 (own states)
+  const bordT = await game(() => {
+    const S = window.__sr, F = S.CONFIG.bog.foot, mk = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.xpNext = 1e9;
+      if (hero !== 'borderer') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'stakes', level: 1 }); }
+      return { g, h, w: g.weapons[0] };
+    }, foe = (g, x, y) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.y = y - e.r * 0.6; return e; };
+    const run = (hero, dy) => {
+      const { g, h, w } = mk(hero), a = foe(g, h.x - 50, h.y + F), b = foe(g, h.x + 50, h.y + F + dy);
+      if (dy) b.x = a.x + 4;
+      for (let i = 0; i < 30; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      w.cd = 1e9;
+      const rows = [...new Set(g.stakes.map(k => k.row))], at = r => g.stakes.filter(k => k.row === r);
+      return { rows: rows.length, n: rows.map(r => at(r).length).join('+'), twins: g.stakeTwins, hitA: 1e4 - a.hp > 0, hitB: 1e4 - b.hp > 0,
+        sides: rows.map(r => Math.sign(at(r)[0].x - h.x)).sort().join() };
+    };
+    const g0 = createGame(4, { hero: 'borderer' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, two: run('borderer', 0), near: run('borderer', 8), w: run('wanderer', 0),
+      frames: S.renderer.sprite('borderer', 5).width, alt: S.renderer.sprite('bordererAlt', 0).width, card: S.HEROES.borderer.perks.length };
+  });
+  check('Порубежник: с Частоколом, ряд из 7 кольев, и колья встают сразу вторым рядом под другим врагом; у Странника один ряд из 5',
+    bordT.start === 'stakes/85' && bordT.two.rows === 2 && bordT.two.n === '7+7' && bordT.two.twins === 1 && bordT.two.hitA && bordT.two.hitB && bordT.two.sides === '-1,1'
+      && bordT.near.rows === 1 && bordT.near.twins === 0 && bordT.w.rows === 1 && bordT.w.n === '5' && bordT.w.twins === 0 && bordT.w.hitA !== bordT.w.hitB
+      && bordT.frames > 15 && bordT.alt > 15 && bordT.card === 3, JSON.stringify(bordT));
   // Чаша мудреца: with the cup at the fifth level about 40% of the crystals count twice (600 crystals of 1 in a row: the
   // xp is 600 plus one for each double, 204–276 doubles), and the gold twin with its chime comes at most once in 0.12 s;
   // without the cup every crystal counts once (own states)

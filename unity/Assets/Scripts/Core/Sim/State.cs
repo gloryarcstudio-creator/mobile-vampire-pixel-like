@@ -263,6 +263,7 @@ namespace Twilight.Core
         public double stakeBroken = double.NaN;
         public double stakeTrod = double.NaN;
         public double stakeSplint = double.NaN;
+        public double stakeTwins = double.NaN;             // Порубежник's second rows
         public double watchT = double.NaN;
         public Watch watch;
         public double watchN = double.NaN;

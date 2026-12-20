@@ -15,8 +15,9 @@ namespace Twilight.Core
         // along the way out, and it slides along the row to its end. A stake comes up `lag` s after the one before it and blocks
         // from then on. At most `rows` rows stand: a new one pulls up the oldest. A stake wounds a pressing foe through its
         // weapon's damage (`dmgSrc` the weapon); `fxGap` s apart at most it throws chips. In its last `sink` s it sinks back.
-        // A row comes up no nearer the hero than `near`; Калёный острог's arc spans no more than `arc` radians
-        internal sealed class StakeK { public readonly double r = 2.5; public readonly double lag = 0.05; public readonly double rows = 4; public readonly double sink = 0.35; public readonly double fxGap = 0.12; public readonly double burstFx = 0.3; public readonly double near = 10; public readonly double arc = 3.5; }
+        // A row comes up no nearer the hero than `near`; Калёный острог's arc spans no more than `arc` radians. Порубежник's
+        // second row goes under a walker at least `twinGap` beyond the first row's end from the first one's (`rows` doubles)
+        internal sealed class StakeK { public readonly double r = 2.5; public readonly double lag = 0.05; public readonly double rows = 4; public readonly double sink = 0.35; public readonly double fxGap = 0.12; public readonly double burstFx = 0.3; public readonly double near = 10; public readonly double arc = 3.5; public readonly double twinGap = 8; }
         internal static readonly StakeK STAKE = new StakeK();
 
         static bool stakeWalker(Foe e)
@@ -41,7 +42,31 @@ namespace Twilight.Core
           w.cd = ws.cd * st.cd;
           double ux = -h.dirX, uy = -h.dirY, D = ws.back * st.area;   // nobody near: behind him, the way he came
           if (tgt != null && td > 0) { ux = (tgt.x - h.x) / td; uy = (tgt.y + tgt.r * 0.6 - fy) / td; D = Max(STAKE.near, td); }   // up through its feet
-          double n = Max(1, Round(ws.count)), gap = ws.gap * st.area, row = ++s.stakeN, a0 = Atan2(uy, ux), da = Min(gap / D, STAKE.arc / Max(1, n - 1));
+          double n = Max(1, Round(ws.count) + Or(st.stakeMore, 0)), gap = ws.gap * st.area;   // Порубежник: more stakes a row
+          stakePlant(s, w, ws, ux, uy, D, n, gap);
+          if (st.stakeTwin > 0 && tgt != null) {   // Порубежник: a second row under the nearest walker the first row doesn't reach
+            double tx = tgt.x, ty = tgt.y + tgt.r * 0.6, clear = n * gap / 2 + STAKE.twinGap;
+            Foe t2 = null; double d2 = ws.reach * st.area;
+            forEnemiesNear(s, h.x, fy, d2, e => {
+              if (e == tgt || !stakeWalker(e)) return;
+              var ey = e.y + e.r * 0.6;
+              if (Hypot(e.x - tx, ey - ty) < clear) return;
+              var d = Hypot(e.x - h.x, ey - fy);
+              if (d < d2) { d2 = d; t2 = e; }
+            });
+            if (t2 != null && d2 > 0) { stakePlant(s, w, ws, (t2.x - h.x) / d2, (t2.y + t2.r * 0.6 - fy) / d2, Max(STAKE.near, d2), n, gap); s.stakeTwins++; }
+          }
+          var keep = STAKE.rows * (1 + (st.stakeTwin > 0 ? 1 : 0));
+          if (s.stakes[0].row <= s.stakeN - keep) s.stakes = s.stakes.FindAll(k => k.row > s.stakeN - keep);
+          s.events.Add("stakeup");
+        }
+
+        // one row of `n` stakes `gap` apart, `D` out from the hero's feet along (ux, uy), square across that way (Калёный
+        // острог's: on an arc round him)
+        static void stakePlant(Game s, Weapon w, WNums ws, double ux, double uy, double D, double n, double gap)
+        {
+          var h = s.hero; var st = s.stats; var fy = h.y + CONFIG.bog.foot;
+          double row = ++s.stakeN, a0 = Atan2(uy, ux), da = Min(gap / D, STAKE.arc / Max(1, n - 1));
           for (int i = 0; i < n; i++) {
             double o = i - (n - 1) / 2, a = a0 + o * da, kx = T(ws.arc) ? Cos(a) : ux, ky = T(ws.arc) ? Sin(a) : uy;   // which way is out
             double x = T(ws.arc) ? h.x + kx * D : h.x + ux * D - uy * o * gap;
@@ -49,8 +74,7 @@ namespace Twilight.Core
             s.stakes.Add(new Stake { row = row, i = i, x = x, y = y, t = -i * STAKE.lag, life = ws.life * st.dur, hp = ws.wear, wear = ws.wear, dmg = ws.dmg, rehit = ws.rehit * st.cd, kb = ws.kb,
               src = w.id, hot = T(ws.arc), splinter = Or(ws.splinter, 0), burst = Or(ws.burst, 0) * st.area, rise = Or(ws.rise, 1), ux = kx, uy = ky, up = false, lean = kx < 0 ? -1 : 1, seed = s.rng(), fxAt = 0, dead = false });
           }
-          if (s.stakes[0].row <= row - STAKE.rows) s.stakes = s.stakes.FindAll(k => k.row > row - STAKE.rows);
-          s.stakeRows++; s.events.Add("stakeup");
+          s.stakeRows++;
         }
 
         // their time: a stake that has stood its `life` is gone, and so is a broken one

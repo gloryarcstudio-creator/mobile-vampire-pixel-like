@@ -1808,7 +1808,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2376,6 +2376,12 @@ const HEROES = {
   flyer:     { name: 'Летунья',       sprite: 'flyer',     weapon: 'kite', cost: 400, alt: 200,
                perks: [['+', 'Нитка змея на четверть длиннее'], ['+', 'Задетый змеем враг на 0,6 с замедлен'], ['-', 'Здоровья на 10 меньше']],
                mods: { kiteLen: 0.25, kiteSlow: 0.6, maxHp: -10 } },
+  // Порубежник (C223): he keeps the frontier with palisades. Each time his stakes come up, a second row comes up under
+  // the nearest walker the first row doesn't reach (`stakeTwin`; Калёный острог's too), and his rows are `stakeMore`
+  // stakes longer
+  borderer:  { name: 'Порубежник',    sprite: 'borderer',  weapon: 'stakes', cost: 400, alt: 150,
+               perks: [['+', 'Колья встают сразу под двумя врагами'], ['+', 'В ряду на 2 кола больше'], ['-', 'Здоровья на 15 меньше']],
+               mods: { stakeTwin: 1, stakeMore: 2, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -3981,6 +3987,58 @@ function mkFlyer(f) {
   const q = PF.outline(p, { ink });
   PF.px(q, hx + 1.2, hy - 1.2, '#3a2414');   // its axle
   PF.px(q, 14.4, 3.2 + b, '#ffffff');   // a glint on the goggles
+  return q;
+}
+
+// Порубежник: a frontier guard who keeps the line with palisades. A tall cap of madder cloth with a brown fur band, a
+// full brown beard and a weathered face; a long quilted coat of madder red to the knees, stitched in rows, a wide belt
+// with a hatchet at the back; dark trousers, tall boots. His near hand holds a tall sharpened stake upright before him
+// (bark down the shaft, the pale cut point up top), and the far arm swings behind
+const BRDCOAT = ['#3a0c10', '#6e1a1c', '#a42e2a', '#d0523c', '#ee8a62'];   // saturated enough for the winner's look to turn
+const BRDFUR = ['#24140c', '#4a2c18', '#76502e', '#a07a4c'];
+const BRDBEARD = ['#2e180c', '#5a341c', '#86582e', '#b0814c'];
+function mkBorderer(f) {
+  const p = PF.create(23, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm behind, swinging with the step
+  PF.capsule(p, 8.6, 13 + b, 7.6 - flow * 0.5, 17 + b, 1.3, 1.1, BRDCOAT.slice(0, 3));
+  PF.ellipse(p, 7.4 - flow * 0.5, 17.6 + b, 1.1, 1.1, R.skin);
+  // the hatchet at the back of his belt
+  PF.line(p, 7.2, 17.2 + b, 6.2, 20.6 + b, R.wood[2]);
+  PF.poly(p, [[5.4, 16.4 + b], [7.4, 16.8 + b], [7, 18.4 + b], [5, 18.2 + b]], R.steel.slice(1, 4), { rim: false });
+  // legs in dark trousers, tall boots
+  PF.capsule(p, 9.6, 20 + b, 9.6 - sw, 23.6, 1.4, 1.3, R.pants);
+  PF.capsule(p, 12.2, 20 + b, 12.2 + sw, 23.6, 1.5, 1.4, R.pants);
+  PF.capsule(p, 9.7 - sw, 23, 9.8 - sw, 25.2, 1.5, 1.4, R.peat);
+  PF.capsule(p, 12.4 + sw, 23 - (walk && sw > 1 ? 0.5 : 0), 12.6 + sw, 25.2 - (walk && sw > 1 ? 0.5 : 0), 1.6, 1.5, R.peat);
+  PF.ellipse(p, 10.1 - sw, 25.8, 2, 1.1, R.peat);
+  PF.ellipse(p, 13.1 + sw, 25.8 - (walk && sw > 1 ? 0.5 : 0), 2.1, 1.2, R.peat);
+  // the long quilted coat to the knees, a standing collar, rows of stitching, the wide belt
+  PF.poly(p, [[8, 11.4 + b], [14, 11.4 + b], [14.6, 16 + b], [15.2 + flow * 0.3, 21.6 + b], [7 - flow * 0.3, 21.6 + b], [7.4, 16 + b]], BRDCOAT, { vShade: 0.5, bias: 0.45 });
+  PF.line(p, 12.8, 12.2 + b, 13.2, 21.2 + b, BRDCOAT[1]);   // the coat's front edge
+  for (const y of [14.4, 20]) PF.line(p, 7.8, y + b, 14.6, y + b, BRDCOAT[2]);   // rows of quilting
+  PF.line(p, 7.2, 17 + b, 14.8, 17 + b, R.leather[1]); PF.line(p, 7.3, 17.8 + b, 14.8, 17.8 + b, R.leather[2]);
+  PF.px(p, 12.6, 17.4 + b, R.gold[2]);
+  PF.line(p, 8.4, 11.4 + b, 13.6, 11.4 + b, BRDCOAT[4]);   // the collar's edge
+  // the near arm forward, the stake held upright in his fist: bark down the shaft, the pale cut point on top
+  const ax = walk ? -sw * 0.12 : 0, hx = 17.6 + ax, hy = 16 + b;
+  const top = 1.2 + b, foot = 24.4 + b * 0.5;
+  PF.capsule(p, hx + 0.6, foot, hx + 0.9, top + 3.4, 1.3, 1.2, R.wood.slice(1, 4));
+  for (let y = top + 5; y < foot - 1; y += 2.6) PF.px(p, hx + 0.4, y, R.wood[1]);   // the bark's knots
+  PF.poly(p, [[hx - 0.2, top + 3.6], [hx + 0.9, top - 0.6], [hx + 2, top + 3.6]], R.wood.slice(2, 5), { rim: false });   // the cut point
+  PF.px(p, hx + 0.9, top + 0.2, R.wood[4]);
+  PF.capsule(p, 13.8, 12.6 + b, hx - 0.6, hy + 0.4, 1.4, 1.2, BRDCOAT.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin.slice(1));
+  // head: a weathered face, a full beard, a tall cap of madder cloth on a brown fur band
+  PF.ellipse(p, 11.2, 7.8 + b, 3.6, 3.6, BRDBEARD.slice(0, 3), { bias: 0.5 });   // his hair at the back
+  PF.ellipse(p, 12.9, 8 + b, 2.5, 2.6, R.skin, { bias: 0.45, rim: false });
+  PF.poly(p, [[10.6, 9.6 + b], [15.4, 9.4 + b], [15.2, 11.4 + b], [13.6, 13.4 + b], [11.6, 13.2 + b], [10.6, 11.6 + b]], BRDBEARD, { bias: 0.55 });   // the beard
+  PF.poly(p, [[8.2, 4.6 + b], [9.2, 0.8 + b], [12.2, 0 + b], [14.4, 2 + b], [14.4, 4.6 + b]], BRDCOAT.slice(1, 5), { bias: 0.5 });   // the cap's crown
+  PF.ellipse(p, 11.4, 4.8 + b, 4.3, 1.2, BRDFUR, { bias: 0.5 });   // the fur band
+  PF.px(p, 14, 7.6 + b, ink); PF.line(p, 13.4, 6.4 + b, 14.6, 6.4 + b, BRDBEARD[1]);   // eye and brow
+  PF.px(p, 15.4, 8.6 + b, R.skin[2]); PF.px(p, 14, 10.4 + b, R.skin[1]);   // the nose, the mouth in the beard
+  const q = PF.outline(p, { ink });
+  PF.px(q, hx + 0.9, top - 0.4, '#f4e2b8');   // the fresh-cut tip
   return q;
 }
 
@@ -8677,6 +8735,7 @@ const SPRITES = {
   spinner: { n: 6, make: mkSpinner },
   seeress: { n: 6, make: mkSeeress },
   flyer: { n: 6, make: mkFlyer },
+  borderer: { n: 6, make: mkBorderer },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -9090,7 +9149,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -9168,7 +9227,7 @@ function createGame(seed, opts = {}) {
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
-    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0,   // Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0,   // Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -14180,8 +14239,9 @@ function kiteAct(s, w, ws, dt) {
 // along the way out, and it slides along the row to its end. A stake comes up `lag` s after the one before it and blocks
 // from then on. At most `rows` rows stand: a new one pulls up the oldest. A stake wounds a pressing foe through its
 // weapon's damage (`dmgSrc` the weapon); `fxGap` s apart at most it throws chips. In its last `sink` s it sinks back.
-// A row comes up no nearer the hero than `near`; Калёный острог's arc spans no more than `arc` radians
-const STAKE = { r: 2.5, lag: 0.05, rows: 4, sink: 0.35, fxGap: 0.12, burstFx: 0.3, near: 10, arc: 3.5 };
+// A row comes up no nearer the hero than `near`; Калёный острог's arc spans no more than `arc` radians. Порубежник's
+// second row goes under a walker at least `twinGap` beyond the first row's end from the first one's (`rows` doubles)
+const STAKE = { r: 2.5, lag: 0.05, rows: 4, sink: 0.35, fxGap: 0.12, burstFx: 0.3, near: 10, arc: 3.5, twinGap: 8 };
 function stakesAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats, fy = h.y + CONFIG.bog.foot;
   w.cd -= dt;
@@ -14198,7 +14258,29 @@ function stakesAct(s, w, ws, dt) {
   w.cd = ws.cd * st.cd;
   let ux = -h.dirX, uy = -h.dirY, D = ws.back * st.area;   // nobody near: behind him, the way he came
   if (tgt && td > 0) { ux = (tgt.x - h.x) / td; uy = (tgt.y + tgt.r * 0.6 - fy) / td; D = Math.max(STAKE.near, td); }   // up through its feet
-  const n = Math.max(1, Math.round(ws.count)), gap = ws.gap * st.area, row = ++s.stakeN, a0 = Math.atan2(uy, ux), da = Math.min(gap / D, STAKE.arc / Math.max(1, n - 1));
+  const n = Math.max(1, Math.round(ws.count) + (st.stakeMore || 0)), gap = ws.gap * st.area;   // Порубежник: more stakes a row
+  stakePlant(s, w, ws, ux, uy, D, n, gap);
+  if (st.stakeTwin > 0 && tgt) {   // Порубежник: a second row under the nearest walker the first row doesn't reach
+    const tx = tgt.x, ty = tgt.y + tgt.r * 0.6, clear = n * gap / 2 + STAKE.twinGap;
+    let t2 = null, d2 = ws.reach * st.area;
+    forEnemiesNear(s, h.x, fy, d2, e => {
+      const def = ENEMIES[e.type];
+      if (e === tgt || e.dead || e.prop || e.sleep || e.under || e.boss || e.illusion || def.float || def.wobble || def.ghost || def.dive) return;
+      const ey = e.y + e.r * 0.6;
+      if (Math.hypot(e.x - tx, ey - ty) < clear) return;
+      const d = Math.hypot(e.x - h.x, ey - fy);
+      if (d < d2) { d2 = d; t2 = e; }
+    });
+    if (t2 && d2 > 0) { stakePlant(s, w, ws, (t2.x - h.x) / d2, (t2.y + t2.r * 0.6 - fy) / d2, Math.max(STAKE.near, d2), n, gap); s.stakeTwins++; }
+  }
+  const keep = STAKE.rows * (1 + (st.stakeTwin > 0 ? 1 : 0));
+  if (s.stakes[0].row <= s.stakeN - keep) s.stakes = s.stakes.filter(k => k.row > s.stakeN - keep);
+  s.events.push('stakeup');
+}
+// one row of `n` stakes `gap` apart, `D` out from the hero's feet along (ux, uy), square across that way (Калёный
+// острог's: on an arc round him)
+function stakePlant(s, w, ws, ux, uy, D, n, gap) {
+  const h = s.hero, st = s.stats, fy = h.y + CONFIG.bog.foot, row = ++s.stakeN, a0 = Math.atan2(uy, ux), da = Math.min(gap / D, STAKE.arc / Math.max(1, n - 1));
   for (let i = 0; i < n; i++) {
     const o = i - (n - 1) / 2, a = a0 + o * da, kx = ws.arc ? Math.cos(a) : ux, ky = ws.arc ? Math.sin(a) : uy;   // which way is out
     const x = ws.arc ? h.x + kx * D : h.x + ux * D - uy * o * gap;
@@ -14206,8 +14288,7 @@ function stakesAct(s, w, ws, dt) {
     s.stakes.push({ row, i, x, y, t: -i * STAKE.lag, life: ws.life * st.dur, hp: ws.wear, wear: ws.wear, dmg: ws.dmg, rehit: ws.rehit * st.cd, kb: ws.kb,
       src: w.id, hot: !!ws.arc, splinter: ws.splinter || 0, burst: (ws.burst || 0) * st.area, rise: ws.rise || 1, ux: kx, uy: ky, up: false, lean: kx < 0 ? -1 : 1, seed: s.rng(), fxAt: 0, dead: false });
   }
-  if (s.stakes[0].row <= row - STAKE.rows) s.stakes = s.stakes.filter(k => k.row > row - STAKE.rows);
-  s.stakeRows++; s.events.push('stakeup');
+  s.stakeRows++;
 }
 // their time: a stake that has stood its `life` is gone, and so is a broken one
 function stakeSystem(s, dt) {
@@ -16679,7 +16760,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins']) s[k] = s[k] || 0;
   s.stakes = s.stakes || [];
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
@@ -27766,6 +27847,8 @@ function heroStats() {
     ...(st.ravenChain ? [['iSeers', 'Цепь охоты', 'да', st.ravenChain]] : []),
     ...(st.kiteLen ? [['iKite', 'Нитка змея', '+' + Math.round(st.kiteLen * 100) + '%', st.kiteLen]] : []),
     ...(st.kiteSlow ? [['iKite', 'Замедление', String(st.kiteSlow).replace('.', ',') + ' с', st.kiteSlow]] : []),
+    ...(st.stakeTwin ? [['iStockade', 'Второй ряд', 'да', st.stakeTwin]] : []),
+    ...(st.stakeMore ? [['iStakes', 'Колья в ряду', '+' + st.stakeMore, st.stakeMore]] : []),
     ...(st.pegMore ? [['iThread', 'Колышки', '+' + st.pegMore, st.pegMore]] : []),
     ...(st.threadW ? [['iWeb', 'Нить шире', '×' + ((THREAD.w + st.threadW) / THREAD.w).toFixed(0), st.threadW]] : []),
     ...(st.discEdge ? [['iDisc', 'Отскок диска', '+' + Math.round(st.discEdge * 100) + '%', st.discEdge]] : []),

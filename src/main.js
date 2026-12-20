@@ -1873,6 +1873,8 @@ function heroStats() {
     ...(st.ravenChain ? [['iSeers', 'Цепь охоты', 'да', st.ravenChain]] : []),
     ...(st.kiteLen ? [['iKite', 'Нитка змея', '+' + Math.round(st.kiteLen * 100) + '%', st.kiteLen]] : []),
     ...(st.kiteSlow ? [['iKite', 'Замедление', String(st.kiteSlow).replace('.', ',') + ' с', st.kiteSlow]] : []),
+    ...(st.stakeTwin ? [['iStockade', 'Второй ряд', 'да', st.stakeTwin]] : []),
+    ...(st.stakeMore ? [['iStakes', 'Колья в ряду', '+' + st.stakeMore, st.stakeMore]] : []),
     ...(st.pegMore ? [['iThread', 'Колышки', '+' + st.pegMore, st.pegMore]] : []),
     ...(st.threadW ? [['iWeb', 'Нить шире', '×' + ((THREAD.w + st.threadW) / THREAD.w).toFixed(0), st.threadW]] : []),
     ...(st.discEdge ? [['iDisc', 'Отскок диска', '+' + Math.round(st.discEdge * 100) + '%', st.discEdge]] : []),

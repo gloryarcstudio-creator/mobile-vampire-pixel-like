@@ -1182,6 +1182,58 @@ function mkFlyer(f) {
   return q;
 }
 
+// Порубежник: a frontier guard who keeps the line with palisades. A tall cap of madder cloth with a brown fur band, a
+// full brown beard and a weathered face; a long quilted coat of madder red to the knees, stitched in rows, a wide belt
+// with a hatchet at the back; dark trousers, tall boots. His near hand holds a tall sharpened stake upright before him
+// (bark down the shaft, the pale cut point up top), and the far arm swings behind
+const BRDCOAT = ['#3a0c10', '#6e1a1c', '#a42e2a', '#d0523c', '#ee8a62'];   // saturated enough for the winner's look to turn
+const BRDFUR = ['#24140c', '#4a2c18', '#76502e', '#a07a4c'];
+const BRDBEARD = ['#2e180c', '#5a341c', '#86582e', '#b0814c'];
+function mkBorderer(f) {
+  const p = PF.create(23, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm behind, swinging with the step
+  PF.capsule(p, 8.6, 13 + b, 7.6 - flow * 0.5, 17 + b, 1.3, 1.1, BRDCOAT.slice(0, 3));
+  PF.ellipse(p, 7.4 - flow * 0.5, 17.6 + b, 1.1, 1.1, R.skin);
+  // the hatchet at the back of his belt
+  PF.line(p, 7.2, 17.2 + b, 6.2, 20.6 + b, R.wood[2]);
+  PF.poly(p, [[5.4, 16.4 + b], [7.4, 16.8 + b], [7, 18.4 + b], [5, 18.2 + b]], R.steel.slice(1, 4), { rim: false });
+  // legs in dark trousers, tall boots
+  PF.capsule(p, 9.6, 20 + b, 9.6 - sw, 23.6, 1.4, 1.3, R.pants);
+  PF.capsule(p, 12.2, 20 + b, 12.2 + sw, 23.6, 1.5, 1.4, R.pants);
+  PF.capsule(p, 9.7 - sw, 23, 9.8 - sw, 25.2, 1.5, 1.4, R.peat);
+  PF.capsule(p, 12.4 + sw, 23 - (walk && sw > 1 ? 0.5 : 0), 12.6 + sw, 25.2 - (walk && sw > 1 ? 0.5 : 0), 1.6, 1.5, R.peat);
+  PF.ellipse(p, 10.1 - sw, 25.8, 2, 1.1, R.peat);
+  PF.ellipse(p, 13.1 + sw, 25.8 - (walk && sw > 1 ? 0.5 : 0), 2.1, 1.2, R.peat);
+  // the long quilted coat to the knees, a standing collar, rows of stitching, the wide belt
+  PF.poly(p, [[8, 11.4 + b], [14, 11.4 + b], [14.6, 16 + b], [15.2 + flow * 0.3, 21.6 + b], [7 - flow * 0.3, 21.6 + b], [7.4, 16 + b]], BRDCOAT, { vShade: 0.5, bias: 0.45 });
+  PF.line(p, 12.8, 12.2 + b, 13.2, 21.2 + b, BRDCOAT[1]);   // the coat's front edge
+  for (const y of [14.4, 20]) PF.line(p, 7.8, y + b, 14.6, y + b, BRDCOAT[2]);   // rows of quilting
+  PF.line(p, 7.2, 17 + b, 14.8, 17 + b, R.leather[1]); PF.line(p, 7.3, 17.8 + b, 14.8, 17.8 + b, R.leather[2]);
+  PF.px(p, 12.6, 17.4 + b, R.gold[2]);
+  PF.line(p, 8.4, 11.4 + b, 13.6, 11.4 + b, BRDCOAT[4]);   // the collar's edge
+  // the near arm forward, the stake held upright in his fist: bark down the shaft, the pale cut point on top
+  const ax = walk ? -sw * 0.12 : 0, hx = 17.6 + ax, hy = 16 + b;
+  const top = 1.2 + b, foot = 24.4 + b * 0.5;
+  PF.capsule(p, hx + 0.6, foot, hx + 0.9, top + 3.4, 1.3, 1.2, R.wood.slice(1, 4));
+  for (let y = top + 5; y < foot - 1; y += 2.6) PF.px(p, hx + 0.4, y, R.wood[1]);   // the bark's knots
+  PF.poly(p, [[hx - 0.2, top + 3.6], [hx + 0.9, top - 0.6], [hx + 2, top + 3.6]], R.wood.slice(2, 5), { rim: false });   // the cut point
+  PF.px(p, hx + 0.9, top + 0.2, R.wood[4]);
+  PF.capsule(p, 13.8, 12.6 + b, hx - 0.6, hy + 0.4, 1.4, 1.2, BRDCOAT.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.2, 1.2, R.skin.slice(1));
+  // head: a weathered face, a full beard, a tall cap of madder cloth on a brown fur band
+  PF.ellipse(p, 11.2, 7.8 + b, 3.6, 3.6, BRDBEARD.slice(0, 3), { bias: 0.5 });   // his hair at the back
+  PF.ellipse(p, 12.9, 8 + b, 2.5, 2.6, R.skin, { bias: 0.45, rim: false });
+  PF.poly(p, [[10.6, 9.6 + b], [15.4, 9.4 + b], [15.2, 11.4 + b], [13.6, 13.4 + b], [11.6, 13.2 + b], [10.6, 11.6 + b]], BRDBEARD, { bias: 0.55 });   // the beard
+  PF.poly(p, [[8.2, 4.6 + b], [9.2, 0.8 + b], [12.2, 0 + b], [14.4, 2 + b], [14.4, 4.6 + b]], BRDCOAT.slice(1, 5), { bias: 0.5 });   // the cap's crown
+  PF.ellipse(p, 11.4, 4.8 + b, 4.3, 1.2, BRDFUR, { bias: 0.5 });   // the fur band
+  PF.px(p, 14, 7.6 + b, ink); PF.line(p, 13.4, 6.4 + b, 14.6, 6.4 + b, BRDBEARD[1]);   // eye and brow
+  PF.px(p, 15.4, 8.6 + b, R.skin[2]); PF.px(p, 14, 10.4 + b, R.skin[1]);   // the nose, the mouth in the beard
+  const q = PF.outline(p, { ink });
+  PF.px(q, hx + 0.9, top - 0.4, '#f4e2b8');   // the fresh-cut tip
+  return q;
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -5875,6 +5927,7 @@ const SPRITES = {
   spinner: { n: 6, make: mkSpinner },
   seeress: { n: 6, make: mkSeeress },
   flyer: { n: 6, make: mkFlyer },
+  borderer: { n: 6, make: mkBorderer },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -6288,7 +6341,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
