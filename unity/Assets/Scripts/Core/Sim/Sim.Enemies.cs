@@ -53,12 +53,13 @@ namespace Twilight.Core
                 double d = Or(Hypot(dx, dy), 1);
                 var def = ENEMIES[e.type];
                 if (s.murk != null) murkSees(s, e, def, d); else if (e.lost != null) e.lost = null;   // Болотный морок: past the sight it loses the hero
-                double slow = e.slowT > 0 ? 0.45 : 1;
+                double slow = e.trapT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step
                 double spd = e.speed * slow * (T(s.alarm) && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1);   // «Кровавая луна»: under the moon they run
                 if (e.slowT > 0) e.slowT -= dt;
+                if (e.trapT > 0) e.trapT -= dt;
                 if (e.rallyT > 0) e.rallyT -= dt;
                 double vx = dx / d * spd, vy = dy / d * spd;
                 var lure = lureOf(s, e, def, lures);

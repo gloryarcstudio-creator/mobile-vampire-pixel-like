@@ -288,7 +288,7 @@ namespace Twilight.Core
                 kiteCuts = 0,
                 kiteFrights = 0,
                 kiteSlowed = 0,
-                stakes = new List<Stake>(), stakeN = 0, stakeRows = 0, stakeHits = 0, stakeRisen = 0, stakeFoes = 0, stakeBroken = 0, stakeTrod = 0, stakeSplint = 0, stakeTwins = 0,
+                stakes = new List<Stake>(), stakeN = 0, stakeRows = 0, stakeHits = 0, stakeRisen = 0, stakeFoes = 0, stakeBroken = 0, stakeTrod = 0, stakeSplint = 0, stakeTwins = 0, traps = new List<Trap>(), trapAt = 0, trapsSet = 0, trapsSprung = 0, trapsHeld = 0, trapsRusted = 0, trapKills = 0,
                 watchT = 1e9,
                 watch = null,
                 watchN = 0,

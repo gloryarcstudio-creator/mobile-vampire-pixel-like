@@ -179,6 +179,7 @@ namespace Twilight.Core
           dmg = pure ? Max(1, Round(dmg)) : Round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (T(s.stats.bigMight) && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
             * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
             * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
+            * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
             * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
             * (e.state == "dizzy" && T(ENEMIES[e.type].chainBall) ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
             * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));

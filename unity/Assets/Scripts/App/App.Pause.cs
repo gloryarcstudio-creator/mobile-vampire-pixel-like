@@ -343,6 +343,8 @@ namespace Twilight.App
         static string shellText(Stats st) { var S = CONFIG.hero.shell; return T(st.shell) ? rnd((S.chance + S.chancePer * st.shell) * 100) + "%" : "0"; }
         static string markText(Stats st) => T(st.mark) ? "+" + rnd((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + "%" : "0";
         // Медальон возмездия: the damage each wound strikes back with (with might)
+        // Волчий капкан: its bite (with might) and its hold
+        static string trapText(Stats st) { var C = CONFIG.hero.trap; double n = st.trap; return T(n) ? JsNum.ToString(JsMath.Round((C.dmg + C.dmgPer * (n - 1)) * st.might)) + " · " + comma(double.Parse(toFixed(C.hold + C.holdPer * (n - 1), 1), INV)) + " с" : "0"; }
         static string revengeText(Stats st) => T(st.revenge) ? JsNum.ToString(JsMath.Round(CONFIG.hero.revenge.dmg * st.revenge * st.might)) : "0";
         static string comma(double v) => JsNum.ToString(v).Replace('.', ',');
 
@@ -376,6 +378,7 @@ namespace Twilight.App
             opt(st.evade, "iFoxtail", "Уворот", () => rnd(st.evade * 100) + "%");
             opt(st.temper, "iTemper", "Насквозь", () => rnd(st.temper * 100) + "%");
             opt(st.spill, "iSpill", "Искра", () => rnd(st.spill * 100) + "%");
+            opt(st.trap, "iTrap", "Капкан", () => trapText(st));
             opt(st.dread, "iDread", "Испуг", () => rnd(st.dread * 100) + "%");
             opt(st.amount, "iMirror", "Снаряды", () => "+" + JsNum.ToString(st.amount));
             opt(st.petMight, "iSpirit", "Укус волков", () => pctOrDash(st.petMight));
@@ -468,6 +471,7 @@ namespace Twilight.App
             ["sage"] = new CardStat { name = "Кристалл ×2", v = st => rnd(st.sage * 100) + "%", swap = true },
             ["ignite"] = new CardStat { name = "Поджог", v = st => rnd(st.ignite * 100) + "%", swap = true },
             ["evade"] = new CardStat { name = "Уворот", v = st => rnd(st.evade * 100) + "%", swap = true },
+            ["trap"] = new CardStat { name = "Капкан", v = trapText, swap = true },
             ["spill"] = new CardStat { name = "Искра", v = st => rnd(st.spill * 100) + "%", swap = true },
             ["temper"] = new CardStat { name = "Насквозь", v = st => rnd(st.temper * 100) + "%", swap = true },
             ["dread"] = new CardStat { name = "Испуг", v = st => rnd(st.dread * 100) + "%", swap = true },

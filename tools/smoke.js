@@ -2696,6 +2696,46 @@ const META = {
     bordT.start === 'stakes/85' && bordT.two.rows === 2 && bordT.two.n === '7+7' && bordT.two.twins === 1 && bordT.two.hitA && bordT.two.hitB && bordT.two.sides === '-1,1'
       && bordT.near.rows === 1 && bordT.near.twins === 0 && bordT.w.rows === 1 && bordT.w.n === '5' && bordT.w.twins === 0 && bordT.w.hitA !== bordT.w.hitB
       && bordT.frames > 15 && bordT.alt > 15 && bordT.card === 3, JSON.stringify(bordT));
+  // Волчий капкан: running right for 10 s with the trap at the first level, a trap is set every 2.5 s, 6 behind the
+  // hero's feet (5 behind where he set off, as he has stepped on by then): 4 traps; at the fifth level, every 1.3 s and
+  // no more than 8 armed. A skeleton walking onto a trap springs it:
+  // 16 damage (±10%), held still 1.2 s (it doesn't step; a blow on it meanwhile strikes half as hard again), then walks on;
+  // the trap opens and is set once more (3 bites in all). A guardian is only
+  // wounded, a bat flies over, an armed trap nobody stepped on rusts away after 16 s. Without the item no traps (own states)
+  const wolfT = await game(() => {
+    const S = window.__sr, F = S.CONFIG.bog.foot, mk = lv => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'trap', level: L });
+      g.stats.crit = -1;
+      return { g, h };
+    }, step = (g, n, inp) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); };
+    const foe = (g, type, x, y, sp) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = sp; e.y = y - e.r * 0.6; return e; };   // feet at y
+    const r = {};
+    { const { g, h } = mk(1), x0 = h.x, y0 = h.y; step(g, 600, { x: 1, y: 0 });
+      r.set = [g.trapsSet, g.traps.filter(k => k.armed).length, Math.round(g.traps[0].x - x0), Math.round(g.traps[0].y - y0 - F), Math.round(g.traps[1].x - g.traps[0].x)].join(); }
+    { const { g } = mk(5); let most = 0; for (let i = 0; i < 40 * 4; i++) { step(g, 15, { x: Math.cos(i * 0.05), y: Math.sin(i * 0.05) }); most = Math.max(most, g.traps.filter(k => k.armed).length); }
+      r.five = [g.trapsSet > 14, most, g.traps.filter(k => k.armed).length].join(); }
+    { const { g, h } = mk(1); step(g, 3, { x: 1, y: 0 }); step(g, 30); const k = g.traps[0];
+      const e = foe(g, 'skeleton', k.x - 1, k.y, 30); step(g, 1);
+      r.snap = [g.trapsSprung, g.trapsHeld, Math.round(1e4 - e.hp) >= 14 && Math.round(1e4 - e.hp) <= 18, k.armed].join();
+      const x0 = e.x, y0 = e.y; step(g, 60); r.held = [Math.hypot(e.x - x0, e.y - y0) < 0.5, e.trapT > 0, !k.open].join();
+      const hp1 = e.hp; S.damageEnemy(g, e, 100, 0, 0, 0); r.frail = Math.round(hp1 - e.hp);
+      step(g, 18); const x1 = e.x; step(g, 30); r.free = Math.abs(e.x - x1) > 5;
+      step(g, 30); r.again = [g.traps.length, g.traps[0].armed, g.traps[0].bites].join(); }
+    { const { g } = mk(1); step(g, 3, { x: 1, y: 0 }); step(g, 30); const k = g.traps[0];
+      const b = foe(g, 'golem', k.x, k.y, 20); b.boss = true; step(g, 1); r.boss = [g.trapsSprung, g.trapsHeld, 1e4 - b.hp > 10, !(b.trapT > 0)].join(); }
+    { const { g } = mk(1); step(g, 3, { x: 1, y: 0 }); step(g, 30); const k = g.traps[0];
+      const bat = foe(g, 'bat', k.x - 30, k.y, 60); let near = 1e9; for (let i = 0; i < 90; i++) { step(g, 1); near = Math.min(near, Math.abs(bat.x - k.x)); }
+      r.bat = [g.trapsSprung, near < 3].join(); bat.dead = true; step(g, 60 * 16); r.rust = [g.trapsRusted, g.traps.length].join(); }
+    { const { g } = mk(0); step(g, 600, { x: 1, y: 0 }); r.none = g.trapsSet + g.traps.length; }
+    r.look = [S.renderer.sprite('trap', 0).width, S.renderer.sprite('trap', 1).width, S.renderer.sprite('iTrap', 0).width, S.PASSIVES.trap.max].join();
+    return r;
+  });
+  check('Волчий капкан: пока бежишь, за тобой капкан раз в 2,5 с; наступивший скелет ранен и стоит 1,2 с, удары по нему на 50% сильнее, капкан снова взводится; страж только ранен, мышь пролетает, капкан ржавеет за 16 с',
+    wolfT.set === '4,4,-5,0,146' && wolfT.five === 'true,8,8' && wolfT.snap === '1,1,true,false' && wolfT.held === 'true,true,true' && wolfT.free === true
+      && wolfT.again === '1,true,1' && wolfT.frail >= 135 && wolfT.frail <= 165 && wolfT.boss === '1,0,true,true' && wolfT.bat === '0,true' && wolfT.rust === '1,0' && wolfT.none === 0 && /^(17|15),(17|15),1[5-9],5$/.test(wolfT.look), JSON.stringify(wolfT));
   // Чаша мудреца: with the cup at the fifth level about 40% of the crystals count twice (600 crystals of 1 in a row: the
   // xp is 600 plus one for each double, 204–276 doubles), and the gold twin with its chime comes at most once in 0.12 s;
   // without the cup every crystal counts once (own states)

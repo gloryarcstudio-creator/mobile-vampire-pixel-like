@@ -1752,6 +1752,7 @@ const CARD_STAT = {
   sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
   ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
   evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],
+  trap: ['Капкан', st => trapText(st), 'swap'],   // Волчий капкан: how hard a trap bites and how long it holds
   spill: ['Искра', st => Math.round(st.spill * 100) + '%', 'swap'],   // Искра в склянке: the share of a felling blow's leftover that leaps on
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
@@ -1760,6 +1761,7 @@ function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.rou
 function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
 // Медальон возмездия, as cards and the «Герой» tab show it: the damage each wound strikes back with (with might). The
 // ring's reach stays out: «32 на 48» did not fit the tab's row on a 390-px phone
+function trapText(st) { const T = CONFIG.hero.trap, n = st.trap; return n ? Math.round((T.dmg + T.dmgPer * (n - 1)) * st.might) + ' · ' + String(+(T.hold + T.holdPer * (n - 1)).toFixed(1)).replace('.', ',') + ' с' : '0'; }   // Волчий капкан: its bite and its hold
 function revengeText(st) { return st.revenge ? String(Math.round(CONFIG.hero.revenge.dmg * st.revenge * st.might)) : '0'; }
 function statLine(c, text) {
   const row = c.kind === 'passive' && PASSIVES[c.id] && CARD_STAT[PASSIVES[c.id].stat], plain = `<span class="ctext">${text}</span>`;
@@ -1840,6 +1842,7 @@ function heroStats() {
     ...(st.evade ? [['iFoxtail', 'Уворот', Math.round(st.evade * 100) + '%', st.evade]] : []),
     ...(st.temper ? [['iTemper', 'Насквозь', Math.round(st.temper * 100) + '%', st.temper]] : []),
     ...(st.spill ? [['iSpill', 'Искра', Math.round(st.spill * 100) + '%', st.spill]] : []),
+    ...(st.trap ? [['iTrap', 'Капкан', trapText(st), st.trap]] : []),
     ...(st.dread ? [['iDread', 'Испуг', Math.round(st.dread * 100) + '%', st.dread]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),

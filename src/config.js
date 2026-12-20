@@ -53,7 +53,16 @@ const CONFIG = {
           // over as a spark at the nearest other foe within `r` (not one a spark is already flying at). It flies `fly` s and
           // strikes as it is (might and crits are already in it, so they are not counted twice), at `kb`. A foe the spark
           // fells throws one on in turn, at most `hops` in a chain; less than `min` is not thrown
-          spill: { r: 46, fly: 0.07, hops: 3, min: 1, kb: 25 } },
+          spill: { r: 46, fly: 0.07, hops: 3, min: 1, kb: 25 },
+          // Волчий капкан: while the hero runs, a trap is set at his feet `back` behind him every `every` s (`everyPer` less
+          // a level), no nearer than `gap` to another armed one, at most `max` armed (the oldest goes). The first walker
+          // whose feet come within `r` of it springs it: `dmg` (+ `dmgPer` a level), then held fast `hold` s (+ `holdPer`),
+          // and while held every blow on it strikes `frail` harder; a guardian or the Lord only wounded. An armed trap rusts
+          // away after `life` s; a sprung one opens `open` s after its foe is free (or `slip` further off, knocked out of
+          // it) and is set again, `bites` catches in all, with at least `reset` s of its life left. Forest 48, five levels
+          // from the start: one bite, every 4 s, no `frail`: 23 wins (24 without); as now 28 and 22 on two seed samples
+          // (24 and 20 without); every 2 s, held 1.5 s: 28
+          trap: { every: 2.5, everyPer: -0.3, back: 6, gap: 14, max: 8, r: 4, dmg: 16, dmgPer: 8, hold: 1.2, holdPer: 0.2, life: 16, open: 0.3, slip: 7, bites: 3, reset: 4, frail: 0.5 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1068,6 +1077,8 @@ const PASSIVES = {
   paw:     { name: 'Медвежья лапа', icon: 'iPaw', max: 3, stat: 'shove', per: 1, free: true, text: 'Удары отбрасывают врагов на треть сильнее, а отброшенный враг сшибает тех, в кого врежется. Не занимает место под предмет' },
   // Чаша мудреца: the only item that speeds up levelling (CONFIG.hero.sage, pickupSystem in core.js)
   chalice: { name: 'Чаша мудреца', icon: 'iChalice', max: 5, stat: 'sage', per: 0.08, text: 'Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень' },
+  // Волчий капкан: traps left behind the running hero hold the first foe that steps in (CONFIG.hero.trap, trapSystem in core.js)
+  trap:    { name: 'Волчий капкан', icon: 'iTrap', max: 5, stat: 'trap', per: 1, text: 'Пока бежишь, за тобой остаются капканы: первый наступивший враг ранен и стоит на месте' },
   // Огниво: any weapon's blow may set the foe alight (CONFIG.hero.flint, flintCatch in core.js)
   dread:   { name: 'Страшная личина', icon: 'iDread', max: 5, stat: 'dread', per: 0.06, text: 'Враг, подступивший вплотную, иногда пугается и убегает, никого не кусая: +6% к шансу за уровень' },
   foxtail: { name: 'Лисий хвост', icon: 'iFoxtail', max: 5, stat: 'evade', per: 0.05, text: 'Удар врага иногда проходит мимо, и ты на миг бежишь быстрее: +5% к шансу за уровень' },
@@ -1079,7 +1090,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).

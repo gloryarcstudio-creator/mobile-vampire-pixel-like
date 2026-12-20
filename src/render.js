@@ -3212,6 +3212,21 @@ function createRenderer(canvas) {
       }
     }
 
+    // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts
+    // away; a sprung one stands shut round its foe's feet, and opens and fades once the foe is free
+    if (s.traps.length) {
+      const C = CONFIG.hero.trap;
+      for (const k of s.traps) {
+        if (k.dead) continue;
+        const cx = X(k.x), cy = Y(k.y);
+        if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+        const a = k.armed ? Math.min(1, (C.life - k.t) / 1.5, k.t / 0.15) : k.open ? Math.max(0, 1 - (s.t - k.open) / C.open) : 1;
+        l.globalAlpha = 0.35 * a; pxEllipse(l, Math.round(cx), Math.round(cy) + 2, 7, 2, '#0e0a08'); l.globalAlpha = 1;
+        spr('trap', k.armed || k.open ? 0 : 1, cx, cy - (k.armed || k.open ? 0 : 2), false, false, a);
+        if (k.armed && (k.t + k.seed * 3) % 1.6 < 0.12) { l.globalAlpha = a; l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx) - 4 + Math.floor(((k.t + k.seed * 3) % 1.6) / 0.12 * 8), Math.round(cy) - 3, 1, 1); l.globalAlpha = 1; }
+      }
+    }
+
     // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
     // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
     for (const z of s.hazards) {
@@ -6630,6 +6645,15 @@ function createRenderer(canvas) {
           const a = j * 2.1 + f.x, dd = 2 + k * 8;
           l.globalAlpha = 1 - k; l.fillStyle = f.dragon ? (j % 2 ? '#ffd27a' : '#ff5a3a') : (j % 2 ? '#fff2c8' : '#ff7a6a');
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'trapsnap') {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy) + 1, Math.round(4 + k * 6), Math.round(1 + k * 2), '#8a7e6e'); l.globalAlpha = 1;
+        for (let j = 0; j < 4; j++) {
+          const a = -Math.PI / 2 + (j - 1.5) * 0.7 + f.seed, dd = 2 + k * 8;
+          l.globalAlpha = 1 - k; l.fillStyle = j % 2 ? '#fff4c8' : '#ffd060';
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy - 4 + Math.sin(a) * dd + k * k * 7), 1, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'stakehit') {   // Частокол: a foe runs onto a stake: chips of wood fly off it (sparks off a red-hot one)

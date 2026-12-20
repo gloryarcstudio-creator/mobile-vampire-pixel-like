@@ -1239,6 +1239,15 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * 0.7 + k * 3), 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "trapsnap") {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
+            l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, Round(cx), Round(cy) + 1, Round(4 + k * 6), Round(1 + k * 2), "#8a7e6e"); l.globalAlpha = 1;
+            for (int j = 0; j < 4; j++) {
+              var a = -PI / 2 + (j - 1.5) * 0.7 + f.seed; var dd = 2 + k * 8;
+              l.globalAlpha = 1 - k; l.fillStyle = T(j % 2) ? "#fff4c8" : "#ffd060";
+              l.fillRect(Round(cx + Cos(a) * dd), Round(cy - 4 + Sin(a) * dd + k * k * 7), 1, 1);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "stakehit") {   // Частокол: a foe runs onto a stake: chips of wood fly off it (sparks off a red-hot one)
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 7;
             for (int j = 0; j < 3; j++) {

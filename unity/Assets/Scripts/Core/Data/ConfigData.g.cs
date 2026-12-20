@@ -63,6 +63,25 @@ namespace Twilight.Core
                     dread = new CfgHeroDread { reach = 14.0, every = 0.5, t = 1.6, run = 1.3, rest = 4.0 },
                     temper = new CfgHeroTemper { most = 3.0, heat = 0.25, fxGap = 0.06 },
                     spill = new CfgHeroSpill { r = 46.0, fly = 0.07, hops = 3.0, min = 1.0, kb = 25.0 },
+                    trap = new CfgHeroTrap
+                    {
+                        every = 2.5,
+                        everyPer = -0.3,
+                        back = 6.0,
+                        gap = 14.0,
+                        max = 8.0,
+                        r = 4.0,
+                        dmg = 16.0,
+                        dmgPer = 8.0,
+                        hold = 1.2,
+                        holdPer = 0.2,
+                        life = 16.0,
+                        open = 0.3,
+                        slip = 7.0,
+                        bites = 3.0,
+                        reset = 4.0,
+                        frail = 0.5,
+                    },
                 },
                 graze = 7.0,
                 dash = new CfgDash
@@ -1741,6 +1760,15 @@ namespace Twilight.Core
                     per = 0.08,
                     text = "Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень",
                 } },
+                { "trap", new PassiveDef
+                {
+                    name = "Волчий капкан",
+                    icon = "iTrap",
+                    max = 5.0,
+                    stat = "trap",
+                    per = 1.0,
+                    text = "Пока бежишь, за тобой остаются капканы: первый наступивший враг ранен и стоит на месте",
+                } },
                 { "dread", new PassiveDef
                 {
                     name = "Страшная личина",
@@ -1804,6 +1832,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                trap = 0.0,
                 stakeMore = 0.0,
                 stakeTwin = 0.0,
                 spill = 0.0,

@@ -264,6 +264,13 @@ namespace Twilight.Core
         public double stakeTrod = double.NaN;
         public double stakeSplint = double.NaN;
         public double stakeTwins = double.NaN;             // Порубежник's second rows
+        public List<Trap> traps;                           // Волчий капкан: the traps armed and sprung
+        public double trapAt = double.NaN;                 // when the next may be set
+        public double trapsSet = double.NaN;
+        public double trapsSprung = double.NaN;
+        public double trapsHeld = double.NaN;
+        public double trapsRusted = double.NaN;
+        public double trapKills = double.NaN;
         public double watchT = double.NaN;
         public Watch watch;
         public double watchN = double.NaN;
@@ -906,6 +913,7 @@ namespace Twilight.Core
         public double chalkAt = double.NaN;
         public double stakeRow = double.NaN;               // Частокол: the last row it ran into
         public double stakeAt = double.NaN;                // and when the stakes may wound it again
+        public double trapT = double.NaN;                  // Волчий капкан: held fast in a trap's jaws while it lasts
         public double shackCd = double.NaN;
         public double shackT = double.NaN;
         public double wx = double.NaN;
@@ -1647,6 +1655,24 @@ namespace Twilight.Core
         public double ax = double.NaN;
         public double ay = double.NaN;
         public double i = double.NaN;
+    }
+
+    // s.traps[] (Волчий капкан)
+    public sealed partial class Trap
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public bool armed;
+        public double foe = double.NaN;
+        public double shut = double.NaN;
+        public double open = double.NaN;
+        public double bites = double.NaN;
+        public double dmg = double.NaN;
+        public double hold = double.NaN;
+        public double seed = double.NaN;
+        public bool held;
+        public bool dead;
     }
 
     // s.stakes[] (Частокол)

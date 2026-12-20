@@ -781,7 +781,16 @@ const CONFIG = {
           // over as a spark at the nearest other foe within `r` (not one a spark is already flying at). It flies `fly` s and
           // strikes as it is (might and crits are already in it, so they are not counted twice), at `kb`. A foe the spark
           // fells throws one on in turn, at most `hops` in a chain; less than `min` is not thrown
-          spill: { r: 46, fly: 0.07, hops: 3, min: 1, kb: 25 } },
+          spill: { r: 46, fly: 0.07, hops: 3, min: 1, kb: 25 },
+          // Волчий капкан: while the hero runs, a trap is set at his feet `back` behind him every `every` s (`everyPer` less
+          // a level), no nearer than `gap` to another armed one, at most `max` armed (the oldest goes). The first walker
+          // whose feet come within `r` of it springs it: `dmg` (+ `dmgPer` a level), then held fast `hold` s (+ `holdPer`),
+          // and while held every blow on it strikes `frail` harder; a guardian or the Lord only wounded. An armed trap rusts
+          // away after `life` s; a sprung one opens `open` s after its foe is free (or `slip` further off, knocked out of
+          // it) and is set again, `bites` catches in all, with at least `reset` s of its life left. Forest 48, five levels
+          // from the start: one bite, every 4 s, no `frail`: 23 wins (24 without); as now 28 and 22 on two seed samples
+          // (24 and 20 without); every 2 s, held 1.5 s: 28
+          trap: { every: 2.5, everyPer: -0.3, back: 6, gap: 14, max: 8, r: 4, dmg: 16, dmgPer: 8, hold: 1.2, holdPer: 0.2, life: 16, open: 0.3, slip: 7, bites: 3, reset: 4, frail: 0.5 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1796,6 +1805,8 @@ const PASSIVES = {
   paw:     { name: 'Медвежья лапа', icon: 'iPaw', max: 3, stat: 'shove', per: 1, free: true, text: 'Удары отбрасывают врагов на треть сильнее, а отброшенный враг сшибает тех, в кого врежется. Не занимает место под предмет' },
   // Чаша мудреца: the only item that speeds up levelling (CONFIG.hero.sage, pickupSystem in core.js)
   chalice: { name: 'Чаша мудреца', icon: 'iChalice', max: 5, stat: 'sage', per: 0.08, text: 'Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень' },
+  // Волчий капкан: traps left behind the running hero hold the first foe that steps in (CONFIG.hero.trap, trapSystem in core.js)
+  trap:    { name: 'Волчий капкан', icon: 'iTrap', max: 5, stat: 'trap', per: 1, text: 'Пока бежишь, за тобой остаются капканы: первый наступивший враг ранен и стоит на месте' },
   // Огниво: any weapon's blow may set the foe alight (CONFIG.hero.flint, flintCatch in core.js)
   dread:   { name: 'Страшная личина', icon: 'iDread', max: 5, stat: 'dread', per: 0.06, text: 'Враг, подступивший вплотную, иногда пугается и убегает, никого не кусая: +6% к шансу за уровень' },
   foxtail: { name: 'Лисий хвост', icon: 'iFoxtail', max: 5, stat: 'evade', per: 0.05, text: 'Удар врага иногда проходит мимо, и ты на миг бежишь быстрее: +5% к шансу за уровень' },
@@ -1807,7 +1818,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -5497,6 +5508,16 @@ const ICON_MAKERS = {
       PF.line(p, 10 + g * 1.2, 4.6, 10 + g * 3.6, 3.9, '#1a0606');
     }
     PF.line(p, 7.5, 9.6, 12.5, 9.6, '#200404'); PF.px(p, 8.2, 10.2, '#ffffff'); PF.px(p, 11.8, 10.2, '#ffffff'); },
+  iTrap: p => {   // Волчий капкан: an iron jaw trap seen from above and a little to the side, jaws open, teeth in, the pan in
+    const I = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];   // the middle, springs out to the sides, a chain
+    PF.ellipse(p, 8, 13, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e'], { flat: 0.4 });   // its shadow on the earth
+    PF.line(p, 0, 9, 3, 9, I[3]); PF.line(p, 13, 9, 16, 9, I[3]); PF.px(p, 0, 8, I[4]); PF.px(p, 16, 8, I[4]);
+    PF.fill(p, 1, 3, 15, 15, (x, y) => { const d = Math.hypot((x - 8) / 6.4, (y - 9) / 4.6); return d <= 1 && d > 0.6 ? [(x - 8) / 7, (y - 9) / 5, 0.8] : null; }, I.slice(1, 5), { bias: 0.45 });
+    for (const [x, y] of [[4, 6], [6, 5], [8, 5], [10, 5], [12, 6], [4, 12], [6, 13], [8, 13], [10, 13], [12, 12], [3, 9], [13, 9]]) PF.px(p, x, y, I[5]);
+    PF.ellipse(p, 8, 9, 2.2, 1.4, I.slice(2, 5), { rim: false });
+    PF.px(p, 3, 11, '#7a3e1e'); PF.px(p, 12, 7, '#7a3e1e');
+    for (const [x, y] of [[13, 13], [14, 14], [15, 15]]) PF.px(p, x, y, I[3]);
+  },
   iStakes: p => {   // Частокол: three sharpened stakes in a row on a heap of earth, lashed together with rope, the middle one tallest
     const W = ['#5a3a1c', '#8a6034', '#c09058', '#e4c48c', '#f6e6c0'], BK = ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'];
     PF.ellipse(p, 8, 14.5, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e', '#7c6a3e'], { flat: 0.45 });
@@ -8289,6 +8310,33 @@ function mkStake(v, hot) {
   return PF.outline(p, { ink: '#140c06' });
 }
 
+// Волчий капкан: an iron jaw trap lying on the ground. Frame 0, set: its two toothed jaws open flat in a ring, the round
+// pan in the middle, a flat spring out to each side, a few links of chain and the peg it is staked down with. Frame 1,
+// sprung: the jaws stand up shut, their teeth locked in a zigzag along the seam, the springs pressed in
+const TRAPIRON = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];
+const TRAPRUST = '#7a3e1e';
+function mkTrap(v) {
+  const p = PF.create(17, 10), I = TRAPIRON;
+  if (!v) {
+    PF.line(p, 1, 5, 4, 5, I[2]); PF.line(p, 12, 5, 15, 5, I[2]);   // the springs
+    PF.px(p, 0, 5, I[3]); PF.px(p, 1, 4, I[3]); PF.px(p, 16, 5, I[3]); PF.px(p, 15, 4, I[3]);   // their bent ends
+    PF.fill(p, 3, 1, 14, 9, (x, y) => { const d = Math.hypot((x - 8.5) / 5.2, (y - 5) / 3.4); return d <= 1 && d > 0.62 ? [(x - 8.5) / 6, (y - 5) / 4, 0.8] : null; }, I.slice(1, 4), { bias: 0.45, rim: false });   // the open jaws
+    for (const [x, y] of [[5, 3], [7, 2], [10, 2], [12, 3], [5, 7], [7, 8], [10, 8], [12, 7], [4, 5], [13, 5]]) PF.px(p, x, y, I[5]);   // teeth, pointing in
+    PF.ellipse(p, 8.5, 5, 1.6, 1, I.slice(2, 5), { rim: false });   // the pan
+    PF.px(p, 3, 7, TRAPRUST); PF.px(p, 13, 3, TRAPRUST);
+    for (const [x, y] of [[14, 7], [15, 8]]) PF.px(p, x, y, I[3]);   // the chain to its peg
+    PF.px(p, 16, 9, I[1]);
+  } else {
+    PF.ellipse(p, 8.5, 7.4, 5, 1.6, I.slice(0, 3), { flat: 0.3 });   // the base ring, pressed flat
+    PF.line(p, 2, 7, 4, 7, I[2]); PF.line(p, 13, 7, 15, 7, I[2]);   // the springs, pressed in
+    PF.fill(p, 2, 0, 15, 8, (x, y) => { const d = Math.hypot((x - 8.5) / 5.6, (y - 7.4) / 6.4); return d <= 1 && d > 0.66 && y <= 7.6 ? [(x - 8.5) / 6, (y - 7.4) / 7, 0.7] : null; }, I.slice(1, 5), { bias: 0.5 });   // the jaws, shut, standing up in an arch
+    for (const [x, y] of [[5, 5], [6, 4], [7, 3], [8, 4], [9, 3], [10, 4], [11, 5], [5, 6], [12, 6]]) PF.px(p, x, y, I[5]);   // the teeth locked in a zigzag under it
+    PF.px(p, 4, 4, TRAPRUST); PF.px(p, 12, 2, TRAPRUST);
+    for (const [x, y] of [[14, 8], [15, 9]]) PF.px(p, x, y, I[3]);
+  }
+  return PF.outline(p, { ink: '#0a080c' });
+}
+
 // Жернов (Павшая застава): an old millstone on its edge, its face to the viewer, the tread showing past it. Its dressing
 // is 8 furrows 45° apart, so 4 frames 11.25° apart turn it smoothly; the eye in the middle is round for the same reason
 const GRANITE = ['#29231f', '#463d35', '#695e50', '#8f836f', '#b9ab92', '#d6caae'];
@@ -8929,6 +8977,7 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  trap: { n: 2, make: mkTrap },   // Волчий капкан
   millstone: { n: 4, make: v => mkMillstone(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
@@ -9226,7 +9275,7 @@ function createGame(seed, opts = {}) {
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
-    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0,   // Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -9636,6 +9685,7 @@ function stepGame(s, dt, input) {
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   if (s.stats.dread > 0) dreadSystem(s);
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
+  if (s.stats.trap > 0 || s.traps.length) trapSystem(s, dt);   // Волчий капкан
   enemySystem(s, dt);
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
@@ -10346,6 +10396,54 @@ function dreadSystem(s) {
   }
 }
 
+// Волчий капкан: a trap is set behind the running hero now and then; a walker stepping on an armed one springs it, is
+// wounded (not through a weapon: stays out of the damage report) and held fast (enemySystem: no steps while e.trapT
+// lasts; a guardian only wounded). A sprung trap stays shut on its foe and opens once the foe is free, fallen or knocked out
+const trapWalker = (e, d) => !e.dead && !e.prop && !e.sleep && !e.under && !e.illusion && !e.blink && !(e.riseT > 0) && !d.float && !d.wobble && !d.ghost && !d.dive && !d.egg;
+function trapSystem(s, dt) {
+  const C = CONFIG.hero.trap, h = s.hero, lv = s.stats.trap, fy = h.y + CONFIG.bog.foot;
+  if (lv > 0 && h.moving && !h.fly && s.t >= s.trapAt) {
+    const x = h.x - h.dirX * C.back, y = fy - h.dirY * C.back;
+    if (s.traps.some(k => k.armed && Math.hypot(k.x - x, k.y - y) < C.gap)) s.trapAt = s.t + 0.25;   // one lies here already: a little further on
+    else {
+      s.trapAt = s.t + C.every + C.everyPer * (lv - 1);
+      s.traps.push({ x, y, t: 0, armed: true, foe: null, shut: 0, open: 0, bites: 0, dmg: C.dmg + C.dmgPer * (lv - 1), hold: C.hold + C.holdPer * (lv - 1), seed: s.rng() });
+      s.trapsSet++; s.events.push('trapset');
+      const armed = s.traps.filter(k => k.armed);
+      if (armed.length > C.max) armed[0].dead = true;   // the oldest is gone
+    }
+  }
+  let gone = false;
+  for (const k of s.traps) {
+    if (k.dead) { gone = true; continue; }
+    k.t += dt;
+    if (k.armed) {
+      if (k.t >= C.life) { k.dead = true; gone = true; s.trapsRusted++; continue; }
+      let hit = null, best = 1e9;
+      forEnemiesNear(s, k.x, k.y, C.r + 12, e => {
+        if (!trapWalker(e, ENEMIES[e.type])) return;
+        const d = Math.hypot(e.x - k.x, e.y + e.r * 0.6 - k.y);
+        if (d < C.r + e.r * 0.6 && d < best) { best = d; hit = e; }
+      });
+      if (!hit) continue;
+      k.armed = false; k.shut = s.t; k.foe = hit.id; s.trapsSprung++;
+      const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+      damageEnemy(s, hit, k.dmg, 0, 0, 0);
+      s.dmgSrc = src; s.trapKills += s.kills - k0;
+      if (!hit.boss && !hit.dead) { hit.trapT = Math.max(hit.trapT || 0, k.hold); k.held = true; s.trapsHeld++; }   // then held fast
+      addFx(s, { type: 'trapsnap', x: k.x, y: k.y, t: 0, life: 0.35, seed: k.seed });
+      s.events.push('trapsnap');
+    } else if (!k.open) {   // shut on its foe: opens once the foe is free, fallen or out of its jaws
+      const e = s.enemies.find(o => o.id === k.foe);
+      if (!e || e.dead || !(e.trapT > 0) || Math.hypot(e.x - k.x, e.y + e.r * 0.6 - k.y) > C.slip) { k.open = s.t; if (e && !e.dead) e.trapT = 0; }
+    } else if (s.t - k.open >= C.open) {   // open again: set once more while it has bites left, else gone
+      if (++k.bites < C.bites) { k.armed = true; k.foe = null; k.shut = 0; k.open = 0; k.held = false; k.t = Math.min(k.t, C.life - C.reset); }
+      else { k.dead = true; gone = true; }
+    }
+  }
+  if (gone) s.traps = s.traps.filter(k => !k.dead);
+}
+
 function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
@@ -10382,12 +10480,13 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.slowT > 0 ? 0.45 : 1;
+    const slow = e.trapT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1);   // «Кровавая луна»: under the moon they run
     if (e.slowT > 0) e.slowT -= dt;
+    if (e.trapT > 0) e.trapT -= dt;
     if (e.rallyT > 0) e.rallyT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
@@ -13535,6 +13634,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   dmg = pure ? Math.max(1, Math.round(dmg)) : Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
+    * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
@@ -16759,8 +16859,8 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins']) s[k] = s[k] || 0;
-  s.stakes = s.stakes || [];
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills']) s[k] = s[k] || 0;
+  s.stakes = s.stakes || []; s.traps = s.traps || [];
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;
@@ -20249,6 +20349,21 @@ function createRenderer(canvas) {
       }
     }
 
+    // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts
+    // away; a sprung one stands shut round its foe's feet, and opens and fades once the foe is free
+    if (s.traps.length) {
+      const C = CONFIG.hero.trap;
+      for (const k of s.traps) {
+        if (k.dead) continue;
+        const cx = X(k.x), cy = Y(k.y);
+        if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
+        const a = k.armed ? Math.min(1, (C.life - k.t) / 1.5, k.t / 0.15) : k.open ? Math.max(0, 1 - (s.t - k.open) / C.open) : 1;
+        l.globalAlpha = 0.35 * a; pxEllipse(l, Math.round(cx), Math.round(cy) + 2, 7, 2, '#0e0a08'); l.globalAlpha = 1;
+        spr('trap', k.armed || k.open ? 0 : 1, cx, cy - (k.armed || k.open ? 0 : 2), false, false, a);
+        if (k.armed && (k.t + k.seed * 3) % 1.6 < 0.12) { l.globalAlpha = a; l.fillStyle = '#ffffff'; l.fillRect(Math.round(cx) - 4 + Math.floor(((k.t + k.seed * 3) % 1.6) / 0.12 * 8), Math.round(cy) - 3, 1, 1); l.globalAlpha = 1; }
+      }
+    }
+
     // Пороховая ночь: a charge left where a foe fell, its fuse fizzing; the ring it will burst in reddens as the fuse
     // burns down, and the charge blinks faster at the end (the ring's edge is drawn again over the crowd, below)
     for (const z of s.hazards) {
@@ -23669,6 +23784,15 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'trapsnap') {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy) + 1, Math.round(4 + k * 6), Math.round(1 + k * 2), '#8a7e6e'); l.globalAlpha = 1;
+        for (let j = 0; j < 4; j++) {
+          const a = -Math.PI / 2 + (j - 1.5) * 0.7 + f.seed, dd = 2 + k * 8;
+          l.globalAlpha = 1 - k; l.fillStyle = j % 2 ? '#fff4c8' : '#ffd060';
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy - 4 + Math.sin(a) * dd + k * k * 7), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'stakehit') {   // Частокол: a foe runs onto a stake: chips of wood fly off it (sparks off a red-hot one)
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 7;
         for (let j = 0; j < 3; j++) {
@@ -25070,6 +25194,8 @@ function createAudio() {
     ravendive: [250, () => { tone(900, 420, 0.22, 'sine', 0.004); puff(0.12, 0.012); }],   // Чёрный ворон: a whoosh as it folds its wings and drops
     kitecut: [110, () => { tone(2100, 1500, 0.035, 'triangle', 0.006); tone(700, 520, 0.05, 'square', 0.003, 0.005); }],   // Воздушный змей: the string's thin zing as it bites
     stakeup: [180, () => { tone(150, 70, 0.07, 'square', 0.012); puff(0.08, 0.012); tone(420, 300, 0.03, 'triangle', 0.004, 0.02); }],   // Частокол: the stakes thump up out of the ground
+    trapset: [300, () => { tone(2200, 1800, 0.015, 'square', 0.003); tone(900, 700, 0.03, 'triangle', 0.004, 0.025); }],   // Волчий капкан: a trap is set behind the hero, a soft iron click
+    trapsnap: [90, () => { tone(1800, 900, 0.02, 'square', 0.012); scrape(0.04, 0.012); tone(320, 160, 0.06, 'square', 0.008, 0.01); }],   // its jaws snap shut on a foe: a hard clack
     stakehit: [120, () => { tone(520, 380, 0.03, 'triangle', 0.006); scrape(0.03, 0.006); }],   // a foe runs onto a stake: a dull knock of wood
     stakebreak: [140, () => { scrape(0.09, 0.016); tone(300, 120, 0.08, 'sawtooth', 0.005); }],   // a stake snaps
     splinter: [160, () => { puff(0.1, 0.014); tone(1400, 600, 0.08, 'sawtooth', 0.004); tone(900, 300, 0.1, 'square', 0.003, 0.02); }],   // Калёный острог: a hot stake bursts into splinters
@@ -27725,6 +27851,7 @@ const CARD_STAT = {
   sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
   ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
   evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],
+  trap: ['Капкан', st => trapText(st), 'swap'],   // Волчий капкан: how hard a trap bites and how long it holds
   spill: ['Искра', st => Math.round(st.spill * 100) + '%', 'swap'],   // Искра в склянке: the share of a felling blow's leftover that leaps on
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
@@ -27733,6 +27860,7 @@ function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.rou
 function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
 // Медальон возмездия, as cards and the «Герой» tab show it: the damage each wound strikes back with (with might). The
 // ring's reach stays out: «32 на 48» did not fit the tab's row on a 390-px phone
+function trapText(st) { const T = CONFIG.hero.trap, n = st.trap; return n ? Math.round((T.dmg + T.dmgPer * (n - 1)) * st.might) + ' · ' + String(+(T.hold + T.holdPer * (n - 1)).toFixed(1)).replace('.', ',') + ' с' : '0'; }   // Волчий капкан: its bite and its hold
 function revengeText(st) { return st.revenge ? String(Math.round(CONFIG.hero.revenge.dmg * st.revenge * st.might)) : '0'; }
 function statLine(c, text) {
   const row = c.kind === 'passive' && PASSIVES[c.id] && CARD_STAT[PASSIVES[c.id].stat], plain = `<span class="ctext">${text}</span>`;
@@ -27813,6 +27941,7 @@ function heroStats() {
     ...(st.evade ? [['iFoxtail', 'Уворот', Math.round(st.evade * 100) + '%', st.evade]] : []),
     ...(st.temper ? [['iTemper', 'Насквозь', Math.round(st.temper * 100) + '%', st.temper]] : []),
     ...(st.spill ? [['iSpill', 'Искра', Math.round(st.spill * 100) + '%', st.spill]] : []),
+    ...(st.trap ? [['iTrap', 'Капкан', trapText(st), st.trap]] : []),
     ...(st.dread ? [['iDread', 'Испуг', Math.round(st.dread * 100) + '%', st.dread]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),

@@ -57,7 +57,7 @@ function createGame(seed, opts = {}) {
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
-    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0,   // Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -467,6 +467,7 @@ function stepGame(s, dt, input) {
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   if (s.stats.dread > 0) dreadSystem(s);
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
+  if (s.stats.trap > 0 || s.traps.length) trapSystem(s, dt);   // Волчий капкан
   enemySystem(s, dt);
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
@@ -1177,6 +1178,54 @@ function dreadSystem(s) {
   }
 }
 
+// Волчий капкан: a trap is set behind the running hero now and then; a walker stepping on an armed one springs it, is
+// wounded (not through a weapon: stays out of the damage report) and held fast (enemySystem: no steps while e.trapT
+// lasts; a guardian only wounded). A sprung trap stays shut on its foe and opens once the foe is free, fallen or knocked out
+const trapWalker = (e, d) => !e.dead && !e.prop && !e.sleep && !e.under && !e.illusion && !e.blink && !(e.riseT > 0) && !d.float && !d.wobble && !d.ghost && !d.dive && !d.egg;
+function trapSystem(s, dt) {
+  const C = CONFIG.hero.trap, h = s.hero, lv = s.stats.trap, fy = h.y + CONFIG.bog.foot;
+  if (lv > 0 && h.moving && !h.fly && s.t >= s.trapAt) {
+    const x = h.x - h.dirX * C.back, y = fy - h.dirY * C.back;
+    if (s.traps.some(k => k.armed && Math.hypot(k.x - x, k.y - y) < C.gap)) s.trapAt = s.t + 0.25;   // one lies here already: a little further on
+    else {
+      s.trapAt = s.t + C.every + C.everyPer * (lv - 1);
+      s.traps.push({ x, y, t: 0, armed: true, foe: null, shut: 0, open: 0, bites: 0, dmg: C.dmg + C.dmgPer * (lv - 1), hold: C.hold + C.holdPer * (lv - 1), seed: s.rng() });
+      s.trapsSet++; s.events.push('trapset');
+      const armed = s.traps.filter(k => k.armed);
+      if (armed.length > C.max) armed[0].dead = true;   // the oldest is gone
+    }
+  }
+  let gone = false;
+  for (const k of s.traps) {
+    if (k.dead) { gone = true; continue; }
+    k.t += dt;
+    if (k.armed) {
+      if (k.t >= C.life) { k.dead = true; gone = true; s.trapsRusted++; continue; }
+      let hit = null, best = 1e9;
+      forEnemiesNear(s, k.x, k.y, C.r + 12, e => {
+        if (!trapWalker(e, ENEMIES[e.type])) return;
+        const d = Math.hypot(e.x - k.x, e.y + e.r * 0.6 - k.y);
+        if (d < C.r + e.r * 0.6 && d < best) { best = d; hit = e; }
+      });
+      if (!hit) continue;
+      k.armed = false; k.shut = s.t; k.foe = hit.id; s.trapsSprung++;
+      const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+      damageEnemy(s, hit, k.dmg, 0, 0, 0);
+      s.dmgSrc = src; s.trapKills += s.kills - k0;
+      if (!hit.boss && !hit.dead) { hit.trapT = Math.max(hit.trapT || 0, k.hold); k.held = true; s.trapsHeld++; }   // then held fast
+      addFx(s, { type: 'trapsnap', x: k.x, y: k.y, t: 0, life: 0.35, seed: k.seed });
+      s.events.push('trapsnap');
+    } else if (!k.open) {   // shut on its foe: opens once the foe is free, fallen or out of its jaws
+      const e = s.enemies.find(o => o.id === k.foe);
+      if (!e || e.dead || !(e.trapT > 0) || Math.hypot(e.x - k.x, e.y + e.r * 0.6 - k.y) > C.slip) { k.open = s.t; if (e && !e.dead) e.trapT = 0; }
+    } else if (s.t - k.open >= C.open) {   // open again: set once more while it has bites left, else gone
+      if (++k.bites < C.bites) { k.armed = true; k.foe = null; k.shut = 0; k.open = 0; k.held = false; k.t = Math.min(k.t, C.life - C.reset); }
+      else { k.dead = true; gone = true; }
+    }
+  }
+  if (gone) s.traps = s.traps.filter(k => !k.dead);
+}
+
 function enemySystem(s, dt) {
   const h = s.hero;
   const farX = s.view.w * 0.85, farY = s.view.h * 0.85;
@@ -1213,12 +1262,13 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.slowT > 0 ? 0.45 : 1;
+    const slow = e.trapT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1);   // «Кровавая луна»: under the moon they run
     if (e.slowT > 0) e.slowT -= dt;
+    if (e.trapT > 0) e.trapT -= dt;
     if (e.rallyT > 0) e.rallyT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
@@ -4366,6 +4416,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   dmg = pure ? Math.max(1, Math.round(dmg)) : Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
+    * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
@@ -7590,8 +7641,8 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins']) s[k] = s[k] || 0;
-  s.stakes = s.stakes || [];
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills']) s[k] = s[k] || 0;
+  s.stakes = s.stakes || []; s.traps = s.traps || [];
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;

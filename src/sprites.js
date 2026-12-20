@@ -2690,6 +2690,16 @@ const ICON_MAKERS = {
       PF.line(p, 10 + g * 1.2, 4.6, 10 + g * 3.6, 3.9, '#1a0606');
     }
     PF.line(p, 7.5, 9.6, 12.5, 9.6, '#200404'); PF.px(p, 8.2, 10.2, '#ffffff'); PF.px(p, 11.8, 10.2, '#ffffff'); },
+  iTrap: p => {   // Волчий капкан: an iron jaw trap seen from above and a little to the side, jaws open, teeth in, the pan in
+    const I = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];   // the middle, springs out to the sides, a chain
+    PF.ellipse(p, 8, 13, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e'], { flat: 0.4 });   // its shadow on the earth
+    PF.line(p, 0, 9, 3, 9, I[3]); PF.line(p, 13, 9, 16, 9, I[3]); PF.px(p, 0, 8, I[4]); PF.px(p, 16, 8, I[4]);
+    PF.fill(p, 1, 3, 15, 15, (x, y) => { const d = Math.hypot((x - 8) / 6.4, (y - 9) / 4.6); return d <= 1 && d > 0.6 ? [(x - 8) / 7, (y - 9) / 5, 0.8] : null; }, I.slice(1, 5), { bias: 0.45 });
+    for (const [x, y] of [[4, 6], [6, 5], [8, 5], [10, 5], [12, 6], [4, 12], [6, 13], [8, 13], [10, 13], [12, 12], [3, 9], [13, 9]]) PF.px(p, x, y, I[5]);
+    PF.ellipse(p, 8, 9, 2.2, 1.4, I.slice(2, 5), { rim: false });
+    PF.px(p, 3, 11, '#7a3e1e'); PF.px(p, 12, 7, '#7a3e1e');
+    for (const [x, y] of [[13, 13], [14, 14], [15, 15]]) PF.px(p, x, y, I[3]);
+  },
   iStakes: p => {   // Частокол: three sharpened stakes in a row on a heap of earth, lashed together with rope, the middle one tallest
     const W = ['#5a3a1c', '#8a6034', '#c09058', '#e4c48c', '#f6e6c0'], BK = ['#22140c', '#40261a', '#64402a', '#8c6040', '#b88a5c'];
     PF.ellipse(p, 8, 14.5, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e', '#7c6a3e'], { flat: 0.45 });
@@ -5482,6 +5492,33 @@ function mkStake(v, hot) {
   return PF.outline(p, { ink: '#140c06' });
 }
 
+// Волчий капкан: an iron jaw trap lying on the ground. Frame 0, set: its two toothed jaws open flat in a ring, the round
+// pan in the middle, a flat spring out to each side, a few links of chain and the peg it is staked down with. Frame 1,
+// sprung: the jaws stand up shut, their teeth locked in a zigzag along the seam, the springs pressed in
+const TRAPIRON = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];
+const TRAPRUST = '#7a3e1e';
+function mkTrap(v) {
+  const p = PF.create(17, 10), I = TRAPIRON;
+  if (!v) {
+    PF.line(p, 1, 5, 4, 5, I[2]); PF.line(p, 12, 5, 15, 5, I[2]);   // the springs
+    PF.px(p, 0, 5, I[3]); PF.px(p, 1, 4, I[3]); PF.px(p, 16, 5, I[3]); PF.px(p, 15, 4, I[3]);   // their bent ends
+    PF.fill(p, 3, 1, 14, 9, (x, y) => { const d = Math.hypot((x - 8.5) / 5.2, (y - 5) / 3.4); return d <= 1 && d > 0.62 ? [(x - 8.5) / 6, (y - 5) / 4, 0.8] : null; }, I.slice(1, 4), { bias: 0.45, rim: false });   // the open jaws
+    for (const [x, y] of [[5, 3], [7, 2], [10, 2], [12, 3], [5, 7], [7, 8], [10, 8], [12, 7], [4, 5], [13, 5]]) PF.px(p, x, y, I[5]);   // teeth, pointing in
+    PF.ellipse(p, 8.5, 5, 1.6, 1, I.slice(2, 5), { rim: false });   // the pan
+    PF.px(p, 3, 7, TRAPRUST); PF.px(p, 13, 3, TRAPRUST);
+    for (const [x, y] of [[14, 7], [15, 8]]) PF.px(p, x, y, I[3]);   // the chain to its peg
+    PF.px(p, 16, 9, I[1]);
+  } else {
+    PF.ellipse(p, 8.5, 7.4, 5, 1.6, I.slice(0, 3), { flat: 0.3 });   // the base ring, pressed flat
+    PF.line(p, 2, 7, 4, 7, I[2]); PF.line(p, 13, 7, 15, 7, I[2]);   // the springs, pressed in
+    PF.fill(p, 2, 0, 15, 8, (x, y) => { const d = Math.hypot((x - 8.5) / 5.6, (y - 7.4) / 6.4); return d <= 1 && d > 0.66 && y <= 7.6 ? [(x - 8.5) / 6, (y - 7.4) / 7, 0.7] : null; }, I.slice(1, 5), { bias: 0.5 });   // the jaws, shut, standing up in an arch
+    for (const [x, y] of [[5, 5], [6, 4], [7, 3], [8, 4], [9, 3], [10, 4], [11, 5], [5, 6], [12, 6]]) PF.px(p, x, y, I[5]);   // the teeth locked in a zigzag under it
+    PF.px(p, 4, 4, TRAPRUST); PF.px(p, 12, 2, TRAPRUST);
+    for (const [x, y] of [[14, 8], [15, 9]]) PF.px(p, x, y, I[3]);
+  }
+  return PF.outline(p, { ink: '#0a080c' });
+}
+
 // Жернов (Павшая застава): an old millstone on its edge, its face to the viewer, the tread showing past it. Its dressing
 // is 8 furrows 45° apart, so 4 frames 11.25° apart turn it smoothly; the eye in the middle is round for the same reason
 const GRANITE = ['#29231f', '#463d35', '#695e50', '#8f836f', '#b9ab92', '#d6caae'];
@@ -6122,6 +6159,7 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  trap: { n: 2, make: mkTrap },   // Волчий капкан
   millstone: { n: 4, make: v => mkMillstone(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },

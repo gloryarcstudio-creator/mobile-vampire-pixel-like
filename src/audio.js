@@ -476,6 +476,8 @@ function createAudio() {
     ravendive: [250, () => { tone(900, 420, 0.22, 'sine', 0.004); puff(0.12, 0.012); }],   // Чёрный ворон: a whoosh as it folds its wings and drops
     kitecut: [110, () => { tone(2100, 1500, 0.035, 'triangle', 0.006); tone(700, 520, 0.05, 'square', 0.003, 0.005); }],   // Воздушный змей: the string's thin zing as it bites
     stakeup: [180, () => { tone(150, 70, 0.07, 'square', 0.012); puff(0.08, 0.012); tone(420, 300, 0.03, 'triangle', 0.004, 0.02); }],   // Частокол: the stakes thump up out of the ground
+    trapset: [300, () => { tone(2200, 1800, 0.015, 'square', 0.003); tone(900, 700, 0.03, 'triangle', 0.004, 0.025); }],   // Волчий капкан: a trap is set behind the hero, a soft iron click
+    trapsnap: [90, () => { tone(1800, 900, 0.02, 'square', 0.012); scrape(0.04, 0.012); tone(320, 160, 0.06, 'square', 0.008, 0.01); }],   // its jaws snap shut on a foe: a hard clack
     stakehit: [120, () => { tone(520, 380, 0.03, 'triangle', 0.006); scrape(0.03, 0.006); }],   // a foe runs onto a stake: a dull knock of wood
     stakebreak: [140, () => { scrape(0.09, 0.016); tone(300, 120, 0.08, 'sawtooth', 0.005); }],   // a stake snaps
     splinter: [160, () => { puff(0.1, 0.014); tone(1400, 600, 0.08, 'sawtooth', 0.004); tone(900, 300, 0.1, 'square', 0.003, 0.02); }],   // Калёный острог: a hot stake bursts into splinters
