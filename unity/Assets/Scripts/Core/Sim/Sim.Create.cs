@@ -342,6 +342,15 @@ namespace Twilight.Core
                 caravanBest = 0,
                 caravanFull = 0,
                 caravanHeld = 0,
+                ploughT = 1e9,
+                plough = null,
+                ploughN = 0,
+                ploughTaken = 0,
+                ploughGone = 0,
+                ploughRings = 0,
+                ploughHits = 0,
+                ploughKills = 0,
+                ploughBest = 0,
                 funnelT = 1e9,
                 funnel = null,
                 funnels = 0,
@@ -646,6 +655,7 @@ namespace Twilight.Core
             if (M.pendulum) s.pendT = CONFIG.pendulum.first;
             if (M.sail) s.sailT = CONFIG.sail.first;
             if (M.caravan) s.caravanT = CONFIG.caravan.first;
+            if (M.plough) s.ploughT = CONFIG.plough.first;
             if (M.cavein) s.caveT = CONFIG.cavein.first;
             if (M.gas) s.gasT = CONFIG.gas.first;
             if (M.vein) s.veinT = CONFIG.vein.first;

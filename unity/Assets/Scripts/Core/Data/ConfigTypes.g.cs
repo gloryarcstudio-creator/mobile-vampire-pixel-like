@@ -74,6 +74,7 @@ namespace Twilight.Core
         public CfgPendulum pendulum;
         public CfgSail sail;
         public CfgCaravan caravan;
+        public CfgPlough plough;
         public CfgStarfall starfall;
         public CfgCaptive captive;
         public CfgTrader trader;
@@ -1166,6 +1167,26 @@ namespace Twilight.Core
     {
         public string _0;
         public double _1 = double.NaN;
+    }
+
+    public sealed partial class CfgPlough
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double wait = double.NaN;
+        public double take = double.NaN;
+        public double dur = double.NaN;
+        public double slow = double.NaN;
+        public double back = double.NaN;
+        public double step = double.NaN;
+        public double area = double.NaN;
+        public double dmg = double.NaN;
+        public double perMin = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double sparks = double.NaN;
+        public double fade = double.NaN;
     }
 
     public sealed partial class CfgStarfall
@@ -2866,6 +2887,7 @@ namespace Twilight.Core
         public bool funnel;
         public bool sail;
         public bool caravan;
+        public bool plough;
     }
 
     public sealed partial class MapDefLook

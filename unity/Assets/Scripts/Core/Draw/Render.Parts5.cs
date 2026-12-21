@@ -117,6 +117,57 @@ namespace Twilight.Core
           l.strokeStyle = q < 0.25 ? "#ff9a5a" : "#ffd36a"; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, -PI / 2, -PI / 2 + q * PI * 2); l.stroke();
           l.lineWidth = 1;
         }
+        // Обережная борозда: the furrow the plough has cut, dark turned earth with a gold glow breathing down it (it fades once
+        // the plough falls to dust); while the plough waits, a ring of pale dots round it and the time it has left
+        static void ploughGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var p = s.plough; var C = CONFIG.plough;
+          if (p.pts.Count > 0) {
+            double a = p.end != null ? Max(0, 1 - p.endT / C.fade) : 1;
+            if (a > 0) {
+              l.lineCap = "round"; l.lineJoin = "round";
+              l.beginPath(); l.moveTo(X(p.pts[0].x), Y(p.pts[0].y));
+              for (int i = 1; i < p.pts.Count; i++) l.lineTo(X(p.pts[i].x), Y(p.pts[i].y));
+              if (p.end == null) l.lineTo(X(p.x), Y(p.y));
+              l.strokeStyle = "rgba(24,14,6," + (0.8 * a).toFixed(3) + ")"; l.lineWidth = 7; l.stroke();
+              l.strokeStyle = "rgba(96,60,28," + (0.95 * a).toFixed(3) + ")"; l.lineWidth = 4; l.stroke();
+              l.globalCompositeOperation = "lighter";   // the charm in it: a gold glow breathing down the furrow
+              l.strokeStyle = "rgba(255,196,90," + ((0.6 + 0.25 * Sin(s.t * 6)) * a).toFixed(3) + ")"; l.lineWidth = 2; l.stroke();
+              l.globalCompositeOperation = "source-over";
+              l.lineCap = "butt"; l.lineJoin = "miter"; l.lineWidth = 1;
+            }
+          }
+          if (p.held || p.end != null) return;
+          var cx = X(p.x); var cy = Y(p.y); var R = (C.take + 3) * PPU * (1 + 0.06 * Sin(s.t * 5)); var ry = R * 0.8;
+          if (cx < -80 || cy < -60 || cx > W + 80 || cy > H + 60) return;
+          double fade = Min(1, p.t / 0.4);
+          for (int i = 0; i < 24; i++) {
+            var an = (double)i / 24 * PI * 2 + s.t * 0.6;
+            l.fillStyle = "rgba(206,222,255," + (0.8 * fade).toFixed(2) + ")";
+            l.fillRect(Round(cx + Cos(an) * R) - 1, Round(cy + Sin(an) * ry), 2, 1);
+          }
+          double q = Max(0, 1 - p.t / C.wait);
+          l.strokeStyle = "rgba(20,14,30,0.55)"; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, 0, PI * 2); l.stroke();
+          l.strokeStyle = q < 0.25 ? "#ff9a5a" : "#ffd36a"; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, -PI / 2, -PI / 2 + q * PI * 2); l.stroke();
+          l.lineWidth = 1;
+        }
+        // the ghost plough among the actors: waiting, it stands in a pale glow with a gold chevron bobbing over it; dragged, it
+        // leans after the hero with a clod curling off its shares; left alone, it fades into the rye
+        static void drawPlough(Game s, Plough p, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.plough; var cx = X(p.x); var cy = Y(p.y); var flip = Cos(p.a) < 0;
+          if (p.end == "gone") { spr("plough", 0, cx, cy - 10, flip, false, 0.85 * (1 - Min(1, p.endT / C.fade))); return; }
+          if (p.end != null) return;
+          shadow(cx, cy + 1, 22);
+          l.globalCompositeOperation = "lighter";
+          glow(cx, cy - 10, 18, "rgba(150,180,255,A)", 0.16 + 0.06 * Sin(s.t * 4));
+          l.globalCompositeOperation = "source-over";
+          spr("plough", p.held ? 1 : 0, cx, cy - 10, flip, false, 0.88);
+          if (p.held) return;
+          double bob = Round(Sin(s.t * 6) * 2); var ay = cy - 34 + bob;   // take its handles here
+          l.fillStyle = "#2a1608"; for (int i = 0; i < 4; i++) l.fillRect(cx - 4 + i, ay + i - 1, 9 - 2 * i, 3);
+          l.fillStyle = "#ffd36a"; for (int i = 0; i < 4; i++) l.fillRect(cx - 3 + i, ay + i, 7 - 2 * i, 1);
+        }
         // В гуще: the circle round the hero where foes count, as a gauge of `cap` arcs lit from the top clockwise, one for each foe
         // inside it now; all lit, the gauge turns gold and breathes, with a faint warm glow inside. Unlit arcs are only a dim trace
         static void thickGround(Game s, Func<double, double> X, Func<double, double> Y)

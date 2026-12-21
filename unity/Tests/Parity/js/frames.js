@@ -14,7 +14,7 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const OUT = process.argv[2];
 const steps = +arg('steps', 600), every = +arg('every', 0), size = arg('size', '390x844').split('x').map(Number);
 const frames = arg('frames', '') ? arg('frames').split(',').map(Number) : [];
-const from = +arg('from', 0), ifHazard = arg('if-hazard', ''), toShaft = process.argv.includes('--to-shaft'), toEcho = process.argv.includes('--to-echo'), hush = process.argv.includes('--hush');
+const from = +arg('from', 0), ifHazard = arg('if-hazard', ''), toShaft = process.argv.includes('--to-shaft'), toEcho = process.argv.includes('--to-echo'), hush = process.argv.includes('--hush'), toPlough = process.argv.includes('--to-plough');
 if (every) for (let k = every; k <= steps; k += every) if (k >= from && !frames.includes(k)) frames.push(k);
 frames.sort((a, b) => a - b);
 const sc = {
@@ -45,7 +45,7 @@ const sc = {
   await page.addScriptTag({ content: '{\n' + src + '\n' + expose + '\n}' });
   // the driver and the canonical dump, as the node trace uses them; the hash leaves out what render.js writes on the
   // state for itself (an effect's seen/lines, a spark's hx/hy: C# keeps those internal, out of its dump)
-  await page.addScriptTag({ content: [botInput, settle, canon, hash].map(f => f.toString()).join('\n') + `
+  await page.addScriptTag({ content: 'var plN = -1, plA = 0;\n' + [botInput, settle, canon, hash].map(f => f.toString()).join('\n') + `
     const SKIP = new Set(['grid']);
     const gone = v => v === undefined || v === null || v === false || typeof v === 'function' || (typeof v === 'number' && Number.isNaN(v));
     window.__canonText = s => {
@@ -64,7 +64,7 @@ const sc = {
       for (const [o, k, v] of kept) o[k] = v;
       return h;
     };
-    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush};` });
+    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush}; window.__toPlough = ${toPlough};` });
   if (errors.length) throw new Error(errors.join('\n'));
   await page.evaluate(sc => {
     const S = window.__S;
@@ -87,7 +87,7 @@ const sc = {
       const S = window.__S, s = window.__s;
       while (window.__k < K && !s.over) {
         const k = ++window.__k;
-        const inp = window.__botInput(s, window.__toShaft, window.__toEcho, window.__hush);
+        const inp = window.__botInput(s, window.__toShaft, window.__toEcho, window.__hush, window.__toPlough);
         window.__inputs.push([inp.x, inp.y]);
         S.stepGame(s, 1 / 60, inp);
         window.__settle(S, s, []);

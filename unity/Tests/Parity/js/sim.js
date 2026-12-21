@@ -17,8 +17,17 @@ function loadSim() {
 // echo breaking shows up in a trace
 // `hush` (--hush): a blind digger (Слепыш) running at him within 90: stand still; one listening or sniffing within 60:
 // creep, the stick a quarter out (so its listening, sniffing and the creeping hero show up in a trace)
-function botInput(s, toShaft, toEcho, hush) {
+// `toPlough` (--to-plough): walk to a ghost plough (Обережная борозда); held, walk round in a ring, the heading turning
+// 1.45 rad a second (kept here, out of the state), so its furrow and the rings it closes show up in a trace
+let plN = -1, plA = 0;
+function botInput(s, toShaft, toEcho, hush, toPlough) {
   const h = s.hero;
+  if (toPlough && s.plough && !s.plough.end) {
+    const P = s.plough;
+    if (P.held) { if (plN !== P.n) { plN = P.n; plA = Math.atan2(h.dirY, h.dirX); } plA += 1.45 / 60; return { x: Math.cos(plA), y: Math.sin(plA) }; }
+    const dx = P.x - h.x, dy = P.y - h.y - 5, d = Math.hypot(dx, dy);
+    if (d > 0.5) return { x: dx / d, y: dy / d };
+  }
   let creep = 1;
   if (hush) {
     for (const e of s.enemies) {

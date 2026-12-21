@@ -956,6 +956,36 @@ namespace Twilight.Core
               l.fillRect(Round(cx + (f.nx - f.ny * sp) * d), Round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
             }
             l.globalAlpha = 1;
+          } else if (f.type == "furrowring") {   // Обережная борозда: the ring the furrow closed flares gold and burns out, sparks going up its rim
+            var k = f.t / f.life; var a = 1 - k;
+            l.beginPath(); l.moveTo(X(f.pts[0].x), Y(f.pts[0].y));
+            for (int i = 1; i < f.pts.Count; i++) l.lineTo(X(f.pts[i].x), Y(f.pts[i].y));
+            l.closePath();
+            l.globalCompositeOperation = "lighter";
+            l.fillStyle = "rgba(255,190,90," + (0.32 * a * a).toFixed(3) + ")"; l.fill();
+            l.lineJoin = "round";
+            l.strokeStyle = "rgba(255,150,50," + (0.85 * a).toFixed(3) + ")"; l.lineWidth = 4; l.stroke();
+            l.strokeStyle = "rgba(255,244,200," + (0.95 * a).toFixed(3) + ")"; l.lineWidth = 1; l.stroke();
+            l.lineJoin = "miter"; l.lineWidth = 1;
+            var step = Max(1, Floor(f.pts.Count / 16.0));
+            for (int i = 0; i < f.pts.Count; i += (int)step) {   // flames licking up off the rim
+              var q = f.pts[i]; var hgt = Round((6 + 10 * hash(i, 7)) * Min(1, k * 4) * a);
+              l.fillStyle = "rgba(255," + (180 + Round(60 * hash(i, 3))) + ",110," + (0.8 * a).toFixed(3) + ")";
+              l.fillRect(Round(X(q.x)), Round(Y(q.y)) - hgt, 1, hgt);
+            }
+            l.globalCompositeOperation = "source-over";
+          } else if (f.type == "furrowhit") {   // a foe inside the ring: a tongue of gold fire licks up him
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
+            l.globalCompositeOperation = "lighter";
+            glow(cx, cy, 10, "rgba(255,170,70,A)", 0.7 * (1 - k));
+            l.fillStyle = "rgba(255,226,150," + (0.9 * (1 - k)).toFixed(3) + ")";
+            for (int i = 0; i < 3; i++) l.fillRect(Round(cx - 3 + i * 3), Round(cy + 4 - k * 16 - i * 2), 1, 3);
+            l.globalCompositeOperation = "source-over";
+          } else if (f.type == "ploughdust") {   // the plough's time is up: it fades upward as pale dust drifts off it
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
+            spr("plough", 0, cx, cy - 10 - Round(k * 6), Cos(f.a) < 0, false, 0.85 * (1 - k));
+            l.fillStyle = "rgba(206,222,255," + (0.7 * (1 - k)).toFixed(3) + ")";
+            for (int i = 0; i < 10; i++) l.fillRect(Round(cx - 13 + hash(i, 5) * 26), Round(cy - 4 - hash(i, 9) * 18 - k * 14), 1, 1);
           } else if (f.type == "sailwreck") {   // the sail tears and the yacht falls to planks: boards tumble out, a strip of cloth flutters off
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var back = Cos(f.a) < 0 ? 1 : -1;
             l.globalAlpha = Min(1, 2.2 * (1 - k));

@@ -159,7 +159,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1197,6 +1197,16 @@ const CONFIG = {
   caravan: { first: 270, every: 150, n: 4, gap: 30, speed: 15, side: [30, 46], out: 30, r: 11, squash: 0.55, packs: 5,
              brush: 0.45, reach: 3, fling: [8, 16], loot: [['gem', 70], ['coin', 27], ['potion', 3]], gem: 0.045,
              coin: [1, 3], fade: 1.2, bell: 1.6 },
+  // Закатная нива: Обережная борозда. Every `every` s (from `first`) a ghost plough (a соха) stands in the rye `dist`
+  // [min, max] from the hero (ahead of him if he walks) and waits `wait` s. A hero whose feet come within `take` of it takes
+  // its handles: for `dur` s he walks `slow` as fast, dragging it `back` behind him, and its share cuts a furrow (a point
+  // each `step` the share goes). Where the share crosses the furrow it cut before, the ring it closes (at least `area` square
+  // units inside) flares and burns out of the furrow: every foe whose feet stand inside (not one still under the ground)
+  // takes `dmg` + `perMin` a minute (an elite × `elite`, a guardian × `boss`), at most `sparks` of them with a spark; the
+  // furrow ploughs on from the crossing. Then the plough falls to dust and the furrow fades over `fade` s. Placed by a
+  // hash of the run's seed, not s.rng: a run that never takes one plays as before. Not in the finale
+  plough: { first: 200, every: 150, dist: [50, 70], wait: 20, take: 9, dur: 12, slow: 0.9, back: 9, step: 4, area: 900,
+            dmg: 50, perMin: 10, elite: 0.5, boss: 0.25, sparks: 24, fade: 1.5 },
   // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
   // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
   // Падающая звезда: every `every` s (from `first`) a star falls `beyond` past the edge of the view, ahead of the
@@ -2419,7 +2429,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
@@ -2478,10 +2488,10 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками прямо по колосьям, над ними кружат грачи. Снопники бредут медленно и плотно, но подожжённые горят вдвое сильнее. Пугала крадутся со спины.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками прямо по колосьям, над ними кружат грачи. Снопники бредут медленно и плотно, но подожжённые горят вдвое сильнее. Пугала крадутся со спины. Порой в ржи ждёт призрачная соха: замкни её бороздой кольцо вокруг врагов.',
     cost: 650, unlockAt: 960,
     roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow'], from: { wraith: 160, troll: 240 },
-    swarm: ['vole', 'rook'], boss: 'strawgolem',
+    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
               ['sheaf', 0], ['stone', 0], ['fence', 0], ['bones', 0], ['stump', 0], ['ryeTuft', 1]], preview: ['vole', 'rook', 'sheafman'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -2761,6 +2771,7 @@ const TIPS = {
   sail:   { run: true, text: 'Песчаная ладья! Встань на неё: 12 секунд она мчит тебя по дюнам и таранит врагов. Рули джойстиком, остановить её нельзя' },
   caravan: { run: true, text: 'Призрачный караван! Пройди сквозь верблюда, и с него упадёт тюк с добычей. Тебя призраки пропускают, а толпу нет: перейди караван, и враги застрянут за ним' },
   mill:   { run: true, text: 'Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу' },
+  plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
@@ -8480,6 +8491,25 @@ function mkSailBoat(f) {
   return PF.outline(p, { color: '#1a0f08' });
 }
 
+// Обережная борозда: a ghost plough (a соха), pulled to the right. Two shafts reach forward to the puller, the forked
+// body slants down from the cross-handle at the back to two shares biting the ground in front, and those shine gold. Its
+// wood is pale and moonlit, a ghost of a plough. Frame 0: standing in the rye, waiting; frame 1: ploughing, a clod of
+// earth curling off the shares
+const GHOST_WOOD = ['#2c3048', '#4e5878', '#7a88a8', '#aebad4', '#e2eaf8'], SHARE_GOLD = ['#5a4418', '#a8842e', '#e0bc58', '#fff0b0'];
+function mkPlough(f) {
+  const p = PF.create(30, 22), w = GHOST_WOOD;
+  PF.line(p, 11, 12, 29, 9, w[1]); PF.line(p, 11, 13, 29, 10, w[2]);   // the far shaft
+  PF.capsule(p, 8.5, 4, 12.5, 17.5, 1.5, 2, w.slice(1));   // the body (рассоха), leaning forward
+  PF.box(p, 3, 2, 11, 2, w.slice(1, 4), { r: 0 });   // the cross-handle (рогаль) at the top
+  PF.px(p, 2, 2, w[2]); PF.px(p, 2, 3, w[1]); PF.px(p, 14, 2, w[2]); PF.px(p, 14, 3, w[1]);   // its knobs
+  PF.line(p, 10, 15, 29, 12, w[2]); PF.line(p, 10, 16, 29, 13, w[3]); PF.px(p, 29, 12, w[4]);   // the near shaft
+  PF.poly(p, [[10, 17], [15, 18], [20, 21], [13, 21], [9, 19.5]], SHARE_GOLD, { vShade: 0.4 });   // the two shares
+  PF.line(p, 12, 18, 18, 20.5, SHARE_GOLD[3]); PF.line(p, 10, 20, 14, 21, SHARE_GOLD[1]);
+  for (const [x, y] of [[9, 6], [10, 10], [11, 14], [6, 2]]) PF.px(p, x, y, w[4]);   // moonlight down the body and on the handle
+  if (f === 1) for (const [x, y, c] of [[21, 19, '#5a3a1c'], [22, 18, '#7a5430'], [23, 19, '#4a2e14'], [21, 17, '#7a5430'], [24, 20, '#5a3a1c']]) PF.px(p, x, y, c);   // the clod
+  return PF.outline(p, { color: '#141626' });
+}
+
 // ---------- misty marsh ----------
 
 // Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
@@ -9866,6 +9896,7 @@ const SPRITES = {
   watchFire: { n: 1, make: mkWatchFire },
   sailBoat: { n: 3, make: mkSailBoat },
   sailIcon: { n: 1, make: () => mkSailBoat(1) },   // under sail: for the bestiary and the achievement badge
+  plough:   { n: 2, make: mkPlough },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
@@ -10208,6 +10239,7 @@ function createGame(seed, opts = {}) {
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
+    ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
@@ -10274,6 +10306,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].pendulum) s.pendT = CONFIG.pendulum.first;
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
+  if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
@@ -10513,7 +10546,8 @@ function stepGame(s, dt, input) {
   s.beastOn = beast;
   if (beast) s.beastT += dt;
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
-    * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1);   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
+    * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
+    * (s.plough && s.plough.held ? CONFIG.plough.slow : 1);   // Обережная борозда: dragging the plough
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
     s.dashSpare++; s.events.push('dashback');
@@ -10617,6 +10651,7 @@ function stepGame(s, dt, input) {
   funnelSystem(s, dt);
   if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
   if (s.caravan || s.t >= s.caravanT) caravanSystem(s, dt);
+  if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -12996,6 +13031,93 @@ function pendSystem(s, dt) {
       s.events.push('pendhurt');
     }
   }
+}
+
+// Обережная борозда (maps with `plough`): a ghost plough stands in the rye near the hero; taking its handles, he drags it
+// behind him and its share cuts a furrow. Where the share crosses its own furrow, the ring it closed flares and burns the
+// foes inside. Placed by a hash of the run's seed (no s.rng), so a run that never takes one plays out exactly as before
+function ploughSystem(s, dt) {
+  const C = CONFIG.plough, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.plough && s.t >= s.ploughT) {
+    s.ploughT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.ploughN, u = j => bogHash(s.bogSeed, 3700 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.6 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.plough = { n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, a: u(3) < 0.5 ? 0 : Math.PI, t: 0, held: false, ht: 0,
+      pts: [], rings: 0, kills: 0, end: null, endT: 0, seed: u(4) };
+    s.events.push('ploughup');
+  }
+  const p = s.plough;
+  if (!p) return;
+  if (p.end) { if ((p.endT += dt) >= C.fade) s.plough = null; return; }
+  p.t += dt;
+  if (!p.held) {
+    if (h.hp > 0 && !s.over && Math.hypot(h.x - p.x, (h.y + foot - p.y) / 0.8) < C.take) {   // he takes its handles
+      p.held = true; p.ht = 0; s.ploughTaken++;
+      p.pts.push({ x: p.x, y: p.y });
+      addFx(s, { type: 'puff', x: p.x, y: p.y, r: 6, t: 0, life: 0.45 });
+      s.events.push('ploughtake');
+    } else if (p.t >= C.wait) { p.end = 'gone'; s.ploughGone++; s.events.push('ploughgone'); }
+    return;
+  }
+  p.ht += dt;
+  const fx = h.x, fy = h.y + foot, dx = fx - p.x, dy = fy - p.y, d = Math.hypot(dx, dy);
+  if (d > C.back) { p.x = fx - dx / d * C.back; p.y = fy - dy / d * C.back; }   // dragged on its traces
+  if (d > 0.5) p.a = Math.atan2(dy, dx);
+  ploughCut(s, p);
+  if (p.ht >= C.dur || h.hp <= 0) {   // the plough falls to dust; the furrow fades
+    p.end = 'dust'; p.held = false;
+    addFx(s, { type: 'ploughdust', x: p.x, y: p.y, a: p.a, t: 0, life: 0.9 });
+    s.events.push('ploughend');
+  }
+}
+// the share has gone `step` on: a new stretch of furrow; where it crosses an older one (the latest first), a ring is closed
+function ploughCut(s, p) {
+  const C = CONFIG.plough, pts = p.pts, a = pts[pts.length - 1], x = p.x, y = p.y;
+  if (Math.hypot(x - a.x, y - a.y) < C.step) return;
+  for (let i = pts.length - 3; i >= 0; i--) {
+    const b = pts[i], c = pts[i + 1], ex = x - a.x, ey = y - a.y, fx = c.x - b.x, fy = c.y - b.y, den = ex * fy - ey * fx;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((b.x - a.x) * fy - (b.y - a.y) * fx) / den, v = ((b.x - a.x) * ey - (b.y - a.y) * ex) / den;
+    if (t <= 0 || t > 1 || v < 0 || v > 1) continue;
+    const P = { x: a.x + ex * t, y: a.y + ey * t }, ring = [P, ...pts.slice(i + 1)];
+    let area = 0;
+    for (let j = 0; j < ring.length; j++) { const q = ring[j], r = ring[(j + 1) % ring.length]; area += q.x * r.y - r.x * q.y; }
+    if (Math.abs(area) / 2 >= C.area) { ploughRing(s, p, ring); pts.length = i + 1; pts.push(P); }   // the ring burns out of the furrow
+    break;   // a small loop (a wiggle) is left be, and so is any older crossing behind it
+  }
+  pts.push({ x, y });
+}
+// the ring flares: every foe whose feet stand inside it is burnt
+function ploughRing(s, p, ring) {
+  const C = CONFIG.plough;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const q of ring) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+  const hit = [], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  forEnemiesNear(s, cx, cy, Math.hypot(x1 - x0, y1 - y0) / 2 + 16, e => {
+    if (e.dead || e.prop || e.riseT > 0 || e.under) return;
+    const fx = e.x, fy = e.y + e.r * 0.6;
+    let inside = false;
+    for (let j = 0, k = ring.length - 1; j < ring.length; k = j++) {
+      const A = ring[j], B = ring[k];
+      if ((A.y > fy) !== (B.y > fy) && fx < (B.x - A.x) * (fy - A.y) / (B.y - A.y) + A.x) inside = !inside;
+    }
+    if (inside) hit.push(e);
+  });
+  p.rings++; s.ploughRings++;
+  const src = s.dmgSrc, dmg = C.dmg + C.perMin * s.t / 60;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  let kills = 0;
+  for (const e of hit) {
+    damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), 0, -1, 0);
+    s.ploughHits++;
+    if (e.dead) kills++;
+  }
+  s.dmgSrc = src;
+  for (let j = 0; j < hit.length && j < C.sparks; j++) addFx(s, { type: 'furrowhit', x: hit[j].x, y: hit[j].y, t: 0, life: 0.6 });
+  p.kills += kills; s.ploughKills += kills; s.ploughBest = Math.max(s.ploughBest, kills);
+  addFx(s, { type: 'furrowring', pts: ring.map(q => ({ x: q.x, y: q.y })), n: hit.length, t: 0, life: 0.9 });
+  s.events.push(hit.length >= 8 ? 'ploughringbig' : 'ploughring');
 }
 
 // Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
@@ -18688,6 +18810,8 @@ function loadRun(json) {
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;
   for (const k of ['caravanN', 'caravanPacks', 'caravanGold', 'caravanXp', 'caravanPotions', 'caravanLost', 'caravanBest', 'caravanFull', 'caravanHeld']) s[k] = s[k] || 0;
+  s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
+  for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
@@ -21585,6 +21709,55 @@ function createRenderer(canvas) {
     l.strokeStyle = q < 0.25 ? '#ff9a5a' : '#ffd36a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
     l.lineWidth = 1;
   }
+  // Обережная борозда: the furrow the plough has cut, dark turned earth with a gold glow breathing down it (it fades once
+  // the plough falls to dust); while the plough waits, a ring of pale dots round it and the time it has left
+  function ploughGround(s, X, Y) {
+    const p = s.plough, C = CONFIG.plough;
+    if (p.pts.length) {
+      const a = p.end ? Math.max(0, 1 - p.endT / C.fade) : 1;
+      if (a > 0) {
+        l.lineCap = 'round'; l.lineJoin = 'round';
+        l.beginPath(); l.moveTo(X(p.pts[0].x), Y(p.pts[0].y));
+        for (let i = 1; i < p.pts.length; i++) l.lineTo(X(p.pts[i].x), Y(p.pts[i].y));
+        if (!p.end) l.lineTo(X(p.x), Y(p.y));
+        l.strokeStyle = `rgba(24,14,6,${(0.8 * a).toFixed(3)})`; l.lineWidth = 7; l.stroke();
+        l.strokeStyle = `rgba(96,60,28,${(0.95 * a).toFixed(3)})`; l.lineWidth = 4; l.stroke();
+        l.globalCompositeOperation = 'lighter';   // the charm in it: a gold glow breathing down the furrow
+        l.strokeStyle = `rgba(255,196,90,${((0.6 + 0.25 * Math.sin(s.t * 6)) * a).toFixed(3)})`; l.lineWidth = 2; l.stroke();
+        l.globalCompositeOperation = 'source-over';
+        l.lineCap = 'butt'; l.lineJoin = 'miter'; l.lineWidth = 1;
+      }
+    }
+    if (p.held || p.end) return;
+    const cx = X(p.x), cy = Y(p.y), R = (C.take + 3) * PPU * (1 + 0.06 * Math.sin(s.t * 5)), ry = R * 0.8;
+    if (cx < -80 || cy < -60 || cx > W + 80 || cy > H + 60) return;
+    const fade = Math.min(1, p.t / 0.4);
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2 + s.t * 0.6;
+      l.fillStyle = `rgba(206,222,255,${(0.8 * fade).toFixed(2)})`;
+      l.fillRect(Math.round(cx + Math.cos(a) * R) - 1, Math.round(cy + Math.sin(a) * ry), 2, 1);
+    }
+    const q = Math.max(0, 1 - p.t / C.wait);
+    l.strokeStyle = 'rgba(20,14,30,0.55)'; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, 0, Math.PI * 2); l.stroke();
+    l.strokeStyle = q < 0.25 ? '#ff9a5a' : '#ffd36a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
+    l.lineWidth = 1;
+  }
+  // the ghost plough among the actors: waiting, it stands in a pale glow with a gold chevron bobbing over it; dragged, it
+  // leans after the hero with a clod curling off its shares; left alone, it fades into the rye
+  function drawPlough(s, p, X, Y) {
+    const C = CONFIG.plough, cx = X(p.x), cy = Y(p.y), flip = Math.cos(p.a) < 0;
+    if (p.end === 'gone') { spr('plough', 0, cx, cy - 10, flip, false, 0.85 * (1 - Math.min(1, p.endT / C.fade))); return; }
+    if (p.end) return;
+    shadow(cx, cy + 1, 22);
+    l.globalCompositeOperation = 'lighter';
+    glow(cx, cy - 10, 18, 'rgba(150,180,255,A)', 0.16 + 0.06 * Math.sin(s.t * 4));
+    l.globalCompositeOperation = 'source-over';
+    spr('plough', p.held ? 1 : 0, cx, cy - 10, flip, false, 0.88);
+    if (p.held) return;
+    const bob = Math.round(Math.sin(s.t * 6) * 2), ay = cy - 34 + bob;   // take its handles here
+    l.fillStyle = '#2a1608'; for (let i = 0; i < 4; i++) l.fillRect(cx - 4 + i, ay + i - 1, 9 - 2 * i, 3);
+    l.fillStyle = '#ffd36a'; for (let i = 0; i < 4; i++) l.fillRect(cx - 3 + i, ay + i, 7 - 2 * i, 1);
+  }
   // В гуще: the circle round the hero where foes count, as a gauge of `cap` arcs lit from the top clockwise, one for each foe
   // inside it now; all lit, the gauge turns gold and breathes, with a faint warm glow inside. Unlit arcs are only a dim trace
   function thickGround(s, X, Y) {
@@ -23157,6 +23330,7 @@ function createRenderer(canvas) {
     if (s.watch) watchGround(s, X, Y);   // Сторожевой костёр: the warm circle round it and how long it has held
     if (s.pend) pendGround(s, X, Y);   // Маятник: its swing line and the blade's shadow
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
+    if (s.plough) ploughGround(s, X, Y);   // Обережная борозда: the furrow, and where the plough waits
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
@@ -23325,6 +23499,7 @@ function createRenderer(canvas) {
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.sail && !s.sail.ride && s.sail.end !== 'wreck') actors.push({ sailB: s.sail, x: s.sail.x, y: s.sail.y - CONFIG.bog.foot });
     if (s.mill) actors.push({ millS: s.mill, x: s.mill.x, y: s.mill.y - CONFIG.bog.foot });
+    if (s.plough && s.plough.end !== 'dust') actors.push({ ploughP: s.plough, x: s.plough.x, y: s.plough.y - CONFIG.bog.foot });
     if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
@@ -23689,6 +23864,7 @@ function createRenderer(canvas) {
       if (a.watchF) { drawWatch(s, a.watchF, X, Y); continue; }
       if (a.sailB) { drawSailBoat(s, a.sailB, X, Y); continue; }
       if (a.millS) { drawMill(s, a.millS, X, Y); continue; }
+      if (a.ploughP) { drawPlough(s, a.ploughP, X, Y); continue; }
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
@@ -25791,6 +25967,36 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'furrowring') {   // Обережная борозда: the ring the furrow closed flares gold and burns out, sparks going up its rim
+        const k = f.t / f.life, a = 1 - k;
+        l.beginPath(); l.moveTo(X(f.pts[0].x), Y(f.pts[0].y));
+        for (let i = 1; i < f.pts.length; i++) l.lineTo(X(f.pts[i].x), Y(f.pts[i].y));
+        l.closePath();
+        l.globalCompositeOperation = 'lighter';
+        l.fillStyle = `rgba(255,190,90,${(0.32 * a * a).toFixed(3)})`; l.fill();
+        l.lineJoin = 'round';
+        l.strokeStyle = `rgba(255,150,50,${(0.85 * a).toFixed(3)})`; l.lineWidth = 4; l.stroke();
+        l.strokeStyle = `rgba(255,244,200,${(0.95 * a).toFixed(3)})`; l.lineWidth = 1; l.stroke();
+        l.lineJoin = 'miter'; l.lineWidth = 1;
+        const step = Math.max(1, Math.floor(f.pts.length / 16));
+        for (let i = 0; i < f.pts.length; i += step) {   // flames licking up off the rim
+          const q = f.pts[i], hgt = Math.round((6 + 10 * hash(i, 7)) * Math.min(1, k * 4) * a);
+          l.fillStyle = `rgba(255,${180 + Math.round(60 * hash(i, 3))},110,${(0.8 * a).toFixed(3)})`;
+          l.fillRect(Math.round(X(q.x)), Math.round(Y(q.y)) - hgt, 1, hgt);
+        }
+        l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'furrowhit') {   // a foe inside the ring: a tongue of gold fire licks up him
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 10, 'rgba(255,170,70,A)', 0.7 * (1 - k));
+        l.fillStyle = `rgba(255,226,150,${(0.9 * (1 - k)).toFixed(3)})`;
+        for (let i = 0; i < 3; i++) l.fillRect(Math.round(cx - 3 + i * 3), Math.round(cy + 4 - k * 16 - i * 2), 1, 3);
+        l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'ploughdust') {   // the plough's time is up: it fades upward as pale dust drifts off it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        spr('plough', 0, cx, cy - 10 - Math.round(k * 6), Math.cos(f.a) < 0, false, 0.85 * (1 - k));
+        l.fillStyle = `rgba(206,222,255,${(0.7 * (1 - k)).toFixed(3)})`;
+        for (let i = 0; i < 10; i++) l.fillRect(Math.round(cx - 13 + hash(i, 5) * 26), Math.round(cy - 4 - hash(i, 9) * 18 - k * 14), 1, 1);
       } else if (f.type === 'sailwreck') {   // the sail tears and the yacht falls to planks: boards tumble out, a strip of cloth flutters off
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), back = Math.cos(f.a) < 0 ? 1 : -1;
         l.globalAlpha = Math.min(1, 2.2 * (1 - k));
@@ -26928,6 +27134,7 @@ function createRenderer(canvas) {
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
+    if (s.plough && !s.plough.held && !s.plough.end && !s.over) edgeArrow(s.plough.x, s.plough.y - 10, '#cddcff', 24);   // Обережная борозда: where the plough waits
     if (s.shaft && !s.shaft.end && !s.over) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) edgeArrow(x, y - 10, '#ffd27a', 30, 'shaft');   // Старая штольня off screen
     if (s.vein && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, '#b89cff', 30, 'vein');   // Самоцветная жила off screen
     if (s.caravan && !s.caravan.end && !s.over) {   // Призрачный караван off screen: toward the nearest camel still laden
@@ -28062,6 +28269,15 @@ function createAudio() {
     rambig:    [160, () => { tone(120, 50, 0.14, 'sine', 0.045); tone(380, 160, 0.08, 'square', 0.01); scrape(0.12, 0.012); }],
     sailend:   [600, () => { scrape(0.35, 0.03); for (let i = 0; i < 5; i++) tone(320 - i * 30, 200 - i * 20, 0.06, 'square', 0.008, 0.15 + i * 0.07); tone(110, 60, 0.3, 'sine', 0.03, 0.1); }],
     sailgone:  [600, () => { scrape(0.9, 0.018); tone(240, 120, 0.5, 'triangle', 0.006); }],
+    // Обережная борозда: the plough rises out of the rye with a soft wooden knock and a pale two-note chime; taken, a creak
+    // and the share biting earth; a ring closed, a rising gold chord over a whoosh of flame (a fuller one through a crowd);
+    // its time up, it crumbles with a dry rustle; left alone, the chime fades downward
+    ploughup:      [800, () => { tone(180, 150, 0.08, 'square', 0.012); [659, 880].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.012, 0.12 + i * 0.14)); }],
+    ploughtake:    [400, () => { tone(260, 180, 0.18, 'sawtooth', 0.006); scrape(0.3, 0.02); tone(110, 80, 0.14, 'sine', 0.03, 0.05); }],
+    ploughring:    [250, () => { roar(0.45, 0.04, 0.6); [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.35, 'triangle', 0.012, i * 0.06)); }],
+    ploughringbig: [250, () => { roar(0.7, 0.06, 0.8); [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.45, 'triangle', 0.015, i * 0.06)); tone(130, 65, 0.3, 'sine', 0.04); }],
+    ploughend:     [600, () => { scrape(0.6, 0.016); tone(440, 220, 0.4, 'triangle', 0.008, 0.05); }],
+    ploughgone:    [600, () => { [880, 659].forEach((f, i) => tone(f, f * 0.98, 0.45, 'triangle', 0.008, i * 0.16)); }],
     // Жернов: a stone drops on its edge with a deep thump and a creak; a push grinds it off; it crunches the dead it rolls
     // over (a heavy thud on an elite or a guardian); in the end it splits with a crack and the pieces knock down
     millup:     [800, () => { tone(70, 38, 0.35, 'sine', 0.06); scrape(0.25, 0.02); tone(260, 180, 0.22, 'sawtooth', 0.006, 0.18); }],
@@ -29368,6 +29584,9 @@ const MAP_EVENTS = {
   caravan:  { name: 'Призрачный караван', map: 'dunes', sprite: 'camel', ev: 'caravanup',
               text: 'Мимо тебя по дюнам бредёт призрачный караван: четыре верблюда, на каждом пять тюков. Иди сквозь верблюдов, и тюки посыплются: из тюка выпадает кристалл, монета или зелье. Оружие проходит сквозь призраков. Тебя они пропускают, а пешие враги упираются в караван и обходят его.',
               tip: 'Перейди караван, и толпа застрянет по ту сторону. Иди рядом, пока сыплются тюки' },
+  plough:   { name: 'Обережная борозда', map: 'field', sprite: 'plough', ev: 'ploughup',
+              text: 'В ржи встаёт призрачная соха и ждёт 20 секунд. Возьмись за неё, и 12 секунд она тащится за тобой, чуть замедляя шаг, а её лемех пашет светлую борозду. Где лемех пересечёт свою же борозду, замкнутое кольцо вспыхнет: все враги внутри него сгорят, элите и стражу достанется меньше. Чем дальше в ночь, тем жарче огонь.',
+              tip: 'Обходи толпу по кругу: враги срезают путь внутрь, и кольцо накроет их всех. Маленькие петли не считаются' },
 };
 const EV_MET = Object.fromEntries(Object.entries(MAP_EVENTS).map(([id, E]) => [E.ev, id]));
 function evPic(id, dark = false, box = 44) {
@@ -30797,6 +31016,7 @@ function updateHud() {
     : g.vein && !g.vein.end ? ['vein', `Жила ${g.vein.left}/${CONFIG.vein.n}`, g.t - g.vein.t + CONFIG.vein.life, CONFIG.vein.life]   // Самоцветная жила: crystals left, how long before it sinks
     : g.shaft && !g.shaft.end ? ['shaft', `Штольня ${CONFIG.shaft.trips - g.shaft.trips}/${CONFIG.shaft.trips}`, g.t - g.shaft.t + CONFIG.shaft.life, CONFIG.shaft.life]   // Старая штольня: runs left, how long before it falls in
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
+    : g.plough && !g.plough.end ? (g.plough.held ? ['plough', `Соха · колец ${g.plough.rings}`, g.t - g.plough.ht + CONFIG.plough.dur, CONFIG.plough.dur] : ['plough', 'Соха ждёт', g.t - g.plough.t + CONFIG.plough.wait, CONFIG.plough.wait])   // Обережная борозда: how long it waits, how long it ploughs yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
@@ -30902,7 +31122,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -30966,6 +31186,8 @@ const BANNERS = {
   veingone: ['Жила ушла под землю', ''],
   springgone: ['Источник затянуло льдом', ''],
   sailgone: ['Ветер унёс ладью', ''],
+  ploughup: ['В ржи встала призрачная соха: возьмись за неё', 'good'],
+  ploughgone: ['Соха растаяла в ржи', ''],
   caravanup: ['По дюнам бредёт призрачный караван: пройди сквозь верблюдов', 'good'],
   caravangone: ['Караван растаял в дюнах', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
@@ -31103,6 +31325,7 @@ function handleEvents() {
     else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');
     else if ((ev === 'gasboom' || ev === 'gasboomfar') && game.gasEv >= CONFIG.gas.banner) showBanner(`Газ рванул: врагов ${game.gasEv}`, 'good');
     else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
+    else if (ev === 'ploughend') { const p = game.plough; showBanner(p && p.rings ? `Соха рассыпалась. Колец: ${p.rings}, сожжено врагов: ${p.kills}` : 'Соха рассыпалась', p && p.rings ? 'good' : ''); }
     else if (ev === 'sailend') { const b = game.sail; showBanner(b && b.rams ? `Ладья рассыпалась. Протаранено врагов: ${b.rams}` : 'Ладья рассыпалась', b && b.rams ? 'good' : ''); }
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
     else if (ev === 'vow' && game.vow) showBanner(`Обет: победи ${game.vow.need} врагов за ${CONFIG.altar.time} с`, 'boss');
@@ -31135,6 +31358,7 @@ function handleEvents() {
     else if (ev === 'alarm') wantTip('alarm', 1.5);
     else if (ev === 'watchup') wantTip('watch', 0.6);
     else if (ev === 'sailup') wantTip('sail', 0.6);
+    else if (ev === 'ploughup') wantTip('plough', 0.6);
     else if (ev === 'caravanup') wantTip('caravan', 0.6);
     else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
     else if (ev === 'millup') wantTip('mill', 0.6);

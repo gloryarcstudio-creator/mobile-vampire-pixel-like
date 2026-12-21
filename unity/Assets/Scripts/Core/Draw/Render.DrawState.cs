@@ -23,6 +23,7 @@ namespace Twilight.Core
         internal Watch watchF;
         internal Sail sailB;
         internal Mill millS;
+        internal Plough ploughP;
         internal Pendulum pendB;
         internal Wisps wispL;
         internal WeaponPet pet;

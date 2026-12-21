@@ -35,6 +35,7 @@ namespace Twilight.Core
         if (T(s.watch)) actors.Add(new Foe { watchF = s.watch, x = s.watch.x, y = s.watch.y - 2 / PPU });
         if (T(s.sail) && !s.sail.ride && s.sail.end != "wreck") actors.Add(new Foe { sailB = s.sail, x = s.sail.x, y = s.sail.y - CONFIG.bog.foot });
         if (T(s.mill)) actors.Add(new Foe { millS = s.mill, x = s.mill.x, y = s.mill.y - CONFIG.bog.foot });
+        if (s.plough != null && s.plough.end != "dust") actors.Add(new Foe { ploughP = s.plough, x = s.plough.x, y = s.plough.y - CONFIG.bog.foot });
         if (T(s.pend)) { var q = pendPose(s, s.pend); actors.Add(new Foe { pendB = s.pend, x = q.x, y = q.y - CONFIG.bog.foot + 0.02 }); }
         if (T(s.wisps) && !T(s.wisps.flare)) { var p = wispPos(s.wisps); actors.Add(new Foe { wispL = s.wisps, x = p.x, y = p.y - CONFIG.bog.foot }); }
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.pets) && WEAPONS[w.id].kind == "familiar") for (var (l_p, i_p) = (w.pets, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; actors.Add(new Foe { pet = p, moon = w.id == "moonpack", x = p.x, y = p.y }); } }
@@ -404,6 +405,7 @@ namespace Twilight.Core
           if (T(a.watchF)) { drawWatch(s, a.watchF, X, Y); return; }
           if (T(a.sailB)) { drawSailBoat(s, a.sailB, X, Y); return; }
           if (T(a.millS)) { drawMill(s, a.millS, X, Y); return; }
+          if (a.ploughP != null) { drawPlough(s, a.ploughP, X, Y); return; }
           if (T(a.pendB)) { drawPend(s, a.pendB, X, Y); return; }
           if (T(a.mirageD)) { drawMirage(s, a.mirageD, X, Y); return; }
           if (T(a.peddler)) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat

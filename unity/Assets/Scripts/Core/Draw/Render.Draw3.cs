@@ -207,6 +207,7 @@ namespace Twilight.Core
         if (s.place != null && !s.over) edgeArrow(s.place.x, s.place.y, "#ffe08a", 24);   // Место силы
         if (T(s.watch) && !T(s.watch.end) && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, "#ffa24a", 24);   // the watch fire off screen
         if (T(s.sail) && !s.sail.ride && !T(s.sail.end) && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, "#ffe08a", 24);
+        if (s.plough != null && !s.plough.held && s.plough.end == null && !s.over) edgeArrow(s.plough.x, s.plough.y - 10, "#cddcff", 24);   // Обережная борозда: where the plough waits
         if (s.shaft != null && !s.shaft.end && !s.over) foreach (var (x, y) in new[] { (s.shaft.ax, s.shaft.ay), (s.shaft.bx, s.shaft.by) }) edgeArrow(x, y - 10, "#ffd27a", 30, "shaft");   // Старая штольня off screen
         if (T(s.vein) && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, "#b89cff", 30, "vein");   // Самоцветная жила off screen
         if (s.caravan != null && !s.caravan.end && !s.over) {   // Призрачный караван off screen: toward the nearest camel still laden

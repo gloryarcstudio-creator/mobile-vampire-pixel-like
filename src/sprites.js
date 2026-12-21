@@ -5410,6 +5410,25 @@ function mkSailBoat(f) {
   return PF.outline(p, { color: '#1a0f08' });
 }
 
+// Обережная борозда: a ghost plough (a соха), pulled to the right. Two shafts reach forward to the puller, the forked
+// body slants down from the cross-handle at the back to two shares biting the ground in front, and those shine gold. Its
+// wood is pale and moonlit, a ghost of a plough. Frame 0: standing in the rye, waiting; frame 1: ploughing, a clod of
+// earth curling off the shares
+const GHOST_WOOD = ['#2c3048', '#4e5878', '#7a88a8', '#aebad4', '#e2eaf8'], SHARE_GOLD = ['#5a4418', '#a8842e', '#e0bc58', '#fff0b0'];
+function mkPlough(f) {
+  const p = PF.create(30, 22), w = GHOST_WOOD;
+  PF.line(p, 11, 12, 29, 9, w[1]); PF.line(p, 11, 13, 29, 10, w[2]);   // the far shaft
+  PF.capsule(p, 8.5, 4, 12.5, 17.5, 1.5, 2, w.slice(1));   // the body (рассоха), leaning forward
+  PF.box(p, 3, 2, 11, 2, w.slice(1, 4), { r: 0 });   // the cross-handle (рогаль) at the top
+  PF.px(p, 2, 2, w[2]); PF.px(p, 2, 3, w[1]); PF.px(p, 14, 2, w[2]); PF.px(p, 14, 3, w[1]);   // its knobs
+  PF.line(p, 10, 15, 29, 12, w[2]); PF.line(p, 10, 16, 29, 13, w[3]); PF.px(p, 29, 12, w[4]);   // the near shaft
+  PF.poly(p, [[10, 17], [15, 18], [20, 21], [13, 21], [9, 19.5]], SHARE_GOLD, { vShade: 0.4 });   // the two shares
+  PF.line(p, 12, 18, 18, 20.5, SHARE_GOLD[3]); PF.line(p, 10, 20, 14, 21, SHARE_GOLD[1]);
+  for (const [x, y] of [[9, 6], [10, 10], [11, 14], [6, 2]]) PF.px(p, x, y, w[4]);   // moonlight down the body and on the handle
+  if (f === 1) for (const [x, y, c] of [[21, 19, '#5a3a1c'], [22, 18, '#7a5430'], [23, 19, '#4a2e14'], [21, 17, '#7a5430'], [24, 20, '#5a3a1c']]) PF.px(p, x, y, c);   // the clod
+  return PF.outline(p, { color: '#141626' });
+}
+
 // ---------- misty marsh ----------
 
 // Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
@@ -6796,6 +6815,7 @@ const SPRITES = {
   watchFire: { n: 1, make: mkWatchFire },
   sailBoat: { n: 3, make: mkSailBoat },
   sailIcon: { n: 1, make: () => mkSailBoat(1) },   // under sail: for the bestiary and the achievement badge
+  plough:   { n: 2, make: mkPlough },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },

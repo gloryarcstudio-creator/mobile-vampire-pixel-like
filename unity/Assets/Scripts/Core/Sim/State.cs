@@ -372,6 +372,9 @@ namespace Twilight.Core
         public double caravanBest = double.NaN;
         public double caravanFull = double.NaN;
         public double caravanHeld = double.NaN;
+        public double ploughT = double.NaN;   // Обережная борозда (C246): the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
+        public Plough plough;
+        public double ploughN = double.NaN, ploughTaken = double.NaN, ploughGone = double.NaN, ploughRings = double.NaN, ploughHits = double.NaN, ploughKills = double.NaN, ploughBest = double.NaN;
         public double funnelT = double.NaN;
         public Funnel funnel;
         public double funnels = double.NaN;
@@ -1332,6 +1335,30 @@ namespace Twilight.Core
         public double seed = double.NaN;
     }
 
+    // s.plough (Обережная борозда): where it stands (or trails), which way it is pulled, how long it waited, held and for how long,
+    // the furrow it has cut, rings closed and foes they felled, how it ended ("gone" or "dust") and how long ago
+    public sealed partial class Plough
+    {
+        public double n = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double a = double.NaN;
+        public double t = double.NaN;
+        public bool held;
+        public double ht = double.NaN;
+        public List<FurrowPt> pts;
+        public double rings = double.NaN;
+        public double kills = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+        public double seed = double.NaN;
+    }
+    public sealed partial class FurrowPt
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
     // s.funnel
     public sealed partial class Funnel
     {
@@ -1553,6 +1580,7 @@ namespace Twilight.Core
         public string icon;
         public string type;
         public string kind;   // packdrop: what the bundle held
+        public List<FurrowPt> pts;   // furrowring: the ring the furrow closed
         public double x = double.NaN;
         public double y = double.NaN;
         public double v = double.NaN;

@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 39' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 40' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 23,Дары элиты · 1 из 16' && evCodex.cards === 23 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 24,Дары элиты · 1 из 16' && evCodex.cards === 24 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -4570,6 +4570,41 @@ const META = {
   check('Мёртвый стрелок: стрела застревает в первом враге на пути и ранит его вдвое, герой за ним цел; дух пропускает стрелу, без никого между ними стрела бьёт героя',
     arrowT.crowd.hero === 0 && Math.abs(arrowT.crowd.foe - arrowT.crowd.shot * arrowT.mul) < 0.01 && arrowT.crowd.stuck === 1 && arrowT.crowd.ev
       && arrowT.ghost.hero > 0 && arrowT.ghost.foe === 0 && arrowT.ghost.stuck === 0 && arrowT.clear.hero > 0 && arrowT.clear.stuck === 0, JSON.stringify(arrowT));
+  // Обережная борозда (Закатная нива): from 3:20 a ghost plough stands 50–70 from the hero (squashed to 0.8 up and down); walking onto it he takes it and
+  // walks 0.9 as fast, dragging it 9 behind; a straight furrow closes nothing; walking round, where the share crosses its own
+  // furrow the ring it closed burns the foes inside (50 + 10 a minute, ±10% like any blow; an elite half), not one outside;
+  // after 12 s it falls to dust, he walks at his own pace and the furrow fades; left alone 20 s it melts into the rye; none
+  // in the finale or the forest
+  const ploughT = await game(() => {
+    const S = window.__sr, foot = S.CONFIG.bog.foot;
+    const mk = map => { const g = createGame(5, { map }); g.spawnAcc = -1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = g.nextElite = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; return g; };
+    const step = (g, n, mv, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, typeof mv === 'function' ? mv() : mv || { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const g = mk('field'), h = g.hero, ev = [], first = g.ploughT;
+    g.ploughT = g.t; step(g, 1, null, ev); const p = g.plough, dist = Math.round(Math.hypot(p.x - h.x, p.y - h.y - foot));
+    h.x = p.x - 20; h.y = p.y - foot; step(g, 30, { x: 1, y: 0 }, ev);   // walks onto it from the left
+    const take = { held: p.held, taken: g.ploughTaken, ev: ev.includes('ploughtake') };
+    const x0 = h.x; step(g, 60, { x: 1, y: 0 }); const pace = Math.round(h.x - x0), back = Math.round(Math.hypot(h.x - p.x, h.y + foot - p.y)), straight = g.ploughRings;
+    const cx = h.x, cy = h.y - 30, foe = (x, y) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e4; return e; };
+    const inn = foe(cx, cy), eli = foe(cx + 8, cy + 4), out = foe(cx, cy - 75); eli.elite = true;
+    const round = () => { const dx = h.x - cx, dy = h.y - cy, d = Math.hypot(dx, dy) || 1, k = (30 - d) / 30; return { x: dy / d + dx / d * k * 2, y: -dx / d + dy / d * k * 2 }; };
+    let ring = null;
+    for (let i = 0; i < 60 * 6 && !ring; i++) { step(g, 1, round, ev); if (g.ploughRings) ring = { t: +p.ht.toFixed(1), inn: Math.round(1e4 - inn.hp), eli: Math.round(1e4 - eli.hp), out: Math.round(1e4 - out.hp), hits: g.ploughHits, ev: ev.includes('ploughring'), fx: g.fx.some(f => f.type === 'furrowring') }; }
+    for (let i = 0; i < 60 * 12 && !p.end; i++) step(g, 1, round, ev);
+    const dust = { end: p.end, ht: +p.ht.toFixed(1), ev: ev.includes('ploughend'), rings: p.rings };
+    const x1 = h.x; step(g, 30, { x: 1, y: 0 }); dust.walk = Math.round(h.x - x1);
+    step(g, 60 * 1.5 + 2); dust.gone = g.plough === null;
+    const g2 = mk('field'), ev2 = []; g2.ploughT = g2.t; step(g2, 1, null, ev2); g2.hero.x = g2.plough.x - 120;
+    step(g2, 60 * 20 + 5, null, ev2); const left = { end: g2.plough && g2.plough.end, gone: g2.ploughGone, ev: ev2.includes('ploughgone'), taken: g2.ploughTaken };
+    const g3 = mk('field'); g3.finale = true; g3.ploughT = g3.t; step(g3, 2);
+    return { first, dist, up: ev.includes('ploughup'), take, pace, back, straight, ring, dust, left, finale: g3.plough, forest: mk('forest').ploughT, pic: S.renderer.sprite('plough', 1).width };
+  });
+  check('Обережная борозда: призрачная соха ждёт у героя; взял её, идёт чуть медленнее и тащит её за собой; кольцо борозды жжёт врагов внутри (элиту вполовину), не снаружи; через 12 с соха рассыпается, брошенная тает',
+    ploughT.first === 200 && ploughT.dist >= 40 && ploughT.dist <= 70 && ploughT.up && ploughT.take.held && ploughT.take.taken === 1 && ploughT.take.ev
+      && ploughT.pace >= 50 && ploughT.pace <= 54 && ploughT.back === 9 && ploughT.straight === 0
+      && ploughT.ring && ploughT.ring.inn >= 45 && ploughT.ring.inn <= 57 && ploughT.ring.eli >= 22 && ploughT.ring.eli <= 29 && ploughT.ring.out === 0 && ploughT.ring.hits === 2 && ploughT.ring.ev && ploughT.ring.fx
+      && ploughT.dust.end === 'dust' && ploughT.dust.ht === 12 && ploughT.dust.ev && ploughT.dust.rings >= 2 && ploughT.dust.walk >= 28 && ploughT.dust.gone
+      && ploughT.left.end === 'gone' && ploughT.left.gone === 1 && ploughT.left.ev && ploughT.left.taken === 0
+      && ploughT.finale === null && ploughT.forest === 1e9 && ploughT.pic > 20, JSON.stringify(ploughT));
 
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel

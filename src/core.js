@@ -68,6 +68,7 @@ function createGame(seed, opts = {}) {
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
+    ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
     tideT: 1e9, tideOn: false, tideEnd: 0, tide: 0, tides: 0, tideWet: false, tidesDry: 0,   // Прилив (and the ones the hero kept out of the mire)
@@ -134,6 +135,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].pendulum) s.pendT = CONFIG.pendulum.first;
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
+  if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
@@ -373,7 +375,8 @@ function stepGame(s, dt, input) {
   s.beastOn = beast;
   if (beast) s.beastT += dt;
   const sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
-    * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1);   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
+    * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
+    * (s.plough && s.plough.held ? CONFIG.plough.slow : 1);   // Обережная борозда: dragging the plough
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
     s.dashSpare++; s.events.push('dashback');
@@ -477,6 +480,7 @@ function stepGame(s, dt, input) {
   funnelSystem(s, dt);
   if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
   if (s.caravan || s.t >= s.caravanT) caravanSystem(s, dt);
+  if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -2856,6 +2860,93 @@ function pendSystem(s, dt) {
       s.events.push('pendhurt');
     }
   }
+}
+
+// Обережная борозда (maps with `plough`): a ghost plough stands in the rye near the hero; taking its handles, he drags it
+// behind him and its share cuts a furrow. Where the share crosses its own furrow, the ring it closed flares and burns the
+// foes inside. Placed by a hash of the run's seed (no s.rng), so a run that never takes one plays out exactly as before
+function ploughSystem(s, dt) {
+  const C = CONFIG.plough, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.plough && s.t >= s.ploughT) {
+    s.ploughT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.ploughN, u = j => bogHash(s.bogSeed, 3700 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.6 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.plough = { n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, a: u(3) < 0.5 ? 0 : Math.PI, t: 0, held: false, ht: 0,
+      pts: [], rings: 0, kills: 0, end: null, endT: 0, seed: u(4) };
+    s.events.push('ploughup');
+  }
+  const p = s.plough;
+  if (!p) return;
+  if (p.end) { if ((p.endT += dt) >= C.fade) s.plough = null; return; }
+  p.t += dt;
+  if (!p.held) {
+    if (h.hp > 0 && !s.over && Math.hypot(h.x - p.x, (h.y + foot - p.y) / 0.8) < C.take) {   // he takes its handles
+      p.held = true; p.ht = 0; s.ploughTaken++;
+      p.pts.push({ x: p.x, y: p.y });
+      addFx(s, { type: 'puff', x: p.x, y: p.y, r: 6, t: 0, life: 0.45 });
+      s.events.push('ploughtake');
+    } else if (p.t >= C.wait) { p.end = 'gone'; s.ploughGone++; s.events.push('ploughgone'); }
+    return;
+  }
+  p.ht += dt;
+  const fx = h.x, fy = h.y + foot, dx = fx - p.x, dy = fy - p.y, d = Math.hypot(dx, dy);
+  if (d > C.back) { p.x = fx - dx / d * C.back; p.y = fy - dy / d * C.back; }   // dragged on its traces
+  if (d > 0.5) p.a = Math.atan2(dy, dx);
+  ploughCut(s, p);
+  if (p.ht >= C.dur || h.hp <= 0) {   // the plough falls to dust; the furrow fades
+    p.end = 'dust'; p.held = false;
+    addFx(s, { type: 'ploughdust', x: p.x, y: p.y, a: p.a, t: 0, life: 0.9 });
+    s.events.push('ploughend');
+  }
+}
+// the share has gone `step` on: a new stretch of furrow; where it crosses an older one (the latest first), a ring is closed
+function ploughCut(s, p) {
+  const C = CONFIG.plough, pts = p.pts, a = pts[pts.length - 1], x = p.x, y = p.y;
+  if (Math.hypot(x - a.x, y - a.y) < C.step) return;
+  for (let i = pts.length - 3; i >= 0; i--) {
+    const b = pts[i], c = pts[i + 1], ex = x - a.x, ey = y - a.y, fx = c.x - b.x, fy = c.y - b.y, den = ex * fy - ey * fx;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((b.x - a.x) * fy - (b.y - a.y) * fx) / den, v = ((b.x - a.x) * ey - (b.y - a.y) * ex) / den;
+    if (t <= 0 || t > 1 || v < 0 || v > 1) continue;
+    const P = { x: a.x + ex * t, y: a.y + ey * t }, ring = [P, ...pts.slice(i + 1)];
+    let area = 0;
+    for (let j = 0; j < ring.length; j++) { const q = ring[j], r = ring[(j + 1) % ring.length]; area += q.x * r.y - r.x * q.y; }
+    if (Math.abs(area) / 2 >= C.area) { ploughRing(s, p, ring); pts.length = i + 1; pts.push(P); }   // the ring burns out of the furrow
+    break;   // a small loop (a wiggle) is left be, and so is any older crossing behind it
+  }
+  pts.push({ x, y });
+}
+// the ring flares: every foe whose feet stand inside it is burnt
+function ploughRing(s, p, ring) {
+  const C = CONFIG.plough;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const q of ring) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+  const hit = [], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  forEnemiesNear(s, cx, cy, Math.hypot(x1 - x0, y1 - y0) / 2 + 16, e => {
+    if (e.dead || e.prop || e.riseT > 0 || e.under) return;
+    const fx = e.x, fy = e.y + e.r * 0.6;
+    let inside = false;
+    for (let j = 0, k = ring.length - 1; j < ring.length; k = j++) {
+      const A = ring[j], B = ring[k];
+      if ((A.y > fy) !== (B.y > fy) && fx < (B.x - A.x) * (fy - A.y) / (B.y - A.y) + A.x) inside = !inside;
+    }
+    if (inside) hit.push(e);
+  });
+  p.rings++; s.ploughRings++;
+  const src = s.dmgSrc, dmg = C.dmg + C.perMin * s.t / 60;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  let kills = 0;
+  for (const e of hit) {
+    damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), 0, -1, 0);
+    s.ploughHits++;
+    if (e.dead) kills++;
+  }
+  s.dmgSrc = src;
+  for (let j = 0; j < hit.length && j < C.sparks; j++) addFx(s, { type: 'furrowhit', x: hit[j].x, y: hit[j].y, t: 0, life: 0.6 });
+  p.kills += kills; s.ploughKills += kills; s.ploughBest = Math.max(s.ploughBest, kills);
+  addFx(s, { type: 'furrowring', pts: ring.map(q => ({ x: q.x, y: q.y })), n: hit.length, t: 0, life: 0.9 });
+  s.events.push(hit.length >= 8 ? 'ploughringbig' : 'ploughring');
 }
 
 // Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
@@ -8548,6 +8639,8 @@ function loadRun(json) {
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;
   for (const k of ['caravanN', 'caravanPacks', 'caravanGold', 'caravanXp', 'caravanPotions', 'caravanLost', 'caravanBest', 'caravanFull', 'caravanHeld']) s[k] = s[k] || 0;
+  s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
+  for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;

@@ -898,6 +898,15 @@ function createAudio() {
     rambig:    [160, () => { tone(120, 50, 0.14, 'sine', 0.045); tone(380, 160, 0.08, 'square', 0.01); scrape(0.12, 0.012); }],
     sailend:   [600, () => { scrape(0.35, 0.03); for (let i = 0; i < 5; i++) tone(320 - i * 30, 200 - i * 20, 0.06, 'square', 0.008, 0.15 + i * 0.07); tone(110, 60, 0.3, 'sine', 0.03, 0.1); }],
     sailgone:  [600, () => { scrape(0.9, 0.018); tone(240, 120, 0.5, 'triangle', 0.006); }],
+    // Обережная борозда: the plough rises out of the rye with a soft wooden knock and a pale two-note chime; taken, a creak
+    // and the share biting earth; a ring closed, a rising gold chord over a whoosh of flame (a fuller one through a crowd);
+    // its time up, it crumbles with a dry rustle; left alone, the chime fades downward
+    ploughup:      [800, () => { tone(180, 150, 0.08, 'square', 0.012); [659, 880].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.012, 0.12 + i * 0.14)); }],
+    ploughtake:    [400, () => { tone(260, 180, 0.18, 'sawtooth', 0.006); scrape(0.3, 0.02); tone(110, 80, 0.14, 'sine', 0.03, 0.05); }],
+    ploughring:    [250, () => { roar(0.45, 0.04, 0.6); [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.35, 'triangle', 0.012, i * 0.06)); }],
+    ploughringbig: [250, () => { roar(0.7, 0.06, 0.8); [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.45, 'triangle', 0.015, i * 0.06)); tone(130, 65, 0.3, 'sine', 0.04); }],
+    ploughend:     [600, () => { scrape(0.6, 0.016); tone(440, 220, 0.4, 'triangle', 0.008, 0.05); }],
+    ploughgone:    [600, () => { [880, 659].forEach((f, i) => tone(f, f * 0.98, 0.45, 'triangle', 0.008, i * 0.16)); }],
     // Жернов: a stone drops on its edge with a deep thump and a creak; a push grinds it off; it crunches the dead it rolls
     // over (a heavy thud on an elite or a guardian); in the end it splits with a crack and the pieces knock down
     millup:     [800, () => { tone(70, 38, 0.35, 'sine', 0.06); scrape(0.25, 0.02); tone(260, 180, 0.22, 'sawtooth', 0.006, 0.18); }],

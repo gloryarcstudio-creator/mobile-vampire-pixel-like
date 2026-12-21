@@ -2625,6 +2625,55 @@ function createRenderer(canvas) {
     l.strokeStyle = q < 0.25 ? '#ff9a5a' : '#ffd36a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
     l.lineWidth = 1;
   }
+  // Обережная борозда: the furrow the plough has cut, dark turned earth with a gold glow breathing down it (it fades once
+  // the plough falls to dust); while the plough waits, a ring of pale dots round it and the time it has left
+  function ploughGround(s, X, Y) {
+    const p = s.plough, C = CONFIG.plough;
+    if (p.pts.length) {
+      const a = p.end ? Math.max(0, 1 - p.endT / C.fade) : 1;
+      if (a > 0) {
+        l.lineCap = 'round'; l.lineJoin = 'round';
+        l.beginPath(); l.moveTo(X(p.pts[0].x), Y(p.pts[0].y));
+        for (let i = 1; i < p.pts.length; i++) l.lineTo(X(p.pts[i].x), Y(p.pts[i].y));
+        if (!p.end) l.lineTo(X(p.x), Y(p.y));
+        l.strokeStyle = `rgba(24,14,6,${(0.8 * a).toFixed(3)})`; l.lineWidth = 7; l.stroke();
+        l.strokeStyle = `rgba(96,60,28,${(0.95 * a).toFixed(3)})`; l.lineWidth = 4; l.stroke();
+        l.globalCompositeOperation = 'lighter';   // the charm in it: a gold glow breathing down the furrow
+        l.strokeStyle = `rgba(255,196,90,${((0.6 + 0.25 * Math.sin(s.t * 6)) * a).toFixed(3)})`; l.lineWidth = 2; l.stroke();
+        l.globalCompositeOperation = 'source-over';
+        l.lineCap = 'butt'; l.lineJoin = 'miter'; l.lineWidth = 1;
+      }
+    }
+    if (p.held || p.end) return;
+    const cx = X(p.x), cy = Y(p.y), R = (C.take + 3) * PPU * (1 + 0.06 * Math.sin(s.t * 5)), ry = R * 0.8;
+    if (cx < -80 || cy < -60 || cx > W + 80 || cy > H + 60) return;
+    const fade = Math.min(1, p.t / 0.4);
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2 + s.t * 0.6;
+      l.fillStyle = `rgba(206,222,255,${(0.8 * fade).toFixed(2)})`;
+      l.fillRect(Math.round(cx + Math.cos(a) * R) - 1, Math.round(cy + Math.sin(a) * ry), 2, 1);
+    }
+    const q = Math.max(0, 1 - p.t / C.wait);
+    l.strokeStyle = 'rgba(20,14,30,0.55)'; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, 0, Math.PI * 2); l.stroke();
+    l.strokeStyle = q < 0.25 ? '#ff9a5a' : '#ffd36a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 2, R + 4, ry + 3, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); l.stroke();
+    l.lineWidth = 1;
+  }
+  // the ghost plough among the actors: waiting, it stands in a pale glow with a gold chevron bobbing over it; dragged, it
+  // leans after the hero with a clod curling off its shares; left alone, it fades into the rye
+  function drawPlough(s, p, X, Y) {
+    const C = CONFIG.plough, cx = X(p.x), cy = Y(p.y), flip = Math.cos(p.a) < 0;
+    if (p.end === 'gone') { spr('plough', 0, cx, cy - 10, flip, false, 0.85 * (1 - Math.min(1, p.endT / C.fade))); return; }
+    if (p.end) return;
+    shadow(cx, cy + 1, 22);
+    l.globalCompositeOperation = 'lighter';
+    glow(cx, cy - 10, 18, 'rgba(150,180,255,A)', 0.16 + 0.06 * Math.sin(s.t * 4));
+    l.globalCompositeOperation = 'source-over';
+    spr('plough', p.held ? 1 : 0, cx, cy - 10, flip, false, 0.88);
+    if (p.held) return;
+    const bob = Math.round(Math.sin(s.t * 6) * 2), ay = cy - 34 + bob;   // take its handles here
+    l.fillStyle = '#2a1608'; for (let i = 0; i < 4; i++) l.fillRect(cx - 4 + i, ay + i - 1, 9 - 2 * i, 3);
+    l.fillStyle = '#ffd36a'; for (let i = 0; i < 4; i++) l.fillRect(cx - 3 + i, ay + i, 7 - 2 * i, 1);
+  }
   // В гуще: the circle round the hero where foes count, as a gauge of `cap` arcs lit from the top clockwise, one for each foe
   // inside it now; all lit, the gauge turns gold and breathes, with a faint warm glow inside. Unlit arcs are only a dim trace
   function thickGround(s, X, Y) {
@@ -4197,6 +4246,7 @@ function createRenderer(canvas) {
     if (s.watch) watchGround(s, X, Y);   // Сторожевой костёр: the warm circle round it and how long it has held
     if (s.pend) pendGround(s, X, Y);   // Маятник: its swing line and the blade's shadow
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
+    if (s.plough) ploughGround(s, X, Y);   // Обережная борозда: the furrow, and where the plough waits
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
@@ -4365,6 +4415,7 @@ function createRenderer(canvas) {
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.sail && !s.sail.ride && s.sail.end !== 'wreck') actors.push({ sailB: s.sail, x: s.sail.x, y: s.sail.y - CONFIG.bog.foot });
     if (s.mill) actors.push({ millS: s.mill, x: s.mill.x, y: s.mill.y - CONFIG.bog.foot });
+    if (s.plough && s.plough.end !== 'dust') actors.push({ ploughP: s.plough, x: s.plough.x, y: s.plough.y - CONFIG.bog.foot });
     if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
@@ -4729,6 +4780,7 @@ function createRenderer(canvas) {
       if (a.watchF) { drawWatch(s, a.watchF, X, Y); continue; }
       if (a.sailB) { drawSailBoat(s, a.sailB, X, Y); continue; }
       if (a.millS) { drawMill(s, a.millS, X, Y); continue; }
+      if (a.ploughP) { drawPlough(s, a.ploughP, X, Y); continue; }
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
@@ -6831,6 +6883,36 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'furrowring') {   // Обережная борозда: the ring the furrow closed flares gold and burns out, sparks going up its rim
+        const k = f.t / f.life, a = 1 - k;
+        l.beginPath(); l.moveTo(X(f.pts[0].x), Y(f.pts[0].y));
+        for (let i = 1; i < f.pts.length; i++) l.lineTo(X(f.pts[i].x), Y(f.pts[i].y));
+        l.closePath();
+        l.globalCompositeOperation = 'lighter';
+        l.fillStyle = `rgba(255,190,90,${(0.32 * a * a).toFixed(3)})`; l.fill();
+        l.lineJoin = 'round';
+        l.strokeStyle = `rgba(255,150,50,${(0.85 * a).toFixed(3)})`; l.lineWidth = 4; l.stroke();
+        l.strokeStyle = `rgba(255,244,200,${(0.95 * a).toFixed(3)})`; l.lineWidth = 1; l.stroke();
+        l.lineJoin = 'miter'; l.lineWidth = 1;
+        const step = Math.max(1, Math.floor(f.pts.length / 16));
+        for (let i = 0; i < f.pts.length; i += step) {   // flames licking up off the rim
+          const q = f.pts[i], hgt = Math.round((6 + 10 * hash(i, 7)) * Math.min(1, k * 4) * a);
+          l.fillStyle = `rgba(255,${180 + Math.round(60 * hash(i, 3))},110,${(0.8 * a).toFixed(3)})`;
+          l.fillRect(Math.round(X(q.x)), Math.round(Y(q.y)) - hgt, 1, hgt);
+        }
+        l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'furrowhit') {   // a foe inside the ring: a tongue of gold fire licks up him
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 10, 'rgba(255,170,70,A)', 0.7 * (1 - k));
+        l.fillStyle = `rgba(255,226,150,${(0.9 * (1 - k)).toFixed(3)})`;
+        for (let i = 0; i < 3; i++) l.fillRect(Math.round(cx - 3 + i * 3), Math.round(cy + 4 - k * 16 - i * 2), 1, 3);
+        l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'ploughdust') {   // the plough's time is up: it fades upward as pale dust drifts off it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        spr('plough', 0, cx, cy - 10 - Math.round(k * 6), Math.cos(f.a) < 0, false, 0.85 * (1 - k));
+        l.fillStyle = `rgba(206,222,255,${(0.7 * (1 - k)).toFixed(3)})`;
+        for (let i = 0; i < 10; i++) l.fillRect(Math.round(cx - 13 + hash(i, 5) * 26), Math.round(cy - 4 - hash(i, 9) * 18 - k * 14), 1, 1);
       } else if (f.type === 'sailwreck') {   // the sail tears and the yacht falls to planks: boards tumble out, a strip of cloth flutters off
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), back = Math.cos(f.a) < 0 ? 1 : -1;
         l.globalAlpha = Math.min(1, 2.2 * (1 - k));
@@ -7968,6 +8050,7 @@ function createRenderer(canvas) {
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
+    if (s.plough && !s.plough.held && !s.plough.end && !s.over) edgeArrow(s.plough.x, s.plough.y - 10, '#cddcff', 24);   // Обережная борозда: where the plough waits
     if (s.shaft && !s.shaft.end && !s.over) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) edgeArrow(x, y - 10, '#ffd27a', 30, 'shaft');   // Старая штольня off screen
     if (s.vein && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, '#b89cff', 30, 'vein');   // Самоцветная жила off screen
     if (s.caravan && !s.caravan.end && !s.over) {   // Призрачный караван off screen: toward the nearest camel still laden

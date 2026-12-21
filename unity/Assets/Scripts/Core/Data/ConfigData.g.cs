@@ -772,6 +772,25 @@ namespace Twilight.Core
                     fade = 1.2,
                     bell = 1.6,
                 },
+                plough = new CfgPlough
+                {
+                    first = 200.0,
+                    every = 150.0,
+                    dist = new double[] { 50.0, 70.0 },
+                    wait = 20.0,
+                    take = 9.0,
+                    dur = 12.0,
+                    slow = 0.9,
+                    back = 9.0,
+                    step = 4.0,
+                    area = 900.0,
+                    dmg = 50.0,
+                    perMin = 10.0,
+                    elite = 0.5,
+                    boss = 0.25,
+                    sparks = 24.0,
+                    fade = 1.5,
+                },
                 starfall = new CfgStarfall { first = 150.0, every = 210.0, beyond = 40.0, fall = 1.1, r = 28.0, dmg = 30.0, pct = 0.5, life = 30.0, heal = 15.0 },
                 captive = new CfgCaptive
                 {
@@ -3926,6 +3945,7 @@ namespace Twilight.Core
                 "funnel",
                 "sail",
                 "caravan",
+                "plough",
             };
         }
 
@@ -4412,13 +4432,14 @@ namespace Twilight.Core
                     name = "Закатная нива",
                     dawn = "над нивой светает",
                     difficulty = 3.0,
-                    desc = "Ржаное поле в последнем свете. Полёвки бегут выводками прямо по колосьям, над ними кружат грачи. Снопники бредут медленно и плотно, но подожжённые горят вдвое сильнее. Пугала крадутся со спины.",
+                    desc = "Ржаное поле в последнем свете. Полёвки бегут выводками прямо по колосьям, над ними кружат грачи. Снопники бредут медленно и плотно, но подожжённые горят вдвое сильнее. Пугала крадутся со спины. Порой в ржи ждёт призрачная соха: замкни её бороздой кольцо вокруг врагов.",
                     cost = 650.0,
                     unlockAt = 960.0,
                     roster = new string[] { "vole", "rook", "skeleton", "wraith", "sheafman", "troll", "shaman", "boar", "hedgehog", "tick", "scarecrow" },
                     from = new MapDefFrom { wraith = 160.0, troll = 240.0 },
                     swarm = new string[] { "vole", "rook" },
                     boss = "strawgolem",
+                    plough = true,
                     look = new MapDefLook
                     {
                         ambient = "chaff",
@@ -5425,6 +5446,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу",
                 } },
+                { "plough", new TipDef
+                {
+                    run = true,
+                    text = "Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри",
+                } },
                 { "pendulum", new TipDef
                 {
                     run = true,
@@ -5839,7 +5865,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 39.0,
+                    goal = 40.0,
                     gold = 200.0,
                 } },
             };

@@ -68,7 +68,8 @@ namespace Twilight.Core
             s.beastOn = beast;
             if (beast) s.beastT += dt;
             double sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - Or(s.latchSlow, 0))   // Лесной клещ: ticks weigh him down
-                * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES["trapper"].rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1);   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
+                * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES["trapper"].rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
+                * (s.plough != null && s.plough.held ? CONFIG.plough.slow : 1);   // Обережная борозда: dragging the plough
             if (s.dashCd > 0) s.dashCd -= dt;
             if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore)
             {   // Ветер в сапогах: a stored dash is back
@@ -183,6 +184,7 @@ namespace Twilight.Core
             funnelSystem(s, dt);
             if (s.sail != null || s.t >= s.sailT) sailSystem(s, dt);
             if (s.caravan != null || s.t >= s.caravanT) caravanSystem(s, dt);
+            if (s.plough != null || s.t >= s.ploughT) ploughSystem(s, dt);
             fairySystem(s, dt);
             wispSystem(s, dt);
             if (s.watch != null || s.t >= s.watchT) watchSystem(s, dt);

@@ -226,6 +226,98 @@ namespace Twilight.Core
           }
         }
 
+        // Обережная борозда (maps with `plough`): a ghost plough stands in the rye near the hero; taking its handles, he drags it
+        // behind him and its share cuts a furrow. Where the share crosses its own furrow, the ring it closed flares and burns the
+        // foes inside. Placed by a hash of the run's seed (no s.rng), so a run that never takes one plays out exactly as before
+        internal static void ploughSystem(Game s, double dt)
+        {
+          var C = CONFIG.plough; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (s.plough == null && s.t >= s.ploughT) {
+            s.ploughT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var n = ++s.ploughN; Func<double, double> u = j => bogHash(s.bogSeed, 3700 + n, j);
+            var a = h.moving ? Atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.6 : u(1) * PI * 2; var d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+            s.plough = new Plough { n = n, x = h.x + Cos(a) * d, y = h.y + foot + Sin(a) * d * 0.8, a = u(3) < 0.5 ? 0 : PI, t = 0, held = false, ht = 0,
+              pts = new List<FurrowPt>(), rings = 0, kills = 0, end = null, endT = 0, seed = u(4) };
+            s.events.Add("ploughup");
+          }
+          var p = s.plough;
+          if (p == null) return;
+          if (p.end != null) { if ((p.endT += dt) >= C.fade) s.plough = null; return; }
+          p.t += dt;
+          if (!p.held) {
+            if (h.hp > 0 && !s.over && Hypot(h.x - p.x, (h.y + foot - p.y) / 0.8) < C.take) {   // he takes its handles
+              p.held = true; p.ht = 0; s.ploughTaken++;
+              p.pts.Add(new FurrowPt { x = p.x, y = p.y });
+              addFx(s, new Fx { type = "puff", x = p.x, y = p.y, r = 6, t = 0, life = 0.45 });
+              s.events.Add("ploughtake");
+            } else if (p.t >= C.wait) { p.end = "gone"; s.ploughGone++; s.events.Add("ploughgone"); }
+            return;
+          }
+          p.ht += dt;
+          double fx = h.x, fy = h.y + foot, dx = fx - p.x, dy = fy - p.y, dd = Hypot(dx, dy);
+          if (dd > C.back) { p.x = fx - dx / dd * C.back; p.y = fy - dy / dd * C.back; }   // dragged on its traces
+          if (dd > 0.5) p.a = Atan2(dy, dx);
+          ploughCut(s, p);
+          if (p.ht >= C.dur || h.hp <= 0) {   // the plough falls to dust; the furrow fades
+            p.end = "dust"; p.held = false;
+            addFx(s, new Fx { type = "ploughdust", x = p.x, y = p.y, a = p.a, t = 0, life = 0.9 });
+            s.events.Add("ploughend");
+          }
+        }
+        // the share has gone `step` on: a new stretch of furrow; where it crosses an older one (the latest first), a ring is closed
+        internal static void ploughCut(Game s, Plough p)
+        {
+          var C = CONFIG.plough; var pts = p.pts; var a = pts[pts.Count - 1]; double x = p.x, y = p.y;
+          if (Hypot(x - a.x, y - a.y) < C.step) return;
+          for (int i = pts.Count - 3; i >= 0; i--) {
+            var b = pts[i]; var c = pts[i + 1];
+            double ex = x - a.x, ey = y - a.y, fx = c.x - b.x, fy = c.y - b.y, den = ex * fy - ey * fx;
+            if (Abs(den) < 1e-9) continue;
+            double t = ((b.x - a.x) * fy - (b.y - a.y) * fx) / den, v = ((b.x - a.x) * ey - (b.y - a.y) * ex) / den;
+            if (t <= 0 || t > 1 || v < 0 || v > 1) continue;
+            var P = new FurrowPt { x = a.x + ex * t, y = a.y + ey * t };
+            var ring = new List<FurrowPt> { P }; ring.AddRange(pts.GetRange(i + 1, pts.Count - i - 1));
+            double area = 0;
+            for (int j = 0; j < ring.Count; j++) { var q = ring[j]; var r = ring[(j + 1) % ring.Count]; area += q.x * r.y - r.x * q.y; }
+            if (Abs(area) / 2 >= C.area) { ploughRing(s, p, ring); pts.RemoveRange(i + 1, pts.Count - i - 1); pts.Add(P); }   // the ring burns out of the furrow
+            break;   // a small loop (a wiggle) is left be, and so is any older crossing behind it
+          }
+          pts.Add(new FurrowPt { x = x, y = y });
+        }
+        // the ring flares: every foe whose feet stand inside it is burnt
+        internal static void ploughRing(Game s, Plough p, List<FurrowPt> ring)
+        {
+          var C = CONFIG.plough;
+          double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+          foreach (var q in ring) { x0 = Min(x0, q.x); x1 = Max(x1, q.x); y0 = Min(y0, q.y); y1 = Max(y1, q.y); }
+          var hit = new List<Foe>(); double cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+          forEnemiesNear(s, cx, cy, Hypot(x1 - x0, y1 - y0) / 2 + 16, e => {
+            if (e.dead || e.prop || e.riseT > 0 || e.under) return;
+            double fx = e.x, fy = e.y + e.r * 0.6;
+            bool inside = false;
+            for (int j = 0, k = ring.Count - 1; j < ring.Count; k = j++) {
+              var A = ring[j]; var B = ring[k];
+              if ((A.y > fy) != (B.y > fy) && fx < (B.x - A.x) * (fy - A.y) / (B.y - A.y) + A.x) inside = !inside;
+            }
+            if (inside) hit.Add(e);
+          });
+          p.rings++; s.ploughRings++;
+          var src = s.dmgSrc; var dmg = C.dmg + C.perMin * s.t / 60;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          double kills = 0;
+          foreach (var e in hit) {
+            damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), 0, -1, 0);
+            s.ploughHits++;
+            if (e.dead) kills++;
+          }
+          s.dmgSrc = src;
+          for (int j = 0; j < hit.Count && j < C.sparks; j++) addFx(s, new Fx { type = "furrowhit", x = hit[j].x, y = hit[j].y, t = 0, life = 0.6 });
+          p.kills += kills; s.ploughKills += kills; s.ploughBest = Max(s.ploughBest, kills);
+          addFx(s, new Fx { type = "furrowring", pts = ring.ConvertAll(q => new FurrowPt { x = q.x, y = q.y }), n = hit.Count, t = 0, life = 0.9 });
+          s.events.Add(hit.Count >= 8 ? "ploughringbig" : "ploughring");
+        }
+
         // Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
         // its own course, turning toward the stick, and its bow rams the foes in its way. Then the sail tears. Placed by a hash of
         // the run's seed (no s.rng), so a run that never boards one plays out exactly as before
