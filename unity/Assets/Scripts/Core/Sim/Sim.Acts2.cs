@@ -706,6 +706,56 @@ namespace Twilight.Core
           e.cdx = e.sdx < 0 ? -1 : 1; e.cdy = 0;
           return (e.sdx * v, e.sdy * v);
         }
+        // Снежный барс: in from afar like any walker; near, it keeps `ring` off the hero and slinks round toward his back. In
+        // place (or tired of waiting) it crouches and growls, the lane locked, aimed where he will be; then it springs down it
+        internal static (double, double) leopardAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, double slow)
+        {
+          var K = ENEMIES[e.type].prowl; var h = s.hero;
+          if (e.state == "crouch")
+          {
+            if ((e.stateT -= dt) <= 0) { e.state = "leap"; e.stateT = e.leapL / K.speed; s.leopardLeaps++; if (e.leapBack) s.leopardBack++; s.events.Add("leopardleap"); }
+            return (0, 0);
+          }
+          if (e.state == "leap")
+          {
+            if (Floor(e.stateT * 20) != Floor((e.stateT - dt) * 20)) addFx(s, new Fx { type = "puff", x = e.x - e.cdx * 4, y = e.y + e.r * 0.7, r = 3, t = 0, life = 0.35 });   // snow thrown up
+            if ((e.stateT -= dt) <= 0) { e.state = "rest"; e.stateT = K.rest; }
+            return (e.cdx * K.speed * slow, e.cdy * K.speed * slow);
+          }
+          if (e.state == "rest")
+          {
+            if ((e.stateT -= dt) <= 0) { e.state = null; e.actCd = K.cd * (0.85 + s.rng() * 0.3); e.prowlT = 0; }
+            return (0, 0);
+          }
+          if (d > K.ring + K.band * 2) { e.prowlT = 0; return (dx / d * spd, dy / d * spd); }   // still coming in
+          double ux = -dx / d, uy = -dy / d;   // out from the hero to it
+          var da = Atan2(-h.dirY, -h.dirX) - Atan2(uy, ux);   // how far round it has yet to go to his back
+          while (da > PI) da -= PI * 2; while (da <= -PI) da += PI * 2;
+          double tg = Max(-1, Min(1, da / 0.5)), rd = Max(-1, Min(1, (K.ring - d) / K.band));
+          double vx = -uy * tg + ux * rd, vy = ux * tg + uy * rd;
+          var vl = Hypot(vx, vy);
+          if (vl > 1) { vx /= vl; vy /= vl; }
+          var v = K.run * slow * (T(s.alarm) ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);
+          vx *= v; vy *= v;
+          e.prowlT = Or(e.prowlT, 0) + dt;
+          var seen = Abs(e.x - h.x) < s.view.w / 2 - 6 && Abs(e.y - h.y) < s.view.h / 2 - 6;
+          if (seen && (e.pawT = Or(e.pawT, 0) + dt) >= K.step)
+          {   // pawprints left in the snow
+            e.pawT = 0; e.pawS = !e.pawS;
+            double sl = Or(Hypot(vx, vy), 1), px = -vy / sl, py = vx / sl, o = e.pawS ? 1.5 : -1.5;
+            addFx(s, new Fx { type = "leopardpaw", x = e.x + px * o, y = e.y + e.r * 0.8 + py * o, dx = vx / sl, dy = vy / sl, t = 0, life = 1.4 });
+          }
+          var back = Abs(da) < K.behind;
+          if (e.actCd <= 0 && seen && Abs(d - K.ring) < K.band && (back || e.prowlT >= K.wait))
+          {   // down it goes
+            double hs = h.moving ? CONFIG.hero.speed * Or(s.stats.speed, 1) : 0, t = K.crouch + K.lead;
+            double ax = h.x + h.dirX * hs * t - e.x, ay = h.y + h.dirY * hs * t - e.y, al = Or(Hypot(ax, ay), 1);
+            e.state = "crouch"; e.stateT = K.crouch; e.cdx = ax / al; e.cdy = ay / al; e.leapL = Min(K.far, al + K.over); e.leapBack = back;
+            s.events.Add("leopardcrouch");
+            return (0, 0);
+          }
+          return (vx, vy);
+        }
         // is a body of radius r at (x, y) in the part of the fan the jet swept this step, from angle a0 to a1?
         internal static bool jetCross(Hazard z, EnemyDefJet J, double a0, double a1, double x, double y, double r)
         {

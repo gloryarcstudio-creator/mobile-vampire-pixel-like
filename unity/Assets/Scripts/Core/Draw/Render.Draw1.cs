@@ -548,6 +548,27 @@ namespace Twilight.Core
             l.fillRect(Round(X(e.x + e.sdx * (14 + i * 7))), Round(Y(e.y + e.sdy * (14 + i * 7))), 1, 1);
           }
         }
+        // Снежный барс: its pawprints in the snow as it prowls (two dents a step, fading), and while it crouches, claw marks
+        // running out along the lane it will spring down
+        foreach (var f in s.fx) {
+          if (f.type != "leopardpaw") continue;
+          double cx = X(f.x), cy = Y(f.y);
+          if (cx < -10 || cy < -10 || cx > W + 10 || cy > H + 10) continue;
+          double k = f.t / f.life, px = Round(cx), py = Round(cy);
+          l.fillStyle = "rgba(44,54,92," + (0.6 * (1 - k)).toFixed(3) + ")";
+          l.fillRect(px - 1, py, 3, 2); l.fillRect(px + Round(f.dx * 3) - 1, py + Round(f.dy * 3) - 1, 1, 1); l.fillRect(px + Round(f.dx * 3) + 1, py + Round(f.dy * 3) - 1, 1, 1);
+        }
+        foreach (var e in s.enemies) {
+          if (e.dead || e.state != "crouch" || ENEMIES[e.type].prowl == null) continue;
+          var P = ENEMIES[e.type].prowl; double k = Min(1, 1 - e.stateT / P.crouch), L = e.leapL * k, fy = e.y + e.r * 0.8;
+          if (s.freezeT > 0) continue;
+          for (double r = 9; r < L; r += 7) {
+            double q = r / P.far, x = X(e.x + e.cdx * r), y = Y(fy + e.cdy * r);
+            if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+            l.fillStyle = "rgba(48,60,104," + (0.85 - 0.45 * q).toFixed(3) + ")";
+            for (double o = -2; o <= 2; o += 2) l.fillRect(Round(x - e.cdy * o), Round(y + e.cdx * o), 2, 1);   // three claw scratches
+          }
+        }
         // Частокол: fresh earth thrown up round each stake as it bursts out of the ground (a ring of clods running out and a
         // dark scar that stays while it stands)
         foreach (var k in s.stakes) {

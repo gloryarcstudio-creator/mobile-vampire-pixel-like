@@ -599,6 +599,8 @@ function createAudio() {
     // fire over a low rumble); the hero caught in it (a hot sizzle); foes caught (a short crackle)
     skate:   [450, () => { tone(1500, 2300, 0.035, 'sine', 0.004); tone(700, 1100, 0.05, 'triangle', 0.003, 0.03); }],   // Водомерка: a flick of its oars on the water
     skatespray: [250, () => { puff(0.12, 0.012); tone(1100, 520, 0.09, 'sine', 0.006); }],   // ...and a splash flung back
+    leopardcrouch: [500, () => { for (let i = 0; i < 5; i++) tone(112 - i * 5, 92 - i * 5, 0.11, 'sawtooth', 0.017, i * 0.085); tone(58, 52, 0.45, 'square', 0.008, 0.02); }],   // Снежный барс: a low rolling growl as it crouches
+    leopardleap: [300, () => { puff(0.18, 0.018); tone(380, 170, 0.16, 'triangle', 0.018); }],   // ...and the rush of the spring
     jetup:   [450, () => { puff(0.4, 0.02); tone(110, 78, 0.14, 'triangle', 0.018); tone(240, 170, 0.07, 'square', 0.004, 0.32); tone(72, 60, 0.3, 'sawtooth', 0.005, 0.36); }],
     jetfire: [500, () => { scrape(0.9, 0.018); puff(1.1, 0.03); tone(92, 58, 1.0, 'sawtooth', 0.01); tone(180, 120, 0.8, 'triangle', 0.008, 0.05); }],
     jetburn: [250, () => { scrape(0.25, 0.024); tone(1700, 1100, 0.2, 'sawtooth', 0.005); tone(260, 150, 0.12, 'triangle', 0.018); }],

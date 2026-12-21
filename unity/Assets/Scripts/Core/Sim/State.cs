@@ -448,6 +448,7 @@ namespace Twilight.Core
         public double skateTurns = double.NaN;
         public double skateSprays = double.NaN;
         public double skateWet = double.NaN;
+        public double leopardLeaps = double.NaN, leopardBack = double.NaN, leopardHits = double.NaN;   // Снежный барс: springs, from behind, landed on the hero
         public List<Foe> gyres;
         public double gyreUp = double.NaN;
         public double gyreChips = double.NaN;
@@ -1011,6 +1012,8 @@ namespace Twilight.Core
         public double jetCd = double.NaN, jetA = double.NaN, jetDir = double.NaN;   // Горнодув
         public double sdx = double.NaN, sdy = double.NaN, skT = double.NaN;   // Водомерка: its way, time into the stroke
         public bool skSeen;
+        public double prowlT = double.NaN, pawT = double.NaN, leapL = double.NaN;   // Снежный барс: time prowling, to the next pawprint, length of the spring
+        public bool pawS, leapBack;   // which paw, and whether the spring began from behind the hero
         public double caravanHeld = double.NaN;
         public double aimA = double.NaN;
         public bool aimLock;

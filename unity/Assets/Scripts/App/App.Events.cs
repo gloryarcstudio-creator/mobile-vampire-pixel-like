@@ -166,6 +166,7 @@ namespace Twilight.App
             ["sunlit"] = ("lensman", 0.1),
             ["jetup"] = ("bellows", 0.1),
             ["striderin"] = ("strider", 0.6),
+            ["leopardcrouch"] = ("leopard", 0.1),
             ["lay"] = ("brooder", 0.6),
             ["swellup"] = ("bloater", 0.1),
             ["conethrow"] = ("squirrel", 0.1),

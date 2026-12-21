@@ -4264,6 +4264,64 @@ const META = {
       && striderT.turnAt >= 6 && striderT.turnAt <= 12 && striderT.turnAim > 0.999 && striderT.turns === 1 && striderT.bite === Math.round(striderT.dmg) && striderT.bites === 1 && striderT.back
       && striderT.sprays >= 1 && striderT.wetHits >= 1 && striderT.sprayLost >= Math.round(striderT.shot) && striderT.ev === 'striderin,skate,skatespray' && striderT.ahead === 0
       && striderT.cap === 3 && striderT.where === 'marsh' && striderT.spr === '28x21,28x21,28x21', JSON.stringify(striderT));
+  // Снежный барс: near the hero it keeps `ring` off him and slinks round to his back; there it crouches (the lane locked,
+  // aimed where he will be), springs down it, bites `bite` × harder and stops on him; a step aside lets it fly by
+  const leopardT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.leopard.prowl, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'pass' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    // a leopard at (ox, oy) from a hero facing right; `walk(i, h)` gives the stick; steps until `stop(e)` or n steps
+    const run = (ox, oy, n, walk, stop, prep) => {
+      const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'leopard', h.x + ox, h.y + oy), hp0 = h.hp, ev = new Set();
+      h.dirX = 1; h.dirY = 0; e.actCd = 0; if (prep) prep(g, e, h);
+      let i = 0, minD = 1e9, maxD = 0, crouchAt = null;
+      for (; i < n; i++) {
+        g.events.length = 0; h.iframes = 0; const hx = h.x, hy = h.y, inp = walk ? walk(i, h) : { x: 0, y: 0 };
+        S.stepGame(g, 1 / 60, inp); if (!walk) { h.x = hx; h.y = hy; }
+        for (const k of g.events) ev.add(k);
+        const d = Math.hypot(e.x - h.x, e.y - h.y);
+        if (i > 30 && !e.state) { minD = Math.min(minD, d); maxD = Math.max(maxD, d); }
+        if (e.state === 'crouch' && !crouchAt) crouchAt = { i, a: Math.atan2(e.y - h.y, e.x - h.x), d, L: e.leapL, cd: [e.cdx, e.cdy] };
+        if (stop && stop(e, g)) break;
+      }
+      return { g, e, h, i, ev, minD, maxD, crouchAt, lost: Math.round(hp0 - h.hp) };
+    };
+    { // in front of a still hero: it slinks round (within its band) to his back, crouches there, springs and bites
+      const o = run(80, 0, 900, null, (e, g) => g.leopardHits > 0 || (e.state === 'rest' && g.leopardLeaps));
+      const c = o.crouchAt || {};
+      r.band = [Math.round(o.minD), Math.round(o.maxD)]; r.backA = c.a !== undefined ? +Math.abs(Math.abs(c.a) - Math.PI).toFixed(2) : null;
+      r.lane = c.L !== undefined ? +(c.L - c.d).toFixed(1) : null; r.bite = o.lost; r.dmg = Math.round(o.e.dmg * K.bite);
+      r.hits = o.g.leopardHits; r.back = o.g.leopardBack; r.after = o.e.state; r.paws = o.g.fx.filter(f => f.type === 'leopardpaw').length > 0;
+      r.ev = ['leopardcrouch', 'leopardleap', 'leopardhit'].filter(k => o.ev.has(k)).join(); }
+    { // the same, but once it crouches the hero walks down (across its lane): it flies by
+      let go = false;
+      const o = run(80, 0, 900, () => ({ x: 0, y: go ? 1 : 0 }), e => { if (e.state === 'crouch') go = true; return e.state === 'rest'; });
+      r.dodge = [o.g.leopardLeaps, o.g.leopardHits, o.lost]; }
+    { // behind a hero who walks on to the right: the spring is aimed where he will be
+      const o = run(-70, 0, 60, () => ({ x: 1, y: 0 }), e => e.state === 'crouch'), sp = S.CONFIG.hero.speed * o.g.stats.speed;
+      r.leadDir = +o.e.cdx.toFixed(2); r.leadL = +(o.e.leapL - (70 + sp * (K.crouch + K.lead) + K.over)).toFixed(0); }
+    { // tired of waiting it springs from where it is, in front of him (not counted as from behind)
+      const o = run(70, 0, 200, null, (e, g) => e.state === 'rest' || g.leopardHits > 0, (g, e) => { e.prowlT = K.wait; });
+      r.front = [o.g.leopardLeaps, o.g.leopardBack, o.crouchAt ? +Math.abs(o.crouchAt.a).toFixed(2) : null]; }
+    { // far off it walks straight in at its own speed
+      const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'leopard', h.x - 150, h.y), x0 = e.x;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.walk = +((e.x - x0) * 60).toFixed(1); }
+    { const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.leopard; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = g3.enemies.filter(o => !o.dead && o.type === 'leopard').length; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('leopard')).map(([id]) => id).join();
+    r.spr = [0, 1, 2, 3].map(f => S.renderer.sprite('leopard', f).width + 'x' + S.renderer.sprite('leopard', f).height).join();
+    return r;
+  });
+  check('Снежный барс: держится в кольце вокруг героя и заходит ему за спину; там припадает, прыгает и кусает в полтора раза сильнее; шаг вбок — пролетает мимо; прыжок с упреждением; заждавшись, прыгает и спереди; не больше двух; только на перевале',
+    leopardT.band[0] >= 52 && leopardT.band[1] <= 88 && leopardT.backA !== null && leopardT.backA < 0.6 && leopardT.lane === 18 && leopardT.bite === leopardT.dmg && leopardT.hits === 1 && leopardT.back === 1
+      && leopardT.after === 'rest' && leopardT.paws && leopardT.ev === 'leopardcrouch,leopardleap,leopardhit' && leopardT.dodge[0] === 1 && leopardT.dodge[1] === 0 && leopardT.dodge[2] === 0
+      && leopardT.leadDir > 0.99 && Math.abs(leopardT.leadL) <= 4 && leopardT.front[0] === 1 && leopardT.front[1] === 0 && leopardT.front[2] < 0.3 && leopardT.walk >= 30 && leopardT.walk <= 40
+      && leopardT.cap === 2 && leopardT.where === 'pass' && leopardT.spr === '32x20,32x20,32x20,32x20', JSON.stringify(leopardT));
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
   // knocks a bundle off every 0.45 s (a gem, a coin or a potion); weapons don't; past the far edge it fades with the rest

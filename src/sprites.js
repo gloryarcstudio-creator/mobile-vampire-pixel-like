@@ -3556,6 +3556,64 @@ function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   return PF.outline(p, outline ? { color: outline } : undefined);
 }
 
+// Снежный барс: a long low snow cat, smoke-pale with dark rosettes, a thick tail as long as itself curling up at the tip,
+// small round ears and pale jade eyes. 0–1 slinking, 2 crouched (hindquarters up, tail lashing), 3 in the air, stretched out
+const LEOPARD = ['#23263a', '#4d536e', '#868ca6', '#b9bdcc', '#e2e2e8'];
+const ROSETTE = '#33364e';
+function mkLeopard(f) {
+  const p = PF.create(32, 20), L = LEOPARD, dark = L.slice(0, 4), eye = ['#16302a', '#3f8f78', '#a8f0d6'];
+  const ros = pts => { for (const [x, y] of pts) { PF.px(p, x, y, ROSETTE); PF.px(p, x + 1, y - 1, ROSETTE); PF.px(p, x + 2, y, ROSETTE); } };   // open rosettes
+  const dots = pts => { for (const [x, y] of pts) PF.px(p, x, y, ROSETTE); };
+  const head = (x, y, low) => {   // round head, short muzzle, small round ears, pale jade eyes
+    PF.poly(p, [[x - 2.6, y - 1.6], [x - 1.8, y - 3.8], [x - 0.6, y - 2]], L); PF.poly(p, [[x + 0.4, y - 2.2], [x + 1.4, y - 4], [x + 2.4, y - 1.8]], dark);
+    PF.ellipse(p, x, y, 3.5, 3, L, { bias: 0.42 });
+    PF.ellipse(p, x + 2.6, y + 1, 1.9, 1.4, L.slice(1), { bias: 0.5 });
+    PF.px(p, x + 4.3, y + 0.6, INK); PF.px(p, x + 3.6, y + 2, L[0]);
+    PF.px(p, x + 1, y - 0.6, eye[2]); PF.px(p, x + 2, y - 0.6, eye[1]);
+    dots([[x - 1.4, y - 1.2], [x - 2, y + 0.8]]);
+    if (low) PF.px(p, x + 0.4, y + 2, L[1]);
+  };
+  if (f === 2) {   // crouched low, ready: chest on the snow, hindquarters up, tail lashing high
+    PF.capsule(p, 8, 10.5, 4.5, 6, 1.9, 1.7, L, { bias: 0.4 }); PF.capsule(p, 4.5, 6, 4, 1.8, 1.7, 1.4, L, { bias: 0.4 });
+    dots([[4, 2], [5, 4], [4, 7]]); PF.px(p, 4, 1, L[0]);
+    PF.capsule(p, 10, 12, 9.5, 18, 1.3, 1.1, dark); PF.capsule(p, 22, 15.5, 24, 18.5, 1.2, 1, dark);
+    PF.ellipse(p, 16, 13.4, 9.4, 3.3, L, { bias: 0.36 });
+    PF.ellipse(p, 10.5, 11.5, 3.8, 3.5, L, { bias: 0.4 });
+    PF.ellipse(p, 18.5, 15.6, 5, 1.3, L.slice(3), { rim: false, dither: 0.55 });
+    ros([[8, 11], [12, 12], [16, 12], [20, 13], [13, 15]]); dots([[10, 9], [18, 15], [23, 14]]);
+    PF.capsule(p, 12, 13, 12.5, 18.5, 1.6, 1.3, L); PF.capsule(p, 21, 15, 23.5, 18.6, 1.5, 1.2, L);
+    PF.box(p, 11.5, 18.4, 2.6, 1.3, L.slice(1), { r: 0.5 }); PF.box(p, 23, 18.4, 2.6, 1.3, L.slice(1), { r: 0.5 });
+    head(26.4, 14.4, true);
+    return PF.outline(p);
+  }
+  if (f === 3) {   // in mid-spring: stretched long, forepaws reaching, hind legs thrown back, tail straight out behind
+    PF.capsule(p, 8, 8.5, 1.4, 6.5, 1.9, 1.5, L, { bias: 0.4 }); dots([[2, 6], [4, 7], [6, 7]]); PF.px(p, 1, 6, L[0]);
+    PF.capsule(p, 10, 10.5, 4, 14.5, 1.3, 1, dark); PF.capsule(p, 22, 10.5, 27.5, 13.5, 1.2, 1, dark);
+    PF.ellipse(p, 16, 9, 10, 3.1, L, { bias: 0.36 });
+    PF.ellipse(p, 17.5, 11, 6, 1.3, L.slice(3), { rim: false, dither: 0.55 });
+    ros([[9, 8], [13, 8], [17, 9], [21, 8], [15, 11]]); dots([[11, 10], [19, 11], [7, 9]]);
+    PF.capsule(p, 11, 10.5, 4.5, 15.5, 1.6, 1.2, L); PF.capsule(p, 22, 11, 28.5, 12.6, 1.5, 1.1, L);
+    PF.px(p, 4, 16, L[1]); PF.px(p, 29.5, 12.6, L[1]);
+    head(26.6, 7.4);
+    PF.line(p, 28.5, 9.6, 30, 9.6, L[0]); PF.px(p, 29, 10, R.bone[4]);
+    return PF.outline(p);
+  }
+  const ph = f / 2 * Math.PI * 2, sw = Math.sin(ph) * 1.8, b = f % 2;
+  // the thick tail as long as itself, held low behind, its tip curling up
+  PF.capsule(p, 8, 10 + b, 3.6, 12.6 + b * 0.5, 1.7, 1.5, L, { bias: 0.4 }); PF.capsule(p, 3.6, 12.6 + b * 0.5, 1.6, 8 + b, 1.5, 1.4, L, { bias: 0.4 });
+  dots([[2, 9 + b], [2, 11 + b], [4, 12], [6, 11]]); PF.px(p, 2, 7 + b, L[0]); PF.px(p, 1, 8 + b, L[0]);
+  // far legs, the long low body with a pale belly and dark open rosettes
+  PF.capsule(p, 11.5, 13 + b, 11 + sw, 18, 1.3, 1.1, dark); PF.capsule(p, 21.5, 13 + b, 22.5 - sw, 18, 1.2, 1, dark);
+  PF.ellipse(p, 16, 11.4 + b, 9, 3.4, L, { bias: 0.36 });
+  PF.ellipse(p, 17.5, 13.6 + b, 5.5, 1.3, L.slice(3), { rim: false, dither: 0.55 });
+  ros([[9, 10 + b], [13, 10 + b], [17, 11 + b], [21, 10 + b], [15, 13 + b]]); dots([[11, 13 + b], [19, 13 + b], [24, 11 + b]]);
+  // near legs, thick soft paws
+  PF.capsule(p, 10, 13.5 + b, 9.5 - sw, 18.2, 1.6, 1.3, L); PF.capsule(p, 20.5, 13.5 + b, 21 + sw, 18.2, 1.5, 1.2, L);
+  for (const x of [9.5 - sw, 21 + sw]) PF.box(p, Math.round(x) - 1, 18.2, 2.8, 1.4, L.slice(1), { r: 0.5 });
+  head(25.6, 9.4 + b);
+  return PF.outline(p);
+}
+
 // Снежный йети: a hunched shaggy giant in pale fur with a hump of a back, a slate face with icy eyes and tusks
 // under a heavy brow, long arms with big slate fists. `heave`: both arms up, the snowball (drawn by the renderer) on its palms.
 const YETI = ['#262e4e', '#4a5680', '#8090ba', '#c2cee6', '#eef4ff'];
@@ -6379,6 +6437,7 @@ const SPRITES = {
   sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },
   cone: { n: 4, make: mkCone },
   tick:     { n: 4, make: mkTick },
+  leopard:  { n: 4, make: mkLeopard },          // Снежный барс: 0–1 slinking, 2 crouched, 3 in the air
   strider:  { n: 3, make: mkStrider },          // Водомерка: 0 glide, 1 reach, 2 push
   vulture:  { n: 4, make: mkVulture },
   vultureDive: { n: 1, make: mkVultureDive },
