@@ -345,6 +345,14 @@ namespace Twilight.Core
         public double millKills = double.NaN;
         public double millBest = double.NaN;
         public double millHits = double.NaN;
+        public double pendT = double.NaN;
+        public Pendulum pend;
+        public double pendN = double.NaN;
+        public double pendCuts = double.NaN;
+        public double pendKills = double.NaN;
+        public double pendBest = double.NaN;
+        public double pendHits = double.NaN;
+        public double pendHurt = double.NaN;
         public double sailT = double.NaN;
         public Sail sail;
         public double sailN = double.NaN;
@@ -1206,6 +1214,22 @@ namespace Twilight.Core
         public double kills = double.NaN;
         public double run = double.NaN;
         public double dust = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.pend: Маятник
+    public sealed partial class Pendulum
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+        public double t = double.NaN;
+        public double pass = double.NaN;
+        public List<double> hit;
+        public double heroPass = double.NaN;
+        public double cuts = double.NaN;
+        public double kills = double.NaN;
         public double seed = double.NaN;
     }
 

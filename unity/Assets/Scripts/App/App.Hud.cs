@@ -203,7 +203,7 @@ namespace Twilight.App
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
             ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a",
-            ["mill"] = "#d8ccb4", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
+            ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
         sealed class EvRow { public string id, name; public double end, dur; public EvRow(string i, string n, double e, double d) { id = i; name = n; end = e; dur = d; } }
@@ -218,6 +218,7 @@ namespace Twilight.App
                 : g.raining ? new EvRow("rain", "Огненный дождь", g.rainEnd, C.meteor.dur)
                 : g.watch != null && g.watch.end == null ? new EvRow("watch", "Костёр", g.t - g.watch.t + C.watch.hold, C.watch.hold)
                 : g.mill != null ? new EvRow("mill", "Жернов", g.t - g.mill.t + C.mill.life, C.mill.life)   // Жернов: how long before it cracks
+                : g.pend != null && g.pend.t >= C.pendulum.warn ? new EvRow("pendulum", "Маятник", g.t - g.pend.t + C.pendulum.warn + C.pendulum.life, C.pendulum.life)   // Маятник: how long it swings yet
                 : g.geysers != null && g.geysers.Count > 0 ? new EvRow("geyser", "Гейзеры", g.t - g.geysers[0].t + C.geyser.life, C.geyser.life)
                 : g.spring != null ? new EvRow("hotspring", "Источник", g.t - g.spring.t + C.hotspring.life, C.hotspring.life)
                 : g.vein != null && g.vein.end == null ? new EvRow("vein", "Жила " + JsNum.ToString(g.vein.left) + "/" + JsNum.ToString(C.vein.n), g.t - g.vein.t + C.vein.life, C.vein.life)

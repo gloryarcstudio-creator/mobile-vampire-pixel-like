@@ -1246,6 +1246,7 @@ namespace Twilight.Core
         }
 
         if (T(s.watch)) watchGround(s, X, Y);   // Сторожевой костёр: the warm circle round it and how long it has held
+        if (T(s.pend)) pendGround(s, X, Y);   // Маятник: its swing line and the blade's shadow
         if (T(s.sail)) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
         if (s.omens.Contains("thick") && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
         if (T(s.mirage)) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves

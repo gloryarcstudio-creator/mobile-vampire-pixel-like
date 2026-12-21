@@ -315,6 +315,14 @@ namespace Twilight.Core
                 millKills = 0,
                 millBest = 0,
                 millHits = 0,
+                pendT = 1e9,
+                pend = null,
+                pendN = 0,
+                pendCuts = 0,
+                pendKills = 0,
+                pendBest = 0,
+                pendHits = 0,
+                pendHurt = 0,
                 sailT = 1e9,
                 sail = null,
                 sailN = 0,
@@ -627,6 +635,7 @@ namespace Twilight.Core
             if (M.alarm) s.alarmT = CONFIG.alarm.first;
             if (M.watch) s.watchT = CONFIG.watch.first;
             if (M.mill) s.millT = CONFIG.mill.first;
+            if (M.pendulum) s.pendT = CONFIG.pendulum.first;
             if (M.sail) s.sailT = CONFIG.sail.first;
             if (M.caravan) s.caravanT = CONFIG.caravan.first;
             if (M.cavein) s.caveT = CONFIG.cavein.first;

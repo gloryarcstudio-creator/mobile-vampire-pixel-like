@@ -82,6 +82,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.snaresLaid)) { s.snaresLaid = 0; s.snaresHero = 0; s.snaresFoes = 0; s.snareKills = 0; }   // and before «Забытые капканы» (C225)
             if (s.traps == null) s.traps = new List<Trap>();
             if (double.IsNaN(s.shaftT)) { s.shaftT = MAPS[s.mapId].shaft ? s.t + 30 : 1e9; s.shaftN = 0; s.shaftTrips = 0; s.shaftHits = 0; s.shaftKills = 0; s.shaftUnused = 0; }   // and before Старая штольня (C234)
+            if (double.IsNaN(s.pendT)) { s.pendT = MAPS[s.mapId].pendulum ? s.t + 30 : 1e9; s.pendN = 0; s.pendCuts = 0; s.pendKills = 0; s.pendBest = 0; s.pendHits = 0; s.pendHurt = 0; }   // and before Маятник (C240)
             // and before Призрачный караван (C219)
             if (double.IsNaN(s.caravanT)) {
                 s.caravanT = MAPS[s.mapId].caravan ? s.t + 30 : 1e9;

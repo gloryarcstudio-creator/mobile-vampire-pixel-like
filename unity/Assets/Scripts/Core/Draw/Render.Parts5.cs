@@ -134,6 +134,50 @@ namespace Twilight.Core
           }
           l.lineWidth = 1;
         }
+        // Маятник: where the blade is now on its swing (ground point), how high it hangs over the ground (px) and how fast it
+        // goes (0–1, signed along the line). Coming down it hangs at the far end; rising away it keeps swinging as it goes up
+        sealed class PendQ { internal double x, y, lift, v, down, up; }
+        static PendQ pendPose(Game s, Pendulum p)
+        {
+          var C = CONFIG.pendulum; var sw = Max(0, p.t - C.warn); var th = 2 * PI * sw / C.period; var c = Cos(th);
+          var down = p.t < C.warn ? 1 - p.t / C.warn : 0; var up = p.t > C.warn + C.life ? (p.t - C.warn - C.life) / C.rise : 0;
+          return new PendQ { x = p.x + p.ux * C.amp * c, y = p.y + p.uy * C.amp * c, lift = 5 + 12 * c * c + 150 * (down * down + up * up), v = -Sin(th), down = down, up = up };
+        }
+        // the swing line: a dotted rust-red line from end to end, two notches at its ends; the blade's shadow on it, darker as it comes down
+        static void pendGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.pendulum; var p = s.pend; var q = pendPose(s, p); var fade = Min(Min(1, p.t / 0.5), (C.warn + C.life + C.rise - p.t) / C.rise);
+          var ax = X(p.x - p.ux * C.amp); var ay = Y(p.y - p.uy * C.amp); var bx = X(p.x + p.ux * C.amp); var by = Y(p.y + p.uy * C.amp); var n = Max(2, Round(Hypot(bx - ax, by - ay) / 5));
+          var warm = p.t < C.warn ? 0.35 + 0.35 * Abs(Sin(p.t * 9)) : 0.35;
+          for (int i = 0; i <= n; i++) {
+            var k = i / n; var x = Round(ax + (bx - ax) * k); var y = Round(ay + (by - ay) * k);
+            l.fillStyle = "rgba(30,12,10," + (0.4 * fade).toFixed(3) + ")"; l.fillRect(x - 1, y, 3, 2);
+            l.fillStyle = "rgba(196,74,52," + (warm * fade).toFixed(3) + ")"; l.fillRect(x, y, 2, 1);
+          }
+          foreach (var (ex, ey) in new (double, double)[] { (ax, ay), (bx, by) }) {
+            l.fillStyle = "rgba(196,74,52," + (0.6 * fade).toFixed(3) + ")";
+            l.fillRect(Round(ex - p.uy * 4) - 1, Round(ey + p.ux * 4) - 1, 2, 2); l.fillRect(Round(ex + p.uy * 4) - 1, Round(ey - p.ux * 4) - 1, 2, 2);
+          }
+          var sh = Max(0, 1 - q.lift / 160);   // the blade's shadow under it
+          l.fillStyle = "rgba(12,8,30," + (0.38 * sh * fade).toFixed(3) + ")";
+          l.beginPath(); l.ellipse(X(q.x), Y(q.y), 14 - 6 * (1 - sh), 3, 0, 0, PI * 2); l.fill();
+        }
+        // the chain from high above the middle of the swing down to the blade, and the blade with a blur behind it while fast
+        static void drawPend(Game s, Pendulum p, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.pendulum; var q = pendPose(s, p); var cx = X(q.x); var cy = Y(q.y) - q.lift; var px = X(p.x); var py = Y(p.y) - 230;
+          var n = Max(4, Round(Hypot(cx - px, cy - 20 - py) / 4));
+          for (int pass = 0; pass < 2; pass++) for (int i = 0; i < n; i++) {   // links, dark and lit in turn, over a dark outline
+            var k = i / n; var x = Round(px + (cx - px) * k); var y = Round(py + (cy - 20 - py) * k);
+            if (pass != 0) { l.fillStyle = i % 2 != 0 ? "#5a4c52" : "#a8989a"; l.fillRect(x - 1, y - 1, 2, 3); } else { l.fillStyle = "#1a1216"; l.fillRect(x - 2, y - 2, 4, 5); }
+          }
+          var fast = Abs(q.v) >= C.fast && q.down == 0 && q.up == 0;
+          if (fast) for (int k = 3; k >= 1; k--) {   // a blur of the blade behind it
+            var bx = X(q.x - p.ux * Sign(q.v) * k * 5); var by = Y(q.y - p.uy * Sign(q.v) * k * 5) - q.lift;
+            spr("pendBlade", 0, bx, by - 9, false, false, 0.16 * (4 - k) * Abs(q.v));
+          }
+          spr("pendBlade", fast ? 1 : 0, cx, cy - 9);
+        }
         // the yacht itself, beached among the actors: the sail up and flapping, a gold chevron bobbing over it; left to the wind,
         // it sinks into the sand, the sail furled; under the hero (drawn with him, see the hero) under full sail
         // Жернов: the stone on its edge, turning as it rolls; at rest with the hero near, pale chevrons on the ground show which

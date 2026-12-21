@@ -193,6 +193,7 @@ namespace Twilight.Core
             if (s.shackle != null) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
             if (s.chalk != null) chalkSystem(s, dt);
             if (s.mill != null || s.t >= s.millT) millSystem(s, dt);
+            if (s.pend != null || s.t >= s.pendT) pendSystem(s, dt);
             if (s.mirage != null) mirageSystem(s, dt);
             if (st.mark > 0 || !Undef(s.markId)) markSystem(s);
             weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower

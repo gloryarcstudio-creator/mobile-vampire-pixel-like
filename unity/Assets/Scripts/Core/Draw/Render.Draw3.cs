@@ -215,6 +215,7 @@ namespace Twilight.Core
           if (best != null && !s.caravan.camels.Exists(c => { var x = X(c.x); var y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, "#9fe8d8", 30, "camelPack");
         }
         if (T(s.mill) && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, "#d8ccb4", 24);   // the millstone off screen   // a beached sand yacht off screen
+        if (T(s.pend) && !s.over) edgeArrow(s.pend.x, s.pend.y - 10, "#c44a34", 24);   // the pendulum off screen
         if (T(s.wisps) && !T(s.wisps.end) && !T(s.wisps.flare) && !s.over) { var p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, "#a8f0ff", 24); }   // a marsh light off screen   // a ring of mushrooms off screen
         if (T(s.star) && !s.over) edgeArrow(s.star.x, s.star.y, "#ffffff", 30, "starshard");   // where the falling star will strike
         if (!s.over && s.omens.Contains("lamps")) {   // Свет фонарей: the lanterns off screen, a sleeping false one among them

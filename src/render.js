@@ -2192,6 +2192,46 @@ function createRenderer(canvas) {
     }
   }
 
+  // Маятник: where the blade is now on its swing (ground point), how high it hangs over the ground (px) and how fast it
+  // goes (0–1, signed along the line). Coming down it hangs at the far end; rising away it keeps swinging as it goes up
+  function pendPose(s, p) {
+    const C = CONFIG.pendulum, sw = Math.max(0, p.t - C.warn), th = 2 * Math.PI * sw / C.period, c = Math.cos(th);
+    const down = p.t < C.warn ? 1 - p.t / C.warn : 0, up = p.t > C.warn + C.life ? (p.t - C.warn - C.life) / C.rise : 0;
+    return { x: p.x + p.ux * C.amp * c, y: p.y + p.uy * C.amp * c, lift: 5 + 12 * c * c + 150 * (down * down + up * up), v: -Math.sin(th), down, up };
+  }
+  // the swing line: a dotted rust-red line from end to end, two notches at its ends; the blade's shadow on it, darker as it comes down
+  function pendGround(s, X, Y) {
+    const C = CONFIG.pendulum, p = s.pend, q = pendPose(s, p), fade = Math.min(1, p.t / 0.5, (C.warn + C.life + C.rise - p.t) / C.rise);
+    const ax = X(p.x - p.ux * C.amp), ay = Y(p.y - p.uy * C.amp), bx = X(p.x + p.ux * C.amp), by = Y(p.y + p.uy * C.amp), n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay) / 5));
+    const warm = p.t < C.warn ? 0.35 + 0.35 * Math.abs(Math.sin(p.t * 9)) : 0.35;
+    for (let i = 0; i <= n; i++) {
+      const k = i / n, x = Math.round(ax + (bx - ax) * k), y = Math.round(ay + (by - ay) * k);
+      l.fillStyle = `rgba(30,12,10,${(0.4 * fade).toFixed(3)})`; l.fillRect(x - 1, y, 3, 2);
+      l.fillStyle = `rgba(196,74,52,${(warm * fade).toFixed(3)})`; l.fillRect(x, y, 2, 1);
+    }
+    for (const [ex, ey] of [[ax, ay], [bx, by]]) {
+      l.fillStyle = `rgba(196,74,52,${(0.6 * fade).toFixed(3)})`;
+      l.fillRect(Math.round(ex - p.uy * 4) - 1, Math.round(ey + p.ux * 4) - 1, 2, 2); l.fillRect(Math.round(ex + p.uy * 4) - 1, Math.round(ey - p.ux * 4) - 1, 2, 2);
+    }
+    const sh = Math.max(0, 1 - q.lift / 160);   // the blade's shadow under it
+    l.fillStyle = `rgba(12,8,30,${(0.38 * sh * fade).toFixed(3)})`;
+    l.beginPath(); l.ellipse(X(q.x), Y(q.y), 14 - 6 * (1 - sh), 3, 0, 0, Math.PI * 2); l.fill();
+  }
+  // the chain from high above the middle of the swing down to the blade, and the blade with a blur behind it while fast
+  function drawPend(s, p, X, Y) {
+    const C = CONFIG.pendulum, q = pendPose(s, p), cx = X(q.x), cy = Y(q.y) - q.lift, px = X(p.x), py = Y(p.y) - 230;
+    const n = Math.max(4, Math.round(Math.hypot(cx - px, cy - 20 - py) / 4));
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) {   // links, dark and lit in turn, over a dark outline
+      const k = i / n, x = Math.round(px + (cx - px) * k), y = Math.round(py + (cy - 20 - py) * k);
+      if (pass) { l.fillStyle = i % 2 ? '#5a4c52' : '#a8989a'; l.fillRect(x - 1, y - 1, 2, 3); } else { l.fillStyle = '#1a1216'; l.fillRect(x - 2, y - 2, 4, 5); }
+    }
+    const fast = Math.abs(q.v) >= C.fast && !q.down && !q.up;
+    if (fast) for (let k = 3; k >= 1; k--) {   // a blur of the blade behind it
+      const bx = X(q.x - p.ux * Math.sign(q.v) * k * 5), by = Y(q.y - p.uy * Math.sign(q.v) * k * 5) - q.lift;
+      spr('pendBlade', 0, bx, by - 9, false, false, 0.16 * (4 - k) * Math.abs(q.v));
+    }
+    spr('pendBlade', fast ? 1 : 0, cx, cy - 9);
+  }
   function watchGround(s, X, Y) {
     const f = s.watch, C = CONFIG.watch, cx = X(f.x), cy = Y(f.y);
     if (cx < -80 || cy < -60 || cx > W + 80 || cy > H + 60) return;
@@ -4107,6 +4147,7 @@ function createRenderer(canvas) {
     }
 
     if (s.watch) watchGround(s, X, Y);   // Сторожевой костёр: the warm circle round it and how long it has held
+    if (s.pend) pendGround(s, X, Y);   // Маятник: its swing line and the blade's shadow
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
@@ -4276,6 +4317,7 @@ function createRenderer(canvas) {
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.sail && !s.sail.ride && s.sail.end !== 'wreck') actors.push({ sailB: s.sail, x: s.sail.x, y: s.sail.y - CONFIG.bog.foot });
     if (s.mill) actors.push({ millS: s.mill, x: s.mill.x, y: s.mill.y - CONFIG.bog.foot });
+    if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
@@ -4639,6 +4681,7 @@ function createRenderer(canvas) {
       if (a.watchF) { drawWatch(s, a.watchF, X, Y); continue; }
       if (a.sailB) { drawSailBoat(s, a.sailB, X, Y); continue; }
       if (a.millS) { drawMill(s, a.millS, X, Y); continue; }
+      if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
@@ -7205,6 +7248,14 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(k * Math.PI) * 9), i % 2 + 1, i % 2 + 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'pendcut') {   // Маятник: a bright slash across the foe the way the blade went, sparks flying on
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, sx = -f.dy, sy = f.dx;
+        for (let i = -6; i <= 6; i++) {
+          const x = Math.round(cx + sx * i + f.dx * (k * 10 + Math.abs(i) * 0.4)), y = Math.round(cy + sy * i * 0.8 + f.dy * (k * 10 + Math.abs(i) * 0.4));
+          l.fillStyle = `rgba(255,${Math.abs(i) < 3 ? 250 : 190},${Math.abs(i) < 3 ? 230 : 160},${(1 - k).toFixed(3)})`; l.fillRect(x, y, 2, 1);
+        }
+        l.fillStyle = `rgba(255,170,90,${(1 - k).toFixed(3)})`;
+        for (let i = 0; i < 4; i++) l.fillRect(Math.round(cx + f.dx * (8 + k * 18) + sx * (i - 1.5) * 4), Math.round(cy + f.dy * (8 + k * 18) + sy * (i - 1.5) * 3), 1, 1);
       } else if (f.type === 'millland' || f.type === 'millcrush') {   // Жернов: it drops on its edge (a ring of dust); it runs over a foe (grit and a flash)
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), land = f.type === 'millland';
         l.strokeStyle = `rgba(214,202,174,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
@@ -7809,6 +7860,7 @@ function createRenderer(canvas) {
       if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
     }
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
+    if (s.pend && !s.over) edgeArrow(s.pend.x, s.pend.y - 10, '#c44a34', 24);   // the pendulum off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
     if (s.star && !s.over) edgeArrow(s.star.x, s.star.y, '#ffffff', 30, 'starshard');   // where the falling star will strike
     if (!s.over && s.omens.includes('lamps')) {   // Свет фонарей: the lanterns off screen, a sleeping false one among them

@@ -64,6 +64,7 @@ function createGame(seed, opts = {}) {
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, stasisT: 0, stasisCd: 0, stasisAt: 0, stasisDur: 0, stasisN: 0, stasisTime: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
+    pendT: 1e9, pend: null, pendN: 0, pendCuts: 0, pendKills: 0, pendBest: 0, pendHits: 0, pendHurt: 0,   // Маятник: foes cut (slain, the most by one blade), elites and guardians struck, the hero cut
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
@@ -130,6 +131,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].alarm) s.alarmT = CONFIG.alarm.first;
   if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
   if (MAPS[s.mapId].mill) s.millT = CONFIG.mill.first;
+  if (MAPS[s.mapId].pendulum) s.pendT = CONFIG.pendulum.first;
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
@@ -485,6 +487,7 @@ function stepGame(s, dt, input) {
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
   if (s.mill || s.t >= s.millT) millSystem(s, dt);
+  if (s.pend || s.t >= s.pendT) pendSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
   weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
@@ -2753,6 +2756,59 @@ function millSystem(s, dt) {
     } else if (!e.dead) { e.x = m.x + ex / ed * rr; e.y = m.y + ey / ed * rr - e.r * 0.5; }   // round it, not through it
   });
   s.dmgSrc = src;
+}
+
+// Маятник (maps with `pendulum`): a great blade on a chain swings along a line across the hero's way. p.x, p.y: the
+// middle of its swing on the ground (level with the feet), p.ux, p.uy: the line's way. Hung at one end, it swings from
+// there: the blade at p + u·amp·cos θ, θ = 2π·(t − warn)/period; each pass (end to end) it cuts a foe or the hero once.
+// Placed by a hash of the run's seed (no s.rng)
+function pendSystem(s, dt) {
+  const C = CONFIG.pendulum, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.pend && s.t >= s.pendT) {
+    s.pendT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.pendN, u = j => bogHash(s.bogSeed, 3700 + n * 7, j);
+    const way = h.moving ? Math.atan2(h.dirY, h.dirX) : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    const a = way + Math.PI / 2 + (u(3) - 0.5) * 2 * C.turn;
+    s.pend = { x: h.x + Math.cos(way) * d, y: h.y + foot + Math.sin(way) * d, ux: Math.cos(a), uy: Math.sin(a), t: 0, pass: -1, hit: [], heroPass: -1, cuts: 0, kills: 0, seed: u(4) };
+    s.events.push('pendup');
+  }
+  const p = s.pend;
+  if (!p) return;
+  p.t += dt;
+  if (p.t >= C.warn + C.life + C.rise || Math.hypot(p.x - h.x, p.y - h.y - foot) > C.far) {
+    s.pendBest = Math.max(s.pendBest, p.kills); s.pend = null;
+    return;
+  }
+  if (p.t < C.warn || p.t >= C.warn + C.life) return;   // coming down, or rising away: it does no harm
+  const th = 2 * Math.PI * (p.t - C.warn) / C.period, pass = Math.floor(th / Math.PI), sn = -Math.sin(th);
+  if (pass !== p.pass) {   // at an end: a new pass, the whoosh as it sets off
+    p.pass = pass; p.hit = [];
+    if (Math.hypot(p.x - h.x, p.y - h.y - foot) < 150) s.events.push('pendswing');
+  }
+  if (Math.abs(sn) < C.fast) return;   // slow near the ends: it only nudges
+  const bx = p.x + p.ux * C.amp * Math.cos(th), by = p.y + p.uy * C.amp * Math.cos(th), mx = p.ux * Math.sign(sn), my = p.uy * Math.sign(sn);
+  const src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, bx, by, C.r + 8, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0 || p.hit.includes(e.id)) return;
+    if (Math.hypot(e.x - bx, e.y + e.r * 0.5 - by) >= C.r + e.r * 0.8) return;
+    p.hit.push(e.id); s.pendCuts++;
+    damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.elite : e.hp * 2 + 50, mx, my, e.boss ? 0 : C.kb);
+    if (e.boss || e.elite) s.pendHits++;
+    if (e.dead && !e.illusion) { p.kills++; s.pendKills++; }
+    addFx(s, { type: 'pendcut', x: e.x, y: e.y, dx: mx, dy: my, t: 0, life: 0.3 });
+    s.events.push(e.boss || e.elite ? 'pendthud' : 'pendcut');
+  });
+  s.dmgSrc = src;
+  if (p.heroPass !== pass && h.hp > 0 && !s.over && h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - bx, h.y + foot - by) < C.r + h.r) {
+    p.heroPass = pass;
+    if (hurtHero(s, C.hurt, 'pendulum', bx - mx * 20, by - foot - my * 20) !== false) {
+      s.pendHurt++;
+      addFx(s, { type: 'pendcut', x: h.x, y: h.y, dx: mx, dy: my, t: 0, life: 0.3 });
+      s.events.push('pendhurt');
+    }
+  }
 }
 
 // Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
@@ -8328,7 +8384,7 @@ function loadRun(json) {
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.blasts = s.blasts || 0; s.blastHits = s.blastHits || 0; s.blastsFelled = s.blastsFelled || 0; s.blastKills = s.blastKills || 0;
   s.fairyT = s.fairyT ?? (MAPS[s.mapId].fairy ? s.t + 30 : 1e9); s.fairy = s.fairy || null; s.fairyGrown = s.fairyGrown || 0; s.fairyDone = s.fairyDone || 0;
-  s.millT = s.millT ?? (MAPS[s.mapId].mill ? s.t + 30 : 1e9); s.mill = s.mill || null; s.millN = s.millN || 0; s.millPushes = s.millPushes || 0; s.millKills = s.millKills || 0; s.millBest = s.millBest || 0; s.millHits = s.millHits || 0;
+  s.millT = s.millT ?? (MAPS[s.mapId].mill ? s.t + 30 : 1e9); s.mill = s.mill || null; s.millN = s.millN || 0; s.millPushes = s.millPushes || 0; s.millKills = s.millKills || 0; s.millBest = s.millBest || 0; s.millHits = s.millHits || 0; s.pendT = s.pendT ?? (MAPS[s.mapId].pendulum ? s.t + 30 : 1e9); s.pend = s.pend || null; s.pendN = s.pendN || 0; s.pendCuts = s.pendCuts || 0; s.pendKills = s.pendKills || 0; s.pendBest = s.pendBest || 0; s.pendHits = s.pendHits || 0; s.pendHurt = s.pendHurt || 0;
   s.watchT = s.watchT ?? (MAPS[s.mapId].watch ? s.t + 30 : 1e9); s.watch = s.watch || null; s.watchN = s.watchN || 0; s.watchHeld = s.watchHeld || 0; s.watchLost = s.watchLost || 0;
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;

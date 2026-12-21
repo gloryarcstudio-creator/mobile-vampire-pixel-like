@@ -71,6 +71,7 @@ namespace Twilight.Core
         public CfgMurk murk;
         public CfgFunnel funnel;
         public CfgMill mill;
+        public CfgPendulum pendulum;
         public CfgSail sail;
         public CfgCaravan caravan;
         public CfgStarfall starfall;
@@ -1089,6 +1090,26 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double life = double.NaN;
         public double crack = double.NaN;
+        public double far = double.NaN;
+    }
+
+    public sealed partial class CfgPendulum
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double turn = double.NaN;
+        public double amp = double.NaN;
+        public double period = double.NaN;
+        public double warn = double.NaN;
+        public double life = double.NaN;
+        public double rise = double.NaN;
+        public double fast = double.NaN;
+        public double r = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double hurt = double.NaN;
         public double far = double.NaN;
     }
 
@@ -2792,6 +2813,7 @@ namespace Twilight.Core
         public bool alarm;
         public bool watch;
         public bool mill;
+        public bool pendulum;
         public bool cavein;
         public bool gas;
         public bool vein;

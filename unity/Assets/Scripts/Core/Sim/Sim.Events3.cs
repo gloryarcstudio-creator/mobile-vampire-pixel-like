@@ -172,6 +172,60 @@ namespace Twilight.Core
           s.dmgSrc = src;
         }
 
+        // Маятник (maps with `pendulum`): a great blade on a chain swings along a line across the hero's way. p.x, p.y: the
+        // middle of its swing on the ground (level with the feet), p.ux, p.uy: the line's way. Hung at one end, it swings from
+        // there: the blade at p + u·amp·cos θ, θ = 2π·(t − warn)/period; each pass (end to end) it cuts a foe or the hero once.
+        // Placed by a hash of the run's seed (no s.rng)
+        internal static void pendSystem(Game s, double dt)
+        {
+          var C = CONFIG.pendulum; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (!T(s.pend) && s.t >= s.pendT) {
+            s.pendT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var n = ++s.pendN; Func<double, double> u = j => bogHash(s.bogSeed, 3700 + n * 7, j);
+            var way = h.moving ? Atan2(h.dirY, h.dirX) : u(1) * PI * 2; var d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+            var a = way + PI / 2 + (u(3) - 0.5) * 2 * C.turn;
+            s.pend = new Pendulum { x = h.x + Cos(way) * d, y = h.y + foot + Sin(way) * d, ux = Cos(a), uy = Sin(a), t = 0, pass = -1, hit = new List<double>(), heroPass = -1, cuts = 0, kills = 0, seed = u(4) };
+            s.events.Add("pendup");
+          }
+          var p = s.pend;
+          if (!T(p)) return;
+          p.t += dt;
+          if (p.t >= C.warn + C.life + C.rise || Hypot(p.x - h.x, p.y - h.y - foot) > C.far) {
+            s.pendBest = Max(s.pendBest, p.kills); s.pend = null;
+            return;
+          }
+          if (p.t < C.warn || p.t >= C.warn + C.life) return;   // coming down, or rising away: it does no harm
+          double th = 2 * PI * (p.t - C.warn) / C.period; double pass = Floor(th / PI); double sn = -Sin(th);
+          if (pass != p.pass) {   // at an end: a new pass, the whoosh as it sets off
+            p.pass = pass; p.hit = new List<double>();
+            if (Hypot(p.x - h.x, p.y - h.y - foot) < 150) s.events.Add("pendswing");
+          }
+          if (Abs(sn) < C.fast) return;   // slow near the ends: it only nudges
+          double bx = p.x + p.ux * C.amp * Cos(th); double by = p.y + p.uy * C.amp * Cos(th); double mx = p.ux * Sign(sn); double my = p.uy * Sign(sn);
+          var src = s.dmgSrc;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          forEnemiesNear(s, bx, by, C.r + 8, e => {
+            if (e.dead || e.prop || e.sleep || e.under || T(e.blink) || e.riseT > 0 || p.hit.Contains(e.id)) return;
+            if (Hypot(e.x - bx, e.y + e.r * 0.5 - by) >= C.r + e.r * 0.8) return;
+            p.hit.Add(e.id); s.pendCuts++;
+            damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.elite : e.hp * 2 + 50, mx, my, e.boss ? 0 : C.kb);
+            if (e.boss || e.elite) s.pendHits++;
+            if (e.dead && !T(e.illusion)) { p.kills++; s.pendKills++; }
+            addFx(s, new Fx { type = "pendcut", x = e.x, y = e.y, dx = mx, dy = my, t = 0, life = 0.3 });
+            s.events.Add(e.boss || e.elite ? "pendthud" : "pendcut");
+          });
+          s.dmgSrc = src;
+          if (p.heroPass != pass && h.hp > 0 && !s.over && h.iframes <= 0 && !(h.dashT > 0) && Hypot(h.x - bx, h.y + foot - by) < C.r + h.r) {
+            p.heroPass = pass;
+            if (hurtHero(s, C.hurt, "pendulum", bx - mx * 20, by - foot - my * 20)) {
+              s.pendHurt++;
+              addFx(s, new Fx { type = "pendcut", x = h.x, y = h.y, dx = mx, dy = my, t = 0, life = 0.3 });
+              s.events.Add("pendhurt");
+            }
+          }
+        }
+
         // Песчаная ладья (maps with `sail`): the wind beaches a sand yacht near the hero; stepping aboard, it carries him fast on
         // its own course, turning toward the stick, and its bow rams the foes in its way. Then the sail tears. Placed by a hash of
         // the run's seed (no s.rng), so a run that never boards one plays out exactly as before

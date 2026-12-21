@@ -5886,6 +5886,23 @@ function mkTrap(f) {
 // Жернов (Павшая застава): an old millstone on its edge, its face to the viewer, the tread showing past it. Its dressing
 // is 8 furrows 45° apart, so 4 frames 11.25° apart turn it smoothly; the eye in the middle is round for the same reason
 const GRANITE = ['#29231f', '#463d35', '#695e50', '#8f836f', '#b9ab92', '#d6caae'];
+// Маятник: a heavy double-bitted blade hung by an iron eye: rusted iron, a bright honed edge on both crescents (frame 1:
+// the edge catching the light as it swings)
+function mkPendBlade(v) {
+  const W = 34, H = 28, p = PF.create(W, H), cx = 17;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ax = Math.abs(x + 0.5 - cx), dy = y + 0.5 - 16;
+    if (ax < 2.1) { if (y >= 4 && y <= H - 1) PF.px(p, x, y, x < cx - 1 ? R.steel[1] : x < cx ? R.steel[2] : R.steel[0]); continue; }   // the haft through the middle
+    const half = 3.2 + (ax - 2.1) * 0.86, out = 15.5 - (dy / 12) ** 2 * 3.8;   // a bit flaring away from the haft; its edge a curve
+    if (Math.abs(dy) > half || ax > out) continue;
+    const edge = out - ax, lit = dy < -4 ? 3 : dy < 4 ? 2 : 1;
+    PF.px(p, x, y, edge < 1.4 ? (v && dy < 2 ? '#ffffff' : R.steel[3]) : edge < 3 ? R.steel[2] : edge < 3.8 ? R.steel[1] : R.rust[Math.min(3, lit + (x < cx ? 0 : -1))]);
+  }
+  for (const [x, y, c] of [[16, 0, R.steel[2]], [17, 0, R.steel[2]], [15, 1, R.steel[1]], [18, 1, R.steel[1]], [14, 2, R.steel[1]], [19, 2, R.steel[1]], [15, 3, R.steel[1]], [18, 3, R.steel[1]], [16, 4, R.steel[2]], [17, 4, R.steel[2]]]) PF.px(p, x, y, c);   // the eye
+  for (const [x, y] of [[9, 12], [24, 20], [8, 20], [25, 13]]) PF.px(p, x, y, R.rust[0]);   // pits of rust
+  return PF.outline(p, { ink: '#120c0e' });
+}
+
 function mkMillstone(v) {
   const p = PF.create(36, 35), cx = 17, cy = 16.5, Rr = 15;
   PF.fill(p, cx - Rr, cy - Rr, cx + Rr + 3, cy + Rr + 3, (x, y) => Math.hypot(x - cx - 1.8, y - cy - 1.5) <= Rr ? [0.5, 0.6, 0.5] : null, GRANITE.slice(0, 3), { rim: false });   // the tread
@@ -6571,6 +6588,7 @@ const SPRITES = {
   weasel: { n: 6, make: mkWeasel },   // Свисток ласки
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
   millstone: { n: 4, make: v => mkMillstone(v) },
+  pendBlade: { n: 2, make: v => mkPendBlade(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
   blower: { n: 4, make: f => mkBlower(f) },

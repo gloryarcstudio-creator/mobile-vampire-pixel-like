@@ -692,6 +692,25 @@ namespace Twilight.Core
                     crack = 6.0,
                     far = 300.0,
                 },
+                pendulum = new CfgPendulum
+                {
+                    first = 240.0,
+                    every = 170.0,
+                    dist = new double[] { 28.0, 40.0 },
+                    turn = 0.35,
+                    amp = 50.0,
+                    period = 2.6,
+                    warn = 2.0,
+                    life = 22.0,
+                    rise = 1.0,
+                    fast = 0.3,
+                    r = 7.0,
+                    elite = 0.25,
+                    boss = 0.05,
+                    kb = 150.0,
+                    hurt = 14.0,
+                    far = 300.0,
+                },
                 sail = new CfgSail
                 {
                     first = 210.0,
@@ -3788,6 +3807,7 @@ namespace Twilight.Core
                 "alarm",
                 "watch",
                 "mill",
+                "pendulum",
                 "cavein",
                 "gas",
                 "vein",
@@ -4080,6 +4100,7 @@ namespace Twilight.Core
                     alarm = true,
                     watch = true,
                     mill = true,
+                    pendulum = true,
                     roster = new string[]
                     {
                         "rat",
@@ -5227,6 +5248,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу",
                 } },
+                { "pendulum", new TipDef
+                {
+                    run = true,
+                    text = "Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие",
+                } },
                 { "altar", new TipDef { run = true, text = "Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук" } },
                 { "choice", new TipDef
                 {
@@ -5635,7 +5661,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 37.0,
+                    goal = 38.0,
                     gold = 200.0,
                 } },
             };

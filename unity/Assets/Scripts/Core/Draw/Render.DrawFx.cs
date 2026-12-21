@@ -1459,6 +1459,14 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.6 - Sin(k * PI) * 9), i % 2 + 1, i % 2 + 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "pendcut") {   // Маятник: a bright slash across the foe the way the blade went, sparks flying on
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 4; var sx = -f.dy; var sy = f.dx;
+            for (int i = -6; i <= 6; i++) {
+              var x = Round(cx + sx * i + f.dx * (k * 10 + Abs(i) * 0.4)); var y = Round(cy + sy * i * 0.8 + f.dy * (k * 10 + Abs(i) * 0.4));
+              l.fillStyle = "rgba(255," + (Abs(i) < 3 ? 250 : 190) + "," + (Abs(i) < 3 ? 230 : 160) + "," + (1 - k).toFixed(3) + ")"; l.fillRect(x, y, 2, 1);
+            }
+            l.fillStyle = "rgba(255,170,90," + (1 - k).toFixed(3) + ")";
+            for (int i = 0; i < 4; i++) l.fillRect(Round(cx + f.dx * (8 + k * 18) + sx * (i - 1.5) * 4), Round(cy + f.dy * (8 + k * 18) + sy * (i - 1.5) * 3), 1, 1);
           } else if (f.type == "millland" || f.type == "millcrush") {   // Жернов: it drops on its edge (a ring of dust); it runs over a foe (grit and a flash)
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var land = f.type == "millland";
             l.strokeStyle = ("rgba(214,202,174," + ((0.8 * (1 - k)).toFixed(2)) + ")"); l.lineWidth = 1;

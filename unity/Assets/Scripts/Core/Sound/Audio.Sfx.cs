@@ -24,14 +24,14 @@ namespace Twilight.Core.Sound
             "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip",
             "restless", "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound",
             "umbrahit", "coneup", "conethrow", "conebounce", "conerest", "blast", "twang", "soulin",
-            "flint", "millcrush", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander",
-            "hit", "crithit", "kill", "powder", "gem", "shoot", "coin", "rune",
-            "runeburst", "flare", "zap", "cast", "castup", "draw", "loose", "throw",
-            "bite", "leap", "pounce", "cut", "clank", "crush", "strew", "propbreak",
-            "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp", "reap", "sickle",
-            "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen",
-            "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip",
-            "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
+            "flint", "millcrush", "pendcut", "pendswing", "twinpop", "sagedouble", "ram", "beego",
+            "bsting", "salamander", "hit", "crithit", "kill", "powder", "gem", "shoot",
+            "coin", "rune", "runeburst", "flare", "zap", "cast", "castup", "draw",
+            "loose", "throw", "bite", "leap", "pounce", "cut", "clank", "crush",
+            "strew", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp",
+            "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust",
+            "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot",
+            "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -490,6 +490,11 @@ namespace Twilight.Core.Sound
                 ["millkickbig"] = (250, () => { tone(80, 45, 0.18, "sine", 0.05); scrape(0.45, 0.022); tone(170, 90, 0.12, "square", 0.006, 0.02); }),
                 ["millcrush"] = (70, () => { tone(140, 60, 0.07, "sine", 0.03); tone(620, 240, 0.04, "square", 0.006, 0.01); }),
                 ["millthud"] = (200, () => { tone(60, 32, 0.25, "sine", 0.06); scrape(0.15, 0.02); }),
+                ["pendup"] = (800, () => { for (int i = 0; i < 6; i++) tone(1900 - i * 60, 1500 - i * 60, 0.03, "square", 0.005, i * 0.07); tone(95, 70, 0.45, "sawtooth", 0.008, 0.1); }),   // Маятник: the chain rattles down
+                ["pendswing"] = (300, () => { puff(0.32, 0.016); tone(170, 110, 0.26, "sine", 0.008); }),   // the blade sweeps by
+                ["pendcut"] = (70, () => { tone(900, 280, 0.06, "sawtooth", 0.018); puff(0.08, 0.01); }),
+                ["pendthud"] = (200, () => { tone(70, 40, 0.25, "sine", 0.06); scrape(0.12, 0.02); tone(1250, 900, 0.16, "triangle", 0.012); }),
+                ["pendhurt"] = (300, () => { tone(720, 200, 0.1, "sawtooth", 0.03); scrape(0.1, 0.014); }),
                 ["millbreak"] = (800, () => { tone(1800, 700, 0.05, "square", 0.01); tone(75, 40, 0.4, "sine", 0.05, 0.02); scrape(0.5, 0.025); for (int i = 0; i < 4; i++) tone(260 - i * 30, 180 - i * 25, 0.05, "square", 0.007, 0.12 + i * 0.08); }),
                 ["watchup"] = (800, () => { roar(0.9, 0.05, 0.2); for (int i = 0; i < 6; i++) tone(2400 + i * 300, 1600, 0.03, "square", 0.004, 0.1 + i * 0.09); tone(147, 150, 0.9, "sawtooth", 0.01, 0.1); tone(220, 222, 0.7, "triangle", 0.008, 0.35); }),
                 ["watchbite"] = (400, () => { tone(90, 50, 0.1, "sine", 0.02); scrape(0.18, 0.01); }),
