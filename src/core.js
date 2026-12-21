@@ -46,6 +46,7 @@ function createGame(seed, opts = {}) {
     alarmT: 1e9, alarmOn: false, alarmEnd: 0, alarm: 0, tollT: 0, alarms: 0, alarmEv: 0, alarmBest: 0,   // Набат (foes beaten in one, the most)
     caveT: 1e9, cave: null, mounds: [], caves: 0, caveEv: 0, caveBest: 0, caveHits: 0, caveKills: 0,   // Обвал
     veinT: 1e9, vein: null, veinN: 0, veinChips: 0, veinDug: 0, veinXp: 0, veinDone: 0, veinLost: 0, veinBest: 0,   // Самоцветная жила
+    shaftT: 1e9, shaft: null, shaftN: 0, shaftTrips: 0, shaftHits: 0, shaftKills: 0, shaftUnused: 0,   // Старая штольня
     gasT: 1e9, gas: [], gasN: 0, gasUps: 0, gasBooms: 0, gasEv: 0, gasBest: 0, gasHits: 0, gasKills: 0,   // Гремучий газ
     ropeT: 0, ropeHits: 0, ropeTime: 0, ropePairs: 0, ropeDrops: 0,   // Снежные ловчие: the hero's feet tangled (s left), times caught, pairs met, ropes dropped
     springT: 1e9, spring: null, springN: 0, springHeal: 0, springTime: 0, springThaw: 0, springMelt: 0, springKills: 0, springSlowed: 0,   // Горячий источник
@@ -133,6 +134,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
+  if (MAPS[s.mapId].shaft) s.shaftT = CONFIG.shaft.first;
   if (MAPS[s.mapId].geyser) s.geyserT = CONFIG.geyser.first;
   if (MAPS[s.mapId].hotspring) s.springT = CONFIG.hotspring.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
@@ -380,13 +382,15 @@ function stepGame(s, dt, input) {
     if (!puller || (input.dash && (s.dashCd <= 0 || s.dashSpare > 0) && h.dashT <= 0)) { h.pullT = 0; puller = null; s.events.push('unhook'); }
   }
   const riding = !!(s.sail && s.sail.ride && !s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
-  if (input.dash && !riding) dashHero(s, ix, iy);
+  const under = !!(s.shaft && s.shaft.ride);   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
+  if (input.dash && !riding && !under) dashHero(s, ix, iy);
   if (h.dashT > 0 && s.latchN) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
   if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
     if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
     else h.snareT -= dt;
   }
   if (riding) sailMove(s, h, ix, iy, dt);
+  else if (under) { if (grip) h.vx = h.vy = h.slip = 0; }
   else if (puller) {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
     const P = ENEMIES[puller.type].hook, px = puller.x - h.x, py = puller.y - h.y, pd = Math.hypot(px, py) || 1;
     const step = Math.min(P.pull * dt, Math.max(0, pd - P.to));
@@ -413,14 +417,15 @@ function stepGame(s, dt, input) {
     }
     h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
   } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
-  if (s.mounds.length && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
-  if (s.vein) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
-  h.moving = il > 0.05 || riding;
+  if (s.mounds.length && !under && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
+  if (s.vein && !under) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
+  h.moving = il > 0.05 || riding || under;
   s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
   const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
   if (lull && !s.lullOn) s.events.push('lull');
   s.lullOn = lull;
   if (riding) { h.dirX = Math.cos(s.sail.a); h.dirY = Math.sin(s.sail.a); if (Math.abs(h.dirX) > 0.1) h.facing = h.dirX > 0 ? 1 : -1; }
+  else if (under) { const R = s.shaft.ride; h.dirX = R.dx; h.dirY = R.dy; if (Math.abs(R.dx) > 0.1) h.facing = R.dx > 0 ? 1 : -1; }
   else {
     if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
     if (Math.abs(ix) > 0.1) h.facing = ix > 0 ? 1 : -1;
@@ -462,6 +467,7 @@ function stepGame(s, dt, input) {
   caveSystem(s, dt);
   if (s.gas.length || s.t >= s.gasT) gasSystem(s, dt);
   if (s.vein || s.t >= s.veinT) veinSystem(s, dt);
+  if (s.shaft || s.t >= s.shaftT) shaftSystem(s, dt);
   if (s.geysers.length || s.t >= s.geyserT || s.hero.fly) geyserSystem(s, dt);
   if (s.spring || s.t >= s.springT) springSystem(s, dt);
   funnelSystem(s, dt);
@@ -2283,6 +2289,78 @@ function veinSystem(s, dt) {
   v.digging = v.t >= C.rise && h.hp > 0 && !s.over && !(h.dashT > 0) && !h.fly && veinIn(v, h.x, h.y + foot, h.r + C.reach);
   if (v.digging) { if ((v.digT += dt) >= C.dig) { v.digT -= C.dig; veinChip(s, v, 'dig'); } }
   else v.digT = 0;
+}
+// Старая штольня (maps with `shaft`): two old shaft mouths break open, one near the hero, the other well beyond it, away
+// from the crowd round him. A hero whose feet reach a mouth drops in and runs underground to the other (out of reach of
+// every blow, the stick and the dash waiting), climbs out beyond it and rock bursts out after him. Placed by a hash of the
+// run's seed, not s.rng: a run that never steps in plays as before
+function shaftIn(x0, y0, x, y, pad) { const C = CONFIG.shaft; return Math.hypot(x - x0, (y - y0) / C.squash) < C.r + pad; }
+function shaftFall(s, m) {   // the timbers give and both mouths fall in
+  m.end = true; m.endT = 0;
+  if (!m.trips) s.shaftUnused++;
+  addFx(s, { type: 'shaftfall', x: m.ax, y: m.ay, seed: m.seed, t: 0, life: CONFIG.shaft.fall + 0.4 });
+  addFx(s, { type: 'shaftfall', x: m.bx, y: m.by, seed: (m.seed + 0.5) % 1, t: 0, life: CONFIG.shaft.fall + 0.4 });
+  s.events.push('shaftfall');
+}
+function shaftBurst(s, m, x, y) {   // rock bursts out of the mouth he climbed from: every foe near it struck and thrown off
+  const C = CONFIG.shaft, cx = x, cy = y - CONFIG.bog.foot, hit = [];
+  forEnemiesNear(s, cx, cy, C.burst, e => { if (!e.dead && !e.prop && !e.sleep && !e.under && !e.blink) hit.push(e); });
+  const src = s.dmgSrc, dmg = C.dmg + C.perMin * s.t / 60;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const e of hit) {
+    const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), dx / d, dy / d, e.boss ? 0 : C.kb);
+    s.shaftHits++;
+    if (e.dead) s.shaftKills++;
+  }
+  s.dmgSrc = src;
+  addFx(s, { type: 'shaftburst', x, y, seed: (m.seed + m.trips * 0.37) % 1, t: 0, life: 0.6 });
+}
+function shaftSystem(s, dt) {
+  const C = CONFIG.shaft, h = s.hero, foot = CONFIG.bog.foot;
+  if (s.t >= s.shaftT) {
+    s.shaftT = s.t + C.every;
+    if (!(s.finale && !s.endless) && !s.shaft) {
+      const n = ++s.shaftN, u = j => bogHash(s.bogSeed, 3400 + n * 11, j);
+      let cx = 0, cy = 0, k = 0;   // the far mouth lies the way from the middle of the crowd to the hero, turned a little
+      forEnemiesNear(s, h.x, h.y, C.crowd, e => { if (!e.prop && !e.sleep) { cx += e.x; cy += e.y; k++; } });
+      const away = k && Math.hypot(h.x - cx / k, h.y - cy / k) > 1 ? Math.atan2(h.y - cy / k, h.x - cx / k) : u(0) * Math.PI * 2;
+      const a0 = u(1) * Math.PI * 2, d0 = C.near[0] + u(2) * (C.near[1] - C.near[0]);
+      const ax = h.x + Math.cos(a0) * d0, ay = h.y + foot + Math.sin(a0) * d0 * C.squash;
+      const a1 = away + (u(3) - 0.5) * 2 * C.turn, d1 = C.far[0] + u(4) * (C.far[1] - C.far[0]);
+      s.shaft = { n, ax, ay, bx: ax + Math.cos(a1) * d1, by: ay + Math.sin(a1) * d1, t: 0, trips: 0, ride: null, cd: 0, end: false, endT: 0, seed: u(5) };
+      addFx(s, { type: 'shaftopen', x: ax, y: ay, seed: s.shaft.seed, t: 0, life: C.rise + 0.5 });
+      addFx(s, { type: 'shaftopen', x: s.shaft.bx, y: s.shaft.by, seed: (s.shaft.seed + 0.5) % 1, t: 0, life: C.rise + 0.5 });
+      s.events.push('shaftup');
+    }
+  }
+  const m = s.shaft;
+  if (!m) return;
+  m.t += dt;
+  if (m.end) { if ((m.endT += dt) >= C.fall) s.shaft = null; return; }
+  if (m.cd > 0) m.cd -= dt;
+  const R = m.ride;
+  if (R) {   // underground: carried straight on to the other mouth
+    R.t += dt;
+    const q = Math.min(1, R.t / R.dur);
+    h.x = R.x0 + (R.x1 - R.x0) * q; h.y = R.y0 + (R.y1 - R.y0) * q - foot;
+    if (q < 1) return;
+    h.x = R.x1 + R.dx * C.step; h.y = R.y1 + R.dy * C.step - foot;   // he climbs out a step beyond the mouth
+    m.ride = null; m.cd = C.again; m.trips++; s.shaftTrips++;
+    shaftBurst(s, m, R.x1, R.y1);
+    s.events.push('shaftout');
+    if (m.trips >= C.trips) shaftFall(s, m);
+    return;
+  }
+  if (m.t >= C.life) { shaftFall(s, m); return; }
+  if (m.t < C.rise || m.cd > 0 || h.hp <= 0 || s.over || h.fly || s.shackle || h.pullT > 0 || h.snareT > 0 || s.ropeT > 0) return;
+  const fy = h.y + foot, i = shaftIn(m.ax, m.ay, h.x, fy, 0) ? 0 : shaftIn(m.bx, m.by, h.x, fy, 0) ? 1 : -1;
+  if (i < 0) return;
+  const x0 = i ? m.bx : m.ax, y0 = i ? m.by : m.ay, x1 = i ? m.ax : m.bx, y1 = i ? m.ay : m.by, D = Math.hypot(x1 - x0, y1 - y0) || 1;
+  m.ride = { from: i, t: 0, dur: D / C.speed, x0, y0, x1, y1, dx: (x1 - x0) / D, dy: (y1 - y0) / D };
+  h.x = x0; h.y = y0 - foot; h.dashT = 0; h.vx = h.vy = 0; h.slip = 0;
+  addFx(s, { type: 'shaftdive', x: x0, y: y0, t: 0, life: 0.45 });
+  s.events.push('shaftin');
 }
 // Призрачный караван (maps with `caravan`): a ghost caravan walks past the hero on a level lane, from beyond one edge of
 // the view to beyond the other. The ghosts let the hero through but not the crowd. The hero walking into a laden camel
@@ -4381,6 +4459,7 @@ function lordAct(s, e, dt, ux, uy, d) {
 // `by`: who or what struck (a foe's type, or herd, meteor, cavein, funnel, ember), kept for the results.
 // `fx, fy`: where the blow came from (a shooter far off): the field marks that side of the screen for a moment
 function hurtHero(s, dmg, by, fx, fy) {
+  if (s.shaft && s.shaft.ride) return false;   // Старая штольня: underground, out of reach of every blow
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
   if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
   const h = s.hero, d = Math.max(1, dmg - s.stats.armor);
@@ -8066,6 +8145,7 @@ function loadRun(json) {
   s.springT = s.springT ?? (MAPS[s.mapId].hotspring ? s.t + 30 : 1e9); s.spring = s.spring || null; s.springN = s.springN || 0; s.springHeal = s.springHeal || 0; s.springTime = s.springTime || 0; s.springThaw = s.springThaw || 0; s.springMelt = s.springMelt || 0; s.springKills = s.springKills || 0; s.springSlowed = s.springSlowed || 0;
   s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; s.hero.fly = null;
   s.veinT = s.veinT ?? (MAPS[s.mapId].vein ? s.t + 30 : 1e9); s.vein = s.vein || null; for (const k of ['veinN', 'veinChips', 'veinDug', 'veinXp', 'veinDone', 'veinLost', 'veinBest']) s[k] = s[k] || 0;
+  s.shaftT = s.shaftT ?? (MAPS[s.mapId].shaft ? s.t + 30 : 1e9); s.shaft = s.shaft || null; for (const k of ['shaftN', 'shaftTrips', 'shaftHits', 'shaftKills', 'shaftUnused']) s[k] = s[k] || 0;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
   s.eggsLaid = s.eggsLaid || 0; s.eggsHatched = s.eggsHatched || 0;
   s.blasts = s.blasts || 0; s.blastHits = s.blastHits || 0; s.blastsFelled = s.blastsFelled || 0; s.blastKills = s.blastKills || 0;

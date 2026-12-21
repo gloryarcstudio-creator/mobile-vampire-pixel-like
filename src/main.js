@@ -738,6 +738,9 @@ const MAP_EVENTS = {
   vein:     { name: 'Самоцветная жила', map: 'mines', sprite: 'vein', ev: 'veinup',
               text: 'Неподалёку от тебя из пола выпирает скала, а из неё растут кристаллы: самоцветная жила. Каждый удар оружия по ней выбивает кристалл опыта, а встав вплотную, ты копаешь сам: кристалл каждые 0,4 секунды. В жиле восемнадцать кристаллов, последний — её сердце, он стоит четырёх. Через полминуты жила уходит под землю со всем, что в ней осталось. Рудоеды охотно подбирают выбитые кристаллы.',
               tip: 'Встань к жиле вплотную, когда вокруг тихо, а оружием по площади выбьешь её ещё быстрее' },
+  shaft:    { name: 'Старая штольня', map: 'mines', sprite: 'shaft', ev: 'shaftup',
+              text: 'Пол проваливается, и открываются две старые штольни: одна рядом с тобой, другая шагах в ста тридцати, по ту сторону от толпы. Между ними под полом мерцает пунктир. Ступи в одну, и ты пробежишь под землёй к другой: никакой удар тебя там не достанет, а толпа останется на месте. Из штольни, откуда ты вылез, вырываются камни и раскидывают врагов вокруг. Четыре хода туда и обратно или полминуты, и штольни обваливаются.',
+              tip: 'Подпусти толпу ближе и ныряй: камни на выходе расчистят место, а толпе придётся идти через всё поле' },
   gas:      { name: 'Гремучий газ', map: 'mines', sprite: 'gasPuff', ev: 'gasup', hurt: 'gas',
               text: 'Из трещин в полу сочится жёлтый газ, и вокруг тебя повисают три облака. Ударь врага, стоящего в облаке, и пламя побежит по нему, а через миг облако рванёт: врагов внутри ранит и раскидает, а соседнее облако загорится следом. Если ты сам в облаке, взрыв ранит и тебя.',
               tip: 'Заманивай толпу в облако и бей, а сам держись снаружи. Вспыхнуло рядом: шаг или рывок из оранжевого круга' },
@@ -2170,6 +2173,7 @@ function updateHud() {
     : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
     : g.spring ? ['hotspring', 'Источник', g.t - g.spring.t + CONFIG.hotspring.life, CONFIG.hotspring.life]   // Горячий источник: how long it steams yet
     : g.vein && !g.vein.end ? ['vein', `Жила ${g.vein.left}/${CONFIG.vein.n}`, g.t - g.vein.t + CONFIG.vein.life, CONFIG.vein.life]   // Самоцветная жила: crystals left, how long before it sinks
+    : g.shaft && !g.shaft.end ? ['shaft', `Штольня ${CONFIG.shaft.trips - g.shaft.trips}/${CONFIG.shaft.trips}`, g.t - g.shaft.t + CONFIG.shaft.life, CONFIG.shaft.life]   // Старая штольня: runs left, how long before it falls in
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
@@ -2276,7 +2280,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -2334,6 +2338,8 @@ const BANNERS = {
   geyserup: ['Из трещин встали гейзеры: встань на бурлящий', 'good'],
   springup: ['Из-под снега забил горячий источник: войди в воду, она лечит', 'good'],
   veinup: ['Из пола встала самоцветная жила: бей её или копай', 'good'],
+  shaftup: ['Открылись две старые штольни: нырни в одну, выйдешь из другой', 'good'],
+  shaftfall: ['Штольни обвалились', ''],
   veingone: ['Жила ушла под землю', ''],
   springgone: ['Источник затянуло льдом', ''],
   sailgone: ['Ветер унёс ладью', ''],
@@ -2485,6 +2491,7 @@ function handleEvents() {
     else if (ev === 'geyserup') wantTip('geyser', 0.6);
     else if (ev === 'springup') wantTip('hotspring', 0.6);
     else if (ev === 'veinup') wantTip('vein', 0.6);
+    else if (ev === 'shaftup') wantTip('shaft', 0.6);
     else if (ev === 'veinheart') showBanner('Жила выработана до сердца', 'good');
     else if (ev === 'funnelup') wantTip('funnel', 0.1);
     else if (ev === 'fairyup') wantTip('fairy', 0.4);

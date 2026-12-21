@@ -522,6 +522,30 @@ namespace Twilight.Core
                     heart = 4.0,
                     fling = new double[] { 9.0, 18.0 },
                 },
+                shaft = new CfgShaft
+                {
+                    first = 175.0,
+                    every = 105.0,
+                    near = new double[] { 34.0, 46.0 },
+                    far = new double[] { 120.0, 140.0 },
+                    turn = 0.6,
+                    r = 8.0,
+                    squash = 0.6,
+                    rise = 0.6,
+                    life = 30.0,
+                    fall = 1.0,
+                    trips = 4.0,
+                    speed = 320.0,
+                    step = 12.0,
+                    again = 0.8,
+                    burst = 26.0,
+                    dmg = 30.0,
+                    perMin = 4.0,
+                    elite = 0.5,
+                    boss = 0.15,
+                    kb = 140.0,
+                    crowd = 110.0,
+                },
                 hotspring = new CfgHotspring
                 {
                     first = 190.0,
@@ -3679,6 +3703,7 @@ namespace Twilight.Core
                 "cavein",
                 "gas",
                 "vein",
+                "shaft",
                 "funnel",
                 "sail",
                 "caravan",
@@ -4050,6 +4075,7 @@ namespace Twilight.Core
                     cavein = true,
                     gas = true,
                     vein = true,
+                    shaft = true,
                     look = new MapDefLook
                     {
                         ambient = "dust",
@@ -4950,6 +4976,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят",
                 } },
+                { "shaft", new TipDef
+                {
+                    run = true,
+                    text = "Старая штольня! Ступи в одну из двух ям: под землёй тебя не достать, а выскочишь из другой, далеко от толпы. Камни на выходе раскидают тех, кто рядом",
+                } },
                 { "vein", new TipDef
                 {
                     run = true,
@@ -5489,7 +5520,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 36.0,
+                    goal = 37.0,
                     gold = 200.0,
                 } },
             };

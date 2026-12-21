@@ -216,6 +216,13 @@ namespace Twilight.Core
                 caveKills = 0,
                 veinT = 1e9,
                 vein = null,
+                shaftT = 1e9,
+                shaft = null,
+                shaftN = 0,
+                shaftTrips = 0,
+                shaftHits = 0,
+                shaftKills = 0,
+                shaftUnused = 0,
                 veinN = 0,
                 veinChips = 0,
                 veinDug = 0,
@@ -616,6 +623,7 @@ namespace Twilight.Core
             if (M.cavein) s.caveT = CONFIG.cavein.first;
             if (M.gas) s.gasT = CONFIG.gas.first;
             if (M.vein) s.veinT = CONFIG.vein.first;
+            if (M.shaft) s.shaftT = CONFIG.shaft.first;
             if (M.geyser) s.geyserT = CONFIG.geyser.first;
             if (M.hotspring) s.springT = CONFIG.hotspring.first;
             if (M.funnel) s.funnelT = CONFIG.funnel.first;

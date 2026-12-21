@@ -189,6 +189,13 @@ namespace Twilight.Core
         public double caveKills = double.NaN;
         public double veinT = double.NaN;
         public Foe vein;
+        public double shaftT = double.NaN;                 // Старая штольня (C234)
+        public Shaft shaft;
+        public double shaftN = double.NaN;
+        public double shaftTrips = double.NaN;
+        public double shaftHits = double.NaN;
+        public double shaftKills = double.NaN;
+        public double shaftUnused = double.NaN;
         public double veinN = double.NaN;
         public double veinChips = double.NaN;
         public double veinDug = double.NaN;
@@ -1208,6 +1215,35 @@ namespace Twilight.Core
         public double packs = double.NaN;
         public double knockAt = double.NaN;
         public bool dead;
+    }
+
+    // s.shaft: Старая штольня's two mouths (a, b), and the run underground while the hero is in it
+    public sealed partial class Shaft
+    {
+        public double n = double.NaN;
+        public double ax = double.NaN;
+        public double ay = double.NaN;
+        public double bx = double.NaN;
+        public double by = double.NaN;
+        public double t = double.NaN;
+        public double trips = double.NaN;
+        public ShaftRide ride;
+        public double cd = double.NaN;
+        public bool end;
+        public double endT = double.NaN;
+        public double seed = double.NaN;
+    }
+    public sealed partial class ShaftRide
+    {
+        public double from = double.NaN;
+        public double t = double.NaN;
+        public double dur = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double x1 = double.NaN;
+        public double y1 = double.NaN;
+        public double dx = double.NaN;
+        public double dy = double.NaN;
     }
 
     // s.sail

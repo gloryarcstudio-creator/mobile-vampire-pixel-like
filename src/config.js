@@ -348,6 +348,16 @@ const CONFIG = {
   // heart, worth `heart` crystals. What is left when it sinks is lost
   vein: { first: 150, every: 100, dist: [42, 72], r: 9, squash: 0.7, rise: 0.8, life: 32, sink: 1.2, n: 18, rest: 0.12, dig: 0.4, reach: 4,
           xp: 0.035, heart: 4, fling: [9, 18] },
+  // Старая штольня (maps with `shaft`): from `first`, every `every` s, two old shaft mouths break open in the floor: one
+  // `near` from the hero, the other `far` beyond it, away from the crowd round him (placed by a hash of the run's seed).
+  // A hero whose feet come within `r` of a mouth (`squash` deep) drops in and runs underground to the other at `speed`,
+  // out of reach of every blow, and climbs out `step` beyond it; the crowd stays where it was. Out of the far mouth bursts
+  // rock: every foe within `burst` takes dmg + perMin a minute (an elite × elite, a guardian × boss and not thrown) and is
+  // thrown by `kb`. A mouth takes him again `again` s after he climbed out; after `trips` runs or `life` s (opening over
+  // `rise` s) the shafts fall in over `fall` s. A run that never steps in plays as before. Mines 48 (C234): no shafts
+  // 20 / 20 wins (--seed0 48), shafts with the plain bot 21, --shaft bot 20 / 17: neutral for the bot, an escape for a player
+  shaft: { first: 175, every: 105, near: [34, 46], far: [120, 140], turn: 0.6, r: 8, squash: 0.6, rise: 0.6, life: 30, fall: 1,
+           trips: 4, speed: 320, step: 12, again: 0.8, burst: 26, dmg: 30, perMin: 4, elite: 0.5, boss: 0.15, kb: 140, crowd: 110 },
   // Горячий источник (maps with `hotspring`): every `every` s (from `first`) a hot spring breaks out of the snow `dist` from
   // the hero's feet (placed by a hash of the run's seed). It opens over `open` s and steams for `life` s, the last `fade`
   // of them icing over. The hero standing in it (within `r`, the ellipse squashed by `squash`) warms up fast: `heal`
@@ -1584,7 +1594,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'vein', 'funnel', 'sail', 'caravan'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
@@ -1627,7 +1637,7 @@ const MAPS = {
   mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт. Из пола встают самоцветные жилы: бей их или копай.',
     cost: 550, unlockAt: 900,
     roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer', 'sapper'], from: { wraith: 160, troll: 250 },
-    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true, vein: true,
+    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true, vein: true, shaft: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -1871,6 +1881,7 @@ const TIPS = {
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
+  shaft:  { run: true, text: 'Старая штольня! Ступи в одну из двух ям: под землёй тебя не достать, а выскочишь из другой, далеко от толпы. Камни на выходе раскидают тех, кто рядом' },
   vein: { run: true, text: 'Самоцветная жила! Бей её оружием или встань вплотную и копай: каждый удар выбивает кристалл опыта, последний — её сердце. Через полминуты она уйдёт под землю' },
   hotspring: { run: true, text: 'Горячий источник! Пробеги через него: вода быстро лечит, пока не остынет, и отогревает замёрзшие руки. Враги в воде вязнут, а ледяные твари тают' },
   geyser: { run: true, text: 'Гейзеры! Встань на бурлящий гейзер, и пар подбросит тебя высоко над толпой. Врагов на нём он ошпарит и раскидает' },

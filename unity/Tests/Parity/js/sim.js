@@ -11,8 +11,15 @@ function loadSim() {
 }
 
 // a deterministic bot: flee foes within 80, drift toward the nearest gem
-function botInput(s) {
+// `toShaft` (trace/frames --to-shaft): while an old shaft (Старая штольня) is open and will take him, walk into the nearer
+// mouth, so its run underground, the burst and its fall show up in a trace
+function botInput(s, toShaft) {
   const h = s.hero;
+  if (toShaft && s.shaft && !s.shaft.end && !s.shaft.ride && s.shaft.t >= 0.6 && s.shaft.cd <= 0) {
+    const m = s.shaft, da = Math.hypot(m.ax - h.x, m.ay - h.y - 5), db = Math.hypot(m.bx - h.x, m.by - h.y - 5);
+    const [tx, ty, d] = da <= db ? [m.ax, m.ay, da] : [m.bx, m.by, db];
+    if (d > 0.5) return { x: (tx - h.x) / d, y: (ty - h.y - 5) / d };
+  }
   let fx = 0, fy = 0;
   for (const e of s.enemies) {
     if (e.sleep || e.state === 'hide' || e.state === 'sky') continue;

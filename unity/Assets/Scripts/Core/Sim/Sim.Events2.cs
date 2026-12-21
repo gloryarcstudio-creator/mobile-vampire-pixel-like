@@ -264,6 +264,85 @@ namespace Twilight.Core
           if (v.digging) { if ((v.digT += dt) >= C.dig) { v.digT -= C.dig; veinChip(s, v, "dig"); } }
           else v.digT = 0;
         }
+        // Старая штольня (maps with `shaft`): two old shaft mouths break open, one near the hero, the other well beyond it, away
+        // from the crowd round him. A hero whose feet reach a mouth drops in and runs underground to the other (out of reach of
+        // every blow, the stick and the dash waiting), climbs out beyond it and rock bursts out after him. Placed by a hash of the
+        // run's seed, not s.rng: a run that never steps in plays as before
+        internal static bool shaftIn(double x0, double y0, double x, double y, double pad)
+        {
+          var C = CONFIG.shaft;
+          return Hypot(x - x0, (y - y0) / C.squash) < C.r + pad;
+        }
+        internal static void shaftFall(Game s, Shaft m)
+        {   // the timbers give and both mouths fall in
+          m.end = true; m.endT = 0;
+          if (!T(m.trips)) s.shaftUnused++;
+          addFx(s, new Fx { type = "shaftfall", x = m.ax, y = m.ay, seed = m.seed, t = 0, life = CONFIG.shaft.fall + 0.4 });
+          addFx(s, new Fx { type = "shaftfall", x = m.bx, y = m.by, seed = (m.seed + 0.5) % 1, t = 0, life = CONFIG.shaft.fall + 0.4 });
+          s.events.Add("shaftfall");
+        }
+        internal static void shaftBurst(Game s, Shaft m, double x, double y)
+        {   // rock bursts out of the mouth he climbed from: every foe near it struck and thrown off
+          var C = CONFIG.shaft; var cx = x; var cy = y - CONFIG.bog.foot; var hit = new List<Foe>();
+          forEnemiesNear(s, cx, cy, C.burst, e => { if (!e.dead && !e.prop && !e.sleep && !e.under && !T(e.blink)) hit.Add(e); });
+          var src = s.dmgSrc; var dmg = C.dmg + C.perMin * s.t / 60;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          for (var (l_e, i_e) = (hit, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+            double dx = e.x - cx, dy = e.y - cy, d = Or(Hypot(dx, dy), 1);
+            damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), dx / d, dy / d, e.boss ? 0 : C.kb);
+            s.shaftHits++;
+            if (e.dead) s.shaftKills++;
+          }
+          s.dmgSrc = src;
+          addFx(s, new Fx { type = "shaftburst", x = x, y = y, seed = (m.seed + m.trips * 0.37) % 1, t = 0, life = 0.6 });
+        }
+        internal static void shaftSystem(Game s, double dt)
+        {
+          var C = CONFIG.shaft; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (s.t >= s.shaftT) {
+            s.shaftT = s.t + C.every;
+            if (!(s.finale && !s.endless) && s.shaft == null) {
+              var n = ++s.shaftN; double u(double j) => bogHash(s.bogSeed, 3400 + n * 11, j);
+              double cx = 0, cy = 0, k = 0;   // the far mouth lies the way from the middle of the crowd to the hero, turned a little
+              forEnemiesNear(s, h.x, h.y, C.crowd, e => { if (!e.prop && !e.sleep) { cx += e.x; cy += e.y; k++; } });
+              var away = T(k) && Hypot(h.x - cx / k, h.y - cy / k) > 1 ? Atan2(h.y - cy / k, h.x - cx / k) : u(0) * PI * 2;
+              double a0 = u(1) * PI * 2, d0 = C.near[0] + u(2) * (C.near[1] - C.near[0]);
+              double ax = h.x + Cos(a0) * d0, ay = h.y + foot + Sin(a0) * d0 * C.squash;
+              double a1 = away + (u(3) - 0.5) * 2 * C.turn, d1 = C.far[0] + u(4) * (C.far[1] - C.far[0]);
+              s.shaft = new Shaft { n = n, ax = ax, ay = ay, bx = ax + Cos(a1) * d1, by = ay + Sin(a1) * d1, t = 0, trips = 0, ride = null, cd = 0, end = false, endT = 0, seed = u(5) };
+              addFx(s, new Fx { type = "shaftopen", x = ax, y = ay, seed = s.shaft.seed, t = 0, life = C.rise + 0.5 });
+              addFx(s, new Fx { type = "shaftopen", x = s.shaft.bx, y = s.shaft.by, seed = (s.shaft.seed + 0.5) % 1, t = 0, life = C.rise + 0.5 });
+              s.events.Add("shaftup");
+            }
+          }
+          var m = s.shaft;
+          if (m == null) return;
+          m.t += dt;
+          if (m.end) { if ((m.endT += dt) >= C.fall) s.shaft = null; return; }
+          if (m.cd > 0) m.cd -= dt;
+          var R = m.ride;
+          if (R != null) {   // underground: carried straight on to the other mouth
+            R.t += dt;
+            var q = Min(1, R.t / R.dur);
+            h.x = R.x0 + (R.x1 - R.x0) * q; h.y = R.y0 + (R.y1 - R.y0) * q - foot;
+            if (q < 1) return;
+            h.x = R.x1 + R.dx * C.step; h.y = R.y1 + R.dy * C.step - foot;   // he climbs out a step beyond the mouth
+            m.ride = null; m.cd = C.again; m.trips++; s.shaftTrips++;
+            shaftBurst(s, m, R.x1, R.y1);
+            s.events.Add("shaftout");
+            if (m.trips >= C.trips) shaftFall(s, m);
+            return;
+          }
+          if (m.t >= C.life) { shaftFall(s, m); return; }
+          if (m.t < C.rise || m.cd > 0 || h.hp <= 0 || s.over || h.fly != null || T(s.shackle) || h.pullT > 0 || h.snareT > 0 || s.ropeT > 0) return;
+          var fy = h.y + foot; var i = shaftIn(m.ax, m.ay, h.x, fy, 0) ? 0 : shaftIn(m.bx, m.by, h.x, fy, 0) ? 1 : -1;
+          if (i < 0) return;
+          double x0 = T(i) ? m.bx : m.ax, y0 = T(i) ? m.by : m.ay, x1 = T(i) ? m.ax : m.bx, y1 = T(i) ? m.ay : m.by, D = Or(Hypot(x1 - x0, y1 - y0), 1);
+          m.ride = new ShaftRide { from = i, t = 0, dur = D / C.speed, x0 = x0, y0 = y0, x1 = x1, y1 = y1, dx = (x1 - x0) / D, dy = (y1 - y0) / D };
+          h.x = x0; h.y = y0 - foot; h.dashT = 0; h.vx = h.vy = 0; h.slip = 0;
+          addFx(s, new Fx { type = "shaftdive", x = x0, y = y0, t = 0, life = 0.45 });
+          s.events.Add("shaftin");
+        }
         // Призрачный караван (maps with `caravan`): a ghost caravan walks past the hero on a level lane, from beyond one edge of
         // the view to beyond the other. The ghosts let the hero through but not the crowd. The hero walking into a laden camel
         // knocks a bundle off it, one every `brush` s; weapons pass through ghosts. Placed, and its loot drawn, by a hash of the

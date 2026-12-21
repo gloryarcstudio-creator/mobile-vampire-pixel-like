@@ -1139,6 +1139,7 @@ namespace Twilight.Core
         if (T(s.geysers.Count)) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
         if (T(s.spring)) springGround(s, X, Y);   // Горячий источник: the steaming pool in the snow
         if (T(s.vein)) veinGround(s, X, Y);   // Самоцветная жила: the floor cracked round it, a violet seam glowing in the cracks
+        if (s.shaft != null) shaftGround(s, X, Y);   // Старая штольня: the two mouths and the way between them
         if (T(s.chalk)) chalkGround(s, X, Y);   // Обережный мел: the circle no foe steps over
         if (T(s.ropePairs)) trapperRopes(s, X, Y);   // Снежные ловчие: the ropes of ice between the pairs, at hand height
 

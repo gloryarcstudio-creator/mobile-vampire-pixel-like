@@ -53,6 +53,7 @@ namespace Twilight.Core
         static void drawActor(Game s, Foe a)
         {
           if (a == heroActor) {
+            if (s.shaft != null && s.shaft.ride != null) return;   // Старая штольня: underground (the mound is drawn with the floor)
             var fly = T(h.fly) ? Sin(PI * Min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
             var foxK = (s.t - s.foxAt) / 0.24; var hop = foxK >= 0 && foxK < 1 ? Round(Sin(foxK * PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
             var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * 30); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;

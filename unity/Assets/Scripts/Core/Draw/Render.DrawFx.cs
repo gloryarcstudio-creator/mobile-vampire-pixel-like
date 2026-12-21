@@ -497,6 +497,32 @@ namespace Twilight.Core
             l.globalAlpha = 1 - k; l.fillStyle = "#e8e0d0";
             for (int i = 0; i < 6; i++) { var an = (double)i / 6 * PI * 2; l.fillRect(Round(cx + Cos(an) * R), Round(cy + Sin(an) * R * 0.7), T(i % 2) ? 1 : 2, 1); }
             l.globalAlpha = 1;
+          } else if (f.type == "shaftopen" || f.type == "shaftfall") {   // Старая штольня: the floor gives way round a mouth (clods thrown out); falling in, a cloud of dust
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var open = f.type == "shaftopen"; var R = Round(open ? 9 + k * 12 : 10 + k * 10);
+            l.globalAlpha = (1 - k) * (open ? 0.8 : 0.6); l.fillStyle = "#8a8098";
+            if (!open) { l.beginPath(); l.ellipse(cx, cy - 2 - k * 6, R, R * 0.5, 0, 0, PI * 2); l.fill(); }
+            l.strokeStyle = "#8a8098"; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R, R * 0.55, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 10; i++) {
+              var an = (double)i / 10 * PI * 2 + (Or(f.seed, 0)) * 3; var d = R + 2; var hop = Sin(Min(1, k * 1.6) * PI) * (open ? 5 + (i % 3) * 3 : 2 + (i % 2) * 2);
+              l.fillStyle = T(i % 3) ? "#4c475e" : T(i % 2) ? "#824c25" : "#6a6480"; l.fillRect(Round(cx + Cos(an) * d), Round(cy + Sin(an) * d * 0.55 - hop), T(i % 2) ? 2 : 1, T(i % 2) ? 2 : 1);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "shaftdive") {   // he drops in: dust puffs off the rim, a dark ring closes on the pit
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
+            l.globalAlpha = 1 - k; l.strokeStyle = "#05040a"; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, 12 - k * 8, (12 - k * 8) * 0.5, 0, 0, PI * 2); l.stroke();
+            l.fillStyle = "#a8a0b8";
+            for (int i = 0; i < 8; i++) { var an = (double)i / 8 * PI * 2; var d = 10 + k * 8; l.fillRect(Round(cx + Cos(an) * d), Round(cy + Sin(an) * d * 0.5 - k * 5), 2, 1); }
+            l.globalAlpha = 1;
+          } else if (f.type == "shaftburst") {   // rock bursts out of the mouth after him: a ring of dust, stones flung out, violet sparks
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 4; var R = Round(8 + k * CONFIG.shaft.burst * PPU);
+            l.globalAlpha = 0.7 * (1 - k); l.strokeStyle = "#b8b0c8"; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.55, 0, 0, PI * 2); l.stroke();
+            l.globalAlpha = 1 - k;
+            for (int i = 0; i < 12; i++) {
+              var an = (double)i / 12 * PI * 2 + (Or(f.seed, 0)) * 6; var d = 4 + k * (24 + (i % 3) * 8); var x = Round(cx + Cos(an) * d); var y = Round(cy + Sin(an) * d * 0.55 - Sin(Min(1, k * 1.3) * PI) * (8 + (i % 4) * 3));
+              if (i % 3 == 2) { l.fillStyle = "#d4c0ff"; l.fillRect(x, y, 1, 1); l.fillStyle = "#9a72e8"; l.fillRect(x + 1, y, 1, 1); }
+              else { l.fillStyle = "#14121c"; l.fillRect(x - 1, y - 1, 4, 3); l.fillStyle = T(i % 2) ? "#4c475e" : "#6a6480"; l.fillRect(x, y - 1, 2, 1); }
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "veinrise" || f.type == "veinsink") {   // Самоцветная жила breaks the floor: a ring of dust, rock clods thrown out; sinking, dust settles round it
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var rise = f.type == "veinrise"; var R = Round((rise ? 10 + k * 12 : 18 - k * 6));
             l.globalAlpha = (1 - k) * 0.8; l.strokeStyle = "#8a8098"; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R, R * 0.55, 0, 0, PI * 2); l.stroke();

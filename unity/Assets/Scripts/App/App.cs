@@ -263,6 +263,7 @@ namespace Twilight.App
         // how hard the screen shakes at an event (Настройки: Тряска экрана)
         static readonly Dictionary<string, double> SHAKE = new Dictionary<string, double>
         {
+            ["shaftout"] = 1.2, ["shaftfall"] = 0.8,
             ["hurlland"] = 1, ["shackle"] = 1, ["shacksnap"] = 0.8, ["saphit"] = 1.5, ["saptrip"] = 0.5, ["gyrehit"] = 1.2, ["conehit"] = 1.2,
             ["charmbreak"] = 1.5, ["thunderbolt"] = 2.5, ["thunderhit"] = 1.2, ["cacheopen"] = 2, ["blasthit"] = 1.2, ["roped"] = 1,
             ["geyserblow"] = 0.8, ["geyserland"] = 1.2, ["moonrise"] = 1.5, ["millthud"] = 1.5, ["millkickbig"] = 0.8, ["millbreak"] = 1.2,

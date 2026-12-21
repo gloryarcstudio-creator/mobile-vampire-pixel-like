@@ -62,6 +62,7 @@ namespace Twilight.Core
         public CfgCavein cavein;
         public CfgGas gas;
         public CfgVein vein;
+        public CfgShaft shaft;
         public CfgHotspring hotspring;
         public CfgGeyser geyser;
         public CfgFairy fairy;
@@ -872,6 +873,31 @@ namespace Twilight.Core
         public double xp = double.NaN;
         public double heart = double.NaN;
         public double[] fling;
+    }
+
+    public sealed partial class CfgShaft
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] near;
+        public double[] far;
+        public double turn = double.NaN;
+        public double r = double.NaN;
+        public double squash = double.NaN;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double fall = double.NaN;
+        public double trips = double.NaN;
+        public double speed = double.NaN;
+        public double step = double.NaN;
+        public double again = double.NaN;
+        public double burst = double.NaN;
+        public double dmg = double.NaN;
+        public double perMin = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double crowd = double.NaN;
     }
 
     public sealed partial class CfgHotspring
@@ -2702,6 +2728,7 @@ namespace Twilight.Core
         public bool cavein;
         public bool gas;
         public bool vein;
+        public bool shaft;
         public bool funnel;
         public bool sail;
         public bool caravan;

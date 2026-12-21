@@ -2240,6 +2240,56 @@ function createRenderer(canvas) {
   }
   // Самоцветная жила: cracks run out from where it broke the floor, a violet seam glowing in them; crystal grit lies about.
   // The cracks close up as it sinks
+  // Старая штольня: the two mouths (rising out of the floor, then fallen in to rubble), a dotted glimmer under the floor
+  // running from one to the other, a lamp-pip over each for every run left; underground, a furrow of thrown-up earth runs
+  // behind the hero and a mound heaves where he is
+  function shaftGround(s, X, Y) {
+    const C = CONFIG.shaft, m = s.shaft, up = Math.min(1, m.t / C.rise), ax = X(m.ax), ay = Y(m.ay), bx = X(m.bx), by = Y(m.by);
+    if (!m.end && m.t >= C.rise && !m.ride) {   // the way between them: pale dots, a brighter pulse running along it
+      const L = Math.hypot(bx - ax, by - ay), n = Math.floor(L / 8);
+      for (let i = 1; i < n; i++) {
+        const q = i / n, d = q * L;
+        if (d < 16 || L - d < 16) continue;
+        const x = Math.round(ax + (bx - ax) * q), y = Math.round(ay + (by - ay) * q);
+        if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+        const ph = ((q - s.t * 0.7) % 1 + 1) % 1, wave = Math.max(0, Math.cos(ph * Math.PI * 2));
+        l.globalAlpha = 0.55 + 0.45 * wave * wave; l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, 5, 4);
+        l.fillStyle = wave > 0.75 ? '#ffffff' : '#c9a6ff'; l.fillRect(x, y, 3, 2);
+      }
+      l.globalAlpha = 1;
+    }
+    const R = m.ride;
+    if (R) {   // underground: the furrow behind him and the heaving mound
+      const hx = X(s.hero.x), hy = Y(s.hero.y + CONFIG.bog.foot), x0 = X(R.x0), y0 = Y(R.y0), L = Math.hypot(hx - x0, hy - y0);
+      for (let d = 0; d < L; d += 3) {
+        const q = d / (L || 1), x = Math.round(x0 + (hx - x0) * q), y = Math.round(y0 + (hy - y0) * q), j = Math.floor(d / 3);
+        l.globalAlpha = 0.4 + 0.6 * q; l.fillStyle = '#14121c'; l.fillRect(x - 2, y - 1, 5, 3);
+        l.fillStyle = j % 3 ? '#6a6480' : '#a8a0b8'; l.fillRect(x - 1 + (j % 2), y - (j % 3 === 1 ? 1 : 0), 2, 1);
+        if (j % 2 === 0) { l.fillStyle = '#b89cff'; l.fillRect(x + (j % 4 ? 2 : -2), y + 1, 1, 1); }   // a crystal seam glints where he broke through
+      }
+      l.globalAlpha = 1;
+      l.globalCompositeOperation = 'lighter'; glow(hx, hy - 2, 16, 'rgba(180,150,255,A)', 0.55); l.globalCompositeOperation = 'source-over';
+      l.fillStyle = '#14121c'; l.beginPath(); l.ellipse(hx, hy, 9, 4.5, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = '#6a6480'; l.beginPath(); l.ellipse(hx, hy - 1, 7, 3.5, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = '#a8a0b8'; l.fillRect(hx - 3, hy - 4, 5, 1); l.fillStyle = '#d4c0ff'; l.fillRect(hx + 2, hy - 3, 1, 1);
+      for (let i = 0; i < 5; i++) {   // pebbles thrown up off the mound
+        const q = (s.t * 4 + i / 5) % 1, an = i * 1.3 + Math.floor(s.t * 4 + i / 5) * 0.7;
+        l.fillStyle = i % 2 ? '#6a6480' : '#9a72e8';
+        l.fillRect(Math.round(hx + Math.cos(an) * (3 + q * 7)), Math.round(hy - 2 - Math.sin(q * Math.PI) * 7 + Math.sin(an) * 2), 1, 1);
+      }
+    }
+    const left = C.trips - m.trips;
+    for (const [cx, cy] of [[ax, ay], [bx, by]]) {
+      if (cx < -30 || cy < -40 || cx > W + 30 || cy > H + 30) continue;
+      if (m.end) { spr('shaft', 2, cx, cy - 3, false, false, Math.max(0, 1 - m.endT / C.fall)); continue; }
+      spr('shaft', Math.floor(s.t * 6 + cx * 0.1) % 2, cx, Math.round(cy - 4 + (1 - up) * 6), false, false, up);
+      if (m.t < C.rise) continue;
+      for (let i = 0; i < left; i++) {   // a lamp-pip for every run left
+        const x = Math.round(cx - (left - 1) * 2.5 + i * 5) - 1, y = cy - 22;
+        l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, 4, 4); l.fillStyle = m.cd > 0 ? '#a8691a' : '#ffd27a'; l.fillRect(x, y, 2, 2);
+      }
+    }
+  }
   function veinGround(s, X, Y) {
     const C = CONFIG.vein, v = s.vein, cx = X(v.x), cy = Y(v.y);
     if (cx < -60 || cy < -40 || cx > W + 60 || cy > H + 40) return;
@@ -3934,6 +3984,7 @@ function createRenderer(canvas) {
     if (s.geysers.length) geyserGround(s, X, Y);   // Гейзеры: the vents, wet ground round them, bubbling before they blow
     if (s.spring) springGround(s, X, Y);   // Горячий источник: the steaming pool in the snow
     if (s.vein) veinGround(s, X, Y);   // Самоцветная жила: the floor cracked round it, a violet seam glowing in the cracks
+    if (s.shaft) shaftGround(s, X, Y);   // Старая штольня: the two mouths and the way between them
     if (s.chalk) chalkGround(s, X, Y);   // Обережный мел: the circle no foe steps over
     if (s.ropePairs) trapperRopes(s, X, Y);   // Снежные ловчие: the ropes of ice between the pairs, at hand height
 
@@ -4192,6 +4243,7 @@ function createRenderer(canvas) {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
       if (a === h) {
+        if (s.shaft && s.shaft.ride) continue;   // Старая штольня: underground (the mound is drawn with the floor)
         const fly = h.fly ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
         const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * 30), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
@@ -5563,6 +5615,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun' && z.kind !== 'jet') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
+        if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
         if (s.caravan) { const v = s.caravan, fd = v.end ? Math.max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; for (const c of v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly
         if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
@@ -6150,6 +6203,32 @@ function createRenderer(canvas) {
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 7, R = 2 + Math.round(k * 5);
         l.globalAlpha = 1 - k; l.fillStyle = '#e8e0d0';
         for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(an) * R), Math.round(cy + Math.sin(an) * R * 0.7), i % 2 ? 1 : 2, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shaftopen' || f.type === 'shaftfall') {   // Старая штольня: the floor gives way round a mouth (clods thrown out); falling in, a cloud of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), open = f.type === 'shaftopen', R = Math.round(open ? 9 + k * 12 : 10 + k * 10);
+        l.globalAlpha = (1 - k) * (open ? 0.8 : 0.6); l.fillStyle = '#8a8098';
+        if (!open) { l.beginPath(); l.ellipse(cx, cy - 2 - k * 6, R, R * 0.5, 0, 0, Math.PI * 2); l.fill(); }
+        l.strokeStyle = '#8a8098'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R, R * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 10; i++) {
+          const an = i / 10 * Math.PI * 2 + (f.seed || 0) * 3, d = R + 2, hop = Math.sin(Math.min(1, k * 1.6) * Math.PI) * (open ? 5 + (i % 3) * 3 : 2 + (i % 2) * 2);
+          l.fillStyle = i % 3 ? '#4c475e' : i % 2 ? '#824c25' : '#6a6480'; l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.55 - hop), i % 2 ? 2 : 1, i % 2 ? 2 : 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shaftdive') {   // he drops in: dust puffs off the rim, a dark ring closes on the pit
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalAlpha = 1 - k; l.strokeStyle = '#05040a'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, 12 - k * 8, (12 - k * 8) * 0.5, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = '#a8a0b8';
+        for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, d = 10 + k * 8; l.fillRect(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.5 - k * 5), 2, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'shaftburst') {   // rock bursts out of the mouth after him: a ring of dust, stones flung out, violet sparks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = Math.round(8 + k * CONFIG.shaft.burst * PPU);
+        l.globalAlpha = 0.7 * (1 - k); l.strokeStyle = '#b8b0c8'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1 - k;
+        for (let i = 0; i < 12; i++) {
+          const an = i / 12 * Math.PI * 2 + (f.seed || 0) * 6, d = 4 + k * (24 + (i % 3) * 8), x = Math.round(cx + Math.cos(an) * d), y = Math.round(cy + Math.sin(an) * d * 0.55 - Math.sin(Math.min(1, k * 1.3) * Math.PI) * (8 + (i % 4) * 3));
+          if (i % 3 === 2) { l.fillStyle = '#d4c0ff'; l.fillRect(x, y, 1, 1); l.fillStyle = '#9a72e8'; l.fillRect(x + 1, y, 1, 1); }
+          else { l.fillStyle = '#14121c'; l.fillRect(x - 1, y - 1, 4, 3); l.fillStyle = i % 2 ? '#4c475e' : '#6a6480'; l.fillRect(x, y - 1, 2, 1); }
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'veinrise' || f.type === 'veinsink') {   // Самоцветная жила breaks the floor: a ring of dust, rock clods thrown out; sinking, dust settles round it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), rise = f.type === 'veinrise', R = Math.round((rise ? 10 + k * 12 : 18 - k * 6));
@@ -7628,6 +7707,7 @@ function createRenderer(canvas) {
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
+    if (s.shaft && !s.shaft.end && !s.over) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) edgeArrow(x, y - 10, '#ffd27a', 30, 'shaft');   // Старая штольня off screen
     if (s.vein && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, '#b89cff', 30, 'vein');   // Самоцветная жила off screen
     if (s.caravan && !s.caravan.end && !s.over) {   // Призрачный караван off screen: toward the nearest camel still laden
       let best = null, bd = 1e9;

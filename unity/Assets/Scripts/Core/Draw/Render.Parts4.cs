@@ -364,6 +364,57 @@ namespace Twilight.Core
           l.fillStyle = "#9a72e8";
           for (int i = 0; i < 9; i++) { var a = i * 2.39 + v.seed * 6; var d = 13 + (i * 7) % 12; if (up > 0.3) l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * C.squash), 1, 1); }
         }
+        // Старая штольня: the two mouths (rising out of the floor, then fallen in to rubble), a dotted glimmer under the floor
+        // running from one to the other, a lamp-pip over each for every run left; underground, a furrow of thrown-up earth runs
+        // behind the hero and a mound heaves where he is
+        static void shaftGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.shaft; var m = s.shaft; var up = Min(1, m.t / C.rise); var ax = X(m.ax); var ay = Y(m.ay); var bx = X(m.bx); var by = Y(m.by);
+          if (!m.end && m.t >= C.rise && m.ride == null) {   // the way between them: pale dots, a brighter pulse running along it
+            var L = Hypot(bx - ax, by - ay); var n = Floor(L / 8);
+            for (int i = 1; i < n; i++) {
+              var q = i / n; var d = q * L;
+              if (d < 16 || L - d < 16) continue;
+              var x = Round(ax + (bx - ax) * q); var y = Round(ay + (by - ay) * q);
+              if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+              var ph = ((q - s.t * 0.7) % 1 + 1) % 1; var wave = Max(0, Cos(ph * PI * 2));
+              l.globalAlpha = 0.55 + 0.45 * wave * wave; l.fillStyle = "#120a1c"; l.fillRect(x - 1, y - 1, 5, 4);
+              l.fillStyle = wave > 0.75 ? "#ffffff" : "#c9a6ff"; l.fillRect(x, y, 3, 2);
+            }
+            l.globalAlpha = 1;
+          }
+          var R = m.ride;
+          if (R != null) {   // underground: the furrow behind him and the heaving mound
+            var hx = X(s.hero.x); var hy = Y(s.hero.y + CONFIG.bog.foot); var x0 = X(R.x0); var y0 = Y(R.y0); var L = Hypot(hx - x0, hy - y0);
+            for (double d = 0; d < L; d += 3) {
+              var q = d / Or(L, 1); var x = Round(x0 + (hx - x0) * q); var y = Round(y0 + (hy - y0) * q); var j = Floor(d / 3);
+              l.globalAlpha = 0.4 + 0.6 * q; l.fillStyle = "#14121c"; l.fillRect(x - 2, y - 1, 5, 3);
+              l.fillStyle = T(j % 3) ? "#6a6480" : "#a8a0b8"; l.fillRect(x - 1 + (j % 2), y - (j % 3 == 1 ? 1 : 0), 2, 1);
+              if (j % 2 == 0) { l.fillStyle = "#b89cff"; l.fillRect(x + (T(j % 4) ? 2 : -2), y + 1, 1, 1); }   // a crystal seam glints where he broke through
+            }
+            l.globalAlpha = 1;
+            l.globalCompositeOperation = "lighter"; glow(hx, hy - 2, 16, "rgba(180,150,255,A)", 0.55); l.globalCompositeOperation = "source-over";
+            l.fillStyle = "#14121c"; l.beginPath(); l.ellipse(hx, hy, 9, 4.5, 0, 0, PI * 2); l.fill();
+            l.fillStyle = "#6a6480"; l.beginPath(); l.ellipse(hx, hy - 1, 7, 3.5, 0, 0, PI * 2); l.fill();
+            l.fillStyle = "#a8a0b8"; l.fillRect(hx - 3, hy - 4, 5, 1); l.fillStyle = "#d4c0ff"; l.fillRect(hx + 2, hy - 3, 1, 1);
+            for (int i = 0; i < 5; i++) {   // pebbles thrown up off the mound
+              var q = (s.t * 4 + (double)i / 5) % 1; var an = i * 1.3 + Floor(s.t * 4 + (double)i / 5) * 0.7;
+              l.fillStyle = T(i % 2) ? "#6a6480" : "#9a72e8";
+              l.fillRect(Round(hx + Cos(an) * (3 + q * 7)), Round(hy - 2 - Sin(q * PI) * 7 + Sin(an) * 2), 1, 1);
+            }
+          }
+          var left = C.trips - m.trips;
+          foreach (var (cx, cy) in new[] { (ax, ay), (bx, by) }) {
+            if (cx < -30 || cy < -40 || cx > W + 30 || cy > H + 30) continue;
+            if (m.end) { spr("shaft", 2, cx, cy - 3, false, false, Max(0, 1 - m.endT / C.fall)); continue; }
+            spr("shaft", Floor(s.t * 6 + cx * 0.1) % 2, cx, Round(cy - 4 + (1 - up) * 6), false, false, up);
+            if (m.t < C.rise) continue;
+            for (int i = 0; i < left; i++) {   // a lamp-pip for every run left
+              var x = Round(cx - (left - 1) * 2.5 + i * 5) - 1; var y = cy - 22;
+              l.fillStyle = "#120a1c"; l.fillRect(x - 1, y - 1, 4, 4); l.fillStyle = m.cd > 0 ? "#a8691a" : "#ffd27a"; l.fillRect(x, y, 2, 2);
+            }
+          }
+        }
         // Горячий источник: the snow melts back round a pool of steaming turquoise water, dark wet stones at its lip, bubbles
         // coming up and steam drifting off; the hero wading in sends rings out from his feet. Icing over, the water pales, a
         // white crust creeps in from the rim and the steam thins away

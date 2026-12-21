@@ -6073,6 +6073,44 @@ function mkVein(f) {
   if (f >= 5) for (const [x, y] of [[12, 11], [13, 10], [11, 12], [16, 12], [7, 13]]) PF.px(p, x, y, CRYST[1]);   // stumps where they broke off
   return PF.outline(p, { color: '#08060c' });
 }
+// Старая штольня: an old shaft mouth seen from above and in front: a dark pit in a rim of broken rock, a ladder's top
+// sticking out of it, two timber posts at its back with a crossbeam and a miner's lantern hanging from it, a few violet
+// crystals on the rim. Frames 0–1: the lantern's flame flickers; 2: fallen in, a heap of stones and a broken beam
+function mkShaft(f) {
+  const p = PF.create(30, 24), W = R.wood;
+  if (f === 2) {
+    PF.ellipse(p, 15, 17, 13, 6, CAVE.slice(1), { bias: 0.35 });
+    for (const [x, y, r] of [[7, 15, 3.2], [13, 13.5, 3.6], [20, 14.5, 3.4], [10, 18.5, 3], [18, 19, 3.2], [24, 17.6, 2.6]]) PF.ellipse(p, x, y, r, r * 0.8, R.stone.slice(0, 5), { bias: 0.45 });
+    PF.capsule(p, 4, 9, 22, 13, 1.1, 1.1, W.slice(0, 4), { bias: 0.5 });   // the crossbeam fallen across
+    PF.line(p, 22, 13, 25, 11, W[1]); PF.line(p, 21, 14, 24, 12, W[2]);   // splintered end
+    for (const [x, y] of [[26, 15], [27, 16], [25, 16]]) PF.px(p, x, y, CRYST[2]);
+    PF.px(p, 26, 14, CRYST[3]);
+    return PF.outline(p, { color: '#08060c' });
+  }
+  PF.capsule(p, 5, 3, 5, 13, 1.2, 1.3, W.slice(0, 4), { bias: 0.45 });   // the posts
+  PF.capsule(p, 25, 3, 25, 13, 1.2, 1.3, W.slice(0, 4), { bias: 0.45 });
+  PF.box(p, 2, 1, 26, 3, W.slice(1, 5), { r: 1, bias: 0.5 });   // the crossbeam
+  PF.line(p, 4, 2, 26, 2, W[4]);
+  for (const x of [3, 9, 17, 23]) PF.px(p, x, 3, W[0]);   // its grain
+  PF.ellipse(p, 15, 16, 13, 6.6, CAVE.slice(1, 5), { bias: 0.5 });   // the rock rim
+  PF.ellipse(p, 15, 16.4, 10.4, 4.6, ['#05040a', '#0c0a14', '#14121c'], { bias: 0.1, rim: false });   // the pit
+  PF.ellipse(p, 15, 17.4, 7, 2.6, ['#020205', '#05040a'], { flat: 0, rim: false });
+  PF.line(p, 12, 8, 12, 15, W[2]); PF.line(p, 17, 8, 17, 15, W[2]);   // the ladder's top, going down into the dark
+  PF.line(p, 13, 9, 13, 15, W[1]); PF.line(p, 18, 9, 18, 15, W[1]);
+  for (const y of [9.5, 12]) PF.line(p, 13, y, 16, y, W[3]);
+  PF.line(p, 13, 14.5, 16, 14.5, W[1]);
+  for (const [x, y] of [[12, 7], [17, 7]]) PF.px(p, x, y, W[4]);
+  PF.line(p, 3, 20, 9, 22, W[2]); PF.line(p, 3, 21, 9, 23, W[1]);   // a broken plank on the front lip
+  PF.line(p, 21, 22, 26, 20, W[3]); PF.line(p, 21, 23, 26, 21, W[1]);
+  PF.poly(p, [[25, 18], [26, 12.6], [27.6, 11.4], [28.2, 17.4]], CRYST.slice(0, 4), { bias: 0.35, sideShade: 0.6 });   // crystals on the rim
+  PF.poly(p, [[22.6, 18.6], [23.4, 14.6], [25, 14], [25.4, 18.6]], CRYST.slice(0, 4), { bias: 0.35, sideShade: 0.6 });
+  PF.px(p, 27, 13, '#ffffff'); PF.px(p, 24, 15, CRYST[4]);
+  PF.line(p, 15, 4, 15, 6, R.steel[1]);   // the lantern on its chain
+  PF.box(p, 13, 6, 4, 4, R.gold.slice(0, 3), { r: 1, bias: 0.4 });
+  const fl = f ? ['#ffe48a', '#ffffff'] : ['#ffc54a', '#fff3b8'];
+  PF.px(p, 14, 7, fl[0]); PF.px(p, 15, 7, fl[1]); PF.px(p, 14, 8, fl[0]); PF.px(p, 15, 8, fl[0]);
+  return PF.outline(p, { color: '#08060c' });
+}
 // Элита в каменном вихре: a rough fist-sized stone torn up out of the ground, a clod of earth and a tuft of grass still on
 // its underside; frames by blows taken (0 whole, 1 cracked, 2 split), each in two turns (even/odd), so it tumbles as it whirls
 const GYRE_EARTH = ['#2a1a10', '#4a3020', '#6e4a30'];
@@ -6334,6 +6372,7 @@ const SPRITES = {
   cache:    { n: 1, make: () => mkCache() },
   charmStone: { n: 4, make: f => mkCharmStone(f) },
   vein:      { n: 6, make: f => mkVein(f) },
+  shaft:     { n: 3, make: f => mkShaft(f) },
   gyreStone: { n: 6, make: f => mkGyreStone(f) },
   mirage:   { n: 2, make: mkMirage },
   flailBall:  { n: 4, make: f => mkFlailBall(f, false) },

@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, caravan: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 36' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 37' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 21,Дары элиты · 1 из 15' && evCodex.cards === 21 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 22,Дары элиты · 1 из 15' && evCodex.cards === 22 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -3589,6 +3589,45 @@ const META = {
     veinT.first === 150 && veinT.d >= 42 && veinT.d <= 72 && veinT.up && veinT.dig.steps >= 23 && veinT.dig.steps <= 26 && veinT.dig.xp === 2 && veinT.dig.dug === 1 && veinT.edge >= 13.5 && veinT.edge <= 14.5
       && veinT.still && veinT.hits === '1,1,2' && veinT.heart.xp === 8 && veinT.heart.done === 1 && veinT.heart.end === 'done' && veinT.gone1 && veinT.inside >= -0.6 && veinT.passed
       && veinT.sank.lost === 18 && veinT.sank.end === 'sink' && veinT.sank.gone && veinT.spr >= 24, JSON.stringify(veinT));
+  // Старая штольня: from 2:55 on the mines two shaft mouths open, one 34–46 from the hero, the other 120–140 beyond it on
+  // the far side from the crowd. Walking into one, the hero runs underground to the other (the stick does nothing, no blow
+  // reaches him), climbs out 12 beyond it, and rock bursts out: a foe beside the far mouth takes 30 (±10%) and is thrown
+  // off. A mouth takes him again 0.8 s later; after four runs both fall in, and a pair nobody used falls in after 30 s
+  const shaftT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.shaft, F = S.CONFIG.bog.foot, ev = {};
+    const mk = () => {
+      const g = createGame(5, { map: 'mines' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && k !== 'shaftT' && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.stats.crit = -1;
+      return g;
+    };
+    const step = (g, n, inp) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, typeof inp === 'function' ? inp() : inp || { x: 0, y: 0 }); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+    const g = mk(), h = g.hero, first = g.shaftT;
+    for (let i = 0; i < 6; i++) { const e = S.spawnEnemy(g, 'skeleton', h.x - 60, h.y + (i - 2.5) * 8); e.hp = e.maxHp = 1e4; e.dmg = 0; e.riseT = 0; e.speed = 0; }
+    g.shaftT = g.t; step(g, 1);
+    const m = g.shaft, near = Math.round(Math.hypot(m.ax - h.x, (m.ay - h.y - F) / C.squash)), far = Math.round(Math.hypot(m.bx - m.ax, m.by - m.ay)), away = m.bx > m.ax;
+    step(g, 40);
+    const go = (tx, ty) => () => { const dx = tx - h.x, dy = ty - h.y - F, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
+    const into = (x, y) => { let n = 0; while (g.shaft && !g.shaft.ride && n < 600) { step(g, 1, go(x, y)); n++; } return n; };
+    const ride = () => { let n = 0; while (g.shaft && g.shaft.ride && n < 120) { step(g, 1, { x: 0, y: 1 }); n++; } return n; };
+    into(m.ax, m.ay);
+    const hp0 = h.hp, safe = hurtHero(g, 20, 'skeleton') === false && h.hp === hp0;
+    const foe = S.spawnEnemy(g, 'skeleton', m.bx + 6, m.by - F); foe.hp = foe.maxHp = 1e4; foe.dmg = 0; foe.riseT = 0; foe.speed = 0;
+    const fx0 = foe.x, steps = ride();
+    const out = { steps, dist: Math.round(Math.hypot(h.x - m.bx, h.y + F - m.by)), hit: 1e4 - foe.hp, trips: m.trips, cd: +m.cd.toFixed(2) };
+    step(g, 20); out.thrown = Math.round(foe.x - fx0);
+    out.back = into(m.bx, m.by); ride();
+    into(m.ax, m.ay); ride(); into(m.bx, m.by); ride();
+    out.fall = [m.trips, m.end, g.shaftTrips].join(); step(g, 61); out.gone = g.shaft === null;
+    const G = mk(); G.shaftT = G.t; step(G, 1); const t0 = G.t; step(G, 60 * 30 + 1);
+    const idle = { unused: G.shaftUnused, end: !!(G.shaft && G.shaft.end), next: Math.round(G.shaftT - t0) }; step(G, 61); idle.gone = G.shaft === null;
+    return { first, near, far, away, safe, out, idle, ev: ['shaftup', 'shaftin', 'shaftout', 'shaftfall'].map(k => ev[k] || 0).join(), spr: S.renderer.sprite('shaft', 0).width };
+  });
+  check('Старая штольня: две ямы (рядом и в 120–140 шагах по ту сторону от толпы); под землёй герой неуязвим и бежит к другой, выходит в 12 шагах за ней, камни бьют врага у выхода на 30 и отбрасывают; через 0,8 с можно обратно; после четырёх ходов или 30 с штольни обваливаются',
+    shaftT.first === 175 && shaftT.near >= 34 && shaftT.near <= 46 && shaftT.far >= 120 && shaftT.far <= 140 && shaftT.away && shaftT.safe
+      && shaftT.out.steps >= 22 && shaftT.out.steps <= 28 && shaftT.out.dist === 12 && shaftT.out.hit >= 27 && shaftT.out.hit <= 33 && shaftT.out.thrown > 5 && shaftT.out.trips === 1 && shaftT.out.cd === 0.8
+      && shaftT.out.back >= 26 && shaftT.out.back <= 32 && shaftT.out.fall === '4,true,4' && shaftT.out.gone
+      && shaftT.idle.unused === 1 && shaftT.idle.end && shaftT.idle.next === 105 && shaftT.idle.gone && shaftT.ev === '2,4,4,2' && shaftT.spr >= 28, JSON.stringify(shaftT));
   // Гейзеры: from 2:45 on the ash three vents crack open round the hero and blow in turn, each every 6 s (it bubbles 1.2 s,
   // then steams 0.6 s); a foe on a blowing vent is scalded (60) and flung up and out; a foe off it is left; the hero on one
   // is thrown 100 the way he walks, untouchable on the way, and landing knocks the foes round him back (20); after 26 s

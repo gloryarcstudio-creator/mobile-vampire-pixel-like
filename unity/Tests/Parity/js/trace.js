@@ -15,7 +15,7 @@ const sc = {
   challenges: arg('chal', '') ? arg('chal').split(',') : [], give: arg('give', '') ? arg('give').split(',') : [],
   god: process.argv.includes('--god'), view: [260, 460],
 };
-const dumpAt = arg('dump', null) === null ? -1 : +arg('dump');
+const dumpAt = arg('dump', null) === null ? -1 : +arg('dump'), toShaft = process.argv.includes('--to-shaft');
 
 const s = S.createGame(sc.seed, { map: sc.map, hero: sc.hero, challenges: sc.challenges, god: sc.god });
 s.view = { w: sc.view[0], h: sc.view[1] };
@@ -27,7 +27,7 @@ const inputs = [], hashes = [];
 const dump = k => { if (k === dumpAt) fs.writeFileSync(OUT.replace(/\.json$/, '') + `.state${k}.json`, canon(s)); };
 hashes.push(hash(canon(s))); dump(0);
 for (let k = 1; k <= sc.steps && !s.over; k++) {
-  const inp = botInput(s);
+  const inp = botInput(s, toShaft);
   inputs.push([inp.x, inp.y]);
   S.stepGame(s, 1 / 60, inp);
   settle(S, s, []);
