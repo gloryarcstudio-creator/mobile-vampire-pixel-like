@@ -2734,6 +2734,30 @@ const META = {
     bordT.start === 'stakes/85' && bordT.two.rows === 2 && bordT.two.n === '7+7' && bordT.two.twins === 1 && bordT.two.hitA && bordT.two.hitB && bordT.two.sides === '-1,1'
       && bordT.near.rows === 1 && bordT.near.twins === 0 && bordT.w.rows === 1 && bordT.w.n === '5' && bordT.w.twins === 0 && bordT.w.hitA !== bordT.w.hitB
       && bordT.frames > 15 && bordT.alt > 15 && bordT.card === 3, JSON.stringify(bordT));
+  // Мыловарка: she starts with Зачарованные пузыри (3 bubbles, not 2) and 85 health; a skeleton 40 to her right caught in
+  // one of her bubbles floats away from her, 24 a second (right, level); the wanderer's captive hangs where it was caught
+  const soapT = await game(() => {
+    const S = window.__sr, mk = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.xpNext = 1e9;
+      if (hero !== 'soaper') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'bubble', level: 1 }); }
+      return { g, h, w: g.weapons[0] };
+    };
+    const run = hero => {
+      const { g, h, w } = mk(hero), e = S.spawnEnemy(g, 'skeleton', h.x + 40, h.y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0;
+      for (let i = 0; i < 150 && !e.bub; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      w.cd = 1e9; const x0 = e.x, y0 = e.y;
+      for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      return { count: w.st.count, caught: !!e.bub, dx: +(e.x - x0).toFixed(1), dy: +(e.y - y0).toFixed(1) };
+    };
+    const g0 = createGame(4, { hero: 'soaper' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, s: run('soaper'), w: run('wanderer'),
+      frames: S.renderer.sprite('soaper', 5).width, alt: S.renderer.sprite('soaperAlt', 0).width, card: S.HEROES.soaper.perks.length };
+  });
+  check('Мыловарка: с Зачарованными пузырями, пузырей 3 вместо 2, пойманный враг уплывает от неё 24 в секунду; у Странника висит на месте',
+    soapT.start === 'bubble/85' && soapT.s.count === 3 && soapT.s.caught && soapT.s.dx >= 22 && soapT.s.dx <= 26 && Math.abs(soapT.s.dy) < 2
+      && soapT.w.count === 2 && soapT.w.caught && soapT.w.dx === 0 && soapT.w.dy === 0 && soapT.frames > 15 && soapT.alt > 15 && soapT.card === 3, JSON.stringify(soapT));
   // Волчий капкан: running right for 10 s with the trap at the first level, a trap is set every 2.5 s, 6 behind the
   // hero's feet (5 behind where he set off, as he has stepped on by then): 4 traps; at the fifth level, every 1.3 s and
   // no more than 8 armed. A skeleton walking onto a trap springs it:

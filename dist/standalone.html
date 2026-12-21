@@ -1868,7 +1868,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2442,6 +2442,12 @@ const HEROES = {
   borderer:  { name: 'Порубежник',    sprite: 'borderer',  weapon: 'stakes', cost: 400, alt: 150,
                perks: [['+', 'Колья встают сразу под двумя врагами'], ['+', 'В ряду на 2 кола больше'], ['-', 'Здоровья на 15 меньше']],
                mods: { stakeTwin: 1, stakeMore: 2, maxHp: -15 } },
+  // Мыловарка (C229): she blows bubbles from a wand. She blows `bubbleMore` more of them each time (Пенная гроздь's too),
+  // and a foe caught in one of hers floats away from her at `bubbleDrift` a second while it hangs (from where it was
+  // caught, straight away from where she stood)
+  soaper:    { name: 'Мыловарка',     sprite: 'soaper',    weapon: 'bubble', cost: 400, alt: 200,
+               perks: [['+', 'На 1 пузырь больше'], ['+', 'Пойманный враг уплывает от неё в пузыре'], ['-', 'Здоровья на 15 меньше']],
+               mods: { bubbleMore: 1, bubbleDrift: 24, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -4105,6 +4111,57 @@ function mkBorderer(f) {
   PF.px(p, 15.4, 8.6 + b, R.skin[2]); PF.px(p, 14, 10.4 + b, R.skin[1]);   // the nose, the mouth in the beard
   const q = PF.outline(p, { ink });
   PF.px(q, hx + 0.9, top - 0.4, '#f4e2b8');   // the fresh-cut tip
+  return q;
+}
+
+// Мыловарка: a soapmaker who blows bubbles. Chestnut hair up in a bun tied with a lavender ribbon, a rosy young face;
+// a lavender dress to the knee with the sleeves rolled up, a cream apron with a pocket over it, its strings bowed at the
+// back; dark stockings, little brown shoes. Her near hand holds up a bubble wand (a thin stick, a brass ring on top): a
+// bubble trails off it as she walks and swells on the ring as she stands
+const SOAPDRESS = ['#2a1440', '#4c2870', '#7446a0', '#a072c8', '#c8a2e6'];   // saturated enough for the winner's look to turn
+const SOAPHAIR = ['#2c140a', '#5a2e14', '#8a4e24', '#b87a3e'];
+function soapBubble(q, x, y, r) {   // a bubble over the sprite: a pale rim with a play of colour, a white fleck
+  const n = Math.max(8, Math.round(r * 6.3));
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; PF.px(q, x + Math.cos(a) * r, y + Math.sin(a) * r, i % 3 === 0 ? '#ffc0ea' : i % 3 === 1 ? '#b8fff0' : '#e8f6ff'); }
+  PF.px(q, x - r * 0.4, y - r * 0.45, '#ffffff');
+}
+function mkSoaper(f) {
+  const p = PF.create(22, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm behind, its sleeve rolled to the elbow
+  PF.capsule(p, 8.4, 12.4 + b, 7.6 - flow * 0.3, 14.4 + b, 1.3, 1.2, SOAPDRESS.slice(1, 4));
+  PF.capsule(p, 7.6 - flow * 0.3, 14.6 + b, 7.2 - flow * 0.4, 16.4 + b, 1, 1, R.skin);
+  // the apron's strings bowed at her back
+  PF.px(p, 7.2, 15 + b, FLOUR[2]); PF.px(p, 6.4, 14.4 + b, FLOUR[3]); PF.px(p, 6.4, 15.6 + b, FLOUR[2]);
+  // legs in dark stockings, little brown shoes
+  PF.capsule(p, 9.6, 19 + b, 9.6 - sw, 23.6, 1.2, 1.1, R.peat);
+  PF.capsule(p, 12, 19 + b, 12 + sw, 23.6, 1.3, 1.2, R.peat);
+  PF.ellipse(p, 9.8 - sw, 24.8, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.6 + sw, 24.8 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the lavender dress to the knee, flaring as she walks, a light hem
+  PF.poly(p, [[8.2, 11 + b], [13.6, 11 + b], [14.2, 15.4 + b], [15 + flow * 0.4, 20.6 + b], [7 - flow * 0.4, 20.6 + b], [7.6, 15.4 + b]], SOAPDRESS, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.4 - flow * 0.4, 20.4 + b, 14.6 + flow * 0.4, 20.4 + b, SOAPDRESS[4]);
+  // the cream apron from the waist, a pocket, the waistband
+  PF.poly(p, [[9.6, 14.6 + b], [14.2, 14.6 + b], [14.8 + flow * 0.3, 19.6 + b], [9.4 - flow * 0.2, 19.6 + b]], FLOUR.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 7.8, 14.6 + b, 14.2, 14.6 + b, FLOUR[3]);
+  PF.line(p, 12, 16.8 + b, 13.6, 16.8 + b, FLOUR[1]); PF.px(p, 12, 17.6 + b, FLOUR[1]); PF.px(p, 13.6, 17.6 + b, FLOUR[1]);
+  // head: chestnut hair up in a bun with a lavender ribbon, a young face with a rosy cheek
+  PF.ellipse(p, 10.6, 6.8 + b, 4.2, 4.2, SOAPHAIR, { bias: 0.5 });
+  PF.ellipse(p, 9, 2.6 + b, 2, 1.8, SOAPHAIR, { bias: 0.5 });   // the bun
+  PF.line(p, 7.8, 3.8 + b, 10.2, 4 + b, SOAPDRESS[3]); PF.px(p, 7.2, 4.4 + b, SOAPDRESS[4]); PF.px(p, 6.8, 5 + b + flow * 0.3, SOAPDRESS[3]);   // the ribbon and its tail
+  PF.ellipse(p, 12.4, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.poly(p, [[9.4, 4 + b], [13.8, 3.6 + b], [14.8, 5.4 + b], [11, 5.8 + b]], SOAPHAIR.slice(1, 4), { rim: false });   // the fringe swept aside
+  PF.px(p, 13.4, 7.4 + b, ink); PF.px(p, 14.8, 8.2 + b, R.skin[2]); PF.px(p, 13.6, 9.8 + b, R.skin[1]); PF.px(p, 12.4, 8.8 + b, '#e8806e');
+  // the near arm forward, the wand held up in her hand: a thin stick, a brass ring on top
+  const ax = walk ? -sw * 0.15 : 0, hx = 16.8 + ax, hy = 12 + b, rx = hx + 2, ry = hy - 5.2;
+  PF.capsule(p, 13.6, 12.2 + b, hx - 0.4, hy + 0.4, 1.3, 1.1, SOAPDRESS.slice(1, 4));
+  PF.line(p, hx + 0.2, hy + 1.4, rx - 0.3, ry + 1.4, R.wood[2]);
+  PF.ellipse(p, rx, ry, 1.6, 1.6, R.gold.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.1, 1.1, R.skin.slice(1));
+  const q = PF.outline(p, { ink });
+  PF.px(q, rx, ry, '#d8f0ff');   // the soap film in the ring
+  if (walk) soapBubble(q, rx + 0.4 - f * 0.5, ry - 3.4 - (f % 2) * 0.5, f % 2 ? 1.2 : 1.5);   // one floating off the ring
+  else soapBubble(q, rx, ry - (f === 5 ? 3.3 : 2.7), f === 5 ? 1.8 : 1.2);   // one swelling on the ring
   return q;
 }
 
@@ -8860,6 +8917,7 @@ const SPRITES = {
   seeress: { n: 6, make: mkSeeress },
   flyer: { n: 6, make: mkFlyer },
   borderer: { n: 6, make: mkBorderer },
+  soaper: { n: 6, make: mkSoaper },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -9279,7 +9337,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -9357,7 +9415,7 @@ function createGame(seed, opts = {}) {
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
-    bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
+    bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
@@ -9577,7 +9635,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0); };   // …and Пасечница's bee
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -14837,7 +14895,8 @@ function bubbleAct(s, w, ws, dt) {
     const e = prey[i % prey.length], a = Math.atan2(e.y - h.y, e.x - h.x) + (i >= prey.length ? (i - prey.length + 1) * 0.6 * (i % 2 ? 1 : -1) : 0);
     bubbleBlow(s, h.x + Math.cos(a) * 4, h.y - 3 + Math.sin(a) * 4, a, e.id, {
       src: w.id, r: ws.r * st.area, life: ws.life, speed: ws.speed, dmg: ws.dmg, big: ws.big, hold: ws.hold * st.dur, tick: ws.tick, sq: ws.sq,
-      daze: ws.daze, splash: ws.splash * st.area, spl: ws.spl, kids: ws.kids || 0, kidR: (ws.kidR || 0) * st.area, kidLife: ws.kidLife || 0, kidSpeed: ws.kidSpeed || 0, kidK: ws.kidK || 0 });
+      daze: ws.daze, splash: ws.splash * st.area, spl: ws.spl, kids: ws.kids || 0, kidR: (ws.kidR || 0) * st.area, kidLife: ws.kidLife || 0, kidSpeed: ws.kidSpeed || 0, kidK: ws.kidK || 0,
+      drift: st.bubbleDrift || 0 });   // Мыловарка: her captives float away
   }
   s.events.push('bubble');
 }
@@ -14880,6 +14939,7 @@ function bubbleSystem(s, dt) {
     b.dead = gone = true;
     if (bubbleable(hit, b.big)) {   // caught: it hangs in the bubble, out of the fight
       hit.bub = b; b.ht = 0; b.tk = b.tick; b.px = hit.x; b.py = hit.y; hit.kbx = hit.kby = 0; hit.slowT = 0;
+      if (b.drift > 0) { const h = s.hero, dx = hit.x - h.x, dy = hit.y - h.y, d = Math.hypot(dx, dy) || 1; b.dx = dx / d; b.dy = dy / d; }   // Мыловарка: away from where she stands
       s.bubbleCaught++; s.events.push('bubcatch');
       addFx(s, { type: 'bubcatch', x: hit.x, y: hit.y, r: hit.r, t: 0, life: 0.3 });
     } else {   // too big, or not to be held: it bursts on it
@@ -14895,6 +14955,7 @@ function bubbleSystem(s, dt) {
 function bubbleHold(s, e, dt) {
   const B = e.bub;
   if (e.flash > 0) e.flash -= dt;
+  if (B.drift > 0) { B.px += B.dx * B.drift * dt; B.py += B.dy * B.drift * dt; s.bubbleDrifted += B.drift * dt; }   // Мыловарка: it floats away from her
   e.x = B.px; e.y = B.py; e.kbx = e.kby = 0;
   B.ht += dt; s.bubbleHeld += dt;
   if (B.ht < B.hold && (B.tk -= dt) <= 0) {
@@ -14929,7 +14990,7 @@ function bubblePop(s, x, y, B, e) {
       const m = near[i] ? near[i][1] : null, a = m ? Math.atan2(m.y - y, m.x - x) : (i / B.kids + B.seed * 0.13) * Math.PI * 2;
       bubbleBlow(s, x + Math.cos(a) * 3, y + Math.sin(a) * 3, a, m ? m.id : 0, {
         src: B.src, r: B.kidR, life: B.kidLife, speed: B.kidSpeed, dmg: B.dmg * B.kidK, big: B.big, hold: B.hold * B.kidK, tick: B.tick, sq: B.sq,
-        daze: B.daze, splash: B.splash * 0.6, spl: B.spl, kids: 0, kidR: 0, kidLife: 0, kidSpeed: 0, kidK: 0, small: true });
+        daze: B.daze, splash: B.splash * 0.6, spl: B.spl, kids: 0, kidR: 0, kidLife: 0, kidSpeed: 0, kidK: 0, drift: B.drift, small: true });
       s.bubbleKids++;
     }
   }
@@ -17213,7 +17274,7 @@ function loadRun(json) {
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
-  for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld']) s[k] = s[k] || 0;   // Зачарованные пузыри
+  for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;
@@ -28479,6 +28540,8 @@ function heroStats() {
     ...(st.kiteSlow ? [['iKite', 'Замедление', String(st.kiteSlow).replace('.', ',') + ' с', st.kiteSlow]] : []),
     ...(st.stakeTwin ? [['iStockade', 'Второй ряд', 'да', st.stakeTwin]] : []),
     ...(st.stakeMore ? [['iStakes', 'Колья в ряду', '+' + st.stakeMore, st.stakeMore]] : []),
+    ...(st.bubbleMore ? [['iBubble', 'Пузыри', '+' + st.bubbleMore, st.bubbleMore]] : []),
+    ...(st.bubbleDrift ? [['iFroth', 'Унос пузыря', 'да', st.bubbleDrift]] : []),
     ...(st.pegMore ? [['iThread', 'Колышки', '+' + st.pegMore, st.pegMore]] : []),
     ...(st.threadW ? [['iWeb', 'Нить шире', '×' + ((THREAD.w + st.threadW) / THREAD.w).toFixed(0), st.threadW]] : []),
     ...(st.discEdge ? [['iDisc', 'Отскок диска', '+' + Math.round(st.discEdge * 100) + '%', st.discEdge]] : []),

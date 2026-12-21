@@ -32,6 +32,7 @@ namespace Twilight.Core
                 {
                     src = w.id, r = ws.r * st.area, life = ws.life, speed = ws.speed, dmg = ws.dmg, big = ws.big, hold = ws.hold * st.dur, tick = ws.tick, sq = ws.sq,
                     daze = ws.daze, splash = ws.splash * st.area, spl = ws.spl, kids = Or(ws.kids, 0), kidR = Or(ws.kidR, 0) * st.area, kidLife = Or(ws.kidLife, 0), kidSpeed = Or(ws.kidSpeed, 0), kidK = Or(ws.kidK, 0),
+                    drift = Or(st.bubbleDrift, 0),   // Мыловарка: her captives float away
                 });
             }
             s.events.Add("bubble");
@@ -85,6 +86,7 @@ namespace Twilight.Core
                 if (bubbleable(hit, b.big))
                 {   // caught: it hangs in the bubble, out of the fight
                     hit.bub = b; b.ht = 0; b.tk = b.tick; b.px = hit.x; b.py = hit.y; hit.kbx = hit.kby = 0; hit.slowT = 0;
+                    if (b.drift > 0) { var hh = s.hero; double ddx = hit.x - hh.x, ddy = hit.y - hh.y, dd = Or(Hypot(ddx, ddy), 1); b.dx = ddx / dd; b.dy = ddy / dd; }   // Мыловарка: away from where she stands
                     s.bubbleCaught++; s.events.Add("bubcatch");
                     addFx(s, new Fx { type = "bubcatch", x = hit.x, y = hit.y, r = hit.r, t = 0, life = 0.3 });
                 }
@@ -103,6 +105,7 @@ namespace Twilight.Core
         {
             var B = e.bub;
             if (e.flash > 0) e.flash -= dt;
+            if (B.drift > 0) { B.px += B.dx * B.drift * dt; B.py += B.dy * B.drift * dt; s.bubbleDrifted += B.drift * dt; }   // Мыловарка: it floats away from her
             e.x = B.px; e.y = B.py; e.kbx = e.kby = 0;
             B.ht += dt; s.bubbleHeld += dt;
             if (B.ht < B.hold && (B.tk -= dt) <= 0)
@@ -143,7 +146,7 @@ namespace Twilight.Core
                     bubbleBlow(s, x + Cos(a) * 3, y + Sin(a) * 3, a, m != null ? m.id : 0, new Bubble
                     {
                         src = B.src, r = B.kidR, life = B.kidLife, speed = B.kidSpeed, dmg = B.dmg * B.kidK, big = B.big, hold = B.hold * B.kidK, tick = B.tick, sq = B.sq,
-                        daze = B.daze, splash = B.splash * 0.6, spl = B.spl, kids = 0, kidR = 0, kidLife = 0, kidSpeed = 0, kidK = 0, small = true,
+                        daze = B.daze, splash = B.splash * 0.6, spl = B.spl, kids = 0, kidR = 0, kidLife = 0, kidSpeed = 0, kidK = 0, drift = B.drift, small = true,
                     });
                     s.bubbleKids++;
                 }

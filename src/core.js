@@ -57,7 +57,7 @@ function createGame(seed, opts = {}) {
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
-    bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
+    bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
@@ -277,7 +277,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0); };   // …and Пасечница's bee
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -5537,7 +5537,8 @@ function bubbleAct(s, w, ws, dt) {
     const e = prey[i % prey.length], a = Math.atan2(e.y - h.y, e.x - h.x) + (i >= prey.length ? (i - prey.length + 1) * 0.6 * (i % 2 ? 1 : -1) : 0);
     bubbleBlow(s, h.x + Math.cos(a) * 4, h.y - 3 + Math.sin(a) * 4, a, e.id, {
       src: w.id, r: ws.r * st.area, life: ws.life, speed: ws.speed, dmg: ws.dmg, big: ws.big, hold: ws.hold * st.dur, tick: ws.tick, sq: ws.sq,
-      daze: ws.daze, splash: ws.splash * st.area, spl: ws.spl, kids: ws.kids || 0, kidR: (ws.kidR || 0) * st.area, kidLife: ws.kidLife || 0, kidSpeed: ws.kidSpeed || 0, kidK: ws.kidK || 0 });
+      daze: ws.daze, splash: ws.splash * st.area, spl: ws.spl, kids: ws.kids || 0, kidR: (ws.kidR || 0) * st.area, kidLife: ws.kidLife || 0, kidSpeed: ws.kidSpeed || 0, kidK: ws.kidK || 0,
+      drift: st.bubbleDrift || 0 });   // Мыловарка: her captives float away
   }
   s.events.push('bubble');
 }
@@ -5580,6 +5581,7 @@ function bubbleSystem(s, dt) {
     b.dead = gone = true;
     if (bubbleable(hit, b.big)) {   // caught: it hangs in the bubble, out of the fight
       hit.bub = b; b.ht = 0; b.tk = b.tick; b.px = hit.x; b.py = hit.y; hit.kbx = hit.kby = 0; hit.slowT = 0;
+      if (b.drift > 0) { const h = s.hero, dx = hit.x - h.x, dy = hit.y - h.y, d = Math.hypot(dx, dy) || 1; b.dx = dx / d; b.dy = dy / d; }   // Мыловарка: away from where she stands
       s.bubbleCaught++; s.events.push('bubcatch');
       addFx(s, { type: 'bubcatch', x: hit.x, y: hit.y, r: hit.r, t: 0, life: 0.3 });
     } else {   // too big, or not to be held: it bursts on it
@@ -5595,6 +5597,7 @@ function bubbleSystem(s, dt) {
 function bubbleHold(s, e, dt) {
   const B = e.bub;
   if (e.flash > 0) e.flash -= dt;
+  if (B.drift > 0) { B.px += B.dx * B.drift * dt; B.py += B.dy * B.drift * dt; s.bubbleDrifted += B.drift * dt; }   // Мыловарка: it floats away from her
   e.x = B.px; e.y = B.py; e.kbx = e.kby = 0;
   B.ht += dt; s.bubbleHeld += dt;
   if (B.ht < B.hold && (B.tk -= dt) <= 0) {
@@ -5629,7 +5632,7 @@ function bubblePop(s, x, y, B, e) {
       const m = near[i] ? near[i][1] : null, a = m ? Math.atan2(m.y - y, m.x - x) : (i / B.kids + B.seed * 0.13) * Math.PI * 2;
       bubbleBlow(s, x + Math.cos(a) * 3, y + Math.sin(a) * 3, a, m ? m.id : 0, {
         src: B.src, r: B.kidR, life: B.kidLife, speed: B.kidSpeed, dmg: B.dmg * B.kidK, big: B.big, hold: B.hold * B.kidK, tick: B.tick, sq: B.sq,
-        daze: B.daze, splash: B.splash * 0.6, spl: B.spl, kids: 0, kidR: 0, kidLife: 0, kidSpeed: 0, kidK: 0, small: true });
+        daze: B.daze, splash: B.splash * 0.6, spl: B.spl, kids: 0, kidR: 0, kidLife: 0, kidSpeed: 0, kidK: 0, drift: B.drift, small: true });
       s.bubbleKids++;
     }
   }
@@ -7913,7 +7916,7 @@ function loadRun(json) {
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
-  for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld']) s[k] = s[k] || 0;   // Зачарованные пузыри
+  for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;

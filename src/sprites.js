@@ -1234,6 +1234,57 @@ function mkBorderer(f) {
   return q;
 }
 
+// Мыловарка: a soapmaker who blows bubbles. Chestnut hair up in a bun tied with a lavender ribbon, a rosy young face;
+// a lavender dress to the knee with the sleeves rolled up, a cream apron with a pocket over it, its strings bowed at the
+// back; dark stockings, little brown shoes. Her near hand holds up a bubble wand (a thin stick, a brass ring on top): a
+// bubble trails off it as she walks and swells on the ring as she stands
+const SOAPDRESS = ['#2a1440', '#4c2870', '#7446a0', '#a072c8', '#c8a2e6'];   // saturated enough for the winner's look to turn
+const SOAPHAIR = ['#2c140a', '#5a2e14', '#8a4e24', '#b87a3e'];
+function soapBubble(q, x, y, r) {   // a bubble over the sprite: a pale rim with a play of colour, a white fleck
+  const n = Math.max(8, Math.round(r * 6.3));
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; PF.px(q, x + Math.cos(a) * r, y + Math.sin(a) * r, i % 3 === 0 ? '#ffc0ea' : i % 3 === 1 ? '#b8fff0' : '#e8f6ff'); }
+  PF.px(q, x - r * 0.4, y - r * 0.45, '#ffffff');
+}
+function mkSoaper(f) {
+  const p = PF.create(22, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm behind, its sleeve rolled to the elbow
+  PF.capsule(p, 8.4, 12.4 + b, 7.6 - flow * 0.3, 14.4 + b, 1.3, 1.2, SOAPDRESS.slice(1, 4));
+  PF.capsule(p, 7.6 - flow * 0.3, 14.6 + b, 7.2 - flow * 0.4, 16.4 + b, 1, 1, R.skin);
+  // the apron's strings bowed at her back
+  PF.px(p, 7.2, 15 + b, FLOUR[2]); PF.px(p, 6.4, 14.4 + b, FLOUR[3]); PF.px(p, 6.4, 15.6 + b, FLOUR[2]);
+  // legs in dark stockings, little brown shoes
+  PF.capsule(p, 9.6, 19 + b, 9.6 - sw, 23.6, 1.2, 1.1, R.peat);
+  PF.capsule(p, 12, 19 + b, 12 + sw, 23.6, 1.3, 1.2, R.peat);
+  PF.ellipse(p, 9.8 - sw, 24.8, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.6 + sw, 24.8 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the lavender dress to the knee, flaring as she walks, a light hem
+  PF.poly(p, [[8.2, 11 + b], [13.6, 11 + b], [14.2, 15.4 + b], [15 + flow * 0.4, 20.6 + b], [7 - flow * 0.4, 20.6 + b], [7.6, 15.4 + b]], SOAPDRESS, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.4 - flow * 0.4, 20.4 + b, 14.6 + flow * 0.4, 20.4 + b, SOAPDRESS[4]);
+  // the cream apron from the waist, a pocket, the waistband
+  PF.poly(p, [[9.6, 14.6 + b], [14.2, 14.6 + b], [14.8 + flow * 0.3, 19.6 + b], [9.4 - flow * 0.2, 19.6 + b]], FLOUR.slice(0, 4), { bias: 0.5 });
+  PF.line(p, 7.8, 14.6 + b, 14.2, 14.6 + b, FLOUR[3]);
+  PF.line(p, 12, 16.8 + b, 13.6, 16.8 + b, FLOUR[1]); PF.px(p, 12, 17.6 + b, FLOUR[1]); PF.px(p, 13.6, 17.6 + b, FLOUR[1]);
+  // head: chestnut hair up in a bun with a lavender ribbon, a young face with a rosy cheek
+  PF.ellipse(p, 10.6, 6.8 + b, 4.2, 4.2, SOAPHAIR, { bias: 0.5 });
+  PF.ellipse(p, 9, 2.6 + b, 2, 1.8, SOAPHAIR, { bias: 0.5 });   // the bun
+  PF.line(p, 7.8, 3.8 + b, 10.2, 4 + b, SOAPDRESS[3]); PF.px(p, 7.2, 4.4 + b, SOAPDRESS[4]); PF.px(p, 6.8, 5 + b + flow * 0.3, SOAPDRESS[3]);   // the ribbon and its tail
+  PF.ellipse(p, 12.4, 7.8 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.poly(p, [[9.4, 4 + b], [13.8, 3.6 + b], [14.8, 5.4 + b], [11, 5.8 + b]], SOAPHAIR.slice(1, 4), { rim: false });   // the fringe swept aside
+  PF.px(p, 13.4, 7.4 + b, ink); PF.px(p, 14.8, 8.2 + b, R.skin[2]); PF.px(p, 13.6, 9.8 + b, R.skin[1]); PF.px(p, 12.4, 8.8 + b, '#e8806e');
+  // the near arm forward, the wand held up in her hand: a thin stick, a brass ring on top
+  const ax = walk ? -sw * 0.15 : 0, hx = 16.8 + ax, hy = 12 + b, rx = hx + 2, ry = hy - 5.2;
+  PF.capsule(p, 13.6, 12.2 + b, hx - 0.4, hy + 0.4, 1.3, 1.1, SOAPDRESS.slice(1, 4));
+  PF.line(p, hx + 0.2, hy + 1.4, rx - 0.3, ry + 1.4, R.wood[2]);
+  PF.ellipse(p, rx, ry, 1.6, 1.6, R.gold.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.1, 1.1, R.skin.slice(1));
+  const q = PF.outline(p, { ink });
+  PF.px(q, rx, ry, '#d8f0ff');   // the soap film in the ring
+  if (walk) soapBubble(q, rx + 0.4 - f * 0.5, ry - 3.4 - (f % 2) * 0.5, f % 2 ? 1.2 : 1.5);   // one floating off the ring
+  else soapBubble(q, rx, ry - (f === 5 ? 3.3 : 2.7), f === 5 ? 1.8 : 1.2);   // one swelling on the ring
+  return q;
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -5986,6 +6037,7 @@ const SPRITES = {
   seeress: { n: 6, make: mkSeeress },
   flyer: { n: 6, make: mkFlyer },
   borderer: { n: 6, make: mkBorderer },
+  soaper: { n: 6, make: mkSoaper },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -6405,7 +6457,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],

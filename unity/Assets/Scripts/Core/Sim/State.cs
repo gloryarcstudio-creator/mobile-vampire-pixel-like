@@ -272,6 +272,7 @@ namespace Twilight.Core
         public double bubbleKids = double.NaN;
         public double bubbleSqueeze = double.NaN;
         public double bubbleHeld = double.NaN;
+        public double bubbleDrifted = double.NaN;          // Мыловарка: how far her captives floated
         public List<Stake> stakes;                         // Частокол: the stakes standing
         public double stakeN = double.NaN;
         public double stakeRows = double.NaN;
@@ -1756,6 +1757,9 @@ namespace Twilight.Core
         public double kidLife = double.NaN;
         public double kidSpeed = double.NaN;
         public double kidK = double.NaN;
+        public double drift = double.NaN;               // Мыловарка: how fast her captive floats away, and which way
+        public double dx = double.NaN;
+        public double dy = double.NaN;
         public bool small;
         public double x = double.NaN;
         public double y = double.NaN;
