@@ -2758,6 +2758,38 @@ const META = {
   check('Мыловарка: с Зачарованными пузырями, пузырей 3 вместо 2, пойманный враг уплывает от неё 24 в секунду; у Странника висит на месте',
     soapT.start === 'bubble/85' && soapT.s.count === 3 && soapT.s.caught && soapT.s.dx >= 22 && soapT.s.dx <= 26 && Math.abs(soapT.s.dy) < 2
       && soapT.w.count === 2 && soapT.w.caught && soapT.w.dx === 0 && soapT.w.dy === 0 && soapT.frames > 15 && soapT.alt > 15 && soapT.card === 3, JSON.stringify(soapT));
+  // Свисток ласки: no weasel without the whistle. With it (first level) the weasel trots at the hero's heels; a gem 30 off
+  // (inside the magnet's reach) is no errand, a red gem 150 off and a blue one 12 from it are: after 6 s it runs off, both
+  // fly to him; a gem 300 off (beyond its reach) stays. At the fifth level it goes every 3.6 s and scoops 48 wide
+  const weaselT = await game(() => {
+    const S = window.__sr, mk = lv => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'weasel', level: L });
+      return { g, h };
+    };
+    const step = (g, n) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+    const r = {};
+    { const { g } = mk(0); step(g, 60); r.none = [g.weasel === null || g.weasel === undefined, g.weaselRuns].join(); }
+    { const { g, h } = mk(1); step(g, 30);
+      const near = { x: h.x + 30, y: h.y, v: 1, born: g.t }, red = { x: h.x - 150, y: h.y, v: 10, born: g.t }, blue = { x: h.x - 150, y: h.y + 12, v: 1, born: g.t }, far = { x: h.x + 300, y: h.y, v: 10, born: g.t };
+      g.gems.push(near, red, blue, far);
+      const heel = +Math.hypot(g.weasel.x - h.x, g.weasel.y - h.y).toFixed(1);
+      let off = -1; for (let i = 0; i < 600 && off < 0; i++) { step(g, 1); if (g.weasel.st === 'run') off = +g.t.toFixed(2); }
+      const xp0 = g.xp; step(g, 150);
+      r.trip = [heel <= 10, off, g.weaselRuns, g.weaselGems, g.weaselXp, g.gems.includes(red), g.gems.includes(blue), g.gems.includes(far), g.xp - xp0 >= 11, g.weasel.st].join(); }
+    { const { g, h } = mk(5); step(g, 30);
+      g.gems.push({ x: h.x - 100, y: h.y, v: 3, born: g.t }, { x: h.x - 100, y: h.y + 44, v: 1, born: g.t });
+      let off = -1; for (let i = 0; i < 600 && off < 0; i++) { step(g, 1); if (g.weasel.st === 'run') off = +g.t.toFixed(2); }
+      step(g, 120); r.five = [off, g.weaselGems, g.gems.length].join(); }
+    { const live = (S.game || {}).stats; r.card = live ? weaselText({ ...live, weasel: 1 }) + '|' + weaselText({ ...live, weasel: 5 }) : '-'; }
+    r.art = [S.renderer.sprite('weasel', 0).width, S.renderer.sprite('weasel', 4).width, !!S.renderer.iconURL('iWhistle', 3)].join();
+    return r;
+  });
+  check('Свисток ласки: ласка бежит за дальними кристаллами раз в 6 с (на пятом уровне раз в 3,6 с и шире), кристаллы рядом с ними летят к герою, ближние и слишком дальние не трогает',
+    weaselT.none === 'true,0' && /^true,(6|6\.0[12]),1,2,11,false,false,true,true,home$/.test(weaselT.trip) && /^3\.6[12]?,2,0$/.test(weaselT.five)
+      && weaselT.card === 'раз в 6 с|раз в 3,6 с' && weaselT.art === '18,18,true', JSON.stringify(weaselT));
   // Волчий капкан: running right for 10 s with the trap at the first level, a trap is set every 2.5 s, 6 behind the
   // hero's feet (5 behind where he set off, as he has stepped on by then): 4 traps; at the fifth level, every 1.3 s and
   // no more than 8 armed. A skeleton walking onto a trap springs it:

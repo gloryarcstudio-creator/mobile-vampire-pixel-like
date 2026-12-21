@@ -3000,6 +3000,12 @@ function createRenderer(canvas) {
       spr(name, 0, gx, gy + Math.round(Math.sin(s.t * 4 + g.x) * 1));
       l.globalAlpha = 1;
     }
+    if (s.weasel) {   // Свисток ласки: the weasel trotting at his heels (sitting up, sniffing, while he stands), bounding off to the gems and back
+      const wz = s.weasel, h = s.hero, wx = X(wz.x), wy = Y(wz.y);
+      const still = wz.st === 'home' && !h.moving && Math.hypot(wz.x - (h.x - (h.facing || 1) * CONFIG.hero.weasel.home), wz.y - h.y - 4) < 1;
+      shadow(wx, wy + 4, 5);
+      spr('weasel', still ? 4 + Math.floor(s.t * 1.5) % 2 : Math.floor(s.t * 14) % 4, wx, wy, wz.face < 0);
+    }
     const thirsty = wantsPotion(s);
     for (const p of s.pickups) {
       const px = X(p.x), py = Y(p.y);
@@ -6780,6 +6786,16 @@ function createRenderer(canvas) {
         l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy), Math.round(R * (0.5 + k * 0.6)), Math.round(R * T.flat * (0.5 + k * 0.6)), '#8a7a62');
         l.fillStyle = '#5a4a36';
         for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2 + 0.4, dd = 4 + k * R * 0.9; l.globalAlpha = 1 - k; l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * T.flat - Math.sin(k * Math.PI) * 6), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'weaselscoop') {   // Свисток ласки: where the weasel scoops the gems up, a ring of gold runs out and sparks rise
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 3, rr = f.r * PPU * (0.35 + 0.65 * k);
+        l.globalAlpha = 0.7 * (1 - k); l.strokeStyle = '#ffe48a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        for (let j = 0; j < 6; j++) {
+          const a = j / 6 * Math.PI * 2 + 0.3, dd = rr * 0.5;
+          l.globalAlpha = 1 - k; l.fillStyle = j % 2 ? '#fff6d8' : '#93d2ff';
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.6 - k * 10), 1, 1);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'trapsnap') {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);

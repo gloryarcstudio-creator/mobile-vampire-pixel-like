@@ -791,7 +791,13 @@ const CONFIG = {
           // it) and is set again, `bites` catches in all, with at least `reset` s of its life left. Forest 48, five levels
           // from the start: one bite, every 4 s, no `frail`: 23 wins (24 without); as now 28 and 22 on two seed samples
           // (24 and 20 without); every 2 s, held 1.5 s: 28
-          trap: { every: 2.5, everyPer: -0.3, back: 6, gap: 14, max: 8, r: 4, dmg: 16, dmgPer: 8, hold: 1.2, holdPer: 0.2, life: 16, open: 0.3, slip: 7, bites: 3, reset: 4, frail: 0.5 } },
+          trap: { every: 2.5, everyPer: -0.3, back: 6, gap: 14, max: 8, r: 4, dmg: 16, dmgPer: 8, hold: 1.2, holdPer: 0.2, life: 16, open: 0.3, slip: 7, bites: 3, reset: 4, frail: 0.5 },
+          // Свисток ласки: a weasel trots at the hero's heels; every `every` s (`everyPer` less a level) it runs at `speed` to
+          // the best gem lying beyond the magnet's reach and within `reach` (the richest, the nearer the better: value / (1 +
+          // d / `near`)), and there every gem within `scoop` (+ `scoopPer` a level) flies to the hero as if the magnet had
+          // caught it; then it runs back. `home`: how far behind his heels it trots. Forest, level 5 from the start, two 48-run
+          // samples: 21 and 23 wins vs 22 and 17 without it, median life 869 / 871 s vs 466 / 424 (~170 errands, ~1 500 gems a run)
+          weasel: { every: 6, everyPer: -0.6, reach: 240, near: 100, scoop: 24, scoopPer: 6, speed: 150, home: 9 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1855,6 +1861,8 @@ const PASSIVES = {
   paw:     { name: 'Медвежья лапа', icon: 'iPaw', max: 3, stat: 'shove', per: 1, free: true, text: 'Удары отбрасывают врагов на треть сильнее, а отброшенный враг сшибает тех, в кого врежется. Не занимает место под предмет' },
   // Чаша мудреца: the only item that speeds up levelling (CONFIG.hero.sage, pickupSystem in core.js)
   chalice: { name: 'Чаша мудреца', icon: 'iChalice', max: 5, stat: 'sage', per: 0.08, text: 'Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень' },
+  // Свисток ласки: a weasel fetches the gems left lying far behind (CONFIG.hero.weasel, weaselSystem in core.js)
+  weasel:  { name: 'Свисток ласки', icon: 'iWhistle', max: 5, stat: 'weasel', per: 1, text: 'Свисток зовёт ласку: она бегает за дальними кристаллами, которые ты оставил позади, и подбрасывает их тебе' },
   // Волчий капкан: traps left behind the running hero hold the first foe that steps in (CONFIG.hero.trap, trapSystem in core.js)
   trap:    { name: 'Волчий капкан', icon: 'iTrap', max: 5, stat: 'trap', per: 1, text: 'Пока бежишь, за тобой остаются капканы: первый наступивший враг ранен и стоит на месте' },
   // Огниво: any weapon's blow may set the foe alight (CONFIG.hero.flint, flintCatch in core.js)
@@ -1868,7 +1876,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -5633,6 +5641,18 @@ const ICON_MAKERS = {
       PF.line(p, 10 + g * 1.2, 4.6, 10 + g * 3.6, 3.9, '#1a0606');
     }
     PF.line(p, 7.5, 9.6, 12.5, 9.6, '#200404'); PF.px(p, 8.2, 10.2, '#ffffff'); PF.px(p, 11.8, 10.2, '#ffffff'); },
+  iWhistle: p => {   // Свисток ласки: a carved wooden whistle (the flat mouthpiece at the left, the window cut in its top, a brass ring
+    const W = ['#3a200e', '#6a3e1c', '#9c6630', '#c8924c', '#ecc488'];   // at the end on a red cord), a puff of air, a weasel's head peeking over it
+    PF.capsule(p, 12.4, 4.6, 14.4, 3.6, 1.6, 1.4, ['#24120a', '#4e2c14', '#7c4a22', '#a86c34']);   // the weasel, behind
+    PF.px(p, 12, 2.4, '#a86c34'); PF.px(p, 14.6, 3, '#0c0a12'); PF.px(p, 15.6, 3.8, '#3a1c14'); PF.px(p, 14.6, 4.6, '#f2e4c4');
+    PF.poly(p, [[2, 7.4], [12, 6.6], [12.6, 11], [2, 10.8]], W, { vShade: 0.6, bias: 0.45 });   // the tube
+    PF.poly(p, [[0.6, 8], [2.4, 7.6], [2.4, 10.6], [0.6, 10.2]], W.slice(1, 4), { rim: false });   // the mouthpiece
+    PF.line(p, 5, 7.6, 7, 7.4, '#140c08'); PF.px(p, 5, 8.4, W[1]);   // the window
+    PF.ellipse(p, 13.6, 9, 1.6, 1.6, ['#5a3a0c', '#a87a24', '#e8c058', '#fff0b0']);   // the brass ring
+    PF.px(p, 13.6, 9, '#2a1a0a');
+    PF.line(p, 14.4, 10.4, 12.6, 14.6, '#a8302a'); PF.line(p, 12.6, 14.6, 9, 15, '#d0483c');   // the cord
+    for (const [x, y] of [[0, 5.6], [1.4, 4.4], [0, 12.4], [1.4, 13.6]]) PF.px(p, x, y, '#e8f4ff');   // a puff of air from the mouthpiece
+  },
   iTrap: p => {   // Волчий капкан: an iron jaw trap seen from above and a little to the side, jaws open, teeth in, the pan in
     const I = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];   // the middle, springs out to the sides, a chain
     PF.ellipse(p, 8, 13, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e'], { flat: 0.4 });   // its shadow on the earth
@@ -8447,6 +8467,36 @@ function mkStake(v, hot) {
 const TRAPIRON = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];
 const TRAPOLD = ['#16100e', '#30251f', '#4e3f36', '#6e5a4c', '#9a8676', '#dcd0bc'];
 const TRAPRUST = '#7a3e1e';
+// Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
+// bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
+const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+function mkWeasel(f) {
+  const p = PF.create(18, 10), ink = '#0c0a12', belly = '#f2e4c4';
+  if (f < 4) {
+    const a = [0.2, 1.2, 2, 0.8][f], bob = [0, -0.6, -1, -0.4][f], sw = [1.2, 0, -1.2, 0.4][f];
+    PF.line(p, 3.2, 5.8 + bob * 0.5, 0.8, 3.8 + bob, WEASEL[2]); PF.px(p, 0.4, 3.4 + bob, WEASEL[0]);   // the thin tail, its dark tip
+    PF.poly(p, [[3, 6.6], [4, 4.8 - a * 0.4 + bob], [8, 4.4 - a + bob], [12, 4.8 - a * 0.4 + bob], [13.6, 5.8 + bob * 0.5], [12.6, 7.4], [4, 7.4]], WEASEL, { vShade: 0.6, bias: 0.45 });
+    PF.line(p, 5, 7.2, 12, 7.2, belly);   // the cream belly
+    PF.ellipse(p, 14.6, 5.4 + bob * 0.5, 2.1, 1.6, WEASEL.slice(1), { bias: 0.4 });   // the head
+    PF.px(p, 13.8, 3.6 + bob * 0.5, WEASEL[3]);   // a round ear
+    PF.px(p, 15.6, 6.4 + bob * 0.5, belly);   // the white chin
+    for (const [lx, d] of [[4.6, -sw], [12, sw]]) PF.line(p, lx, 7.6, lx + d, 9, WEASEL[1]);   // a hind leg, a fore leg
+    const q = PF.outline(p, { ink });
+    PF.px(q, 15.2, 4.8 + bob * 0.5, ink); PF.px(q, 16.8, 5.6 + bob * 0.5, '#3a1c14');   // eye, nose
+    return q;
+  }
+  const n = f === 5 ? 0.6 : 0;
+  PF.line(p, 6.4, 8.8, 3, 8.8, WEASEL[2]); PF.px(p, 2.4, 8, WEASEL[0]);   // the tail curled on the ground
+  PF.ellipse(p, 8, 6.2, 2.4, 3, WEASEL, { bias: 0.45 });   // sitting up
+  PF.line(p, 10, 4.4, 10.2, 7.6, belly);
+  PF.px(p, 9.8, 9, WEASEL[1]); PF.px(p, 7.2, 9.2, WEASEL[1]);   // its paws
+  PF.ellipse(p, 9.4, 2.6 + n, 2, 1.5, WEASEL.slice(1), { bias: 0.4 });
+  PF.px(p, 8.4, 1 + n, WEASEL[3]);
+  PF.px(p, 10.4, 3.6 + n, belly);
+  const q = PF.outline(p, { ink });
+  PF.px(q, 10, 2.2 + n, ink); PF.px(q, 11.6, 2.8 + n, '#3a1c14');
+  return q;
+}
 function mkTrap(f) {
   const p = PF.create(17, 10), old = f >= 2, I = old ? TRAPOLD : TRAPIRON, v = f % 2, RUST = old ? '#b4561e' : TRAPRUST;
   if (!v) {
@@ -9112,6 +9162,7 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  weasel: { n: 6, make: mkWeasel },   // Свисток ласки
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
   millstone: { n: 4, make: v => mkMillstone(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },
@@ -9416,7 +9467,7 @@ function createGame(seed, opts = {}) {
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
-    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -9846,6 +9897,7 @@ function stepGame(s, dt, input) {
   burnSystem(s, dt);
   if (s.psnOn) poisonSystem(s, dt);
   hazardSystem(s, dt);
+  if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
   pickupSystem(s, dt);
   fxSystem(s, dt);
   traceRun(s);
@@ -16082,6 +16134,53 @@ function dropGem(s, x, y, v) {
   return g;
 }
 
+// Свисток ласки: the weasel trots at the hero's heels ('home'); when its time comes it picks the best gem lying beyond the
+// magnet's reach and runs to where it lies ('run'), sends every gem near there flying to the hero (as the magnet would) and
+// runs back ('back'). Nothing can hurt it, and it touches no foe
+function weaselSystem(s, dt) {
+  const h = s.hero, W = CONFIG.hero.weasel, lv = s.stats.weasel;
+  const hx = h.x - (h.facing || 1) * W.home, hy = h.y + 4;
+  const wz = s.weasel || (s.weasel = { x: hx, y: hy, st: 'home', cd: W.every + W.everyPer * (lv - 1), tx: 0, ty: 0, face: h.facing || 1, t: 0 });
+  wz.t += dt;
+  const go = (x, y, sp) => {   // runs toward (x, y); true once there
+    const dx = x - wz.x, dy = y - wz.y, d = Math.hypot(dx, dy);
+    if (d <= sp * dt || d < 0.5) { wz.x = x; wz.y = y; return true; }
+    wz.x += dx / d * sp * dt; wz.y += dy / d * sp * dt;
+    if (Math.abs(dx) > 0.5) wz.face = dx > 0 ? 1 : -1;
+    return false;
+  };
+  if (wz.st === 'home') {
+    const d = Math.hypot(hx - wz.x, hy - wz.y);
+    go(hx, hy, Math.max(70, d * 6));   // trots after him, catching up the faster the further behind
+    if (d < 3) wz.face = h.facing || 1;
+    if ((wz.cd -= dt) > 0) return;
+    const magR = CONFIG.hero.magnet * s.stats.magnet;
+    let best = null, bv = 0;
+    for (const g of s.gems) {
+      if (g.mag) continue;
+      const d2 = Math.hypot(g.x - h.x, g.y - h.y);
+      if (d2 <= magR || d2 > W.reach) continue;
+      const v = g.v / (1 + d2 / W.near);
+      if (v > bv) { bv = v; best = g; }
+    }
+    if (!best) { wz.cd = 0.5; return; }
+    wz.st = 'run'; wz.tx = best.x; wz.ty = best.y; s.weaselRuns++;
+    s.events.push('weaselgo');
+    return;
+  }
+  if (wz.st === 'run') {
+    if (!go(wz.tx, wz.ty, W.speed)) return;
+    const R = W.scoop + W.scoopPer * (lv - 1);
+    let n = 0, xp = 0;
+    for (const g of s.gems) if (!g.mag && Math.hypot(g.x - wz.x, g.y - wz.y) < R) { g.mag = true; n++; xp += g.v; }
+    s.weaselGems += n; s.weaselXp += xp;
+    addFx(s, { type: 'weaselscoop', x: wz.x, y: wz.y, r: R, t: 0, life: 0.45 });
+    s.events.push('weaselscoop');
+    wz.st = 'back';
+    return;
+  }
+  if (go(hx, hy, W.speed)) { wz.st = 'home'; wz.cd = W.every + W.everyPer * (lv - 1); }
+}
 function pickupSystem(s, dt) {
   const h = s.hero;
   const magR = CONFIG.hero.magnet * s.stats.magnet;
@@ -17272,7 +17371,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
@@ -20550,6 +20649,12 @@ function createRenderer(canvas) {
       if (left < MELT_WARN) l.globalAlpha = 0.3 + 0.7 * Math.abs(Math.cos(s.t * (left < 1 ? 13 : 6)));
       spr(name, 0, gx, gy + Math.round(Math.sin(s.t * 4 + g.x) * 1));
       l.globalAlpha = 1;
+    }
+    if (s.weasel) {   // Свисток ласки: the weasel trotting at his heels (sitting up, sniffing, while he stands), bounding off to the gems and back
+      const wz = s.weasel, h = s.hero, wx = X(wz.x), wy = Y(wz.y);
+      const still = wz.st === 'home' && !h.moving && Math.hypot(wz.x - (h.x - (h.facing || 1) * CONFIG.hero.weasel.home), wz.y - h.y - 4) < 1;
+      shadow(wx, wy + 4, 5);
+      spr('weasel', still ? 4 + Math.floor(s.t * 1.5) % 2 : Math.floor(s.t * 14) % 4, wx, wy, wz.face < 0);
     }
     const thirsty = wantsPotion(s);
     for (const p of s.pickups) {
@@ -24332,6 +24437,16 @@ function createRenderer(canvas) {
         l.fillStyle = '#5a4a36';
         for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2 + 0.4, dd = 4 + k * R * 0.9; l.globalAlpha = 1 - k; l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * T.flat - Math.sin(k * Math.PI) * 6), 2, 2); }
         l.globalAlpha = 1;
+      } else if (f.type === 'weaselscoop') {   // Свисток ласки: where the weasel scoops the gems up, a ring of gold runs out and sparks rise
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 3, rr = f.r * PPU * (0.35 + 0.65 * k);
+        l.globalAlpha = 0.7 * (1 - k); l.strokeStyle = '#ffe48a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        for (let j = 0; j < 6; j++) {
+          const a = j / 6 * Math.PI * 2 + 0.3, dd = rr * 0.5;
+          l.globalAlpha = 1 - k; l.fillStyle = j % 2 ? '#fff6d8' : '#93d2ff';
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.6 - k * 10), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'trapsnap') {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy) + 1, Math.round(4 + k * 6), Math.round(1 + k * 2), '#8a7e6e'); l.globalAlpha = 1;
@@ -25743,6 +25858,8 @@ function createAudio() {
     ravendive: [250, () => { tone(900, 420, 0.22, 'sine', 0.004); puff(0.12, 0.012); }],   // Чёрный ворон: a whoosh as it folds its wings and drops
     kitecut: [110, () => { tone(2100, 1500, 0.035, 'triangle', 0.006); tone(700, 520, 0.05, 'square', 0.003, 0.005); }],   // Воздушный змей: the string's thin zing as it bites
     stakeup: [180, () => { tone(150, 70, 0.07, 'square', 0.012); puff(0.08, 0.012); tone(420, 300, 0.03, 'triangle', 0.004, 0.02); }],   // Частокол: the stakes thump up out of the ground
+    weaselgo: [400, () => { tone(2600, 3400, 0.05, 'sine', 0.006); tone(3000, 3800, 0.04, 'sine', 0.005, 0.07); }],   // Свисток ласки: off it runs, a little double squeak
+    weaselscoop: [150, () => { tone(1600, 2400, 0.04, 'triangle', 0.006); tone(2093, 2093, 0.12, 'sine', 0.005, 0.04); tone(2637, 2637, 0.14, 'sine', 0.004, 0.09); }],   // it scoops the gems up: a chirp and a bright chime
     trapset: [300, () => { tone(2200, 1800, 0.015, 'square', 0.003); tone(900, 700, 0.03, 'triangle', 0.004, 0.025); }],   // Волчий капкан: a trap is set behind the hero, a soft iron click
     trapsnap: [90, () => { tone(1800, 900, 0.02, 'square', 0.012); scrape(0.04, 0.012); tone(320, 160, 0.06, 'square', 0.008, 0.01); }],   // its jaws snap shut on a foe: a hard clack
     placeup: [400, () => { tone(523, 523, 0.5, 'sine', 0.012); tone(659, 659, 0.45, 'sine', 0.009, 0.08); tone(784, 790, 0.6, 'triangle', 0.008, 0.16); tone(1568, 1570, 0.4, 'sine', 0.003, 0.24); }],   // Место силы: a circle of gold lights up: a soft bell chord rising
@@ -26286,7 +26403,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -28413,6 +28530,7 @@ const CARD_STAT = {
   sage: ['Кристалл ×2', st => Math.round(st.sage * 100) + '%', 'swap'],   // Чаша мудреца: the chance a crystal counts twice
   ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
   evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],
+  weasel: ['Ласка', st => weaselText(st), 'swap'],   // Свисток ласки: how often the weasel runs off for gems
   trap: ['Капкан', st => trapText(st), 'swap'],   // Волчий капкан: how hard a trap bites and how long it holds
   spill: ['Искра', st => Math.round(st.spill * 100) + '%', 'swap'],   // Искра в склянке: the share of a felling blow's leftover that leaps on
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
@@ -28423,6 +28541,7 @@ function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg 
 // Медальон возмездия, as cards and the «Герой» tab show it: the damage each wound strikes back with (with might). The
 // ring's reach stays out: «32 на 48» did not fit the tab's row on a 390-px phone
 function trapText(st) { const T = CONFIG.hero.trap, n = st.trap; return n ? Math.round((T.dmg + T.dmgPer * (n - 1)) * st.might) + ' · ' + String(+(T.hold + T.holdPer * (n - 1)).toFixed(1)).replace('.', ',') + ' с' : '0'; }   // Волчий капкан: its bite and its hold
+function weaselText(st) { const W = CONFIG.hero.weasel; return st.weasel ? 'раз в ' + String(+(W.every + W.everyPer * (st.weasel - 1)).toFixed(1)).replace('.', ',') + ' с' : '0'; }   // Свисток ласки
 function revengeText(st) { return st.revenge ? String(Math.round(CONFIG.hero.revenge.dmg * st.revenge * st.might)) : '0'; }
 function statLine(c, text) {
   const row = c.kind === 'passive' && PASSIVES[c.id] && CARD_STAT[PASSIVES[c.id].stat], plain = `<span class="ctext">${text}</span>`;
@@ -28505,6 +28624,7 @@ function heroStats() {
     ...(st.temper ? [['iTemper', 'Насквозь', Math.round(st.temper * 100) + '%', st.temper]] : []),
     ...(st.spill ? [['iSpill', 'Искра', Math.round(st.spill * 100) + '%', st.spill]] : []),
     ...(st.trap ? [['iTrap', 'Капкан', trapText(st), st.trap]] : []),
+    ...(st.weasel ? [['iWhistle', 'Ласка', weaselText(st), st.weasel]] : []),
     ...(st.dread ? [['iDread', 'Испуг', Math.round(st.dread * 100) + '%', st.dread]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),

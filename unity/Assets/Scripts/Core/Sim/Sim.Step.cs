@@ -200,6 +200,7 @@ namespace Twilight.Core
             burnSystem(s, dt);
             if (s.psnOn) poisonSystem(s, dt);
             hazardSystem(s, dt);
+            if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
             pickupSystem(s, dt);
             fxSystem(s, dt);
             traceRun(s);

@@ -19,18 +19,18 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "bubpop", "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt",
-            "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip",
-            "restless", "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound",
-            "umbrahit", "coneup", "conethrow", "conebounce", "conerest", "blast", "twang", "soulin",
-            "flint", "millcrush", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander",
-            "hit", "crithit", "kill", "powder", "gem", "shoot", "coin", "rune",
-            "runeburst", "flare", "zap", "cast", "castup", "draw", "loose", "throw",
-            "bite", "leap", "pounce", "cut", "clank", "crush", "propbreak", "idolshot",
-            "sling", "ricochet", "meteor", "swallow", "gulp", "reap", "sickle", "bladeswing",
-            "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst",
-            "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap",
-            "disc", "discglance", "charmglance", "charmchip", "fright"
+            "weaselscoop", "bubpop", "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe",
+            "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant",
+            "saptrip", "restless", "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec",
+            "murkfound", "umbrahit", "coneup", "conethrow", "conebounce", "conerest", "blast", "twang",
+            "soulin", "flint", "millcrush", "twinpop", "sagedouble", "ram", "beego", "bsting",
+            "salamander", "hit", "crithit", "kill", "powder", "gem", "shoot", "coin",
+            "rune", "runeburst", "flare", "zap", "cast", "castup", "draw", "loose",
+            "throw", "bite", "leap", "pounce", "cut", "clank", "crush", "propbreak",
+            "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp", "reap", "sickle",
+            "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen",
+            "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip",
+            "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -78,6 +78,8 @@ namespace Twilight.Core.Sound
                 ["ravendive"] = (250, () => { tone(900, 420, 0.22, "sine", 0.004); puff(0.12, 0.012); }),   // Чёрный ворон: a whoosh as it folds its wings and drops
                 ["kitecut"] = (110, () => { tone(2100, 1500, 0.035, "triangle", 0.006); tone(700, 520, 0.05, "square", 0.003, 0.005); }),   // Воздушный змей: the string's thin zing as it bites
                 ["stakeup"] = (180, () => { tone(150, 70, 0.07, "square", 0.012); puff(0.08, 0.012); tone(420, 300, 0.03, "triangle", 0.004, 0.02); }),   // Частокол: the stakes thump up out of the ground
+                ["weaselgo"] = (400, () => { tone(2600, 3400, 0.05, "sine", 0.006); tone(3000, 3800, 0.04, "sine", 0.005, 0.07); }),   // Свисток ласки: off it runs, a little double squeak
+                ["weaselscoop"] = (150, () => { tone(1600, 2400, 0.04, "triangle", 0.006); tone(2093, 2093, 0.12, "sine", 0.005, 0.04); tone(2637, 2637, 0.14, "sine", 0.004, 0.09); }),   // it scoops the gems up: a chirp and a bright chime
                 ["trapset"] = (300, () => { tone(2200, 1800, 0.015, "square", 0.003); tone(900, 700, 0.03, "triangle", 0.004, 0.025); }),   // Волчий капкан: a trap is set behind the hero, a soft iron click
                 ["trapsnap"] = (90, () => { tone(1800, 900, 0.02, "square", 0.012); scrape(0.04, 0.012); tone(320, 160, 0.06, "square", 0.008, 0.01); }),   // its jaws snap shut on a foe: a hard clack
                 ["placeup"] = (400, () => { tone(523, 523, 0.5, "sine", 0.012); tone(659, 659, 0.45, "sine", 0.009, 0.08); tone(784, 790, 0.6, "triangle", 0.008, 0.16); tone(1568, 1570, 0.4, "sine", 0.003, 0.24); }),   // Место силы: a circle of gold lights up: a soft bell chord rising

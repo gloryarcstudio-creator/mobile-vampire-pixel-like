@@ -28,6 +28,47 @@ namespace Twilight.Core
           return g;
         }
 
+        // Свисток ласки: the weasel trots at the hero's heels ('home'); when its time comes it picks the best gem lying beyond the
+        // magnet's reach and runs to where it lies ('run'), sends every gem near there flying to the hero (as the magnet would) and
+        // runs back ('back'). Nothing can hurt it, and it touches no foe
+        internal static void weaselSystem(Game s, double dt)
+        {
+          var h = s.hero; var W = CONFIG.hero.weasel; double lv = s.stats.weasel;
+          double hx = h.x - Or(h.facing, 1) * W.home, hy = h.y + 4;
+          var wz = s.weasel ?? (s.weasel = new Weasel { x = hx, y = hy, st = "home", cd = W.every + W.everyPer * (lv - 1), tx = 0, ty = 0, face = Or(h.facing, 1), t = 0 });
+          wz.t += dt;
+          bool go(double x, double y, double sp)
+          {
+            double dx = x - wz.x, dy = y - wz.y, d = Hypot(dx, dy);
+            if (d <= sp * dt || d < 0.5) { wz.x = x; wz.y = y; return true; }
+            wz.x += dx / d * sp * dt; wz.y += dy / d * sp * dt; if (Abs(dx) > 0.5) wz.face = dx > 0 ? 1 : -1; return false;
+          }
+          if (wz.st == "home") {
+            double d = Hypot(hx - wz.x, hy - wz.y);
+            go(hx, hy, Max(70, d * 6)); if (d < 3) wz.face = Or(h.facing, 1);
+            if ((wz.cd -= dt) > 0) return;
+            double magR = CONFIG.hero.magnet * s.stats.magnet; Gem best = null; double bv = 0;
+            foreach (var g in s.gems) {
+              if (g.mag) continue; double d2 = Hypot(g.x - h.x, g.y - h.y);
+              if (d2 <= magR || d2 > W.reach) continue; double v = g.v / (1 + d2 / W.near); if (v > bv) { bv = v; best = g; }
+            }
+            if (best == null) { wz.cd = 0.5; return; }
+            wz.st = "run"; wz.tx = best.x; wz.ty = best.y; s.weaselRuns++;
+            s.events.Add("weaselgo");
+            return;
+          }
+          if (wz.st == "run") {
+            if (!go(wz.tx, wz.ty, W.speed)) return;
+            double R = W.scoop + W.scoopPer * (lv - 1), n = 0, xp = 0;
+            foreach (var g in s.gems) if (!g.mag && Hypot(g.x - wz.x, g.y - wz.y) < R) { g.mag = true; n++; xp += g.v; }
+            s.weaselGems += n; s.weaselXp += xp;
+            addFx(s, new Fx { type = "weaselscoop", x = wz.x, y = wz.y, r = R, t = 0, life = 0.45 });
+            s.events.Add("weaselscoop");
+            wz.st = "back"; return;
+          }
+          if (go(hx, hy, W.speed)) { wz.st = "home"; wz.cd = W.every + W.everyPer * (lv - 1); }
+        }
+
         internal static void pickupSystem(Game s, double dt)
         {
           var h = s.hero;

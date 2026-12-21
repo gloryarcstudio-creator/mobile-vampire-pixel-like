@@ -290,6 +290,10 @@ namespace Twilight.Core
         public double trapsHeld = double.NaN;
         public double trapsRusted = double.NaN;
         public double trapKills = double.NaN;
+        public Weasel weasel;                              // Свисток ласки (C230): the weasel, or null until the whistle is taken
+        public double weaselRuns = double.NaN;             // errands run, gems it sent flying, their xp
+        public double weaselGems = double.NaN;
+        public double weaselXp = double.NaN;
         public double snaresLaid = double.NaN;             // «Забытые капканы» (C225)
         public double snaresHero = double.NaN;
         public double snaresFoes = double.NaN;
@@ -1735,6 +1739,19 @@ namespace Twilight.Core
         public double y = double.NaN;
         public double t = double.NaN;
         public double seed = double.NaN;
+    }
+
+    // s.weasel (Свисток ласки): where it is, 'home' / 'run' / 'back', time to the next errand, where it runs, which way it looks
+    public sealed partial class Weasel
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public string st;
+        public double cd = double.NaN;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+        public double face = double.NaN;
+        public double t = double.NaN;
     }
 
     // s.bubbles[] and foe.bub (Зачарованные пузыри)

@@ -82,6 +82,17 @@ namespace Twilight.Core
                         reset = 4.0,
                         frail = 0.5,
                     },
+                    weasel = new CfgHeroWeasel
+                    {
+                        every = 6.0,
+                        everyPer = -0.6,
+                        reach = 240.0,
+                        near = 100.0,
+                        scoop = 24.0,
+                        scoopPer = 6.0,
+                        speed = 150.0,
+                        home = 9.0,
+                    },
                 },
                 graze = 7.0,
                 dash = new CfgDash
@@ -1874,6 +1885,15 @@ namespace Twilight.Core
                     per = 0.08,
                     text = "Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень",
                 } },
+                { "weasel", new PassiveDef
+                {
+                    name = "Свисток ласки",
+                    icon = "iWhistle",
+                    max = 5.0,
+                    stat = "weasel",
+                    per = 1.0,
+                    text = "Свисток зовёт ласку: она бегает за дальними кристаллами, которые ты оставил позади, и подбрасывает их тебе",
+                } },
                 { "trap", new PassiveDef
                 {
                     name = "Волчий капкан",
@@ -1946,6 +1966,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                weasel = 0.0,
                 bubbleMore = 0.0,
                 bubbleDrift = 0.0,
                 trap = 0.0,

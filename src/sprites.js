@@ -2753,6 +2753,18 @@ const ICON_MAKERS = {
       PF.line(p, 10 + g * 1.2, 4.6, 10 + g * 3.6, 3.9, '#1a0606');
     }
     PF.line(p, 7.5, 9.6, 12.5, 9.6, '#200404'); PF.px(p, 8.2, 10.2, '#ffffff'); PF.px(p, 11.8, 10.2, '#ffffff'); },
+  iWhistle: p => {   // Свисток ласки: a carved wooden whistle (the flat mouthpiece at the left, the window cut in its top, a brass ring
+    const W = ['#3a200e', '#6a3e1c', '#9c6630', '#c8924c', '#ecc488'];   // at the end on a red cord), a puff of air, a weasel's head peeking over it
+    PF.capsule(p, 12.4, 4.6, 14.4, 3.6, 1.6, 1.4, ['#24120a', '#4e2c14', '#7c4a22', '#a86c34']);   // the weasel, behind
+    PF.px(p, 12, 2.4, '#a86c34'); PF.px(p, 14.6, 3, '#0c0a12'); PF.px(p, 15.6, 3.8, '#3a1c14'); PF.px(p, 14.6, 4.6, '#f2e4c4');
+    PF.poly(p, [[2, 7.4], [12, 6.6], [12.6, 11], [2, 10.8]], W, { vShade: 0.6, bias: 0.45 });   // the tube
+    PF.poly(p, [[0.6, 8], [2.4, 7.6], [2.4, 10.6], [0.6, 10.2]], W.slice(1, 4), { rim: false });   // the mouthpiece
+    PF.line(p, 5, 7.6, 7, 7.4, '#140c08'); PF.px(p, 5, 8.4, W[1]);   // the window
+    PF.ellipse(p, 13.6, 9, 1.6, 1.6, ['#5a3a0c', '#a87a24', '#e8c058', '#fff0b0']);   // the brass ring
+    PF.px(p, 13.6, 9, '#2a1a0a');
+    PF.line(p, 14.4, 10.4, 12.6, 14.6, '#a8302a'); PF.line(p, 12.6, 14.6, 9, 15, '#d0483c');   // the cord
+    for (const [x, y] of [[0, 5.6], [1.4, 4.4], [0, 12.4], [1.4, 13.6]]) PF.px(p, x, y, '#e8f4ff');   // a puff of air from the mouthpiece
+  },
   iTrap: p => {   // Волчий капкан: an iron jaw trap seen from above and a little to the side, jaws open, teeth in, the pan in
     const I = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];   // the middle, springs out to the sides, a chain
     PF.ellipse(p, 8, 13, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e'], { flat: 0.4 });   // its shadow on the earth
@@ -5567,6 +5579,36 @@ function mkStake(v, hot) {
 const TRAPIRON = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];
 const TRAPOLD = ['#16100e', '#30251f', '#4e3f36', '#6e5a4c', '#9a8676', '#dcd0bc'];
 const TRAPRUST = '#7a3e1e';
+// Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
+// bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
+const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+function mkWeasel(f) {
+  const p = PF.create(18, 10), ink = '#0c0a12', belly = '#f2e4c4';
+  if (f < 4) {
+    const a = [0.2, 1.2, 2, 0.8][f], bob = [0, -0.6, -1, -0.4][f], sw = [1.2, 0, -1.2, 0.4][f];
+    PF.line(p, 3.2, 5.8 + bob * 0.5, 0.8, 3.8 + bob, WEASEL[2]); PF.px(p, 0.4, 3.4 + bob, WEASEL[0]);   // the thin tail, its dark tip
+    PF.poly(p, [[3, 6.6], [4, 4.8 - a * 0.4 + bob], [8, 4.4 - a + bob], [12, 4.8 - a * 0.4 + bob], [13.6, 5.8 + bob * 0.5], [12.6, 7.4], [4, 7.4]], WEASEL, { vShade: 0.6, bias: 0.45 });
+    PF.line(p, 5, 7.2, 12, 7.2, belly);   // the cream belly
+    PF.ellipse(p, 14.6, 5.4 + bob * 0.5, 2.1, 1.6, WEASEL.slice(1), { bias: 0.4 });   // the head
+    PF.px(p, 13.8, 3.6 + bob * 0.5, WEASEL[3]);   // a round ear
+    PF.px(p, 15.6, 6.4 + bob * 0.5, belly);   // the white chin
+    for (const [lx, d] of [[4.6, -sw], [12, sw]]) PF.line(p, lx, 7.6, lx + d, 9, WEASEL[1]);   // a hind leg, a fore leg
+    const q = PF.outline(p, { ink });
+    PF.px(q, 15.2, 4.8 + bob * 0.5, ink); PF.px(q, 16.8, 5.6 + bob * 0.5, '#3a1c14');   // eye, nose
+    return q;
+  }
+  const n = f === 5 ? 0.6 : 0;
+  PF.line(p, 6.4, 8.8, 3, 8.8, WEASEL[2]); PF.px(p, 2.4, 8, WEASEL[0]);   // the tail curled on the ground
+  PF.ellipse(p, 8, 6.2, 2.4, 3, WEASEL, { bias: 0.45 });   // sitting up
+  PF.line(p, 10, 4.4, 10.2, 7.6, belly);
+  PF.px(p, 9.8, 9, WEASEL[1]); PF.px(p, 7.2, 9.2, WEASEL[1]);   // its paws
+  PF.ellipse(p, 9.4, 2.6 + n, 2, 1.5, WEASEL.slice(1), { bias: 0.4 });
+  PF.px(p, 8.4, 1 + n, WEASEL[3]);
+  PF.px(p, 10.4, 3.6 + n, belly);
+  const q = PF.outline(p, { ink });
+  PF.px(q, 10, 2.2 + n, ink); PF.px(q, 11.6, 2.8 + n, '#3a1c14');
+  return q;
+}
 function mkTrap(f) {
   const p = PF.create(17, 10), old = f >= 2, I = old ? TRAPOLD : TRAPIRON, v = f % 2, RUST = old ? '#b4561e' : TRAPRUST;
   if (!v) {
@@ -6232,6 +6274,7 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  weasel: { n: 6, make: mkWeasel },   // Свисток ласки
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
   millstone: { n: 4, make: v => mkMillstone(v) },
   ringer: { n: 4, make: f => mkRinger(f, false) },

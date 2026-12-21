@@ -58,7 +58,7 @@ function createGame(seed, opts = {}) {
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
-    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -488,6 +488,7 @@ function stepGame(s, dt, input) {
   burnSystem(s, dt);
   if (s.psnOn) poisonSystem(s, dt);
   hazardSystem(s, dt);
+  if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
   pickupSystem(s, dt);
   fxSystem(s, dt);
   traceRun(s);
@@ -6724,6 +6725,53 @@ function dropGem(s, x, y, v) {
   return g;
 }
 
+// Свисток ласки: the weasel trots at the hero's heels ('home'); when its time comes it picks the best gem lying beyond the
+// magnet's reach and runs to where it lies ('run'), sends every gem near there flying to the hero (as the magnet would) and
+// runs back ('back'). Nothing can hurt it, and it touches no foe
+function weaselSystem(s, dt) {
+  const h = s.hero, W = CONFIG.hero.weasel, lv = s.stats.weasel;
+  const hx = h.x - (h.facing || 1) * W.home, hy = h.y + 4;
+  const wz = s.weasel || (s.weasel = { x: hx, y: hy, st: 'home', cd: W.every + W.everyPer * (lv - 1), tx: 0, ty: 0, face: h.facing || 1, t: 0 });
+  wz.t += dt;
+  const go = (x, y, sp) => {   // runs toward (x, y); true once there
+    const dx = x - wz.x, dy = y - wz.y, d = Math.hypot(dx, dy);
+    if (d <= sp * dt || d < 0.5) { wz.x = x; wz.y = y; return true; }
+    wz.x += dx / d * sp * dt; wz.y += dy / d * sp * dt;
+    if (Math.abs(dx) > 0.5) wz.face = dx > 0 ? 1 : -1;
+    return false;
+  };
+  if (wz.st === 'home') {
+    const d = Math.hypot(hx - wz.x, hy - wz.y);
+    go(hx, hy, Math.max(70, d * 6));   // trots after him, catching up the faster the further behind
+    if (d < 3) wz.face = h.facing || 1;
+    if ((wz.cd -= dt) > 0) return;
+    const magR = CONFIG.hero.magnet * s.stats.magnet;
+    let best = null, bv = 0;
+    for (const g of s.gems) {
+      if (g.mag) continue;
+      const d2 = Math.hypot(g.x - h.x, g.y - h.y);
+      if (d2 <= magR || d2 > W.reach) continue;
+      const v = g.v / (1 + d2 / W.near);
+      if (v > bv) { bv = v; best = g; }
+    }
+    if (!best) { wz.cd = 0.5; return; }
+    wz.st = 'run'; wz.tx = best.x; wz.ty = best.y; s.weaselRuns++;
+    s.events.push('weaselgo');
+    return;
+  }
+  if (wz.st === 'run') {
+    if (!go(wz.tx, wz.ty, W.speed)) return;
+    const R = W.scoop + W.scoopPer * (lv - 1);
+    let n = 0, xp = 0;
+    for (const g of s.gems) if (!g.mag && Math.hypot(g.x - wz.x, g.y - wz.y) < R) { g.mag = true; n++; xp += g.v; }
+    s.weaselGems += n; s.weaselXp += xp;
+    addFx(s, { type: 'weaselscoop', x: wz.x, y: wz.y, r: R, t: 0, life: 0.45 });
+    s.events.push('weaselscoop');
+    wz.st = 'back';
+    return;
+  }
+  if (go(hx, hy, W.speed)) { wz.st = 'home'; wz.cd = W.every + W.everyPer * (lv - 1); }
+}
 function pickupSystem(s, dt) {
   const h = s.hero;
   const magR = CONFIG.hero.magnet * s.stats.magnet;
@@ -7914,7 +7962,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;

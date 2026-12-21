@@ -295,6 +295,12 @@ namespace Twilight.Core
           spr(name, 0, gx, gy + Round(Sin(s.t * 4 + g.x) * 1));
           l.globalAlpha = 1;
         }
+        if (s.weasel != null) {   // Свисток ласки: the weasel trotting at his heels (sitting up, sniffing, while he stands), bounding off to the gems and back
+          var wz = s.weasel; var wh = s.hero; var wx = X(wz.x); var wy = Y(wz.y);
+          var still = wz.st == "home" && !wh.moving && Hypot(wz.x - (wh.x - Or(wh.facing, 1) * CONFIG.hero.weasel.home), wz.y - wh.y - 4) < 1;
+          shadow(wx, wy + 4, 5);
+          spr("weasel", still ? 4 + Floor(s.t * 1.5) % 2 : Floor(s.t * 14) % 4, wx, wy, wz.face < 0);
+        }
         thirsty = wantsPotion(s);
         for (var (l_p, i_p) = (s.pickups, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p];
           var px = X(p.x); var py = Y(p.y);
