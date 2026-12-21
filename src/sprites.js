@@ -1344,6 +1344,49 @@ function mkHerder(f) {
   return q;
 }
 
+// Княжна: a princess in exile who wears a crown of cut crystals over her head (Гранёный венец floats there). Long ash-gold
+// hair loose down her back, a thin gold circlet with one red stone on her brow; a wine-red gown to the ground with a gold
+// girdle and hem, a short ermine mantle on her shoulders. Her near hand is held out palm up, a little crystal turning
+// over it (blue, green, red)
+const WINE = ['#22060e', '#480c1c', '#74162c', '#a42a40', '#d05a64'];
+const ASHGOLD = ['#4a3a22', '#8a744a', '#c8b47c', '#efe2b0'];
+const ERMINE = ['#8f95b8', '#dfe3f5', '#ffffff'];
+function mkPrincess(f) {
+  const p = PF.create(22, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the long hair down her back, swaying as she walks
+  PF.poly(p, [[8, 5 + b], [11, 4 + b], [10.8, 12 + b], [8.6 - flow * 0.6, 17 + b], [6.4 - flow * 0.8, 16.2 + b], [6.8, 9 + b]], ASHGOLD, { bias: 0.4 });
+  // the far arm behind in a long sleeve
+  PF.capsule(p, 8.6, 12.4 + b, 7.8 - flow * 0.3, 16.2 + b, 1.3, 1.2, WINE.slice(1, 4));
+  PF.ellipse(p, 7.6 - flow * 0.3, 16.8 + b, 1, 1, R.skin.slice(0, 3));
+  // little gold slippers peeping from under the hem
+  PF.ellipse(p, 9.8 - sw, 25.2, 1.8, 1, R.gold.slice(0, 3));
+  PF.ellipse(p, 12.6 + sw, 25.2 - (walk && sw > 1 ? 0.5 : 0), 1.9, 1.1, R.gold.slice(0, 3));
+  // the gown to the ground, its skirt swinging, folds down it and a gold hem
+  PF.poly(p, [[8.4, 11 + b], [13.6, 11 + b], [14.2, 15 + b], [15.6 + flow * 0.5, 24.6], [6.4 - flow * 0.5, 24.6], [7.6, 15 + b]], WINE, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 10.2, 16.4 + b, 9.8 - sw * 0.3, 23.4, WINE[1]); PF.line(p, 12.8, 16.4 + b, 13.2 + sw * 0.3, 23.4, WINE[3]);
+  PF.line(p, 6.8 - flow * 0.5, 24.2, 15.2 + flow * 0.5, 24.2, R.gold[2]);
+  // the gold girdle, its end hanging in front
+  PF.line(p, 7.8, 14.6 + b, 14.2, 14.6 + b, R.gold[2]); PF.px(p, 11.6, 15.6 + b, R.gold[3]); PF.px(p, 11.8 + flow * 0.2, 16.6 + b, R.gold[2]);
+  // the ermine mantle on her shoulders: white, with little black tails
+  PF.poly(p, [[7.6, 10.4 + b], [14.4, 10.4 + b], [15, 12.8 + b], [7, 12.8 + b]], ERMINE, { bias: 0.5 });
+  PF.px(p, 8.6, 12 + b, '#14101a'); PF.px(p, 11, 11.6 + b, '#14101a'); PF.px(p, 13.6, 12 + b, '#14101a');
+  // head: a pale young face framed by her hair, the circlet with its red stone
+  PF.ellipse(p, 12.2, 7.6 + b, 2.6, 2.9, R.skin, { bias: 0.45, rim: false });
+  PF.poly(p, [[8.2, 4.8 + b], [10.6, 3.4 + b], [14, 3.6 + b], [14.8, 5.4 + b], [11.4, 5.4 + b], [10.6, 9 + b], [8.6, 9.2 + b]], ASHGOLD.slice(1), { rim: false });
+  PF.line(p, 9.4, 4.4 + b, 14.6, 4.6 + b, R.gold[2]); PF.px(p, 13.2, 4.4 + b, R.red[3]);
+  PF.px(p, 13.4, 7.2 + b, ink); PF.px(p, 14.6, 8.2 + b, R.skin[2]); PF.px(p, 12.4, 8.6 + b, '#e8806e'); PF.px(p, 13.6, 9.8 + b, R.red[2]);
+  // the near arm held out, palm up
+  const hx = 17.4 + (walk ? -sw * 0.15 : 0), hy = 14 + b;
+  PF.capsule(p, 13.6, 12 + b, hx - 0.4, hy, 1.3, 1.1, WINE.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.1, 0.9, R.skin.slice(1));
+  const q = PF.outline(p, { ink });
+  // the little crystal turning over her palm
+  const T = [R.blue, R.green, R.red][f % 3], gy = hy - 3 - (f % 2) * 0.5;
+  PF.px(q, hx, gy - 1, T[3]); PF.px(q, hx - 1, gy, T[2]); PF.px(q, hx, gy, T[4]); PF.px(q, hx + 1, gy, T[1]); PF.px(q, hx, gy + 1, T[1]);
+  return q;
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -2497,8 +2540,16 @@ function mkDart(evo) {
 // Гранёный венец: a cut shard of crystal flying point first (it is drawn turned to where it flies): the three crystal
 // colours, blue, green and red, as the crystal it came from; two facets with a bright edge between them
 const SHARD_TIERS = [R.blue, R.green, R.red];
-function mkShard(tier) {
-  const p = PF.create(10, 5), C = SHARD_TIERS[tier];
+function mkShard(tier, small) {
+  const C = SHARD_TIERS[tier];
+  if (small) {   // Княжна's burst: a splinter of it
+    const p = PF.create(7, 4);
+    PF.poly(p, [[0.5, 2], [2.5, 0.5], [6.5, 2]], C.slice(1), { flat: 0.8, rim: false });
+    PF.poly(p, [[0.5, 2], [2.5, 3.5], [6.5, 2]], C.slice(0, 4), { flat: 0.25, rim: false });
+    PF.px(p, 5, 2, '#ffffff');
+    return PF.outline(p, { ink: '#141424', amount: 0.5 });
+  }
+  const p = PF.create(10, 5);
   PF.poly(p, [[0.5, 2.5], [3.5, 0.5], [9.5, 2.5]], C.slice(1), { flat: 0.8, rim: false });   // the upper facet, lit
   PF.poly(p, [[0.5, 2.5], [3.5, 4.5], [9.5, 2.5]], C.slice(0, 4), { flat: 0.25, rim: false });   // the lower one, in shade
   PF.line(p, 1.5, 2.5, 8.5, 2.5, C[3]); PF.px(p, 8, 2, '#ffffff'); PF.px(p, 3, 1, C[4]);
@@ -6248,6 +6299,7 @@ const SPRITES = {
   borderer: { n: 6, make: mkBorderer },
   soaper: { n: 6, make: mkSoaper },
   herder: { n: 6, make: mkHerder },
+  princess: { n: 6, make: mkPrincess },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -6355,7 +6407,7 @@ const SPRITES = {
   pebble:   { n: 1, make: () => mkPebble(false) },
   pebbleLucky: { n: 1, make: () => mkPebble(true) },
   dart:     { n: 1, make: () => mkDart(false) },
-  shard:    { n: 3, make: f => mkShard(f) },
+  shard:    { n: 6, make: f => mkShard(f % 3, f >= 3) },   // 3–5: Княжна's splinters
   crown:    { n: 2, make: f => mkCrown(f === 1) },
   dartGold: { n: 1, make: () => mkDart(true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
@@ -6671,7 +6723,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],

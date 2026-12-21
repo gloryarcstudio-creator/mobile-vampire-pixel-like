@@ -59,7 +59,7 @@ function createGame(seed, opts = {}) {
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
-    crownShards: 0, crownGems: 0, crownLost: 0, crownHits: 0, crownKills: 0, crownHome: 0,   // Гранёный венец: shards out, crystals that fed it, shards lost to a full queue, foes struck, felled; crystals sent home (Самоцветная диадема)
+    crownShards: 0, crownGems: 0, crownLost: 0, crownHits: 0, crownKills: 0, crownHome: 0, crownSplits: 0, crownKidKills: 0, crownSelfN: 0,   // Гранёный венец: shards out, crystals that fed it, shards lost to a full queue, foes struck, felled; crystals sent home (Самоцветная диадема); Княжна's burst shards, foes they felled, shards her crown sent out by itself
     lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0, lassoSpins: 0, lassoSwept: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero; Табунщик's swings, foes the swung one struck
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, stasisT: 0, stasisCd: 0, stasisAt: 0, stasisDur: 0, stasisN: 0, stasisTime: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
@@ -5749,7 +5749,9 @@ function crownFeed(s, g) {
 // the shards leave the crown one every `gap` s (Песочные часы make it shorter), straight out for `range`, turned to a foe near
 // that way if there is one
 function crownAct(s, w, ws, dt) {
-  const h = s.hero, st = s.stats, q = w.q;
+  const h = s.hero, st = s.stats;
+  if (st.crownSelf > 0 && !(w.q && w.q.length)) crownSelf(s, w, ws, dt);
+  const q = w.q;
   if (!q || !q.length) { w.cd = Math.max(0, w.cd - dt); return; }
   w.cd -= dt;
   let shot = 0;
@@ -5768,10 +5770,40 @@ function crownAct(s, w, ws, dt) {
     if (best) { a = Math.atan2(best.y - h.y, best.x - h.x); aimed.add(best.id); }
     const life = R / sp;   // (it flies at the height of the foes; it is drawn dropping from the crown at first)
     s.projectiles.push({ kind: 'shard', x: h.x, y: h.y - 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: ws.dmg, pierce: ws.pierce,
-      r: CROWN.r * st.area, life, life0: life, hit: new Set(), kb: CROWN.kb, tier: o.tier, home: ws.home || 0 });
+      r: CROWN.r * st.area, life, life0: life, hit: new Set(), kb: CROWN.kb, tier: o.tier, home: ws.home || 0, split: st.crownSplit || 0, kid: 0 });
     w.cd += ws.gap * st.cd; s.crownShards++; shot++;
   }
   if (shot) s.events.push('crownshot');
+}
+
+// Княжна: while her crown holds no shards, it sends one out by itself every `crownSelf` s at the nearest foe in its reach
+// (it waits, ready, while there is none)
+function crownSelf(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  w.selfT = Math.min(st.crownSelf, (w.selfT || 0) + dt);
+  if (w.selfT < st.crownSelf) return;
+  const R = ws.range * st.area;
+  let best = null, bd = R;
+  forEnemiesNear(s, h.x, h.y, R, e => {
+    if (e.prop || e.sleep || e.under) return;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (d < bd) { bd = d; best = e; }
+  });
+  if (!best) return;
+  w.selfT = 0; (w.q || (w.q = [])).push({ a: Math.atan2(best.y - h.y, best.x - h.x), tier: 0 }); s.crownSelfN++;
+}
+// Княжна: the shard that felled `e` bursts there into `split` smaller ones (CONFIG.hero.shatter), fanned either side of its
+// way on; they stop in the first foe they meet and do not burst again
+function crownShatter(s, p, e) {
+  const C = CONFIG.hero.shatter, n = p.split, sp = Math.hypot(p.vx, p.vy) || 1, a0 = Math.atan2(p.vy, p.vx), life = p.life0 * C.life;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (n > 1 ? (i / (n - 1) * 2 - 1) * C.a : 0);
+    s.projectiles.push({ kind: 'shard', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: p.dmg * C.dmg, pierce: 1,
+      r: p.r, life, life0: life, hit: new Set([e.id]), kb: p.kb, tier: p.tier, home: p.home, split: 0, kid: 1, src: p.src });
+  }
+  s.crownSplits += n;
+  addFx(s, { type: 'shardburst', x: e.x, y: e.y - e.r * 0.5, tier: p.tier, t: 0, life: 0.3 });
+  s.events.push('crownsplit');
 }
 
 function lassoAct(s, w, ws, dt) {
@@ -6906,6 +6938,8 @@ function projectileSystem(s, dt) {
         if (e.dead) {
           s.crownKills++;
           if (p.home) for (let i = g0; i < s.gems.length; i++) { const g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.crownHome++; } }   // Самоцветная диадема: its crystal flies home
+          if (p.kid) s.crownKidKills++;
+          if (p.split > 0) crownShatter(s, p, e);   // Княжна: it bursts and flies on
         }
         addFx(s, { type: 'shardhit', x: e.x, y: e.y - e.r * 0.5, tier: p.tier, t: 0, life: 0.25 });
       }
@@ -8215,7 +8249,7 @@ function loadRun(json) {
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'stasisT', 'stasisCd', 'stasisAt', 'stasisDur', 'stasisN', 'stasisTime', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
-  for (const k of ['crownShards', 'crownGems', 'crownLost', 'crownHits', 'crownKills', 'crownHome']) s[k] = s[k] || 0;   // Гранёный венец
+  for (const k of ['crownShards', 'crownGems', 'crownLost', 'crownHits', 'crownKills', 'crownHome', 'crownSplits', 'crownKidKills', 'crownSelfN']) s[k] = s[k] || 0;   // Гранёный венец
   for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems', 'lassoSpins', 'lassoSwept']) s[k] = s[k] || 0;   // Аркан
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;

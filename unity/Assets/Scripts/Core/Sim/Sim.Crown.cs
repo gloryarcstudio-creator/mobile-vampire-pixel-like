@@ -36,7 +36,9 @@ namespace Twilight.Core
         // the shards leave the crown one every `gap` s (Песочные часы make it shorter), straight out for `range`
         internal static void crownAct(Game s, Weapon w, WNums ws, double dt)
         {
-            var h = s.hero; var st = s.stats; var q = w.q;
+            var h = s.hero; var st = s.stats;
+            if (st.crownSelf > 0 && !(w.q != null && w.q.Count > 0)) crownSelf(s, w, ws, dt);
+            var q = w.q;
             if (q == null || q.Count == 0) { w.cd = Max(0, w.cd - dt); return; }
             w.cd -= dt;
             int shot = 0;
@@ -57,10 +59,44 @@ namespace Twilight.Core
                 if (best != null) { a = Atan2(best.y - h.y, best.x - h.x); aimed.Add(best.id); }
                 double life = R / sp;   // (it flies at the height of the foes; it is drawn dropping from the crown at first)
                 s.projectiles.Add(new Shot { kind = "shard", x = h.x, y = h.y - 2, vx = Cos(a) * sp, vy = Sin(a) * sp, dmg = ws.dmg, pierce = ws.pierce,
-                    r = CROWN.r * st.area, life = life, life0 = life, hit = new HashSet<double>(), kb = CROWN.kb, tier = o.tier, home = Or(ws.home, 0) });
+                    r = CROWN.r * st.area, life = life, life0 = life, hit = new HashSet<double>(), kb = CROWN.kb, tier = o.tier, home = Or(ws.home, 0), split = Or(st.crownSplit, 0), kid = 0 });
                 w.cd += ws.gap * st.cd; s.crownShards++; shot++;
             }
             if (shot > 0) s.events.Add("crownshot");
+        }
+
+        // Княжна: while her crown holds no shards, it sends one out by itself every `crownSelf` s at the nearest foe in its
+        // reach (it waits, ready, while there is none)
+        internal static void crownSelf(Game s, Weapon w, WNums ws, double dt)
+        {
+            var h = s.hero; var st = s.stats;
+            w.selfT = Min(st.crownSelf, Or(w.selfT, 0) + dt);
+            if (w.selfT < st.crownSelf) return;
+            double R = ws.range * st.area, bd = R; Foe best = null;
+            forEnemiesNear(s, h.x, h.y, R, e =>
+            {
+                if (e.prop || e.sleep || e.under) return;
+                double d = Hypot(e.x - h.x, e.y - h.y);
+                if (d < bd) { bd = d; best = e; }
+            });
+            if (best == null) return;
+            w.selfT = 0; (w.q ?? (w.q = new List<CrownQ>())).Add(new CrownQ { a = Atan2(best.y - h.y, best.x - h.x), tier = 0 }); s.crownSelfN++;
+        }
+
+        // Княжна: the shard that felled `e` bursts there into `split` smaller ones (CONFIG.hero.shatter), fanned either side of
+        // its way on; they stop in the first foe they meet and do not burst again
+        internal static void crownShatter(Game s, Shot p, Foe e)
+        {
+            var C = CONFIG.hero.shatter; double n = p.split, sp = Or(Hypot(p.vx, p.vy), 1), a0 = Atan2(p.vy, p.vx), life = p.life0 * C.life;
+            for (int i = 0; i < n; i++)
+            {
+                double a = a0 + (n > 1 ? (i / (n - 1) * 2 - 1) * C.a : 0);
+                s.projectiles.Add(new Shot { kind = "shard", x = e.x, y = e.y, vx = Cos(a) * sp, vy = Sin(a) * sp, dmg = p.dmg * C.dmg, pierce = 1,
+                    r = p.r, life = life, life0 = life, hit = new HashSet<double> { e.id }, kb = p.kb, tier = p.tier, home = p.home, split = 0, kid = 1, src = p.src });
+            }
+            s.crownSplits += n;
+            addFx(s, new Fx { type = "shardburst", x = e.x, y = e.y - e.r * 0.5, tier = p.tier, t = 0, life = 0.3 });
+            s.events.Add("crownsplit");
         }
     }
 }

@@ -15,7 +15,7 @@ namespace Twilight.Core
         // of the next one to fly
         static readonly string[] SHARD_GLOW = { "rgba(147,210,255,A)", "rgba(138,240,108,A)", "rgba(255,110,94,A)" }, SHARD_DOT = { "#d4f0ff", "#d0ffc0", "#ffc8bc" };
         // a shard leaves the crown and drops to the foes' height (where it really flies) over its first CROWN.drop s
-        static double shardLift(Shot p) => Round((CROWN.lift - 2) * PPU * Max(0, 1 - (p.life0 - p.life) / CROWN.drop));
+        static double shardLift(Shot p) => T(p.kid) ? 0 : Round((CROWN.lift - 2) * PPU * Max(0, 1 - (p.life0 - p.life) / CROWN.drop));   // (Княжна's splinters burst from a foe)
         static void heroCrown(Game s, double sx, double sy)
         {
           var w = s.weapons.Find(o => WEAPONS[o.id].kind == "crown");

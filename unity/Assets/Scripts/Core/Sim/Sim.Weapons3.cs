@@ -832,6 +832,8 @@ namespace Twilight.Core
                   {
                       s.crownKills++;
                       if (T(p.home)) for (int i = g0; i < s.gems.Count; i++) { var g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.crownHome++; } }   // Самоцветная диадема: its crystal flies home
+                      if (T(p.kid)) s.crownKidKills++;
+                      if (p.split > 0) crownShatter(s, p, e);   // Княжна: it bursts and flies on
                   }
                   addFx(s, new Fx { type = "shardhit", x = e.x, y = e.y - e.r * 0.5, tier = p.tier, t = 0, life = 0.25 });
               }

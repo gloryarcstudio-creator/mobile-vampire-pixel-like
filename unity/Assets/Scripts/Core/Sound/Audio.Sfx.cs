@@ -19,19 +19,19 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "crownshot", "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble",
-            "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe",
-            "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper",
-            "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup",
-            "conethrow", "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush",
-            "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit",
-            "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare",
-            "zap", "cast", "castup", "draw", "loose", "throw", "bite", "leap",
-            "pounce", "cut", "clank", "crush", "propbreak", "idolshot", "sling", "ricochet",
-            "meteor", "swallow", "gulp", "reap", "sickle", "bladeswing", "prism", "hammerup",
-            "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit",
-            "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance",
-            "charmglance", "charmchip", "fright"
+            "crownshot", "crownsplit", "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop",
+            "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip",
+            "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless",
+            "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit",
+            "coneup", "conethrow", "conebounce", "conerest", "blast", "twang", "soulin", "flint",
+            "millcrush", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit",
+            "crithit", "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst",
+            "flare", "zap", "cast", "castup", "draw", "loose", "throw", "bite",
+            "leap", "pounce", "cut", "clank", "crush", "propbreak", "idolshot", "sling",
+            "ricochet", "meteor", "swallow", "gulp", "reap", "sickle", "bladeswing", "prism",
+            "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block",
+            "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc",
+            "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -560,6 +560,7 @@ namespace Twilight.Core.Sound
                 ["shackfree"] = (300, () => { tone(900, 700, 0.04, "triangle", 0.01); Each(new double[] { 600, 500, 420 }, (f, i) => tone(f, f * 0.9, 0.04, "square", 0.006, 0.06 + i * 0.07)); }),   // it springs open and drops
                 ["shackmiss"] = (400, () => { tone(400, 200, 0.08, "triangle", 0.008); puff(0.12, 0.008); }),   // thrown short: the chain thumps the ground
                 ["crownshot"] = (80, () => { tone(2300, 3100, 0.05, "triangle", 0.007); tone(3500, 3500, 0.03, "sine", 0.003, 0.025); }),   // Гранёный венец: a shard leaves the crown, a high glassy tick
+                ["crownsplit"] = (120, () => { puff(0.03, 0.006); tone(4200, 2600, 0.04, "triangle", 0.006); tone(3000, 1900, 0.05, "triangle", 0.005, 0.03); }),   // Княжна: a shard bursts in two, a glassy crack
                 ["lassogo"] = (250, () => { puff(0.1, 0.008); tone(900, 1500, 0.08, "triangle", 0.005); tone(1500, 1100, 0.04, "sine", 0.003, 0.07); }),   // Аркан: the noose whirrs out and snaps tight
                 ["stasisin"] = (400, () => { tone(1400, 520, 0.55, "sine", 0.006); tone(700, 260, 0.6, "triangle", 0.004, 0.05); puff(0.3, 0.004); }),   // Застывший миг: time stops, a glassy chime falling away
                 ["stasisout"] = (400, () => { tone(520, 1200, 0.25, "sine", 0.005); }),   // and starts again, rising

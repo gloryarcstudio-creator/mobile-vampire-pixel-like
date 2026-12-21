@@ -71,6 +71,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.lassoN)) { s.lassoN = 0; s.lassoCaught = 0; s.lassoHits = 0; s.lassoSplash = 0; s.lassoKills = 0; s.lassoBound = 0; s.lassoGems = 0; }   // and before Аркан (C231)
             if (double.IsNaN(s.crownShards)) { s.crownShards = 0; s.crownGems = 0; s.crownLost = 0; s.crownHits = 0; s.crownKills = 0; s.crownHome = 0; }   // and before Гранёный венец (C235)
             if (double.IsNaN(s.lassoSpins)) { s.lassoSpins = 0; s.lassoSwept = 0; }   // and before Табунщик (C232)
+            if (double.IsNaN(s.crownSplits)) { s.crownSplits = 0; s.crownKidKills = 0; s.crownSelfN = 0; }   // and before Княжна (C236)
             if (double.IsNaN(s.placeAt)) { s.placeAt = 0; s.placeN = 0; s.placeTime = 0; s.placeEnter = 0; }   // and before Место силы (C226)
             if (double.IsNaN(s.placeLeft)) s.placeLeft = 0;
             if (double.IsNaN(s.placeGold)) s.placeGold = 0;

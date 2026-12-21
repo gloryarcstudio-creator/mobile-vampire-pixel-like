@@ -1358,7 +1358,7 @@ function createRenderer(canvas) {
   // the next one to fly
   const SHARD_GLOW = ['rgba(147,210,255,A)', 'rgba(138,240,108,A)', 'rgba(255,110,94,A)'], SHARD_DOT = ['#d4f0ff', '#d0ffc0', '#ffc8bc'];
   // a shard leaves the crown and drops to the foes' height (where it really flies) over its first CROWN.drop s
-  const shardLift = p => Math.round((CROWN.lift - 2) * PPU * Math.max(0, 1 - (p.life0 - p.life) / CROWN.drop));
+  const shardLift = p => p.kid ? 0 : Math.round((CROWN.lift - 2) * PPU * Math.max(0, 1 - (p.life0 - p.life) / CROWN.drop));   // (Княжна's splinters burst from a foe)
   function heroCrown(s, sx, sy) {
     const w = s.weapons.find(o => WEAPONS[o.id].kind === 'crown');
     if (!w) return;
@@ -5441,8 +5441,8 @@ function createRenderer(canvas) {
     for (const p of s.projectiles) if (p.kind === 'crack') glow(X(p.x), Y(p.y) + 4, 12, 'rgba(255,120,40,A)', 0.6 * Math.min(1, p.life / 0.15));
     for (const p of s.projectiles) if (p.kind === 'shard') {   // Гранёный венец: a soft glow and a short glitter behind each shard
       const up = shardLift(p);
-      glow(X(p.x), Y(p.y) - up, 7, SHARD_GLOW[p.tier], 0.45);
-      for (let k = 1; k <= 3; k++) {
+      glow(X(p.x), Y(p.y) - up, p.kid ? 5 : 7, SHARD_GLOW[p.tier], 0.45);
+      for (let k = 1; k <= (p.kid ? 2 : 3); k++) {
         l.fillStyle = SHARD_GLOW[p.tier].replace('A', (0.55 - k * 0.15).toFixed(2));
         l.fillRect(Math.round(X(p.x - p.vx * 0.014 * k)), Math.round(Y(p.y - p.vy * 0.014 * k)) - up, k > 2 ? 1 : 2, 1);
       }
@@ -5489,7 +5489,7 @@ function createRenderer(canvas) {
         l.fillStyle = C[3]; l.fillRect(hx, hy, 1, 1); l.fillRect(Math.round(sx + ux * 2), Math.round(sy + uy * 2), 1, 1); l.globalAlpha = 1;
       }
       else if (p.kind === 'shard') {   // a cut shard, point first, turned to where it flies (in sixteenth turns)
-        const sp = SP.shard[p.tier], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
+        const sp = SP.shard[p.tier + (p.kid ? 3 : 0)], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
         l.save(); l.translate(X(p.x), Y(p.y) - shardLift(p)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
       }
       else if (p.kind === 'dart') {   // a stone dart, turned to where it flies (in sixteenth turns)
@@ -6418,6 +6418,14 @@ function createRenderer(canvas) {
         glow(cx, cy, 6, SHARD_GLOW[f.tier], 0.55 * (1 - k));
         l.globalAlpha = 1 - k; l.fillStyle = C;
         for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4, d = 2 + k * 5; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d), 1, 1); }
+        l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'shardburst') {   // Княжна: a felled foe's shard bursts, a bright star of its colour and a ring
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), C = SHARD_DOT[f.tier], d = Math.round(2 + k * 4);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 9, SHARD_GLOW[f.tier], 0.7 * (1 - k));
+        l.globalAlpha = 1 - k; l.fillStyle = C;
+        l.fillRect(cx - d, cy, d * 2 + 1, 1); l.fillRect(cx, cy - d, 1, d * 2 + 1);
+        l.fillStyle = '#ffffff'; l.fillRect(cx, cy, 1, 1);
         l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'soulhit') {   // a soul flame strikes: a small pale flash, four motes thrown off
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), C = f.fire ? SOUL_FIRE : SOUL_FL;

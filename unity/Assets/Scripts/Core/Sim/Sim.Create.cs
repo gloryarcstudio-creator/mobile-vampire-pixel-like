@@ -297,7 +297,7 @@ namespace Twilight.Core
                 kiteFrights = 0,
                 kiteSlowed = 0,
                 bubbles = new List<Bubble>(), bubbleN = 0, bubbleCaught = 0, bubbleBurst = 0, bubbleFaded = 0, bubblePops = 0, bubbleSplash = 0, bubbleKids = 0, bubbleSqueeze = 0, bubbleHeld = 0, bubbleDrifted = 0,
-                crownShards = 0, crownGems = 0, crownLost = 0, crownHits = 0, crownKills = 0, crownHome = 0,
+                crownShards = 0, crownGems = 0, crownLost = 0, crownHits = 0, crownKills = 0, crownHome = 0, crownSplits = 0, crownKidKills = 0, crownSelfN = 0,
                 lassoN = 0, lassoCaught = 0, lassoHits = 0, lassoSplash = 0, lassoKills = 0, lassoBound = 0, lassoGems = 0, lassoSpins = 0, lassoSwept = 0,
                 stakes = new List<Stake>(), stakeN = 0, stakeRows = 0, stakeHits = 0, stakeRisen = 0, stakeFoes = 0, stakeBroken = 0, stakeTrod = 0, stakeSplint = 0, stakeTwins = 0, traps = new List<Trap>(), trapAt = 0, trapsSet = 0, trapsSprung = 0, trapsHeld = 0, trapsRusted = 0, trapKills = 0, weasel = null, weaselRuns = 0, weaselGems = 0, weaselXp = 0, stasisT = 0, stasisCd = 0, stasisAt = 0, stasisDur = 0, stasisN = 0, stasisTime = 0, snaresLaid = 0, snaresHero = 0, snaresFoes = 0, snareKills = 0, snareSeen = false,
                 watchT = 1e9,

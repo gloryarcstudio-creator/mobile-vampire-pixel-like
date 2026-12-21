@@ -286,6 +286,9 @@ namespace Twilight.Core
         public double crownHits = double.NaN;
         public double crownKills = double.NaN;
         public double crownHome = double.NaN;
+        public double crownSplits = double.NaN;            // Княжна: her burst splinters, foes they felled
+        public double crownKidKills = double.NaN;
+        public double crownSelfN = double.NaN;             // Княжна: shards her empty crown sent out by itself
         public double lassoN = double.NaN;                 // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, felled, bound
         public double lassoCaught = double.NaN;
         public double lassoHits = double.NaN;
@@ -720,6 +723,7 @@ namespace Twilight.Core
         public double cd = double.NaN;
         public double tick = double.NaN;
         public WNums st;
+        public double selfT = double.NaN;                  // Княжна: how long her empty crown has waited
         public List<WeaponBlade> blades;
         public double radius = double.NaN;
         public List<WeaponRaven> ravens;
@@ -1472,6 +1476,8 @@ namespace Twilight.Core
         public double tier = double.NaN;    // Гранёный венец: the shard's colour, its life at the start, whether its kills send their crystals home
         public double life0 = double.NaN;
         public double home = double.NaN;
+        public double split = double.NaN;   // Княжна: how many splinters it bursts into when it fells a foe; whether it is one
+        public double kid = double.NaN;
     }
 
     // s.gems[]

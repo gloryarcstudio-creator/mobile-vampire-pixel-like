@@ -387,8 +387,8 @@ namespace Twilight.Core
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "crack") glow(X(p.x), Y(p.y) + 4, 12, "rgba(255,120,40,A)", 0.6 * Min(1, p.life / 0.15)); }
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "shard") {   // Гранёный венец: a soft glow and a short glitter behind each shard
           var up = shardLift(p);
-          glow(X(p.x), Y(p.y) - up, 7, SHARD_GLOW[(int)p.tier], 0.45);
-          for (int k = 1; k <= 3; k++) {
+          glow(X(p.x), Y(p.y) - up, T(p.kid) ? 5 : 7, SHARD_GLOW[(int)p.tier], 0.45);
+          for (int k = 1; k <= (T(p.kid) ? 2 : 3); k++) {
             l.fillStyle = SHARD_GLOW[(int)p.tier].Replace("A", (0.55 - k * 0.15).toFixed(2));
             l.fillRect(Round(X(p.x - p.vx * 0.014 * k)), Round(Y(p.y - p.vy * 0.014 * k)) - up, k > 2 ? 1 : 2, 1);
           }
@@ -435,7 +435,7 @@ namespace Twilight.Core
             l.fillStyle = C[3]; l.fillRect(hx, hy, 1, 1); l.fillRect(Round(sx + ux * 2), Round(sy + uy * 2), 1, 1); l.globalAlpha = 1;
           }
           else if (p.kind == "shard") {   // a cut shard, point first, turned to where it flies (in sixteenth turns)
-            var sp = SP["shard"][(int)p.tier]; double a = Round(Atan2(p.vy, p.vx) / (PI / 8)) * (PI / 8);
+            var sp = SP["shard"][(int)p.tier + (T(p.kid) ? 3 : 0)]; double a = Round(Atan2(p.vy, p.vx) / (PI / 8)) * (PI / 8);
             l.save(); l.translate(X(p.x), Y(p.y) - shardLift(p)); l.rotate(a); l.drawImage(sp.n, -Floor((double)sp.w / 2), -Floor((double)sp.h / 2)); l.restore();
           }
           else if (p.kind == "dart") {   // a stone dart, turned to where it flies (in sixteenth turns)

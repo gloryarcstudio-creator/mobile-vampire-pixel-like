@@ -3563,6 +3563,57 @@ const META = {
     /^true,240:0,1,(1[0-4]),(1[0-4]),0,0,2$/.test(crownT.one) && crownT.cone === '0.4,0' && crownT.tiers === '2,5,5,true' && /^2:[45]:[78]:(10|11),1$/.test(crownT.gap) && crownT.queue === '24,6'
       && crownT.evo === '-/diadem' && /^1,1,true,2,[4-9]$/.test(crownT.home) && crownT.icons
       && crownT.card === 'Урон 12 → 17|Пробивает 2 → 3 · Летит на 140 → 160|Урон 17 → 23|Осколков с кристалла 1 → 2|Урон 23 → 31 · Пробивает 3 → 4', JSON.stringify(crownT));
+  // Княжна: she starts with Гранёный венец and 85 health. A crystal at her feet sends a shard out: it fells a frail
+  // skeleton 40 ahead, and there it bursts into two splinters, 0.45 rad either side of its way, that fly half as far and
+  // strike the two skeletons 30 on and 14 to each side for 0.6 of its blow (~7). The wanderer's shard fells the frail one
+  // and nothing bursts. With no crystal, her empty crown sends a shard by itself after 1 s at a skeleton 60 off, then
+  // every second; with none in reach (200 off) it waits; the wanderer's crown sends none
+  const princessT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9;
+      if (hero !== 'princess') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'crown', level: 1 }); }
+      g.stats.crit = -1; const w = g.weapons[0]; w.cd = 0;
+      const foe = (x, y, hp) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.hp = e.maxHp = hp; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+      const a = foe(h.x + 40, h.y, 5), b = foe(h.x + 70, h.y - 14.5, 1e4), c = foe(h.x + 70, h.y + 14.5, 1e4);
+      g.gems.push({ x: h.x + 3, y: h.y, v: 1, vx: 0, vy: 0, mag: true, age: 0, born: g.t });
+      let kids = [], burst = 0, ev = 0;
+      for (let i = 0; i < 40; i++) {   // (before her empty crown sends one by itself)
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        for (const p of g.projectiles) if (p.kind === 'shard' && p.kid && !kids.includes(p)) kids.push(p);
+        if (g.fx.some(f => f.type === 'shardburst')) burst++;
+      }
+      ev = g.events.filter(v => v === 'crownsplit').length;   // (nothing clears them here)
+      const hit = [b, c].map(e => Math.round(1e4 - e.hp)).sort((x, y) => x - y);
+      return { count: w.st.count, shards: g.crownShards, dead: a.dead, splits: g.crownSplits, kids: kids.map(p => +Math.atan2(p.vy, p.vx).toFixed(2)).join(':'),
+        life: kids.length ? +kids[0].life0.toFixed(2) : 0, hit, burst: burst > 0, ev };
+    };
+    const self = (hero, far) => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9;
+      if (hero !== 'princess') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'crown', level: 1 }); }
+      g.stats.crit = -1; g.weapons[0].cd = 0;
+      const e = S.spawnEnemy(g, 'skeleton', h.x, h.y + (far ? 200 : 60)); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0;
+      const at = [];
+      for (let i = 1; i <= 130; i++) { const n0 = g.crownShards; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (g.crownShards > n0) at.push(i); }
+      const p = g.projectiles.find(o => o.kind === 'shard');
+      return [at.join(':') || '-', p ? +Math.atan2(p.vy, p.vx).toFixed(2) : '-', g.crownSelfN].join();
+    };
+    const g0 = createGame(4, { hero: 'princess' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, p: run('princess'), w: run('wanderer'),
+      self: self('princess'), far: self('princess', true), wself: self('wanderer'),
+      frames: S.renderer.sprite('princess', 5).width, alt: S.renderer.sprite('princessAlt', 0).width, small: S.renderer.sprite('shard', 5).width,
+      card: S.HEROES.princess.perks.length };
+  });
+  check('Княжна: с Гранёным венцом; осколок, сразивший врага, раскалывается на два, они летят в стороны вдвое ближе и ранят двоих дальше на 0,6 удара; пустой венец сам выпускает осколок раз в секунду в ближнего врага; у Странника ни того, ни другого',
+    princessT.start === 'crown/85' && princessT.p.count === 1 && princessT.p.shards === 1 && princessT.p.dead && princessT.p.splits === 2
+      && princessT.p.kids === '-0.45:0.45' && princessT.p.life === 0.29 && princessT.p.hit[0] >= 6 && princessT.p.hit[1] <= 8
+      && princessT.p.burst && princessT.p.ev === 1
+      && princessT.w.count === 1 && princessT.w.shards === 1 && princessT.w.dead && princessT.w.splits === 0 && princessT.w.kids === '' && princessT.w.hit.join() === '0,0'
+      && /^6[01]:12[01]$/.test(princessT.self.split(',')[0]) && princessT.self.endsWith(',1.57,2') && princessT.far === '-,-,0' && princessT.wself === '-,-,0'
+      && princessT.frames > 15 && princessT.alt > 15 && princessT.small === 7 && princessT.card === 3, JSON.stringify(princessT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)
