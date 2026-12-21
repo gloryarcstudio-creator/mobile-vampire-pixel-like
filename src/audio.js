@@ -898,6 +898,8 @@ function createAudio() {
     rambig:    [160, () => { tone(120, 50, 0.14, 'sine', 0.045); tone(380, 160, 0.08, 'square', 0.01); scrape(0.12, 0.012); }],
     sailend:   [600, () => { scrape(0.35, 0.03); for (let i = 0; i < 5; i++) tone(320 - i * 30, 200 - i * 20, 0.06, 'square', 0.008, 0.15 + i * 0.07); tone(110, 60, 0.3, 'sine', 0.03, 0.1); }],
     sailgone:  [600, () => { scrape(0.9, 0.018); tone(240, 120, 0.5, 'triangle', 0.006); }],
+    // Сугробы: a shot buried in a bank of snow, a soft dull thump and a hiss of powder
+    bankshot:      [120, () => { tone(160, 70, 0.08, 'sine', 0.03); scrape(0.14, 0.012); }],
     // Обережная борозда: the plough rises out of the rye with a soft wooden knock and a pale two-note chime; taken, a creak
     // and the share biting earth; a ring closed, a rising gold chord over a whoosh of flame (a fuller one through a crowd);
     // its time up, it crumbles with a dry rustle; left alone, the chime fades downward

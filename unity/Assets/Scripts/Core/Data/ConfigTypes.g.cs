@@ -21,6 +21,7 @@ namespace Twilight.Core
         public CfgChase chase;
         public CfgFinale finale;
         public CfgBog bog;
+        public CfgSnowbank snowbank;
         public CfgChronicle chronicle;
         public CfgMastery mastery;
         public CfgKit kit;
@@ -321,6 +322,16 @@ namespace Twilight.Core
         public double safe = double.NaN;
         public double foot = double.NaN;
         public double riseT = double.NaN;
+    }
+
+    public sealed partial class CfgSnowbank
+    {
+        public double cell = double.NaN;
+        public double chance = double.NaN;
+        public double[] rx;
+        public double flat = double.NaN;
+        public double safe = double.NaN;
+        public double gap = double.NaN;
     }
 
     public sealed partial class CfgChronicle
@@ -2869,6 +2880,7 @@ namespace Twilight.Core
         public bool blizzard;
         public bool avalanche;
         public bool hotspring;
+        public bool banks;
         public bool meteors;
         public bool rift;
         public bool geyser;

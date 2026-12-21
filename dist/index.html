@@ -835,6 +835,11 @@ const CONFIG = {
   finale: { at: 900, gold: 150, spawnMul: 0.35, cap: 140 },  // minute 15: the Dusk Lord comes; beating him wins the run.
                                                   // His arrival scatters the small fry, and the crowd stays under `cap` while he fights
   bog: { cell: 100, chance: 0.5, r: [14, 24], flat: 0.62, slow: 0.6, safe: 45, foot: 5, riseT: 0.5 },   // Туманная топь: pools of mire, the hero wades
+  // Сугробы (maps with `banks`): banks of deep snow fixed for the run, like the pools of mire: at most one per `cell`
+  // (`chance` of one), `rx` [min, max] across and `flat` as deep, kept inside its cell, none within `safe` of the start.
+  // Everyone wades over them, but a foe's shot (an orb, a hex, an arrow, a quill; not a rolling snowball nor anything
+  // thrown to land) that flies into one is buried in the snow. Its sound and cue no oftener than `gap` s
+  snowbank: { cell: 110, chance: 0.55, rx: [18, 30], flat: 0.42, safe: 60, gap: 0.2 },
   chronicle: { keep: 30 },                       // Летопись: how many recent runs are kept
   // Мастерство оружия: foes each weapon has beaten over all runs (its evolution counts for it); at each step it earns
   // a rank (бронза, серебро, золото) and gold for the shrine, banked with the run
@@ -2436,10 +2441,10 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Налетает метель, сходит лавина: от неё укрывают скалы. А горячий источник лечит.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы. Метель, лавина: от неё укроют скалы. Источник лечит.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper', 'leopard'], from: { wraith: 150, troll: 210 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true,
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true, banks: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
@@ -2770,6 +2775,7 @@ const TIPS = {
   sail:   { run: true, text: 'Песчаная ладья! Встань на неё: 12 секунд она мчит тебя по дюнам и таранит врагов. Рули джойстиком, остановить её нельзя' },
   caravan: { run: true, text: 'Призрачный караван! Пройди сквозь верблюда, и с него упадёт тюк с добычей. Тебя призраки пропускают, а толпу нет: перейди караван, и враги застрянут за ним' },
   mill:   { run: true, text: 'Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу' },
+  banks:  { run: true, text: 'Сугроб погасил выстрел! Встань в сугроб или за него, и сгустки шаманов и чары ворожей увязнут в снегу' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
@@ -10238,6 +10244,7 @@ function createGame(seed, opts = {}) {
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
+    bankShots: 0, bankSndT: -9,   // Сугробы: foes' shots buried in the snow, when the last one was heard
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
@@ -11421,6 +11428,32 @@ function bogAt(s, x, y) {
     if (dx * dx + dy * dy < 1) return p;
   }
   return null;
+}
+
+// Сугробы (Снежный перевал): banks of deep snow, laid out like the pools of mire (by the run's seed, at most one per
+// cell, none near the start). Everyone wades over them; a foe's shot that flies into one is buried in the snow
+function snowBank(s, cx, cy) {
+  const B = CONFIG.snowbank, k = (s.bogSeed | 0) + 21;
+  if (bogHash(cx, cy, k) >= B.chance) return null;
+  const rx = B.rx[0] + bogHash(cy, cx, k + 1) * (B.rx[1] - B.rx[0]), ry = rx * B.flat;
+  const x = cx * B.cell + rx + bogHash(cx + 7, cy, k) * (B.cell - 2 * rx);
+  const y = cy * B.cell + ry + bogHash(cx, cy + 7, k) * (B.cell - 2 * ry);
+  if (Math.hypot(x, y) < B.safe + rx) return null;
+  return { x, y, rx, ry, seed: bogHash(cx, cy, k + 2) };
+}
+function bankAt(s, x, y) {
+  if (!MAPS[s.mapId].banks) return null;
+  const B = CONFIG.snowbank, b = snowBank(s, Math.floor(x / B.cell), Math.floor(y / B.cell));
+  if (!b) return null;
+  const dx = (x - b.x) / b.rx, dy = (y - b.y) / b.ry;
+  return dx * dx + dy * dy < 1 ? b : null;
+}
+// a foe's shot flew into a bank: it is buried in the snow with a puff
+function buryShot(s, z) {
+  const C = CONFIG.snowbank, h = s.hero, fy = z.y + CONFIG.bog.foot;
+  z.dead = true; s.bankShots++;
+  addFx(s, { type: 'bankpuff', x: z.x, y: fy, t: 0, life: 0.6 });
+  if (Math.abs(z.x - h.x) < s.view.w / 2 + 10 && Math.abs(z.y - h.y) < s.view.h / 2 + 10 && !(s.t - s.bankSndT < C.gap)) { s.bankSndT = s.t; s.events.push('bankshot'); }
 }
 
 // ---------- spatial grid ----------
@@ -15017,7 +15050,7 @@ function revengeBurst(s) {
 // ---------- enemy projectiles ----------
 
 function hazardSystem(s, dt) {
-  const h = s.hero;
+  const h = s.hero, banks = !!MAPS[s.mapId].banks;
   for (const z of s.hazards) {
     if (z.dead) continue;
     const k = s.stats.veil > 0 && !z.kind ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
@@ -15037,6 +15070,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'cone') { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.t >= z.life) { z.dead = true; continue; }
+    if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'muck') continue;   // a puddle of mire: the hero wades in it (muckAt)
@@ -18811,6 +18845,7 @@ function loadRun(json) {
   for (const k of ['caravanN', 'caravanPacks', 'caravanGold', 'caravanXp', 'caravanPotions', 'caravanLost', 'caravanBest', 'caravanFull', 'caravanHeld']) s[k] = s[k] || 0;
   s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
   for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
+  s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
@@ -19807,6 +19842,30 @@ function createRenderer(canvas) {
       put('reed', i % 3, cx + Math.cos(a) * rx * 0.95, cy + Math.sin(a) * ry * 0.9 + 3);
     }
     bogCache.set(key, c);
+    return c;
+  }
+  // Сугробы: one bank of snow, drawn once per size and look: a blue shadow on the snow round its foot, the bank raised
+  // above it, lit from the upper left, with a bright crest and a ragged edge
+  const bankCache = new Map();
+  function bankImage(rx, seed) {
+    const ry = Math.round(rx * CONFIG.snowbank.flat), w = Math.floor(seed * 6), key = rx + '|' + w;
+    let c = bankCache.get(key);
+    if (c) return c;
+    c = document.createElement('canvas'); c.width = rx * 2 + 12; c.height = ry * 2 + 16;
+    const x = c.getContext('2d'), cx = rx + 5, cy = ry + 9;
+    pxEllipse(x, cx + 2, cy + 3, rx + 4, ry + 2, '#5d6a94', w + 1);   // its shadow on the snow
+    pxEllipse(x, cx, cy, rx + 2, ry + 1, '#3f4a72', w + 2);   // a dark rim, so the bank reads against the snowy ground
+    pxEllipse(x, cx, cy - 1, rx + 1, ry, '#93a3cc', w + 2);   // the shaded foot of the bank
+    pxEllipse(x, cx - 1, cy - 3, rx, ry, '#ccd7ef', w + 3);
+    pxEllipse(x, cx - rx * 0.12 - 1, cy - 3 - ry * 0.28, rx * 0.8, ry * 0.62, '#e6edfa', w + 4);
+    pxEllipse(x, cx - rx * 0.25 - 1, cy - 3 - ry * 0.5, rx * 0.45, ry * 0.3, '#fbfdff');   // the crest
+    x.fillStyle = '#a7b6da';   // wind ridges across its face
+    for (let i = 0; i < 3; i++) {
+      const yy = Math.round(cy - 2 + (i - 1) * ry * 0.38 + ry * 0.2), hw = Math.round(rx * (0.62 - Math.abs(i - 1) * 0.16)), ox = Math.round(cx + 2 + (i - 1) * rx * 0.1 + (w - 2.5));
+      x.fillRect(ox - hw, yy, hw * 2 - 3, 1);
+      x.fillRect(ox + hw - 3, yy - 1, 3, 1);
+    }
+    bankCache.set(key, c);
     return c;
   }
   // drifting banks of mist (Туманная топь), above the actors and under the night
@@ -22185,6 +22244,22 @@ function createRenderer(canvas) {
             l.fillStyle = k < 0.15 ? '#5e8e7c' : 'rgba(120,170,150,0.6)';
             if (k < 0.15) l.fillRect(qx, qy, 2, 2);
             else { const rr = Math.round(2 + (k - 0.15) * 20); l.fillRect(qx - rr, qy, 1, 1); l.fillRect(qx + rr, qy, 1, 1); l.fillRect(qx, qy - Math.ceil(rr / 2), 1, 1); l.fillRect(qx, qy + Math.ceil(rr / 2), 1, 1); }
+          }
+        }
+    }
+    if (MAPS[s.mapId || 'forest'].banks) {   // Сугробы: banks of snow, laid out per run by snowBank in core.js; a glint winks on each now and then
+      const B = CONFIG.snowbank, CW = B.cell * PPU;
+      for (let cx = Math.floor(camX / CW) - 1; cx <= Math.floor((camX + W) / CW) + 1; cx++)
+        for (let cy = Math.floor(camY / CW) - 1; cy <= Math.floor((camY + H) / CW) + 1; cy++) {
+          const b = snowBank(s, cx, cy);
+          if (!b) continue;
+          const rx = Math.round(b.rx * PPU), ry = Math.round(rx * B.flat), bx = X(b.x), by = Y(b.y);
+          if (bx < -rx - 10 || bx > W + rx + 10 || by < -ry - 20 || by > H + ry + 20) continue;
+          l.drawImage(bankImage(rx, b.seed), Math.round(bx) - rx - 5, Math.round(by) - ry - 9);
+          const k = (s.t * 0.4 + b.seed * 9) % 1;
+          if (k < 0.12) {
+            const a = b.seed * 50 + Math.floor(s.t * 0.4 + b.seed * 9), gx = Math.round(bx - 1 + Math.cos(a) * rx * 0.5), gy = Math.round(by - 4 + Math.sin(a) * ry * 0.4);
+            l.fillStyle = `rgba(255,255,255,${k < 0.06 ? 1 : 0.6})`; l.fillRect(gx, gy, 1, 1); l.fillRect(gx - 2, gy, 2, 1); l.fillRect(gx + 1, gy, 2, 1); l.fillRect(gx, gy - 2, 1, 2); l.fillRect(gx, gy + 1, 1, 2);
           }
         }
     }
@@ -25966,6 +26041,19 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'bankpuff') {   // Сугробы: a shot buried in the snow throws up a puff of it, the flakes falling back
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, t = k * f.life;
+        l.fillStyle = `rgba(63,74,114,${(0.85 * (1 - k)).toFixed(3)})`;   // the hole it left in the snow
+        l.beginPath(); l.ellipse(cx, cy + 3, 3 + k * 2, 1.5 + k, 0, 0, Math.PI * 2); l.fill();
+        l.beginPath(); l.ellipse(cx, cy - 2 - k * 6, 4 + k * 8, 3 + k * 6, 0, 0, Math.PI * 2);   // the white burst where it sank, rimmed so it reads on the bank
+        l.fillStyle = `rgba(250,252,255,${(0.85 * (1 - k)).toFixed(3)})`; l.fill();
+        l.strokeStyle = `rgba(63,74,114,${(0.7 * (1 - k)).toFixed(3)})`; l.lineWidth = 1; l.stroke();
+        for (let i = 0; i < 11; i++) {
+          const a = -Math.PI / 2 + (i - 5) * 0.3, v = 18 + (i % 3) * 9;
+          l.fillStyle = i % 2 ? `rgba(255,255,255,${(1 - k).toFixed(3)})` : `rgba(80,94,140,${(1 - k).toFixed(3)})`;
+          const sz = i % 4 === 0 ? 3 : 2;
+          l.fillRect(Math.round(cx + Math.cos(a) * v * t), Math.round(cy + Math.sin(a) * v * t + 70 * t * t), sz, sz);
+        }
       } else if (f.type === 'furrowring') {   // Обережная борозда: the ring the furrow closed flares gold and burns out, sparks going up its rim
         const k = f.t / f.life, a = 1 - k;
         l.beginPath(); l.moveTo(X(f.pts[0].x), Y(f.pts[0].y));
@@ -28268,6 +28356,8 @@ function createAudio() {
     rambig:    [160, () => { tone(120, 50, 0.14, 'sine', 0.045); tone(380, 160, 0.08, 'square', 0.01); scrape(0.12, 0.012); }],
     sailend:   [600, () => { scrape(0.35, 0.03); for (let i = 0; i < 5; i++) tone(320 - i * 30, 200 - i * 20, 0.06, 'square', 0.008, 0.15 + i * 0.07); tone(110, 60, 0.3, 'sine', 0.03, 0.1); }],
     sailgone:  [600, () => { scrape(0.9, 0.018); tone(240, 120, 0.5, 'triangle', 0.006); }],
+    // Сугробы: a shot buried in a bank of snow, a soft dull thump and a hiss of powder
+    bankshot:      [120, () => { tone(160, 70, 0.08, 'sine', 0.03); scrape(0.14, 0.012); }],
     // Обережная борозда: the plough rises out of the rye with a soft wooden knock and a pale two-note chime; taken, a creak
     // and the share biting earth; a ring closed, a rising gold chord over a whoosh of flame (a fuller one through a crowd);
     // its time up, it crumbles with a dry rustle; left alone, the chime fades downward
@@ -31358,6 +31448,7 @@ function handleEvents() {
     else if (ev === 'watchup') wantTip('watch', 0.6);
     else if (ev === 'sailup') wantTip('sail', 0.6);
     else if (ev === 'ploughup') wantTip('plough', 0.6);
+    else if (ev === 'bankshot') wantTip('banks', 0.3);
     else if (ev === 'caravanup') wantTip('caravan', 0.6);
     else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
     else if (ev === 'millup') wantTip('mill', 0.6);
@@ -31512,5 +31603,5 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, PASSIVES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, PASSIVES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, snowBank, bankAt, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
 }</script>

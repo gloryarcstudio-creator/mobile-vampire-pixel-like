@@ -127,6 +127,7 @@ namespace Twilight.Core
                     foot = 5.0,
                     riseT = 0.5,
                 },
+                snowbank = new CfgSnowbank { cell = 110.0, chance = 0.55, rx = new double[] { 18.0, 30.0 }, flat = 0.42, safe = 60.0, gap = 0.2 },
                 chronicle = new CfgChronicle { keep = 30.0 },
                 mastery = new CfgMastery
                 {
@@ -4023,7 +4024,7 @@ namespace Twilight.Core
                     name = "Снежный перевал",
                     dawn = "над перевалом светает",
                     difficulty = 2.0,
-                    desc = "Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Налетает метель, сходит лавина: от неё укрывают скалы. А горячий источник лечит.",
+                    desc = "Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы. Метель, лавина: от неё укроют скалы. Источник лечит.",
                     cost = 200.0,
                     unlockAt = 600.0,
                     roster = new string[]
@@ -4048,6 +4049,7 @@ namespace Twilight.Core
                     blizzard = true,
                     avalanche = true,
                     hotspring = true,
+                    banks = true,
                     look = new MapDefLook
                     {
                         ambient = "snow",
@@ -5445,6 +5447,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу",
+                } },
+                { "banks", new TipDef
+                {
+                    run = true,
+                    text = "Сугроб погасил выстрел! Встань в сугроб или за него, и сгустки шаманов и чары ворожей увязнут в снегу",
                 } },
                 { "plough", new TipDef
                 {

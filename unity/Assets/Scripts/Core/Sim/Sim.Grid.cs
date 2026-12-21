@@ -10,6 +10,7 @@ using static Twilight.Core.Js;
 namespace Twilight.Core
 {
     public sealed class BogPool { public double x, y, r, seed; }
+    public sealed class SnowBank { public double x, y, rx, ry, seed; }
 
     public static partial class Sim
     {
@@ -46,6 +47,35 @@ namespace Twilight.Core
                     if (dx * dx + dy * dy < 1) return p;
                 }
             return null;
+        }
+
+        // Сугробы (Снежный перевал): banks of deep snow, laid out like the pools of mire (by the run's seed, at most one per
+        // cell, none near the start). Everyone wades over them; a foe's shot that flies into one is buried in the snow
+        public static SnowBank snowBank(Game s, double cx, double cy)
+        {
+            var B = CONFIG.snowbank; double k = ToInt32(s.bogSeed) + 21;
+            if (bogHash(cx, cy, k) >= B.chance) return null;
+            double rx = B.rx[0] + bogHash(cy, cx, k + 1) * (B.rx[1] - B.rx[0]), ry = rx * B.flat;
+            double x = cx * B.cell + rx + bogHash(cx + 7, cy, k) * (B.cell - 2 * rx);
+            double y = cy * B.cell + ry + bogHash(cx, cy + 7, k) * (B.cell - 2 * ry);
+            if (Hypot(x, y) < B.safe + rx) return null;
+            return new SnowBank { x = x, y = y, rx = rx, ry = ry, seed = bogHash(cx, cy, k + 2) };
+        }
+        public static SnowBank bankAt(Game s, double x, double y)
+        {
+            if (!MAPS[s.mapId].banks) return null;
+            var B = CONFIG.snowbank; var b = snowBank(s, Floor(x / B.cell), Floor(y / B.cell));
+            if (b == null) return null;
+            double dx = (x - b.x) / b.rx, dy = (y - b.y) / b.ry;
+            return dx * dx + dy * dy < 1 ? b : null;
+        }
+        // a foe's shot flew into a bank: it is buried in the snow with a puff
+        internal static void buryShot(Game s, Hazard z)
+        {
+            var C = CONFIG.snowbank; var h = s.hero; double fy = z.y + CONFIG.bog.foot;
+            z.dead = true; s.bankShots++;
+            addFx(s, new Fx { type = "bankpuff", x = z.x, y = fy, t = 0, life = 0.6 });
+            if (Abs(z.x - h.x) < s.view.w / 2 + 10 && Abs(z.y - h.y) < s.view.h / 2 + 10 && !(s.t - s.bankSndT < C.gap)) { s.bankSndT = s.t; s.events.Add("bankshot"); }
         }
 
         // ---------- spatial grid ----------

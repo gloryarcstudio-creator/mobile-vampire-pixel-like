@@ -68,6 +68,7 @@ function createGame(seed, opts = {}) {
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
+    bankShots: 0, bankSndT: -9,   // Сугробы: foes' shots buried in the snow, when the last one was heard
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
@@ -1251,6 +1252,32 @@ function bogAt(s, x, y) {
     if (dx * dx + dy * dy < 1) return p;
   }
   return null;
+}
+
+// Сугробы (Снежный перевал): banks of deep snow, laid out like the pools of mire (by the run's seed, at most one per
+// cell, none near the start). Everyone wades over them; a foe's shot that flies into one is buried in the snow
+function snowBank(s, cx, cy) {
+  const B = CONFIG.snowbank, k = (s.bogSeed | 0) + 21;
+  if (bogHash(cx, cy, k) >= B.chance) return null;
+  const rx = B.rx[0] + bogHash(cy, cx, k + 1) * (B.rx[1] - B.rx[0]), ry = rx * B.flat;
+  const x = cx * B.cell + rx + bogHash(cx + 7, cy, k) * (B.cell - 2 * rx);
+  const y = cy * B.cell + ry + bogHash(cx, cy + 7, k) * (B.cell - 2 * ry);
+  if (Math.hypot(x, y) < B.safe + rx) return null;
+  return { x, y, rx, ry, seed: bogHash(cx, cy, k + 2) };
+}
+function bankAt(s, x, y) {
+  if (!MAPS[s.mapId].banks) return null;
+  const B = CONFIG.snowbank, b = snowBank(s, Math.floor(x / B.cell), Math.floor(y / B.cell));
+  if (!b) return null;
+  const dx = (x - b.x) / b.rx, dy = (y - b.y) / b.ry;
+  return dx * dx + dy * dy < 1 ? b : null;
+}
+// a foe's shot flew into a bank: it is buried in the snow with a puff
+function buryShot(s, z) {
+  const C = CONFIG.snowbank, h = s.hero, fy = z.y + CONFIG.bog.foot;
+  z.dead = true; s.bankShots++;
+  addFx(s, { type: 'bankpuff', x: z.x, y: fy, t: 0, life: 0.6 });
+  if (Math.abs(z.x - h.x) < s.view.w / 2 + 10 && Math.abs(z.y - h.y) < s.view.h / 2 + 10 && !(s.t - s.bankSndT < C.gap)) { s.bankSndT = s.t; s.events.push('bankshot'); }
 }
 
 // ---------- spatial grid ----------
@@ -4847,7 +4874,7 @@ function revengeBurst(s) {
 // ---------- enemy projectiles ----------
 
 function hazardSystem(s, dt) {
-  const h = s.hero;
+  const h = s.hero, banks = !!MAPS[s.mapId].banks;
   for (const z of s.hazards) {
     if (z.dead) continue;
     const k = s.stats.veil > 0 && !z.kind ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
@@ -4867,6 +4894,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'cone') { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.t >= z.life) { z.dead = true; continue; }
+    if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'muck') continue;   // a puddle of mire: the hero wades in it (muckAt)
@@ -8641,6 +8669,7 @@ function loadRun(json) {
   for (const k of ['caravanN', 'caravanPacks', 'caravanGold', 'caravanXp', 'caravanPotions', 'caravanLost', 'caravanBest', 'caravanFull', 'caravanHeld']) s[k] = s[k] || 0;
   s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
   for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
+  s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;

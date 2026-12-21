@@ -102,6 +102,22 @@ namespace Twilight.Core
               }
             }
         }
+        if (MAPS[Or(s.mapId, "forest")].banks) {   // Сугробы: banks of snow, laid out per run by snowBank in core.js; a glint winks on each now and then
+          var B = CONFIG.snowbank; var CW = B.cell * PPU;
+          for (double cx = Floor(camX / CW) - 1; cx <= Floor((camX + W) / CW) + 1; cx++)
+            for (double cy = Floor(camY / CW) - 1; cy <= Floor((camY + H) / CW) + 1; cy++) {
+              var b = snowBank(s, cx, cy);
+              if (b == null) continue;
+              double rx = Round(b.rx * PPU); double ry = Round(rx * B.flat); var bx = X(b.x); var by = Y(b.y);
+              if (bx < -rx - 10 || bx > W + rx + 10 || by < -ry - 20 || by > H + ry + 20) continue;
+              l.drawImage(bankImage(rx, b.seed), Round(bx) - rx - 5, Round(by) - ry - 9);
+              var k = (s.t * 0.4 + b.seed * 9) % 1;
+              if (k < 0.12) {
+                var a = b.seed * 50 + Floor(s.t * 0.4 + b.seed * 9); var gx = Round(bx - 1 + Cos(a) * rx * 0.5); var gy = Round(by - 4 + Sin(a) * ry * 0.4);
+                l.fillStyle = "rgba(255,255,255," + (k < 0.06 ? "1" : "0.6") + ")"; l.fillRect(gx, gy, 1, 1); l.fillRect(gx - 2, gy, 2, 1); l.fillRect(gx + 1, gy, 2, 1); l.fillRect(gx, gy - 2, 1, 2); l.fillRect(gx, gy + 1, 1, 2);
+              }
+            }
+        }
         for (var (l_r, i_r) = ((s.risers ?? new List<Riser>()), 0); i_r < l_r.Count; i_r++) { var r = l_r[i_r];   // a beaten drowned under the surface: rings and bubbles where it will come up
           var cx = X(r.e.x); var cy = Y(r.e.y) + 8;
           if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;

@@ -135,6 +135,7 @@ namespace Twilight.App
             ["watchup"] = ("watch", 0.6),
             ["sailup"] = ("sail", 0.6),
             ["ploughup"] = ("plough", 0.6),
+            ["bankshot"] = ("banks", 0.3),
             ["caravanup"] = ("caravan", 0.6),
             ["millup"] = ("mill", 0.6),
             ["pendup"] = ("pendulum", 0.6),

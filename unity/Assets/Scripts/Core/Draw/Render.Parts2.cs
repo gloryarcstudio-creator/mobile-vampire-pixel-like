@@ -49,6 +49,29 @@ namespace Twilight.Core
           bogCache[key] = c;
           return c;
         }
+        // Сугробы: one bank of snow, drawn once per size and look: its shadow, a dark rim, the shaded foot, the lit crest, wind ridges
+        static readonly Dictionary<string, HtmlCanvas> bankCache = new Dictionary<string, HtmlCanvas>();
+        static HtmlCanvas bankImage(double rx, double seed)
+        {
+          double ry = Round(rx * CONFIG.snowbank.flat); var w = Floor(seed * 6); var key = JsNum.ToString(rx) + "|" + JsNum.ToString(w);
+          if (bankCache.TryGetValue(key, out var c)) return c;
+          c = new HtmlCanvas(); c.width = rx * 2 + 12; c.height = ry * 2 + 16;
+          var x = c.getContext("2d"); var cx = rx + 5; var cy = ry + 9;
+          pxEllipse(x, cx + 2, cy + 3, rx + 4, ry + 2, "#5d6a94", w + 1);   // its shadow on the snow
+          pxEllipse(x, cx, cy, rx + 2, ry + 1, "#3f4a72", w + 2);   // a dark rim, so the bank reads against the snowy ground
+          pxEllipse(x, cx, cy - 1, rx + 1, ry, "#93a3cc", w + 2);   // the shaded foot of the bank
+          pxEllipse(x, cx - 1, cy - 3, rx, ry, "#ccd7ef", w + 3);
+          pxEllipse(x, cx - rx * 0.12 - 1, cy - 3 - ry * 0.28, rx * 0.8, ry * 0.62, "#e6edfa", w + 4);
+          pxEllipse(x, cx - rx * 0.25 - 1, cy - 3 - ry * 0.5, rx * 0.45, ry * 0.3, "#fbfdff");   // the crest
+          x.fillStyle = "#a7b6da";   // wind ridges across its face
+          for (int i = 0; i < 3; i++) {
+            var yy = Round(cy - 2 + (i - 1) * ry * 0.38 + ry * 0.2); var hw = Round(rx * (0.62 - Abs(i - 1) * 0.16)); var ox = Round(cx + 2 + (i - 1) * rx * 0.1 + (w - 2.5));
+            x.fillRect(ox - hw, yy, hw * 2 - 3, 1);
+            x.fillRect(ox + hw - 3, yy - 1, 3, 1);
+          }
+          bankCache[key] = c;
+          return c;
+        }
         // drifting banks of mist (Туманная топь), above the actors and under the night
         static HtmlCanvas mistPuff;
         static void drawMist(double t, double camX, double camY)

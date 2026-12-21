@@ -726,6 +726,30 @@ function createRenderer(canvas) {
     bogCache.set(key, c);
     return c;
   }
+  // Сугробы: one bank of snow, drawn once per size and look: a blue shadow on the snow round its foot, the bank raised
+  // above it, lit from the upper left, with a bright crest and a ragged edge
+  const bankCache = new Map();
+  function bankImage(rx, seed) {
+    const ry = Math.round(rx * CONFIG.snowbank.flat), w = Math.floor(seed * 6), key = rx + '|' + w;
+    let c = bankCache.get(key);
+    if (c) return c;
+    c = document.createElement('canvas'); c.width = rx * 2 + 12; c.height = ry * 2 + 16;
+    const x = c.getContext('2d'), cx = rx + 5, cy = ry + 9;
+    pxEllipse(x, cx + 2, cy + 3, rx + 4, ry + 2, '#5d6a94', w + 1);   // its shadow on the snow
+    pxEllipse(x, cx, cy, rx + 2, ry + 1, '#3f4a72', w + 2);   // a dark rim, so the bank reads against the snowy ground
+    pxEllipse(x, cx, cy - 1, rx + 1, ry, '#93a3cc', w + 2);   // the shaded foot of the bank
+    pxEllipse(x, cx - 1, cy - 3, rx, ry, '#ccd7ef', w + 3);
+    pxEllipse(x, cx - rx * 0.12 - 1, cy - 3 - ry * 0.28, rx * 0.8, ry * 0.62, '#e6edfa', w + 4);
+    pxEllipse(x, cx - rx * 0.25 - 1, cy - 3 - ry * 0.5, rx * 0.45, ry * 0.3, '#fbfdff');   // the crest
+    x.fillStyle = '#a7b6da';   // wind ridges across its face
+    for (let i = 0; i < 3; i++) {
+      const yy = Math.round(cy - 2 + (i - 1) * ry * 0.38 + ry * 0.2), hw = Math.round(rx * (0.62 - Math.abs(i - 1) * 0.16)), ox = Math.round(cx + 2 + (i - 1) * rx * 0.1 + (w - 2.5));
+      x.fillRect(ox - hw, yy, hw * 2 - 3, 1);
+      x.fillRect(ox + hw - 3, yy - 1, 3, 1);
+    }
+    bankCache.set(key, c);
+    return c;
+  }
   // drifting banks of mist (Туманная топь), above the actors and under the night
   let mistPuff = null;
   function drawMist(t, camX, camY) {
@@ -3102,6 +3126,22 @@ function createRenderer(canvas) {
             l.fillStyle = k < 0.15 ? '#5e8e7c' : 'rgba(120,170,150,0.6)';
             if (k < 0.15) l.fillRect(qx, qy, 2, 2);
             else { const rr = Math.round(2 + (k - 0.15) * 20); l.fillRect(qx - rr, qy, 1, 1); l.fillRect(qx + rr, qy, 1, 1); l.fillRect(qx, qy - Math.ceil(rr / 2), 1, 1); l.fillRect(qx, qy + Math.ceil(rr / 2), 1, 1); }
+          }
+        }
+    }
+    if (MAPS[s.mapId || 'forest'].banks) {   // Сугробы: banks of snow, laid out per run by snowBank in core.js; a glint winks on each now and then
+      const B = CONFIG.snowbank, CW = B.cell * PPU;
+      for (let cx = Math.floor(camX / CW) - 1; cx <= Math.floor((camX + W) / CW) + 1; cx++)
+        for (let cy = Math.floor(camY / CW) - 1; cy <= Math.floor((camY + H) / CW) + 1; cy++) {
+          const b = snowBank(s, cx, cy);
+          if (!b) continue;
+          const rx = Math.round(b.rx * PPU), ry = Math.round(rx * B.flat), bx = X(b.x), by = Y(b.y);
+          if (bx < -rx - 10 || bx > W + rx + 10 || by < -ry - 20 || by > H + ry + 20) continue;
+          l.drawImage(bankImage(rx, b.seed), Math.round(bx) - rx - 5, Math.round(by) - ry - 9);
+          const k = (s.t * 0.4 + b.seed * 9) % 1;
+          if (k < 0.12) {
+            const a = b.seed * 50 + Math.floor(s.t * 0.4 + b.seed * 9), gx = Math.round(bx - 1 + Math.cos(a) * rx * 0.5), gy = Math.round(by - 4 + Math.sin(a) * ry * 0.4);
+            l.fillStyle = `rgba(255,255,255,${k < 0.06 ? 1 : 0.6})`; l.fillRect(gx, gy, 1, 1); l.fillRect(gx - 2, gy, 2, 1); l.fillRect(gx + 1, gy, 2, 1); l.fillRect(gx, gy - 2, 1, 2); l.fillRect(gx, gy + 1, 1, 2);
           }
         }
     }
@@ -6883,6 +6923,19 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'bankpuff') {   // Сугробы: a shot buried in the snow throws up a puff of it, the flakes falling back
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, t = k * f.life;
+        l.fillStyle = `rgba(63,74,114,${(0.85 * (1 - k)).toFixed(3)})`;   // the hole it left in the snow
+        l.beginPath(); l.ellipse(cx, cy + 3, 3 + k * 2, 1.5 + k, 0, 0, Math.PI * 2); l.fill();
+        l.beginPath(); l.ellipse(cx, cy - 2 - k * 6, 4 + k * 8, 3 + k * 6, 0, 0, Math.PI * 2);   // the white burst where it sank, rimmed so it reads on the bank
+        l.fillStyle = `rgba(250,252,255,${(0.85 * (1 - k)).toFixed(3)})`; l.fill();
+        l.strokeStyle = `rgba(63,74,114,${(0.7 * (1 - k)).toFixed(3)})`; l.lineWidth = 1; l.stroke();
+        for (let i = 0; i < 11; i++) {
+          const a = -Math.PI / 2 + (i - 5) * 0.3, v = 18 + (i % 3) * 9;
+          l.fillStyle = i % 2 ? `rgba(255,255,255,${(1 - k).toFixed(3)})` : `rgba(80,94,140,${(1 - k).toFixed(3)})`;
+          const sz = i % 4 === 0 ? 3 : 2;
+          l.fillRect(Math.round(cx + Math.cos(a) * v * t), Math.round(cy + Math.sin(a) * v * t + 70 * t * t), sz, sz);
+        }
       } else if (f.type === 'furrowring') {   // Обережная борозда: the ring the furrow closed flares gold and burns out, sparks going up its rim
         const k = f.t / f.life, a = 1 - k;
         l.beginPath(); l.moveTo(X(f.pts[0].x), Y(f.pts[0].y));

@@ -445,6 +445,7 @@ namespace Twilight.Core
                 strawBurn = 0,
                 crowHops = 0, crowFreezes = 0, crowBites = 0, crowSndT = 0,
                 arrowStuck = 0, arrowKills = 0,
+                bankShots = 0, bankSndT = -9,
                 pace = 0,
                 veilShots = 0,
                 strewN = 0,

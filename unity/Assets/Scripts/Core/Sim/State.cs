@@ -464,6 +464,7 @@ namespace Twilight.Core
         public double strawBurn = double.NaN;   // Снопник, Соломенный страж: burning ticks on straw (each twice as hard)
         public double crowHops = double.NaN, crowFreezes = double.NaN, crowBites = double.NaN, crowSndT = double.NaN;   // Пугало: hops at his back, frozen by a look, bites; the next rustle
         public double arrowStuck = double.NaN, arrowKills = double.NaN;   // Мёртвый стрелок: arrows stuck in foes, foes they felled
+        public double bankShots = double.NaN, bankSndT = double.NaN;   // Сугробы: foes' shots buried in the snow, when the last one was heard
         public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
         public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero

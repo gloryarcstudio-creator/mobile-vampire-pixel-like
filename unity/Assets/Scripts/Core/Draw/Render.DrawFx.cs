@@ -956,6 +956,19 @@ namespace Twilight.Core
               l.fillRect(Round(cx + (f.nx - f.ny * sp) * d), Round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
             }
             l.globalAlpha = 1;
+          } else if (f.type == "bankpuff") {   // Сугробы: a shot buried in the snow throws up a puff of it, the flakes falling back
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 4; var t = k * f.life;
+            l.fillStyle = "rgba(63,74,114," + (0.85 * (1 - k)).toFixed(3) + ")";   // the hole it left in the snow
+            l.beginPath(); l.ellipse(cx, cy + 3, 3 + k * 2, 1.5 + k, 0, 0, PI * 2); l.fill();
+            l.beginPath(); l.ellipse(cx, cy - 2 - k * 6, 4 + k * 8, 3 + k * 6, 0, 0, PI * 2);   // the white burst where it sank, rimmed so it reads on the bank
+            l.fillStyle = "rgba(250,252,255," + (0.85 * (1 - k)).toFixed(3) + ")"; l.fill();
+            l.strokeStyle = "rgba(63,74,114," + (0.7 * (1 - k)).toFixed(3) + ")"; l.lineWidth = 1; l.stroke();
+            for (int i = 0; i < 11; i++) {
+              var a = -PI / 2 + (i - 5) * 0.3; var v = 18 + (i % 3) * 9;
+              l.fillStyle = i % 2 != 0 ? "rgba(255,255,255," + (1 - k).toFixed(3) + ")" : "rgba(80,94,140," + (1 - k).toFixed(3) + ")";
+              var sz = i % 4 == 0 ? 3 : 2;
+              l.fillRect(Round(cx + Cos(a) * v * t), Round(cy + Sin(a) * v * t + 70 * t * t), sz, sz);
+            }
           } else if (f.type == "furrowring") {   // Обережная борозда: the ring the furrow closed flares gold and burns out, sparks going up its rim
             var k = f.t / f.life; var a = 1 - k;
             l.beginPath(); l.moveTo(X(f.pts[0].x), Y(f.pts[0].y));

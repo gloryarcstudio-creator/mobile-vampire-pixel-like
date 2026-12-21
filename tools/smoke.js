@@ -4605,6 +4605,44 @@ const META = {
       && ploughT.dust.end === 'dust' && ploughT.dust.ht === 12 && ploughT.dust.ev && ploughT.dust.rings >= 2 && ploughT.dust.walk >= 28 && ploughT.dust.gone
       && ploughT.left.end === 'gone' && ploughT.left.gone === 1 && ploughT.left.ev && ploughT.left.taken === 0
       && ploughT.finale === null && ploughT.forest === 1e9 && ploughT.pic > 20, JSON.stringify(ploughT));
+  // Сугробы (Снежный перевал, C247): banks of snow lie on the pass, hash-placed, none at the start; a foe's plain shot
+  // (an orb, a hex, an arrow) that flies into one is buried in it with a puff, so the hero standing behind a bank or in it
+  // is spared; a shot past the bank still hits; no banks in the forest
+  const bankT = await game(() => {
+    const S = window.__sr, foot = S.CONFIG.bog.foot, r = {};
+    const mk = map => {
+      const g = createGame(4, { map });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      g.stats.shell = 0; g.stats.veil = 0;
+      return g;
+    };
+    const g0 = mk('pass');
+    let B = null, n = 0;
+    for (let i = -5; i < 5; i++) for (let j = -5; j < 5; j++) { const q = S.snowBank(g0, i, j); if (!q) continue; n++; if (q.rx >= 22 && (!B || Math.hypot(q.x, q.y) < Math.hypot(B.x, B.y))) B = q; }
+    r.count = n; r.start = S.bankAt(g0, 0, 0);
+    const fire = (hx, hy, sx, sy, kind) => {
+      const g = mk('pass'), h = g.hero, ev = new Set();
+      h.x = hx; h.y = hy - foot;
+      const ax = hx - sx, ay = hy - sy, al = Math.hypot(ax, ay), z = { x: sx, y: sy - foot, vx: ax / al * 60, vy: ay / al * 60, r: 3, dmg: 10, t: 0, life: 4, dead: false, by: 'shaman' };
+      if (kind) Object.assign(z, { kind, r: 4, seed: 0.5 });
+      g.hazards.push(z);
+      const hp0 = h.hp;
+      for (let i = 0; i < 150; i++) { g.events.length = 0; h.iframes = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const k of g.events) ev.add(k); }
+      return { hero: +(hp0 - h.hp).toFixed(2), buried: g.bankShots, ev: ev.has('bankshot'), fx: g.fx.some(f => f.type === 'bankpuff') || ev.has('bankshot') };
+    };
+    r.behind = fire(B.x, B.y + B.ry + 8, B.x, B.y - B.ry - 30);   // the bank between him and the shaman
+    r.inside = fire(B.x, B.y, B.x + B.rx + 40, B.y);   // standing in the bank, shot from the side
+    r.past = fire(B.x + B.rx + 30, B.y + B.ry + 8, B.x + B.rx + 30, B.y - B.ry - 30);   // beside the bank: nothing between
+    r.forest = (() => { const g = mk('forest'); return S.bankAt(g, B.x, B.y); })();
+    r.desc = S.MAPS.pass.desc.length;
+    return r;
+  });
+  check('Сугробы: на перевале лежат сугробы (у старта нет); выстрел врага увязает в сугробе, герой за ним или в нём цел; мимо сугроба выстрел бьёт; в лесу сугробов нет',
+    bankT.count >= 30 && bankT.count <= 80 && bankT.start === null
+      && bankT.behind.hero === 0 && bankT.behind.buried === 1 && bankT.behind.ev && bankT.behind.fx
+      && bankT.inside.hero === 0 && bankT.inside.buried === 1
+      && bankT.past.hero > 0 && bankT.past.buried === 0 && bankT.forest === null && bankT.desc <= 240, JSON.stringify(bankT));
 
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel

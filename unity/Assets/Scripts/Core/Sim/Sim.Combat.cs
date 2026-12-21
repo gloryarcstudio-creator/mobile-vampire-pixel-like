@@ -81,7 +81,7 @@ namespace Twilight.Core
 
         internal static void hazardSystem(Game s, double dt)
         {
-          var h = s.hero;
+          var h = s.hero; var banks = MAPS[s.mapId].banks;
           for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
             if (z.dead) continue;
             var k = s.stats.veil > 0 && !T(z.kind) ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
@@ -101,6 +101,7 @@ namespace Twilight.Core
             if (z.kind == "cone") { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
             if (z.kind == "ringwave") { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
             if (z.t >= z.life) { z.dead = true; continue; }
+            if (banks && !T(z.kind) && (T(z.vx) || T(z.vy)) && bankAt(s, z.x, z.y + CONFIG.bog.foot) != null) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
             if (z.stick != null && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
             var dx = z.x - h.x; var dy = z.y - h.y; var rr = z.r + h.r;
             if (z.kind == "muck") continue;   // a puddle of mire: the hero wades in it (muckAt)
