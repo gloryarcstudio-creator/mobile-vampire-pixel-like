@@ -460,6 +460,7 @@ namespace Twilight.Core
         public double moleRuns = double.NaN, moleBites = double.NaN, moleLost = double.NaN, moleRingT = double.NaN;   // Слепыш: heard the hero, bit at the run, lost him; the next ring of his steps
         public double strawBurn = double.NaN;   // Снопник, Соломенный страж: burning ticks on straw (each twice as hard)
         public double crowHops = double.NaN, crowFreezes = double.NaN, crowBites = double.NaN, crowSndT = double.NaN;   // Пугало: hops at his back, frozen by a look, bites; the next rustle
+        public double arrowStuck = double.NaN, arrowKills = double.NaN;   // Мёртвый стрелок: arrows stuck in foes, foes they felled
         public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
         public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero
@@ -1698,6 +1699,7 @@ namespace Twilight.Core
         public bool struck;
         public double slow = double.NaN;
         public EnemyDefNumb numb;
+        public EnemyDefRangedStick stick;   // Мёртвый стрелок: the arrow sticks in the first foe on its line
         public double crush = double.NaN;
         public bool sap;
         public bool lit;

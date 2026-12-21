@@ -2100,6 +2100,7 @@ namespace Twilight.Core
         public double[] hand;
         public bool hex;
         public bool arrow;
+        public EnemyDefRangedStick stick;
     }
 
     public sealed partial class EnemyDefCharge
@@ -2425,6 +2426,12 @@ namespace Twilight.Core
     {
         public double delay = double.NaN;
         public double hp = double.NaN;
+    }
+
+    public sealed partial class EnemyDefRangedStick
+    {
+        public double mul = double.NaN;
+        public double kb = double.NaN;
     }
 
     public sealed partial class EnemyDefRaise

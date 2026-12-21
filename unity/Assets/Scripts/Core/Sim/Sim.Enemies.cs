@@ -120,7 +120,7 @@ namespace Twilight.Core
                             double ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
                             double ax = h.x - ox, ay = h.y - oy, al = Or(Hypot(ax, ay), 1);
                             s.hazards.Add(new Hazard { x = ox, y = oy, vx = ax / al * R.speed, vy = ay / al * R.speed, r = R.r, dmg = e.shotDmg, t = 0, life = R.life, dead = false, arrow = R.arrow, by = e.type,
-                                numb = T(def.numb) ? def.numb : null });   // Ледяная ворожея: a hex of frost that numbs the hero's hands
+                                numb = T(def.numb) ? def.numb : null, stick = T(R.stick) ? R.stick : null, from = T(R.stick) ? e.id : double.NaN });   // Ледяная ворожея: a hex of frost that numbs the hero's hands
                             s.events.Add(R.arrow ? "loose" : R.hex ? "hex" : "cast");   // a bowstring's twang, or a hex flung
                         }
                     }

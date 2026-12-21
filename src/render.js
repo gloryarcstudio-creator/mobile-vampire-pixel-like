@@ -7689,6 +7689,19 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), i % 3 === 0 ? 2 : 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'arrowfoe') {   // Мёртвый стрелок: an arrow stuck in a foe that was in its way, quivering, a few chips off it
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)) - 4, ca = Math.cos(f.a), sa = Math.sin(f.a), wob = f.t < 0.25 ? Math.sin(f.t * 70) * (1 - f.t / 0.25) : 0;
+        l.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+        for (let i = 1; i <= 6; i++) {   // the shaft out behind the tip, then the fletching
+          const px = Math.round(x - ca * i * PPU * 0.6 - sa * wob * i * 0.3), py = Math.round(y - sa * i * PPU * 0.6 + ca * wob * i * 0.3);
+          l.fillStyle = i < 5 ? '#6a4a2a' : '#d8d0c0'; l.fillRect(px, py, 1, 1);
+          if (i >= 5) { l.fillStyle = '#a89c88'; l.fillRect(px + (sa > 0 ? 1 : -1), py + (ca > 0 ? -1 : 1), 1, 1); }
+        }
+        if (k < 0.5) for (let i = 0; i < 3; i++) {   // chips of old bone
+          const q = k / 0.5, an = f.a + Math.PI + (i - 1) * 0.8;
+          l.fillStyle = '#e8e0cc'; l.fillRect(Math.round(x + Math.cos(an) * (2 + q * 6)), Math.round(y + Math.sin(an) * (2 + q * 6) + q * q * 4), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'quarrelstuck') {   // spent, it sticks in the ground at the end of its flight, quivering, then fades
         const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)) + 4, dx = Math.cos(f.a) >= 0 ? 1 : -1, wob = f.t < 0.4 ? Math.round(Math.sin(f.t * 60) * (1 - f.t / 0.4)) : 0;
         l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;

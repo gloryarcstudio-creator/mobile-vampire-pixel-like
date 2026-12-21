@@ -62,6 +62,21 @@ namespace Twilight.Core
               l.fillRect(Round(x + Cos(a) * r), Round(y + Sin(a) * r), i % 3 == 0 ? 2 : 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "arrowfoe") {   // Мёртвый стрелок: an arrow stuck in a foe that was in its way, quivering, a few chips off it
+            var k = f.t / f.life; double x = Round(X(f.x)); double y = Round(Y(f.y)) - 4; double ca = Cos(f.a), sa = Sin(f.a); var wob = f.t < 0.25 ? Sin(f.t * 70) * (1 - f.t / 0.25) : 0;
+            l.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+            for (int i = 1; i <= 6; i++)   // the shaft out behind the tip, then the fletching
+            {
+              double px = Round(x - ca * i * PPU * 0.6 - sa * wob * i * 0.3), py = Round(y - sa * i * PPU * 0.6 + ca * wob * i * 0.3);
+              l.fillStyle = i < 5 ? "#6a4a2a" : "#d8d0c0"; l.fillRect(px, py, 1, 1);
+              if (i >= 5) { l.fillStyle = "#a89c88"; l.fillRect(px + (sa > 0 ? 1 : -1), py + (ca > 0 ? -1 : 1), 1, 1); }
+            }
+            if (k < 0.5) for (int i = 0; i < 3; i++)   // chips of old bone
+            {
+              double q = k / 0.5, an = f.a + PI + (i - 1) * 0.8;
+              l.fillStyle = "#e8e0cc"; l.fillRect(Round(x + Cos(an) * (2 + q * 6)), Round(y + Sin(an) * (2 + q * 6) + q * q * 4), 1, 1);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "quarrelstuck") {   // spent, it sticks in the ground at the end of its flight, quivering, then fades
             var k = f.t / f.life; double x = Round(X(f.x)); double y = Round(Y(f.y)) + 4; var dx = Cos(f.a) >= 0 ? 1 : -1; var wob = f.t < 0.4 ? Round(Sin(f.t * 60) * (1 - f.t / 0.4)) : 0;
             l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;

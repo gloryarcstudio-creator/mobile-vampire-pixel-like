@@ -101,6 +101,7 @@ namespace Twilight.Core
             if (z.kind == "cone") { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
             if (z.kind == "ringwave") { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
             if (z.t >= z.life) { z.dead = true; continue; }
+            if (z.stick != null && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
             var dx = z.x - h.x; var dy = z.y - h.y; var rr = z.r + h.r;
             if (z.kind == "muck") continue;   // a puddle of mire: the hero wades in it (muckAt)
             if (z.kind == "frost") {   // ice slick: no damage, slows while the hero stands on it

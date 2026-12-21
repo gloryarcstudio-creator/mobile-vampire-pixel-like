@@ -552,6 +552,30 @@ namespace Twilight.Core
           s.dmgSrc = src; s.quarrelKills += s.kills - k0;
           if (z.t >= z.life) { z.dead = true; addFx(s, new Fx { type = "quarrelstuck", x = z.x, y = z.y, a = Atan2(ny, nx), t = 0, life = 1.4 }); }
         }
+        // Мёртвый стрелок (ranged.stick): an arrow that went into a foe on the stretch it flew this step sticks in the first of
+        // them (the nearest to where it came from): not its archer, nor a flier, a ghost, a foe under the ground or up in the
+        // sky, a prop or a sleeper. That foe takes `mul` × the arrow's damage, pushed along its flight
+        internal static bool arrowStick(Game s, Hazard z, double dt)
+        {
+          double v = Or(Hypot(z.vx, z.vy), 1), nx = z.vx / v, ny = z.vy / v, ax = z.x - z.vx * dt, ay = z.y - z.vy * dt;
+          Foe hit = null; double best = 1e9;
+          forEnemiesNear(s, (ax + z.x) / 2, (ay + z.y) / 2, v * dt / 2 + z.r, e => {
+            var d = ENEMIES[e.type];
+            if (e.id == z.from || e.prop || e.sleep || e.riseT > 0 || d.@float || d.ghost || e.state == "hide" || e.state == "sky") return;
+            if (segDist(e.x, e.y, ax, ay, z.x, z.y) >= z.r + e.r) return;
+            double along = (e.x - ax) * nx + (e.y - ay) * ny;
+            if (along < best) { best = along; hit = e; }
+          });
+          if (hit == null) return false;
+          z.dead = true; s.arrowStuck++;
+          var src = s.dmgSrc; var k0 = s.kills;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          damageEnemy(s, hit, z.dmg * z.stick.mul, nx, ny, z.stick.kb);
+          s.dmgSrc = src; s.arrowKills += s.kills - k0;
+          addFx(s, new Fx { type = "arrowfoe", x = hit.x - nx * hit.r * 0.6, y = hit.y - ny * hit.r * 0.6, a = Atan2(ny, nx), t = 0, life = 0.45 });
+          if (Abs(hit.x - s.hero.x) < s.view.w / 2 + 10 && Abs(hit.y - s.hero.y) < s.view.h / 2 + 10) s.events.Add("arrowfoe");
+          return true;
+        }
         // Солнцелов: walks keeping his distance; near the hero (on screen, his `every` s past, `gap` s after anyone's last) he
         // plants the staff and lifts the lens ('lift'), holds it up ('focus': the spot of sunlight is a hazard of its own, see
         // sunStep) and lowers it ('cool'). While the lens is up he stands, turned toward the hero

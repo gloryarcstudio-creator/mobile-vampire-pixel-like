@@ -2170,8 +2170,10 @@ const ENEMIES = {
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
   // Fallen outpost (ruins)
   rat:      { name: 'Крыса',            sprite: 'rat',      hp: 7,   speed: 30, dmg: 4,  r: 4,  xp: 1, from: 0,   weight: 10 },
+  // `stick` (C245): an arrow sticks in the first foe on its line (not the archer, nor fliers, ghosts or ones out of reach),
+  // which takes `mul` × the arrow's damage, pushed `kb` along its flight: keep the crowd between you and the archers
   archer:   { name: 'Мёртвый стрелок',  sprite: 'archer',   hp: 18,  speed: 24, dmg: 6,  r: 5,  xp: 3, from: 220, weight: 2,
-              ranged: { keep: 74, every: 3.6, windup: 0.6, speed: 85, dmg: 6, r: 2.5, life: 3, hand: [8, -2], arrow: true } },   // arrows fly faster than hexes
+              ranged: { keep: 74, every: 3.6, windup: 0.6, speed: 85, dmg: 6, r: 2.5, life: 3, hand: [8, -2], arrow: true, stick: { mul: 2, kb: 40 } } },   // arrows fly faster than hexes
   armored:  { name: 'Ржавый латник',    sprite: 'armored',  hp: 60,  speed: 16, dmg: 12, r: 7,  xp: 6, from: 200, weight: 3, armor: 3 },   // each hit loses `armor` damage (at least 1 gets through)
   // keeps his distance and every `every` s raises `n` of `type` around him (runes glow for `windup` s first, then they
   // climb out for `rise` s), never more than `max` at once; the raised give `xp` and crumble to dust when he falls
@@ -2397,7 +2399,7 @@ const LORE = {
   scarecrow: 'Пугало с дальнего края нивы: мешковина вместо лица, пуговицы вместо глаз, старый кафтан на жерди. Пока на него смотришь, стоит как вкопанное. Отвернёшься — подскакивает ближе. Соломенное: подожжённое, горит вдвое сильнее.',
   sheafman: 'Сноп, который забыли убрать с поля, и он ушёл сам. Перевязан соломенным жгутом, под колосьями тлеют два уголька. Медленный и плотный, но подожжённый горит вдвое сильнее: вспыхивает, как сухая солома.',
   strawgolem: 'Страж Закатной нивы: солома, увязанная на каменном остове, и маковый цвет на груди. Ударом оземь поднимает из жнивья трёх полёвок. Подожжённый, горит вдвое сильнее. Приходит каждые три минуты.',
-  archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
+  archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету. Целится он плохо: стрела застревает в первом, кто окажется на пути, и своих он ранит вдвое сильнее.',
   crawler: 'Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух.',
   sapper: 'Гоблин с мешком пороховых зарядов и очками на лбу. Держится поодаль, а потом поджигает фитиль, забегает наперёд и ставит заряд у тебя на пути. Фитиль тлеет, пока не подойдёшь: тогда вспыхивает, и через миг взрыв. Взрыв рвёт и своих: заманивай толпу на его заряды.',
   mole: 'Роет ходы в глубине копей, куда свет не доходил никогда, и глаз у него давно нет. Зато уши как у летучей мыши: он слышит, как в соседней штольне сыплется песок. Услышит твои шаги — бросится на звук быстрее, чем ты бежишь. Замри, и он растеряется: постоит, прислушиваясь, и начнёт рыскать вокруг, водя носом по земле.',
@@ -10213,7 +10215,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, arrowStuck: 0, arrowKills: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -11627,7 +11629,7 @@ function enemySystem(s, dt) {
           const ox = e.x + (dx > 0 ? 5 : -5), oy = e.y - 6;
           const ax = h.x - ox, ay = h.y - oy, al = Math.hypot(ax, ay) || 1;
           s.hazards.push({ x: ox, y: oy, vx: ax / al * R.speed, vy: ay / al * R.speed, r: R.r, dmg: e.shotDmg, t: 0, life: R.life, dead: false, arrow: !!R.arrow, by: e.type,
-            ...(def.numb ? { numb: def.numb } : {}) });   // Ледяная ворожея: a hex of frost that numbs the hero's hands
+            ...(def.numb ? { numb: def.numb } : {}), ...(R.stick ? { stick: R.stick, from: e.id } : {}) });   // Ледяная ворожея: a hex of frost that numbs the hero's hands
           s.events.push(R.arrow ? 'loose' : R.hex ? 'hex' : 'cast');   // a bowstring's twang, or a hex flung
         }
       } else if (e.actCd <= 0 && d < R.keep * 1.6) {   // the windup is heard too: a shot is coming, step aside
@@ -14914,6 +14916,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'cone') { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.t >= z.life) { z.dead = true; continue; }
+    if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'muck') continue;   // a puddle of mire: the hero wades in it (muckAt)
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -14943,6 +14946,29 @@ function hazardSystem(s, dt) {
   }
 }
 
+// Мёртвый стрелок (ranged.stick): an arrow that went into a foe on the stretch it flew this step sticks in the first of them
+// (the nearest to where it came from): not its archer, nor a flier, a ghost, a foe under the ground or up in the sky, a
+// prop or a sleeper. That foe takes `mul` × the arrow's damage, pushed along its flight
+function arrowStick(s, z, dt) {
+  const v = Math.hypot(z.vx, z.vy) || 1, nx = z.vx / v, ny = z.vy / v, ax = z.x - z.vx * dt, ay = z.y - z.vy * dt;
+  let hit = null, best = 1e9;
+  forEnemiesNear(s, (ax + z.x) / 2, (ay + z.y) / 2, v * dt / 2 + z.r, e => {
+    const d = ENEMIES[e.type];
+    if (e.id === z.from || e.prop || e.sleep || e.riseT > 0 || d.float || d.ghost || e.state === 'hide' || e.state === 'sky') return;
+    if (segDist(e.x, e.y, ax, ay, z.x, z.y) >= z.r + e.r) return;
+    const along = (e.x - ax) * nx + (e.y - ay) * ny;
+    if (along < best) { best = along; hit = e; }
+  });
+  if (!hit) return false;
+  z.dead = true; s.arrowStuck++;
+  const src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  damageEnemy(s, hit, z.dmg * z.stick.mul, nx, ny, z.stick.kb);
+  s.dmgSrc = src; s.arrowKills += s.kills - k0;
+  addFx(s, { type: 'arrowfoe', x: hit.x - nx * hit.r * 0.6, y: hit.y - ny * hit.r * 0.6, a: Math.atan2(ny, nx), t: 0, life: 0.45 });
+  if (Math.abs(hit.x - s.hero.x) < s.view.w / 2 + 10 && Math.abs(hit.y - s.hero.y) < s.view.h / 2 + 10) s.events.push('arrowfoe');
+  return true;
+}
 // Пороховая ночь: a charge left by a fallen foe goes off. The hero in the ring is hurt, and every foe in it takes a
 // blow (crits and might as any weapon's), so a burst in a crowd can fell the next ones and set off their charges
 // A Гоблин-подрывник's charge (z.sap) goes off the same way with its own numbers, and lights any cloud of gas it touches
@@ -18625,7 +18651,8 @@ function loadRun(json) {
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
   s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9;
   s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.moleRuns = s.moleRuns || 0; s.moleBites = s.moleBites || 0; s.moleLost = s.moleLost || 0; s.moleRingT = s.moleRingT || 0; s.pace = s.pace || 0;
-  s.crowHops = s.crowHops || 0; s.crowFreezes = s.crowFreezes || 0; s.crowBites = s.crowBites || 0; s.crowSndT = s.crowSndT || 0;   // and before Пугало (C244) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.crowHops = s.crowHops || 0; s.crowFreezes = s.crowFreezes || 0; s.crowBites = s.crowBites || 0; s.crowSndT = s.crowSndT || 0;   // and before Пугало (C244)
+  s.arrowStuck = s.arrowStuck || 0; s.arrowKills = s.arrowKills || 0;   // and before arrows stuck in foes (C245) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
@@ -26622,6 +26649,19 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), i % 3 === 0 ? 2 : 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'arrowfoe') {   // Мёртвый стрелок: an arrow stuck in a foe that was in its way, quivering, a few chips off it
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)) - 4, ca = Math.cos(f.a), sa = Math.sin(f.a), wob = f.t < 0.25 ? Math.sin(f.t * 70) * (1 - f.t / 0.25) : 0;
+        l.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+        for (let i = 1; i <= 6; i++) {   // the shaft out behind the tip, then the fletching
+          const px = Math.round(x - ca * i * PPU * 0.6 - sa * wob * i * 0.3), py = Math.round(y - sa * i * PPU * 0.6 + ca * wob * i * 0.3);
+          l.fillStyle = i < 5 ? '#6a4a2a' : '#d8d0c0'; l.fillRect(px, py, 1, 1);
+          if (i >= 5) { l.fillStyle = '#a89c88'; l.fillRect(px + (sa > 0 ? 1 : -1), py + (ca > 0 ? -1 : 1), 1, 1); }
+        }
+        if (k < 0.5) for (let i = 0; i < 3; i++) {   // chips of old bone
+          const q = k / 0.5, an = f.a + Math.PI + (i - 1) * 0.8;
+          l.fillStyle = '#e8e0cc'; l.fillRect(Math.round(x + Math.cos(an) * (2 + q * 6)), Math.round(y + Math.sin(an) * (2 + q * 6) + q * q * 4), 1, 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'quarrelstuck') {   // spent, it sticks in the ground at the end of its flight, quivering, then fades
         const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)) + 4, dx = Math.cos(f.a) >= 0 ? 1 : -1, wob = f.t < 0.4 ? Math.round(Math.sin(f.t * 60) * (1 - f.t / 0.4)) : 0;
         l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
@@ -27740,6 +27780,7 @@ function createAudio() {
     leopardcrouch: [500, () => { for (let i = 0; i < 5; i++) tone(112 - i * 5, 92 - i * 5, 0.11, 'sawtooth', 0.017, i * 0.085); tone(58, 52, 0.45, 'square', 0.008, 0.02); }],   // Снежный барс: a low rolling growl as it crouches
     leopardleap: [300, () => { puff(0.18, 0.018); tone(380, 170, 0.16, 'triangle', 0.018); }],
     molerun:  [600, () => { tone(1500, 2300, 0.07, 'square', 0.006); tone(1900, 2700, 0.06, 'square', 0.005, 0.09); for (let i = 0; i < 4; i++) hiss(0.12 + i * 0.06, 0.05, 'bandpass', 2600 + i * 300, 0.03 - i * 0.004, 1.2); }],   // Слепыш: a thin squeak as it hears him, and claws scrabbling off
+    arrowfoe: [120, () => { tone(260, 150, 0.05, 'square', 0.009); puff(0.04, 0.008); tone(1300, 900, 0.03, 'triangle', 0.004, 0.01); }],   // Мёртвый стрелок: the dull thunk of an arrow going into one of his own
     crowhop:  [180, () => { hiss(0, 0.08, 'bandpass', 1700, 0.02, 0.8); tone(150, 110, 0.05, 'triangle', 0.007, 0.03); }],   // Пугало: a rustle of straw as it hops, the pole thuds down
     crowfreeze: [300, () => { tone(330, 255, 0.16, 'sawtooth', 0.007); tone(205, 178, 0.12, 'square', 0.004, 0.05); hiss(0, 0.05, 'highpass', 3000, 0.008); }],   // ...and a wooden creak as it stiffens, seen
     molebite: [250, () => { tone(220, 110, 0.07, 'square', 0.016); puff(0.08, 0.014); tone(900, 500, 0.05, 'triangle', 0.008, 0.02); }],   // ...and the snap of its bite   // ...and the rush of the spring
@@ -29221,6 +29262,7 @@ function showBeast(id, back) {
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : d.hear ? `${speedWord(d.speed)}, на звук бежит быстрее тебя` : d.gaze ? 'на виду не двигается, за спиной скачет быстрее тебя' : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
+    ...(d.ranged && d.ranged.stick ? [['Стрела', `застревает в первом враге на пути и ранит его в ${d.ranged.stick.mul === 2 ? 'два' : d.ranged.stick.mul} раза сильнее, чем тебя: держи толпу между собой и стрелком`]] : []),
     ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
     ...(d.lob ? [['Шишка', `бьёт на ${d.lob.dmg}, отскакивает на ${d.lob.hop} шагов дальше; бросок раз в ${String(d.lob.every).replace('.', ',')} с`]] : []),
     ...(d.lens ? [['Солнце', `пятно жжёт на ${d.lens.dmg} каждые ${String(d.lens.tick).replace('.', ',')} с, врагов в нём на ${d.lens.foe}; ползёт медленнее тебя`]] : []),
@@ -30165,6 +30207,7 @@ const HURT_TIP = {
   lensman: 'Пятно солнца ползёт за тобой медленнее шага: не стой в нём и не кружи через него. Сразишь Солнцелова, и свет погаснет',
   strider: 'Водомерка брызжет назад, когда проскочит мимо: шагни вбок с её линии (её показывают точки перед ней) и не держись у неё за спиной',
   leopard: 'Снежный барс прыгает туда, куда ты идёшь, и чаще со спины: услышал рык, сверни вбок с линии когтей, а не беги прямо',
+  archer: 'Стрела летит туда, где ты стоял: натянул лук — шагни в сторону. А в толпе она застревает в первом враге на пути: держи толпу между собой и стрелком',
   scarecrow: 'Пугало подбирается, пока ты к нему спиной. Не беги от него по прямой: уходи вбок, чтобы оно оставалось на виду, и оно замрёт',
   mole: 'Слепыш бежит на звук твоих шагов, и он быстрее тебя: убегать бесполезно. Замри на миг, и он потеряет тебя. Уходи крадучись, едва наклонив стик: тихие шаги он слышит только вблизи',
   bellows: 'Пока Горнодув качает мехи, на пепле видно, где пройдёт струя: выйди за край веера или дальше струи. Рывок проносит сквозь огонь',

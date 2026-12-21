@@ -616,6 +616,7 @@ function createAudio() {
     leopardcrouch: [500, () => { for (let i = 0; i < 5; i++) tone(112 - i * 5, 92 - i * 5, 0.11, 'sawtooth', 0.017, i * 0.085); tone(58, 52, 0.45, 'square', 0.008, 0.02); }],   // Снежный барс: a low rolling growl as it crouches
     leopardleap: [300, () => { puff(0.18, 0.018); tone(380, 170, 0.16, 'triangle', 0.018); }],
     molerun:  [600, () => { tone(1500, 2300, 0.07, 'square', 0.006); tone(1900, 2700, 0.06, 'square', 0.005, 0.09); for (let i = 0; i < 4; i++) hiss(0.12 + i * 0.06, 0.05, 'bandpass', 2600 + i * 300, 0.03 - i * 0.004, 1.2); }],   // Слепыш: a thin squeak as it hears him, and claws scrabbling off
+    arrowfoe: [120, () => { tone(260, 150, 0.05, 'square', 0.009); puff(0.04, 0.008); tone(1300, 900, 0.03, 'triangle', 0.004, 0.01); }],   // Мёртвый стрелок: the dull thunk of an arrow going into one of his own
     crowhop:  [180, () => { hiss(0, 0.08, 'bandpass', 1700, 0.02, 0.8); tone(150, 110, 0.05, 'triangle', 0.007, 0.03); }],   // Пугало: a rustle of straw as it hops, the pole thuds down
     crowfreeze: [300, () => { tone(330, 255, 0.16, 'sawtooth', 0.007); tone(205, 178, 0.12, 'square', 0.004, 0.05); hiss(0, 0.05, 'highpass', 3000, 0.008); }],   // ...and a wooden creak as it stiffens, seen
     molebite: [250, () => { tone(220, 110, 0.07, 'square', 0.016); puff(0.08, 0.014); tone(900, 500, 0.05, 'triangle', 0.008, 0.02); }],   // ...and the snap of its bite   // ...and the rush of the spring

@@ -82,6 +82,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.moleRuns)) { s.moleRuns = 0; s.moleBites = 0; s.moleLost = 0; s.moleRingT = 0; }   // and before Слепыш (C242)
             if (double.IsNaN(s.strawBurn)) s.strawBurn = 0;   // and before Закатная нива (C243)
             if (double.IsNaN(s.crowHops)) { s.crowHops = 0; s.crowFreezes = 0; s.crowBites = 0; s.crowSndT = 0; }   // and before Пугало (C244)
+            if (double.IsNaN(s.arrowStuck)) { s.arrowStuck = 0; s.arrowKills = 0; }   // and before arrows stuck in foes (C245)
             if (double.IsNaN(s.pace)) s.pace = 0;
             if (double.IsNaN(s.hurlGrabs)) { s.hurlGrabs = 0; s.hurls = 0; s.hurlHits = 0; s.hurlFoes = 0; s.hurlKills = 0; s.hurlDrops = 0; }   // and before Элита-метательница (C227)
             if (double.IsNaN(s.snaresLaid)) { s.snaresLaid = 0; s.snaresHero = 0; s.snaresFoes = 0; s.snareKills = 0; }   // and before «Забытые капканы» (C225)

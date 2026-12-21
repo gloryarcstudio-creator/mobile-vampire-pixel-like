@@ -4543,6 +4543,33 @@ const META = {
     crowT.look === 'still:stood,still:stood,still:stood,hop:moved,hop:moved' && Math.abs(crowT.pace[0] - crowT.pace[1]) < 6 && crowT.turn.join() === 'still,0,0'
       && crowT.count[0] && crowT.count[1] >= 1 && crowT.far === 'hop' && crowT.fear === null && crowT.bite[0] === crowT.bite[1] && crowT.bite[2] === 1
       && crowT.cap[0] === crowT.cap[1] && crowT.ev === 'crowhop,crowfreeze' && crowT.where === 'field' && crowT.straw && /^(\d+x\d+,){3}\d+x\d+$/.test(crowT.spr), JSON.stringify(crowT));
+  // Мёртвый стрелок (C245): his arrow sticks in the first foe on its line and wounds it `stick.mul` × as hard; the hero
+  // behind is spared. A ghost on the line lets it through; with nobody between, it hits the hero
+  const arrowT = await game(() => {
+    const S = window.__sr, R = S.ENEMIES.archer.ranged, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'ruins' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      g.stats.shell = 0; g.stats.veil = 0;
+      return g;
+    };
+    const shoot = between => {
+      const g = mk(), h = g.hero, ev = new Set();
+      const a = S.spawnEnemy(g, 'archer', h.x - 70, h.y); a.riseT = 0; a.speed = 0; a.state = 'cast'; a.stateT = 0.001;
+      const m = between ? S.spawnEnemy(g, between, h.x - 35, h.y) : null;
+      if (m) { m.riseT = 0; m.speed = 0; m.hp = m.maxHp = 1e6; m.dmg = 0; }
+      const hp0 = h.hp, mhp0 = m ? m.hp : 0;
+      for (let i = 0; i < 90; i++) { g.events.length = 0; h.iframes = 0; a.actCd = 99; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const k of g.events) ev.add(k); }
+      return { hero: +(hp0 - h.hp).toFixed(2), foe: m ? +(mhp0 - m.hp).toFixed(2) : null, shot: +a.shotDmg.toFixed(2), stuck: g.arrowStuck, ev: ev.has('arrowfoe'), fx: g.fx.some(f => f.type === 'arrowfoe') || ev.has('arrowfoe') };
+    };
+    r.crowd = shoot('skeleton'); r.ghost = shoot('wraith'); r.clear = shoot(null);
+    r.mul = R.stick.mul;
+    return r;
+  });
+  check('Мёртвый стрелок: стрела застревает в первом враге на пути и ранит его вдвое, герой за ним цел; дух пропускает стрелу, без никого между ними стрела бьёт героя',
+    arrowT.crowd.hero === 0 && Math.abs(arrowT.crowd.foe - arrowT.crowd.shot * arrowT.mul) < 0.01 && arrowT.crowd.stuck === 1 && arrowT.crowd.ev
+      && arrowT.ghost.hero > 0 && arrowT.ghost.foe === 0 && arrowT.ghost.stuck === 0 && arrowT.clear.hero > 0 && arrowT.clear.stuck === 0, JSON.stringify(arrowT));
 
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
@@ -6667,15 +6694,15 @@ const META = {
     rows: [...document.querySelectorAll('.dmg.hurt li')].map(li => li.querySelector('span').textContent + '|' + li.querySelector('b').textContent + (li.classList.contains('kill') ? '|kill' : '')) }));
   check('итоги: «Раны» — кто сколько здоровья отнял, последний удар отмечен',
     hurtRows.lbl === 'Раны · 55 здоровья' && hurtRows.rows.join() === 'Костяной воин|40,Огненный дождь|12,Болотный слизеньпоследний удар|3|kill', JSON.stringify(hurtRows));
-  // and a word of advice under it when one foe or event with a way round it took 30% or more: shooters, guardians,
-  // map events; none for a plain biter on top (the skeleton above) or a share under 30%
+  // and a word of advice under it when one foe or event with a way round it took 30% or more: shooters (the dead archer his
+  // own since C245: his arrows stick in the crowd), guardians, map events; none for a plain biter on top (the skeleton above) or a share under 30%
   const advice = await game(() => { const g = window.__sr.game, keep = g.hurtBy, last = g.lastHurt, tipOf = by => { g.hurtBy = by;
       const d = document.createElement('div'); d.innerHTML = hurtList(false); const t = d.querySelector('.htip'); return t ? t.textContent : ''; };
     const out = { shown: !!document.querySelector('#panel .htip'), shaman: tipOf({ shaman: 30, skeleton: 20 }), archer: tipOf({ archer: 9, rat: 1 }),
       golem: tipOf({ crystalgolem: 50 }), herd: tipOf({ herd: 20, troll: 10 }), low: tipOf({ boar: 10, skeleton: 31 }), boar: tipOf({ boar: 10, skeleton: 9, troll: 9 }) };
     g.hurtBy = keep; g.lastHurt = last; return out; });
   check('итоги: под «Ранами» совет, как уйти от того, кто ранил больше всех (30% и больше)', !advice.shown && /^Совет.*огонёк в руке, шагни в сторону/.test(advice.shaman)
-    && advice.archer === advice.shaman && /^Совет.*загорелся круг, выйди/.test(advice.golem) && /^Совет.*пыльной полосе/.test(advice.herd) && advice.low === ''
+    && /^Совет.*шагни в сторону.*держи толпу между собой и стрелком/.test(advice.archer) && /^Совет.*загорелся круг, выйди/.test(advice.golem) && /^Совет.*пыльной полосе/.test(advice.herd) && advice.low === ''
     && /^Совет.*Вепрь/.test(advice.boar), JSON.stringify(advice));
   // a foe's shot that flies just past the hero (or through a dash) is a near miss: counted, a whistle and wind streaks;
   // one further off is not, nor one that hits. The results count them beside the wounds

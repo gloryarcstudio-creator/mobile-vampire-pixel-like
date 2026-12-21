@@ -201,6 +201,7 @@ namespace Twilight.App
             if (C != null) traits.Add(("Цепь", "голова и " + JsNum.ToString(C.n - 1) + " колец"));
             traits.Add(("Скорость", d.shield != null ? speedWord(d.speed) + ", без щита " + speedWord(d.speed * d.shield.fast) : d.hear != null ? speedWord(d.speed) + ", на звук бежит быстрее тебя" : d.gaze != null ? "на виду не двигается, за спиной скачет быстрее тебя" : speedWord(d.speed)));
             if (d.shield != null) traits.Add(("Щит", "держит " + JsNum.ToString(d.shield.hits) + " выстрелов в лицо"));
+            if (d.ranged != null && d.ranged.stick != null) traits.Add(("Стрела", "застревает в первом враге на пути и ранит его в " + (d.ranged.stick.mul == 2 ? "два" : JsNum.ToString(d.ranged.stick.mul)) + " раза сильнее, чем тебя: держи толпу между собой и стрелком"));
             if (d.blast != null) traits.Add(("Взрыв", "через " + num1(d.blast.fuse) + " с, тебе " + JsNum.ToString(d.blast.hurt) + ", врагам рядом " + JsNum.ToString(d.blast.foe) + "; убитый раньше, тебя не тронет"));
             if (d.lob != null) traits.Add(("Шишка", "бьёт на " + JsNum.ToString(d.lob.dmg) + ", отскакивает на " + JsNum.ToString(d.lob.hop) + " шагов дальше; бросок раз в " + num1(d.lob.every) + " с"));
             if (d.lens != null) traits.Add(("Солнце", "пятно жжёт на " + JsNum.ToString(d.lens.dmg) + " каждые " + num1(d.lens.tick) + " с, врагов в нём на " + JsNum.ToString(d.lens.foe) + "; ползёт медленнее тебя"));
