@@ -223,6 +223,8 @@ namespace Twilight.Core
           if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, ward = wd, charm = charmed, bound = bnd, plate = !!T(armor), t = 0, life = 0.6, foe = e.id, tick = true, hot = crit ? s.t + 0.25 : 0 }); }
           else addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, crit = crit, ward = wd, charm = charmed, bound = bnd, plate = !!T(armor), jolt = pure, t = 0, life = crit ? 0.8 : 0.6 });
           s.events.Add(crit && !tick ? "crithit" : "hit");   // a double blow has its own crack; a scorch that crits only warms its number
+          var rg = ENEMIES[e.type].ranged;
+          if (T(rg) && !rg.arrow && e.state == "cast" && !tick) misfire(s, e, rg);   // Осечка: struck mid-spell, the caster loses it
           if (e.hp < 0 && hp0 > 0 && s.stats.spill > 0) spillSpark(s, e, -e.hp);   // Искра в склянке: what was left over jumps on
           if (e.hp <= 0) killEnemy(s, e);
           else if (T(ENEMIES[e.type].quills) && !T(e.state) && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up

@@ -6048,6 +6048,7 @@ function createRenderer(canvas) {
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'gasboom') light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
           else if (f.type === 'blast') light(X(f.x), Y(f.y), f.r * PPU * 1.6, 1 - f.t / f.life);
+          else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -6981,6 +6982,25 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'misfire') {   // Осечка: the spell bursts in the caster's hand, a ring running out to its reach, shards flying, smoke left
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, rr = R * (0.25 + 0.75 * Math.sqrt(k));
+        const col = f.hex ? '150,215,255' : '255,70,120', hot = f.hex ? '235,250,255' : '255,225,150';
+        l.fillStyle = `rgba(40,24,48,${(0.45 * a).toFixed(3)})`;   // smoke where it went off
+        l.beginPath(); l.ellipse(cx, cy - k * 8, 3 + k * 7, 2 + k * 5, 0, 0, Math.PI * 2); l.fill();
+        l.lineWidth = 3; l.strokeStyle = `rgba(20,8,24,${(0.55 * a).toFixed(3)})`;   // the ring, dark under so it reads on snow and rye
+        l.beginPath(); l.ellipse(cx, cy + 3, rr, rr * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        l.lineWidth = 1.5; l.strokeStyle = `rgba(${col},${(0.95 * a).toFixed(3)})`;
+        l.beginPath(); l.ellipse(cx, cy + 3, rr, rr * 0.55, 0, 0, Math.PI * 2); l.stroke();
+        if (k < 0.45) {   // the flash at the hand
+          l.globalCompositeOperation = 'lighter';
+          glow(cx, cy, 6 + 10 * (1 - k / 0.45), `rgba(${hot},A)`, 0.9 * (1 - k / 0.45));
+          l.globalCompositeOperation = 'source-over';
+        }
+        for (let i = 0; i < 10; i++) {   // shards of the spell
+          const an = i / 10 * Math.PI * 2 + 0.3, v = R * (0.9 + (i % 3) * 0.25), px = Math.round(cx + Math.cos(an) * v * Math.sqrt(k)), py = Math.round(cy + Math.sin(an) * v * 0.6 * Math.sqrt(k) + 18 * k * k);
+          l.fillStyle = `rgba(20,8,24,${(0.6 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, 4, 4);
+          l.fillStyle = i % 3 ? `rgba(${col},${a.toFixed(3)})` : `rgba(${hot},${a.toFixed(3)})`; l.fillRect(px, py, 2, 2);
+        }
       } else if (f.type === 'shadehold') {   // Долгая тень: the shadow takes hold of a walker's feet, a dark ring closing on them
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, r = 10 * (1 - k) + 3;
         l.strokeStyle = `rgba(150,100,230,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;

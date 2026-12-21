@@ -232,7 +232,7 @@ const META = {
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
-      && /^Совет.*шагни в сторону/.test(beastHurt.shaman) && beastHurt.shamanRows === 5 && beastHurt.bank === '{"w":{"troll":14.3,"meteor":5},"f":{"troll":1}}' && beastHurt.menu,
+      && /^Совет.*шагни в сторону/.test(beastHurt.shaman) && beastHurt.shamanRows === 6 && beastHurt.bank === '{"w":{"troll":14.3,"meteor":5},"f":{"troll":1}}' && beastHurt.menu,
     JSON.stringify(beastHurt));
   // settings: a screen option is kept in sr_opts
   await p.tap('#setBtn'); await wait(200);
@@ -4677,6 +4677,34 @@ const META = {
     lshT.first === 275 && lshT.up && lshT.east && lshT.len0 >= 55 && lshT.len0 <= 75 && lshT.grow > lshT.len0 && lshT.held <= 1 && lshT.bat > 5 && lshT.off > 5 && lshT.heldN === 1 && lshT.hold
       && lshT.still === 0 && lshT.free > 5 && lshT.boss > 0 && lshT.bossSlow === 'slow' && lshT.end && lshT.gone && lshT.next === 150
       && lshT.finale === null && lshT.forest === 1e9 && lshT.pic > 20, JSON.stringify(lshT));
+
+  // Осечка: a shaman struck while the spell glows in his hand loses it: it bursts at his hand, every foe by it (he too)
+  // takes 70% of his full health, and he casts again only after his full `every`; a caster by the burst that is glowing
+  // too goes off the next step. One struck before the glow, and an archer drawing his bow, go on as before
+  const misfT = await game(() => {
+    const S = window.__sr, M = S.CONFIG.misfire, r = {};
+    const g = createGame(6, { map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+    g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; g.xpNext = 1e9;
+    const h = g.hero, ev = [];
+    const step = n => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); } };
+    const foe = (t, x, y, hp) => { const e = S.spawnEnemy(g, t, h.x + x, h.y + y); e.riseT = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+    const sh = foe('shaman', 60, 0, 100), sh2 = foe('shaman', 56, 30, 100), idle = foe('shaman', -60, 0, 100), arch = foe('archer', 0, 60, 100);
+    const near = foe('skeleton', 40, 0, 1000), far = foe('skeleton', 60, -60, 1000);
+    sh.actCd = 0; step(1); r.cast = sh.state;
+    sh.x = h.x + 60; sh.y = h.y; near.x = sh.x - 14; near.y = sh.y; sh2.x = sh.x - 5; sh2.y = sh.y + 12; sh2.state = 'cast'; sh2.stateT = 0.5; sh2.actCd = 0;
+    idle.state = null; idle.actCd = 5; arch.state = 'cast'; arch.stateT = 0.5;
+    const hp = o => Math.round(o.hp), n0 = hp(near), f0 = hp(far), s0 = hp(sh);
+    S.damageEnemy(g, sh, 4, 1, 0, 0); r.after = sh.state; r.cd = sh.actCd; r.q = g.mfQ.length; r.n = g.mfN;
+    S.damageEnemy(g, idle, 4, 1, 0, 0); S.damageEnemy(g, arch, 4, 1, 0, 0); r.idle = g.mfN; r.arch = arch.state;
+    step(1);
+    r.near = n0 - hp(near); r.far = f0 - hp(far); r.self = s0 - hp(sh); r.fx = g.fx.some(f => f.type === 'misfire'); r.snd = ev.includes('misfire');
+    r.chain = sh2.state; r.q2 = g.mfQ.length; step(1); r.n2 = g.mfN; r.hits = g.mfHits;
+    return r;
+  });
+  check('Осечка: удар по шаману с огоньком в руке взрывает заклятье — ему и соседям по 70% его здоровья, следующий бросок через полный срок; рядом горящий шаман рвётся следом; без огонька и лучник — как прежде',
+    misfT.cast === 'cast' && misfT.after === null && misfT.cd === 3.2 && misfT.q === 1 && misfT.n === 1 && misfT.idle === 1 && misfT.arch === 'cast'
+      && misfT.near >= 60 && misfT.near <= 80 && misfT.far === 0 && misfT.self >= 64 && misfT.self <= 84 && misfT.fx && misfT.snd
+      && misfT.chain === null && misfT.q2 === 1 && misfT.n2 === 2 && misfT.hits >= 3, JSON.stringify(misfT));
 
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel

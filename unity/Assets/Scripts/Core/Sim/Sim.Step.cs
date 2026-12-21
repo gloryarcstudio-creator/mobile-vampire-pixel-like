@@ -211,6 +211,7 @@ namespace Twilight.Core
             if (s.psnOn) poisonSystem(s, dt);
             hazardSystem(s, fdt);
             if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
+            if (s.mfQ.Count > 0) misfireSystem(s);   // Осечка: after every blow of the step
             pickupSystem(s, dt);
             if (hasOmen(s, "strew") && !s.over) strewStep(s);   // Россыпь: after the pickups, so a crystal taken this step never flares
             fxSystem(s, dt);

@@ -468,6 +468,8 @@ namespace Twilight.Core
         public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
         public LShade lshade;
         public double lshadeN = double.NaN, lshadeHeld = double.NaN, lshadeBest = double.NaN, lshadeSndT = double.NaN;
+        public List<MfBurst> mfQ;   // Осечка (C249): bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
+        public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
         public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
         public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero
@@ -1586,6 +1588,7 @@ namespace Twilight.Core
     // s.fx[]
     public sealed partial class Fx
     {
+        public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
         public double lv = double.NaN;
         public bool starve;
         public string icon;
@@ -2088,6 +2091,15 @@ namespace Twilight.Core
         public HashSet<double> hit;
         public double hits = double.NaN;
         public double forked = double.NaN;
+    }
+
+    // s.mfQ[]: an Осечка burst due at a caster's hand
+    public sealed partial class MfBurst
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double dmg = double.NaN;
+        public bool hex;
     }
 
     // s.jolts[]

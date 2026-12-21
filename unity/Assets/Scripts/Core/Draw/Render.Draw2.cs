@@ -690,6 +690,7 @@ namespace Twilight.Core
               else if (f.type == "wispcatch") light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
               else if (f.type == "gasboom") light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
               else if (f.type == "blast") light(X(f.x), Y(f.y), f.r * PPU * 1.6, 1 - f.t / f.life);
+              else if (f.type == "misfire") light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
               else if (f.type == "mirageburst") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "revenge") light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
               else if (f.type == "shieldbreak") light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));

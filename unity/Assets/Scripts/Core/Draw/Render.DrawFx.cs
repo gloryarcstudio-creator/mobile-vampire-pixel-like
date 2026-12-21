@@ -956,6 +956,25 @@ namespace Twilight.Core
               l.fillRect(Round(cx + (f.nx - f.ny * sp) * d), Round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
             }
             l.globalAlpha = 1;
+          } else if (f.type == "misfire") {   // Осечка: the spell bursts in the caster's hand, a ring running out to its reach, shards flying, smoke left
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var R = f.r * PPU; var rr = R * (0.25 + 0.75 * Sqrt(k));
+            var col = f.hex ? "150,215,255" : "255,70,120"; var hot = f.hex ? "235,250,255" : "255,225,150";
+            l.fillStyle = "rgba(40,24,48," + (0.45 * a).toFixed(3) + ")";   // smoke where it went off
+            l.beginPath(); l.ellipse(cx, cy - k * 8, 3 + k * 7, 2 + k * 5, 0, 0, PI * 2); l.fill();
+            l.lineWidth = 3; l.strokeStyle = "rgba(20,8,24," + (0.55 * a).toFixed(3) + ")";   // the ring, dark under so it reads on snow and rye
+            l.beginPath(); l.ellipse(cx, cy + 3, rr, rr * 0.55, 0, 0, PI * 2); l.stroke();
+            l.lineWidth = 1.5; l.strokeStyle = "rgba(" + col + "," + (0.95 * a).toFixed(3) + ")";
+            l.beginPath(); l.ellipse(cx, cy + 3, rr, rr * 0.55, 0, 0, PI * 2); l.stroke();
+            if (k < 0.45) {   // the flash at the hand
+              l.globalCompositeOperation = "lighter";
+              glow(cx, cy, 6 + 10 * (1 - k / 0.45), "rgba(" + hot + ",A)", 0.9 * (1 - k / 0.45));
+              l.globalCompositeOperation = "source-over";
+            }
+            for (int i = 0; i < 10; i++) {   // shards of the spell
+              var an = (double)i / 10 * PI * 2 + 0.3; var v = R * (0.9 + (i % 3) * 0.25); var px = Round(cx + Cos(an) * v * Sqrt(k)); var py = Round(cy + Sin(an) * v * 0.6 * Sqrt(k) + 18 * k * k);
+              l.fillStyle = "rgba(20,8,24," + (0.6 * a).toFixed(3) + ")"; l.fillRect(px - 1, py - 1, 4, 4);
+              l.fillStyle = i % 3 != 0 ? "rgba(" + col + "," + a.toFixed(3) + ")" : "rgba(" + hot + "," + a.toFixed(3) + ")"; l.fillRect(px, py, 2, 2);
+            }
           } else if (f.type == "shadehold") {   // Долгая тень: the shadow takes hold of a walker's feet, a dark ring closing on them
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 2; var r = 10 * (1 - k) + 3;
             l.strokeStyle = "rgba(150,100,230," + (0.8 * (1 - k)).toFixed(3) + ")"; l.lineWidth = 1;

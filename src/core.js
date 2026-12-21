@@ -69,6 +69,7 @@ function createGame(seed, opts = {}) {
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
     bankShots: 0, bankSndT: -9,
+    mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
@@ -510,6 +511,7 @@ function stepGame(s, dt, input) {
   if (s.psnOn) poisonSystem(s, dt);
   hazardSystem(s, fdt);
   if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
+  if (s.mfQ.length) misfireSystem(s);   // Осечка: after every blow of the step
   pickupSystem(s, dt);
   if (hasOmen(s, 'strew') && !s.over) strewStep(s);   // Россыпь: after the pickups, so a crystal taken this step never flares
   fxSystem(s, dt);
@@ -5091,11 +5093,43 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
   else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor, jolt: pure, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
+  const rg = ENEMIES[e.type].ranged;
+  if (rg && !rg.arrow && e.state === 'cast' && !tick) misfire(s, e, rg);   // Осечка: struck mid-spell, the caster loses it
   if (e.hp < 0 && hp0 > 0 && s.stats.spill > 0) spillSpark(s, e, -e.hp);   // Искра в склянке: what was left over jumps on
   if (e.hp <= 0) killEnemy(s, e);
   else if (ENEMIES[e.type].quills && !e.state && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up
     e.state = 'curl'; e.stateT = ENEMIES[e.type].quills.tell; e.quillCd = ENEMIES[e.type].quills.every;
     s.events.push('bristle');
+  }
+}
+
+// Осечка: a caster struck while the spell glows in his hand loses it. The spell bursts at his hand (where the shot would
+// have left it) after every blow of the step: misfireSystem strikes every foe in reach, the caster too
+function misfire(s, e, R) {
+  const side = s.hero.x - e.x > 0 ? 1 : -1;
+  e.state = null; e.stateT = 0; e.actCd = R.every;
+  s.mfQ.push({ x: e.x + side * 5, y: e.y - 6, dmg: e.maxHp * CONFIG.misfire.share, hex: !!R.hex });
+  s.mfN++;
+}
+function misfireSystem(s) {
+  const M = CONFIG.misfire, h = s.hero, q = s.mfQ;
+  s.mfQ = [];   // a burst that sets another caster off queues his for the next step
+  for (const b of q) {
+    const hit = [];
+    forEnemiesNear(s, b.x, b.y, M.r, o => {
+      if (o.dead || o.prop || o.sleep || o.under || o.riseT > 0) return;
+      if (Math.hypot(o.x - b.x, o.y - b.y) < M.r + o.r) hit.push(o);
+    });
+    const src = s.dmgSrc, k0 = s.kills;
+    s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    for (const o of hit) {
+      if (o.dead) continue;
+      const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy) || 1;
+      damageEnemy(s, o, b.dmg, dx / d, dy / d, M.kb); s.mfHits++;
+    }
+    s.dmgSrc = src; s.mfKills += s.kills - k0;
+    addFx(s, { type: 'misfire', x: b.x, y: b.y, r: M.r, hex: b.hex, t: 0, life: 0.45 });
+    if (s.t - s.mfSndT >= M.gap && Math.abs(b.x - h.x) < s.view.w / 2 + 10 && Math.abs(b.y - h.y) < s.view.h / 2 + 10) { s.mfSndT = s.t; s.events.push('misfire'); }
   }
 }
 
@@ -8725,6 +8759,7 @@ function loadRun(json) {
   s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
   for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
   s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
+  s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;

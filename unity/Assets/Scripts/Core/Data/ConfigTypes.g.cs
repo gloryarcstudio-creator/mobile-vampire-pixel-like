@@ -77,6 +77,7 @@ namespace Twilight.Core
         public CfgCaravan caravan;
         public CfgPlough plough;
         public CfgLongshade longshade;
+        public CfgMisfire misfire;
         public CfgStarfall starfall;
         public CfgCaptive captive;
         public CfgTrader trader;
@@ -1213,6 +1214,14 @@ namespace Twilight.Core
         public double bear = double.NaN;
         public double turn = double.NaN;
         public double hold = double.NaN;
+        public double gap = double.NaN;
+    }
+
+    public sealed partial class CfgMisfire
+    {
+        public double r = double.NaN;
+        public double share = double.NaN;
+        public double kb = double.NaN;
         public double gap = double.NaN;
     }
 

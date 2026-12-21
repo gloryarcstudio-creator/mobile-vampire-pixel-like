@@ -576,6 +576,39 @@ namespace Twilight.Core
           if (Abs(hit.x - s.hero.x) < s.view.w / 2 + 10 && Abs(hit.y - s.hero.y) < s.view.h / 2 + 10) s.events.Add("arrowfoe");
           return true;
         }
+        // Осечка: a caster struck while the spell glows in his hand loses it. The spell bursts at his hand (where the shot would
+        // have left it) after every blow of the step: misfireSystem strikes every foe in reach, the caster too
+        internal static void misfire(Game s, Foe e, EnemyDefRanged R)
+        {
+          double side = s.hero.x - e.x > 0 ? 1 : -1;
+          e.state = null; e.stateT = 0; e.actCd = R.every;
+          s.mfQ.Add(new MfBurst { x = e.x + side * 5, y = e.y - 6, dmg = e.maxHp * CONFIG.misfire.share, hex = R.hex });
+          s.mfN++;
+        }
+        internal static void misfireSystem(Game s)
+        {
+          var M = CONFIG.misfire; var h = s.hero; var q = s.mfQ;
+          s.mfQ = new List<MfBurst>();   // a burst that sets another caster off queues his for the next step
+          foreach (var b in q)
+          {
+            var hit = new List<Foe>();
+            forEnemiesNear(s, b.x, b.y, M.r, o => {
+              if (o.dead || o.prop || o.sleep || o.under || o.riseT > 0) return;
+              if (Hypot(o.x - b.x, o.y - b.y) < M.r + o.r) hit.Add(o);
+            });
+            var src = s.dmgSrc; var k0 = s.kills;
+            s.dmgSrc = null;   // not a weapon: stays out of the damage report
+            foreach (var o in hit)
+            {
+              if (o.dead) continue;
+              double dx = o.x - b.x, dy = o.y - b.y, d = Or(Hypot(dx, dy), 1);
+              damageEnemy(s, o, b.dmg, dx / d, dy / d, M.kb); s.mfHits++;
+            }
+            s.dmgSrc = src; s.mfKills += s.kills - k0;
+            addFx(s, new Fx { type = "misfire", x = b.x, y = b.y, r = M.r, hex = b.hex, t = 0, life = 0.45 });
+            if (s.t - s.mfSndT >= M.gap && Abs(b.x - h.x) < s.view.w / 2 + 10 && Abs(b.y - h.y) < s.view.h / 2 + 10) { s.mfSndT = s.t; s.events.Add("misfire"); }
+          }
+        }
         // Солнцелов: walks keeping his distance; near the hero (on screen, his `every` s past, `gap` s after anyone's last) he
         // plants the staff and lifts the lens ('lift'), holds it up ('focus': the spot of sunlight is a hazard of its own, see
         // sunStep) and lowers it ('cool'). While the lens is up he stands, turned toward the hero
