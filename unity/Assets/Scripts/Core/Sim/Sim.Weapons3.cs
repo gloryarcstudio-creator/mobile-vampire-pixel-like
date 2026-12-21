@@ -557,7 +557,9 @@ namespace Twilight.Core
             if (e.under || (e.burnAcc = (Or(e.burnAcc, 0)) + dt) < BURN.every) continue;   // a worm under the ash is out of reach
             e.burnAcc -= BURN.every;
             s.dmgSrc = e.burnSrc; s.softHit = true;
-            damageEnemy(s, e, e.burnDmg, 0, 0, 0);
+            var straw = ENEMIES[e.type].straw;   // Снопник, Соломенный страж: dry straw burns `burn` × as hard
+            damageEnemy(s, e, straw != null ? e.burnDmg * straw.burn : e.burnDmg, 0, 0, 0);
+            if (straw != null) s.strawBurn = Or(s.strawBurn, 0) + 1;
           }
           s.dmgSrc = null; s.softHit = false;
         }

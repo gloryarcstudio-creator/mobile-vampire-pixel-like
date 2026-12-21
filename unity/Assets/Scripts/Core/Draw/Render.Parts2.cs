@@ -422,6 +422,20 @@ namespace Twilight.Core
               l.fillStyle = T(i % 3) ? "rgba(240,214,160,0.55)" : "rgba(255,240,200,0.8)";
               l.fillRect(Round(x), Round(y), i % 7 == 0 ? 6 : 1 + (i % 2), 1);
             }
+          } else if (kind == "chaff") {   // the field: chaff and husks blown along on the wind in gusts, now and then a loose ear tumbling past
+            var gust = 1 + 0.6 * Max(0, Sin(t * 0.45));
+            for (int i = 0; i < 34; i++) {
+              var x = wrap(hash(i, 81) * 1373 + t * (18 + (i % 4) * 7) * gust + Sin(t * 1.7 + i) * 4 - camX, W + 20) - 10;
+              var y = wrap(hash(i, 83) * 1187 + Sin(t * 2.3 + i * 1.3) * 4 + t * 3 - camY, H + 10) - 5;
+              l.fillStyle = T(i % 3) ? "rgba(232,200,120,0.6)" : "rgba(255,236,170,0.85)";
+              l.fillRect(Round(x), Round(y), i % 4 == 0 ? 2 : 1, 1);
+            }
+            for (int i = 0; i < 4; i++) {   // the ear turns end over end as it goes
+              double x = Round(wrap(hash(i, 87) * 1511 + t * 24 * gust - camX, W + 40) - 20); double y = Round(wrap(hash(i, 89) * 1301 + Sin(t * 2 + i) * 6 + t * 2 - camY, H + 40) - 20);
+              l.fillStyle = "rgba(214,176,84,0.9)";
+              if (T(Floor(t * 6 + i * 2) % 2)) l.fillRect(x - 2, y, 5, 1); else l.fillRect(x, y - 2, 1, 5);
+              l.fillStyle = "rgba(150,110,46,0.9)"; l.fillRect(x, y, 1, 1);
+            }
           } else if (kind == "thistle") {   // the fallen outpost: thistle down drifting over the ruins, now and then a crow's feather spinning down
             for (int i = 0; i < 28; i++) {
               double x = Round(wrap(hash(i, 71) * 1291 + t * (7 + (i % 3) * 3) + Sin(t * 0.7 + i * 1.9) * 10 - camX, W + 12) - 6);
@@ -507,6 +521,19 @@ namespace Twilight.Core
                 var a = (0.55 + 0.45 * Sin(t * 1.3 + r * 30)) * k;
                 glow(x, y, 7, "rgba(90,255,210,A)", 0.5 * a);
                 l.fillStyle = ("rgba(200,255,240," + (a.toFixed(3)) + ")"); l.fillRect(Round(x), Round(y), 2, 1);
+              }
+          } else if (kind == "ryegleam") {   // the field at night: ears of rye catch the moon, and the wind runs a slow wave of shimmer through them
+            double P = 46;
+            for (double cx = Floor(camX / P) - 1; cx <= Floor((camX + W) / P) + 1; cx++)
+              for (double cy = Floor(camY / P) - 1; cy <= Floor((camY + H) / P) + 1; cy++) {
+                var r = hash(cx * 9 + 4, cy * 11 + 6);
+                if (r > 0.7) continue;
+                var x = cx * P + hash(cx, cy + 71) * P - camX; var y = cy * P + hash(cx + 73, cy) * P - camY;
+                if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue;
+                double b = Max(0, Sin(t * 1.2 - (cx + cy * 0.4) * P * 0.02 + r * 2)); var a = b * b * k;
+                if (a < 0.03) continue;
+                glow(x, y, 6, "rgba(255,230,150,A)", 0.45 * a);
+                l.fillStyle = ("rgba(255,246,210," + ((0.9 * a).toFixed(3)) + ")"); l.fillRect(Round(x), Round(y) - 1, 1, 2);
               }
           } else if (kind == "glints") {   // the crystals in the walls catch the dark: violet glints that flare and fade
             double P = 70;
@@ -619,7 +646,7 @@ namespace Twilight.Core
 
         // Глыба стража: a boulder of the guardian's own land (moss, rime, ember cracks, mud, rust, crystal, red bands): dark,
         // mid, lit side and its marks; drawn once per guardian and turn (it tumbles a quarter turn at a time through the air)
-        static readonly JsMap<string[]> BOULDER_TINT = new JsMap<string[]> { ["golem"] = new[] { "#4e4a44", "#7c776c", "#aca596", "#62a040" }, ["icegolem"] = new[] { "#4a6078", "#7f9fba", "#cfe8fa", "#ffffff" }, ["ashgolem"] = new[] { "#2e2624", "#4e423a", "#76665a", "#ff7a30" }, ["boggolem"] = new[] { "#3e3e28", "#605e3c", "#8e8a58", "#8ab840" }, ["irongolem"] = new[] { "#44464f", "#6c707e", "#9ea4b2", "#b0602e" }, ["crystalgolem"] = new[] { "#3e3458", "#6a5a90", "#a890d8", "#f0e6ff" }, ["sandgolem"] = new[] { "#7a5a34", "#a8825a", "#d8b884", "#b04a30" } };
+        static readonly JsMap<string[]> BOULDER_TINT = new JsMap<string[]> { ["golem"] = new[] { "#4e4a44", "#7c776c", "#aca596", "#62a040" }, ["icegolem"] = new[] { "#4a6078", "#7f9fba", "#cfe8fa", "#ffffff" }, ["ashgolem"] = new[] { "#2e2624", "#4e423a", "#76665a", "#ff7a30" }, ["boggolem"] = new[] { "#3e3e28", "#605e3c", "#8e8a58", "#8ab840" }, ["irongolem"] = new[] { "#44464f", "#6c707e", "#9ea4b2", "#b0602e" }, ["crystalgolem"] = new[] { "#3e3458", "#6a5a90", "#a890d8", "#f0e6ff" }, ["sandgolem"] = new[] { "#7a5a34", "#a8825a", "#d8b884", "#b04a30" }, ["strawgolem"] = new[] { "#5a4a2a", "#8a7442", "#c8aa62", "#d8402a" } };
         static readonly Dictionary<string, HtmlCanvas> boulderCache = new Dictionary<string, HtmlCanvas>();
         static readonly string[] CONE_BITS = { "#7c4e24", "#a8783e", "#4e2c14" };   // Белка-шишкомёт: scales knocked off a cone
         static HtmlCanvas boulderImg(string type, double fr)

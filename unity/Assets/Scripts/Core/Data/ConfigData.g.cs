@@ -3546,6 +3546,34 @@ namespace Twilight.Core
                         mul = 1.8,
                     },
                 } },
+                { "vole", new EnemyDef { name = "Полёвка", sprite = "vole", hp = 8.0, speed = 28.0, dmg = 4.0, r = 4.0, xp = 1.0, from = 0.0, weight = 10.0 } },
+                { "rook", new EnemyDef
+                {
+                    name = "Грач",
+                    sprite = "rook",
+                    hp = 6.0,
+                    speed = 40.0,
+                    dmg = 3.0,
+                    r = 4.0,
+                    xp = 1.0,
+                    from = 30.0,
+                    weight = 4.0,
+                    wobble = true,
+                    @float = true,
+                } },
+                { "sheafman", new EnemyDef
+                {
+                    name = "Снопник",
+                    sprite = "sheafman",
+                    hp = 40.0,
+                    speed = 17.0,
+                    dmg = 8.0,
+                    r = 7.0,
+                    xp = 4.0,
+                    from = 120.0,
+                    weight = 3.0,
+                    straw = new EnemyDefStraw { burn = 2.0 },
+                } },
                 { "mimic", new EnemyDef
                 {
                     name = "Фонарь-обманка",
@@ -3716,6 +3744,28 @@ namespace Twilight.Core
                         raise = new EnemyDefSlamRaise { type = "sandling", n = 3.0 },
                     },
                 } },
+                { "strawgolem", new EnemyDef
+                {
+                    name = "Соломенный страж",
+                    sprite = "strawgolem",
+                    hp = 1100.0,
+                    speed = 17.0,
+                    dmg = 22.0,
+                    r = 10.0,
+                    xp = 50.0,
+                    boss = true,
+                    straw = new EnemyDefStraw { burn = 2.0 },
+                    slam = new EnemyDefSlam
+                    {
+                        r = 34.0,
+                        windup = 1.1,
+                        every = 5.0,
+                        first = 3.0,
+                        mul = 0.8,
+                        ring = "#f2d27a",
+                        raise = new EnemyDefSlamRaise { type = "vole", n = 3.0 },
+                    },
+                } },
                 { "dusklord", new EnemyDef
                 {
                     name = "Владыка сумерек",
@@ -3812,6 +3862,10 @@ namespace Twilight.Core
                 { "lensman", "Отшельник в выгоревшем балахоне с огромной линзой на посохе. Говорят, он когда-то шлифовал стёкла для маяка, который так и не построили. Близко не подходит: втыкает посох в песок, поднимает линзу, и на песке у тебя под ногами вспыхивает пятно солнца. Оно ползёт за тобой, медленнее шага, и жжёт, если в нём задержаться. Враги в пятне горят тоже. Линза держит солнце даже ночью." },
                 { "scorpion", "Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел." },
                 { "sandgolem", "Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты." },
+                { "vole", "Полевая мышь, каких в ниве тьма. По одной не страшна, но к закату выходит целыми выводками и бежит прямо по колосьям." },
+                { "rook", "Чёрный грач с белёсым клювом. Грачи кружат над нивой стаей, падают сверху, клюют и снова взмывают." },
+                { "sheafman", "Сноп, который забыли убрать с поля, и он ушёл сам. Перевязан соломенным жгутом, под колосьями тлеют два уголька. Медленный и плотный, но подожжённый горит вдвое сильнее: вспыхивает, как сухая солома." },
+                { "strawgolem", "Страж Закатной нивы: солома, увязанная на каменном остове, и маковый цвет на груди. Ударом оземь поднимает из жнивья трёх полёвок. Подожжённый, горит вдвое сильнее. Приходит каждые три минуты." },
                 { "archer", "Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету." },
                 { "crawler", "Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух." },
                 { "sapper", "Гоблин с мешком пороховых зарядов и очками на лбу. Держится поодаль, а потом поджигает фитиль, забегает наперёд и ставит заряд у тебя на пути. Фитиль тлеет, пока не подойдёшь: тогда вспыхивает, и через миг взрыв. Взрыв рвёт и своих: заманивай толпу на его заряды." },
@@ -4335,6 +4389,56 @@ namespace Twilight.Core
                         propChips = new string[] { "#fbe08a", "#ffb040", "#a87a24", "#3a2408" },
                         sunset = "255,150,70",
                         night = "16,10,36",
+                    },
+                } },
+                { "field", new MapDef
+                {
+                    name = "Закатная нива",
+                    dawn = "над нивой светает",
+                    difficulty = 3.0,
+                    desc = "Ржаное поле в последнем свете. Полёвки бегут выводками прямо по колосьям, над ними кружат грачи. Снопники бредут медленно и плотно, но подожжённые горят вдвое сильнее. У межи в траве ждут клещи.",
+                    cost = 650.0,
+                    unlockAt = 960.0,
+                    roster = new string[] { "vole", "rook", "skeleton", "wraith", "sheafman", "troll", "shaman", "boar", "hedgehog", "tick" },
+                    from = new MapDefFrom { wraith = 160.0, troll = 240.0 },
+                    swarm = new string[] { "vole", "rook" },
+                    boss = "strawgolem",
+                    look = new MapDefLook
+                    {
+                        ambient = "chaff",
+                        glowLife = "ryegleam",
+                        ground = "#544322",
+                        blades = new MapDefLookBlade[]
+                        {
+                            new MapDefLookBlade { _0 = "#62502a", _1 = 150.0 },
+                            new MapDefLookBlade { _0 = "#76622e", _1 = 130.0 },
+                            new MapDefLookBlade { _0 = "#8e783a", _1 = 90.0 },
+                            new MapDefLookBlade { _0 = "#4e3e22", _1 = 80.0 },
+                            new MapDefLookBlade { _0 = "#a89040", _1 = 40.0 },
+                        },
+                        specks = "#2e2010",
+                        patch = "furrow",
+                        decor = new MapDefLookDecor[]
+                        {
+                            new MapDefLookDecor { _0 = "ryeTuft", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "ryeTuft", _1 = 1.0 },
+                            new MapDefLookDecor { _0 = "ryeTuft", _1 = 2.0 },
+                            new MapDefLookDecor { _0 = "ryeTuft", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "cornflower", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "poppy", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "poppy", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "sheaf", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "stone", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "fence", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "bones", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "stump", _1 = 0.0 },
+                            new MapDefLookDecor { _0 = "ryeTuft", _1 = 1.0 },
+                        },
+                        preview = new string[] { "vole", "rook", "sheafman" },
+                        prop = "lantern",
+                        propChips = new string[] { "#ffd27a", "#ff7a24", "#824c25", "#595d7c" },
+                        sunset = "255,120,50",
+                        night = "16,8,30",
                     },
                 } },
             };
@@ -5517,6 +5621,7 @@ namespace Twilight.Core
                 { "winRuins", new AchDef { name = "Хозяин заставы", text = "Победи Владыку на Павшей заставе", stat = "wonRuins", goal = 1.0, gold = 350.0 } },
                 { "winMines", new AchDef { name = "Хозяин копей", text = "Победи Владыку в Хрустальных копях", stat = "wonMines", goal = 1.0, gold = 400.0 } },
                 { "winDunes", new AchDef { name = "Хозяин песков", text = "Победи Владыку в Поющих песках", stat = "wonDunes", goal = 1.0, gold = 450.0 } },
+                { "winField", new AchDef { name = "Хозяин нивы", text = "Победи Владыку на Закатной ниве", stat = "wonField", goal = 1.0, gold = 480.0 } },
                 { "daily3", new AchDef { name = "Завсегдатай", text = "Сыграй вызов дня три дня подряд", stat = "streak", goal = 3.0, gold = 100.0 } },
                 { "trial", new AchDef { name = "Испытанный", text = "Победи Владыку с двумя испытаниями", stat = "wonTrials", goal = 2.0, gold = 250.0 } },
                 { "wonDark", new AchDef { name = "Свет во тьме", text = "Победи Владыку в испытании «Безлунье»", stat = "wonDark", goal = 1.0, gold = 200.0 } },
@@ -5707,7 +5812,7 @@ namespace Twilight.Core
                     goal = 400.0,
                     gold = 150.0,
                 } },
-                { "bestiary", new AchDef { name = "Знаток", text = "Открой всех врагов в бестиарии", stat = "beasts", goal = 68.0, gold = 200.0 } },
+                { "bestiary", new AchDef { name = "Знаток", text = "Открой всех врагов в бестиарии", stat = "beasts", goal = 72.0, gold = 200.0 } },
                 { "witness", new AchDef
                 {
                     name = "Очевидец",

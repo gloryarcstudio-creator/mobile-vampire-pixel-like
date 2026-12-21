@@ -433,6 +433,7 @@ namespace Twilight.Core
                 moleBites = 0,
                 moleLost = 0,
                 moleRingT = 0,
+                strawBurn = 0,
                 pace = 0,
                 veilShots = 0,
                 strewN = 0,

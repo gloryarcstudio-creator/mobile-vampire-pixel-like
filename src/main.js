@@ -499,14 +499,14 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'murkGhost', 'windGems', 'avalDry']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'murkGhost', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
-  winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes',
+  winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
@@ -669,6 +669,7 @@ function showBeast(id, back) {
     ...(d.jet ? [['Струя', `обжигает на ${d.jet.dmg}, врагов в веере на ${d.jet.foe}; длиной ${d.jet.len} шагов`]] : []),
     ...(d.skate ? [['Брызги', `носится по прямой и у края экрана разворачивается на героя; проскочив мимо, брызжет назад: ${d.skate.spray.n} капли по ${d.skate.spray.dmg}`]] : []),
     ...(d.prowl ? [['Прыжок', `заходит со спины, припадает к земле и прыгает туда, куда ты идёшь: бьёт на ${Math.round(d.dmg * d.prowl.bite)}`]] : []),
+    ...(d.straw ? [['Солома', `подожжённый горит в ${d.straw.burn === 2 ? 'два' : d.straw.burn} раза сильнее`]] : []),
     ...(d.hear ? [['Слух', `слышит шаги за ${d.hear.r} шагов (крадущегося ближе), рывок в ${String(d.hear.loud).replace('.', ',')} раза дальше; на бегу бьёт на ${Math.round(d.dmg * d.hear.bite)}. Замри на ${String(d.hear.still).replace('.', ',')} с, и он тебя потеряет`]] : []),
     ...(d.siege ? [['Болт', `бьёт на ${d.siege.dmg} по красной линии и пробивает врагов на ${d.siege.foe}; ${d.siege.shots} выстрела с одной рогатины`]] : []),
     ...(d.sap ? [['Заряд', `тлеет, пока не подойдёшь; тогда через ${String(d.sap.fuse).replace('.', ',')} с бьёт на ${d.sap.dmg}, врагов в круге на ${d.sap.foeDmg}`]] : []),
@@ -1934,7 +1935,7 @@ function heroStats() {
     ['iSeal', 'Изгнание', '×' + banishesLeft(g), 0],
   ];
   return `<ul class="hstats">${rows.map(([ic, name, v, d]) =>
-    `<li><img src="${icon(ic)}" alt=""><span>${name}</span><b class="${d > 0.004 ? 'up' : d < -0.004 ? 'down' : ''}">${v}</b></li>`).join('')}</ul>
+    `<li${String(v).length > 12 ? ' class="long"' : ''}><img src="${icon(ic)}" alt=""><span>${name}</span><b class="${d > 0.004 ? 'up' : d < -0.004 ? 'down' : ''}">${v}</b></li>`).join('')}</ul>
     ${g.dusk && st.duskMight ? '<p class="hnote">В урон входит бонус сумерек</p>' : ''}`;
 }
 function resume() { closePanel(); mode = 'play'; last = performance.now(); sfx.pauseMusic(false); }

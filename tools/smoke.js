@@ -127,7 +127,7 @@ const META = {
       done: rows.filter(r => r.classList.contains('done')).map(r => r.dataset.id).join(), sub: document.querySelector('.panel .sub').textContent }; });
   check('достижения: четыре раздела, у каждой цели своя картинка, полученные отмечены',
     achScr.rows === achTotal && achScr.secs.length === 4 && achScr.secs.reduce((a, b) => a + b, 0) === achTotal && achScr.pics >= 30 && achScr.loaded
-      && achScr.chips === 6 && achScr.done === 'survive5,win' && new RegExp('Получено 2 из ' + achTotal).test(achScr.sub), JSON.stringify({ achTotal, ...achScr }));
+      && achScr.chips === 7 && achScr.done === 'survive5,win' && new RegExp('Получено 2 из ' + achTotal).test(achScr.sub), JSON.stringify({ achTotal, ...achScr }));
   // «Очевидец» adds up the bestiary's map events and elite gifts (META knows one of each); «Сапёр» comes with a win in Пороховая ночь
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
@@ -4474,6 +4474,30 @@ const META = {
       && moleT.stop.join() === 'run,listen,1,listen,sniff,true,0' && moleT.again.join() === 'run,2' && moleT.fear === null
       && moleT.creep === 'none,run,run,none,none,run' && moleT.bite[0][0] === moleT.bite[0][1] && moleT.bite[1][0] === moleT.bite[1][1]
       && moleT.cap === moleT.H[1] && moleT.ev === 'molerun,molebite' && moleT.where === 'mines' && /^(\d+x\d+,){4}\d+x\d+$/.test(moleT.spr), JSON.stringify(moleT));
+  // Закатная нива (C243): the eighth map. Its roster and guardian have pictures, its own day and night life and its own
+  // music; a sheafman set alight burns `straw.burn` × as hard as a skeleton beside it; the straw guardian raises voles
+  const fieldT = await game(() => {
+    const S = window.__sr, M = S.MAPS.field, r = {};
+    const all = [...M.roster, ...M.swarm, M.boss];
+    r.spr = all.every(id => S.ENEMIES[id] && S.renderer.sprite(S.ENEMIES[id].sprite, 0).width > 0);
+    r.decor = M.look.decor.every(([n, f]) => S.renderer.sprite(n, f).width > 0) && S.renderer.sprite(M.look.patch, 1).width > 0;
+    const others = Object.entries(S.MAPS).filter(([id]) => id !== 'field').map(([, m]) => m.look);
+    r.life = [M.look.ambient, M.look.glowLife, others.every(o => o.ambient !== M.look.ambient && o.glowLife !== M.look.glowLife)];
+    r.raise = S.ENEMIES[M.boss].slam.raise.type;
+    const g = createGame(8, { map: 'field' });
+    for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+    g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.xpNext = 1e9;
+    const h = g.hero, sh = S.spawnEnemy(g, 'sheafman', h.x + 60, h.y), sk = S.spawnEnemy(g, 'skeleton', h.x - 60, h.y);
+    for (const e of [sh, sk]) { e.hp = e.maxHp = 1e6; e.speed = 0; e.burnT = 3; e.burnDmg = 5; e.burnAcc = 0; e.burnSrc = 'aura'; }
+    for (let i = 0; i < 150; i++) { g.events.length = 0; h.iframes = 1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); }
+    r.burn = [+(1e6 - sh.hp).toFixed(1), +(1e6 - sk.hp).toFixed(1), g.strawBurn];
+    r.map = [g.mapId, M.boss, S.ENEMIES.sheafman.straw.burn];
+    return r;
+  });
+  check('Закатная нива: у всех её врагов и стража есть рисунки, у убранства тоже; своя живность днём и ночью; страж поднимает полёвок; подожжённый снопник горит вдвое сильнее скелета',
+    fieldT.spr && fieldT.decor && fieldT.life.join() === 'chaff,ryegleam,true' && fieldT.raise === 'vole' && fieldT.burn[1] > 0
+      && Math.abs(fieldT.burn[0] / fieldT.burn[1] - fieldT.map[2]) < 0.25 && fieldT.burn[2] > 0 && fieldT.map.join() === 'field,strawgolem,2', JSON.stringify(fieldT));
+
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
   // knocks a bundle off every 0.45 s (a gem, a coin or a potion); weapons don't; past the far edge it fades with the rest
@@ -7040,10 +7064,11 @@ const META = {
     check('карточка уровня на телефоне: картинка рядом с названием, текст под ней во всю ширину',
       Math.abs(first.under) <= 1 && first.below >= 0 && first.textW >= 220, JSON.stringify(first));
     // narrow phones: in the pause no weapon name, tab or hero stat is cut short (long names wrap, on the hero tab each
-    // value stands under its name); from 380 px up the hero tab keeps value and name on one line
+    // value stands under its name); from 380 px up the hero tab keeps value and name on one line. Застывший миг and
+    // Свисток ласки give the longest values («2,5 с раз в 60 с» was cut when a level-up happened to take it)
     await sp.evaluate(() => { const S = window.__sr, g = S.game; g.offer = null; g.pendingLevels = 0; closePanel(); resume();
       for (const id of ['axe', 'spear', 'sling', 'gust']) S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
-      for (const [id, n] of [['tome', 2], ['bell', 2], ['regen', 2]]) for (let l = 1; l <= n; l++) S.applyUpgrade(g, { kind: 'passive', id, level: l });
+      for (const [id, n] of [['tome', 2], ['bell', 2], ['regen', 2], ['stasis', 1], ['weasel', 1]]) for (let l = 1; l <= n; l++) S.applyUpgrade(g, { kind: 'passive', id, level: l });
       g.dmgBy = { bolt: 12000, axe: 8000, spear: 7000, sling: 3000, gust: 900 }; showPause(); });
     const narrow = {};
     for (const [w, h] of [[320, 568], [360, 740], [375, 667], [390, 844]]) {

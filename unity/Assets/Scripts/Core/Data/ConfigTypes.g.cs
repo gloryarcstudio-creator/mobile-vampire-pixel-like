@@ -2072,6 +2072,7 @@ namespace Twilight.Core
         public EnemyDefBlow blow;
         public EnemyDefLens lens;
         public EnemyDefSting sting;
+        public EnemyDefStraw straw;
         public EnemyDefMimic mimic;
         public bool thief;
         public bool boss;
@@ -2695,6 +2696,11 @@ namespace Twilight.Core
         public double every = double.NaN;
         public double first = double.NaN;
         public double mul = double.NaN;
+    }
+
+    public sealed partial class EnemyDefStraw
+    {
+        public double burn = double.NaN;
     }
 
     public sealed partial class EnemyDefMimic

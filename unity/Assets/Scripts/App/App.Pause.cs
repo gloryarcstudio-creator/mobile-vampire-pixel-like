@@ -451,7 +451,7 @@ namespace Twilight.App
             row("iSeal", "Изгнание", "×" + JsNum.ToString(banishesLeft(g)), 0);
             var ul = Div("hstats");
             foreach (var (ic, name, v, d) in rows)
-                ul.Add(Div("li", Pic(icon(ic)), Text("n", name), Text("v" + (d > 0.004 ? " up" : d < -0.004 ? " down" : ""), v)));
+                ul.Add(Div(v.Length > 12 ? "li long" : "li", Pic(icon(ic)), Text("n", name), Text("v" + (d > 0.004 ? " up" : d < -0.004 ? " down" : ""), v)));   // a value that reads as a phrase takes the whole line
             var box = Div(null, ul);
             if (g.dusk && T(st.duskMight)) box.Add(Text("hnote", "В урон входит бонус сумерек"));
             return box;

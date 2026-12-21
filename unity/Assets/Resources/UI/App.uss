@@ -593,6 +593,7 @@ VisualElement.ptip { flex-direction: row; align-items: center; }
 .hstats .v { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; color: var(--ink); white-space: nowrap; margin-left: 4px; }
 .hstats .v.up { color: #9fe6a8; }
 .hstats .v.down { color: #ff9a8a; }
+.hstats > .li.long { width: 100%; }
 .hnote { margin: 0 4px 6px 4px; font-size: 12px; color: var(--mute); white-space: normal; }
 
 /* the cards' «было → станет» lines, the chest scene, «Жребий» */

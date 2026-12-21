@@ -6394,6 +6394,149 @@ function mkFreeze() {
   return PF.outline(p);
 }
 
+// ---------- Закатная нива (field, C243) ----------
+// Полёвка: a round little field vole, warm chestnut back and a buff belly, a blunt nose, small round ears half in its
+// fur, a black bead of an eye and a short tail; 0–3 scurrying (the body bobs, the feet patter)
+const VOLE = ['#24160e', '#4e3220', '#7a5434', '#a47a4e', '#c8a070'];
+const VOLE_BELLY = ['#7a6a50', '#b8a684', '#e2d6b8'];
+function mkVole(f) {
+  const p = PF.create(16, 11);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 0.5 : 0;
+  PF.line(p, 3, 7.5 + b, 0.5, 7 + b, VOLE[1]);   // short tail
+  PF.capsule(p, 5.5, 8.4, 5.5 + sw, 10, 0.7, 0.6, VOLE.slice(0, 3));   // far feet
+  PF.capsule(p, 10, 8.4, 10 - sw, 10, 0.7, 0.6, VOLE.slice(0, 3));
+  PF.ellipse(p, 7.6, 6.8 + b, 5, 3.4, VOLE, { bias: 0.3 });
+  PF.ellipse(p, 8.4, 8.6 + b, 3.4, 1.3, VOLE_BELLY, { rim: false, clip: (x, y) => y > 7.4 + b });
+  PF.ellipse(p, 12, 6.6 + b, 2.6, 2.3, VOLE, { bias: 0.35 });   // head, sunk into the body
+  PF.px(p, 14.6, 7 + b, '#3a2018'); PF.px(p, 14, 7.6 + b, VOLE_BELLY[1]);   // blunt nose
+  PF.ellipse(p, 10.6, 4.4 + b, 1.2, 1.1, ['#4e3220', '#8a5e40', '#c89a7a']);   // ear
+  PF.px(p, 12.6, 5.8 + b, INK); PF.px(p, 12.6, 5.4 + b, '#ffffff');
+  for (const [x, y] of [[5, 5], [7, 4.4], [9, 4.8], [4, 6.4]]) PF.px(p, x, y + b, VOLE[4]);   // the light on its fur
+  PF.capsule(p, 4.6, 8.6, 4.2 - sw, 10, 0.8, 0.6, VOLE);   // near feet
+  PF.capsule(p, 11, 8.6, 11.4 + sw, 10, 0.8, 0.6, VOLE);
+  return PF.outline(p);
+}
+// Грач: a black rook with a blue-violet sheen and the bare, pale, warty face round the base of its long beak; 0–3 a
+// wingbeat (wings up, level, down, level)
+const ROOK = ['#07060c', '#15131e', '#25223a', '#3a3858', '#5a5a86'];
+const ROOK_FACE = ['#6a625c', '#a8a098', '#dcd4ca'];
+function mkRook(f) {
+  const p = PF.create(20, 16);
+  const b = [0, 0.5, 1, 0.5][f];
+  const far = [[[9, 7], [7, 1], [10, 1.5], [12, 6.5]], [[9.5, 7.5], [5, 5.5], [7, 7.5], [12, 8.5]], [[10, 8], [7, 13], [10, 12.5], [12.5, 9]], [[9.5, 7.5], [5, 5.5], [7, 7.5], [12, 8.5]]][f];
+  PF.poly(p, far.map(([x, y]) => [x + 1.5, y + b - 0.5]), ROOK.slice(0, 3));   // far wing
+  PF.poly(p, [[6, 8 + b], [1, 7 + b], [0.5, 9 + b], [1.5, 10.2 + b], [6.5, 10 + b]], ROOK, { vShade: 0.6 });   // fanned tail
+  PF.ellipse(p, 9.5, 8.8 + b, 4.6, 3, ROOK, { bias: 0.4 });
+  PF.ellipse(p, 13.8, 6.4 + b, 2.6, 2.4, ROOK, { bias: 0.45 });
+  PF.poly(p, [[14.6, 5.6 + b], [19.4, 7 + b], [14.6, 7.8 + b]], ROOK_FACE);   // long pale beak
+  PF.line(p, 15, 6.8 + b, 18.6, 7 + b, ROOK_FACE[0]);
+  PF.px(p, 14.4, 7.4 + b, ROOK_FACE[2]); PF.px(p, 14.2, 6 + b, ROOK_FACE[1]);   // bare face at its root
+  PF.px(p, 13.6, 5.6 + b, '#d8d0ff'); PF.px(p, 13.6, 6.2 + b, INK);
+  for (const [x, y] of [[8, 7.4], [10, 7], [12, 6]]) PF.px(p, x, y + b, ROOK[4]);   // the sheen
+  const near = [[[8, 7], [5, 0.5], [8, 0], [12, 6.5]], [[8.5, 7.5], [1.5, 6], [3, 8.5], [12, 9]], [[9, 8.5], [5.5, 14.5], [8.5, 14], [12, 9.5]], [[8.5, 7.5], [1.5, 6], [3, 8.5], [12, 9]]][f];
+  PF.poly(p, near.map(([x, y]) => [x, y + b]), ROOK, { vShade: 0.4 });
+  PF.line(p, near[0][0], near[0][1] + b, (near[1][0] + near[2][0]) / 2, (near[1][1] + near[2][1]) / 2 + b, ROOK[3]);
+  return PF.outline(p, { ink: '#000000' });
+}
+// a bundle of rye: stalks gathered under a twisted straw band, the ears fanned out on top, the cut ends flared below
+function sheafBody(p, cx, top, band, foot, sway, eyes) {
+  const up = [[cx - 6 + sway, top + 3], [cx - 3 + sway, top], [cx + 3 + sway, top], [cx + 6 + sway, top + 3], [cx + 2.6, band], [cx + 5, foot], [cx - 5, foot], [cx - 2.6, band]];
+  PF.poly(p, up, STRAW.slice(0, 4), { vShade: 0.3 });
+  for (let k = -5; k <= 5; k++) {   // stalks: from the cut ends up to the ears, bunched at the band
+    const xb = cx + k * 0.45, xt = cx + k * 1.1 + sway, xf = cx + k * 0.9;
+    PF.line(p, xf, foot, xb, band, STRAW[k & 1 ? 2 : 3]);
+    PF.line(p, xb, band, xt, top + 3, STRAW[k & 1 ? 3 : 2]);
+  }
+  for (let k = -5; k <= 5; k += 2) {   // ears of grain fanned over the top
+    const x = cx + k * 1.15 + sway, y = top + 1.6 - Math.abs(k) * 0.2;
+    PF.ellipse(p, x, y, 0.9, 1.7, STRAW.slice(2), { rim: false });
+    PF.px(p, Math.round(x), Math.round(y - 2), STRAW[4]);
+  }
+  if (eyes) for (const ex of [cx - 1.6 + sway * 0.6, cx + 1.8 + sway * 0.6]) {   // two embers smouldering under the ears
+    PF.px(p, Math.round(ex), Math.round(top + 6), '#ff9a30'); PF.px(p, Math.round(ex), Math.round(top + 7), '#c83a10');
+  }
+  PF.box(p, cx - 3.2, band - 1, 6.4, 2.4, STRAW.slice(0, 3), { r: 0.8 });   // the band, with its twist
+  for (let x = Math.ceil(cx - 3); x < cx + 3; x += 2) PF.px(p, x, band - 1, STRAW[3]);
+  for (const x of [cx - 4.6, cx - 1.6, cx + 1.4, cx + 4.4]) PF.px(p, Math.round(x), foot, STRAW[0]);   // the cut ends
+}
+// Снопник: a sheaf of rye walking off the field on two twisted straw legs, two straw arms swinging, two embers for eyes
+// under the ears; 0–3 a walk (the ears sway, the legs and arms swing)
+function mkSheafman(f) {
+  const p = PF.create(20, 27);
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph), cx = 10, b = f % 2 ? 0.5 : 0;
+  PF.capsule(p, cx - 2, 20, cx - 2 - sw * 1.8, 25.5, 1.1, 0.9, STRAW.slice(0, 4));   // legs
+  PF.capsule(p, cx + 2, 20, cx + 2 + sw * 1.8, 25.5, 1.1, 0.9, STRAW.slice(0, 4));
+  PF.capsule(p, cx - 3, 12.5 + b, cx - 7 + sw * 1.5, 17 + b, 0.9, 0.7, STRAW.slice(0, 4));   // far arm
+  sheafBody(p, cx, 1 + b, 12.5 + b, 21, -sw * 0.8, true);
+  PF.capsule(p, cx + 3, 12.5 + b, cx + 7 - sw * 1.5, 17 + b, 0.9, 0.7, STRAW.slice(0, 4));   // near arm
+  PF.px(p, Math.round(cx + 7.4 - sw * 1.5), Math.round(17.6 + b), STRAW[4]);
+  return PF.outline(p, { ink: '#140c04' });
+}
+// a sheaf left standing in the stubble (decor)
+function mkSheaf() {
+  const p = PF.create(15, 19);
+  sheafBody(p, 7.5, 1, 10.5, 17.5, 0, false);
+  PF.line(p, 2, 18, 13, 18, '#3e3016');
+  return PF.outline(p, { ink: '#1e1406', amount: 0.8 });
+}
+// Соломенный страж: the guardian's stone frame lashed over with straw, a poppy-red sign on its chest; straw strands
+// run down its body and a twisted band girds its waist
+const POPPY = ['#3a0806', '#7a1410', '#b8241a', '#e84a2a', '#ff9a6a'];
+function mkStrawGolem(f) {
+  const p = mkGolem(f, { stone: STRAW, moss: STRAW.slice(2), rune: POPPY, shard: R.bark });
+  const b = f % 2 ? 1 : 0;
+  for (let x = 4; x < 42; x += 3) for (let y = 2; y < 44; y++) {   // strands of straw down every block of it
+    const c = PF.get(p, x, y);
+    const edge = !PF.get(p, x - 1, y) || !PF.get(p, x + 1, y) || !PF.get(p, x, y - 1) || !PF.get(p, x, y + 1);
+    if (c && !edge && c !== STRAW[0] && c !== POPPY[3] && c !== POPPY[4] && (x * 7 + y) % 5 !== 0) PF.px(p, x, y, (x + y) % 2 ? STRAW[1] : STRAW[2]);
+  }
+  const inside = (x, y) => PF.get(p, x, y) && PF.get(p, x - 1, y) && PF.get(p, x + 1, y);
+  for (let x = 10; x < 35; x++) if (inside(x, 30 + b)) PF.px(p, x, 30 + b, x % 2 ? STRAW[0] : STRAW[1]);   // the band
+  for (let x = 10; x < 35; x++) if (inside(x, 31 + b)) PF.px(p, x, 31 + b, x % 3 ? STRAW[1] : STRAW[2]);
+  return p;
+}
+// tall rye: stalks bent by the wind, each with an ear of grain at its head; v 0–2 four, five or six stalks
+function mkRyeTuft(v) {
+  const p = PF.create(12, 18);
+  const st = [[3, 17, 1, 4], [5, 17, 5.5, 2], [7, 17, 9, 3.5], [4, 17, 2.5, 7], [8, 17, 11, 6], [6, 17, 7, 5]];
+  st.slice(0, 4 + v).forEach(([x0, y0, x1, y1], i) => {
+    PF.line(p, x0, y0, x1, y1 + 2, STRAW[1 + (i % 2)]);
+    PF.ellipse(p, x1 + 0.3, y1, 0.8, 1.8, STRAW.slice(2), { rim: false });
+    PF.px(p, Math.round(x1 + 0.5), Math.round(y1 - 2.4), STRAW[4]);
+  });
+  PF.line(p, 2, 17, 9, 17, '#3e3016');
+  return p;
+}
+// a red field poppy on a bent stem, its black heart showing
+function mkPoppy() {
+  const p = PF.create(9, 11);
+  PF.line(p, 4, 5, 3.5, 10, '#4a6a26'); PF.px(p, 2, 8, '#6a9234'); PF.px(p, 5, 9, '#6a9234');
+  for (const [x, y] of [[2.6, 2.6], [5.4, 2.4], [2.8, 4.6], [5.6, 4.4]]) PF.ellipse(p, x, y, 1.7, 1.5, POPPY.slice(1, 4), { rim: false });
+  PF.px(p, 4, 3, '#100406'); PF.px(p, 4, 4, '#2a0a0a'); PF.px(p, 3, 2, POPPY[4]);
+  return PF.outline(p, { color: '#2a1a0c' });
+}
+// a short stretch of wattle fence along the balk: three stakes and willow wands woven between them
+function mkFence() {
+  const p = PF.create(22, 14);
+  for (const x of [2, 11, 20]) PF.box(p, x - 1, 1 + (x % 3), 2, 13 - (x % 3), R.bark.slice(0, 4), { r: 0.5 });
+  for (const [y, k] of [[5, 0], [7.5, 1], [10, 0]]) for (let x = 1; x < 21; x++) {
+    const wv = Math.sin((x + k * 4.5) * 0.7) * 0.8;
+    PF.px(p, x, y + wv, (x + k) % 4 ? R.bark[2] : R.bark[3]);
+  }
+  return PF.outline(p, { color: '#1a1008', amount: 0.8 });
+}
+// a mown strip of the field: darker stubble, cut low, in rows
+function mkFurrow(v) {
+  const p = PF.create(52, 20);
+  const n = (x, y) => (Math.sin(x * 0.8 + y * 2.3 + v) + Math.sin(x * 0.33 - y * 1.1)) * 0.05;
+  PF.ellipse(p, 26, 10, 24, 8, ['#5a4a22', '#5e4e24'], { rim: false, dither: 0, flat: 0, clip: (x, y) => Math.hypot((x - 26) / 24, (y - 10) / 8) < 0.9 + n(x, y) });
+  for (let k = 0; k < 5; k++) for (let x = 5 + k; x < 47 - k; x += 2) {
+    const y = 4 + k * 3 + Math.sin(x * 0.25 + k + v) * 0.5;
+    if (p.px[Math.floor(y) * 52 + x]) { PF.px(p, x, y, '#4a3c1a'); PF.px(p, x, y - 1, (x + k) % 3 ? '#7a6a36' : '#8e7c40'); }
+  }
+  return p;
+}
+
 const SPRITES = {
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
@@ -6662,6 +6805,16 @@ const SPRITES = {
   scorpion:  { n: 4, make: mkScorpion },
   scorpionSting: { n: 2, make: f => mkScorpion(f, 1) },
   sandgolem: { n: 4, make: f => mkGolem(f, { stone: R.ochre, moss: DUNE.slice(1), rune: TURQ, shard: R.ochre }) },
+  vole:      { n: 4, make: mkVole },
+  rook:      { n: 4, make: mkRook },
+  sheafman:  { n: 4, make: mkSheafman },
+  strawgolem: { n: 4, make: mkStrawGolem },
+  ryeTuft:   { n: 3, make: mkRyeTuft },
+  cornflower: { n: 1, make: () => mkFlower(['#1a2a7a', '#3a5ad6', '#8ab0ff']) },
+  poppy:     { n: 1, make: mkPoppy },
+  sheaf:     { n: 1, make: mkSheaf },
+  fence:     { n: 1, make: mkFence },
+  furrow:    { n: 2, make: mkFurrow },
   ripple:    { n: 2, make: mkRipple },
   sandRock:  { n: 2, make: mkSandRock },
   statue:    { n: 2, make: mkStatue },

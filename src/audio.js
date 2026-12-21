@@ -111,6 +111,18 @@ const MUSIC = {
                 bass: [0, 3, 6, 10, 12], arp: [0, 2, 3, 6, 8, 10, 11, 14], arpWave: 'triangle', arpOct: 2, arpVol: 0.028,
                 pad: true, padOct: 0, padWave: 'sine', padVol: 0.016,
                 tom: [0, 2, 3, 6, 8, 10, 11, 14], kick: [0, 8], snare: [12], snareVol: 0.035, hat: [4, 12], hatVol: 0.016 },
+  // Закатная нива: G major like a field song: a lilting swung bass, a plucked arpeggio, a pipe tune going up and coming
+  // home; at dusk E minor, faster, with a hand drum
+  run_field:  { bpm: 104, swing: 0.15, bars: [[43, 'M'], [48, 'M'], [43, 'M'], [50, 'M']],
+                bass: [0, 6, 8, 14], arp: [0, 2, 4, 6, 8, 10, 12, 14], arpWave: 'triangle', arpOct: 3, arpVol: 0.026,
+                pad: true, padOct: 0, padWave: 'sine', padVol: 0.016,
+                lead: [[0, 74, 4], [4, 76, 2], [6, 74, 2], [8, 71, 4], [12, 69, 4], [16, 67, 6], [22, 69, 2], [24, 71, 8],
+                       [32, 74, 4], [36, 79, 4], [40, 76, 6], [46, 74, 2], [48, 71, 4], [52, 69, 4], [56, 67, 8]], leadWave: 'triangle', leadVol: 0.034,
+                kick: [0, 8], tom: [6, 14], hat: [4, 12], hatVol: 0.014 },
+  dusk_field: { bpm: 114, swing: 0.15, bars: [[40, 'm'], [48, 'M'], [43, 'M'], [47, 'm']],
+                bass: [0, 3, 6, 8, 11, 14], arp: [0, 2, 3, 6, 8, 10, 11, 14], arpWave: 'triangle', arpOct: 3, arpVol: 0.026,
+                pad: true, padOct: 0, padWave: 'sine', padVol: 0.016,
+                tom: [0, 3, 6, 10, 12], kick: [0, 8], snare: [12], snareVol: 0.03, hat: [2, 6, 10, 14], hatVol: 0.016 },
 };
 // the theme for a run phase ('run' or 'dusk') on the run's map
 const mapMusic = (s, phase) => MUSIC[phase + '_' + s.mapId] ? phase + '_' + s.mapId : phase;
@@ -215,7 +227,7 @@ function createAudio() {
   // A bed (looped noise through a filter, slowly swelling; the wind's pitch wanders too) and, every few seconds, a
   // creature or a drip: birds by day and crickets and an owl at dusk in the forest, gusts and ice cracking on the pass,
   // embers on the ash, frogs and plops in the mire (more frogs at dusk), crows and a chain over the ruins, drips in the
-  // mines, sand hissing and a far hum on the dunes. Through the sounds' bus (their volume and switch); the game pauses
+  // mines, sand hissing and a far hum on the dunes, wind in the rye with larks and rooks (crickets at dusk) on the field. Through the sounds' bus (their volume and switch); the game pauses
   // it and stops it in the menu and on the results. bed: [filter, Hz, level, wind]; calls: [name, every min, max s]
   const AMB = {
     forest: { bed: ['lowpass', 700, 0.021], day: [['birds', 2.5, 6]], dusk: [['crickets', 0.7, 1.8], ['owl', 10, 20]] },
@@ -225,6 +237,7 @@ function createAudio() {
     ruins:  { bed: ['bandpass', 320, 0.045, 1], day: [['crow', 7, 15], ['clink', 9, 20]] },
     mines:  { bed: ['lowpass', 110, 0.048], day: [['drip', 1.5, 4], ['pebbles', 10, 20]] },
     dunes:  { bed: ['highpass', 2600, 0.005, 1], day: [['sand', 5, 10], ['hum', 14, 26]] },
+    field:  { bed: ['bandpass', 900, 0.02, 1], day: [['birds', 3, 8], ['crow', 8, 16]], dusk: [['crickets', 0.6, 1.6], ['owl', 12, 22]] },
   };
   let amb = null, ambDusk = false, ambPaused = false, ambBus = null, ambBed = null, ambNoise = null, ambNext = {};
   const rnd = (a, b) => a + Math.random() * (b - a);
