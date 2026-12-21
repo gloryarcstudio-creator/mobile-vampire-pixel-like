@@ -159,7 +159,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1212,6 +1212,13 @@ const CONFIG = {
   // hash of the run's seed, not s.rng: a run that never takes one plays as before. Not in the finale
   plough: { first: 200, every: 150, dist: [50, 70], wait: 20, take: 9, dur: 12, slow: 0.9, back: 9, step: 4, area: 900,
             dmg: 50, perMin: 10, elite: 0.5, boss: 0.25, sparks: 24, fade: 1.5 },
+  // Закатная нива: Долгая тень. Every `every` s (from `first`) the sun sinks to the rim of the field for `dur` s, low in
+  // the west: the hero's shadow stretches away east across the rye (bearing ± `bear` rad by a hash of the run's seed,
+  // turning `turn` rad a second), from `len[0]` long to `len[1]` as the sun goes down, `w[0]` wide at his feet to `w[1]`
+  // at its head. It comes up over `grow` s and fades over `fade` s. A walker whose feet touch it is held fast while it
+  // stands there and `hold` s after (it still bites and casts); a guardian only wades (slowed). Fliers and spirits have
+  // no feet on the ground. Not in the finale
+  longshade: { first: 275, every: 150, dur: 16, grow: 2, fade: 1.5, len: [60, 110], w: [8, 13], bear: 0.45, turn: 0.03, hold: 0.5, gap: 0.3 },
   // Странствующий торговец: every `every` s a merchant waits just past the edge of the view for `life` s. Standing by
   // him for `hold` s opens his wares; each costs gold from this run (base + perMin × minutes) and sells once a visit.
   // Падающая звезда: every `every` s (from `first`) a star falls `beyond` past the edge of the view, ahead of the
@@ -2434,7 +2441,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
@@ -2493,10 +2500,10 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками прямо по колосьям, над ними кружат грачи. Снопники бредут медленно и плотно, но подожжённые горят вдвое сильнее. Пугала крадутся со спины. Порой в ржи ждёт призрачная соха: замкни её бороздой кольцо вокруг врагов.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, над ними кружат грачи. Снопники бредут плотно, но горят вдвое сильнее. Пугала крадутся со спины. Соха пашет борозду: замкни кольцо вокруг врагов. На закате твоя долгая тень держит врагов.',
     cost: 650, unlockAt: 960,
     roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow'], from: { wraith: 160, troll: 240 },
-    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true,
+    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
               ['sheaf', 0], ['stone', 0], ['fence', 0], ['bones', 0], ['stump', 0], ['ryeTuft', 1]], preview: ['vole', 'rook', 'sheafman'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -2777,6 +2784,7 @@ const TIPS = {
   caravan: { run: true, text: 'Призрачный караван! Пройди сквозь верблюда, и с него упадёт тюк с добычей. Тебя призраки пропускают, а толпу нет: перейди караван, и враги застрянут за ним' },
   mill:   { run: true, text: 'Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу' },
   banks:  { run: true, text: 'Сугроб погасил выстрел! Встань в сугроб или за него, и сгустки шаманов и чары ворожей увязнут в снегу' },
+  longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
@@ -8516,6 +8524,19 @@ function mkPlough(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Долгая тень (the codex card): the low sun half down behind the rim of the rye, its rays fanning up
+function mkLowSun(f) {
+  const p = PF.create(30, 20), SUN = ['#c2452a', '#ff7a2c', '#ffa63c', '#ffd25e', '#fff0b0'];
+  for (const a of [-2.7, -2.15, -1.57, -0.99, -0.44]) {
+    const x0 = 15 + Math.cos(a) * 10, y0 = 13 + Math.sin(a) * 10, l = f ? 5 : 4;
+    PF.line(p, x0, y0, x0 + Math.cos(a) * l, y0 + Math.sin(a) * l, f ? SUN[3] : SUN[2]);
+  }
+  PF.ellipse(p, 15, 13, 8, 8, SUN.slice(1), { clip: (x, y) => y <= 13 });
+  PF.line(p, 0, 14, 29, 14, '#5a2a30'); PF.line(p, 0, 15, 29, 15, '#3a1a26');
+  for (let x = 1; x < 30; x += 2) PF.line(p, x, 19, x + (x % 4 ? 0 : 1), 13 + (x * 7) % 3, x % 3 ? '#c8913a' : '#e0b04a');   // the rye in front
+  return PF.outline(p, { color: '#141626' });
+}
+
 // ---------- misty marsh ----------
 
 // Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
@@ -9903,6 +9924,7 @@ const SPRITES = {
   sailBoat: { n: 3, make: mkSailBoat },
   sailIcon: { n: 1, make: () => mkSailBoat(1) },   // under sail: for the bestiary and the achievement badge
   plough:   { n: 2, make: mkPlough },
+  lowSun:   { n: 2, make: mkLowSun },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
@@ -10245,7 +10267,8 @@ function createGame(seed, opts = {}) {
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
-    bankShots: 0, bankSndT: -9,   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    bankShots: 0, bankSndT: -9,
+    lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
@@ -10314,6 +10337,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
   if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
+  if (MAPS[s.mapId].longshade) s.lshadeT = CONFIG.longshade.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
@@ -10659,6 +10683,7 @@ function stepGame(s, dt, input) {
   if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
   if (s.caravan || s.t >= s.caravanT) caravanSystem(s, dt);
   if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
+  if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -11645,13 +11670,14 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up)
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1);   // «Кровавая луна»: under the moon they run
     if (e.slowT > 0) e.slowT -= dt;
     if (e.trapT > 0) e.trapT -= dt;
+    if (e.lshadeT > 0) e.lshadeT -= dt;
     if (e.rallyT > 0) e.rallyT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
@@ -13102,6 +13128,57 @@ function ploughSystem(s, dt) {
     p.end = 'dust'; p.held = false;
     addFx(s, { type: 'ploughdust', x: p.x, y: p.y, a: p.a, t: 0, life: 0.9 });
     s.events.push('ploughend');
+  }
+}
+// Долгая тень (maps with `longshade`): the sun sinks to the rim of the field and the hero's shadow stretches away east
+// over the rye; walkers that set foot on it are held fast. Its bearing comes from a hash of the run's seed (no s.rng)
+function shadeLine(s) {   // the shadow now: from the hero's feet, its unit bearing, length and widths (null while there is none)
+  const C = CONFIG.longshade, v = s.lshade, h = s.hero;
+  if (!v) return null;
+  const k = Math.min(1, v.t / C.grow, v.end ? Math.max(0, 1 - v.endT / C.fade) : 1), a = v.a0 + v.dir * C.turn * v.t;
+  const L = (C.len[0] + (C.len[1] - C.len[0]) * Math.min(1, v.t / C.dur)) * k;
+  return { x: h.x, y: h.y + CONFIG.bog.foot, ux: Math.cos(a), uy: Math.sin(a), L, k, w0: C.w[0], w1: C.w[1] };
+}
+function onShade(S, x, y, pad) {   // feet at (x, y) on the shadow S (pad: half the walker's footing)
+  const vx = x - S.x, vy = y - S.y, along = vx * S.ux + vy * S.uy;
+  if (along < 0 || along > S.L) return false;
+  const half = (S.w0 + (S.w1 - S.w0) * along / (S.L || 1)) / 2 + pad;
+  return Math.abs(vx * S.uy - vy * S.ux) < half;
+}
+function longshadeSystem(s, dt) {
+  const C = CONFIG.longshade, h = s.hero;
+  if (!s.lshade && s.t >= s.lshadeT) {
+    s.lshadeT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.lshadeN, u = j => bogHash(s.bogSeed, 3900 + n, j);
+    s.lshade = { n, a0: (u(0) * 2 - 1) * C.bear, dir: u(1) < 0.5 ? 1 : -1, t: 0, held: 0, end: false, endT: 0 };
+    s.events.push('lshadeup');
+  }
+  const v = s.lshade;
+  if (!v) return;
+  v.t += dt;
+  if (v.end) { if ((v.endT += dt) >= C.fade) s.lshade = null; }
+  else if (v.t >= C.dur || h.hp <= 0) {   // the sun is down: the shadow fades into the dusk
+    v.end = true; s.lshadeBest = Math.max(s.lshadeBest, v.held);
+    s.events.push('lshadeend');
+  }
+  const S = shadeLine(s);
+  if (!S || S.L < 2 || h.fly || !(h.hp > 0)) return;
+  const x0 = Math.min(S.x, S.x + S.ux * S.L) - 12, x1 = Math.max(S.x, S.x + S.ux * S.L) + 12, y0 = Math.min(S.y, S.y + S.uy * S.L) - 12, y1 = Math.max(S.y, S.y + S.uy * S.L) + 12;
+  for (const e of s.enemies) {
+    if (e.dead || e.prop || e.sleep || e.illusion || e.under || e.hurl || e.lasso || e.bub || e.riseT > 0) continue;
+    const def = ENEMIES[e.type], fy = e.y + e.r * 0.6;
+    if (def.float || def.wobble || def.ghost || def.dive || e.x < x0 || e.x > x1 || fy < y0 || fy > y1) continue;   // bats, gnats and spirits have no feet on the ground
+    if (!onShade(S, e.x, fy, e.r * 0.4)) continue;
+    if (e.boss) { e.slowT = Math.max(e.slowT || 0, 0.2); e.slowBy = 'dusk'; continue; }   // a guardian only wades through it
+    e.lshadeT = C.hold;
+    if (e.lshadeN !== v.n) {
+      e.lshadeN = v.n; v.held++; s.lshadeHeld++;
+      if (s.t - s.lshadeSndT >= C.gap && Math.abs(e.x - h.x) < s.view.w / 2 + 10 && Math.abs(e.y - h.y) < s.view.h / 2 + 10) {
+        s.lshadeSndT = s.t; s.events.push('lshadehold');
+        addFx(s, { type: 'shadehold', x: e.x, y: fy, t: 0, life: 0.5 });
+      }
+    }
   }
 }
 // the share has gone `step` on: a new stretch of furrow; where it crosses an older one (the latest first), a ring is closed
@@ -18847,6 +18924,8 @@ function loadRun(json) {
   s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
   for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
   s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
+  s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;
@@ -19678,6 +19757,62 @@ function createRenderer(canvas) {
       umbraCache.set(c, r);
     }
     return c;
+  }
+  // Долгая тень: the hero's own sprite as a flat shadow on the rye, cool violet-black
+  const shadeSilCache = new Map();
+  function shadeSil(img) {
+    let c = shadeSilCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = '#1a0e26'; g.fillRect(0, 0, c.width, c.height);
+      shadeSilCache.set(img, c);
+    }
+    return c;
+  }
+  // the hero's long shadow stretched away over the rye from his feet: the band it holds walkers in, faint, and his own
+  // figure drawn long and flat along it; a dark pool with violet tendrils at the feet of each walker it holds
+  function longShade(s, X, Y) {
+    const S = shadeLine(s), h = s.hero;
+    if (!S || S.L < 1 || h.fly || (s.shaft && s.shaft.ride)) return;
+    const fx = X(h.x), fy = Y(h.y) + 12, len = S.L * PPU, ux = S.ux, uy = S.uy, px = -uy, py = ux;
+    const w0 = S.w0 * PPU / 2, w1 = S.w1 * PPU / 2;
+    l.fillStyle = `rgba(26,14,38,${(0.2 * S.k).toFixed(3)})`;
+    l.beginPath();
+    l.moveTo(fx + px * w0, fy + py * w0); l.lineTo(fx + ux * len + px * w1, fy + uy * len + py * w1);
+    l.lineTo(fx + ux * len - px * w1, fy + uy * len - py * w1); l.lineTo(fx - px * w0, fy - py * w0);
+    l.closePath(); l.fill();
+    const list = SP[heroSprite(s)], fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, sp = list[fr % list.length];
+    l.save(); l.translate(fx, fy); l.rotate(Math.atan2(uy, ux) + Math.PI / 2); l.scale(1.3, len / sp.h);
+    l.globalAlpha = 0.55 * S.k; l.drawImage(shadeSil(h.facing < 0 ? sp.f : sp.n), -Math.floor(sp.w / 2), -sp.h);
+    l.restore(); l.globalAlpha = 1;
+    for (const e of s.enemies) {
+      if (e.dead || !(e.lshadeT > 0)) continue;
+      const ex = X(e.x), ey = Y(e.y + e.r * 0.6) + 2, k = Math.min(1, e.lshadeT / CONFIG.longshade.hold);
+      if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
+      const rx = Math.round(e.r * PPU * 0.8) + 3;
+      pxEllipse(l, ex, ey, rx, 3, `rgba(20,10,32,${(0.6 * k).toFixed(3)})`);
+      l.strokeStyle = `rgba(160,110,240,${(0.75 * k).toFixed(3)})`; l.lineWidth = 1;   // a violet rim round the pool, out past its feet
+      l.beginPath(); l.ellipse(ex, ey, rx + 1, 3.5, 0, 0, Math.PI * 2); l.stroke();
+      l.fillStyle = `rgba(150,100,230,${(0.8 * k).toFixed(3)})`;
+      for (let i = 0; i < 4; i++) {   // tendrils of the shadow curling up at the rim
+        const q = (s.t * 1.6 + i / 4 + e.phase) % 1, x = Math.round(ex + (i < 2 ? -1 : 1) * (rx - (i % 2) * 2)), hgt = 2 + Math.round(3 * Math.sin(q * Math.PI));
+        l.fillRect(x, ey - hgt, 1, hgt);
+      }
+    }
+  }
+  // the low sun's warm light coming in from the west while the shadows are long
+  let shadeGrad = null;
+  function longshadeLight(s) {
+    const S = shadeLine(s);
+    if (!S || S.k <= 0) return;
+    if (!shadeGrad || shadeGrad.w !== W) {
+      shadeGrad = l.createLinearGradient(0, 0, W, 0); shadeGrad.w = W;
+      shadeGrad.addColorStop(0, 'rgba(255,120,40,0.3)'); shadeGrad.addColorStop(0.6, 'rgba(255,150,70,0.08)'); shadeGrad.addColorStop(1, 'rgba(255,170,90,0)');
+    }
+    l.globalAlpha = S.k; l.fillStyle = shadeGrad; l.fillRect(0, 0, W, H); l.globalAlpha = 1;
   }
   // the shade walks the hero's way a second behind him: a dark pool at its feet, the figure itself half see-through, two
   // pale eyes, and wisps of dusk coming off it
@@ -23406,6 +23541,7 @@ function createRenderer(canvas) {
     if (s.pend) pendGround(s, X, Y);   // Маятник: its swing line and the blade's shadow
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.plough) ploughGround(s, X, Y);   // Обережная борозда: the furrow, and where the plough waits
+    if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
@@ -24956,6 +25092,7 @@ function createRenderer(canvas) {
     if (s.murk) drawMurk(s, X, Y, camX, camY);
     if (opt.life && G.look.ambient) drawAmbient(G.look.ambient, s.t, camX, camY);
 
+    if (s.lshade) longshadeLight(s);   // Долгая тень: the low sun from the west
     // time of day: golden hour for two minutes before dusk, then night falls over four minutes
     // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
     {
@@ -26042,6 +26179,12 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'shadehold') {   // Долгая тень: the shadow takes hold of a walker's feet, a dark ring closing on them
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, r = 10 * (1 - k) + 3;
+        l.strokeStyle = `rgba(150,100,230,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.4, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = `rgba(26,14,38,${(0.6 * (1 - k)).toFixed(3)})`;
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + k * 2; l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.4) - 1, 2, 2); }
       } else if (f.type === 'bankpuff') {   // Сугробы: a shot buried in the snow throws up a puff of it, the flakes falling back
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, t = k * f.life;
         l.fillStyle = `rgba(63,74,114,${(0.85 * (1 - k)).toFixed(3)})`;   // the hole it left in the snow
@@ -28367,6 +28510,11 @@ function createAudio() {
     ploughring:    [250, () => { roar(0.45, 0.04, 0.6); [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.35, 'triangle', 0.012, i * 0.06)); }],
     ploughringbig: [250, () => { roar(0.7, 0.06, 0.8); [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.45, 'triangle', 0.015, i * 0.06)); tone(130, 65, 0.3, 'sine', 0.04); }],
     ploughend:     [600, () => { scrape(0.6, 0.016); tone(440, 220, 0.4, 'triangle', 0.008, 0.05); }],
+    // Долгая тень: a warm low swell as the sun sinks, a soft dark thock as the shadow takes a walker's feet, a falling
+    // fifth when it fades into the dusk
+    lshadeup:      [800, () => { [196, 294, 392].forEach((f, i) => tone(f, f * 1.005, 1.2, 'triangle', 0.01, i * 0.18)); tone(98, 98, 1.4, 'sine', 0.02); }],
+    lshadehold:    [150, () => { tone(140, 90, 0.12, 'sine', 0.035); tone(70, 55, 0.1, 'square', 0.006, 0.01); }],
+    lshadeend:     [600, () => { [392, 262].forEach((f, i) => tone(f, f * 0.99, 0.6, 'triangle', 0.009, i * 0.2)); }],
     ploughgone:    [600, () => { [880, 659].forEach((f, i) => tone(f, f * 0.98, 0.45, 'triangle', 0.008, i * 0.16)); }],
     // Жернов: a stone drops on its edge with a deep thump and a creak; a push grinds it off; it crunches the dead it rolls
     // over (a heavy thud on an elite or a guardian); in the end it splits with a crack and the pieces knock down
@@ -29677,6 +29825,9 @@ const MAP_EVENTS = {
   plough:   { name: 'Обережная борозда', map: 'field', sprite: 'plough', ev: 'ploughup',
               text: 'В ржи встаёт призрачная соха и ждёт 20 секунд. Возьмись за неё, и 12 секунд она тащится за тобой, чуть замедляя шаг, а её лемех пашет светлую борозду. Где лемех пересечёт свою же борозду, замкнутое кольцо вспыхнет: все враги внутри него сгорят, элите и стражу достанется меньше. Чем дальше в ночь, тем жарче огонь.',
               tip: 'Обходи толпу по кругу: враги срезают путь внутрь, и кольцо накроет их всех. Маленькие петли не считаются' },
+  longshade: { name: 'Долгая тень', map: 'field', sprite: 'lowSun', ev: 'lshadeup',
+              text: 'Раз в две с половиной минуты солнце садится на край нивы, и на 16 секунд твоя тень ложится далеко на восток по ржи, всё длиннее. Пеший враг, ступивший на неё, прирастает к земле, пока стоит на тени, и ещё полсекунды после: кусаться и колдовать он может, шагать нет. Стража тень только замедляет, летучих и духов не держит.',
+              tip: 'Беги на запад, к солнцу: тень ляжет за тобой поперёк погони и остановит всех, кто бежит следом' },
 };
 const EV_MET = Object.fromEntries(Object.entries(MAP_EVENTS).map(([id, E]) => [E.ev, id]));
 function evPic(id, dark = false, box = 44) {
@@ -31106,6 +31257,7 @@ function updateHud() {
     : g.vein && !g.vein.end ? ['vein', `Жила ${g.vein.left}/${CONFIG.vein.n}`, g.t - g.vein.t + CONFIG.vein.life, CONFIG.vein.life]   // Самоцветная жила: crystals left, how long before it sinks
     : g.shaft && !g.shaft.end ? ['shaft', `Штольня ${CONFIG.shaft.trips - g.shaft.trips}/${CONFIG.shaft.trips}`, g.t - g.shaft.t + CONFIG.shaft.life, CONFIG.shaft.life]   // Старая штольня: runs left, how long before it falls in
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
+    : g.lshade && !g.lshade.end ? ['longshade', `Долгая тень · ${g.lshade.held}`, g.t - g.lshade.t + CONFIG.longshade.dur, CONFIG.longshade.dur]   // Долгая тень: how long the sun stays on the rim, walkers held
     : g.plough && !g.plough.end ? (g.plough.held ? ['plough', `Соха · колец ${g.plough.rings}`, g.t - g.plough.ht + CONFIG.plough.dur, CONFIG.plough.dur] : ['plough', 'Соха ждёт', g.t - g.plough.t + CONFIG.plough.wait, CONFIG.plough.wait])   // Обережная борозда: how long it waits, how long it ploughs yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
@@ -31278,6 +31430,7 @@ const BANNERS = {
   sailgone: ['Ветер унёс ладью', ''],
   ploughup: ['В ржи встала призрачная соха: возьмись за неё', 'good'],
   ploughgone: ['Соха растаяла в ржи', ''],
+  lshadeup: ['Солнце садится: твоя долгая тень держит врагов', 'good'],
   caravanup: ['По дюнам бредёт призрачный караван: пройди сквозь верблюдов', 'good'],
   caravangone: ['Караван растаял в дюнах', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
@@ -31415,6 +31568,7 @@ function handleEvents() {
     else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');
     else if ((ev === 'gasboom' || ev === 'gasboomfar') && game.gasEv >= CONFIG.gas.banner) showBanner(`Газ рванул: врагов ${game.gasEv}`, 'good');
     else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
+    else if (ev === 'lshadeend') { const v = game.lshade; showBanner(v && v.held ? `Солнце село. Тень удержала врагов: ${v.held}` : 'Солнце село', v && v.held ? 'good' : ''); }
     else if (ev === 'ploughend') { const p = game.plough; showBanner(p && p.rings ? `Соха рассыпалась. Колец: ${p.rings}, сожжено врагов: ${p.kills}` : 'Соха рассыпалась', p && p.rings ? 'good' : ''); }
     else if (ev === 'sailend') { const b = game.sail; showBanner(b && b.rams ? `Ладья рассыпалась. Протаранено врагов: ${b.rams}` : 'Ладья рассыпалась', b && b.rams ? 'good' : ''); }
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
@@ -31449,6 +31603,7 @@ function handleEvents() {
     else if (ev === 'watchup') wantTip('watch', 0.6);
     else if (ev === 'sailup') wantTip('sail', 0.6);
     else if (ev === 'ploughup') wantTip('plough', 0.6);
+    else if (ev === 'lshadeup') wantTip('longshade', 0.6);
     else if (ev === 'bankshot') wantTip('banks', 0.3);
     else if (ev === 'caravanup') wantTip('caravan', 0.6);
     else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
@@ -31604,6 +31759,6 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, PASSIVES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, snowBank, bankAt, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, PASSIVES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, snowBank, bankAt, shadeLine, onShade, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
 }</script>
 </body></html>

@@ -265,6 +265,60 @@ namespace Twilight.Core
             s.events.Add("ploughend");
           }
         }
+        // Долгая тень (maps with `longshade`): the sun sinks to the rim of the field and the hero's shadow stretches away east
+        // over the rye; walkers that set foot on it are held fast. Its bearing comes from a hash of the run's seed (no s.rng)
+        public static ShadeLn shadeLine(Game s)   // the shadow now: from the hero's feet, its unit bearing, length and widths (null while there is none)
+        {
+          var C = CONFIG.longshade; var v = s.lshade; var h = s.hero;
+          if (v == null) return null;
+          double k = Min(1, Min(v.t / C.grow, v.end ? Max(0, 1 - v.endT / C.fade) : 1)), a = v.a0 + v.dir * C.turn * v.t;
+          double L = (C.len[0] + (C.len[1] - C.len[0]) * Min(1, v.t / C.dur)) * k;
+          return new ShadeLn { x = h.x, y = h.y + CONFIG.bog.foot, ux = Cos(a), uy = Sin(a), L = L, k = k, w0 = C.w[0], w1 = C.w[1] };
+        }
+        public static bool onShade(ShadeLn S, double x, double y, double pad)   // feet at (x, y) on the shadow S (pad: half the walker's footing)
+        {
+          double vx = x - S.x, vy = y - S.y, along = vx * S.ux + vy * S.uy;
+          if (along < 0 || along > S.L) return false;
+          double half = (S.w0 + (S.w1 - S.w0) * along / Or(S.L, 1)) / 2 + pad;
+          return Abs(vx * S.uy - vy * S.ux) < half;
+        }
+        internal static void longshadeSystem(Game s, double dt)
+        {
+          var C = CONFIG.longshade; var h = s.hero;
+          if (s.lshade == null && s.t >= s.lshadeT) {
+            s.lshadeT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var n = ++s.lshadeN; Func<double, double> u = j => bogHash(s.bogSeed, 3900 + n, j);
+            s.lshade = new LShade { n = n, a0 = (u(0) * 2 - 1) * C.bear, dir = u(1) < 0.5 ? 1 : -1, t = 0, held = 0, end = false, endT = 0 };
+            s.events.Add("lshadeup");
+          }
+          var v = s.lshade;
+          if (v == null) return;
+          v.t += dt;
+          if (v.end) { if ((v.endT += dt) >= C.fade) s.lshade = null; }
+          else if (v.t >= C.dur || h.hp <= 0) {   // the sun is down: the shadow fades into the dusk
+            v.end = true; s.lshadeBest = Max(s.lshadeBest, v.held);
+            s.events.Add("lshadeend");
+          }
+          var S = shadeLine(s);
+          if (S == null || S.L < 2 || h.fly != null || !(h.hp > 0)) return;
+          double x0 = Min(S.x, S.x + S.ux * S.L) - 12, x1 = Max(S.x, S.x + S.ux * S.L) + 12, y0 = Min(S.y, S.y + S.uy * S.L) - 12, y1 = Max(S.y, S.y + S.uy * S.L) + 12;
+          for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+            if (e.dead || e.prop || e.sleep || T(e.illusion) || e.under || e.hurl != null || e.lasso != null || e.bub != null || e.riseT > 0) continue;
+            var def = ENEMIES[e.type]; double fy = e.y + e.r * 0.6;
+            if (T(def.@float) || T(def.wobble) || T(def.ghost) || T(def.dive) || e.x < x0 || e.x > x1 || fy < y0 || fy > y1) continue;   // bats, gnats and spirits have no feet on the ground
+            if (!onShade(S, e.x, fy, e.r * 0.4)) continue;
+            if (e.boss) { e.slowT = Max(Or(e.slowT, 0), 0.2); e.slowBy = "dusk"; continue; }   // a guardian only wades through it
+            e.lshadeT = C.hold;
+            if (!Eq(e.lshadeN, v.n)) {
+              e.lshadeN = v.n; v.held++; s.lshadeHeld++;
+              if (s.t - s.lshadeSndT >= C.gap && Abs(e.x - h.x) < s.view.w / 2 + 10 && Abs(e.y - h.y) < s.view.h / 2 + 10) {
+                s.lshadeSndT = s.t; s.events.Add("lshadehold");
+                addFx(s, new Fx { type = "shadehold", x = e.x, y = fy, t = 0, life = 0.5 });
+              }
+            }
+          }
+        }
         // the share has gone `step` on: a new stretch of furrow; where it crosses an older one (the latest first), a ring is closed
         internal static void ploughCut(Game s, Plough p)
         {

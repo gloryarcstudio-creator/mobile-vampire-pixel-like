@@ -76,6 +76,7 @@ namespace Twilight.Core
         public CfgSail sail;
         public CfgCaravan caravan;
         public CfgPlough plough;
+        public CfgLongshade longshade;
         public CfgStarfall starfall;
         public CfgCaptive captive;
         public CfgTrader trader;
@@ -1198,6 +1199,21 @@ namespace Twilight.Core
         public double boss = double.NaN;
         public double sparks = double.NaN;
         public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgLongshade
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double dur = double.NaN;
+        public double grow = double.NaN;
+        public double fade = double.NaN;
+        public double[] len;
+        public double[] w;
+        public double bear = double.NaN;
+        public double turn = double.NaN;
+        public double hold = double.NaN;
+        public double gap = double.NaN;
     }
 
     public sealed partial class CfgStarfall
@@ -2900,6 +2916,7 @@ namespace Twilight.Core
         public bool sail;
         public bool caravan;
         public bool plough;
+        public bool longshade;
     }
 
     public sealed partial class MapDefLook

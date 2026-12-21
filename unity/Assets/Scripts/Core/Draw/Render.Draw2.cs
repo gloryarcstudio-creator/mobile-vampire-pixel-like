@@ -535,6 +535,7 @@ namespace Twilight.Core
         }
         static void drawNight(Game s)
         {
+        if (s.lshade != null) longshadeLight(s);   // Долгая тень: the low sun from the west
         // time of day: golden hour for two minutes before dusk, then night falls over four minutes
         // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
         {

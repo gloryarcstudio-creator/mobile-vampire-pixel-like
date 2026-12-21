@@ -908,6 +908,11 @@ function createAudio() {
     ploughring:    [250, () => { roar(0.45, 0.04, 0.6); [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.35, 'triangle', 0.012, i * 0.06)); }],
     ploughringbig: [250, () => { roar(0.7, 0.06, 0.8); [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.45, 'triangle', 0.015, i * 0.06)); tone(130, 65, 0.3, 'sine', 0.04); }],
     ploughend:     [600, () => { scrape(0.6, 0.016); tone(440, 220, 0.4, 'triangle', 0.008, 0.05); }],
+    // Долгая тень: a warm low swell as the sun sinks, a soft dark thock as the shadow takes a walker's feet, a falling
+    // fifth when it fades into the dusk
+    lshadeup:      [800, () => { [196, 294, 392].forEach((f, i) => tone(f, f * 1.005, 1.2, 'triangle', 0.01, i * 0.18)); tone(98, 98, 1.4, 'sine', 0.02); }],
+    lshadehold:    [150, () => { tone(140, 90, 0.12, 'sine', 0.035); tone(70, 55, 0.1, 'square', 0.006, 0.01); }],
+    lshadeend:     [600, () => { [392, 262].forEach((f, i) => tone(f, f * 0.99, 0.6, 'triangle', 0.009, i * 0.2)); }],
     ploughgone:    [600, () => { [880, 659].forEach((f, i) => tone(f, f * 0.98, 0.45, 'triangle', 0.008, i * 0.16)); }],
     // Жернов: a stone drops on its edge with a deep thump and a creak; a push grinds it off; it crunches the dead it rolls
     // over (a heavy thud on an elite or a guardian); in the end it splits with a crack and the pieces knock down

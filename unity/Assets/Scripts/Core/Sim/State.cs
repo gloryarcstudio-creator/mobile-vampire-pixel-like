@@ -465,6 +465,9 @@ namespace Twilight.Core
         public double crowHops = double.NaN, crowFreezes = double.NaN, crowBites = double.NaN, crowSndT = double.NaN;   // Пугало: hops at his back, frozen by a look, bites; the next rustle
         public double arrowStuck = double.NaN, arrowKills = double.NaN;   // Мёртвый стрелок: arrows stuck in foes, foes they felled
         public double bankShots = double.NaN, bankSndT = double.NaN;   // Сугробы: foes' shots buried in the snow, when the last one was heard
+        public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
+        public LShade lshade;
+        public double lshadeN = double.NaN, lshadeHeld = double.NaN, lshadeBest = double.NaN, lshadeSndT = double.NaN;
         public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
         public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero
@@ -1012,6 +1015,7 @@ namespace Twilight.Core
         public double stakeRow = double.NaN;               // Частокол: the last row it ran into
         public double stakeAt = double.NaN;                // and when the stakes may wound it again
         public double trapT = double.NaN;                  // Волчий капкан: held fast in a trap's jaws while it lasts
+        public double lshadeT = double.NaN, lshadeN = double.NaN;   // Долгая тень: held on the hero's long shadow while this lasts; the sunset that last took it
         public double shackCd = double.NaN;
         public double shackT = double.NaN;
         public double hurlCd = double.NaN;                 // Элита-метательница: the next grab, the foe it holds or threw, heaving it up
@@ -1338,6 +1342,12 @@ namespace Twilight.Core
 
     // s.plough (Обережная борозда): where it stands (or trails), which way it is pulled, how long it waited, held and for how long,
     // the furrow it has cut, rings closed and foes they felled, how it ended ("gone" or "dust") and how long ago
+    public sealed partial class LShade
+    {
+        public double n = double.NaN, a0 = double.NaN, dir = double.NaN, t = double.NaN, held = double.NaN, endT = double.NaN;
+        public bool end;
+    }
+    public sealed class ShadeLn { public double x, y, ux, uy, L, k, w0, w1; }
     public sealed partial class Plough
     {
         public double n = double.NaN;

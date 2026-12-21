@@ -560,6 +560,62 @@ function createRenderer(canvas) {
     }
     return c;
   }
+  // Долгая тень: the hero's own sprite as a flat shadow on the rye, cool violet-black
+  const shadeSilCache = new Map();
+  function shadeSil(img) {
+    let c = shadeSilCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = '#1a0e26'; g.fillRect(0, 0, c.width, c.height);
+      shadeSilCache.set(img, c);
+    }
+    return c;
+  }
+  // the hero's long shadow stretched away over the rye from his feet: the band it holds walkers in, faint, and his own
+  // figure drawn long and flat along it; a dark pool with violet tendrils at the feet of each walker it holds
+  function longShade(s, X, Y) {
+    const S = shadeLine(s), h = s.hero;
+    if (!S || S.L < 1 || h.fly || (s.shaft && s.shaft.ride)) return;
+    const fx = X(h.x), fy = Y(h.y) + 12, len = S.L * PPU, ux = S.ux, uy = S.uy, px = -uy, py = ux;
+    const w0 = S.w0 * PPU / 2, w1 = S.w1 * PPU / 2;
+    l.fillStyle = `rgba(26,14,38,${(0.2 * S.k).toFixed(3)})`;
+    l.beginPath();
+    l.moveTo(fx + px * w0, fy + py * w0); l.lineTo(fx + ux * len + px * w1, fy + uy * len + py * w1);
+    l.lineTo(fx + ux * len - px * w1, fy + uy * len - py * w1); l.lineTo(fx - px * w0, fy - py * w0);
+    l.closePath(); l.fill();
+    const list = SP[heroSprite(s)], fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, sp = list[fr % list.length];
+    l.save(); l.translate(fx, fy); l.rotate(Math.atan2(uy, ux) + Math.PI / 2); l.scale(1.3, len / sp.h);
+    l.globalAlpha = 0.55 * S.k; l.drawImage(shadeSil(h.facing < 0 ? sp.f : sp.n), -Math.floor(sp.w / 2), -sp.h);
+    l.restore(); l.globalAlpha = 1;
+    for (const e of s.enemies) {
+      if (e.dead || !(e.lshadeT > 0)) continue;
+      const ex = X(e.x), ey = Y(e.y + e.r * 0.6) + 2, k = Math.min(1, e.lshadeT / CONFIG.longshade.hold);
+      if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
+      const rx = Math.round(e.r * PPU * 0.8) + 3;
+      pxEllipse(l, ex, ey, rx, 3, `rgba(20,10,32,${(0.6 * k).toFixed(3)})`);
+      l.strokeStyle = `rgba(160,110,240,${(0.75 * k).toFixed(3)})`; l.lineWidth = 1;   // a violet rim round the pool, out past its feet
+      l.beginPath(); l.ellipse(ex, ey, rx + 1, 3.5, 0, 0, Math.PI * 2); l.stroke();
+      l.fillStyle = `rgba(150,100,230,${(0.8 * k).toFixed(3)})`;
+      for (let i = 0; i < 4; i++) {   // tendrils of the shadow curling up at the rim
+        const q = (s.t * 1.6 + i / 4 + e.phase) % 1, x = Math.round(ex + (i < 2 ? -1 : 1) * (rx - (i % 2) * 2)), hgt = 2 + Math.round(3 * Math.sin(q * Math.PI));
+        l.fillRect(x, ey - hgt, 1, hgt);
+      }
+    }
+  }
+  // the low sun's warm light coming in from the west while the shadows are long
+  let shadeGrad = null;
+  function longshadeLight(s) {
+    const S = shadeLine(s);
+    if (!S || S.k <= 0) return;
+    if (!shadeGrad || shadeGrad.w !== W) {
+      shadeGrad = l.createLinearGradient(0, 0, W, 0); shadeGrad.w = W;
+      shadeGrad.addColorStop(0, 'rgba(255,120,40,0.3)'); shadeGrad.addColorStop(0.6, 'rgba(255,150,70,0.08)'); shadeGrad.addColorStop(1, 'rgba(255,170,90,0)');
+    }
+    l.globalAlpha = S.k; l.fillStyle = shadeGrad; l.fillRect(0, 0, W, H); l.globalAlpha = 1;
+  }
   // the shade walks the hero's way a second behind him: a dark pool at its feet, the figure itself half see-through, two
   // pale eyes, and wisps of dusk coming off it
   function umbraShade(s, X, Y) {
@@ -4287,6 +4343,7 @@ function createRenderer(canvas) {
     if (s.pend) pendGround(s, X, Y);   // Маятник: its swing line and the blade's shadow
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.plough) ploughGround(s, X, Y);   // Обережная борозда: the furrow, and where the plough waits
+    if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
@@ -5837,6 +5894,7 @@ function createRenderer(canvas) {
     if (s.murk) drawMurk(s, X, Y, camX, camY);
     if (opt.life && G.look.ambient) drawAmbient(G.look.ambient, s.t, camX, camY);
 
+    if (s.lshade) longshadeLight(s);   // Долгая тень: the low sun from the west
     // time of day: golden hour for two minutes before dusk, then night falls over four minutes
     // (deeper when the Dusk Lord comes); beating him brings dawn back. Enemy orbs stay bright on top.
     {
@@ -6923,6 +6981,12 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'shadehold') {   // Долгая тень: the shadow takes hold of a walker's feet, a dark ring closing on them
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, r = 10 * (1 - k) + 3;
+        l.strokeStyle = `rgba(150,100,230,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, r, r * 0.4, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = `rgba(26,14,38,${(0.6 * (1 - k)).toFixed(3)})`;
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + k * 2; l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.4) - 1, 2, 2); }
       } else if (f.type === 'bankpuff') {   // Сугробы: a shot buried in the snow throws up a puff of it, the flakes falling back
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, t = k * f.life;
         l.fillStyle = `rgba(63,74,114,${(0.85 * (1 - k)).toFixed(3)})`;   // the hole it left in the snow

@@ -792,6 +792,20 @@ namespace Twilight.Core
                     sparks = 24.0,
                     fade = 1.5,
                 },
+                longshade = new CfgLongshade
+                {
+                    first = 275.0,
+                    every = 150.0,
+                    dur = 16.0,
+                    grow = 2.0,
+                    fade = 1.5,
+                    len = new double[] { 60.0, 110.0 },
+                    w = new double[] { 8.0, 13.0 },
+                    bear = 0.45,
+                    turn = 0.03,
+                    hold = 0.5,
+                    gap = 0.3,
+                },
                 starfall = new CfgStarfall { first = 150.0, every = 210.0, beyond = 40.0, fall = 1.1, r = 28.0, dmg = 30.0, pct = 0.5, life = 30.0, heal = 15.0 },
                 captive = new CfgCaptive
                 {
@@ -3947,6 +3961,7 @@ namespace Twilight.Core
                 "sail",
                 "caravan",
                 "plough",
+                "longshade",
             };
         }
 
@@ -4434,7 +4449,7 @@ namespace Twilight.Core
                     name = "Закатная нива",
                     dawn = "над нивой светает",
                     difficulty = 3.0,
-                    desc = "Ржаное поле в последнем свете. Полёвки бегут выводками прямо по колосьям, над ними кружат грачи. Снопники бредут медленно и плотно, но подожжённые горят вдвое сильнее. Пугала крадутся со спины. Порой в ржи ждёт призрачная соха: замкни её бороздой кольцо вокруг врагов.",
+                    desc = "Ржаное поле в последнем свете. Полёвки бегут выводками, над ними кружат грачи. Снопники бредут плотно, но горят вдвое сильнее. Пугала крадутся со спины. Соха пашет борозду: замкни кольцо вокруг врагов. На закате твоя долгая тень держит врагов.",
                     cost = 650.0,
                     unlockAt = 960.0,
                     roster = new string[] { "vole", "rook", "skeleton", "wraith", "sheafman", "troll", "shaman", "boar", "hedgehog", "tick", "scarecrow" },
@@ -4442,6 +4457,7 @@ namespace Twilight.Core
                     swarm = new string[] { "vole", "rook" },
                     boss = "strawgolem",
                     plough = true,
+                    longshade = true,
                     look = new MapDefLook
                     {
                         ambient = "chaff",
@@ -5453,6 +5469,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Сугроб погасил выстрел! Встань в сугроб или за него, и сгустки шаманов и чары ворожей увязнут в снегу",
                 } },
+                { "longshade", new TipDef
+                {
+                    run = true,
+                    text = "Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе",
+                } },
                 { "plough", new TipDef
                 {
                     run = true,
@@ -5872,7 +5893,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 40.0,
+                    goal = 41.0,
                     gold = 200.0,
                 } },
             };

@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 40' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 41' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 24,Дары элиты · 1 из 16' && evCodex.cards === 24 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 25,Дары элиты · 1 из 16' && evCodex.cards === 25 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -4643,6 +4643,40 @@ const META = {
       && bankT.behind.hero === 0 && bankT.behind.buried === 1 && bankT.behind.ev && bankT.behind.fx
       && bankT.inside.hero === 0 && bankT.inside.buried === 1
       && bankT.past.hero > 0 && bankT.past.buried === 0 && bankT.forest === null && bankT.desc <= 240, JSON.stringify(bankT));
+  // Долгая тень (Закатная нива, C248): from 4:35 the sun sits on the rim of the field 16 s; the hero's shadow stretches away
+  // east from his feet, longer as the sun goes down; a skeleton walking onto it is held fast there (and lets go half a second
+  // after it is off it), a bat flies over it, a skeleton out of it walks on; a guardian only wades; none in the finale or the forest
+  const lshT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.longshade, r = {};
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'lshadeT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const g = mk('field'), h = g.hero, ev = [];
+    r.first = g.lshadeT;
+    const t0 = g.t; g.lshadeT = g.t; step(g, 1, ev); r.up = ev.includes('lshadeup');
+    step(g, 60 * 2, ev);
+    const L0 = S.shadeLine(g); r.len0 = Math.round(L0.L); r.east = L0.ux > 0.85;
+    const foe = (t, along, side) => { const e = S.spawnEnemy(g, t, L0.x + L0.ux * along - L0.uy * side, L0.y + L0.uy * along + L0.ux * side - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.hp = e.maxHp = 1e5; return e; };
+    const on = foe('skeleton', 40, 0), bat = foe('bat', 50, 0), off = foe('skeleton', 40, 30);
+    const p0 = [on.x, on.y], b0 = [bat.x, bat.y], o0 = [off.x, off.y];
+    step(g, 60, ev);
+    r.held = Math.round(Math.hypot(on.x - p0[0], on.y - p0[1])); r.bat = Math.round(Math.hypot(bat.x - b0[0], bat.y - b0[1])); r.off = Math.round(Math.hypot(off.x - o0[0], off.y - o0[1]));
+    r.heldN = g.lshade.held; r.hold = ev.includes('lshadehold');
+    on.x = h.x - 60; on.y = h.y; step(g, 1);   // carried off the shadow: it lets go half a second later
+    const q0 = [on.x, on.y]; step(g, 20); r.still = Math.round(Math.hypot(on.x - q0[0], on.y - q0[1])); step(g, 40); r.free = Math.round(Math.hypot(on.x - q0[0], on.y - q0[1]));
+    const boss = S.spawnEnemy(g, 'strawgolem', L0.x + L0.ux * 50, L0.y + L0.uy * 50 - 8); boss.riseT = 0; boss.dmg = 0; boss.hp = boss.maxHp = 1e6; boss.state = null; boss.actCd = 99;
+    const bz = [boss.x, boss.y]; step(g, 30); r.boss = Math.round(Math.hypot(boss.x - bz[0], boss.y - bz[1])); r.bossSlow = boss.lshadeT > 0 ? 'held' : boss.slowT > 0 ? 'slow' : 'free';
+    r.grow = Math.round(S.shadeLine(g).L);
+    step(g, 60 * C.dur, ev);
+    r.end = ev.includes('lshadeend'); step(g, 60 * C.fade + 2); r.gone = g.lshade === null; r.next = Math.round(g.lshadeT - t0);
+    const g3 = mk('field'); g3.finale = true; g3.lshadeT = g3.t; step(g3, 2); r.finale = g3.lshade;
+    r.forest = mk('forest').lshadeT; r.pic = S.renderer.sprite('lowSun', 0).width;
+    return r;
+  });
+  check('Долгая тень: на закате тень героя тянется на восток; пеший враг на ней стоит, отпускает через полсекунды после; летучего и врага в стороне не держит; стража только замедляет; в финале и в лесу её нет',
+    lshT.first === 275 && lshT.up && lshT.east && lshT.len0 >= 55 && lshT.len0 <= 75 && lshT.grow > lshT.len0 && lshT.held <= 1 && lshT.bat > 5 && lshT.off > 5 && lshT.heldN === 1 && lshT.hold
+      && lshT.still === 0 && lshT.free > 5 && lshT.boss > 0 && lshT.bossSlow === 'slow' && lshT.end && lshT.gone && lshT.next === 150
+      && lshT.finale === null && lshT.forest === 1e9 && lshT.pic > 20, JSON.stringify(lshT));
 
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel

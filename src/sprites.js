@@ -5429,6 +5429,19 @@ function mkPlough(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Долгая тень (the codex card): the low sun half down behind the rim of the rye, its rays fanning up
+function mkLowSun(f) {
+  const p = PF.create(30, 20), SUN = ['#c2452a', '#ff7a2c', '#ffa63c', '#ffd25e', '#fff0b0'];
+  for (const a of [-2.7, -2.15, -1.57, -0.99, -0.44]) {
+    const x0 = 15 + Math.cos(a) * 10, y0 = 13 + Math.sin(a) * 10, l = f ? 5 : 4;
+    PF.line(p, x0, y0, x0 + Math.cos(a) * l, y0 + Math.sin(a) * l, f ? SUN[3] : SUN[2]);
+  }
+  PF.ellipse(p, 15, 13, 8, 8, SUN.slice(1), { clip: (x, y) => y <= 13 });
+  PF.line(p, 0, 14, 29, 14, '#5a2a30'); PF.line(p, 0, 15, 29, 15, '#3a1a26');
+  for (let x = 1; x < 30; x += 2) PF.line(p, x, 19, x + (x % 4 ? 0 : 1), 13 + (x * 7) % 3, x % 3 ? '#c8913a' : '#e0b04a');   // the rye in front
+  return PF.outline(p, { color: '#141626' });
+}
+
 // ---------- misty marsh ----------
 
 // Тинник: a heap of mud with weed hanging off it and a reed stuck in its top
@@ -6816,6 +6829,7 @@ const SPRITES = {
   sailBoat: { n: 3, make: mkSailBoat },
   sailIcon: { n: 1, make: () => mkSailBoat(1) },   // under sail: for the bestiary and the achievement badge
   plough:   { n: 2, make: mkPlough },
+  lowSun:   { n: 2, make: mkLowSun },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },

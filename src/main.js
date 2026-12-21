@@ -772,6 +772,9 @@ const MAP_EVENTS = {
   plough:   { name: 'Обережная борозда', map: 'field', sprite: 'plough', ev: 'ploughup',
               text: 'В ржи встаёт призрачная соха и ждёт 20 секунд. Возьмись за неё, и 12 секунд она тащится за тобой, чуть замедляя шаг, а её лемех пашет светлую борозду. Где лемех пересечёт свою же борозду, замкнутое кольцо вспыхнет: все враги внутри него сгорят, элите и стражу достанется меньше. Чем дальше в ночь, тем жарче огонь.',
               tip: 'Обходи толпу по кругу: враги срезают путь внутрь, и кольцо накроет их всех. Маленькие петли не считаются' },
+  longshade: { name: 'Долгая тень', map: 'field', sprite: 'lowSun', ev: 'lshadeup',
+              text: 'Раз в две с половиной минуты солнце садится на край нивы, и на 16 секунд твоя тень ложится далеко на восток по ржи, всё длиннее. Пеший враг, ступивший на неё, прирастает к земле, пока стоит на тени, и ещё полсекунды после: кусаться и колдовать он может, шагать нет. Стража тень только замедляет, летучих и духов не держит.',
+              tip: 'Беги на запад, к солнцу: тень ляжет за тобой поперёк погони и остановит всех, кто бежит следом' },
 };
 const EV_MET = Object.fromEntries(Object.entries(MAP_EVENTS).map(([id, E]) => [E.ev, id]));
 function evPic(id, dark = false, box = 44) {
@@ -2201,6 +2204,7 @@ function updateHud() {
     : g.vein && !g.vein.end ? ['vein', `Жила ${g.vein.left}/${CONFIG.vein.n}`, g.t - g.vein.t + CONFIG.vein.life, CONFIG.vein.life]   // Самоцветная жила: crystals left, how long before it sinks
     : g.shaft && !g.shaft.end ? ['shaft', `Штольня ${CONFIG.shaft.trips - g.shaft.trips}/${CONFIG.shaft.trips}`, g.t - g.shaft.t + CONFIG.shaft.life, CONFIG.shaft.life]   // Старая штольня: runs left, how long before it falls in
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
+    : g.lshade && !g.lshade.end ? ['longshade', `Долгая тень · ${g.lshade.held}`, g.t - g.lshade.t + CONFIG.longshade.dur, CONFIG.longshade.dur]   // Долгая тень: how long the sun stays on the rim, walkers held
     : g.plough && !g.plough.end ? (g.plough.held ? ['plough', `Соха · колец ${g.plough.rings}`, g.t - g.plough.ht + CONFIG.plough.dur, CONFIG.plough.dur] : ['plough', 'Соха ждёт', g.t - g.plough.t + CONFIG.plough.wait, CONFIG.plough.wait])   // Обережная борозда: how long it waits, how long it ploughs yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
@@ -2373,6 +2377,7 @@ const BANNERS = {
   sailgone: ['Ветер унёс ладью', ''],
   ploughup: ['В ржи встала призрачная соха: возьмись за неё', 'good'],
   ploughgone: ['Соха растаяла в ржи', ''],
+  lshadeup: ['Солнце садится: твоя долгая тень держит врагов', 'good'],
   caravanup: ['По дюнам бредёт призрачный караван: пройди сквозь верблюдов', 'good'],
   caravangone: ['Караван растаял в дюнах', ''],
   watchheld: ['Костёр устоял: сигнальный огонь!', 'good'],
@@ -2510,6 +2515,7 @@ function handleEvents() {
     else if ((ev === 'cavein' || ev === 'caveinfar') && game.caveEv) showBanner(`Под завалом врагов: ${game.caveEv}`, 'good');
     else if ((ev === 'gasboom' || ev === 'gasboomfar') && game.gasEv >= CONFIG.gas.banner) showBanner(`Газ рванул: врагов ${game.gasEv}`, 'good');
     else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
+    else if (ev === 'lshadeend') { const v = game.lshade; showBanner(v && v.held ? `Солнце село. Тень удержала врагов: ${v.held}` : 'Солнце село', v && v.held ? 'good' : ''); }
     else if (ev === 'ploughend') { const p = game.plough; showBanner(p && p.rings ? `Соха рассыпалась. Колец: ${p.rings}, сожжено врагов: ${p.kills}` : 'Соха рассыпалась', p && p.rings ? 'good' : ''); }
     else if (ev === 'sailend') { const b = game.sail; showBanner(b && b.rams ? `Ладья рассыпалась. Протаранено врагов: ${b.rams}` : 'Ладья рассыпалась', b && b.rams ? 'good' : ''); }
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
@@ -2544,6 +2550,7 @@ function handleEvents() {
     else if (ev === 'watchup') wantTip('watch', 0.6);
     else if (ev === 'sailup') wantTip('sail', 0.6);
     else if (ev === 'ploughup') wantTip('plough', 0.6);
+    else if (ev === 'lshadeup') wantTip('longshade', 0.6);
     else if (ev === 'bankshot') wantTip('banks', 0.3);
     else if (ev === 'caravanup') wantTip('caravan', 0.6);
     else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
@@ -2699,4 +2706,4 @@ showMenu();
 requestAnimationFrame(frame);
 
 // debug/testing handle (harmless in production)
-window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, PASSIVES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, snowBank, bankAt, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };
+window.__sr = { get game() { return game; }, get meta() { return meta; }, toasts, renderer, CONFIG, MAPS, ENEMIES, PASSIVES, HEROES, BOONS, SHRINE, shrineCost, plainOffer, stepGame, lordArrival, applyUpgrade, getUpgradeChoices, spawnEnemy, crawlerSpawn, faceSpawn, currentOffer, rerollOffer, banishOffer, bogPool, snowBank, bankAt, shadeLine, onShade, killEnemy, makeElite, damageEnemy, buyWare, closeShop, warePrice, titleRunning: title.running, musicTrack: () => sfx.track, renderMusic: sfx.renderTrack, sfx };

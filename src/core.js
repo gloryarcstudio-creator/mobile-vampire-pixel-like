@@ -68,7 +68,8 @@ function createGame(seed, opts = {}) {
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
-    bankShots: 0, bankSndT: -9,   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    bankShots: 0, bankSndT: -9,
+    lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
@@ -137,6 +138,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
   if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
+  if (MAPS[s.mapId].longshade) s.lshadeT = CONFIG.longshade.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
@@ -482,6 +484,7 @@ function stepGame(s, dt, input) {
   if (s.sail || s.t >= s.sailT) sailSystem(s, dt);
   if (s.caravan || s.t >= s.caravanT) caravanSystem(s, dt);
   if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
+  if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -1468,13 +1471,14 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up)
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1);   // «Кровавая луна»: under the moon they run
     if (e.slowT > 0) e.slowT -= dt;
     if (e.trapT > 0) e.trapT -= dt;
+    if (e.lshadeT > 0) e.lshadeT -= dt;
     if (e.rallyT > 0) e.rallyT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
@@ -2925,6 +2929,57 @@ function ploughSystem(s, dt) {
     p.end = 'dust'; p.held = false;
     addFx(s, { type: 'ploughdust', x: p.x, y: p.y, a: p.a, t: 0, life: 0.9 });
     s.events.push('ploughend');
+  }
+}
+// Долгая тень (maps with `longshade`): the sun sinks to the rim of the field and the hero's shadow stretches away east
+// over the rye; walkers that set foot on it are held fast. Its bearing comes from a hash of the run's seed (no s.rng)
+function shadeLine(s) {   // the shadow now: from the hero's feet, its unit bearing, length and widths (null while there is none)
+  const C = CONFIG.longshade, v = s.lshade, h = s.hero;
+  if (!v) return null;
+  const k = Math.min(1, v.t / C.grow, v.end ? Math.max(0, 1 - v.endT / C.fade) : 1), a = v.a0 + v.dir * C.turn * v.t;
+  const L = (C.len[0] + (C.len[1] - C.len[0]) * Math.min(1, v.t / C.dur)) * k;
+  return { x: h.x, y: h.y + CONFIG.bog.foot, ux: Math.cos(a), uy: Math.sin(a), L, k, w0: C.w[0], w1: C.w[1] };
+}
+function onShade(S, x, y, pad) {   // feet at (x, y) on the shadow S (pad: half the walker's footing)
+  const vx = x - S.x, vy = y - S.y, along = vx * S.ux + vy * S.uy;
+  if (along < 0 || along > S.L) return false;
+  const half = (S.w0 + (S.w1 - S.w0) * along / (S.L || 1)) / 2 + pad;
+  return Math.abs(vx * S.uy - vy * S.ux) < half;
+}
+function longshadeSystem(s, dt) {
+  const C = CONFIG.longshade, h = s.hero;
+  if (!s.lshade && s.t >= s.lshadeT) {
+    s.lshadeT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.lshadeN, u = j => bogHash(s.bogSeed, 3900 + n, j);
+    s.lshade = { n, a0: (u(0) * 2 - 1) * C.bear, dir: u(1) < 0.5 ? 1 : -1, t: 0, held: 0, end: false, endT: 0 };
+    s.events.push('lshadeup');
+  }
+  const v = s.lshade;
+  if (!v) return;
+  v.t += dt;
+  if (v.end) { if ((v.endT += dt) >= C.fade) s.lshade = null; }
+  else if (v.t >= C.dur || h.hp <= 0) {   // the sun is down: the shadow fades into the dusk
+    v.end = true; s.lshadeBest = Math.max(s.lshadeBest, v.held);
+    s.events.push('lshadeend');
+  }
+  const S = shadeLine(s);
+  if (!S || S.L < 2 || h.fly || !(h.hp > 0)) return;
+  const x0 = Math.min(S.x, S.x + S.ux * S.L) - 12, x1 = Math.max(S.x, S.x + S.ux * S.L) + 12, y0 = Math.min(S.y, S.y + S.uy * S.L) - 12, y1 = Math.max(S.y, S.y + S.uy * S.L) + 12;
+  for (const e of s.enemies) {
+    if (e.dead || e.prop || e.sleep || e.illusion || e.under || e.hurl || e.lasso || e.bub || e.riseT > 0) continue;
+    const def = ENEMIES[e.type], fy = e.y + e.r * 0.6;
+    if (def.float || def.wobble || def.ghost || def.dive || e.x < x0 || e.x > x1 || fy < y0 || fy > y1) continue;   // bats, gnats and spirits have no feet on the ground
+    if (!onShade(S, e.x, fy, e.r * 0.4)) continue;
+    if (e.boss) { e.slowT = Math.max(e.slowT || 0, 0.2); e.slowBy = 'dusk'; continue; }   // a guardian only wades through it
+    e.lshadeT = C.hold;
+    if (e.lshadeN !== v.n) {
+      e.lshadeN = v.n; v.held++; s.lshadeHeld++;
+      if (s.t - s.lshadeSndT >= C.gap && Math.abs(e.x - h.x) < s.view.w / 2 + 10 && Math.abs(e.y - h.y) < s.view.h / 2 + 10) {
+        s.lshadeSndT = s.t; s.events.push('lshadehold');
+        addFx(s, { type: 'shadehold', x: e.x, y: fy, t: 0, life: 0.5 });
+      }
+    }
   }
 }
 // the share has gone `step` on: a new stretch of furrow; where it crosses an older one (the latest first), a ring is closed
@@ -8670,6 +8725,8 @@ function loadRun(json) {
   s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
   for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
   s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
+  s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
   s.herdT = s.herdT ?? (MAPS[s.mapId].herd ? s.t + 30 : 1e9); s.herdLeft = s.herdLeft || 0; s.herdNext = s.herdNext || 0; s.herd = s.herd || null;

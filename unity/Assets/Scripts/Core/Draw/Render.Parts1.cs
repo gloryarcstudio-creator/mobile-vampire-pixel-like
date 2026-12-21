@@ -524,6 +524,64 @@ namespace Twilight.Core
           }
           return c;
         }
+        // Долгая тень: the hero's own sprite as a flat shadow on the rye, cool violet-black
+        static readonly Dictionary<HtmlCanvas, HtmlCanvas> shadeSilCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
+        static HtmlCanvas shadeSil(HtmlCanvas img)
+        {
+          if (!shadeSilCache.TryGetValue(img, out var c)) {
+            c = new HtmlCanvas(); c.width = img.width; c.height = img.height;
+            var g = c.getContext("2d");
+            g.drawImage(img, 0, 0);
+            g.globalCompositeOperation = "source-atop";
+            g.fillStyle = "#1a0e26"; g.fillRect(0, 0, c.width, c.height);
+            shadeSilCache[img] = c;
+          }
+          return c;
+        }
+        // the hero's long shadow stretched away over the rye from his feet: the band it holds walkers in, faint, and his own
+        // figure drawn long and flat along it; a dark pool with violet tendrils at the feet of each walker it holds
+        static void longShade(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var S = shadeLine(s); var h = s.hero;
+          if (S == null || S.L < 1 || h.fly != null || (s.shaft != null && s.shaft.ride != null)) return;
+          double fx = X(h.x), fy = Y(h.y) + 12, len = S.L * PPU, ux = S.ux, uy = S.uy, px = -uy, py = ux;
+          double w0 = S.w0 * PPU / 2, w1 = S.w1 * PPU / 2;
+          l.fillStyle = "rgba(26,14,38," + (0.2 * S.k).toFixed(3) + ")";
+          l.beginPath();
+          l.moveTo(fx + px * w0, fy + py * w0); l.lineTo(fx + ux * len + px * w1, fy + uy * len + py * w1);
+          l.lineTo(fx + ux * len - px * w1, fy + uy * len - py * w1); l.lineTo(fx - px * w0, fy - py * w0);
+          l.closePath(); l.fill();
+          var list = SP[heroSprite(s)]; var fr = h.moving ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2; var sp = list[(int)(fr % list.Count)];
+          l.save(); l.translate(fx, fy); l.rotate(Atan2(uy, ux) + PI / 2); l.scale(1.3, len / sp.h);
+          l.globalAlpha = 0.55 * S.k; l.drawImage(shadeSil(h.facing < 0 ? sp.f : sp.n), -Floor((double)sp.w / 2), -sp.h);
+          l.restore(); l.globalAlpha = 1;
+          for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+            if (e.dead || !(e.lshadeT > 0)) continue;
+            double ex = X(e.x), ey = Y(e.y + e.r * 0.6) + 2, k = Min(1, e.lshadeT / CONFIG.longshade.hold);
+            if (ex < -20 || ey < -20 || ex > W + 20 || ey > H + 20) continue;
+            double rx = Round(e.r * PPU * 0.8) + 3;
+            pxEllipse(l, ex, ey, rx, 3, "rgba(20,10,32," + (0.6 * k).toFixed(3) + ")");
+            l.strokeStyle = "rgba(160,110,240," + (0.75 * k).toFixed(3) + ")"; l.lineWidth = 1;   // a violet rim round the pool, out past its feet
+            l.beginPath(); l.ellipse(ex, ey, rx + 1, 3.5, 0, 0, PI * 2); l.stroke();
+            l.fillStyle = "rgba(150,100,230," + (0.8 * k).toFixed(3) + ")";
+            for (int i = 0; i < 4; i++) {   // tendrils of the shadow curling up at the rim
+              var q = (s.t * 1.6 + (double)i / 4 + e.phase) % 1; double x = Round(ex + (i < 2 ? -1 : 1) * (rx - (i % 2) * 2)); double hgt = 2 + Round(3 * Sin(q * PI));
+              l.fillRect(x, ey - hgt, 1, hgt);
+            }
+          }
+        }
+        // the low sun's warm light coming in from the west while the shadows are long
+        static CanvasGradient shadeGrad; static double shadeGradW = double.NaN;
+        static void longshadeLight(Game s)
+        {
+          var S = shadeLine(s);
+          if (S == null || S.k <= 0) return;
+          if (shadeGrad == null || shadeGradW != W) {
+            shadeGrad = l.createLinearGradient(0, 0, W, 0); shadeGradW = W;
+            shadeGrad.addColorStop(0, "rgba(255,120,40,0.3)"); shadeGrad.addColorStop(0.6, "rgba(255,150,70,0.08)"); shadeGrad.addColorStop(1, "rgba(255,170,90,0)");
+          }
+          l.globalAlpha = S.k; l.fillStyle = shadeGrad; l.fillRect(0, 0, W, H); l.globalAlpha = 1;
+        }
         // the shade walks the hero's way a second behind him: a dark pool at its feet, the figure itself half see-through, two
         // pale eyes, and wisps of dusk coming off it
         static void umbraShade(Game s, Func<double, double> X, Func<double, double> Y)

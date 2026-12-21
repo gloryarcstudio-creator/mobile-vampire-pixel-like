@@ -956,6 +956,12 @@ namespace Twilight.Core
               l.fillRect(Round(cx + (f.nx - f.ny * sp) * d), Round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
             }
             l.globalAlpha = 1;
+          } else if (f.type == "shadehold") {   // Долгая тень: the shadow takes hold of a walker's feet, a dark ring closing on them
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 2; var r = 10 * (1 - k) + 3;
+            l.strokeStyle = "rgba(150,100,230," + (0.8 * (1 - k)).toFixed(3) + ")"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(cx, cy, r, r * 0.4, 0, 0, PI * 2); l.stroke();
+            l.fillStyle = "rgba(26,14,38," + (0.6 * (1 - k)).toFixed(3) + ")";
+            for (int i = 0; i < 4; i++) { var a = i * PI / 2 + k * 2; l.fillRect(Round(cx + Cos(a) * r), Round(cy + Sin(a) * r * 0.4) - 1, 2, 2); }
           } else if (f.type == "bankpuff") {   // Сугробы: a shot buried in the snow throws up a puff of it, the flakes falling back
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 4; var t = k * f.life;
             l.fillStyle = "rgba(63,74,114," + (0.85 * (1 - k)).toFixed(3) + ")";   // the hole it left in the snow

@@ -82,6 +82,7 @@ namespace Twilight.App
             ["springgone"] = new[] { "Источник затянуло льдом", "" },
             ["sailgone"] = new[] { "Ветер унёс ладью", "" },
             ["ploughup"] = new[] { "В ржи встала призрачная соха: возьмись за неё", "good" },
+            ["lshadeup"] = new[] { "Солнце садится: твоя долгая тень держит врагов", "good" },
             ["ploughgone"] = new[] { "Соха растаяла в ржи", "" },
             ["watchheld"] = new[] { "Костёр устоял: сигнальный огонь!", "good" },
             ["watchout"] = new[] { "Мертвецы затоптали костёр", "" },
@@ -135,6 +136,7 @@ namespace Twilight.App
             ["watchup"] = ("watch", 0.6),
             ["sailup"] = ("sail", 0.6),
             ["ploughup"] = ("plough", 0.6),
+            ["lshadeup"] = ("longshade", 0.6),
             ["bankshot"] = ("banks", 0.3),
             ["caravanup"] = ("caravan", 0.6),
             ["millup"] = ("mill", 0.6),
@@ -228,6 +230,7 @@ namespace Twilight.App
                 else if ((ev == "cavein" || ev == "caveinfar") && T(game.caveEv)) showBanner("Под завалом врагов: " + JsNum.ToString(game.caveEv), "good");
                 else if ((ev == "gasboom" || ev == "gasboomfar") && game.gasEv >= CONFIG.gas.banner) showBanner("Газ рванул: врагов " + JsNum.ToString(game.gasEv), "good");
                 else if (ev == "funnelshut" && T(game.funnelEv)) showBanner("Воронка проглотила врагов: " + JsNum.ToString(game.funnelEv), "good");
+                else if (ev == "lshadeend") { var v = game.lshade; bool held = v != null && T(v.held); showBanner(held ? "Солнце село. Тень удержала врагов: " + JsNum.ToString(v.held) : "Солнце село", held ? "good" : ""); }
                 else if (ev == "ploughend") { var p = game.plough; bool rings = p != null && T(p.rings); showBanner(rings ? "Соха рассыпалась. Колец: " + JsNum.ToString(p.rings) + ", сожжено врагов: " + JsNum.ToString(p.kills) : "Соха рассыпалась", rings ? "good" : ""); }
                 else if (ev == "sailend") { var s = game.sail; bool rams = s != null && T(s.rams); showBanner(rams ? "Ладья рассыпалась. Протаранено врагов: " + JsNum.ToString(s.rams) : "Ладья рассыпалась", rams ? "good" : ""); }
                 else if (ev == "blizzard") showBanner("Метель! Ветер дует " + (game.windDir > 0 ? "вправо" : "влево"), "boss");

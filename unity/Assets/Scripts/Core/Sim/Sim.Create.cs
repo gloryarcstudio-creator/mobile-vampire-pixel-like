@@ -446,6 +446,7 @@ namespace Twilight.Core
                 crowHops = 0, crowFreezes = 0, crowBites = 0, crowSndT = 0,
                 arrowStuck = 0, arrowKills = 0,
                 bankShots = 0, bankSndT = -9,
+                lshadeT = 1e9, lshade = null, lshadeN = 0, lshadeHeld = 0, lshadeBest = 0, lshadeSndT = -9,
                 pace = 0,
                 veilShots = 0,
                 strewN = 0,
@@ -657,6 +658,7 @@ namespace Twilight.Core
             if (M.sail) s.sailT = CONFIG.sail.first;
             if (M.caravan) s.caravanT = CONFIG.caravan.first;
             if (M.plough) s.ploughT = CONFIG.plough.first;
+            if (M.longshade) s.lshadeT = CONFIG.longshade.first;
             if (M.cavein) s.caveT = CONFIG.cavein.first;
             if (M.gas) s.gasT = CONFIG.gas.first;
             if (M.vein) s.veinT = CONFIG.vein.first;
