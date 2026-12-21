@@ -199,7 +199,7 @@ namespace Twilight.App
                 ("Урон", C != null ? JsNum.ToString(d.dmg) + " голова, " + JsNum.ToString(JsMath.Round(d.dmg * C.bodyDmg)) + " кольцо" : T(d.dmg) ? JsNum.ToString(d.dmg) : "не кусается"),
             };
             if (C != null) traits.Add(("Цепь", "голова и " + JsNum.ToString(C.n - 1) + " колец"));
-            traits.Add(("Скорость", d.shield != null ? speedWord(d.speed) + ", без щита " + speedWord(d.speed * d.shield.fast) : d.hear != null ? speedWord(d.speed) + ", на звук бежит быстрее тебя" : speedWord(d.speed)));
+            traits.Add(("Скорость", d.shield != null ? speedWord(d.speed) + ", без щита " + speedWord(d.speed * d.shield.fast) : d.hear != null ? speedWord(d.speed) + ", на звук бежит быстрее тебя" : d.gaze != null ? "на виду не двигается, за спиной скачет быстрее тебя" : speedWord(d.speed)));
             if (d.shield != null) traits.Add(("Щит", "держит " + JsNum.ToString(d.shield.hits) + " выстрелов в лицо"));
             if (d.blast != null) traits.Add(("Взрыв", "через " + num1(d.blast.fuse) + " с, тебе " + JsNum.ToString(d.blast.hurt) + ", врагам рядом " + JsNum.ToString(d.blast.foe) + "; убитый раньше, тебя не тронет"));
             if (d.lob != null) traits.Add(("Шишка", "бьёт на " + JsNum.ToString(d.lob.dmg) + ", отскакивает на " + JsNum.ToString(d.lob.hop) + " шагов дальше; бросок раз в " + num1(d.lob.every) + " с"));
@@ -207,6 +207,7 @@ namespace Twilight.App
             if (d.jet != null) traits.Add(("Струя", "обжигает на " + JsNum.ToString(d.jet.dmg) + ", врагов в веере на " + JsNum.ToString(d.jet.foe) + "; длиной " + JsNum.ToString(d.jet.len) + " шагов"));
             if (d.skate != null) traits.Add(("Брызги", "носится по прямой и у края экрана разворачивается на героя; проскочив мимо, брызжет назад: " + JsNum.ToString(d.skate.spray.n) + " капли по " + JsNum.ToString(d.skate.spray.dmg)));
             if (d.prowl != null) traits.Add(("Прыжок", "заходит со спины, припадает к земле и прыгает туда, куда ты идёшь: бьёт на " + JsNum.ToString(JsMath.Round(d.dmg * d.prowl.bite))));
+            if (d.gaze != null) traits.Add(("Взгляд", "стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в " + JsNum.ToString(JsMath.Round(d.gaze.far)) + " шагах и ближе скачет к тебе"));
             if (d.straw != null) traits.Add(("Солома", "подожжённый горит в " + (d.straw.burn == 2 ? "два" : JsNum.ToString(d.straw.burn)) + " раза сильнее"));
             if (d.hear != null) traits.Add(("Слух", "слышит шаги за " + JsNum.ToString(d.hear.r) + " шагов (крадущегося ближе), рывок в " + num1(d.hear.loud) + " раза дальше; на бегу бьёт на " + JsNum.ToString(JsMath.Round(d.dmg * d.hear.bite)) + ". Замри на " + num1(d.hear.still) + " с, и он тебя потеряет"));
             if (d.siege != null) traits.Add(("Болт", "бьёт на " + JsNum.ToString(d.siege.dmg) + " по красной линии и пробивает врагов на " + JsNum.ToString(d.siege.foe) + "; " + JsNum.ToString(d.siege.shots) + " выстрела с одной рогатины"));

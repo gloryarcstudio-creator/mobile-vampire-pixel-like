@@ -75,7 +75,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -614,6 +614,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].skate && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].skate.max) continue;   // so many striders on the water at once
     if (ENEMIES[type].prowl && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].prowl.max) continue;   // so many snow leopards about at once
     if (ENEMIES[type].hear && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].hear.max) continue;   // so many blind diggers about at once
+    if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -1471,6 +1472,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.jet && e.state) { e.state = null; e.spr = null; e.jetCd = def.jet.every; }   // so does a smith his nozzle
     if ((e.fearT > 0 || e.lost) && def.prowl && e.state) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
     if ((e.fearT > 0 || e.lost) && def.hear && e.state) e.state = null;   // a blind digger forgets what it heard
+    if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
     if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
@@ -1540,6 +1542,8 @@ function enemySystem(s, dt) {
       [vx, vy] = leopardAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.hear) {
       [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
+    } else if (def.gaze) {
+      [vx, vy] = crowAct(s, e, dt, dx, dy, d, slow);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -1679,6 +1683,7 @@ function enemySystem(s, dt) {
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
         if (run) { s.moleBites++; s.events.push('molebite'); }
+        if (def.gaze) s.crowBites++;
         if (def.skate) s.skateBites++;
         if (leap) { s.leopardHits++; s.events.push('leopardhit'); }
       }
@@ -4376,6 +4381,38 @@ function moleSniff(s, e, H) {
   const a = s.rng() * Math.PI * 2, r = s.rng() * H.wander;
   e.state = 'sniff'; e.stateT = H.sniff; e.sniffX = e.earX + Math.cos(a) * r; e.sniffY = e.earY + Math.sin(a) * r;
 }
+// Пугало (ENEMIES.scarecrow.gaze): is it in the hero's sight? He looks the way he last walked; a little behind his shoulder
+// counts too, so walking sideways keeps it in sight
+function crowSeen(s, e) {
+  const G = ENEMIES[e.type].gaze, h = s.hero, x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1;
+  return h.hp > 0 && d < G.far && (x * h.dirX + y * h.dirY) / d > G.cos;
+}
+// `e.state`: 'still' (seen: stands stock-still) or 'hop' (unseen: hops after him). `e.hopP` runs 0..1 through one hop and
+// the rest after it: in the air for the first hop / (hop + rest) of it, moving so as to make `run` on average
+function crowAct(s, e, dt, dx, dy, d, slow) {
+  const G = ENEMIES[e.type].gaze, h = s.hero;
+  const onScreen = Math.abs(dx) < s.view.w / 2 + 10 && Math.abs(dy) < s.view.h / 2 + 10;
+  if (crowSeen(s, e) || s.over) {
+    if (e.state === 'hop') {
+      s.crowFreezes++;
+      if (onScreen) s.events.push('crowfreeze');   // (the sound keeps its own gap)
+    }
+    e.state = 'still'; e.hopP = 0;
+    return [0, 0];
+  }
+  if (e.state !== 'hop') { e.state = 'hop'; e.hopP = 0; }
+  const T = G.hop + G.rest, air = G.hop / T, was = e.hopP;
+  e.hopP = (e.hopP + dt / T) % 1;
+  if (e.hopP < was) e.hopP = 0;   // a new hop starts from the ground
+  if (was === 0) {
+    s.crowHops++;
+    if (onScreen && s.t >= s.crowSndT) { s.crowSndT = s.t + 0.2; s.events.push('crowhop'); }
+  }
+  if (e.hopP >= air) return [0, 0];
+  e.cdx = dx / d; e.cdy = dy / d;
+  const v = G.run / air * slow;
+  return [dx / d * v, dy / d * v];
+}
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
@@ -6621,7 +6658,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -8449,7 +8486,8 @@ function loadRun(json) {
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
   s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9;
-  s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.moleRuns = s.moleRuns || 0; s.moleBites = s.moleBites || 0; s.moleLost = s.moleLost || 0; s.moleRingT = s.moleRingT || 0; s.pace = s.pace || 0; s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.moleRuns = s.moleRuns || 0; s.moleBites = s.moleBites || 0; s.moleLost = s.moleLost || 0; s.moleRingT = s.moleRingT || 0; s.pace = s.pace || 0;
+  s.crowHops = s.crowHops || 0; s.crowFreezes = s.crowFreezes || 0; s.crowBites = s.crowBites || 0; s.crowSndT = s.crowSndT || 0;   // and before Пугало (C244) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;

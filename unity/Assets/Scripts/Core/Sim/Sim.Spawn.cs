@@ -76,6 +76,7 @@ namespace Twilight.Core
                 if (T(D.skate) && countAlive(s, type) >= D.skate.max) continue;   // so many striders on the water at once
                 if (T(D.prowl) && countAlive(s, type) >= D.prowl.max) continue;   // so many snow leopards about at once
                 if (T(D.hear) && countAlive(s, type) >= D.hear.max) continue;   // so many blind diggers about at once
+                if (T(D.gaze) && countAlive(s, type) >= D.gaze.max) continue;   // so many scarecrows about at once
                 if (T(D.song))
                 {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
                     if (countAlive(s, type) < D.song.max) faceSpawn(s, type);

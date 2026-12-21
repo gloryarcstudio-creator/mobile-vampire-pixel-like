@@ -806,6 +806,44 @@ namespace Twilight.Core
           double a = s.rng() * PI * 2, r = s.rng() * H.wander;
           e.state = "sniff"; e.stateT = H.sniff; e.sniffX = e.earX + Cos(a) * r; e.sniffY = e.earY + Sin(a) * r;
         }
+        // Пугало (ENEMIES.scarecrow.gaze): is it in the hero's sight? He looks the way he last walked; a little behind his
+        // shoulder counts too, so walking sideways keeps it in sight
+        internal static bool crowSeen(Game s, Foe e)
+        {
+          var G = ENEMIES[e.type].gaze; var h = s.hero;
+          double x = e.x - h.x, y = e.y - h.y, d = Or(Hypot(x, y), 1);
+          return h.hp > 0 && d < G.far && (x * h.dirX + y * h.dirY) / d > G.cos;
+        }
+        // e.state: "still" (seen: stands stock-still) or "hop" (unseen: hops after him). e.hopP runs 0..1 through one hop and
+        // the rest after it: in the air for the first hop / (hop + rest) of it, moving so as to make `run` on average
+        internal static (double, double) crowAct(Game s, Foe e, double dt, double dx, double dy, double d, double slow)
+        {
+          var G = ENEMIES[e.type].gaze;
+          bool onScreen = Abs(dx) < s.view.w / 2 + 10 && Abs(dy) < s.view.h / 2 + 10;
+          if (crowSeen(s, e) || s.over)
+          {
+            if (e.state == "hop")
+            {
+              s.crowFreezes++;
+              if (onScreen) s.events.Add("crowfreeze");   // (the sound keeps its own gap)
+            }
+            e.state = "still"; e.hopP = 0;
+            return (0, 0);
+          }
+          if (e.state != "hop") { e.state = "hop"; e.hopP = 0; }
+          double cyc = G.hop + G.rest, air = G.hop / cyc, was = e.hopP;
+          e.hopP = (e.hopP + dt / cyc) % 1;
+          if (e.hopP < was) e.hopP = 0;   // a new hop starts from the ground
+          if (was == 0)
+          {
+            s.crowHops++;
+            if (onScreen && s.t >= s.crowSndT) { s.crowSndT = s.t + 0.2; s.events.Add("crowhop"); }
+          }
+          if (e.hopP >= air) return (0, 0);
+          e.cdx = dx / d; e.cdy = dy / d;
+          double v = G.run / air * slow;
+          return (dx / d * v, dy / d * v);
+        }
         // is a body of radius r at (x, y) in the part of the fan the jet swept this step, from angle a0 to a1?
         internal static bool jetCross(Hazard z, EnemyDefJet J, double a0, double a1, double x, double y, double r)
         {

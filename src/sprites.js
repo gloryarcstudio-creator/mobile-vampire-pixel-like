@@ -6472,6 +6472,43 @@ function mkSheafman(f) {
   PF.px(p, Math.round(cx + 7.4 - sw * 1.5), Math.round(17.6 + b), STRAW[4]);
   return PF.outline(p, { ink: '#140c04' });
 }
+// Пугало: a sackcloth head under a wide hat, a faded kaftan hung on a crossbar, one pole for a leg. Frame 0 stands
+// stock-still, button eyes dark; 1–3 a hop (it crouches on its pole, flies with its sleeves flung up, lands) with the
+// eyes lit like embers
+const COAT = ['#121628', '#222c52', '#38487a', '#5a6ea4'], SACK = ['#2e2014', '#5e4630', '#927450', '#c2a272'];
+const HAT = ['#140e08', '#30241a', '#4e3c2a', '#6e5638'];
+function mkScarecrow(f) {
+  const p = PF.create(22, 30), cx = 11, lit = f > 0;
+  const dip = f === 1 || f === 3 ? 1 : 0, arm = [0, 1, -2, 2][f];   // how far the sleeves droop (+) or fly up (−)
+  PF.capsule(p, cx, 18, cx, 29.4, 0.9, 0.8, R.bark.slice(0, 4));   // the pole
+  PF.line(p, cx - 1, 29, cx + 1, 29, R.bark[0]);
+  const ay = 12 + dip;
+  PF.capsule(p, cx - 3, ay, 1.6, ay + arm, 1.6, 1.3, COAT);   // sleeves on the crossbar
+  PF.capsule(p, cx + 3, ay, 20.4, ay + arm, 1.6, 1.3, COAT);
+  for (const [x, sg] of [[1, -1], [21, 1]]) for (let k = 0; k < 3; k++)   // straw out of the cuffs
+    PF.line(p, x, ay + arm - 1 + k, x + sg * (1 + (k & 1)), ay + arm + k + 1, STRAW[2 + (k & 1)]);
+  PF.poly(p, [[cx - 4, ay - 1], [cx + 4, ay - 1], [cx + 5.5, 21.5 + dip], [cx - 5.5, 21.5 + dip]], COAT, { vShade: 0.35 });   // the kaftan
+  for (let x = cx - 5; x <= cx + 5; x++) if ((x + f) % 3 === 0) PF.px(p, x, 22 + dip, COAT[1]);   // ragged hem
+  PF.box(p, cx + 1, 16 + dip, 3, 3, POPPY.slice(0, 3), { r: 0 });   // a patch
+  PF.px(p, cx + 1, 16 + dip, '#e8d8b0'); PF.px(p, cx + 3, 18 + dip, '#e8d8b0');
+  for (let y = ay; y < 21 + dip; y += 2) PF.px(p, cx, y, COAT[0]);   // the front
+  for (let k = -2; k <= 2; k++) PF.line(p, cx + k, 22 + dip, cx + k * 1.4, 24 + dip, STRAW[k & 1 ? 2 : 3]);   // straw under the hem
+  for (let k = -2; k <= 2; k++) PF.px(p, cx + k, ay - 1, STRAW[3 + (k & 1)]);   // and at the neck
+  const hy = 6.5 + dip;
+  PF.ellipse(p, cx, hy, 4.2, 4.3, SACK);   // the sack head, tied at the neck
+  PF.line(p, cx - 2, hy + 4, cx + 2, hy + 4, SACK[0]);
+  for (const ex of [cx - 2, cx + 2]) {   // button eyes, or embers
+    PF.px(p, ex, hy, lit ? '#ffb040' : '#140c04'); PF.px(p, ex, hy + 1, lit ? '#e0501a' : '#2a1e12');
+    if (!lit) PF.px(p, ex - 1, hy, SACK[3]);
+  }
+  PF.line(p, cx - 2, hy + 2.5, cx + 2, hy + 2.5, SACK[0]);   // the stitched mouth
+  for (const x of [cx - 2, cx, cx + 2]) { PF.px(p, x, Math.round(hy + 1.5), SACK[0]); PF.px(p, x, Math.round(hy + 3.5), SACK[0]); }
+  PF.box(p, cx - 7, hy - 3.2, 14, 1.8, HAT, { r: 0.8 });   // the hat: a wide floppy brim, a dented crown
+  PF.poly(p, [[cx - 3.5, hy - 3], [cx - 2.5, hy - 6.4], [cx + 0.5, hy - 5.6], [cx + 3, hy - 6.4], [cx + 3.5, hy - 3]], HAT, { vShade: 0.3 });
+  PF.line(p, cx - 3, hy - 3.6, cx + 3, hy - 3.6, POPPY[1]);   // its band
+  PF.px(p, cx + 6, hy - 1, STRAW[3]); PF.px(p, cx - 6, hy - 1, STRAW[2]);   // straw poking out under it
+  return PF.outline(p, { ink: '#0e0a06' });
+}
 // a sheaf left standing in the stubble (decor)
 function mkSheaf() {
   const p = PF.create(15, 19);
@@ -6808,6 +6845,7 @@ const SPRITES = {
   vole:      { n: 4, make: mkVole },
   rook:      { n: 4, make: mkRook },
   sheafman:  { n: 4, make: mkSheafman },
+  scarecrow: { n: 4, make: mkScarecrow },
   strawgolem: { n: 4, make: mkStrawGolem },
   ryeTuft:   { n: 3, make: mkRyeTuft },
   cornflower: { n: 1, make: () => mkFlower(['#1a2a7a', '#3a5ad6', '#8ab0ff']) },

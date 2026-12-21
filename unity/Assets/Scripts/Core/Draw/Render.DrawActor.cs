@@ -540,12 +540,13 @@ namespace Twilight.Core
             l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, PI * 2); l.stroke(); l.globalAlpha = 1;
           }
           var hop = d.charge != null && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-          var hfr = hop ? (ice ? 0 : a.state == "windup" ? 1 : a.state == "dash" ? 2 : a.state == "rest" ? 3 : 0) : fr;
+          var hfr = hop ? (ice ? 0 : a.state == "windup" ? 1 : a.state == "dash" ? 2 : a.state == "rest" ? 3 : 0) : T(d.gaze) ? crowFrame(a, d.gaze, ice) : fr;
           double lift = (T(d.dive) ? flyLift(a, d.dive) : hop && a.state == "dash" && !ice ? Round(Sin(PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
             + (!double.IsNaN(a.tossAt) && s.t - a.tossAt < a.tossDur ? Round(Sin(PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
-            + (a.bub != null ? bubLift(a) : 0);   // Зачарованные пузыри: hanging in a bubble
+            + (a.bub != null ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
+            + (T(d.gaze) && a.state == "hop" && !ice ? crowLift(a, d.gaze) : 0);   // Пугало: up off its pole and down
           if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
             var k = 1 - a.riseT / (Or(a.riseMax, CONFIG.bog.riseT)); var gy = sy + Round((double)sz.h / 2);
             l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -682,7 +683,7 @@ namespace Twilight.Core
           var flip = a.hurl != null && a.hurl.ph == "air" ? Floor(a.hurl.t * 10) % 2 == 0 : a.lasso != null && a.lasso.ph != "pull" ? Floor(a.lasso.t * 12) % 2 == 0 : charging || d.thief || T(d.watch) || T(d.chain) || (T(d.dive) && a.state != "sky") || (T(d.hook) && T(a.state)) || (T(d.sting) && T(a.state)) || (T(d.blast) && T(a.state)) || (T(d.blow) && T(a.state)) || (T(d.eat) && T(a.gem)) || (T(d.sap) && T(a.state)) || (T(d.siege) && T(a.state)) || (T(d.lens) && T(a.state)) || (T(d.jet) && T(a.state)) || (T(d.prowl) && T(a.state)) || (T(d.hear) && T(a.state)) || T(d.skate) || a.fearT > 0 || T(a.lost) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
           var jit = (a.fearT > 0 && !ice && Floor(s.t * 20 + a.id) % 3 == 0) || (a.state == "windup" && !ice && !hop) || (T(d.blast) && a.state == "swell" && !ice && a.stateT < d.blast.fuse * 0.65) || (T(d.song) && a.state == "wake" && !ice) || (T(d.egg) && a.hatchT < d.egg.crack && !ice && Floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 == 0) || a.state == "slam" || a.state == "aim" || a.state == "roar" || a.state == "root" || (a.state == "heft" && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (T(Floor(s.t * 30) % 2) ? 1 : -1) : 0;
           var raise = a.state == "slam" ? Round((1 - a.stateT / d.slam.windup) * 5) : a.state == "heft" ? Round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-          double afr = T(d.egg) ? Min(2, Floor(Max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : T(d.song) ? (a.state == "sing" ? 1 + Floor(s.t * 8) % 2 : a.state == "wake" ? 1 : 0) : hop ? hfr : T(d.prowl) ? (ice || a.state == "rest" ? 0 : a.state == "crouch" ? 2 : a.state == "leap" ? 3 : fr % 2) : T(d.hear) ? (ice ? 0 : a.state == "listen" ? 2 : a.state == "sniff" ? 3 + Floor(s.t * 5 + a.phase) % 2 : a.state == "run" ? Floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state == "perch" || ice ? 0 : 1 + Floor(s.t * 12 + a.phase) % 3)
+          double afr = T(d.egg) ? Min(2, Floor(Max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : T(d.song) ? (a.state == "sing" ? 1 + Floor(s.t * 8) % 2 : a.state == "wake" ? 1 : 0) : hop ? hfr : T(d.prowl) ? (ice || a.state == "rest" ? 0 : a.state == "crouch" ? 2 : a.state == "leap" ? 3 : fr % 2) : T(d.gaze) ? crowFrame(a, d.gaze, ice) : T(d.hear) ? (ice ? 0 : a.state == "listen" ? 2 : a.state == "sniff" ? 3 + Floor(s.t * 5 + a.phase) % 2 : a.state == "run" ? Floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state == "perch" || ice ? 0 : 1 + Floor(s.t * 12 + a.phase) % 3)
             : ice ? fr : T(d.lens) && T(a.state) ? (a.state == "focus" ? Floor(s.t * 6 + a.phase) : 0) : T(d.jet) && T(a.state) ? (a.state == "pump" ? Floor(s.t * 5 + a.phase) : 0) : T(d.skate) ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : T(d.siege) ? (a.state == "span" ? Floor(s.t * 5 + a.phase) : a.state == "sight" && a.aimLock ? 1 : T(a.state) ? 0 : fr) : T(d.sap) ? (a.state == "run" || a.state == "flee" ? Floor(s.t * 14 + a.phase) : a.state == "plant" ? Floor(s.t * 12) : T(a.state) ? 0 : fr) : a.state == "dash" || a.state == "rush" ? Floor(s.t * 16) : T(d.dive) ? Floor(s.t * 4 + a.phase) : T(d.watch) ? (a.state == "turn" ? 0 : a.state == "horn" ? Floor(s.t * 12) : fr) : T(a.state) ? 0 : fr;   // a vulture's slow wingbeat
           if (slowed && T(SLOW_RING[a.slowBy]) && !T(d.dive) && !d.@float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + (double)sz.h / 2 - 1, Max(4, Round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
           if (d.thief && !ice) glow(sx, sy + bob, 16, "rgba(255,214,90,A)", 0.22 + Sin(s.t * 8) * 0.08);   // the hoard glints
@@ -792,6 +793,11 @@ namespace Twilight.Core
             }
           }
           if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
+          if (T(d.gaze) && a.state == "hop" && !ice)   // Пугало: its eyes burn while it hops at his back
+          {
+            double ey = py - (double)sz.h / 2 + 7 + (pfr == 1 || pfr == 3 ? 1 : 0);
+            l.globalCompositeOperation = "lighter"; glow(sx + jit, ey, 5, "rgba(255,150,50,A)", 0.28 + Sin(s.t * 12 + a.phase) * 0.08); l.globalCompositeOperation = "source-over";
+          }
           if (a.trapT > 0) {   // Волчий капкан, «Забытые капканы»: the shut jaws on its feet, in front of it; else Ловчий аркан's rope round it
             Trap jaw = null;
             foreach (var k in s.traps) if (k.foe == a.id && !k.armed && !T(k.open) && !k.dead) { jaw = k; break; }

@@ -1559,6 +1559,13 @@ const ENEMIES = {
   vole:     { name: 'Полёвка',          sprite: 'vole',     hp: 8,   speed: 28, dmg: 4,  r: 4,  xp: 1, from: 0,   weight: 10 },
   rook:     { name: 'Грач',             sprite: 'rook',     hp: 6,   speed: 40, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
   sheafman: { name: 'Снопник',          sprite: 'sheafman', hp: 40,  speed: 17, dmg: 8,  r: 7,  xp: 4, from: 120, weight: 3, straw: { burn: 2 } },
+  // Пугало (C244): it stands stock-still while the hero looks its way and hops after him while his back is turned. The hero
+  // looks where he last walked (h.dirX/dirY): it is seen while the cosine between that and the line from him to it is above
+  // `cos` (a little behind his shoulder too: walking sideways keeps it in sight) and it is within `far`. Unseen, it hops at
+  // `run` on average: each hop takes `hop` s in the air, then it stands `rest` s; seen, it freezes where it stands (a
+  // hop broken off lands at once). No more than `max` about at once
+  scarecrow: { name: 'Пугало',          sprite: 'scarecrow', hp: 70, speed: 12, dmg: 10, r: 7,  xp: 6, from: 180, weight: 2, straw: { burn: 2 },
+               gaze: { cos: -0.2, far: 170, run: 64, hop: 0.36, rest: 0.14, max: 4 } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   mimic:    { name: 'Фонарь-обманка',   sprite: 'mimic',    hp: 40,  speed: 44, dmg: 9,  r: 5,  xp: 4,
               mimic: { wake: 16, rise: 0.45, pounce: 170, coins: 6, coin: [2, 4] } },   // stands among the lanterns; wakes when the hero comes near or a weapon touches it
@@ -1657,6 +1664,7 @@ const LORE = {
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   vole: 'Полевая мышь, каких в ниве тьма. По одной не страшна, но к закату выходит целыми выводками и бежит прямо по колосьям.',
   rook: 'Чёрный грач с белёсым клювом. Грачи кружат над нивой стаей, падают сверху, клюют и снова взмывают.',
+  scarecrow: 'Пугало с дальнего края нивы: мешковина вместо лица, пуговицы вместо глаз, старый кафтан на жерди. Пока на него смотришь, стоит как вкопанное. Отвернёшься — подскакивает ближе. Соломенное: подожжённое, горит вдвое сильнее.',
   sheafman: 'Сноп, который забыли убрать с поля, и он ушёл сам. Перевязан соломенным жгутом, под колосьями тлеют два уголька. Медленный и плотный, но подожжённый горит вдвое сильнее: вспыхивает, как сухая солома.',
   strawgolem: 'Страж Закатной нивы: солома, увязанная на каменном остове, и маковый цвет на груди. Ударом оземь поднимает из жнивья трёх полёвок. Подожжённый, горит вдвое сильнее. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
@@ -1738,9 +1746,9 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками прямо по колосьям, над ними кружат грачи. Снопники бредут медленно и плотно, но подожжённые горят вдвое сильнее. У межи в траве ждут клещи.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками прямо по колосьям, над ними кружат грачи. Снопники бредут медленно и плотно, но подожжённые горят вдвое сильнее. Пугала крадутся со спины.',
     cost: 650, unlockAt: 960,
-    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick'], from: { wraith: 160, troll: 240 },
+    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow'], from: { wraith: 160, troll: 240 },
     swarm: ['vole', 'rook'], boss: 'strawgolem',
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
@@ -2002,6 +2010,7 @@ const TIPS = {
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   sapper: { run: true, text: 'Гоблин-подрывник поставил заряд: обойди его. Подойдёшь близко, фитиль вспыхнет и через миг рванёт. Взрыв бьёт и врагов, а в облаке газа поджигает его' },
+  scarecrow: { run: true, text: 'Пугало движется, только пока оно у тебя за спиной: тогда у него горят глаза и оно скачет быстрее тебя. Повернись к нему или беги вбок, и оно замрёт' },
   mole: { run: true, text: 'Слепыш услышал твои шаги и бежит на звук: он быстрее тебя. Замри на миг, и он потеряет тебя: встанет послушать, а потом начнёт рыскать вокруг. Крадучись, едва наклонив стик, ты слышен только вблизи, а рывок слышно в полтора раза дальше' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },

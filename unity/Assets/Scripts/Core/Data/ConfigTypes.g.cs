@@ -2073,6 +2073,7 @@ namespace Twilight.Core
         public EnemyDefLens lens;
         public EnemyDefSting sting;
         public EnemyDefStraw straw;
+        public EnemyDefGaze gaze;
         public EnemyDefMimic mimic;
         public bool thief;
         public bool boss;
@@ -2701,6 +2702,16 @@ namespace Twilight.Core
     public sealed partial class EnemyDefStraw
     {
         public double burn = double.NaN;
+    }
+
+    public sealed partial class EnemyDefGaze
+    {
+        public double cos = double.NaN;
+        public double far = double.NaN;
+        public double run = double.NaN;
+        public double hop = double.NaN;
+        public double rest = double.NaN;
+        public double max = double.NaN;
     }
 
     public sealed partial class EnemyDefMimic

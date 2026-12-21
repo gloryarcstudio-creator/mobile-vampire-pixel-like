@@ -598,6 +598,15 @@ namespace Twilight.Core
           double k = Min(1, Q.t / Tr.air);
           return Round(hold * (1 - k) + HURL_PEAK * 4 * k * (1 - k));
         }
+        // Пугало (ENEMIES.*.gaze): how high it is in its hop (a.hopP 0..1 through a hop and the rest after it), and its
+        // frame: 0 standing still, 1 crouched on its pole, 2 in the air, 3 landing
+        static double crowLift(Foe a, EnemyDefGaze G) { double air = G.hop / (G.hop + G.rest); return a.hopP < air ? Round(Sin(PI * a.hopP / air) * 6) : 0; }
+        static double crowFrame(Foe a, EnemyDefGaze G, bool ice)
+        {
+          if (ice || a.state != "hop") return 0;
+          double q = a.hopP / (G.hop / (G.hop + G.rest));
+          return q < 0.15 ? 1 : q < 0.8 ? 2 : 3;
+        }
         static double flyLift(Foe a, EnemyDefDive V)
         {
           if (a.state == "dive") return Round(V.height * Max(0, 1 - (1 - a.stateT / a.diveT0) * 3));

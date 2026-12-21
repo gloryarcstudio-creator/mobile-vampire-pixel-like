@@ -4497,6 +4497,52 @@ const META = {
   check('Закатная нива: у всех её врагов и стража есть рисунки, у убранства тоже; своя живность днём и ночью; страж поднимает полёвок; подожжённый снопник горит вдвое сильнее скелета',
     fieldT.spr && fieldT.decor && fieldT.life.join() === 'chaff,ryegleam,true' && fieldT.raise === 'vole' && fieldT.burn[1] > 0
       && Math.abs(fieldT.burn[0] / fieldT.burn[1] - fieldT.map[2]) < 0.25 && fieldT.burn[2] > 0 && fieldT.map.join() === 'field,strawgolem,2', JSON.stringify(fieldT));
+  // Пугало (C244): it stands while the hero looks its way (ahead of him, or beside him) and hops after him while it is
+  // at his back, `run` on average; a turn freezes it mid-hop; no more than `max` about; it burns like straw
+  const crowT = await game(() => {
+    const S = window.__sr, G = S.ENEMIES.scarecrow.gaze, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'field' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    const go = (g, n, inp, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; g.hero.iframes = 1; S.stepGame(g, 1 / 60, inp); if (ev) for (const k of g.events) ev.add(k); } };
+    const ev = new Set();
+    { // the hero looks right (he last walked right): one ahead, one beside him, one a little behind his shoulder stand; one behind hops
+      const g = mk(), h = g.hero; h.dirX = 1; h.dirY = 0;
+      const put = (dx, dy) => { const e = S.spawnEnemy(g, 'scarecrow', h.x + dx, h.y + dy); e.hp = e.maxHp = 1e9; return [e, e.x, e.y]; };
+      const L = [put(50, 0), put(0, 50), put(-8, 48), put(-50, 0), put(-30, -30)];
+      go(g, 30, { x: 0, y: 0 }, ev);
+      r.look = L.map(([e, x, y]) => e.state + ':' + (Math.hypot(e.x - x, e.y - y) > 1 ? 'moved' : 'stood')).join();
+      // he turns round to face it: it freezes at once, where it is (a hop broken off)
+      const [b] = L[3]; h.dirX = -1; const x1 = b.x; go(g, 1, { x: 0, y: 0 }, ev); r.turn = [b.state, +(b.x - x1).toFixed(2), b.hopP];
+      r.count = [g.crowHops > 0, g.crowFreezes];
+      // far off it is not seen even ahead
+      const g2 = mk(), h2 = g2.hero; h2.dirX = 1; h2.dirY = 0; const f = S.spawnEnemy(g2, 'scarecrow', h2.x + G.far + 6, h2.y); go(g2, 1, { x: 0, y: 0 }); r.far = f.state;
+      // its pace while unseen: `run` on average (a hop in the air, a rest on the ground), from well behind him
+      const g4 = mk(), h4 = g4.hero; h4.dirX = 1; h4.dirY = 0; const c = S.spawnEnemy(g4, 'scarecrow', h4.x - 150, h4.y), x0 = c.x;
+      go(g4, 93, { x: 0, y: 0 }); r.pace = [+((c.x - x0) / (93 / 60)).toFixed(1), G.run];
+      // a scare: it runs off like any scared foe
+      L[0][0].fearT = 1; go(g, 1, { x: 0, y: 0 }); r.fear = L[0][0].state;
+    }
+    { // bites: walking into one that stands bites like any foe
+      const g = mk(), h = g.hero; h.dirX = 1; h.dirY = 0; const e = S.spawnEnemy(g, 'scarecrow', h.x + 12, h.y); e.hp = e.maxHp = 1e9; const hp0 = h.hp;
+      for (let i = 0; i < 60 && h.hp === hp0; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 1, y: 0 }); }
+      r.bite = [+(hp0 - h.hp).toFixed(2), e.dmg, g.crowBites]; }
+    { const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.scarecrow; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = [g3.enemies.filter(o => !o.dead && o.type === 'scarecrow').length, G.max]; }
+    r.ev = ['crowhop', 'crowfreeze'].filter(k => ev.has(k)).join();
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('scarecrow')).map(([id]) => id).join();
+    r.straw = !!S.ENEMIES.scarecrow.straw;
+    r.spr = [0, 1, 2, 3].map(f => S.renderer.sprite('scarecrow', f).width + 'x' + S.renderer.sprite('scarecrow', f).height).join();
+    return r;
+  });
+  check('Пугало: стоит, пока герой смотрит в его сторону (впереди, сбоку, чуть за плечом), за спиной скачет к нему в среднем со своей скоростью; повернулся — замирает сразу; издалека не видно; кусает как обычный враг; не больше своего числа; горит как солома',
+    crowT.look === 'still:stood,still:stood,still:stood,hop:moved,hop:moved' && Math.abs(crowT.pace[0] - crowT.pace[1]) < 6 && crowT.turn.join() === 'still,0,0'
+      && crowT.count[0] && crowT.count[1] >= 1 && crowT.far === 'hop' && crowT.fear === null && crowT.bite[0] === crowT.bite[1] && crowT.bite[2] === 1
+      && crowT.cap[0] === crowT.cap[1] && crowT.ev === 'crowhop,crowfreeze' && crowT.where === 'field' && crowT.straw && /^(\d+x\d+,){3}\d+x\d+$/.test(crowT.spr), JSON.stringify(crowT));
 
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
