@@ -121,12 +121,13 @@ namespace Twilight.Core
           }
         }
         // Аркан: a roped foe stands caught while the rope flies out, then goes up over the crowd tumbling (`LASSO_PEAK` at the top)
-        const double LASSO_PEAK = 30;
+        const double LASSO_PEAK = 30, SPIN_LIFT = 8;
         static readonly string[] ROPE = { "#3a2412", "#b8925a", "#dcbc84" };
         static double lassoLift(Foe a)
         {
           var L = a.lasso;
           if (L.ph == "pull") return Round(Sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
+          if (L.ph == "spin") return SPIN_LIFT + Round(Sin(L.t * 30));   // Табунщик swings it round at head height
           double k = Min(1, L.t / L.air);
           return Round(LASSO_PEAK * 4 * k * (1 - k));
         }
@@ -171,6 +172,21 @@ namespace Twilight.Core
             {
               double k = Min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
               ropeCurve(hx, hy, (hx + tx) / 2, (hy + ty) / 2 + 5 * (1 - k), tx, ty, new double[] { 4, 2 });
+            }
+            else if (L.ph == "spin")   // Табунщик: round him on a taut rope from his raised hand, a ring of dust behind it
+            {
+              double k = Min(1, L.t / L.spin), rr = Hypot(e.x - h.x, e.y - h.y);
+              l.fillStyle = "#f4ead2";
+              for (int j = 1; j <= 8; j++)
+              {
+                double q = k - j * 0.035;
+                if (q <= 0) break;
+                double a = L.a + L.dir * q * PI * 2, px = Round(X(h.x + Cos(a) * rr)), py = Round(Y(h.y + Sin(a) * rr) - SPIN_LIFT);
+                l.globalAlpha = 0.75 - j * 0.08; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+              }
+              l.globalAlpha = 1;
+              ropeCurve(hx, hy - 4, (hx + ex) / 2, (hy - 4 + ey) / 2 - 2, ex, ey - 2, null);
+              spr(ENEMIES[e.type].sprite, 0, ex, Y(e.y) - lassoLift(e), Floor(L.t * 12) % 2 == 0, e.flash > 0);
             }
             else   // over the crowd: a streak of dust along its arc behind it, and the foe itself drawn on top, tumbling
             {

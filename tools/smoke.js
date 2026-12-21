@@ -2758,6 +2758,38 @@ const META = {
   check('Мыловарка: с Зачарованными пузырями, пузырей 3 вместо 2, пойманный враг уплывает от неё 24 в секунду; у Странника висит на месте',
     soapT.start === 'bubble/85' && soapT.s.count === 3 && soapT.s.caught && soapT.s.dx >= 22 && soapT.s.dx <= 26 && Math.abs(soapT.s.dy) < 2
       && soapT.w.count === 2 && soapT.w.caught && soapT.w.dx === 0 && soapT.w.dy === 0 && soapT.frames > 15 && soapT.alt > 15 && soapT.card === 3, JSON.stringify(soapT));
+  // Табунщик: he starts with Аркан (2 nooses, not 1) and 85 health. A skeleton 60 to his right, roped, is swung once round
+  // him at 26 before he throws it: on the way it strikes an elite skeleton standing 26 over him (0.6 of the blow, knocked
+  // away from him), and it is let go along the way it was going, 50 beyond the circle. The wanderer's goes straight out
+  const herderT = await game(() => {
+    const S = window.__sr, mk = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.xpNext = 1e9;
+      if (hero !== 'herder') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'lasso', level: 1 }); g.stats.crit = -1; }
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const run = hero => {
+      const { g, h, w } = mk(hero), e = foe(g, 'skeleton', h.x + 60, h.y), big = S.makeElite(g, foe(g, 'skeleton', h.x, h.y - 26), 'ward'), by0 = big.y, ph = [];
+      big.ward = big.wardMax = 0; big.hp = big.maxHp = 1e4;
+      let mid = -1, land = -1;
+      for (let i = 0; i < 150 && land < 0; i++) {
+        S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+        if (e.lasso) { w.cd = 1e9; if (ph[ph.length - 1] !== e.lasso.ph) ph.push(e.lasso.ph); }
+        if (e.lasso && e.lasso.ph === 'spin' && e.lasso.t > 0.2 && mid < 0) mid = Math.round(Math.hypot(e.x - h.x, e.y - h.y));
+        if (!e.lasso && ph.length) land = Math.round(Math.hypot(e.x - h.x, e.y - h.y));
+      }
+      return { count: w.st.count, ph: ph.join('>'), mid, hit: Math.round(1e4 - big.hp), pushed: big.y < by0 - 1, land, spins: g.lassoSpins, swept: g.lassoSwept };
+    };
+    const g0 = createGame(4, { hero: 'herder' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, h: run('herder'), w: run('wanderer'),
+      frames: S.renderer.sprite('herder', 5).width, alt: S.renderer.sprite('herderAlt', 0).width, card: S.HEROES.herder.perks.length };
+  });
+  check('Табунщик: с Арканом, арканов 2 вместо 1, пойманного раскручивает вокруг себя на 26 и сбивает им элиту (24 урона), потом бросает на 50 за круг; у Странника бросок сразу',
+    herderT.start === 'lasso/85' && herderT.h.count === 2 && herderT.h.ph === 'pull>spin>air' && herderT.h.mid === 26 && herderT.h.hit >= 21 && herderT.h.hit <= 27 && herderT.h.pushed
+      && herderT.h.land === 76 && herderT.h.spins === 1 && herderT.h.swept === 1
+      && herderT.w.count === 1 && herderT.w.ph === 'pull>air' && herderT.w.hit === 0 && herderT.w.spins === 0 && herderT.frames > 15 && herderT.alt > 15 && herderT.card === 3, JSON.stringify(herderT));
   // Свисток ласки: no weasel without the whistle. With it (first level) the weasel trots at the hero's heels; a gem 30 off
   // (inside the magnet's reach) is no errand, a red gem 150 off and a blue one 12 from it are: after 6 s it runs off, both
   // fly to him; a gem 300 off (beyond its reach) stays. At the fifth level it goes every 3.6 s and scoops 48 wide

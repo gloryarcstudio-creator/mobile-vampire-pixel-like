@@ -99,6 +99,7 @@ namespace Twilight.Core
         public CfgHeroSpill spill;
         public CfgHeroTrap trap;
         public CfgHeroWeasel weasel;
+        public CfgHeroSpin spin;
     }
 
     public sealed partial class CfgHeroRevenge
@@ -219,6 +220,15 @@ namespace Twilight.Core
         public double scoopPer = double.NaN;
         public double speed = double.NaN;
         public double home = double.NaN;
+    }
+
+    public sealed partial class CfgHeroSpin
+    {
+        public double r = double.NaN;
+        public double grow = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double pad = double.NaN;
     }
 
     public sealed partial class CfgDash
@@ -1618,6 +1628,8 @@ namespace Twilight.Core
 
     public sealed partial class Stats
     {
+        public double lassoMore = double.NaN;
+        public double lassoSpin = double.NaN;
         public double weasel = double.NaN;
         public double bubbleMore = double.NaN;
         public double bubbleDrift = double.NaN;
@@ -1697,7 +1709,7 @@ namespace Twilight.Core
         public double shove = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
+        public static readonly string[] Keys = { "lassoMore", "lassoSpin", "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -1706,6 +1718,8 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "lassoMore": return lassoMore;
+                    case "lassoSpin": return lassoSpin;
                     case "weasel": return weasel;
                     case "bubbleMore": return bubbleMore;
                     case "bubbleDrift": return bubbleDrift;
@@ -1790,6 +1804,8 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "lassoMore": lassoMore = value; return;
+                    case "lassoSpin": lassoSpin = value; return;
                     case "weasel": weasel = value; return;
                     case "bubbleMore": bubbleMore = value; return;
                     case "bubbleDrift": bubbleDrift = value; return;

@@ -171,7 +171,7 @@ namespace Twilight.Core
         {
             var st = s.stats; string k = Or(WEAPONS[id].kind, id);
             if (st == null) return 0;
-            return Or(st.amount, 0) + (k == "orbit" ? Or(st.bladeCount, 0) : 0) + (k == "bees" ? Or(st.beeCount, 0) : 0) + (k == "bubble" ? Or(st.bubbleMore, 0) : 0);   // …and Пасечница's bee, Мыловарка's bubble
+            return Or(st.amount, 0) + (k == "orbit" ? Or(st.bladeCount, 0) : 0) + (k == "bees" ? Or(st.beeCount, 0) : 0) + (k == "bubble" ? Or(st.bubbleMore, 0) : 0) + (k == "lasso" ? Or(st.lassoMore, 0) : 0);   // …and Пасечница's bee, Мыловарка's bubble
         }
         internal static void restat(Game s, Weapon w) { w.st = weaponStats(w.id, Min(w.level, Or(WEAPONS[w.id].max, w.level)), extraCount(s, w.id)); }
 

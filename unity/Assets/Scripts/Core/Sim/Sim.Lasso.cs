@@ -1,4 +1,4 @@
-// core.js: Аркан (C231): lassoKind, lassoable, lassoAct, lassoFly, lassoLand
+// core.js: Аркан (C231): lassoKind, lassoable, lassoAct, lassoFly, lassoSpin (Табунщик, C232), lassoLand
 using System;
 using System.Collections.Generic;
 using static Twilight.Core.Config;
@@ -40,6 +40,7 @@ namespace Twilight.Core
                 {
                     src = w.id, ph = "pull", t = 0, x0 = e.x, y0 = e.y, x1 = x1, y1 = y1, dmg = ws.dmg, r = ws.r * st.area, flat = ws.flat,
                     spl = ws.spl, daze = ws.daze, bind = Or(ws.bind, 0) * st.dur, pull = ws.pull, air = ws.air, seed = s.lassoN++ % 64,
+                    spin = Or(st.lassoSpin, 0), toss = ws.toss, edge = ws.edge, a = 0, d = 0, dir = 0, hit = new List<double>(),   // Табунщик swings it round first
                 };
                 e.under = true; e.kbx = e.kby = 0; e.slowT = 0; s.lassoCaught++;
             }
@@ -56,13 +57,46 @@ namespace Twilight.Core
             if (L.ph == "pull")
             {
                 if (L.t < L.pull) return;
+                if (L.spin > 0)   // Табунщик: round himself first, one way or the other
+                {
+                    var h = s.hero;
+                    L.ph = "spin"; L.t = 0; L.a = Atan2(o.y - h.y, o.x - h.x); L.d = Hypot(o.x - h.x, o.y - h.y); L.dir = L.seed % 2 != 0 ? -1 : 1;
+                    s.lassoSpins++; s.events.Add("lassospin");
+                    return;
+                }
                 L.ph = "air"; L.t = 0; L.x0 = o.x; L.y0 = o.y;
                 s.events.Add("lassothrow");
                 return;
             }
+            if (L.ph == "spin") { lassoSpin(s, o, L); return; }
             double k = Min(1, L.t / L.air);
             o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
             if (k >= 1) lassoLand(s, o);
+        }
+
+        // Табунщик's swing: the foe goes once round him at CONFIG.hero.spin.r, drawn in from where it was caught; each foe it meets
+        // on the way is struck and knocked away from him, once a turn; at the end of the turn it is let go, flying on out from
+        // the circle the way it was going (`toss` beyond it, in sight)
+        static void lassoSpin(Game s, Foe o, Lasso L)
+        {
+            var h = s.hero; var C = CONFIG.hero.spin; double k = Min(1, L.t / L.spin), a = L.a + L.dir * k * PI * 2;
+            double rr = L.d + (C.r - L.d) * Min(1, L.t / C.grow), ux = Cos(a), uy = Sin(a);
+            o.x = h.x + ux * rr; o.y = h.y + uy * rr;
+            var src = s.dmgSrc; s.dmgSrc = L.src;
+            forEnemiesNear(s, o.x, o.y, o.r + 24, m =>
+            {
+                if (m == o || m.dead || m.prop || m.sleep || m.under || T(m.illusion) || m.blink != null || L.hit.Contains(m.id)) return;
+                if (Hypot(m.x - o.x, m.y - o.y) >= o.r + m.r + C.pad) return;
+                L.hit.Add(m.id);
+                double dx = m.x - h.x, dy = m.y - h.y, d = Or(Hypot(dx, dy), 1);
+                damageEnemy(s, m, L.dmg * C.dmg, dx / d, dy / d, C.kb); s.lassoSwept++;
+            });
+            s.dmgSrc = src;
+            if (k < 1) return;
+            double mx = s.view.w / 2 - L.edge, my = s.view.h / 2 - L.edge;
+            L.ph = "air"; L.t = 0; L.x0 = o.x; L.y0 = o.y;
+            L.x1 = h.x + Max(-mx, Min(mx, ux * (rr + L.toss))); L.y1 = h.y + Max(-my, Min(my, uy * (rr + L.toss)));
+            s.events.Add("lassothrow");
         }
 
         // it comes down: it takes the blow, and every foe in the ring round it takes `spl` of it and is knocked out of the ring;

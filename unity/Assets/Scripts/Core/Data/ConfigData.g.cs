@@ -93,6 +93,7 @@ namespace Twilight.Core
                         speed = 150.0,
                         home = 9.0,
                     },
+                    spin = new CfgHeroSpin { r = 26.0, grow = 0.12, dmg = 0.6, kb = 70.0, pad = 3.0 },
                 },
                 graze = 7.0,
                 dash = new CfgDash
@@ -2026,6 +2027,8 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                lassoMore = 0.0,
+                lassoSpin = 0.0,
                 weasel = 0.0,
                 bubbleMore = 0.0,
                 bubbleDrift = 0.0,
@@ -4597,6 +4600,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { bubbleMore = 1.0, bubbleDrift = 24.0, maxHp = -15.0 },
                 } },
+                { "herder", new HeroDef
+                {
+                    name = "Табунщик",
+                    sprite = "herder",
+                    weapon = "lasso",
+                    cost = 400.0,
+                    alt = 200.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "На 1 аркан больше" },
+                        new string[] { "+", "Раскручивает пойманного вокруг себя и сбивает им врагов" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { lassoMore = 1.0, lassoSpin = 0.5, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -5259,7 +5277,7 @@ namespace Twilight.Core
                 { "winPass", new AchDef { name = "Хозяин перевала", text = "Победи Владыку на Снежном перевале", stat = "wonPass", goal = 1.0, gold = 200.0 } },
                 { "winAsh", new AchDef { name = "Хозяин пустоши", text = "Победи Владыку на Пепельной пустоши", stat = "wonAsh", goal = 1.0, gold = 250.0 } },
                 { "winMarsh", new AchDef { name = "Хозяин топи", text = "Победи Владыку в Туманной топи", stat = "wonMarsh", goal = 1.0, gold = 300.0 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 30.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 31.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef { name = "Хозяин заставы", text = "Победи Владыку на Павшей заставе", stat = "wonRuins", goal = 1.0, gold = 350.0 } },
                 { "winMines", new AchDef { name = "Хозяин копей", text = "Победи Владыку в Хрустальных копях", stat = "wonMines", goal = 1.0, gold = 400.0 } },

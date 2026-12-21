@@ -19,19 +19,19 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "lassogo", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit", "skate",
-            "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut",
-            "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip", "gyrebreak",
-            "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow", "conebounce",
-            "conerest", "blast", "twang", "soulin", "flint", "millcrush", "twinpop", "sagedouble",
-            "ram", "beego", "bsting", "salamander", "hit", "crithit", "kill", "powder",
-            "gem", "shoot", "coin", "rune", "runeburst", "flare", "zap", "cast",
-            "castup", "draw", "loose", "throw", "bite", "leap", "pounce", "cut",
-            "clank", "crush", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow",
-            "gulp", "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns",
-            "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish",
-            "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip",
-            "fright"
+            "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit",
+            "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim",
+            "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip",
+            "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow",
+            "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush", "twinpop",
+            "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit", "kill",
+            "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare", "zap",
+            "cast", "castup", "draw", "loose", "throw", "bite", "leap", "pounce",
+            "cut", "clank", "crush", "propbreak", "idolshot", "sling", "ricochet", "meteor",
+            "swallow", "gulp", "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer",
+            "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr",
+            "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance",
+            "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -556,6 +556,7 @@ namespace Twilight.Core.Sound
                 ["shackfree"] = (300, () => { tone(900, 700, 0.04, "triangle", 0.01); Each(new double[] { 600, 500, 420 }, (f, i) => tone(f, f * 0.9, 0.04, "square", 0.006, 0.06 + i * 0.07)); }),   // it springs open and drops
                 ["shackmiss"] = (400, () => { tone(400, 200, 0.08, "triangle", 0.008); puff(0.12, 0.008); }),   // thrown short: the chain thumps the ground
                 ["lassogo"] = (250, () => { puff(0.1, 0.008); tone(900, 1500, 0.08, "triangle", 0.005); tone(1500, 1100, 0.04, "sine", 0.003, 0.07); }),   // Аркан: the noose whirrs out and snaps tight
+                ["lassospin"] = (250, () => { puff(0.42, 0.007); tone(170, 300, 0.22, "sine", 0.004); tone(300, 170, 0.22, "sine", 0.004, 0.22); }),   // Табунщик swings it round: a rope whirring past
                 ["lassothrow"] = (250, () => { puff(0.2, 0.012); tone(380, 160, 0.2, "sine", 0.005); }),   // swung up and thrown: a whoosh
                 ["lassoland"] = (160, () => { tone(110, 50, 0.14, "square", 0.02); puff(0.12, 0.014); }),   // it comes down in the crowd: a thud and dust
                 ["bubble"] = (220, () => { tone(360, 640, 0.09, "sine", 0.012); tone(720, 980, 0.05, "sine", 0.004, 0.03); }),   // Зачарованные пузыри: a soft bloop as they float out

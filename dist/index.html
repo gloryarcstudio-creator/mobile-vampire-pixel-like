@@ -796,7 +796,12 @@ const CONFIG = {
           // d / `near`)), and there every gem within `scoop` (+ `scoopPer` a level) flies to the hero as if the magnet had
           // caught it; then it runs back. `home`: how far behind his heels it trots. Forest, level 5 from the start, two 48-run
           // samples: 21 and 23 wins vs 22 and 17 without it, median life 869 / 871 s vs 466 / 424 (~170 errands, ~1 500 gems a run)
-          weasel: { every: 6, everyPer: -0.6, reach: 240, near: 100, scoop: 24, scoopPer: 6, speed: 150, home: 9 } },
+          weasel: { every: 6, everyPer: -0.6, reach: 240, near: 100, scoop: 24, scoopPer: 6, speed: 150, home: 9 },
+          // Табунщик's swing (stat lassoSpin = how long one turn takes): once his noose has a foe, he swings it once round
+          // himself before he lets go. It is drawn in to `r` from him in the first `grow` s; every foe it touches on the way
+          // round (within the two foes' radii + `pad`) takes `dmg` of the lasso's blow and is knocked `kb` away from him,
+          // once a turn. Then it flies on out along the way it was going, the lasso's `toss` beyond the circle
+          spin: { r: 26, grow: 0.12, dmg: 0.6, kb: 70, pad: 3 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1901,7 +1906,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2481,6 +2486,13 @@ const HEROES = {
   soaper:    { name: 'Мыловарка',     sprite: 'soaper',    weapon: 'bubble', cost: 400, alt: 200,
                perks: [['+', 'На 1 пузырь больше'], ['+', 'Пойманный враг уплывает от неё в пузыре'], ['-', 'Здоровья на 15 меньше']],
                mods: { bubbleMore: 1, bubbleDrift: 24, maxHp: -15 } },
+  // Табунщик (C232): a horse-herder of the steppe with a rope. He throws `lassoMore` more nooses each time (Ловчий
+  // аркан's too), and swings each foe he ropes once round himself before he throws it (`lassoSpin` s a turn; see
+  // CONFIG.hero.spin): it knocks away the foes it meets on the way round. Forest 48: 23 and 21 (--seed0 48) wins vs the
+  // wanderer with the lasso from the start 26 / 19 and without it 21 / 18; his lasso 243–257 dps (the wanderer's 133–156)
+  herder:    { name: 'Табунщик',      sprite: 'herder',    weapon: 'lasso', cost: 400, alt: 200,
+               perks: [['+', 'На 1 аркан больше'], ['+', 'Раскручивает пойманного вокруг себя и сбивает им врагов'], ['-', 'Здоровья на 15 меньше']],
+               mods: { lassoMore: 1, lassoSpin: 0.5, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -4195,6 +4207,65 @@ function mkSoaper(f) {
   PF.px(q, rx, ry, '#d8f0ff');   // the soap film in the ring
   if (walk) soapBubble(q, rx + 0.4 - f * 0.5, ry - 3.4 - (f % 2) * 0.5, f % 2 ? 1.2 : 1.5);   // one floating off the ring
   else soapBubble(q, rx, ry - (f === 5 ? 3.3 : 2.7), f === 5 ? 1.8 : 1.2);   // one swelling on the ring
+  return q;
+}
+
+// Табунщик: a horse-herder of the steppe. A wide-brimmed felt hat with a red band, a weathered face with a drooping black
+// moustache; a short teal kaftan with a red sash, wide dark trousers in tall boots; a coil of rope over his far shoulder.
+// His near hand is up: walking, the open loop of his rope goes round over his hat; standing, it hangs at his side
+const KAFTAN = ['#0c2228', '#164048', '#22646a', '#3a8c8a', '#6ab8a8'];
+const HFELT = ['#1c120c', '#3a2618', '#5c3e26', '#7e5a3a'];
+const HEMP = ['#3a2412', '#7a5a32', '#b8925a', '#dcbc84'];
+function herderLoop(q, cx, cy, rx, ry, ph) {   // the open loop of rope over the sprite: a thin ring, its near half lighter
+  const n = Math.max(12, Math.round((rx + ry) * 4));
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + ph, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+    PF.px(q, x, y, Math.sin(a) > 0 ? HEMP[3] : HEMP[2]);
+  }
+}
+function mkHerder(f) {
+  const p = PF.create(22, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm low behind, a coil of rope hung from that shoulder
+  PF.capsule(p, 8.4, 12.4 + b, 7.4 - flow * 0.3, 16.2 + b, 1.3, 1.2, KAFTAN.slice(0, 3));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.8 + b, 1.1, 1.1, R.skin.slice(0, 3));
+  // legs in wide dark trousers, tall boots
+  PF.capsule(p, 9.6, 18.6 + b, 9.6 - sw, 22.4, 1.5, 1.3, R.pants);
+  PF.capsule(p, 12, 18.6 + b, 12 + sw, 22.4, 1.6, 1.4, R.pants);
+  PF.capsule(p, 9.6 - sw, 21.6, 9.8 - sw, 24.4, 1.4, 1.3, R.leather);
+  PF.capsule(p, 12 + sw, 21.6 - (walk && sw > 1 ? 0.6 : 0), 12.4 + sw, 24.4 - (walk && sw > 1 ? 0.6 : 0), 1.5, 1.4, R.leather);
+  PF.ellipse(p, 10.2 - sw, 25, 2.1, 1.1, R.leather.slice(0, 3));
+  PF.ellipse(p, 12.9 + sw, 25 - (walk && sw > 1 ? 0.6 : 0), 2.2, 1.2, R.leather.slice(0, 3));
+  // the short teal kaftan to mid-thigh, its skirt parting as he walks, a light edge down the front
+  PF.poly(p, [[8, 10.8 + b], [13.8, 10.8 + b], [14.4, 15.2 + b], [15 + flow * 0.4, 19.6 + b], [7 - flow * 0.4, 19.6 + b], [7.6, 15.2 + b]], KAFTAN, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 12.6, 11.4 + b, 13.4 + flow * 0.2, 19.2 + b, KAFTAN[4]);
+  // the red sash, its end hanging at the hip
+  PF.line(p, 7.6, 15 + b, 14.4, 15 + b, R.red[2]); PF.line(p, 7.6, 15.8 + b, 14.4, 15.8 + b, R.red[1]);
+  PF.px(p, 8, 16.8 + b + flow * 0.2, R.red[2]); PF.px(p, 7.8, 17.6 + b + flow * 0.3, R.red[3]);
+  // the coil of rope across his chest from the far shoulder
+  PF.line(p, 8.6, 11 + b, 12.6, 14.6 + b, HEMP[1]); PF.line(p, 8.6, 11.8 + b, 12.2, 15 + b, HEMP[2]);
+  PF.ellipse(p, 8, 12.8 + b, 1.6, 2, HEMP.slice(0, 3), { rim: false });
+  // head: a weathered face, a drooping black moustache, the felt hat with a wide brim and a red band
+  PF.ellipse(p, 9.8, 7.4 + b, 1.8, 2.4, HFELT, { bias: 0.5 });   // dark hair at the back under the hat
+  PF.ellipse(p, 12.2, 7.8 + b, 2.7, 2.9, R.skin, { bias: 0.4 });
+  PF.px(p, 13.2, 7.2 + b, ink);
+  PF.line(p, 12.6, 9 + b, 14.6, 9 + b, '#1a1410'); PF.px(p, 14.6, 9.8 + b, '#1a1410'); PF.px(p, 12.4, 9.8 + b, '#1a1410');   // the moustache
+  PF.px(p, 14.6, 8.2 + b, R.skin[2]);
+  PF.poly(p, [[8.6, 5 + b], [9.4, 1.6 + b], [13.4, 1.4 + b], [14, 5 + b]], HFELT, { bias: 0.5 });   // the crown
+  PF.line(p, 8.8, 4.2 + b, 13.8, 4.2 + b, R.red[2]);   // its band
+  PF.poly(p, [[5.6, 5.2 + b], [16.6, 4.8 + b], [16.8, 6 + b], [5.8, 6.4 + b]], HFELT, { bias: 0.5 });   // the wide brim
+  // the near arm up, the rope from his fist
+  const hx = 15.6 + (walk ? -sw * 0.15 : 0.6), hy = walk ? 9.2 + b : 14 + b;
+  PF.capsule(p, 13.6, 12 + b, hx - 0.4, hy + 0.6, 1.3, 1.1, KAFTAN.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.1, 1.1, R.skin.slice(1));
+  const q = PF.outline(p, { ink });
+  if (walk) {   // the loop goes round over his hat
+    PF.line(q, hx + 0.4, hy - 1, hx + 1.6, hy - 5, HEMP[2]);
+    herderLoop(q, 17.8, 2.4 + b * 0.5, 3.3, 1.4, f * Math.PI / 2);
+  } else {   // it hangs at his side
+    PF.line(q, hx + 0.6, hy + 1, hx + 1.4, hy + 6, HEMP[2]);
+    herderLoop(q, hx + 1.6, hy + 8.4 + (f === 5 ? 0.4 : 0), 1.8, 2.4, 0);
+  }
   return q;
 }
 
@@ -9012,6 +9083,7 @@ const SPRITES = {
   flyer: { n: 6, make: mkFlyer },
   borderer: { n: 6, make: mkBorderer },
   soaper: { n: 6, make: mkSoaper },
+  herder: { n: 6, make: mkHerder },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -9432,7 +9504,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -9511,7 +9583,7 @@ function createGame(seed, opts = {}) {
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
-    lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero
+    lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0, lassoSpins: 0, lassoSwept: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero; Табунщик's swings, foes the swung one struck
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
@@ -9731,7 +9803,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -15117,7 +15189,8 @@ function lassoAct(s, w, ws, dt) {
     const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, mx = s.view.w / 2 - ws.edge, my = s.view.h / 2 - ws.edge;
     const x1 = h.x + Math.max(-mx, Math.min(mx, dx + dx / d * ws.toss)), y1 = h.y + Math.max(-my, Math.min(my, dy + dy / d * ws.toss));   // in sight
     e.lasso = { src: w.id, ph: 'pull', t: 0, x0: e.x, y0: e.y, x1, y1, dmg: ws.dmg, r: ws.r * st.area, flat: ws.flat,
-      spl: ws.spl, daze: ws.daze, bind: (ws.bind || 0) * st.dur, pull: ws.pull, air: ws.air, seed: s.lassoN++ % 64 };
+      spl: ws.spl, daze: ws.daze, bind: (ws.bind || 0) * st.dur, pull: ws.pull, air: ws.air, seed: s.lassoN++ % 64,
+      spin: st.lassoSpin || 0, toss: ws.toss, edge: ws.edge, a: 0, d: 0, dir: 0, hit: [] };   // Табунщик swings it round first
     e.under = true; e.kbx = e.kby = 0; e.slowT = 0; s.lassoCaught++;
   }
   s.events.push('lassogo');
@@ -15130,13 +15203,42 @@ function lassoFly(s, o, dt) {
   L.t += dt;
   if (L.ph === 'pull') {
     if (L.t < L.pull) return;
+    if (L.spin > 0) {   // Табунщик: round himself first, one way or the other
+      const h = s.hero;
+      L.ph = 'spin'; L.t = 0; L.a = Math.atan2(o.y - h.y, o.x - h.x); L.d = Math.hypot(o.x - h.x, o.y - h.y); L.dir = L.seed % 2 ? -1 : 1;
+      s.lassoSpins++; s.events.push('lassospin');
+      return;
+    }
     L.ph = 'air'; L.t = 0; L.x0 = o.x; L.y0 = o.y;
     s.events.push('lassothrow');
     return;
   }
+  if (L.ph === 'spin') { lassoSpin(s, o, L); return; }
   const k = Math.min(1, L.t / L.air);
   o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
   if (k >= 1) lassoLand(s, o);
+}
+// Табунщик's swing: the foe goes once round him at CONFIG.hero.spin.r, drawn in from where it was caught; each foe it meets
+// on the way is struck and knocked away from him, once a turn; at the end of the turn it is let go, flying on out from
+// the circle the way it was going (`toss` beyond it, in sight)
+function lassoSpin(s, o, L) {
+  const h = s.hero, C = CONFIG.hero.spin, k = Math.min(1, L.t / L.spin), a = L.a + L.dir * k * Math.PI * 2;
+  const rr = L.d + (C.r - L.d) * Math.min(1, L.t / C.grow), ux = Math.cos(a), uy = Math.sin(a);
+  o.x = h.x + ux * rr; o.y = h.y + uy * rr;
+  const src = s.dmgSrc; s.dmgSrc = L.src;
+  forEnemiesNear(s, o.x, o.y, o.r + 24, m => {
+    if (m === o || m.dead || m.prop || m.sleep || m.under || m.illusion || m.blink || L.hit.includes(m.id)) return;
+    if (Math.hypot(m.x - o.x, m.y - o.y) >= o.r + m.r + C.pad) return;
+    L.hit.push(m.id);
+    const dx = m.x - h.x, dy = m.y - h.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, m, L.dmg * C.dmg, dx / d, dy / d, C.kb); s.lassoSwept++;
+  });
+  s.dmgSrc = src;
+  if (k < 1) return;
+  const mx = s.view.w / 2 - L.edge, my = s.view.h / 2 - L.edge;
+  L.ph = 'air'; L.t = 0; L.x0 = o.x; L.y0 = o.y;
+  L.x1 = h.x + Math.max(-mx, Math.min(mx, ux * (rr + L.toss))); L.y1 = h.y + Math.max(-my, Math.min(my, uy * (rr + L.toss)));
+  s.events.push('lassothrow');
 }
 // it comes down: it takes the blow, and every foe in the ring round it takes `spl` of it and is knocked out of the ring;
 // all are dazed (a guardian only wounded). Ловчий аркан: the thrown one lies bound (held as in the wolf trap's jaws)
@@ -17485,7 +17587,7 @@ function loadRun(json) {
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
-  for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems']) s[k] = s[k] || 0;   // Аркан
+  for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems', 'lassoSpins', 'lassoSwept']) s[k] = s[k] || 0;   // Аркан
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;
@@ -18538,10 +18640,11 @@ function createRenderer(canvas) {
     return Math.round(k * 9 + Math.sin(B.ht * 4 + B.seed) * 1.5 * k);
   }
   // Аркан: a roped foe stands caught while the rope flies out, then goes up over the crowd tumbling (`LASSO_PEAK` at the top)
-  const LASSO_PEAK = 30, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
+  const LASSO_PEAK = 30, SPIN_LIFT = 8, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
   function lassoLift(a) {
     const L = a.lasso;
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
+    if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
     const k = Math.min(1, L.t / L.air);
     return Math.round(LASSO_PEAK * 4 * k * (1 - k));
   }
@@ -18577,6 +18680,18 @@ function createRenderer(canvas) {
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
         ropeCurve(hx, hy, (hx + tx) / 2, (hy + ty) / 2 + 5 * (1 - k), tx, ty, [4, 2]);
+      } else if (L.ph === 'spin') {   // Табунщик: round him on a taut rope from his raised hand, a ring of dust behind it
+        const k = Math.min(1, L.t / L.spin), rr = Math.hypot(e.x - h.x, e.y - h.y);
+        l.fillStyle = '#f4ead2';
+        for (let j = 1; j <= 8; j++) {
+          const q = k - j * 0.035;
+          if (q <= 0) break;
+          const a = L.a + L.dir * q * Math.PI * 2, px = Math.round(X(h.x + Math.cos(a) * rr)), py = Math.round(Y(h.y + Math.sin(a) * rr) - SPIN_LIFT);
+          l.globalAlpha = 0.75 - j * 0.08; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+        }
+        l.globalAlpha = 1;
+        ropeCurve(hx, hy - 4, (hx + ex) / 2, (hy - 4 + ey) / 2 - 2, ex, ey - 2, null);
+        spr(ENEMIES[e.type].sprite, 0, ex, Y(e.y) - lassoLift(e), Math.floor(L.t * 12) % 2 === 0, e.flash > 0);
       } else {   // over the crowd: a streak of dust along its arc behind it, and the foe itself drawn on top, tumbling
         const k = Math.min(1, L.t / L.air);
         l.fillStyle = '#efe4c8';
@@ -22521,7 +22636,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph === 'air' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -26533,6 +26648,7 @@ function createAudio() {
     shackfree: [300, () => { tone(900, 700, 0.04, 'triangle', 0.01); [600, 500, 420].forEach((f, i) => tone(f, f * 0.9, 0.04, 'square', 0.006, 0.06 + i * 0.07)); }],   // it springs open and drops
     shackmiss: [400, () => { tone(400, 200, 0.08, 'triangle', 0.008); puff(0.12, 0.008); }],   // thrown short: the chain thumps the ground
     lassogo:    [250, () => { puff(0.1, 0.008); tone(900, 1500, 0.08, 'triangle', 0.005); tone(1500, 1100, 0.04, 'sine', 0.003, 0.07); }],   // Аркан: the noose whirrs out and snaps tight
+    lassospin:  [250, () => { puff(0.42, 0.007); tone(170, 300, 0.22, 'sine', 0.004); tone(300, 170, 0.22, 'sine', 0.004, 0.22); }],   // Табунщик swings it round: a rope whirring past
     lassothrow: [250, () => { puff(0.2, 0.012); tone(380, 160, 0.2, 'sine', 0.005); }],   // swung up and thrown: a whoosh
     lassoland:  [160, () => { tone(110, 50, 0.14, 'square', 0.02); puff(0.12, 0.014); }],   // it comes down in the crowd: a thud and dust
     bubble:   [220, () => { tone(360, 640, 0.09, 'sine', 0.012); tone(720, 980, 0.05, 'sine', 0.004, 0.03); }],   // Зачарованные пузыри: a soft bloop as they float out
@@ -26604,7 +26720,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['lassogo', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -28862,6 +28978,8 @@ function heroStats() {
     ...(st.kiteSlow ? [['iKite', 'Замедление', String(st.kiteSlow).replace('.', ',') + ' с', st.kiteSlow]] : []),
     ...(st.stakeTwin ? [['iStockade', 'Второй ряд', 'да', st.stakeTwin]] : []),
     ...(st.stakeMore ? [['iStakes', 'Колья в ряду', '+' + st.stakeMore, st.stakeMore]] : []),
+    ...(st.lassoMore ? [['iLasso', 'Арканы', '+' + st.lassoMore, st.lassoMore]] : []),
+    ...(st.lassoSpin ? [['iNoose', 'Раскрутка', 'да', st.lassoSpin]] : []),
     ...(st.bubbleMore ? [['iBubble', 'Пузыри', '+' + st.bubbleMore, st.bubbleMore]] : []),
     ...(st.bubbleDrift ? [['iFroth', 'Унос пузыря', 'да', st.bubbleDrift]] : []),
     ...(st.pegMore ? [['iThread', 'Колышки', '+' + st.pegMore, st.pegMore]] : []),

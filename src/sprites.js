@@ -1285,6 +1285,65 @@ function mkSoaper(f) {
   return q;
 }
 
+// Табунщик: a horse-herder of the steppe. A wide-brimmed felt hat with a red band, a weathered face with a drooping black
+// moustache; a short teal kaftan with a red sash, wide dark trousers in tall boots; a coil of rope over his far shoulder.
+// His near hand is up: walking, the open loop of his rope goes round over his hat; standing, it hangs at his side
+const KAFTAN = ['#0c2228', '#164048', '#22646a', '#3a8c8a', '#6ab8a8'];
+const HFELT = ['#1c120c', '#3a2618', '#5c3e26', '#7e5a3a'];
+const HEMP = ['#3a2412', '#7a5a32', '#b8925a', '#dcbc84'];
+function herderLoop(q, cx, cy, rx, ry, ph) {   // the open loop of rope over the sprite: a thin ring, its near half lighter
+  const n = Math.max(12, Math.round((rx + ry) * 4));
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + ph, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+    PF.px(q, x, y, Math.sin(a) > 0 ? HEMP[3] : HEMP[2]);
+  }
+}
+function mkHerder(f) {
+  const p = PF.create(22, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm low behind, a coil of rope hung from that shoulder
+  PF.capsule(p, 8.4, 12.4 + b, 7.4 - flow * 0.3, 16.2 + b, 1.3, 1.2, KAFTAN.slice(0, 3));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.8 + b, 1.1, 1.1, R.skin.slice(0, 3));
+  // legs in wide dark trousers, tall boots
+  PF.capsule(p, 9.6, 18.6 + b, 9.6 - sw, 22.4, 1.5, 1.3, R.pants);
+  PF.capsule(p, 12, 18.6 + b, 12 + sw, 22.4, 1.6, 1.4, R.pants);
+  PF.capsule(p, 9.6 - sw, 21.6, 9.8 - sw, 24.4, 1.4, 1.3, R.leather);
+  PF.capsule(p, 12 + sw, 21.6 - (walk && sw > 1 ? 0.6 : 0), 12.4 + sw, 24.4 - (walk && sw > 1 ? 0.6 : 0), 1.5, 1.4, R.leather);
+  PF.ellipse(p, 10.2 - sw, 25, 2.1, 1.1, R.leather.slice(0, 3));
+  PF.ellipse(p, 12.9 + sw, 25 - (walk && sw > 1 ? 0.6 : 0), 2.2, 1.2, R.leather.slice(0, 3));
+  // the short teal kaftan to mid-thigh, its skirt parting as he walks, a light edge down the front
+  PF.poly(p, [[8, 10.8 + b], [13.8, 10.8 + b], [14.4, 15.2 + b], [15 + flow * 0.4, 19.6 + b], [7 - flow * 0.4, 19.6 + b], [7.6, 15.2 + b]], KAFTAN, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 12.6, 11.4 + b, 13.4 + flow * 0.2, 19.2 + b, KAFTAN[4]);
+  // the red sash, its end hanging at the hip
+  PF.line(p, 7.6, 15 + b, 14.4, 15 + b, R.red[2]); PF.line(p, 7.6, 15.8 + b, 14.4, 15.8 + b, R.red[1]);
+  PF.px(p, 8, 16.8 + b + flow * 0.2, R.red[2]); PF.px(p, 7.8, 17.6 + b + flow * 0.3, R.red[3]);
+  // the coil of rope across his chest from the far shoulder
+  PF.line(p, 8.6, 11 + b, 12.6, 14.6 + b, HEMP[1]); PF.line(p, 8.6, 11.8 + b, 12.2, 15 + b, HEMP[2]);
+  PF.ellipse(p, 8, 12.8 + b, 1.6, 2, HEMP.slice(0, 3), { rim: false });
+  // head: a weathered face, a drooping black moustache, the felt hat with a wide brim and a red band
+  PF.ellipse(p, 9.8, 7.4 + b, 1.8, 2.4, HFELT, { bias: 0.5 });   // dark hair at the back under the hat
+  PF.ellipse(p, 12.2, 7.8 + b, 2.7, 2.9, R.skin, { bias: 0.4 });
+  PF.px(p, 13.2, 7.2 + b, ink);
+  PF.line(p, 12.6, 9 + b, 14.6, 9 + b, '#1a1410'); PF.px(p, 14.6, 9.8 + b, '#1a1410'); PF.px(p, 12.4, 9.8 + b, '#1a1410');   // the moustache
+  PF.px(p, 14.6, 8.2 + b, R.skin[2]);
+  PF.poly(p, [[8.6, 5 + b], [9.4, 1.6 + b], [13.4, 1.4 + b], [14, 5 + b]], HFELT, { bias: 0.5 });   // the crown
+  PF.line(p, 8.8, 4.2 + b, 13.8, 4.2 + b, R.red[2]);   // its band
+  PF.poly(p, [[5.6, 5.2 + b], [16.6, 4.8 + b], [16.8, 6 + b], [5.8, 6.4 + b]], HFELT, { bias: 0.5 });   // the wide brim
+  // the near arm up, the rope from his fist
+  const hx = 15.6 + (walk ? -sw * 0.15 : 0.6), hy = walk ? 9.2 + b : 14 + b;
+  PF.capsule(p, 13.6, 12 + b, hx - 0.4, hy + 0.6, 1.3, 1.1, KAFTAN.slice(1, 4));
+  PF.ellipse(p, hx, hy, 1.1, 1.1, R.skin.slice(1));
+  const q = PF.outline(p, { ink });
+  if (walk) {   // the loop goes round over his hat
+    PF.line(q, hx + 0.4, hy - 1, hx + 1.6, hy - 5, HEMP[2]);
+    herderLoop(q, 17.8, 2.4 + b * 0.5, 3.3, 1.4, f * Math.PI / 2);
+  } else {   // it hangs at his side
+    PF.line(q, hx + 0.6, hy + 1, hx + 1.4, hy + 6, HEMP[2]);
+    herderLoop(q, hx + 1.6, hy + 8.4 + (f === 5 ? 0.4 : 0), 1.8, 2.4, 0);
+  }
+  return q;
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -6099,6 +6158,7 @@ const SPRITES = {
   flyer: { n: 6, make: mkFlyer },
   borderer: { n: 6, make: mkBorderer },
   soaper: { n: 6, make: mkSoaper },
+  herder: { n: 6, make: mkHerder },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -6519,7 +6579,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],

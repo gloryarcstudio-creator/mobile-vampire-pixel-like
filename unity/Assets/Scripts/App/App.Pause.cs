@@ -417,6 +417,8 @@ namespace Twilight.App
             opt(st.kiteSlow, "iKite", "Замедление", () => comma(st.kiteSlow) + " с");
             opt(st.stakeTwin, "iStockade", "Второй ряд", () => "да");
             opt(st.stakeMore, "iStakes", "Колья в ряду", () => "+" + JsNum.ToString(st.stakeMore));
+            opt(st.lassoMore, "iLasso", "Арканы", () => "+" + JsNum.ToString(st.lassoMore));
+            opt(st.lassoSpin, "iNoose", "Раскрутка", () => "да");
             opt(st.bubbleMore, "iBubble", "Пузыри", () => "+" + JsNum.ToString(st.bubbleMore));
             opt(st.bubbleDrift, "iFroth", "Унос пузыря", () => "да");
             opt(st.pegMore, "iThread", "Колышки", () => "+" + JsNum.ToString(st.pegMore));

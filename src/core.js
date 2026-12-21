@@ -58,7 +58,7 @@ function createGame(seed, opts = {}) {
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
-    lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero
+    lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0, lassoSpins: 0, lassoSwept: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero; Табунщик's swings, foes the swung one struck
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
@@ -278,7 +278,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -5664,7 +5664,8 @@ function lassoAct(s, w, ws, dt) {
     const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, mx = s.view.w / 2 - ws.edge, my = s.view.h / 2 - ws.edge;
     const x1 = h.x + Math.max(-mx, Math.min(mx, dx + dx / d * ws.toss)), y1 = h.y + Math.max(-my, Math.min(my, dy + dy / d * ws.toss));   // in sight
     e.lasso = { src: w.id, ph: 'pull', t: 0, x0: e.x, y0: e.y, x1, y1, dmg: ws.dmg, r: ws.r * st.area, flat: ws.flat,
-      spl: ws.spl, daze: ws.daze, bind: (ws.bind || 0) * st.dur, pull: ws.pull, air: ws.air, seed: s.lassoN++ % 64 };
+      spl: ws.spl, daze: ws.daze, bind: (ws.bind || 0) * st.dur, pull: ws.pull, air: ws.air, seed: s.lassoN++ % 64,
+      spin: st.lassoSpin || 0, toss: ws.toss, edge: ws.edge, a: 0, d: 0, dir: 0, hit: [] };   // Табунщик swings it round first
     e.under = true; e.kbx = e.kby = 0; e.slowT = 0; s.lassoCaught++;
   }
   s.events.push('lassogo');
@@ -5677,13 +5678,42 @@ function lassoFly(s, o, dt) {
   L.t += dt;
   if (L.ph === 'pull') {
     if (L.t < L.pull) return;
+    if (L.spin > 0) {   // Табунщик: round himself first, one way or the other
+      const h = s.hero;
+      L.ph = 'spin'; L.t = 0; L.a = Math.atan2(o.y - h.y, o.x - h.x); L.d = Math.hypot(o.x - h.x, o.y - h.y); L.dir = L.seed % 2 ? -1 : 1;
+      s.lassoSpins++; s.events.push('lassospin');
+      return;
+    }
     L.ph = 'air'; L.t = 0; L.x0 = o.x; L.y0 = o.y;
     s.events.push('lassothrow');
     return;
   }
+  if (L.ph === 'spin') { lassoSpin(s, o, L); return; }
   const k = Math.min(1, L.t / L.air);
   o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
   if (k >= 1) lassoLand(s, o);
+}
+// Табунщик's swing: the foe goes once round him at CONFIG.hero.spin.r, drawn in from where it was caught; each foe it meets
+// on the way is struck and knocked away from him, once a turn; at the end of the turn it is let go, flying on out from
+// the circle the way it was going (`toss` beyond it, in sight)
+function lassoSpin(s, o, L) {
+  const h = s.hero, C = CONFIG.hero.spin, k = Math.min(1, L.t / L.spin), a = L.a + L.dir * k * Math.PI * 2;
+  const rr = L.d + (C.r - L.d) * Math.min(1, L.t / C.grow), ux = Math.cos(a), uy = Math.sin(a);
+  o.x = h.x + ux * rr; o.y = h.y + uy * rr;
+  const src = s.dmgSrc; s.dmgSrc = L.src;
+  forEnemiesNear(s, o.x, o.y, o.r + 24, m => {
+    if (m === o || m.dead || m.prop || m.sleep || m.under || m.illusion || m.blink || L.hit.includes(m.id)) return;
+    if (Math.hypot(m.x - o.x, m.y - o.y) >= o.r + m.r + C.pad) return;
+    L.hit.push(m.id);
+    const dx = m.x - h.x, dy = m.y - h.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, m, L.dmg * C.dmg, dx / d, dy / d, C.kb); s.lassoSwept++;
+  });
+  s.dmgSrc = src;
+  if (k < 1) return;
+  const mx = s.view.w / 2 - L.edge, my = s.view.h / 2 - L.edge;
+  L.ph = 'air'; L.t = 0; L.x0 = o.x; L.y0 = o.y;
+  L.x1 = h.x + Math.max(-mx, Math.min(mx, ux * (rr + L.toss))); L.y1 = h.y + Math.max(-my, Math.min(my, uy * (rr + L.toss)));
+  s.events.push('lassothrow');
 }
 // it comes down: it takes the blow, and every foe in the ring round it takes `spl` of it and is knocked out of the ring;
 // all are dazed (a guardian only wounded). Ловчий аркан: the thrown one lies bound (held as in the wolf trap's jaws)
@@ -8032,7 +8062,7 @@ function loadRun(json) {
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
-  for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems']) s[k] = s[k] || 0;   // Аркан
+  for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems', 'lassoSpins', 'lassoSwept']) s[k] = s[k] || 0;   // Аркан
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;

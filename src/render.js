@@ -776,10 +776,11 @@ function createRenderer(canvas) {
     return Math.round(k * 9 + Math.sin(B.ht * 4 + B.seed) * 1.5 * k);
   }
   // Аркан: a roped foe stands caught while the rope flies out, then goes up over the crowd tumbling (`LASSO_PEAK` at the top)
-  const LASSO_PEAK = 30, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
+  const LASSO_PEAK = 30, SPIN_LIFT = 8, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
   function lassoLift(a) {
     const L = a.lasso;
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
+    if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
     const k = Math.min(1, L.t / L.air);
     return Math.round(LASSO_PEAK * 4 * k * (1 - k));
   }
@@ -815,6 +816,18 @@ function createRenderer(canvas) {
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
         ropeCurve(hx, hy, (hx + tx) / 2, (hy + ty) / 2 + 5 * (1 - k), tx, ty, [4, 2]);
+      } else if (L.ph === 'spin') {   // Табунщик: round him on a taut rope from his raised hand, a ring of dust behind it
+        const k = Math.min(1, L.t / L.spin), rr = Math.hypot(e.x - h.x, e.y - h.y);
+        l.fillStyle = '#f4ead2';
+        for (let j = 1; j <= 8; j++) {
+          const q = k - j * 0.035;
+          if (q <= 0) break;
+          const a = L.a + L.dir * q * Math.PI * 2, px = Math.round(X(h.x + Math.cos(a) * rr)), py = Math.round(Y(h.y + Math.sin(a) * rr) - SPIN_LIFT);
+          l.globalAlpha = 0.75 - j * 0.08; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+        }
+        l.globalAlpha = 1;
+        ropeCurve(hx, hy - 4, (hx + ex) / 2, (hy - 4 + ey) / 2 - 2, ex, ey - 2, null);
+        spr(ENEMIES[e.type].sprite, 0, ex, Y(e.y) - lassoLift(e), Math.floor(L.t * 12) % 2 === 0, e.flash > 0);
       } else {   // over the crowd: a streak of dust along its arc behind it, and the foe itself drawn on top, tumbling
         const k = Math.min(1, L.t / L.air);
         l.fillStyle = '#efe4c8';
@@ -4759,7 +4772,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph === 'air' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)

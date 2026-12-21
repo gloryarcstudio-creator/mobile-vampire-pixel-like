@@ -280,6 +280,8 @@ namespace Twilight.Core
         public double lassoKills = double.NaN;
         public double lassoBound = double.NaN;
         public double lassoGems = double.NaN;
+        public double lassoSpins = double.NaN;
+        public double lassoSwept = double.NaN;
         public List<Stake> stakes;                         // Частокол: the stakes standing
         public double stakeN = double.NaN;
         public double stakeRows = double.NaN;
@@ -1762,6 +1764,13 @@ namespace Twilight.Core
         public double pull = double.NaN;
         public double air = double.NaN;
         public double seed = double.NaN;
+        public double spin = double.NaN;            // Табунщик: how long his swing round takes (0: none)
+        public double toss = double.NaN;
+        public double edge = double.NaN;
+        public double a = double.NaN;               // the swing: where it started, how far out, which way round, whom it struck
+        public double d = double.NaN;
+        public double dir = double.NaN;
+        public List<double> hit;
     }
 
     public sealed partial class Place
