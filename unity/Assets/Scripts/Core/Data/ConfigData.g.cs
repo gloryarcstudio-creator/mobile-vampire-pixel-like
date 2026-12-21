@@ -43,6 +43,7 @@ namespace Twilight.Core
                     revenge = new CfgHeroRevenge { dmg = 16.0, r = 40.0, rPer = 4.0, kb = 170.0 },
                     mark = new CfgHeroMark { dmg = 0.2, dmgPer = 0.1, heal = 3.0, healPer = 1.0, xp = 1.0, gap = 1.2, margin = 10.0 },
                     shell = new CfgHeroShell { chance = 0.1, chancePer = 0.1, dmg = 14.0, dmgPer = 6.0, speed = 220.0, seek = 40.0 },
+                    veil = new CfgHeroVeil { r = 26.0, rPer = 3.0, slow = 0.25, slowPer = 0.07 },
                     paw = new CfgHeroPaw
                     {
                         kb = 0.3333333333333333,
@@ -1993,6 +1994,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Выстрел врага, который ранил бы тебя, иногда отскакивает и летит обратно в стрелка. +10% к шансу за уровень",
                 } },
+                { "veil", new PassiveDef
+                {
+                    name = "Туманная вуаль",
+                    icon = "iVeil",
+                    max = 5.0,
+                    stat = "veil",
+                    per = 1.0,
+                    text = "Выстрел врага, влетев в туман вокруг тебя, вязнет и летит на треть медленнее. С уровнем туман гуще и шире",
+                } },
                 { "paw", new PassiveDef
                 {
                     name = "Медвежья лапа",
@@ -2102,6 +2112,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                veil = 0.0,
                 crownSelf = 0.0,
                 crownSplit = 0.0,
                 stasis = 0.0,

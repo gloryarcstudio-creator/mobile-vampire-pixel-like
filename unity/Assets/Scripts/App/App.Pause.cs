@@ -340,6 +340,7 @@ namespace Twilight.App
         // ---------- Герой: what the hero's stats add up to right now: shrine, hero, items and challenges together ----------
         static string pctOrDash(double v) => Math.Abs(v) < 0.005 ? "—" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
         static string statPct(double v) => Math.Abs(v) < 0.005 ? "0%" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
+        static string veilText(Stats st) { var V = CONFIG.hero.veil; return T(st.veil) ? "−" + rnd((V.slow + V.slowPer * st.veil) * 100) + "%" : "0"; }   // Туманная вуаль
         static string shellText(Stats st) { var S = CONFIG.hero.shell; return T(st.shell) ? rnd((S.chance + S.chancePer * st.shell) * 100) + "%" : "0"; }
         static string markText(Stats st) => T(st.mark) ? "+" + rnd((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + "%" : "0";
         // Медальон возмездия: the damage each wound strikes back with (with might)
@@ -371,6 +372,7 @@ namespace Twilight.App
             opt(st.grace, "iBell", "Передышка", () => toFixed(CONFIG.hero.iframes + st.grace, 1).Replace('.', ',') + " с");
             opt(st.revenge, "iRevenge", "Возмездие", () => revengeText(st));
             opt(st.shell, "iShell", "Отскок", () => shellText(st));
+            opt(st.veil, "iVeil", "Туман", () => veilText(st));
             opt(st.shove, "iPaw", "Толчок", () => "+" + rnd(CONFIG.hero.paw.kb * st.shove * 100) + "%");
             opt(st.dashMore, "iDash2", "Рывки", () => JsNum.ToString(1 + st.dashMore) + " подряд");
             opt(st.forge, "iForge", "Кузня", () => "+" + JsNum.ToString(st.forge) + " ур.");
@@ -478,6 +480,7 @@ namespace Twilight.App
             ["grace"] = new CardStat { name = "Передышка", v = st => toFixed(CONFIG.hero.iframes + st.grace, 1).Replace('.', ',') + " с" },
             ["revenge"] = new CardStat { name = "Возмездие", v = revengeText, swap = true },
             ["shell"] = new CardStat { name = "Отскок", v = shellText, swap = true },
+            ["veil"] = new CardStat { name = "Туман", v = veilText, swap = true },
             ["shove"] = new CardStat { name = "Толчок", v = st => statPct(CONFIG.hero.paw.kb * st.shove), swap = true },
             ["mark"] = new CardStat { name = "Метка", v = markText, swap = true },
             ["sage"] = new CardStat { name = "Кристалл ×2", v = st => rnd(st.sage * 100) + "%", swap = true },

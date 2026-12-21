@@ -220,6 +220,15 @@ namespace Twilight.Core
         }
         // Ветряной оберег: a foe's shot in flight (a plain one: arrows, fire, quills, orbs; not a ground patch or a rolling snowball)
         internal static bool flyingShot(Hazard z) => !z.dead && !T(z.kind) && (T(z.vx) || T(z.vy));
+        // Туманная вуаль: how fast a foe's shot flies on this step: slowed inside r + rPer × level (× area, + its own r) of the hero
+        internal static double veilK(Game s, Hazard z)
+        {
+          if (!(T(z.vx) || T(z.vy))) return 1;
+          var C = CONFIG.hero.veil; var L = s.stats.veil; var R = (C.r + C.rPer * L) * s.stats.area + z.r; var dx = z.x - s.hero.x; var dy = z.y - s.hero.y;
+          if (dx * dx + dy * dy >= R * R) return 1;
+          if (!z.veiled) { z.veiled = true; s.veilShots++; s.events.Add("veil"); }
+          return 1 - (C.slow + C.slowPer * L);
+        }
         internal const double GUST_FADE = 0.12;   // s the ring lingers at its full size after it has run out (no new blows then)
 
         internal static void gustAct(Game s, Weapon w, WNums ws, double dt)

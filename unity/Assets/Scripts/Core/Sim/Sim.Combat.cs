@@ -84,7 +84,8 @@ namespace Twilight.Core
           var h = s.hero;
           for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
             if (z.dead) continue;
-            z.t += dt; z.x += z.vx * dt; z.y += z.vy * dt;
+            var k = s.stats.veil > 0 && !T(z.kind) ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
+            z.t += dt; z.x += z.vx * dt * k; z.y += z.vy * dt * k;
             if (z.kind == "meteor") { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
             if (z.kind == "snowball") { rollSnowball(s, z); continue; }
             if (z.kind == "hook") { hookStep(s, z, dt); continue; }
@@ -116,6 +117,7 @@ namespace Twilight.Core
               var hit = hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from
               if (hit && T(z.numb)) numbHero(s, z.numb);
               if (hit && z.drop) s.skateWet++;
+              if (hit && z.veiled) s.veilHits++;
               addFx(s, new Fx { type = "puff", x = z.x, y = z.y, r = 4, t = 0, life = 0.3 });
             } else if (!T(z.kind) && !z.grazed) {   // a near miss: it came within a step of him (not while he blinks after a blow; a dash counts)
               var g = rr + CONFIG.graze;          // and has flown on past him

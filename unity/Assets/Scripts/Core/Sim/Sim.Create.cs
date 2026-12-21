@@ -421,6 +421,8 @@ namespace Twilight.Core
                 leopardLeaps = 0,
                 leopardBack = 0,
                 leopardHits = 0,
+                veilShots = 0,
+                veilHits = 0,
                 gyres = new List<Foe>(),
                 gyreUp = 0,
                 gyreChips = 0,

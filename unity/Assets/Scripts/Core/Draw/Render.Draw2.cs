@@ -734,10 +734,18 @@ namespace Twilight.Core
 
         // enemy orbs
         l.globalCompositeOperation = "lighter";
+        if (s.stats.veil > 0) {   // Туманная вуаль: a ring of mist drifting slowly round the hero, where the foes' shots slow down
+          var C = CONFIG.hero.veil; var R = (C.r + C.rPer * s.stats.veil) * s.stats.area * PPU; var hx = X(s.hero.x); var hy = Y(s.hero.y); int n = 18;
+          for (int i = 0; i < n; i++) {
+            var a = (double)i / n * PI * 2 + s.t * 0.22 + Sin(s.t * 0.7 + i * 2.3) * 0.08; var rr = R * (0.93 + 0.07 * Sin(s.t * 1.3 + i * 1.7));
+            glow(hx + Cos(a) * rr, hy + Sin(a) * rr, 10 + (i % 3) * 2, "rgba(190,210,236,A)", 0.15 + 0.05 * Sin(s.t * 2.1 + i));
+          }
+        }
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
           if (z.dead || T(z.kind)) continue;
           var zx = X(z.x); var zy = Y(z.y);
           if (zx < -12 || zy < -12 || zx > W + 12 || zy > H + 12) continue;
+          if (z.veiled) glow(zx, zy, 11, "rgba(200,220,244,A)", 0.28);   // caught in the mist: a pale haze round it
           if (z.arrow) { glow(zx, zy, 7, "rgba(255,210,140,A)", 0.3); continue; }
           if (z.quill) continue;
           if (z.drop) { glow(zx, zy, 5, "rgba(150,225,255,A)", 0.3); continue; }   // Водомерка's spray

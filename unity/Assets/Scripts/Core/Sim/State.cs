@@ -449,6 +449,7 @@ namespace Twilight.Core
         public double skateSprays = double.NaN;
         public double skateWet = double.NaN;
         public double leopardLeaps = double.NaN, leopardBack = double.NaN, leopardHits = double.NaN;   // Снежный барс: springs, from behind, landed on the hero
+        public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero
         public List<Foe> gyres;
         public double gyreUp = double.NaN;
         public double gyreChips = double.NaN;
@@ -1643,6 +1644,7 @@ namespace Twilight.Core
         public List<double> hit;            // ids already struck
         public double a0 = double.NaN, a = double.NaN, dir = double.NaN;   // Горнодув's jet: first edge, angle now, which way it turns
         public bool drop;   // Водомерка's spray
+        public bool veiled;   // Туманная вуаль: slowed in the hero's mist
         public bool hitHero;
         [JsName("hit")] public bool hitB;   // struck the hero already
         public bool struck;

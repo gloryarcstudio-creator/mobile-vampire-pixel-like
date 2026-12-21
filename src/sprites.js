@@ -3014,6 +3014,18 @@ const ICON_MAKERS = {
       PF.px(p, x, y, '#ff6a3a'); PF.px(p, x + 1, y, '#2a1410'); PF.px(p, x - 1, y, '#ff6a3a'); PF.px(p, x, y - 1, '#ffffff');
     }
     PF.px(p, 4, 4, '#ff9a6a'); PF.px(p, 10, 3, '#ff9a6a'); },
+  iVeil: p => {   // Туманная вуаль: three drifting bands of pale mist, a red orb sinking into them with its trail gone faint
+    const MI = ['#4a5878', '#8a9ab8', '#c4d0e4', '#eef3fb'];
+    for (const [y, x0, x1, ph] of [[5, 1, 12, 0], [9, 3, 15, 1.6], [13, 0, 11, 3.1]]) {
+      for (let x = x0; x <= x1; x++) {
+        const w = Math.sin(x * 0.9 + ph), yy = Math.round(y + w * 0.7);
+        PF.px(p, x, yy, MI[x === x0 || x === x1 ? 1 : 2]); PF.px(p, x, yy + 1, MI[x === x0 || x === x1 ? 0 : 1]);
+        if ((x + Math.round(ph * 2)) % 4 === 0) PF.px(p, x, yy - 1, MI[3]);
+      }
+    }
+    PF.px(p, 14, 1, '#7a2a40'); PF.px(p, 13, 2, '#a83a58');   // the orb's trail, fading as it slows
+    PF.ellipse(p, 11.5, 4.5, 1.8, 1.8, ['#5a1628', '#c8345a', '#ff7a9a'], { bias: 0.3 });
+  },
   iShell: p => {   // Перламутровая раковина: a scallop fanned out from its hinge, pearly ribs with a rainbow sheen, a pearl by it
     const PE = ['#3a2a4a', '#6e5488', '#b49ac6', '#e2cfea', '#fff6fc'], hx = 7.5, hy = 14;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {

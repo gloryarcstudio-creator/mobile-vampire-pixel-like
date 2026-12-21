@@ -2825,6 +2825,43 @@ const META = {
   // Застывший миг: with half his health nothing happens; at 30% the foes' time stops for 2.5 s: a skeleton walking at him
   // covers 0.3 of its way and a shot flying past 0.3 of its; then it starts again (and he walks on at his full pace all
   // along), and the item rests 60 s. At the fifth level 3.5 s every 36 s. Without the item nothing at 30% either
+  // Туманная вуаль: a foe's plain shot flies slower in the mist round the hero (32% at level 1, 60% at 5; the ring 29
+  // and 41, plus the shot's own radius); a thrown clump (a hazard with a kind) flies on as before; counted, one hush
+  const veilCk = await game(() => {
+    const S = window.__sr, ev = {}, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.stats.regen = 0; g.stats.armor = 0; g.stats.evade = 0;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'veil', level: L });
+      return { g, h };
+    };
+    // a shot from 90 off the hero's right, flying at him at 60: where it first slows (its distance), how fast inside
+    const run = (lv, kind) => {
+      const { g, h } = mk(lv), z = { x: h.x + 90, y: h.y, vx: -60, vy: 0, r: 3, dmg: 6, t: 0, life: 9, dead: false, by: 'shaman' };
+      if (kind) { z.kind = kind; z.life = 9; }
+      g.hazards.push(z); const hp0 = h.hp;
+      let at = null, inside = null, out = null;
+      for (let i = 0; i < 240 && !z.dead; i++) {
+        const x0 = z.x; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); h.iframes = 0;
+        for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0;
+        const v = (x0 - z.x) * 60, d = z.x - h.x;
+        if (v < 59.9 && at === null) at = Math.round(d + v / 60);
+        if (d > 50 && out === null) out = +v.toFixed(1);
+        if (d < 20 && d > 8 && inside === null) inside = +v.toFixed(1);
+        if (kind && i > 30) break;
+      }
+      return { at, out, inside, shots: g.veilShots, hits: g.veilHits, lost: Math.round(hp0 - h.hp) };
+    };
+    const r = { none: run(0), one: run(1), five: run(5), clump: run(5, 'muckball') };
+    r.ev = ev.veil || 0;
+    { const live = (S.game || {}).stats; r.card = live ? veilText({ ...live, veil: 1 }) + '|' + veilText({ ...live, veil: 5 }) : '-'; }
+    r.icon = !!S.renderer.iconURL('iVeil', 3);
+    return r;
+  });
+  check('Туманная вуаль: выстрел врага в тумане вокруг героя летит медленнее (на 32% с первым уровнем, на 60% с пятым; туман 29 и 41 шаг), брошенный ком не вязнет; считается, шорох один раз',
+    veilCk.none.at === null && veilCk.none.inside === 60 && veilCk.none.shots === 0 && veilCk.one.out === 60 && veilCk.one.at >= 31 && veilCk.one.at <= 33 && veilCk.one.inside === 40.8
+      && veilCk.one.shots === 1 && veilCk.one.hits === 1 && veilCk.one.lost === 6 && veilCk.five.at >= 43 && veilCk.five.at <= 45 && veilCk.five.inside === 24 && veilCk.five.shots === 1
+      && veilCk.clump.shots === 0 && veilCk.clump.out === 60 && veilCk.ev === 2 && veilCk.card === '−32%|−60%' && veilCk.icon, JSON.stringify(veilCk));
   const stasisCk = await game(() => {
     const S = window.__sr, mk = lv => {
       const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
