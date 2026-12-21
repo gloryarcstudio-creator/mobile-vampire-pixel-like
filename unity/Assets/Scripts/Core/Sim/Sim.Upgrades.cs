@@ -10,6 +10,35 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
+        // Место силы: now and then a golden circle lights up near the hero (ahead of him while he runs); while his feet are in
+        // it, and `linger` s after he steps out (s.placeLeft), damage +might (recalcStats). It stands `life` s; the next comes
+        // `every` s after the last one lit up
+        internal static void placeStep(Game s, double dt)
+        {
+          var P = CONFIG.omen.place; var h = s.hero; double fy = h.y + CONFIG.bog.foot;
+          if (s.place == null && s.t >= s.placeAt) {
+            s.placeAt = s.t + P.every;
+            double a = h.moving ? Atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 2 * P.spread : s.rng() * Math.PI * 2, d = P.dist[0] + s.rng() * (P.dist[1] - P.dist[0]);
+            s.place = new Place { x = h.x + Cos(a) * d, y = fy + Sin(a) * d * P.flat, t = 0, seed = s.rng() };
+            s.placeN++; s.events.Add("placeup");
+          }
+          var p = s.place;
+          bool inside = false;
+          if (p != null) {
+            p.t += dt;
+            if (p.t >= P.life) s.place = null;
+            else { double qx = (h.x - p.x) / P.r, qy = (fy - p.y) / (P.r * P.flat); inside = qx * qx + qy * qy < 1; }
+          }
+          bool was = s.placeLeft > 0;
+          if (inside) { s.placeTime += dt; s.placeLeft = P.linger; } else if (s.placeLeft > 0) s.placeLeft = Max(0, s.placeLeft - dt);
+          if (s.placeLeft > 0) s.placeGold += dt;
+          if (inside != s.placeIn) {
+            s.placeIn = inside;
+            if (inside) { s.placeEnter++; s.events.Add("placein"); addFx(s, new Fx { type = "placein", x = h.x, y = h.y, t = 0, life = 0.5 }); }
+          }
+          if (was != s.placeLeft > 0) { recalcStats(s); if (was) s.events.Add("placeout"); }   // the gold wears off `linger` s after he steps out
+        }
+
         // Иней: frost runs out from the hero's feet; every foe within `r` that walks the ground or flies low is slowed (a guardian
         // or the Lord only for a moment); a foe hidden in the grass, a vulture up in the sky and a lantern asleep are let be
         internal static void rimeBurst(Game s)
@@ -81,6 +110,7 @@ namespace Twilight.Core
             s.rushSum += s.rush * dt; s.rushHeld += dt;
           }
           if (hasOmen(s, "umbra") && !s.over) umbraStep(s);
+          if (hasOmen(s, "place") && !s.over) placeStep(s, dt);
           if (hasOmen(s, "storm") && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
             var h = s.hero;
             Foe best = null;
@@ -175,6 +205,7 @@ namespace Twilight.Core
           if (!T(id)) return false;
           s.omens.Add(id); s.omenOffer = null; s.buildVersion++;
           if (id == "storm") s.stormT = 1;
+          if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
           if (id == "lamps") s.propT = Min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
           if (id == "hunt") s.nextElite = s.t + Max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
           recalcStats(s);

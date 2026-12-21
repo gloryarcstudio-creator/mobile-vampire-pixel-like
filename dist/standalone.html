@@ -1189,7 +1189,11 @@ const CONFIG = {
           // Свет фонарей: lanterns come `every` of their gap apart (the first `first` s after it is taken), up to `max` at once;
           // none holds plain gold or a crystal (the roll is on the finds alone), a beaten Фонарь-обманка's neither. Arrows show
           // the lanterns off screen within `arrow` screens (sleeping false lanterns among them: they look like any other)
-          lamps: { every: 0.5, max: 3, first: 2, arrow: 1.6 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
+          lamps: { every: 0.5, max: 3, first: 2, arrow: 1.6 },
+          // Место силы: `first` s after it is taken and then every `every` s a golden circle (radius `r`, squashed `flat`) lights
+          // up `dist` from the hero, ahead of him while he runs (± `spread`); it stands `life` s (blinks the last `warn` s). His
+          // feet inside: damage +`might`
+          place: { first: 4, every: 24, life: 14, warn: 3, dist: [40, 70], spread: 0.8, r: 22, flat: 0.62, might: 0.4, linger: 5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -2425,6 +2429,7 @@ const OMENS = {
   rush:  { name: 'Разбег', icon: 'iOmenRush', text: 'Пока бежишь без остановки, урон растёт: +2% каждую секунду, до +30%. Стоит замереть, и разбег пропадает' },
   lamps: { name: 'Свет фонарей', icon: 'iOmenLamps', text: 'Фонари загораются вдвое чаще, к ним ведут стрелки, и в каждом только находка: ни простого золота, ни кристалла' },
   umbra: { name: 'Тень-спутница', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
+  place: { name: 'Место силы', icon: 'iOmenPlace', text: 'Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
@@ -9160,6 +9165,11 @@ Object.assign(ICON_MAKERS, {
     for (const [x, c] of [[3, '#4a3a80'], [5, '#5c4c96'], [7, '#7a64b8']]) PF.px(p, x, 12, c);   // the way they walk
     fig(3, 5, '#0c0616'); PF.px(p, 5, 5, '#d8c0ff');   // the shade, its eye a pale spark
     fig(8, 3, R.gold[2], R.gold[3]); PF.px(p, 10, 3, '#fff2b0'); },
+  iOmenPlace: p => { omenSky(p);   // Место силы: a golden ring lying flat on the ground, a shaft of light coming down into it, motes rising
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(11 + Math.sin(a) * 2), Math.sin(a) > 0 ? R.gold[3] : R.gold[2]); }
+    for (let y = 3; y <= 10; y++) for (let x = 7; x <= 9; x++) PF.px(p, x, y, x === 8 ? (y < 6 ? '#ffffff' : '#fff2b0') : y < 7 ? '#ffe9a0' : '#e0b860');
+    for (const [x, y] of [[5, 8], [11, 7], [6, 5], [10, 4]]) PF.px(p, x, y, '#fff6c8');
+    PF.px(p, 4, 11, '#ffffff'); PF.px(p, 12, 11, '#ffffff'); },
   iOmenRime: p => { omenSky(p);   // Иней: a six-armed snowflake on the night sky in a pale ring of frost
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 5.6), Math.round(8 + Math.sin(a) * 5.6), i % 2 ? '#9fd4f8' : '#e4f6ff'); }
     for (let i = 0; i < 6; i++) {
@@ -9263,7 +9273,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -9535,6 +9545,7 @@ function recalcStats(s) {
   if (hasOmen(s, 'hunt')) { const H = CONFIG.omen.hunt; st.might += Math.min(H.cap, s.trophies) * H.step; }
   if (hasOmen(s, 'thick')) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
   if (hasOmen(s, 'rush')) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
+  if (hasOmen(s, 'place') && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
   if (hasOmen(s, 'poise')) st.might += s.poise * CONFIG.omen.poise.step;   // Без царапины: the steps grown since the last wound   // Охотничий азарт: the elites felled since
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
@@ -16452,6 +16463,33 @@ function fxSystem(s, dt) {
 const hasOmen = (s, id) => s.omens.includes(id);
 // Иней: frost runs out from the hero's feet; every foe within `r` that walks the ground or flies low is slowed (a guardian
 // or the Lord only for a moment); a foe hidden in the grass, a vulture up in the sky and a lantern asleep are let be
+// Место силы: now and then a golden circle lights up near the hero (ahead of him while he runs); while his feet are in
+// it, and `linger` s after he steps out (s.placeLeft), damage +might (recalcStats). It stands `life` s; the next comes
+// `every` s after the last one lit up
+function placeStep(s, dt) {
+  const P = CONFIG.omen.place, h = s.hero, fy = h.y + CONFIG.bog.foot;
+  if (!s.place && s.t >= s.placeAt) {
+    s.placeAt = s.t + P.every;
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 2 * P.spread : s.rng() * Math.PI * 2, d = P.dist[0] + s.rng() * (P.dist[1] - P.dist[0]);
+    s.place = { x: h.x + Math.cos(a) * d, y: fy + Math.sin(a) * d * P.flat, t: 0, seed: s.rng() };
+    s.placeN++; s.events.push('placeup');
+  }
+  const p = s.place;
+  let inside = false;
+  if (p) {
+    p.t += dt;
+    if (p.t >= P.life) s.place = null;
+    else { const qx = (h.x - p.x) / P.r, qy = (fy - p.y) / (P.r * P.flat); inside = qx * qx + qy * qy < 1; }
+  }
+  const was = s.placeLeft > 0;
+  if (inside) { s.placeTime += dt; s.placeLeft = P.linger; } else if (s.placeLeft > 0) s.placeLeft = Math.max(0, s.placeLeft - dt);
+  if (s.placeLeft > 0) s.placeGold += dt;
+  if (inside !== s.placeIn) {
+    s.placeIn = inside;
+    if (inside) { s.placeEnter++; s.events.push('placein'); addFx(s, { type: 'placein', x: h.x, y: h.y, t: 0, life: 0.5 }); }
+  }
+  if (was !== s.placeLeft > 0) { recalcStats(s); if (was) s.events.push('placeout'); }   // the gold wears off `linger` s after he steps out
+}
 function rimeBurst(s) {
   const R = CONFIG.omen.rime, h = s.hero;
   s.rimeT = 0; s.rimes++;
@@ -16517,6 +16555,7 @@ function omenSystem(s, dt) {
     s.rushSum += s.rush * dt; s.rushHeld += dt;
   }
   if (hasOmen(s, 'umbra') && !s.over) umbraStep(s);
+  if (hasOmen(s, 'place') && !s.over) placeStep(s, dt);
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -16604,6 +16643,7 @@ function takeOmen(s, i) {
   if (!id) return false;
   s.omens.push(id); s.omenOffer = null; s.buildVersion++;
   if (id === 'storm') s.stormT = 1;
+  if (id === 'place') s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
   if (id === 'lamps') s.propT = Math.min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
   if (id === 'hunt') s.nextElite = s.t + Math.max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
   recalcStats(s);
@@ -16869,6 +16909,7 @@ function loadRun(json) {
   s.omens = (s.omens || []).filter(id => OMENS[id]); s.omenN = s.omenN || 0; s.lampFinds = s.lampFinds || 0; s.omenKills = s.omenKills || 0; s.stormT = s.stormT || 0; s.trophies = s.trophies || 0; s.poiseT = s.poiseT || 0; s.thickT = s.thickT || 0; s.thick = s.thick || 0; s.thickBest = s.thickBest || 0; s.thickFulls = s.thickFulls || 0; s.thickFullAt = s.thickFullAt ?? -1e9; s.thickSum = s.thickSum || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0; s.thickHeld = s.thickHeld || 0; s.poise = s.poise || 0; s.poiseBest = s.poiseBest || 0; s.poiseBreaks = s.poiseBreaks || 0; s.rimeT = s.rimeT || 0; s.rimes = s.rimes || 0; s.rimeSlowed = s.rimeSlowed || 0;   // Иней
   s.moonUp = !!s.moonUp; s.moonWarn = s.moonWarn ?? -1; s.moons = s.moons || 0; s.moonXp = s.moonXp || 0;   // Кровавая луна (was lost in the comment above until C190)
   s.rushT = s.rushT || 0; s.rush = s.rush || 0; s.rushBest = s.rushBest || 0; s.rushFulls = s.rushFulls || 0; s.rushDrops = s.rushDrops || 0; s.rushSum = s.rushSum || 0; s.rushHeld = s.rushHeld || 0;   // Разбег
+  s.place = s.place || null; s.placeAt = s.placeAt || 0; s.placeIn = !!s.placeIn; s.placeLeft = s.placeLeft || 0; s.placeGold = s.placeGold || 0; s.placeN = s.placeN || 0; s.placeTime = s.placeTime || 0; s.placeEnter = s.placeEnter || 0;   // Место силы
   s.umbraPath = s.umbraPath || []; s.umbraHits = s.umbraHits || 0; s.umbraKills = s.umbraKills || 0; s.umbraDmg = s.umbraDmg || 0; if (s.umbraCue === undefined) s.umbraCue = -1e9;   // Тень-спутница
   s.omenOffer = s.omenOffer && s.omenOffer.every(id => OMENS[id]) ? s.omenOffer : null;
   s.boss = s.enemies.find(e => e.id === d.boss) || null;
@@ -20397,6 +20438,36 @@ function createRenderer(canvas) {
       }
     }
 
+    // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
+    // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it
+    if (s.place) {
+      const p = s.place, P = CONFIG.omen.place, R = P.r * PPU, ry = R * P.flat, cx = X(p.x), cy = Y(p.y);
+      if (cx > -R - 12 && cy > -ry - 40 && cx < W + R + 12 && cy < H + ry + 16) {
+        const grow = Math.max(0.05, Math.min(1, p.t / 0.6)), fade = Math.max(0, Math.min(1, (P.life - p.t) / 0.5));
+        const blink = p.t > P.life - P.warn && Math.floor(p.t * 6) % 2 === 1, k = grow * fade * (blink ? 0.55 : 1), on = s.placeIn;
+        l.globalAlpha = (on ? 0.2 : 0.12) * k; l.fillStyle = '#ffe08a'; l.beginPath(); l.ellipse(cx, cy, R * grow, ry * grow, 0, 0, Math.PI * 2); l.fill();
+        l.strokeStyle = on ? '#fff2b0' : '#f0c050'; l.lineWidth = 1;
+        l.globalAlpha = 0.85 * k; l.beginPath(); l.ellipse(cx, cy, R * grow, ry * grow, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 0.5 * k; l.beginPath(); l.ellipse(cx, cy, R * grow * 0.78, ry * grow * 0.78, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = k; l.fillStyle = on ? '#ffffff' : '#ffe9a0';
+        for (let i = 0; i < 8; i++) {   // the runes: little crosses between the rings
+          const a = i / 8 * Math.PI * 2 + s.t * 0.4, mx = Math.round(cx + Math.cos(a) * R * grow * 0.89), my = Math.round(cy + Math.sin(a) * ry * grow * 0.89);
+          l.fillRect(mx, my - 1, 1, 3); l.fillRect(mx - 1, my, 3, 1);
+        }
+        for (let i = 0; i < 6; i++) {   // motes drifting up inside
+          const q = (s.t * 0.6 + i / 6 + p.seed) % 1, a = i * 2.4 + p.seed * 6, rr = 0.25 + (i * 37 % 10) / 14;
+          l.globalAlpha = k * (1 - q) * (on ? 1 : 0.7); l.fillStyle = q < 0.4 ? '#fff6c8' : '#ffd060';
+          l.fillRect(Math.round(cx + Math.cos(a) * R * rr * 0.9), Math.round(cy + Math.sin(a) * ry * rr * 0.9 - q * 22), 1, q < 0.3 ? 2 : 1);
+        }
+        if (p.t < 0.8) {   // it comes down as a shaft of light
+          const b = 1 - p.t / 0.8;
+          l.globalCompositeOperation = 'lighter'; l.globalAlpha = 0.5 * b; l.fillStyle = '#ffe9a0';
+          l.fillRect(Math.round(cx - R * 0.5 * b - 2), 0, Math.round(R * b + 4), Math.max(0, Math.round(cy))); l.globalCompositeOperation = 'source-over';
+        }
+        l.globalAlpha = 1;
+      }
+    }
+
     // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts.
     // «Забытые капканы»: the old ones are rust-brown (frames 2–3), come up out of the ground and lie till sprung; spent, they lie shut and fade
     // away; a sprung one stands shut round its foe's feet, and opens and fades once the foe is free
@@ -21238,6 +21309,12 @@ function createRenderer(canvas) {
           l.fillStyle = '#3a8a48'; l.fillRect(sx + 7, sy + 6, 2, 1);
         }
         for (const k of s.traps) if (k.hero && !k.open && !k.dead) spr('trap', 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
+        if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
+          const k = Math.min(1, s.placeLeft / CONFIG.omen.place.linger * 1.5);
+          l.globalCompositeOperation = 'lighter'; glow(sx, sy + 2, 14, 'rgba(255,214,110,A)', (0.28 + 0.06 * Math.sin(s.t * 5)) * k); l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 3; i++) { const q = (s.t * 1.2 + i / 3) % 1; l.globalAlpha = (1 - q) * k; l.fillStyle = '#fff2b0'; l.fillRect(Math.round(sx - 5 + i * 5 + Math.sin(q * 6 + i) * 1.5), Math.round(sy + 8 - q * 20), 1, 2); }
+          l.globalAlpha = 1;
+        }
         if (s.ropeT > 0) {   // Снежные ловчие: loops of the ice rope round his legs, frost glinting; they loosen in the last half second
           const k = Math.min(1, s.ropeT / 0.5);
           l.globalAlpha = k;
@@ -22562,6 +22639,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
@@ -23840,6 +23918,10 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'placein') {   // Место силы: stepping into the circle, a ring of gold runs out from his feet
+        const k = f.t / f.life, rr = 4 + k * 22;
+        l.globalAlpha = 1 - k; l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(X(f.x), Y(f.y + CONFIG.bog.foot), rr, rr * 0.62, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       } else if (f.type === 'trapsnap') {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy) + 1, Math.round(4 + k * 6), Math.round(1 + k * 2), '#8a7e6e'); l.globalAlpha = 1;
@@ -24538,6 +24620,7 @@ function createRenderer(canvas) {
     if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);
     if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
+    if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
     if (s.vein && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, '#b89cff', 30, 'vein');   // Самоцветная жила off screen
@@ -25252,6 +25335,9 @@ function createAudio() {
     stakeup: [180, () => { tone(150, 70, 0.07, 'square', 0.012); puff(0.08, 0.012); tone(420, 300, 0.03, 'triangle', 0.004, 0.02); }],   // Частокол: the stakes thump up out of the ground
     trapset: [300, () => { tone(2200, 1800, 0.015, 'square', 0.003); tone(900, 700, 0.03, 'triangle', 0.004, 0.025); }],   // Волчий капкан: a trap is set behind the hero, a soft iron click
     trapsnap: [90, () => { tone(1800, 900, 0.02, 'square', 0.012); scrape(0.04, 0.012); tone(320, 160, 0.06, 'square', 0.008, 0.01); }],   // its jaws snap shut on a foe: a hard clack
+    placeup: [400, () => { tone(523, 523, 0.5, 'sine', 0.012); tone(659, 659, 0.45, 'sine', 0.009, 0.08); tone(784, 790, 0.6, 'triangle', 0.008, 0.16); tone(1568, 1570, 0.4, 'sine', 0.003, 0.24); }],   // Место силы: a circle of gold lights up: a soft bell chord rising
+    placein: [300, () => { tone(880, 1320, 0.12, 'sine', 0.012); tone(1760, 1760, 0.25, 'triangle', 0.005, 0.05); }],   // he steps into it: a bright chime
+    placeout: [300, () => { tone(660, 440, 0.15, 'sine', 0.006); }],   // the gold on him wears off (`linger` s after he steps out): the chime falls away
     snarehero: [300, () => { tone(1500, 700, 0.03, 'square', 0.022); scrape(0.07, 0.02); tone(260, 90, 0.16, 'square', 0.02, 0.01); tone(140, 60, 0.2, 'sawtooth', 0.016, 0.03); }],   // «Забытые капканы»: old jaws bite on the hero's leg: a heavy iron clang and a thud
     stakehit: [120, () => { tone(520, 380, 0.03, 'triangle', 0.006); scrape(0.03, 0.006); }],   // a foe runs onto a stake: a dull knock of wood
     stakebreak: [140, () => { scrape(0.09, 0.016); tone(300, 120, 0.08, 'sawtooth', 0.005); }],   // a stake snaps

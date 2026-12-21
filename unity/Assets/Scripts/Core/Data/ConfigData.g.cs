@@ -762,6 +762,19 @@ namespace Twilight.Core
                     rush = new CfgOmenRush { every = 1.0, step = 0.02, cap = 15.0, grace = 0.4, cue = 4.0, hold = 1.5 },
                     umbra = new CfgOmenUmbra { lag = 0.7, r = 10.0, dmg = 18.0, every = 0.5, boss = 0.5 },
                     lamps = new CfgOmenLamps { every = 0.5, max = 3.0, first = 2.0, arrow = 1.6 },
+                    place = new CfgOmenPlace
+                    {
+                        first = 4.0,
+                        every = 24.0,
+                        life = 14.0,
+                        warn = 3.0,
+                        dist = new double[] { 40.0, 70.0 },
+                        spread = 0.8,
+                        r = 22.0,
+                        flat = 0.62,
+                        might = 0.4,
+                        linger = 5.0,
+                    },
                 },
                 altar = new CfgAltar
                 {
@@ -4495,6 +4508,12 @@ namespace Twilight.Core
                     name = "Тень-спутница",
                     icon = "iOmenUmbra",
                     text = "Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги",
+                } },
+                { "place", new OmenDef
+                {
+                    name = "Место силы",
+                    icon = "iOmenPlace",
+                    text = "Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%",
                 } },
             };
         }

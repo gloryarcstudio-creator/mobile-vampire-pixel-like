@@ -6329,6 +6329,11 @@ Object.assign(ICON_MAKERS, {
     for (const [x, c] of [[3, '#4a3a80'], [5, '#5c4c96'], [7, '#7a64b8']]) PF.px(p, x, 12, c);   // the way they walk
     fig(3, 5, '#0c0616'); PF.px(p, 5, 5, '#d8c0ff');   // the shade, its eye a pale spark
     fig(8, 3, R.gold[2], R.gold[3]); PF.px(p, 10, 3, '#fff2b0'); },
+  iOmenPlace: p => { omenSky(p);   // Место силы: a golden ring lying flat on the ground, a shaft of light coming down into it, motes rising
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 4.6), Math.round(11 + Math.sin(a) * 2), Math.sin(a) > 0 ? R.gold[3] : R.gold[2]); }
+    for (let y = 3; y <= 10; y++) for (let x = 7; x <= 9; x++) PF.px(p, x, y, x === 8 ? (y < 6 ? '#ffffff' : '#fff2b0') : y < 7 ? '#ffe9a0' : '#e0b860');
+    for (const [x, y] of [[5, 8], [11, 7], [6, 5], [10, 4]]) PF.px(p, x, y, '#fff6c8');
+    PF.px(p, 4, 11, '#ffffff'); PF.px(p, 12, 11, '#ffffff'); },
   iOmenRime: p => { omenSky(p);   // Иней: a six-armed snowflake on the night sky in a pale ring of frost
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; PF.px(p, Math.round(8 + Math.cos(a) * 5.6), Math.round(8 + Math.sin(a) * 5.6), i % 2 ? '#9fd4f8' : '#e4f6ff'); }
     for (let i = 0; i < 6; i++) {

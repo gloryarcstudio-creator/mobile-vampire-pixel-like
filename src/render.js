@@ -3212,6 +3212,36 @@ function createRenderer(canvas) {
       }
     }
 
+    // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
+    // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it
+    if (s.place) {
+      const p = s.place, P = CONFIG.omen.place, R = P.r * PPU, ry = R * P.flat, cx = X(p.x), cy = Y(p.y);
+      if (cx > -R - 12 && cy > -ry - 40 && cx < W + R + 12 && cy < H + ry + 16) {
+        const grow = Math.max(0.05, Math.min(1, p.t / 0.6)), fade = Math.max(0, Math.min(1, (P.life - p.t) / 0.5));
+        const blink = p.t > P.life - P.warn && Math.floor(p.t * 6) % 2 === 1, k = grow * fade * (blink ? 0.55 : 1), on = s.placeIn;
+        l.globalAlpha = (on ? 0.2 : 0.12) * k; l.fillStyle = '#ffe08a'; l.beginPath(); l.ellipse(cx, cy, R * grow, ry * grow, 0, 0, Math.PI * 2); l.fill();
+        l.strokeStyle = on ? '#fff2b0' : '#f0c050'; l.lineWidth = 1;
+        l.globalAlpha = 0.85 * k; l.beginPath(); l.ellipse(cx, cy, R * grow, ry * grow, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 0.5 * k; l.beginPath(); l.ellipse(cx, cy, R * grow * 0.78, ry * grow * 0.78, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = k; l.fillStyle = on ? '#ffffff' : '#ffe9a0';
+        for (let i = 0; i < 8; i++) {   // the runes: little crosses between the rings
+          const a = i / 8 * Math.PI * 2 + s.t * 0.4, mx = Math.round(cx + Math.cos(a) * R * grow * 0.89), my = Math.round(cy + Math.sin(a) * ry * grow * 0.89);
+          l.fillRect(mx, my - 1, 1, 3); l.fillRect(mx - 1, my, 3, 1);
+        }
+        for (let i = 0; i < 6; i++) {   // motes drifting up inside
+          const q = (s.t * 0.6 + i / 6 + p.seed) % 1, a = i * 2.4 + p.seed * 6, rr = 0.25 + (i * 37 % 10) / 14;
+          l.globalAlpha = k * (1 - q) * (on ? 1 : 0.7); l.fillStyle = q < 0.4 ? '#fff6c8' : '#ffd060';
+          l.fillRect(Math.round(cx + Math.cos(a) * R * rr * 0.9), Math.round(cy + Math.sin(a) * ry * rr * 0.9 - q * 22), 1, q < 0.3 ? 2 : 1);
+        }
+        if (p.t < 0.8) {   // it comes down as a shaft of light
+          const b = 1 - p.t / 0.8;
+          l.globalCompositeOperation = 'lighter'; l.globalAlpha = 0.5 * b; l.fillStyle = '#ffe9a0';
+          l.fillRect(Math.round(cx - R * 0.5 * b - 2), 0, Math.round(R * b + 4), Math.max(0, Math.round(cy))); l.globalCompositeOperation = 'source-over';
+        }
+        l.globalAlpha = 1;
+      }
+    }
+
     // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts.
     // «Забытые капканы»: the old ones are rust-brown (frames 2–3), come up out of the ground and lie till sprung; spent, they lie shut and fade
     // away; a sprung one stands shut round its foe's feet, and opens and fades once the foe is free
@@ -4053,6 +4083,12 @@ function createRenderer(canvas) {
           l.fillStyle = '#3a8a48'; l.fillRect(sx + 7, sy + 6, 2, 1);
         }
         for (const k of s.traps) if (k.hero && !k.open && !k.dead) spr('trap', 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
+        if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
+          const k = Math.min(1, s.placeLeft / CONFIG.omen.place.linger * 1.5);
+          l.globalCompositeOperation = 'lighter'; glow(sx, sy + 2, 14, 'rgba(255,214,110,A)', (0.28 + 0.06 * Math.sin(s.t * 5)) * k); l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 3; i++) { const q = (s.t * 1.2 + i / 3) % 1; l.globalAlpha = (1 - q) * k; l.fillStyle = '#fff2b0'; l.fillRect(Math.round(sx - 5 + i * 5 + Math.sin(q * 6 + i) * 1.5), Math.round(sy + 8 - q * 20), 1, 2); }
+          l.globalAlpha = 1;
+        }
         if (s.ropeT > 0) {   // Снежные ловчие: loops of the ice rope round his legs, frost glinting; they loosen in the last half second
           const k = Math.min(1, s.ropeT / 0.5);
           l.globalAlpha = k;
@@ -5377,6 +5413,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
@@ -6655,6 +6692,10 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'placein') {   // Место силы: stepping into the circle, a ring of gold runs out from his feet
+        const k = f.t / f.life, rr = 4 + k * 22;
+        l.globalAlpha = 1 - k; l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(X(f.x), Y(f.y + CONFIG.bog.foot), rr, rr * 0.62, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       } else if (f.type === 'trapsnap') {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy) + 1, Math.round(4 + k * 6), Math.round(1 + k * 2), '#8a7e6e'); l.globalAlpha = 1;
@@ -7353,6 +7394,7 @@ function createRenderer(canvas) {
     if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);
     if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
+    if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
     if (s.vein && !s.vein.dead && !s.over) edgeArrow(s.vein.x, s.vein.y - 10, '#b89cff', 30, 'vein');   // Самоцветная жила off screen

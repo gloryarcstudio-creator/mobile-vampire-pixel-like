@@ -557,6 +557,36 @@ namespace Twilight.Core
           }
         }
 
+        // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
+        // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it
+        if (s.place != null) {
+          var p = s.place; var P = CONFIG.omen.place; double R = P.r * PPU, ry = R * P.flat, cx = X(p.x), cy = Y(p.y);
+          if (cx > -R - 12 && cy > -ry - 40 && cx < W + R + 12 && cy < H + ry + 16) {
+            double grow = Max(0.05, Min(1, p.t / 0.6)), fade = Max(0, Min(1, (P.life - p.t) / 0.5));
+            bool blink = p.t > P.life - P.warn && Floor(p.t * 6) % 2 == 1, on = s.placeIn; double k = grow * fade * (blink ? 0.55 : 1);
+            l.globalAlpha = (on ? 0.2 : 0.12) * k; l.fillStyle = "#ffe08a"; l.beginPath(); l.ellipse(cx, cy, R * grow, ry * grow, 0, 0, PI * 2); l.fill();
+            l.strokeStyle = on ? "#fff2b0" : "#f0c050"; l.lineWidth = 1;
+            l.globalAlpha = 0.85 * k; l.beginPath(); l.ellipse(cx, cy, R * grow, ry * grow, 0, 0, PI * 2); l.stroke();
+            l.globalAlpha = 0.5 * k; l.beginPath(); l.ellipse(cx, cy, R * grow * 0.78, ry * grow * 0.78, 0, 0, PI * 2); l.stroke();
+            l.globalAlpha = k; l.fillStyle = on ? "#ffffff" : "#ffe9a0";
+            for (int i = 0; i < 8; i++) {   // the runes: little crosses between the rings
+              double a = i / 8.0 * PI * 2 + s.t * 0.4, mx = Round(cx + Cos(a) * R * grow * 0.89), my = Round(cy + Sin(a) * ry * grow * 0.89);
+              l.fillRect(mx, my - 1, 1, 3); l.fillRect(mx - 1, my, 3, 1);
+            }
+            for (int i = 0; i < 6; i++) {   // motes drifting up inside
+              double q = (s.t * 0.6 + i / 6.0 + p.seed) % 1, a = i * 2.4 + p.seed * 6, rr = 0.25 + (i * 37 % 10) / 14.0;
+              l.globalAlpha = k * (1 - q) * (on ? 1 : 0.7); l.fillStyle = q < 0.4 ? "#fff6c8" : "#ffd060";
+              l.fillRect(Round(cx + Cos(a) * R * rr * 0.9), Round(cy + Sin(a) * ry * rr * 0.9 - q * 22), 1, q < 0.3 ? 2 : 1);
+            }
+            if (p.t < 0.8) {   // it comes down as a shaft of light
+              double b = 1 - p.t / 0.8;
+              l.globalCompositeOperation = "lighter"; l.globalAlpha = 0.5 * b; l.fillStyle = "#ffe9a0";
+              l.fillRect(Round(cx - R * 0.5 * b - 2), 0, Round(R * b + 4), Max(0, Round(cy))); l.globalCompositeOperation = "source-over";
+            }
+            l.globalAlpha = 1;
+          }
+        }
+
         // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts
         // away; a sprung one stands shut round its foe's feet, and opens and fades once the foe is free.
         // «Забытые капканы»: the old ones are rust-brown (frames 2–3), come up out of the ground and lie till sprung; spent, they lie shut and fade

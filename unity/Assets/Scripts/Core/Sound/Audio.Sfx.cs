@@ -80,6 +80,9 @@ namespace Twilight.Core.Sound
                 ["stakeup"] = (180, () => { tone(150, 70, 0.07, "square", 0.012); puff(0.08, 0.012); tone(420, 300, 0.03, "triangle", 0.004, 0.02); }),   // Частокол: the stakes thump up out of the ground
                 ["trapset"] = (300, () => { tone(2200, 1800, 0.015, "square", 0.003); tone(900, 700, 0.03, "triangle", 0.004, 0.025); }),   // Волчий капкан: a trap is set behind the hero, a soft iron click
                 ["trapsnap"] = (90, () => { tone(1800, 900, 0.02, "square", 0.012); scrape(0.04, 0.012); tone(320, 160, 0.06, "square", 0.008, 0.01); }),   // its jaws snap shut on a foe: a hard clack
+                ["placeup"] = (400, () => { tone(523, 523, 0.5, "sine", 0.012); tone(659, 659, 0.45, "sine", 0.009, 0.08); tone(784, 790, 0.6, "triangle", 0.008, 0.16); tone(1568, 1570, 0.4, "sine", 0.003, 0.24); }),   // Место силы: a circle of gold lights up: a soft bell chord rising
+                ["placein"] = (300, () => { tone(880, 1320, 0.12, "sine", 0.012); tone(1760, 1760, 0.25, "triangle", 0.005, 0.05); }),   // he steps into it: a bright chime
+                ["placeout"] = (300, () => { tone(660, 440, 0.15, "sine", 0.006); }),   // the gold on him wears off (`linger` s after he steps out): the chime falls away
                 ["snarehero"] = (300, () => { tone(1500, 700, 0.03, "square", 0.022); scrape(0.07, 0.02); tone(260, 90, 0.16, "square", 0.02, 0.01); tone(140, 60, 0.2, "sawtooth", 0.016, 0.03); }),   // «Забытые капканы»: old jaws bite on the hero's leg: a heavy iron clang and a thud
                 ["stakehit"] = (120, () => { tone(520, 380, 0.03, "triangle", 0.006); scrape(0.03, 0.006); }),   // a foe runs onto a stake: a dull knock of wood
                 ["stakebreak"] = (140, () => { scrape(0.09, 0.016); tone(300, 120, 0.08, "sawtooth", 0.005); }),   // a stake snaps

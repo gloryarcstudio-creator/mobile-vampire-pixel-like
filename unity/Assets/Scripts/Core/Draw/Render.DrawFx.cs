@@ -1239,6 +1239,10 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * 0.7 + k * 3), 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "placein") {   // Место силы: stepping into the circle, a ring of gold runs out from his feet
+            var k = f.t / f.life; var rr = 4 + k * 22;
+            l.globalAlpha = 1 - k; l.strokeStyle = "#ffe08a"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(X(f.x), Y(f.y + CONFIG.bog.foot), rr, rr * 0.62, 0, 0, PI * 2); l.stroke(); l.globalAlpha = 1;
           } else if (f.type == "trapsnap") {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
             l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, Round(cx), Round(cy) + 1, Round(4 + k * 6), Round(1 + k * 2), "#8a7e6e"); l.globalAlpha = 1;

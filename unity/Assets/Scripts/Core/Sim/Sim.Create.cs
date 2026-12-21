@@ -106,6 +106,7 @@ namespace Twilight.Core
                 rushDrops = 0,
                 rushSum = 0,
                 rushHeld = 0,
+                place = null, placeAt = 0, placeIn = false, placeLeft = 0, placeGold = 0, placeN = 0, placeTime = 0, placeEnter = 0,
                 umbraPath = new List<UmbraPt>(),
                 umbraHits = 0,
                 umbraKills = 0,

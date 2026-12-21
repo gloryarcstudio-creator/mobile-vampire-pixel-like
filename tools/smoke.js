@@ -4460,6 +4460,38 @@ const META = {
     rimeT.off.ev === '' && rimeT.off.n === 0 && rimeT.off.first === '0,0,0,0,0'
       && rimeT.on.first === '3,3,0,1,0' && rimeT.on.by === 'ice' && rimeT.on.fx === 1 && rimeT.on.ev === 'rime@2.0 rime@10.0' && rimeT.on.n === 2 && rimeT.on.slowed === 6
       && rimeT.icon, JSON.stringify(rimeT));
+  // Место силы, the nineteenth omen: 4 s after it is taken a golden circle lights up 40–70 from the hero (ahead of him
+  // while he runs); his feet in it: damage +40%, which stays 5 s after he steps out; it stands 14 s and the next comes 24 s after
+  const placeT = await game(() => {
+    const S = window.__sr, P = S.CONFIG.omen.place, F = S.CONFIG.bog.foot;
+    const run = (on, inp) => {
+      const g = createGame(6, { god: true }), h = g.hero, ev = [], r = {};
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = g.nextSwarm = g.herdT = g.fairyT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+      if (on) { g.omenOffer = ['place']; takeOmen(g, 0); }
+      const step = (n, i) => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, i || { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^place/.test(v)).map(v => v + '@' + g.t.toFixed(1))); } };
+      for (let k = 0; k < 360 && !g.place; k++) step(1, inp);
+      r.n = g.placeN; if (!g.place) { step(60 * 30); r.ev = ev.join(' '); r.might = g.stats.might; return r; }
+      const p = g.place, dx = p.x - h.x, dy = (p.y - h.y - F) / P.flat;
+      r.d = Math.hypot(dx, dy) >= 40 - 0.01 && Math.hypot(dx, dy) <= 70 + 0.01; r.a = +Math.abs(Math.atan2(dy, dx)).toFixed(2);
+      const e = S.spawnEnemy(g, 'skeleton', h.x + 300, h.y); e.hp = e.maxHp = 1e4; e.speed = 0; e.dmg = 0;
+      const hit = () => { const a = e.hp; S.damageEnemy(g, e, 10, 0, 0, 0); return Math.round(a - e.hp); };
+      r.out = [g.stats.might, hit()].join();
+      h.x = p.x; h.y = p.y - F; step(1);
+      r.in = [g.placeIn, +g.stats.might.toFixed(2), hit(), g.fx.some(f => f.type === 'placein')].join();
+      h.x += 200; step(1); r.left = [g.placeIn, +g.stats.might.toFixed(2)].join();
+      step(60 * 5); r.gone = [g.placeLeft, g.stats.might].join();
+      for (let k = 0; k < 60 * 30 && g.place; k++) step(1); r.life = +(g.t - 4).toFixed(1);
+      step(60 * 12); r.ev = ev.join(' '); r.n2 = g.placeN;
+      return r;
+    };
+    return { off: run(false), on: run(true), run: run(true, { x: 1, y: 0 }), icon: /^data:image/.test(S.renderer.iconURL('iOmenPlace', 2)) };
+  });
+  check('Место силы: через 4 с в 40–70 шагах загорается золотой круг (у бегущего впереди), в нём урон +40% и ещё 5 с после выхода, потом как было; круг стоит 14 с, следующий через 24 с; без знамения ничего',
+    placeT.off.n === 0 && placeT.off.ev === '' && placeT.off.might === 1
+      && placeT.on.n === 1 && placeT.on.d && placeT.on.out.split(',')[0] === '1' && +placeT.on.out.split(',')[1] >= 9 && +placeT.on.out.split(',')[1] <= 11
+      && /^true,1\.4,1[3-5],true$/.test(placeT.on.in) && placeT.on.left === 'false,1.4' && placeT.on.gone === '0,1' && placeT.on.life >= 13.9 && placeT.on.life <= 14.1
+      && placeT.on.ev === 'placeup@4.0 placein@4.0 placeout@9.1 placeup@28.0' && placeT.on.n2 === 2
+      && placeT.run.d && placeT.run.a <= 0.81 && placeT.icon, JSON.stringify(placeT));
   // Разбег, the sixteenth omen: every second run without a stop is +2% damage, up to +30% at 15 s; a pause shorter than 0.4 s
   // keeps it (and adds nothing), a longer stand loses it all with a scuff of dust; held by roots he keeps it; a dash counts
   // as running; full, it whooshes once; without the omen nothing

@@ -65,6 +65,14 @@ namespace Twilight.Core
         public double rushDrops = double.NaN;
         public double rushSum = double.NaN;
         public double rushHeld = double.NaN;
+        public Place place;                                // Место силы (C226): the golden circle, or null
+        public double placeAt = double.NaN;
+        public bool placeIn;
+        public double placeLeft = double.NaN;               // the gold on him: `linger` s once he steps out
+        public double placeGold = double.NaN;
+        public double placeN = double.NaN;
+        public double placeTime = double.NaN;
+        public double placeEnter = double.NaN;
         public List<UmbraPt> umbraPath;
         public double umbraHits = double.NaN;
         public double umbraKills = double.NaN;
@@ -1680,6 +1688,15 @@ namespace Twilight.Core
         public bool dead;
         public bool wild;     // «Забытые капканы»: an old one laid by the trial
         public bool hero;     // shut on the hero's leg
+    }
+
+    // s.place (Место силы)
+    public sealed partial class Place
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double seed = double.NaN;
     }
 
     // s.stakes[] (Частокол)

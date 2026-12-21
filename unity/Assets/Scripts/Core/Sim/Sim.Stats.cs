@@ -203,6 +203,7 @@ namespace Twilight.Core
             if (hasOmen(s, "hunt")) { var H = CONFIG.omen.hunt; st.might += Min(H.cap, s.trophies) * H.step; }
             if (hasOmen(s, "thick")) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
             if (hasOmen(s, "rush")) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
+            if (hasOmen(s, "place") && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
             if (hasOmen(s, "poise")) st.might += s.poise * CONFIG.omen.poise.step;   // Без царапины: the steps grown since the last wound
             st.might += chMod(s, "might", 0, (a, v) => a + v);
             st.might += Or(s.whets, 0) * CONFIG.trader.wares["whet"].per;   // Точильные камни from the merchant

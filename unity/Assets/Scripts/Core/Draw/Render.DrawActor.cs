@@ -114,6 +114,12 @@ namespace Twilight.Core
               l.fillStyle = "#3a8a48"; l.fillRect(sx + 7, sy + 6, 2, 1);
             }
             foreach (var k in s.traps) if (k.hero && !T(k.open) && !k.dead) spr("trap", 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
+            if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
+              double gk = Min(1, s.placeLeft / CONFIG.omen.place.linger * 1.5);
+              l.globalCompositeOperation = "lighter"; glow(sx, sy + 2, 14, "rgba(255,214,110,A)", (0.28 + 0.06 * Sin(s.t * 5)) * gk); l.globalCompositeOperation = "source-over";
+              for (int i = 0; i < 3; i++) { double q = (s.t * 1.2 + i / 3.0) % 1; l.globalAlpha = (1 - q) * gk; l.fillStyle = "#fff2b0"; l.fillRect(Round(sx - 5 + i * 5 + Sin(q * 6 + i) * 1.5), Round(sy + 8 - q * 20), 1, 2); }
+              l.globalAlpha = 1;
+            }
             if (s.ropeT > 0) {   // Снежные ловчие: loops of the ice rope round his legs, frost glinting; they loosen in the last half second
               double k = Min(1, s.ropeT / 0.5);
               l.globalAlpha = k;
