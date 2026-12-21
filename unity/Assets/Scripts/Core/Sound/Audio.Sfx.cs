@@ -556,6 +556,8 @@ namespace Twilight.Core.Sound
                 ["shackfree"] = (300, () => { tone(900, 700, 0.04, "triangle", 0.01); Each(new double[] { 600, 500, 420 }, (f, i) => tone(f, f * 0.9, 0.04, "square", 0.006, 0.06 + i * 0.07)); }),   // it springs open and drops
                 ["shackmiss"] = (400, () => { tone(400, 200, 0.08, "triangle", 0.008); puff(0.12, 0.008); }),   // thrown short: the chain thumps the ground
                 ["lassogo"] = (250, () => { puff(0.1, 0.008); tone(900, 1500, 0.08, "triangle", 0.005); tone(1500, 1100, 0.04, "sine", 0.003, 0.07); }),   // Аркан: the noose whirrs out and snaps tight
+                ["stasisin"] = (400, () => { tone(1400, 520, 0.55, "sine", 0.006); tone(700, 260, 0.6, "triangle", 0.004, 0.05); puff(0.3, 0.004); }),   // Застывший миг: time stops, a glassy chime falling away
+                ["stasisout"] = (400, () => { tone(520, 1200, 0.25, "sine", 0.005); }),   // and starts again, rising
                 ["lassospin"] = (250, () => { puff(0.42, 0.007); tone(170, 300, 0.22, "sine", 0.004); tone(300, 170, 0.22, "sine", 0.004, 0.22); }),   // Табунщик swings it round: a rope whirring past
                 ["lassothrow"] = (250, () => { puff(0.2, 0.012); tone(380, 160, 0.2, "sine", 0.005); }),   // swung up and thrown: a whoosh
                 ["lassoland"] = (160, () => { tone(110, 50, 0.14, "square", 0.02); puff(0.12, 0.014); }),   // it comes down in the crowd: a thud and dust

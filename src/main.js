@@ -1756,6 +1756,7 @@ const CARD_STAT = {
   ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
   evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],
   weasel: ['Ласка', st => weaselText(st), 'swap'],   // Свисток ласки: how often the weasel runs off for gems
+  stasis: ['Застывший миг', st => stasisText(st), 'swap'],   // Застывший миг: how long the foes stand still, how often
   trap: ['Капкан', st => trapText(st), 'swap'],   // Волчий капкан: how hard a trap bites and how long it holds
   spill: ['Искра', st => Math.round(st.spill * 100) + '%', 'swap'],   // Искра в склянке: the share of a felling blow's leftover that leaps on
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
@@ -1766,6 +1767,7 @@ function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg 
 // Медальон возмездия, as cards and the «Герой» tab show it: the damage each wound strikes back with (with might). The
 // ring's reach stays out: «32 на 48» did not fit the tab's row on a 390-px phone
 function trapText(st) { const T = CONFIG.hero.trap, n = st.trap; return n ? Math.round((T.dmg + T.dmgPer * (n - 1)) * st.might) + ' · ' + String(+(T.hold + T.holdPer * (n - 1)).toFixed(1)).replace('.', ',') + ' с' : '0'; }   // Волчий капкан: its bite and its hold
+function stasisText(st) { const C = CONFIG.hero.stasis; return st.stasis ? String(+(C.dur + C.durPer * (st.stasis - 1)).toFixed(2)).replace('.', ',') + ' с раз в ' + Math.round(C.every + C.everyPer * (st.stasis - 1)) + ' с' : '0'; }   // Застывший миг
 function weaselText(st) { const W = CONFIG.hero.weasel; return st.weasel ? 'раз в ' + String(+(W.every + W.everyPer * (st.weasel - 1)).toFixed(1)).replace('.', ',') + ' с' : '0'; }   // Свисток ласки
 function revengeText(st) { return st.revenge ? String(Math.round(CONFIG.hero.revenge.dmg * st.revenge * st.might)) : '0'; }
 function statLine(c, text) {
@@ -1851,6 +1853,7 @@ function heroStats() {
     ...(st.spill ? [['iSpill', 'Искра', Math.round(st.spill * 100) + '%', st.spill]] : []),
     ...(st.trap ? [['iTrap', 'Капкан', trapText(st), st.trap]] : []),
     ...(st.weasel ? [['iWhistle', 'Ласка', weaselText(st), st.weasel]] : []),
+    ...(st.stasis ? [['iStasis', 'Застывший миг', stasisText(st), st.stasis]] : []),
     ...(st.dread ? [['iDread', 'Испуг', Math.round(st.dread * 100) + '%', st.dread]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),

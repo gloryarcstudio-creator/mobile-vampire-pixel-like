@@ -94,6 +94,7 @@ namespace Twilight.Core
                         home = 9.0,
                     },
                     spin = new CfgHeroSpin { r = 26.0, grow = 0.12, dmg = 0.6, kb = 70.0, pad = 3.0 },
+                    stasis = new CfgHeroStasis { low = 0.4, dur = 2.5, durPer = 0.25, every = 60.0, everyPer = -6.0, slow = 0.3, fade = 0.25 },
                 },
                 graze = 7.0,
                 dash = new CfgDash
@@ -1955,6 +1956,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Свисток зовёт ласку: она бегает за дальними кристаллами, которые ты оставил позади, и подбрасывает их тебе",
                 } },
+                { "stasis", new PassiveDef
+                {
+                    name = "Застывший миг",
+                    icon = "iStasis",
+                    max = 5.0,
+                    stat = "stasis",
+                    per = 1.0,
+                    text = "Когда здоровья остаётся мало, время для врагов почти замирает: они и их выстрелы на миг еле движутся. Раз в минуту, с уровнем дольше и чаще",
+                } },
                 { "trap", new PassiveDef
                 {
                     name = "Волчий капкан",
@@ -2027,6 +2037,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                stasis = 0.0,
                 lassoMore = 0.0,
                 lassoSpin = 0.0,
                 weasel = 0.0,

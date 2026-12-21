@@ -184,7 +184,8 @@ namespace Twilight.Core
             if (s.stats.dread > 0) dreadSystem(s);
             if (s.stakes.Count > 0) stakeSystem(s, dt);   // Частокол
             if (s.stats.trap > 0 || s.traps.Count > 0 || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
-            enemySystem(s, dt);
+            double fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
+            enemySystem(s, fdt);
             if (s.shackle != null) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
             if (s.chalk != null) chalkSystem(s, dt);
             if (s.mill != null || s.t >= s.millT) millSystem(s, dt);
@@ -199,7 +200,7 @@ namespace Twilight.Core
             if (s.jolts.Count > 0) joltSystem(s, dt);   // Искра в склянке
             burnSystem(s, dt);
             if (s.psnOn) poisonSystem(s, dt);
-            hazardSystem(s, dt);
+            hazardSystem(s, fdt);
             if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
             pickupSystem(s, dt);
             fxSystem(s, dt);

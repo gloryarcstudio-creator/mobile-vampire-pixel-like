@@ -59,7 +59,7 @@ function createGame(seed, opts = {}) {
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
     lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0, lassoSpins: 0, lassoSwept: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero; Табунщик's swings, foes the swung one struck
-    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, stasisT: 0, stasisCd: 0, stasisAt: 0, stasisDur: 0, stasisN: 0, stasisTime: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -473,7 +473,8 @@ function stepGame(s, dt, input) {
   if (s.stats.dread > 0) dreadSystem(s);
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
-  enemySystem(s, dt);
+  const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
+  enemySystem(s, fdt);
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
   if (s.mill || s.t >= s.millT) millSystem(s, dt);
@@ -488,7 +489,7 @@ function stepGame(s, dt, input) {
   if (s.jolts.length) joltSystem(s, dt);   // Искра в склянке
   burnSystem(s, dt);
   if (s.psnOn) poisonSystem(s, dt);
-  hazardSystem(s, dt);
+  hazardSystem(s, fdt);
   if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
   pickupSystem(s, dt);
   fxSystem(s, dt);
@@ -6825,6 +6826,21 @@ function dropGem(s, x, y, v) {
 // Свисток ласки: the weasel trots at the hero's heels ('home'); when its time comes it picks the best gem lying beyond the
 // magnet's reach and runs to where it lies ('run'), sends every gem near there flying to the hero (as the magnet would) and
 // runs back ('back'). Nothing can hurt it, and it touches no foe
+// Застывший миг: below `low` of his health (and rested) the hero's foes fall all but still for `dur` (+ `durPer` a level) s;
+// returns the step the foes and their shots get meanwhile (`slow` of it)
+function stasisSystem(s, dt) {
+  const C = CONFIG.hero.stasis, h = s.hero, lv = s.stats.stasis;
+  if (s.stasisCd > 0) s.stasisCd -= dt;
+  if (s.stasisT > 0) {
+    s.stasisT -= dt; s.stasisTime += dt;
+    if (s.stasisT <= 0) { s.stasisT = 0; s.events.push('stasisout'); }
+  } else if (lv > 0 && s.stasisCd <= 0 && h.hp > 0 && h.hp < h.maxHp * C.low) {
+    s.stasisDur = s.stasisT = C.dur + C.durPer * (lv - 1); s.stasisCd = C.every + C.everyPer * (lv - 1); s.stasisAt = s.t; s.stasisN++;
+    s.events.push('stasisin'); addFx(s, { type: 'stasisin', x: h.x, y: h.y, t: 0, life: 0.6 });
+  }
+  return s.stasisT > 0 ? dt * C.slow : dt;
+}
+
 function weaselSystem(s, dt) {
   const h = s.hero, W = CONFIG.hero.weasel, lv = s.stats.weasel;
   const hx = h.x - (h.facing || 1) * W.home, hy = h.y + 4;
@@ -8059,7 +8075,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'stasisT', 'stasisCd', 'stasisAt', 'stasisDur', 'stasisN', 'stasisTime', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
   for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems', 'lassoSpins', 'lassoSwept']) s[k] = s[k] || 0;   // Аркан

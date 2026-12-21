@@ -846,6 +846,27 @@ function createRenderer(canvas) {
       }
     }
   }
+  // Застывший миг: while the foes' time stands all but still, a cold veil thickens toward the screen's edges, and over the
+  // hero's head a ring of 16 beads shows how much of it is left
+  function drawStasis(s, X, Y) {
+    const C = CONFIG.hero.stasis, k = Math.max(0, Math.min(1, (s.t - s.stasisAt) / C.fade, s.stasisT / C.fade));
+    if (k <= 0) return;
+    l.fillStyle = '#b8d6f8';
+    l.globalAlpha = 0.08 * k; l.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) {
+      const t = Math.round((5 - i) * Math.min(W, H) * 0.035);
+      l.globalAlpha = 0.06 * k;
+      l.fillRect(0, 0, W, t); l.fillRect(0, H - t, W, t); l.fillRect(0, t, t, H - 2 * t); l.fillRect(W - t, t, t, H - 2 * t);
+    }
+    const h = s.hero, cx = X(h.x), cy = Y(h.y) - 34, n = 16, lit = Math.ceil(n * s.stasisT / (s.stasisDur || 1));
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i / n * Math.PI * 2;
+      l.globalAlpha = k; l.fillStyle = i < lit ? '#e6f4ff' : '#4a6a90';
+      l.fillRect(Math.round(cx + Math.cos(a) * 7), Math.round(cy + Math.sin(a) * 7), 1, 1);
+    }
+    l.fillStyle = '#e6f4ff'; l.fillRect(Math.round(cx), Math.round(cy) - 4, 1, 4);   // a clock hand standing at noon
+    l.globalAlpha = 1;
+  }
   // Ловчий аркан: a foe lying bound where it fell: turns of rope round its middle, the knot on top
   function boundCoils(cx, cy, w, hh) {
     const x0 = Math.round(cx - w * 0.42), x1 = Math.round(cx + w * 0.42);
@@ -5478,6 +5499,7 @@ function createRenderer(canvas) {
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
     if (s.lassoCaught) drawLassos(s, X, Y);   // Аркан: the ropes, over the crowd
+    if (s.stasisT > 0) drawStasis(s, X, Y);   // Застывший миг
 
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (s.murk) drawMurk(s, X, Y, camX, camY);
@@ -6883,6 +6905,15 @@ function createRenderer(canvas) {
           const a = j / 6 * Math.PI * 2 + 0.3, dd = rr * 0.5;
           l.globalAlpha = 1 - k; l.fillStyle = j % 2 ? '#fff6d8' : '#93d2ff';
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.6 - k * 10), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'stasisin') {   // Застывший миг: two pale rings run out from the hero as the foes' time stops
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 6;
+        l.strokeStyle = '#d8ecff'; l.lineWidth = 1;
+        for (let j = 0; j < 2; j++) {
+          const q = Math.max(0, k - j * 0.25), rr = 70 * q;
+          if (q <= 0) continue;
+          l.globalAlpha = 0.8 * (1 - q); l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.7, 0, 0, Math.PI * 2); l.stroke();
         }
         l.globalAlpha = 1;
       } else if (f.type === 'lassoland') {   // Аркан: the thrown foe hits the ground: a ring of dust runs out, clods fly

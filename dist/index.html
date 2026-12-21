@@ -801,7 +801,13 @@ const CONFIG = {
           // himself before he lets go. It is drawn in to `r` from him in the first `grow` s; every foe it touches on the way
           // round (within the two foes' radii + `pad`) takes `dmg` of the lasso's blow and is knocked `kb` away from him,
           // once a turn. Then it flies on out along the way it was going, the lasso's `toss` beyond the circle
-          spin: { r: 26, grow: 0.12, dmg: 0.6, kb: 70, pad: 3 } },
+          spin: { r: 26, grow: 0.12, dmg: 0.6, kb: 70, pad: 3 },
+          // Застывший миг: once the hero is below `low` of his health, time all but stops for the foes for `dur` s
+          // (+ `durPer` a level): they, their shots and all they throw move at `slow` of their pace (enemySystem and
+          // hazardSystem run on that much of the step). Then it rests `every` s (`everyPer` a level). `fade`: the veil's
+          // fade in and out. Forest 48 at level 5 from the start: 21 / 20 wins (--seed0 48) vs 12 / 19 without it,
+          // median life 749 / 755 s vs 420 / 485; about 1.5 stops a run
+          stasis: { low: 0.4, dur: 2.5, durPer: 0.25, every: 60, everyPer: -6, slow: 0.3, fade: 0.25 } },
   graze: 7,   // a foe's shot that comes within this of touching the hero and flies on past him: a near miss (whoosh, streak, counted)
   dash: { cd: 6, dur: 0.16, dist: 44, iframes: 0.3,   // Рывок: a short dash the player triggers, untouchable for a moment
           // Перо буревестника, per level: the dash comes back `cd` sooner (a share of 6 s) and cuts every foe it passes within
@@ -1893,6 +1899,8 @@ const PASSIVES = {
   chalice: { name: 'Чаша мудреца', icon: 'iChalice', max: 5, stat: 'sage', per: 0.08, text: 'Кристалл опыта иногда засчитывается дважды: +8% к шансу за уровень' },
   // Свисток ласки: a weasel fetches the gems left lying far behind (CONFIG.hero.weasel, weaselSystem in core.js)
   weasel:  { name: 'Свисток ласки', icon: 'iWhistle', max: 5, stat: 'weasel', per: 1, text: 'Свисток зовёт ласку: она бегает за дальними кристаллами, которые ты оставил позади, и подбрасывает их тебе' },
+  // Застывший миг: the foes' time all but stops when the hero is badly hurt (CONFIG.hero.stasis, stasisSystem in core.js)
+  stasis:  { name: 'Застывший миг', icon: 'iStasis', max: 5, stat: 'stasis', per: 1, text: 'Когда здоровья остаётся мало, время для врагов почти замирает: они и их выстрелы на миг еле движутся. Раз в минуту, с уровнем дольше и чаще' },
   // Волчий капкан: traps left behind the running hero hold the first foe that steps in (CONFIG.hero.trap, trapSystem in core.js)
   trap:    { name: 'Волчий капкан', icon: 'iTrap', max: 5, stat: 'trap', per: 1, text: 'Пока бежишь, за тобой остаются капканы: первый наступивший враг ранен и стоит на месте' },
   // Огниво: any weapon's blow may set the foe alight (CONFIG.hero.flint, flintCatch in core.js)
@@ -1906,7 +1914,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -5749,6 +5757,19 @@ const ICON_MAKERS = {
     PF.line(p, 14.4, 10.4, 12.6, 14.6, '#a8302a'); PF.line(p, 12.6, 14.6, 9, 15, '#d0483c');   // the cord
     for (const [x, y] of [[0, 5.6], [1.4, 4.4], [0, 12.4], [1.4, 13.6]]) PF.px(p, x, y, '#e8f4ff');   // a puff of air from the mouthpiece
   },
+  iStasis: p => {   // Застывший миг: a pocket watch rimed with frost: a pale face in a steel case, the crown and ring on top, the hands
+    const ST = ['#1e2a44', '#3c5478', '#6a8cb8', '#a8c8ec', '#e6f4ff'];   // stopped near twelve; frost crystals on its rim, an icicle under it
+    PF.ellipse(p, 7.6, 2, 1.6, 1.4, ST.slice(0, 4));   // the ring
+    PF.px(p, 7.6, 2, '#0c0a12');
+    PF.poly(p, [[6.6, 3], [8.6, 3], [8.6, 4.6], [6.6, 4.6]], ST.slice(1, 4), { rim: false });   // the crown
+    PF.ellipse(p, 7.6, 9.6, 6, 5.8, ST.slice(0, 4), { bias: 0.35 });   // the case
+    PF.ellipse(p, 7.6, 9.6, 4.2, 4, ['#8aa4c4', '#c4d8ee', '#e6f2ff'], { bias: 0.55, rim: false });   // the face
+    for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; PF.px(p, 7.6 + Math.sin(a) * 3.6, 9.6 - Math.cos(a) * 3.4, '#3c5478'); }   // the hours
+    PF.line(p, 7.6, 9.6, 7.6, 6.6, '#1e2a44'); PF.line(p, 7.6, 9.6, 9.6, 8.6, '#1e2a44');   // the hands
+    PF.px(p, 7.6, 9.6, '#a8302a');
+    for (const [x, y] of [[2, 6], [1.6, 9], [13.4, 6.4], [13.8, 11], [3, 13.6], [11.8, 14.2]]) PF.px(p, x, y, '#ffffff');   // frost on the rim
+    PF.line(p, 9.6, 15.2, 9.6, 15.8, '#bfe6ff');   // an icicle
+  },
   iLasso: p => {   // Аркан: a coil of hemp rope, two turns, its free end running out into an open noose at the top right
     const RP = ['#3a2412', '#6e4a26', '#a8804a', '#dcbc84'];
     const ring = (cx, cy, rx, ry, a0, a1, c) => { for (let i = 0; i <= 40; i++) { const a = a0 + (a1 - a0) * i / 40, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
@@ -9584,7 +9605,7 @@ function createGame(seed, opts = {}) {
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
     lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0, lassoSpins: 0, lassoSwept: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero; Табунщик's swings, foes the swung one struck
-    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
+    stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, stasisT: 0, stasisCd: 0, stasisAt: 0, stasisDur: 0, stasisN: 0, stasisTime: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
     sailT: 1e9, sail: null, sailN: 0, sailRides: 0, sailRams: 0, sailKills: 0, sailBest: 0, sailGone: 0,   // Песчаная ладья: the next, the one now, how many came, boarded, rammed, rammed down, most in a ride, left to the wind
@@ -9998,7 +10019,8 @@ function stepGame(s, dt, input) {
   if (s.stats.dread > 0) dreadSystem(s);
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
-  enemySystem(s, dt);
+  const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
+  enemySystem(s, fdt);
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
   if (s.mill || s.t >= s.millT) millSystem(s, dt);
@@ -10013,7 +10035,7 @@ function stepGame(s, dt, input) {
   if (s.jolts.length) joltSystem(s, dt);   // Искра в склянке
   burnSystem(s, dt);
   if (s.psnOn) poisonSystem(s, dt);
-  hazardSystem(s, dt);
+  hazardSystem(s, fdt);
   if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
   pickupSystem(s, dt);
   fxSystem(s, dt);
@@ -16350,6 +16372,21 @@ function dropGem(s, x, y, v) {
 // Свисток ласки: the weasel trots at the hero's heels ('home'); when its time comes it picks the best gem lying beyond the
 // magnet's reach and runs to where it lies ('run'), sends every gem near there flying to the hero (as the magnet would) and
 // runs back ('back'). Nothing can hurt it, and it touches no foe
+// Застывший миг: below `low` of his health (and rested) the hero's foes fall all but still for `dur` (+ `durPer` a level) s;
+// returns the step the foes and their shots get meanwhile (`slow` of it)
+function stasisSystem(s, dt) {
+  const C = CONFIG.hero.stasis, h = s.hero, lv = s.stats.stasis;
+  if (s.stasisCd > 0) s.stasisCd -= dt;
+  if (s.stasisT > 0) {
+    s.stasisT -= dt; s.stasisTime += dt;
+    if (s.stasisT <= 0) { s.stasisT = 0; s.events.push('stasisout'); }
+  } else if (lv > 0 && s.stasisCd <= 0 && h.hp > 0 && h.hp < h.maxHp * C.low) {
+    s.stasisDur = s.stasisT = C.dur + C.durPer * (lv - 1); s.stasisCd = C.every + C.everyPer * (lv - 1); s.stasisAt = s.t; s.stasisN++;
+    s.events.push('stasisin'); addFx(s, { type: 'stasisin', x: h.x, y: h.y, t: 0, life: 0.6 });
+  }
+  return s.stasisT > 0 ? dt * C.slow : dt;
+}
+
 function weaselSystem(s, dt) {
   const h = s.hero, W = CONFIG.hero.weasel, lv = s.stats.weasel;
   const hx = h.x - (h.facing || 1) * W.home, hy = h.y + 4;
@@ -17584,7 +17621,7 @@ function loadRun(json) {
   s.watchBurnt = s.watchBurnt || 0; s.watchKills = s.watchKills || 0; s.watchWarm = s.watchWarm || 0;
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
-  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
+  for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'stasisT', 'stasisCd', 'stasisAt', 'stasisDur', 'stasisN', 'stasisTime', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
   for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems', 'lassoSpins', 'lassoSwept']) s[k] = s[k] || 0;   // Аркан
@@ -18709,6 +18746,27 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
       }
     }
+  }
+  // Застывший миг: while the foes' time stands all but still, a cold veil thickens toward the screen's edges, and over the
+  // hero's head a ring of 16 beads shows how much of it is left
+  function drawStasis(s, X, Y) {
+    const C = CONFIG.hero.stasis, k = Math.max(0, Math.min(1, (s.t - s.stasisAt) / C.fade, s.stasisT / C.fade));
+    if (k <= 0) return;
+    l.fillStyle = '#b8d6f8';
+    l.globalAlpha = 0.08 * k; l.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) {
+      const t = Math.round((5 - i) * Math.min(W, H) * 0.035);
+      l.globalAlpha = 0.06 * k;
+      l.fillRect(0, 0, W, t); l.fillRect(0, H - t, W, t); l.fillRect(0, t, t, H - 2 * t); l.fillRect(W - t, t, t, H - 2 * t);
+    }
+    const h = s.hero, cx = X(h.x), cy = Y(h.y) - 34, n = 16, lit = Math.ceil(n * s.stasisT / (s.stasisDur || 1));
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i / n * Math.PI * 2;
+      l.globalAlpha = k; l.fillStyle = i < lit ? '#e6f4ff' : '#4a6a90';
+      l.fillRect(Math.round(cx + Math.cos(a) * 7), Math.round(cy + Math.sin(a) * 7), 1, 1);
+    }
+    l.fillStyle = '#e6f4ff'; l.fillRect(Math.round(cx), Math.round(cy) - 4, 1, 4);   // a clock hand standing at noon
+    l.globalAlpha = 1;
   }
   // Ловчий аркан: a foe lying bound where it fell: turns of rope round its middle, the knot on top
   function boundCoils(cx, cy, w, hh) {
@@ -23342,6 +23400,7 @@ function createRenderer(canvas) {
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
     if (s.lassoCaught) drawLassos(s, X, Y);   // Аркан: the ropes, over the crowd
+    if (s.stasisT > 0) drawStasis(s, X, Y);   // Застывший миг
 
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (s.murk) drawMurk(s, X, Y, camX, camY);
@@ -24747,6 +24806,15 @@ function createRenderer(canvas) {
           const a = j / 6 * Math.PI * 2 + 0.3, dd = rr * 0.5;
           l.globalAlpha = 1 - k; l.fillStyle = j % 2 ? '#fff6d8' : '#93d2ff';
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.6 - k * 10), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'stasisin') {   // Застывший миг: two pale rings run out from the hero as the foes' time stops
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 6;
+        l.strokeStyle = '#d8ecff'; l.lineWidth = 1;
+        for (let j = 0; j < 2; j++) {
+          const q = Math.max(0, k - j * 0.25), rr = 70 * q;
+          if (q <= 0) continue;
+          l.globalAlpha = 0.8 * (1 - q); l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.7, 0, 0, Math.PI * 2); l.stroke();
         }
         l.globalAlpha = 1;
       } else if (f.type === 'lassoland') {   // Аркан: the thrown foe hits the ground: a ring of dust runs out, clods fly
@@ -26648,6 +26716,8 @@ function createAudio() {
     shackfree: [300, () => { tone(900, 700, 0.04, 'triangle', 0.01); [600, 500, 420].forEach((f, i) => tone(f, f * 0.9, 0.04, 'square', 0.006, 0.06 + i * 0.07)); }],   // it springs open and drops
     shackmiss: [400, () => { tone(400, 200, 0.08, 'triangle', 0.008); puff(0.12, 0.008); }],   // thrown short: the chain thumps the ground
     lassogo:    [250, () => { puff(0.1, 0.008); tone(900, 1500, 0.08, 'triangle', 0.005); tone(1500, 1100, 0.04, 'sine', 0.003, 0.07); }],   // Аркан: the noose whirrs out and snaps tight
+    stasisin:   [400, () => { tone(1400, 520, 0.55, 'sine', 0.006); tone(700, 260, 0.6, 'triangle', 0.004, 0.05); puff(0.3, 0.004); }],   // Застывший миг: time stops, a glassy chime falling away
+    stasisout:  [400, () => { tone(520, 1200, 0.25, 'sine', 0.005); }],   // and starts again, rising
     lassospin:  [250, () => { puff(0.42, 0.007); tone(170, 300, 0.22, 'sine', 0.004); tone(300, 170, 0.22, 'sine', 0.004, 0.22); }],   // Табунщик swings it round: a rope whirring past
     lassothrow: [250, () => { puff(0.2, 0.012); tone(380, 160, 0.2, 'sine', 0.005); }],   // swung up and thrown: a whoosh
     lassoland:  [160, () => { tone(110, 50, 0.14, 'square', 0.02); puff(0.12, 0.014); }],   // it comes down in the crowd: a thud and dust
@@ -28848,6 +28918,7 @@ const CARD_STAT = {
   ignite: ['Поджог', st => Math.round(st.ignite * 100) + '%', 'swap'],   // Огниво: the chance a blow sets the foe alight
   evade: ['Уворот', st => Math.round(st.evade * 100) + '%', 'swap'],
   weasel: ['Ласка', st => weaselText(st), 'swap'],   // Свисток ласки: how often the weasel runs off for gems
+  stasis: ['Застывший миг', st => stasisText(st), 'swap'],   // Застывший миг: how long the foes stand still, how often
   trap: ['Капкан', st => trapText(st), 'swap'],   // Волчий капкан: how hard a trap bites and how long it holds
   spill: ['Искра', st => Math.round(st.spill * 100) + '%', 'swap'],   // Искра в склянке: the share of a felling blow's leftover that leaps on
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
@@ -28858,6 +28929,7 @@ function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg 
 // Медальон возмездия, as cards and the «Герой» tab show it: the damage each wound strikes back with (with might). The
 // ring's reach stays out: «32 на 48» did not fit the tab's row on a 390-px phone
 function trapText(st) { const T = CONFIG.hero.trap, n = st.trap; return n ? Math.round((T.dmg + T.dmgPer * (n - 1)) * st.might) + ' · ' + String(+(T.hold + T.holdPer * (n - 1)).toFixed(1)).replace('.', ',') + ' с' : '0'; }   // Волчий капкан: its bite and its hold
+function stasisText(st) { const C = CONFIG.hero.stasis; return st.stasis ? String(+(C.dur + C.durPer * (st.stasis - 1)).toFixed(2)).replace('.', ',') + ' с раз в ' + Math.round(C.every + C.everyPer * (st.stasis - 1)) + ' с' : '0'; }   // Застывший миг
 function weaselText(st) { const W = CONFIG.hero.weasel; return st.weasel ? 'раз в ' + String(+(W.every + W.everyPer * (st.weasel - 1)).toFixed(1)).replace('.', ',') + ' с' : '0'; }   // Свисток ласки
 function revengeText(st) { return st.revenge ? String(Math.round(CONFIG.hero.revenge.dmg * st.revenge * st.might)) : '0'; }
 function statLine(c, text) {
@@ -28943,6 +29015,7 @@ function heroStats() {
     ...(st.spill ? [['iSpill', 'Искра', Math.round(st.spill * 100) + '%', st.spill]] : []),
     ...(st.trap ? [['iTrap', 'Капкан', trapText(st), st.trap]] : []),
     ...(st.weasel ? [['iWhistle', 'Ласка', weaselText(st), st.weasel]] : []),
+    ...(st.stasis ? [['iStasis', 'Застывший миг', stasisText(st), st.stasis]] : []),
     ...(st.dread ? [['iDread', 'Испуг', Math.round(st.dread * 100) + '%', st.dread]] : []),
     ...(st.amount ? [['iMirror', 'Снаряды', '+' + st.amount, st.amount]] : []),
     ...(st.petMight ? [['iSpirit', 'Укус волков', pct(st.petMight), st.petMight]] : []),

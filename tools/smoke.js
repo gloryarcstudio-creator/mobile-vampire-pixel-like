@@ -2822,6 +2822,38 @@ const META = {
   check('Свисток ласки: ласка бежит за дальними кристаллами раз в 6 с (на пятом уровне раз в 3,6 с и шире), кристаллы рядом с ними летят к герою, ближние и слишком дальние не трогает',
     weaselT.none === 'true,0' && /^true,(6|6\.0[12]),1,2,11,false,false,true,true,home$/.test(weaselT.trip) && /^3\.6[12]?,2,0$/.test(weaselT.five)
       && weaselT.card === 'раз в 6 с|раз в 3,6 с' && weaselT.art === '18,18,true', JSON.stringify(weaselT));
+  // Застывший миг: with half his health nothing happens; at 30% the foes' time stops for 2.5 s: a skeleton walking at him
+  // covers 0.3 of its way and a shot flying past 0.3 of its; then it starts again (and he walks on at his full pace all
+  // along), and the item rests 60 s. At the fifth level 3.5 s every 36 s. Without the item nothing at 30% either
+  const stasisCk = await game(() => {
+    const S = window.__sr, mk = lv => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.stats.regen = 0;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'stasis', level: L });
+      return { g, h };
+    };
+    const ev = {}, step = (g, n, inp) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+    const run = lv => {
+      const { g, h } = mk(lv), e = S.spawnEnemy(g, 'skeleton', h.x + 120, h.y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.riseT = 0;
+      h.hp = h.maxHp * 0.5; step(g, 6); const half = g.stasisT;
+      const shot = { kind: 'bolt', x: h.x - 100, y: h.y - 60, vx: 60, vy: 0, r: 2, dmg: 0, t: 0, life: 9 }; g.hazards.push(shot);
+      const ex0 = e.x, sx0 = shot.x; step(g, 30); const free = [ex0 - e.x, shot.x - sx0];
+      h.hp = h.maxHp * 0.3; step(g, 1); const on = +g.stasisT.toFixed(2), cd = +g.stasisCd.toFixed(1);
+      const ex1 = e.x, sx1 = shot.x, hy1 = h.y; step(g, 30, { x: 0, y: -1 }); const held = [ex1 - e.x, shot.x - sx1], walked = Math.round(hy1 - h.y);
+      step(g, 150); const after = [g.stasisT, g.stasisN];
+      return { half, on, cd, k: [+(held[0] / free[0]).toFixed(1), +(held[1] / free[1]).toFixed(1)], after: after.join(), walked };
+    };
+    const r = { none: run(0), one: run(1), ev: [ev.stasisin, ev.stasisout].join() };
+    const five = mk(5); five.h.hp = five.h.maxHp * 0.2; step(five.g, 1); r.five = [+five.g.stasisT.toFixed(2), +five.g.stasisCd.toFixed(1)].join();
+    { const live = (S.game || {}).stats; r.card = live ? stasisText({ ...live, stasis: 1 }) + '|' + stasisText({ ...live, stasis: 5 }) : '-'; }
+    r.icon = !!S.renderer.iconURL('iStasis', 3);
+    return r;
+  });
+  check('Застывший миг: при половине здоровья ничего, при 30% время врагов на 2,5 с почти встаёт (скелет и выстрел движутся в 0,3 скорости), потом идёт снова и предмет ждёт минуту; на пятом уровне 3,5 с раз в 36 с; без предмета ничего',
+    stasisCk.none.half === 0 && stasisCk.none.on === 0 && stasisCk.none.k.join() === '1,1' && stasisCk.one.half === 0 && /^2\.(5|4[89])$/.test(String(stasisCk.one.on)) && stasisCk.one.cd === 60 && stasisCk.one.walked === stasisCk.none.walked && stasisCk.one.walked > 20
+      && stasisCk.one.k.join() === '0.3,0.3' && stasisCk.one.after === '0,1' && stasisCk.ev === '1,1' && /^3\.(5|4[89]),36$/.test(stasisCk.five)
+      && stasisCk.card === '2,5 с раз в 60 с|3,5 с раз в 36 с' && stasisCk.icon, JSON.stringify(stasisCk));
   // Волчий капкан: running right for 10 s with the trap at the first level, a trap is set every 2.5 s, 6 behind the
   // hero's feet (5 behind where he set off, as he has stepped on by then): 4 traps; at the fifth level, every 1.3 s and
   // no more than 8 armed. A skeleton walking onto a trap springs it:

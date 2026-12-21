@@ -208,6 +208,30 @@ namespace Twilight.Core
             }
           }
         }
+        // Застывший миг: while the foes' time stands all but still, a cold veil thickens toward the screen's edges, and over the
+        // hero's head a ring of 16 beads shows how much of it is left
+        static void drawStasis(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.hero.stasis; double k = Max(0, Min(1, Min((s.t - s.stasisAt) / C.fade, s.stasisT / C.fade)));
+          if (k <= 0) return;
+          l.fillStyle = "#b8d6f8";
+          l.globalAlpha = 0.08 * k; l.fillRect(0, 0, W, H);
+          for (int i = 0; i < 5; i++)
+          {
+            double t = Round((5 - i) * Min(W, H) * 0.035);
+            l.globalAlpha = 0.06 * k;
+            l.fillRect(0, 0, W, t); l.fillRect(0, H - t, W, t); l.fillRect(0, t, t, H - 2 * t); l.fillRect(W - t, t, t, H - 2 * t);
+          }
+          var h = s.hero; double cx = X(h.x), cy = Y(h.y) - 34, n = 16, lit = Math.Ceiling(n * s.stasisT / Or(s.stasisDur, 1));
+          for (int i = 0; i < n; i++)
+          {
+            double a = -PI / 2 + i / n * PI * 2;
+            l.globalAlpha = k; l.fillStyle = i < lit ? "#e6f4ff" : "#4a6a90";
+            l.fillRect(Round(cx + Cos(a) * 7), Round(cy + Sin(a) * 7), 1, 1);
+          }
+          l.fillStyle = "#e6f4ff"; l.fillRect(Round(cx), Round(cy) - 4, 1, 4);   // a clock hand standing at noon
+          l.globalAlpha = 1;
+        }
         // Ловчий аркан: a foe lying bound where it fell: turns of rope round its middle, the knot on top
         static void boundCoils(double cx, double cy, double w, double hh)
         {

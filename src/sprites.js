@@ -2824,6 +2824,19 @@ const ICON_MAKERS = {
     PF.line(p, 14.4, 10.4, 12.6, 14.6, '#a8302a'); PF.line(p, 12.6, 14.6, 9, 15, '#d0483c');   // the cord
     for (const [x, y] of [[0, 5.6], [1.4, 4.4], [0, 12.4], [1.4, 13.6]]) PF.px(p, x, y, '#e8f4ff');   // a puff of air from the mouthpiece
   },
+  iStasis: p => {   // Застывший миг: a pocket watch rimed with frost: a pale face in a steel case, the crown and ring on top, the hands
+    const ST = ['#1e2a44', '#3c5478', '#6a8cb8', '#a8c8ec', '#e6f4ff'];   // stopped near twelve; frost crystals on its rim, an icicle under it
+    PF.ellipse(p, 7.6, 2, 1.6, 1.4, ST.slice(0, 4));   // the ring
+    PF.px(p, 7.6, 2, '#0c0a12');
+    PF.poly(p, [[6.6, 3], [8.6, 3], [8.6, 4.6], [6.6, 4.6]], ST.slice(1, 4), { rim: false });   // the crown
+    PF.ellipse(p, 7.6, 9.6, 6, 5.8, ST.slice(0, 4), { bias: 0.35 });   // the case
+    PF.ellipse(p, 7.6, 9.6, 4.2, 4, ['#8aa4c4', '#c4d8ee', '#e6f2ff'], { bias: 0.55, rim: false });   // the face
+    for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; PF.px(p, 7.6 + Math.sin(a) * 3.6, 9.6 - Math.cos(a) * 3.4, '#3c5478'); }   // the hours
+    PF.line(p, 7.6, 9.6, 7.6, 6.6, '#1e2a44'); PF.line(p, 7.6, 9.6, 9.6, 8.6, '#1e2a44');   // the hands
+    PF.px(p, 7.6, 9.6, '#a8302a');
+    for (const [x, y] of [[2, 6], [1.6, 9], [13.4, 6.4], [13.8, 11], [3, 13.6], [11.8, 14.2]]) PF.px(p, x, y, '#ffffff');   // frost on the rim
+    PF.line(p, 9.6, 15.2, 9.6, 15.8, '#bfe6ff');   // an icicle
+  },
   iLasso: p => {   // Аркан: a coil of hemp rope, two turns, its free end running out into an open noose at the top right
     const RP = ['#3a2412', '#6e4a26', '#a8804a', '#dcbc84'];
     const ring = (cx, cy, rx, ry, a0, a1, c) => { for (let i = 0; i <= 40; i++) { const a = a0 + (a1 - a0) * i / 40, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;

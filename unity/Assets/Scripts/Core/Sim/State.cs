@@ -303,6 +303,12 @@ namespace Twilight.Core
         public double weaselRuns = double.NaN;             // errands run, gems it sent flying, their xp
         public double weaselGems = double.NaN;
         public double weaselXp = double.NaN;
+        public double stasisT = double.NaN;               // Застывший миг: how long the foes' time still stands, till it may again,
+        public double stasisCd = double.NaN;              // when it began, how long it was to last; how often, how long in all
+        public double stasisAt = double.NaN;
+        public double stasisDur = double.NaN;
+        public double stasisN = double.NaN;
+        public double stasisTime = double.NaN;
         public double snaresLaid = double.NaN;             // «Забытые капканы» (C225)
         public double snaresHero = double.NaN;
         public double snaresFoes = double.NaN;

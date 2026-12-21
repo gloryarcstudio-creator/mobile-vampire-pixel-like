@@ -28,6 +28,25 @@ namespace Twilight.Core
           return g;
         }
 
+        // Застывший миг: below `low` of his health (and rested) the hero's foes fall all but still for `dur` (+ `durPer` a level) s;
+        // returns the step the foes and their shots get meanwhile (`slow` of it)
+        internal static double stasisSystem(Game s, double dt)
+        {
+            var C = CONFIG.hero.stasis; var h = s.hero; double lv = s.stats.stasis;
+            if (s.stasisCd > 0) s.stasisCd -= dt;
+            if (s.stasisT > 0)
+            {
+                s.stasisT -= dt; s.stasisTime += dt;
+                if (s.stasisT <= 0) { s.stasisT = 0; s.events.Add("stasisout"); }
+            }
+            else if (lv > 0 && s.stasisCd <= 0 && h.hp > 0 && h.hp < h.maxHp * C.low)
+            {
+                s.stasisDur = s.stasisT = C.dur + C.durPer * (lv - 1); s.stasisCd = C.every + C.everyPer * (lv - 1); s.stasisAt = s.t; s.stasisN++;
+                s.events.Add("stasisin"); addFx(s, new Fx { type = "stasisin", x = h.x, y = h.y, t = 0, life = 0.6 });
+            }
+            return s.stasisT > 0 ? dt * C.slow : dt;
+        }
+
         // Свисток ласки: the weasel trots at the hero's heels ('home'); when its time comes it picks the best gem lying beyond the
         // magnet's reach and runs to where it lies ('run'), sends every gem near there flying to the hero (as the magnet would) and
         // runs back ('back'). Nothing can hurt it, and it touches no foe
