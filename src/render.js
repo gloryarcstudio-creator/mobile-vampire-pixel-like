@@ -2837,7 +2837,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -2854,6 +2854,7 @@ function createRenderer(canvas) {
     gyre:     ['#d6be96', ['.1.1.', '1...1', '..1..', '1...1', '.1.1.']],   // stones round a heart
     shackle:  ['#b8c4e0', ['.111.', '1...1', '.111.', '..1..', '.111.']],   // a cuff with a link hanging off it
     hurler:   ['#ff9a5a', ['.111.', '1...1', '1...1', '..1.1', '...11']],   // an arc with an arrow's head: a throw
+    rewind:   ['#ff8ae6', ['1..11', '1.111', '11111', '1.111', '1..11']],   // back to the start: a bar and a triangle pointing at it
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -4854,6 +4855,18 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         if (tr === 'twins' && !a.illusion) pxEllipse(l, sx, top + dh - 1, Math.round(dw * 0.36), Math.max(2, Math.round(dw * 0.12)), 'rgba(12,8,30,0.5)');   // Двоящаяся элита: the real one's shadow at its feet, the tell
+        if (tr === 'rewind' && a.past && a.past.length && !ice) {   // Возвратная элита: its echo where it was `back` s ago, a dotted thread of time to it
+          const o = a.past[0], q = Math.min(1, (a.rwClock - o.c) / CONFIG.elite.traits.rewind.back);
+          if (q > 0.15) {
+            const ox = X(o.x), oy = Y(o.y), fo = dh / 2 - (k - 1) * 4 - 1, ofl = ox > X(h.x), ot = Math.round(oy - dh / 2 - (k - 1) * 4);
+            l.fillStyle = `rgba(255,120,220,${(0.6 * q).toFixed(3)})`;
+            for (let i = 1; i < 6; i++) { const u = i / 6; l.fillRect(Math.round(ox + (sx - ox) * u) - 1, Math.round(oy + fo + (sy - oy) * u), 3, 2); }
+            l.globalCompositeOperation = 'lighter'; glow(ox, oy, 22, 'rgba(255,110,220,A)', 0.3 * q); l.globalCompositeOperation = 'source-over';
+            l.globalAlpha = 0.3 * q; l.drawImage(ofl ? im.f : im.n, Math.round(ox - dw / 2), ot, dw, dh);
+            l.globalAlpha = (0.32 + 0.1 * Math.sin(s.t * 7 + a.phase)) * q; l.drawImage(ofl ? im.wf : im.wn, Math.round(ox - dw / 2), ot, dw, dh);
+            l.globalAlpha = 1;
+          }
+        }
         if (d.ghost) l.globalAlpha = 0.85;
         if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, false, k);
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
@@ -4865,6 +4878,15 @@ function createRenderer(canvas) {
         if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, true, k);
         if (heave) heldSnowball(a, d, sx, top, k);
         if (d.hook && a.state !== 'reel') lureBulb(sx + (flip ? -1 : 1) * Math.round(d.hook.lure[0] * PPU * k), top + dh / 2 + Math.round(d.hook.lure[1] * PPU * k), a.state === 'lure' ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
+        if (tr === 'rewind' && a.backT > 0 && !ice) {   // turning its glass: a dial round it, the hand running backwards
+          const q = 1 - a.backT / CONFIG.elite.traits.rewind.windup, R = Math.round(dw * 0.62), cy = top + dh / 2, b = -Math.PI / 2 - q * Math.PI * 2;
+          l.strokeStyle = `rgba(255,140,230,${(0.45 + 0.4 * q).toFixed(3)})`; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(sx, cy, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
+          l.fillStyle = '#ffd0f4';
+          for (let i = 0; i < 12; i++) { const c = i / 12 * Math.PI * 2; l.fillRect(Math.round(sx + Math.cos(c) * R) - 1, Math.round(cy + Math.sin(c) * R * 0.8) - 1, 2, 2); }
+          l.strokeStyle = '#ffffff'; l.lineWidth = 2;
+          l.beginPath(); l.moveTo(sx, cy); l.lineTo(Math.round(sx + Math.cos(b) * R * 0.85), Math.round(cy + Math.sin(b) * R * 0.68)); l.stroke(); l.lineWidth = 1;
+        }
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
           const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
           l.globalCompositeOperation = 'lighter';
@@ -7248,6 +7270,22 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(k * Math.PI) * 9), i % 2 + 1, i % 2 + 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'rewind') {   // Возвратная элита: a pale streak from where it stood back to its echo, a ring closing on the echo
+        const k = f.t / f.life, ax = X(f.x), ay = Y(f.y) - 6, bx = X(f.ex), by = Y(f.ey) - 6, rr = 16 * (1 - k) + 4;
+        for (let i = 0; i <= 10; i++) {
+          const u = i / 10; if (u < k) continue;
+          l.fillStyle = `rgba(255,${190 + i * 6},245,${((1 - k) * (0.4 + 0.6 * u)).toFixed(3)})`; l.fillRect(Math.round(ax + (bx - ax) * u) - 1, Math.round(ay + (by - ay) * u) - 1, 3, 2);
+        }
+        l.strokeStyle = `rgba(255,140,230,${(1 - k).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(bx, by, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;
+      } else if (f.type === 'rewindbreak') {   // the echo shatters: pale shards fly off and fall
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 8, rr = 6 + k * 22;
+        l.strokeStyle = `rgba(255,170,240,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 6, rr, rr * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2 + 0.3, d = 4 + k * 28 * (0.7 + (i % 3) * 0.2);
+          l.fillStyle = `rgba(${i % 2 ? '255,200,245' : '255,255,255'},${(1 - k).toFixed(3)})`; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 + k * k * 12), 3, i % 3 ? 2 : 3);
+        }
       } else if (f.type === 'pendcut') {   // Маятник: a bright slash across the foe the way the blade went, sparks flying on
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, sx = -f.dy, sy = f.dx;
         for (let i = -6; i <= 6; i++) {

@@ -486,6 +486,10 @@ namespace Twilight.Core
         public double aim = double.NaN;
         public double foe = double.NaN;
         public double daze = double.NaN;
+        public double back = double.NaN;
+        public double tick = double.NaN;
+        public double gain = double.NaN;
+        public double young = double.NaN;
     }
 
     public sealed partial class CfgGold

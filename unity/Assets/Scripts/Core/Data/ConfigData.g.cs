@@ -279,6 +279,19 @@ namespace Twilight.Core
                             foe = 0.3,
                             daze = 0.8,
                         } },
+                        { "rewind", new TraitDef
+                        {
+                            name = "Возвратная элита",
+                            back = 2.5,
+                            tick = 0.1,
+                            first = 4.0,
+                            every = 6.0,
+                            windup = 0.6,
+                            gain = 0.04,
+                            retry = 0.5,
+                            young = 1.5,
+                            far = 120.0,
+                        } },
                     },
                 },
                 gold = new CfgGold { coinChance = 0.025, coinMin = 1.0, coinMax = 3.0, elite = 15.0, boss = 50.0, chest = new double[] { 10.0, 25.0 } },
@@ -5218,6 +5231,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих",
                 } },
+                { "rewind", new TipDef
+                {
+                    run = true,
+                    text = "За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется",
+                } },
                 { "gyre", new TipDef
                 {
                     run = true,
@@ -5661,7 +5679,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 38.0,
+                    goal = 39.0,
                     gold = 200.0,
                 } },
             };

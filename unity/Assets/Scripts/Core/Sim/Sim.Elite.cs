@@ -16,7 +16,7 @@ namespace Twilight.Core
             var E = CONFIG.elite; var d = ENEMIES[e.type];
             var ids = new List<string>();
             foreach (var k in E.traits.Keys)
-                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d))) ids.Add(k);
+                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d))) ids.Add(k);
             string id = Or(force, null) ?? ids[(int)Floor(s.rng() * ids.Count)]; var Tr = E.traits[id];
             e.elite = true; e.trait = id;
             e.hp *= E.hpMul * Or(Tr.hp, 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -31,6 +31,7 @@ namespace Twilight.Core
             if (id == "gyre") gyreRise(s, e);
             if (id == "shackle") { e.shackCd = Tr.first; e.shackT = 0; }
             if (id == "hurler") { e.hurlCd = Tr.first; e.hurlId = 0; e.hurlHold = false; }
+            if (id == "rewind") { e.backCd = Tr.first; e.backT = 0; e.rwClock = 0; e.past = new List<RewindNote>(); }
             if (id == "twins")
             {
                 e.twins = new List<double>(); e.twinRe = new List<double>();
@@ -339,6 +340,7 @@ namespace Twilight.Core
             else if (e.trait == "glutton") gluttonStep(s, e, Tr, dt);
             else if (e.trait == "shackle") shackleStep(s, e, Tr, dt);
             else if (e.trait == "hurler") hurlerStep(s, e, Tr, dt);
+            else if (e.trait == "rewind") rewindStep(s, e, Tr, dt);
             else if (e.trait == "frost")
             {   // the hero wades slow through the frost round it
                 var h = s.hero; double dx = h.x - e.x, dy = (h.y - e.y) / Tr.flat; bool inside = dx * dx + dy * dy < Tr.r * Tr.r;
@@ -488,6 +490,42 @@ namespace Twilight.Core
                 if (m.hp <= 0) killEnemy(s, m);
             }
             return dmg - each * ends.Count;
+        }
+
+        // Возвратная элита: a note of where it is and how hurt every `tick` s; the oldest one kept, `back` s old, is its echo.
+        // Hurt enough since then, it turns its glass and steps back into the echo with the health it had there. The hero's
+        // touch breaks the echo (the notes start afresh); an echo left far off is let go the same way
+        internal static void rewindStep(Game s, Foe e, TraitDef Tr, double dt)
+        {
+            var h = s.hero; var P = e.past;
+            e.rwClock += dt;
+            if (P.Count == 0 || e.rwClock - P[P.Count - 1].c >= Tr.tick - 1e-9) P.Add(new RewindNote { c = e.rwClock, x = e.x, y = e.y, hp = e.hp });
+            while (P.Count > 1 && e.rwClock - P[1].c >= Tr.back) P.RemoveAt(0);
+            var o = P[0]; double age = e.rwClock - o.c;
+            Action afresh = () => { e.past = new List<RewindNote> { new RewindNote { c = e.rwClock, x = e.x, y = e.y, hp = e.hp } }; e.backT = 0; };
+            if (Hypot(o.x - e.x, o.y - e.y) > Tr.far) { afresh(); return; }
+            if (age >= Tr.young && h.hp > 0 && !s.over && Hypot(h.x - o.x, h.y - o.y) < h.r + e.r * 0.8)
+            {   // the hero runs through it: it breaks
+                s.rewindBroken++;
+                addFx(s, new Fx { type = "rewindbreak", x = o.x, y = o.y, t = 0, life = 0.6 });
+                s.events.Add("rewindbreak");
+                afresh(); e.backCd = Max(e.backCd, Tr.retry);
+                return;
+            }
+            if (e.backT > 0)
+            {   // turning its glass
+                if ((e.backT -= dt) > 0) return;
+                double gain = Max(0, Min(e.maxHp, o.hp) - e.hp);
+                addFx(s, new Fx { type = "rewind", x = e.x, y = e.y, ex = o.x, ey = o.y, t = 0, life = 0.5 });
+                e.x = o.x; e.y = o.y; e.kbx = e.kby = 0; e.hp += gain;
+                s.rewindN++; s.rewindHeal += gain;
+                s.events.Add("rewind");
+                afresh(); e.backCd = Tr.every;
+                return;
+            }
+            if ((e.backCd -= dt) > 0) return;
+            if (age < Tr.back * 0.9 || o.hp - e.hp < e.maxHp * Tr.gain || T(e.state) || e.trapT > 0 || e.under || T(e.blink)) { e.backCd = Tr.retry; return; }
+            e.backT = Tr.windup; s.events.Add("rewindup");
         }
 
         // Теневая элита: sink (out of reach, going down) → hide (moved to the spot before the hero, a mark on the ground there)

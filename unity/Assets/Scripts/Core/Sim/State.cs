@@ -466,6 +466,9 @@ namespace Twilight.Core
         public double gyreRegrown = double.NaN;
         public double gyreHits = double.NaN;
         public double hurlGrabs = double.NaN;               // Элита-метательница (C227): foes grabbed, thrown, hits on the hero, foes struck, felled, dropped
+        public double rewindN = double.NaN;                 // Возвратная элита (C241): steps back, health taken back, echoes broken by the hero
+        public double rewindHeal = double.NaN;
+        public double rewindBroken = double.NaN;
         public double hurls = double.NaN;
         public double hurlHits = double.NaN;
         public double hurlFoes = double.NaN;
@@ -1006,6 +1009,10 @@ namespace Twilight.Core
         public double hurlId = double.NaN;
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
+        public double backCd = double.NaN;                 // Возвратная элита: the next step back, turning its glass, its own clock
+        public double backT = double.NaN;
+        public double rwClock = double.NaN;
+        public List<RewindNote> past;                      // where it was and how hurt, a note every `tick` s; the first is its echo
         public Bubble bub;                                 // Зачарованные пузыри: hanging in a bubble
         public Lasso lasso;                                // Аркан: caught in the noose, or flying back into the crowd
         public double dazeT = double.NaN;                  // and dazed where it came down
@@ -1215,6 +1222,15 @@ namespace Twilight.Core
         public double run = double.NaN;
         public double dust = double.NaN;
         public double seed = double.NaN;
+    }
+
+    // foe.past: Возвратная элита's notes of itself
+    public sealed partial class RewindNote
+    {
+        public double c = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double hp = double.NaN;
     }
 
     // s.pend: Маятник

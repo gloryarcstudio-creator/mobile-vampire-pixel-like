@@ -1459,6 +1459,22 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.6 - Sin(k * PI) * 9), i % 2 + 1, i % 2 + 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "rewind") {   // Возвратная элита: a pale streak from where it stood back to its echo, a ring closing on the echo
+            var k = f.t / f.life; var ax = X(f.x); var ay = Y(f.y) - 6; var bx = X(f.ex); var by = Y(f.ey) - 6; var rr = 16 * (1 - k) + 4;
+            for (int i = 0; i <= 10; i++) {
+              var u = (double)i / 10; if (u < k) continue;
+              l.fillStyle = "rgba(255," + (190 + i * 6) + ",245," + ((1 - k) * (0.4 + 0.6 * u)).toFixed(3) + ")"; l.fillRect(Round(ax + (bx - ax) * u) - 1, Round(ay + (by - ay) * u) - 1, 3, 2);
+            }
+            l.strokeStyle = "rgba(255,140,230," + (1 - k).toFixed(3) + ")"; l.lineWidth = 2;
+            l.beginPath(); l.ellipse(bx, by, rr, rr * 0.8, 0, 0, PI * 2); l.stroke(); l.lineWidth = 1;
+          } else if (f.type == "rewindbreak") {   // the echo shatters: pale shards fly off and fall
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 8; var rr = 6 + k * 22;
+            l.strokeStyle = "rgba(255,170,240," + (0.8 * (1 - k)).toFixed(3) + ")"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(cx, cy + 6, rr, rr * 0.6, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 12; i++) {
+              var a = (double)i / 12 * PI * 2 + 0.3; var d = 4 + k * 28 * (0.7 + (i % 3) * 0.2);
+              l.fillStyle = "rgba(" + (i % 2 != 0 ? "255,200,245" : "255,255,255") + "," + (1 - k).toFixed(3) + ")"; l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.8 + k * k * 12), 3, i % 3 != 0 ? 2 : 3);
+            }
           } else if (f.type == "pendcut") {   // Маятник: a bright slash across the foe the way the blade went, sparks flying on
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 4; var sx = -f.dy; var sy = f.dx;
             for (int i = -6; i <= 6; i++) {

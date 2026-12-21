@@ -977,6 +977,9 @@ function createAudio() {
     bubpop:   [90, () => { tone(1500, 520, 0.035, 'square', 0.005); puff(0.05, 0.012); tone(900, 1300, 0.03, 'sine', 0.004, 0.02); }],   // it bursts: a pop and a splash of droplets
     hurlup:   [400, () => { tone(110, 150, 0.22, 'sawtooth', 0.014); tone(220, 260, 0.18, 'square', 0.004, 0.04); puff(0.08, 0.008); }],   // Элита-метательница: it heaves a foe up with a grunt
     hurlgo:   [300, () => { puff(0.22, 0.016); tone(520, 180, 0.24, 'sine', 0.006); }],   // flung: a whoosh falling away
+    rewindup: [400, () => { for (let i = 0; i < 3; i++) tone(1300 - i * 160, 1300 - i * 160, 0.035, 'square', 0.0035, i * 0.17); }],   // Возвратная элита: a clock ticking down
+    rewind:   [300, () => { tone(260, 1300, 0.3, 'sine', 0.007); tone(520, 2600, 0.26, 'triangle', 0.0025, 0.04); }],   // stepping back: a whoosh run backwards, rising
+    rewindbreak: [300, () => { tone(2600, 1900, 0.08, 'square', 0.0035); tone(3300, 2800, 0.1, 'triangle', 0.004, 0.04); puff(0.12, 0.012); }],   // the echo breaks like glass
     hurlland: [250, () => { tone(90, 40, 0.18, 'square', 0.03); puff(0.16, 0.02); tone(300, 120, 0.06, 'triangle', 0.01, 0.01); }],   // it comes down: a thud and a puff of dust
     gyrehit:  [200, () => { tone(120, 60, 0.12, 'square', 0.03); tone(260, 140, 0.06, 'triangle', 0.012); }],
     // Страшная личина: a foe takes fright: a short rising yelp over a hollow wooden knock

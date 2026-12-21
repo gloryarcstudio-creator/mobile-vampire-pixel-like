@@ -14,7 +14,7 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const OUT = process.argv[2];
 const steps = +arg('steps', 600), every = +arg('every', 0), size = arg('size', '390x844').split('x').map(Number);
 const frames = arg('frames', '') ? arg('frames').split(',').map(Number) : [];
-const from = +arg('from', 0), ifHazard = arg('if-hazard', ''), toShaft = process.argv.includes('--to-shaft');
+const from = +arg('from', 0), ifHazard = arg('if-hazard', ''), toShaft = process.argv.includes('--to-shaft'), toEcho = process.argv.includes('--to-echo');
 if (every) for (let k = every; k <= steps; k += every) if (k >= from && !frames.includes(k)) frames.push(k);
 frames.sort((a, b) => a - b);
 const sc = {
@@ -25,7 +25,7 @@ const sc = {
 
 (async () => {
   const src = ['config', 'pixelforge', 'sprites', 'core', 'render'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
-  const expose = 'window.__S = { createGame, stepGame, applyUpgrade, getUpgradeChoices, getEvolutions, takeOmen, closeShop, enterEndless, WEAPONS, createRenderer };';
+  const expose = 'window.__S = { createGame, stepGame, applyUpgrade, getUpgradeChoices, getEvolutions, takeOmen, closeShop, enterEndless, WEAPONS, CONFIG, createRenderer };';
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: sc.dpr });
   const errors = []; page.on('pageerror', e => errors.push(String(e)));
@@ -64,7 +64,7 @@ const sc = {
       for (const [o, k, v] of kept) o[k] = v;
       return h;
     };
-    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft};` });
+    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho};` });
   if (errors.length) throw new Error(errors.join('\n'));
   await page.evaluate(sc => {
     const S = window.__S;
@@ -73,6 +73,7 @@ const sc = {
     for (const g of sc.give) {
       const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
       if (id === 'omen') { s.omenOffer = [lv]; S.takeOmen(s, 0); s.events.length = 0; continue; }   // --give omen:strew: an omen kept from the start
+      if (id === 'trait') { for (const k of Object.keys(S.CONFIG.elite.traits)) if (k !== lv && k !== 'ward') delete S.CONFIG.elite.traits[k]; continue; }   // --give trait:rewind: elites get only this gift (or the ward, where it can't)
       for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
     }
     window.__s = s; window.__k = 0; window.__inputs = []; window.__hashes = [window.__canonHash(s)];
@@ -86,7 +87,7 @@ const sc = {
       const S = window.__S, s = window.__s;
       while (window.__k < K && !s.over) {
         const k = ++window.__k;
-        const inp = window.__botInput(s, window.__toShaft);
+        const inp = window.__botInput(s, window.__toShaft, window.__toEcho);
         window.__inputs.push([inp.x, inp.y]);
         S.stepGame(s, 1 / 60, inp);
         window.__settle(S, s, []);

@@ -187,6 +187,7 @@ namespace Twilight.Core
         // what a hurler may grab: a plain foe in the open that walks (no burrower, diver, tick, chained crawler, singing face,
         // flier or ghost), not one already held, caught in a trap or busy with a state of its own
         internal static bool hurlable(Foe o) => edible(o) && !T(o.state) && o.hurl == null && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
+        internal static bool rewindable(EnemyDef d) => shadeable(d) && !T(d.thief) && !T(d.rise) && !T(d.egg);   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
         internal static bool shackleable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.thief) || T(d.latch) || T(d.song) || T(d.chain) || T(d.egg));   // Кандальная элита: one that walks the ground and can be dragged
         // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
         // or coming up out of it, one sunk in its shadow, a magpie or an egg)

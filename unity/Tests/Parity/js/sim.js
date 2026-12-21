@@ -13,8 +13,19 @@ function loadSim() {
 // a deterministic bot: flee foes within 80, drift toward the nearest gem
 // `toShaft` (trace/frames --to-shaft): while an old shaft (Старая штольня) is open and will take him, walk into the nearer
 // mouth, so its run underground, the burst and its fall show up in a trace
-function botInput(s, toShaft) {
+// `toEcho` (--to-echo): walk into the nearest ripe echo of a rewind elite (Возвратная элита) within 150, so the
+// echo breaking shows up in a trace
+function botInput(s, toShaft, toEcho) {
   const h = s.hero;
+  if (toEcho) {
+    let best = null, bd = 150;
+    for (const e of s.enemies) {
+      if (e.trait !== 'rewind' || !e.past || !e.past.length || e.rwClock - e.past[0].c < 1.5) continue;
+      const o = e.past[0], d = Math.hypot(o.x - h.x, o.y - h.y);
+      if (d < bd) { bd = d; best = o; }
+    }
+    if (best && bd > 0.5) return { x: (best.x - h.x) / bd, y: (best.y - h.y) / bd };
+  }
   if (toShaft && s.shaft && !s.shaft.end && !s.shaft.ride && s.shaft.t >= 0.6 && s.shaft.cd <= 0) {
     const m = s.shaft, da = Math.hypot(m.ax - h.x, m.ay - h.y - 5), db = Math.hypot(m.bx - h.x, m.by - h.y - 5);
     const [tx, ty, d] = da <= db ? [m.ax, m.ay, da] : [m.bx, m.by, db];

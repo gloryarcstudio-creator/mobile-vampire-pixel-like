@@ -2,7 +2,7 @@
 // the scenario, the bot's input at every step and the hash of the canonical state after every step (after the
 // driver's choices). With --dump K it also writes the full canonical state after step K (0: just made).
 //   node js/trace.js OUT.json --seed 1 --map forest --hero wanderer --steps 3600 [--chal a,b] [--give bolt:1,might:2]
-//                    [--dump K] [--god]
+//                    [--dump K] [--god] [--to-shaft] [--to-echo]
 'use strict';
 const fs = require('fs');
 const { loadSim, botInput, settle } = require('./sim');
@@ -15,20 +15,21 @@ const sc = {
   challenges: arg('chal', '') ? arg('chal').split(',') : [], give: arg('give', '') ? arg('give').split(',') : [],
   god: process.argv.includes('--god'), view: [260, 460],
 };
-const dumpAt = arg('dump', null) === null ? -1 : +arg('dump'), toShaft = process.argv.includes('--to-shaft');
+const dumpAt = arg('dump', null) === null ? -1 : +arg('dump'), toShaft = process.argv.includes('--to-shaft'), toEcho = process.argv.includes('--to-echo');
 
 const s = S.createGame(sc.seed, { map: sc.map, hero: sc.hero, challenges: sc.challenges, god: sc.god });
 s.view = { w: sc.view[0], h: sc.view[1] };
 for (const g of sc.give) {   // as balance.js --give: a weapon at a level, or an item's levels one by one
   const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
   if (id === 'omen') { s.omenOffer = [lv]; S.takeOmen(s, 0); s.events.length = 0; continue; }   // --give omen:strew: an omen kept from the start
+  if (id === 'trait') { for (const k of Object.keys(S.CONFIG.elite.traits)) if (k !== lv && k !== 'ward') delete S.CONFIG.elite.traits[k]; continue; }   // --give trait:rewind: elites get only this gift (or the ward, where it can't)
   for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
 }
 const inputs = [], hashes = [];
 const dump = k => { if (k === dumpAt) fs.writeFileSync(OUT.replace(/\.json$/, '') + `.state${k}.json`, canon(s)); };
 hashes.push(hash(canon(s))); dump(0);
 for (let k = 1; k <= sc.steps && !s.over; k++) {
-  const inp = botInput(s, toShaft);
+  const inp = botInput(s, toShaft, toEcho);
   inputs.push([inp.x, inp.y]);
   S.stepGame(s, 1 / 60, inp);
   settle(S, s, []);
@@ -38,4 +39,4 @@ for (let k = 1; k <= sc.steps && !s.over; k++) {
   s.events.length = 0;
 }
 fs.writeFileSync(OUT, JSON.stringify({ scenario: sc, inputs, hashes }));
-console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}` + (s.crownShards ? `, crown shards ${s.crownShards}, hits ${s.crownHits}, kills ${s.crownKills}, home ${s.crownHome}, lost ${s.crownLost}` + (s.crownSplits ? `, splinters ${s.crownSplits} (kills ${s.crownKidKills})` : "") : "") + (s.leopardLeaps ? `, leopard springs ${s.leopardLeaps} (from behind ${s.leopardBack}, landed ${s.leopardHits})` : "") + (s.veilShots ? `, veiled shots ${s.veilShots} (hit ${s.veilHits})` : "") + (s.strewN ? `, strew flares ${s.strewN} (foes ${s.strewFoes}, felled ${s.strewKills})` : "") + (s.pendN ? `, pendulums ${s.pendN} (cuts ${s.pendCuts}, felled ${s.pendKills}, elites ${s.pendHits}, hero cut ${s.pendHurt})` : ""));
+console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}` + (s.crownShards ? `, crown shards ${s.crownShards}, hits ${s.crownHits}, kills ${s.crownKills}, home ${s.crownHome}, lost ${s.crownLost}` + (s.crownSplits ? `, splinters ${s.crownSplits} (kills ${s.crownKidKills})` : "") : "") + (s.leopardLeaps ? `, leopard springs ${s.leopardLeaps} (from behind ${s.leopardBack}, landed ${s.leopardHits})` : "") + (s.veilShots ? `, veiled shots ${s.veilShots} (hit ${s.veilHits})` : "") + (s.strewN ? `, strew flares ${s.strewN} (foes ${s.strewFoes}, felled ${s.strewKills})` : "") + (s.rewindN || s.rewindBroken ? `, rewinds ${s.rewindN} (health back ${Math.round(s.rewindHeal)}, echoes broken ${s.rewindBroken})` : "") + (s.pendN ? `, pendulums ${s.pendN} (cuts ${s.pendCuts}, felled ${s.pendKills}, elites ${s.pendHits}, hero cut ${s.pendHurt})` : ""));

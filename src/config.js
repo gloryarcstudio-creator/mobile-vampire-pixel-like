@@ -153,6 +153,7 @@ const CONFIG = {
   //   glutton  — swallows the foes round it, grows on them, and spills crystals for them all when it falls
   //   charm    — a charm stone rises behind the hero: while it stands, blows on the elite mostly glance off
   //   hurler   — grabs a foe next to it and throws it where the hero is running
+  //   rewind   — its echo walks `back` s behind it; now and then it steps back into the echo and takes back its wounds
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -210,6 +211,11 @@ const CONFIG = {
              // HP (the thrown one too, which then lies dazed `daze` s). Tries every `every` s (the first `first` s after it
              // comes) while the hero is `near`..`far` off and in sight; with nobody to grab it looks again in `retry` s
              hurler:   { name: 'Элита-метательница', first: 2, every: 5, retry: 0.4, reach: 10, near: 40, far: 160, lift: 0.5, air: 0.75, lead: 0.8, aim: 90, r: 20, flat: 0.62, dmg: 1.5, foe: 0.3, daze: 0.8 },
+             // its echo, a pale copy of itself, walks `back` s behind it (where it was then, as hurt as it was then; a note every
+             // `tick` s). Hurt by `gain` of its max HP or more since then, it turns its glass (`windup` s, the first `first` s after it
+             // comes, then every `every` s), steps back into the echo and takes back every wound since. The hero's touch breaks the
+             // echo (one at least `young` s old): it starts afresh. An echo left more than `far` off (thrown, swept round) is let go
+             rewind:   { name: 'Возвратная элита', back: 2.5, tick: 0.1, first: 4, every: 6, windup: 0.6, gain: 0.04, retry: 0.5, young: 1.5, far: 120 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -1975,6 +1981,7 @@ const TIPS = {
   charm:   { run: true, text: 'Удары скользят по элите с зелёной руной? Позади тебя встал камень-оберег, к ней от него тянется светлая нить. Коснись камня, и заговор спадёт. Оружие тоже разобьёт его, но за четыре удара' },
   shackle: { run: true, text: 'Элита раскручивает цепь: красная линия тянется к тебе. Отбеги или проскочи рывком. Прикованный, ты тащишь её за собой, а рывок рвёт цепь' },
   hurler:  { run: true, text: 'Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих' },
+  rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },
   gyre:    { run: true, text: 'Вокруг элиты кружат камни? Они ловят стрелы и топоры, а кто попадёт под них, получит удар. Бей тем, что задевает всех вокруг: камни раскалываются за два удара, но через несколько секунд отрастают.' },
   thunder: { run: true, text: 'Сухая гроза: молния подожжёт траву там, где темнеет пятно. Огонь бежит во все стороны. Не стой в пламени: уходи на чёрную золу, она уже не горит. Враги в огне горят тоже' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },

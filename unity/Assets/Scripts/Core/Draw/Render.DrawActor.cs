@@ -578,6 +578,18 @@ namespace Twilight.Core
               l.globalAlpha = 1;
             }
             if (tr == "twins" && !T(a.illusion)) pxEllipse(l, sx, top + dh - 1, Round(dw * 0.36), Max(2, Round(dw * 0.12)), "rgba(12,8,30,0.5)");   // Двоящаяся элита: the real one's shadow at its feet, the tell
+            if (tr == "rewind" && a.past != null && a.past.Count > 0 && !ice) {   // Возвратная элита: its echo where it was `back` s ago, a dotted thread of time to it
+              var ro = a.past[0]; var rq = Min(1, (a.rwClock - ro.c) / CONFIG.elite.traits["rewind"].back);
+              if (rq > 0.15) {
+                var rox = X(ro.x); var roy = Y(ro.y); var rfo = dh / 2 - (k - 1) * 4 - 1; var rofl = rox > X(h.x); var rot = Round(roy - dh / 2 - (k - 1) * 4);
+                l.fillStyle = "rgba(255,120,220," + (0.6 * rq).toFixed(3) + ")";
+                for (int i = 1; i < 6; i++) { var u = (double)i / 6; l.fillRect(Round(rox + (sx - rox) * u) - 1, Round(roy + rfo + (sy - roy) * u), 3, 2); }
+                l.globalCompositeOperation = "lighter"; glow(rox, roy, 22, "rgba(255,110,220,A)", 0.3 * rq); l.globalCompositeOperation = "source-over";
+                l.globalAlpha = 0.3 * rq; l.drawImage(rofl ? im.f : im.n, Round(rox - dw / 2), rot, dw, dh);
+                l.globalAlpha = (0.32 + 0.1 * Sin(s.t * 7 + a.phase)) * rq; l.drawImage(rofl ? im.wf : im.wn, Round(rox - dw / 2), rot, dw, dh);
+                l.globalAlpha = 1;
+              }
+            }
             if (d.ghost) l.globalAlpha = 0.85;
             if (T(d.chainBall)) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, eflip, false, k);
             l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
@@ -589,6 +601,15 @@ namespace Twilight.Core
             if (T(d.chainBall)) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, eflip, true, k);
             if (eheave) heldSnowball(a, d, sx, top, k);
             if (T(d.hook) && a.state != "reel") lureBulb(sx + (eflip ? -1 : 1) * Round(d.hook.lure[0] * PPU * k), top + dh / 2 + Round(d.hook.lure[1] * PPU * k), a.state == "lure" ? 1 - a.stateT / d.hook.windup : 0, s.t * 4 + a.phase);
+            if (tr == "rewind" && a.backT > 0 && !ice) {   // turning its glass: a dial round it, the hand running backwards
+              var dq = 1 - a.backT / CONFIG.elite.traits["rewind"].windup; double dR = Round(dw * 0.62); var dcy = top + dh / 2; var db = -PI / 2 - dq * PI * 2;
+              l.strokeStyle = "rgba(255,140,230," + (0.45 + 0.4 * dq).toFixed(3) + ")"; l.lineWidth = 1;
+              l.beginPath(); l.ellipse(sx, dcy, dR, dR * 0.8, 0, 0, PI * 2); l.stroke();
+              l.fillStyle = "#ffd0f4";
+              for (int i = 0; i < 12; i++) { var dc = (double)i / 12 * PI * 2; l.fillRect(Round(sx + Cos(dc) * dR) - 1, Round(dcy + Sin(dc) * dR * 0.8) - 1, 2, 2); }
+              l.strokeStyle = "#ffffff"; l.lineWidth = 2;
+              l.beginPath(); l.moveTo(sx, dcy); l.lineTo(Round(sx + Cos(db) * dR * 0.85), Round(dcy + Sin(db) * dR * 0.68)); l.stroke(); l.lineWidth = 1;
+            }
             if (tr == "ward" && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
               var f = a.ward / a.wardMax; var rx = dw / 2 + 4; var ry = dh / 2 + 3; var cy = top + dh / 2;
               l.globalCompositeOperation = "lighter";

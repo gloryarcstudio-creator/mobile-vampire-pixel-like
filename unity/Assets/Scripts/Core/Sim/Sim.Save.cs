@@ -78,6 +78,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.placeAt)) { s.placeAt = 0; s.placeN = 0; s.placeTime = 0; s.placeEnter = 0; }   // and before Место силы (C226)
             if (double.IsNaN(s.placeLeft)) s.placeLeft = 0;
             if (double.IsNaN(s.placeGold)) s.placeGold = 0;
+            if (double.IsNaN(s.rewindN)) { s.rewindN = 0; s.rewindHeal = 0; s.rewindBroken = 0; }   // and before Возвратная элита (C241)
             if (double.IsNaN(s.hurlGrabs)) { s.hurlGrabs = 0; s.hurls = 0; s.hurlHits = 0; s.hurlFoes = 0; s.hurlKills = 0; s.hurlDrops = 0; }   // and before Элита-метательница (C227)
             if (double.IsNaN(s.snaresLaid)) { s.snaresLaid = 0; s.snaresHero = 0; s.snaresFoes = 0; s.snareKills = 0; }   // and before «Забытые капканы» (C225)
             if (s.traps == null) s.traps = new List<Trap>();
