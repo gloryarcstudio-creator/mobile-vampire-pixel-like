@@ -72,7 +72,7 @@ function createGame(seed, opts = {}) {
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
-    shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
+    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
@@ -689,12 +689,16 @@ const bindable = d => !(d.burrow || d.thief);   // Связующая элита
 const twinnable = d => shadeable(d) && !d.thief && !d.rise;   // Двоящаяся элита: not one that sinks and gets up again
 const gluttonable = d => !d.burrow && !d.thief;
 const shackleable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg);   // Кандальная элита: one that walks the ground and can be dragged   // Ненасытная элита: not one under the ash, not a magpie
+const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.float || d.wobble || d.ghost);   // Элита-метательница: one that walks the ground
+// what a hurler may grab: a plain foe in the open that walks (no burrower, diver, tick, chained crawler, singing face,
+// flier or ghost), not one already held, caught in a trap or busy with a state of its own
+const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
 const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -708,6 +712,7 @@ function makeElite(s, e, force) {
   if (id === 'charm') charmRise(s, e);
   if (id === 'gyre') gyreRise(s, e);
   if (id === 'shackle') { e.shackCd = T.first; e.shackT = 0; }
+  if (id === 'hurler') { e.hurlCd = T.first; e.hurlId = 0; e.hurlHold = false; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
 }
@@ -851,6 +856,84 @@ function shackleHold(s, dt) {
   }
   if (c.taut) { c.tautT += dt; s.shackTaut += dt; if (!was) s.events.push('shacktaut'); }
 }
+// Элита-метательница: on screen, the hero `near`..`far` off, it grabs the nearest plain foe at its side and heaves it up
+// (e.hurlHold: it stands still meanwhile); the foe's own step (hurlFly) does the rest. One foe at a time
+function hurlerStep(s, e, T, dt) {
+  const h = s.hero;
+  if (e.hurlId) {
+    const o = s.enemies.find(m => m.id === e.hurlId);
+    if (!o || o.dead || !o.hurl || o.hurl.by !== e.id) { e.hurlId = 0; e.hurlHold = false; e.hurlCd = T.every; }
+    return;
+  }
+  if ((e.hurlCd -= dt) > 0 || e.fearT > 0 || e.lost || e.under || e.blink || h.hp <= 0 || s.over) return;
+  const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy), seen = Math.abs(dx) < s.view.w / 2 - 4 && Math.abs(dy) < s.view.h / 2 - 4;
+  if (!seen || d < T.near || d > T.far || h.fly) { e.hurlCd = T.retry; return; }
+  let best = null, bd = T.reach;
+  forEnemiesNear(s, e.x, e.y, e.r + T.reach + 14, o => {
+    if (o === e || !hurlable(o)) return;
+    const q = Math.hypot(o.x - e.x, o.y - e.y) - e.r - o.r;
+    if (q < bd) { bd = q; best = o; }
+  });
+  if (!best) { e.hurlCd = T.retry; return; }
+  best.hurl = { by: e.id, ph: 'lift', t: 0, x0: best.x, y0: best.y, x1: 0, y1: 0, dmg: e.dmg * T.dmg, type: e.type };
+  hurlAim(s, best.hurl, T, T.lift + T.air);
+  best.under = true; best.kbx = best.kby = 0; best.slowT = 0;
+  e.hurlId = best.id; e.hurlHold = true; s.hurlGrabs++;
+  addFx(s, { type: 'puff', x: best.x, y: best.y + best.r * 0.6, r: 5, t: 0, life: 0.35 });
+  s.events.push('hurlup');
+}
+// where he will be when it comes down, `left` s from now: `lead` of the way he runs meanwhile, no further than `aim`
+function hurlAim(s, H, T, left) {
+  const h = s.hero, run = h.moving && !(h.snareT > 0) && !(h.dashT > 0) ? Math.min(T.aim, CONFIG.hero.speed * s.stats.speed * left * T.lead) : 0;
+  H.x1 = h.x + h.dirX * run; H.y1 = h.y + CONFIG.bog.foot + h.dirY * run;
+}
+// the thrown foe: held up over its thrower's head for `lift` s (the mark follows the hero meanwhile), then flying `air` s
+// to where the mark stood when it let go (out of reach all the while); its thrower falling or scared off while it is
+// held drops it where they stand
+function hurlFly(s, o, dt) {
+  const T = CONFIG.elite.traits.hurler, H = o.hurl, e = s.enemies.find(m => m.id === H.by && !m.dead) || null;
+  if (o.flash > 0) o.flash -= dt;
+  if (H.ph === 'lift') {
+    if (!e || e.fearT > 0 || e.under || e.blink) { hurlDrop(s, o, e); return; }
+    o.x = e.x; o.y = e.y - 0.5;   // over its head (the renderer lifts it)
+    if (s.freezeT > 0 && !e.boss) return;   // Ледяная печать: the heave waits
+    H.t += dt; hurlAim(s, H, T, Math.max(0, T.lift - H.t) + T.air);   // the mark follows him while it heaves
+    if (H.t < T.lift) return;
+    H.ph = 'air'; H.t = 0; H.x0 = o.x; H.y0 = o.y; e.hurlHold = false; s.hurls++;
+    s.events.push('hurlgo');
+    return;
+  }
+  H.t += dt;
+  const k = Math.min(1, H.t / T.air);
+  o.x = H.x0 + (H.x1 - H.x0) * k; o.y = H.y0 + (H.y1 - o.r * 0.6 - H.y0) * k;
+  if (k >= 1) hurlLand(s, o, e);
+}
+function hurlDrop(s, o, e) {
+  o.hurl = null; o.under = false;
+  if (e) { e.hurlId = 0; e.hurlHold = false; e.hurlCd = CONFIG.elite.traits.hurler.every; }
+  s.hurlDrops++;
+}
+// it comes down: the hero's feet in the ring are struck (not in a dash or the air), and so is every plain foe in it
+function hurlLand(s, o, e) {
+  const T = CONFIG.elite.traits.hurler, H = o.hurl, h = s.hero, fx = H.x1, fy = H.y1;
+  o.hurl = null; o.under = false; o.dazeT = T.daze;
+  if (e) { e.hurlId = 0; e.hurlCd = T.every; }
+  const R = T.r + h.r * 0.5, qx = (h.x - fx) / R, qy = (h.y + CONFIG.bog.foot - fy) / (R * T.flat);
+  if (qx * qx + qy * qy < 1 && !h.fly && !(h.dashT > 0) && h.hp > 0 && !s.over && h.iframes <= 0) {
+    if (hurtHero(s, H.dmg, H.type, fx, fy) !== false) s.hurlHits++;
+  }
+  const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = null;
+  damageEnemy(s, o, o.maxHp * T.foe, 0, 0, 0); s.hurlFoes++;   // the thrown one (not in the grid: it was up in the air)
+  forEnemiesNear(s, fx, fy, T.r + 20, m => {
+    if (m === o || m.dead || m.boss || m.elite || m.prop || m.sleep || m.under || m.illusion || m.blink) return;
+    const ax = (m.x - fx) / T.r, ay = (m.y + m.r * 0.6 - fy) / (T.r * T.flat);
+    if (ax * ax + ay * ay >= 1) return;
+    damageEnemy(s, m, m.maxHp * T.foe, 0, 0, 0); s.hurlFoes++;
+  });
+  s.dmgSrc = src; s.hurlKills += s.kills - k0;
+  addFx(s, { type: 'hurlland', x: fx, y: fy, t: 0, life: 0.5 });
+  s.events.push('hurlland');
+}
 function eliteTrait(s, e, dt) {
   const T = CONFIG.elite.traits[e.trait];
   if (e.trait === 'ward') {   // the shield grows back once nothing has hit it for a while
@@ -890,6 +973,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'twins') twinsStep(s, e, T, dt);
   else if (e.trait === 'glutton') gluttonStep(s, e, T, dt);
   else if (e.trait === 'shackle') shackleStep(s, e, T, dt);
+  else if (e.trait === 'hurler') hurlerStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -1269,6 +1353,7 @@ function enemySystem(s, dt) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
     if (e.illusion) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
+    if (e.hurl) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -1283,6 +1368,7 @@ function enemySystem(s, dt) {
       continue;
     }
     if (e.trait) eliteTrait(s, e, dt);
+    if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
     if (e.blink) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
@@ -1294,7 +1380,7 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -1502,7 +1588,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop || o.sleep || o.illusion || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze
+      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -7680,6 +7766,7 @@ function loadRun(json) {
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
   s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9;
   s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;

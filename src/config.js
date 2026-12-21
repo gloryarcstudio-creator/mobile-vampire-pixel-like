@@ -128,6 +128,7 @@ const CONFIG = {
   //   twins    — walks between hollow doubles of itself that soak up the hero's blows
   //   glutton  — swallows the foes round it, grows on them, and spills crystals for them all when it falls
   //   charm    — a charm stone rises behind the hero: while it stands, blows on the elite mostly glance off
+  //   hurler   — grabs a foe next to it and throws it where the hero is running
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -178,6 +179,13 @@ const CONFIG = {
              // him. A dash snaps the chain, and the elite's fall drops it. It throws again `every` s later (half that on a miss),
              // first `first` s after it comes, while the hero is within `near` and on screen; one chain on the hero at a time
              shackle:  { name: 'Кандальная элита', first: 2.5, every: 8, near: 100, windup: 0.7, hold: 5, slack: 8, min: 36, len: 110, drag: 0.5 },
+             // grabs the nearest plain foe within `reach` of its edge and heaves it up over its head for `lift` s (standing still),
+             // then hurls it at the hero: it flies `air` s and comes down where he will be, `lead` of the way he runs in that
+             // time ahead of him (no further than `aim`); a red ring `r` wide (`flat` as tall) marks the spot from the grab on.
+             // The landing strikes the hero there for `dmg` × the elite's bite and every plain foe there for `foe` of its max
+             // HP (the thrown one too, which then lies dazed `daze` s). Tries every `every` s (the first `first` s after it
+             // comes) while the hero is `near`..`far` off and in sight; with nobody to grab it looks again in `retry` s
+             hurler:   { name: 'Элита-метательница', first: 2, every: 5, retry: 0.4, reach: 10, near: 40, far: 160, lift: 0.5, air: 0.75, lead: 0.8, aim: 90, r: 20, flat: 0.62, dmg: 1.5, foe: 0.3, daze: 0.8 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -1794,6 +1802,7 @@ const TIPS = {
   fairy:  { run: true, text: 'Вырос ведьмин круг! Постой в нём четыре секунды, можно урывками: грибы загорятся, круг отбросит врагов, подлечит тебя и оставит сундук' },
   charm:   { run: true, text: 'Удары скользят по элите с зелёной руной? Позади тебя встал камень-оберег, к ней от него тянется светлая нить. Коснись камня, и заговор спадёт. Оружие тоже разобьёт его, но за четыре удара' },
   shackle: { run: true, text: 'Элита раскручивает цепь: красная линия тянется к тебе. Отбеги или проскочи рывком. Прикованный, ты тащишь её за собой, а рывок рвёт цепь' },
+  hurler:  { run: true, text: 'Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих' },
   gyre:    { run: true, text: 'Вокруг элиты кружат камни? Они ловят стрелы и топоры, а кто попадёт под них, получит удар. Бей тем, что задевает всех вокруг: камни раскалываются за два удара, но через несколько секунд отрастают.' },
   thunder: { run: true, text: 'Сухая гроза: молния подожжёт траву там, где темнеет пятно. Огонь бежит во все стороны. Не стой в пламени: уходи на чёрную золу, она уже не горит. Враги в огне горят тоже' },
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },

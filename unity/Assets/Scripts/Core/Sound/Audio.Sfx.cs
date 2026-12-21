@@ -552,6 +552,9 @@ namespace Twilight.Core.Sound
                 ["shacksnap"] = (300, () => { tone(1200, 600, 0.05, "square", 0.02); Each(new double[] { 1500, 1100, 1700, 1300, 900 }, (f, i) => tone(f, f * 0.8, 0.03, "triangle", 0.007, 0.03 + i * 0.03)); }),   // a dash snaps it: links ringing apart
                 ["shackfree"] = (300, () => { tone(900, 700, 0.04, "triangle", 0.01); Each(new double[] { 600, 500, 420 }, (f, i) => tone(f, f * 0.9, 0.04, "square", 0.006, 0.06 + i * 0.07)); }),   // it springs open and drops
                 ["shackmiss"] = (400, () => { tone(400, 200, 0.08, "triangle", 0.008); puff(0.12, 0.008); }),   // thrown short: the chain thumps the ground
+                ["hurlup"] = (400, () => { tone(110, 150, 0.22, "sawtooth", 0.014); tone(220, 260, 0.18, "square", 0.004, 0.04); puff(0.08, 0.008); }),   // Элита-метательница: it heaves a foe up with a grunt
+                ["hurlgo"] = (300, () => { puff(0.22, 0.016); tone(520, 180, 0.24, "sine", 0.006); }),   // flung: a whoosh falling away
+                ["hurlland"] = (250, () => { tone(90, 40, 0.18, "square", 0.03); puff(0.16, 0.02); tone(300, 120, 0.06, "triangle", 0.01, 0.01); }),   // it comes down: a thud and a puff of dust
                 ["gyrehit"] = (200, () => { tone(120, 60, 0.12, "square", 0.03); tone(260, 140, 0.06, "triangle", 0.012); }),
                 // Страшная личина: a foe takes fright: a short rising yelp over a hollow wooden knock
                 ["fright"] = (180, () => { tone(520, 1180, 0.09, "square", 0.012); tone(160, 120, 0.06, "triangle", 0.02); tone(1400, 1900, 0.05, "sine", 0.006, 0.05); }),

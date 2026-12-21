@@ -393,6 +393,15 @@ namespace Twilight.Core
         }
         // Пустынный гриф: how high it flies, in render pixels: up in the sky and hanging over its lane, down along its dive
         // (it reaches the sand a third of the way and skims it), climbing back as it rises
+        // Элита-метательница: how high its foe is: lifted over its head (`HURL_PEAK` higher at the top of the throw), coming down
+        const double HURL_PEAK = 26;
+        static double hurlLift(Foe a, SpriteImg sz)
+        {
+          var Tr = CONFIG.elite.traits["hurler"]; var Q = a.hurl; var es = SP[ENEMIES[Q.type].sprite][0]; double hold = Round(es.h * (es.w > 24 ? 1.5 : 2) * 0.5 + 4 + sz.h * 0.45);
+          if (Q.ph == "lift") return Round(hold * Min(1, Q.t / 0.15) + Sin(Q.t * 40) * (Q.t > 0.15 ? 1 : 0));
+          double k = Min(1, Q.t / Tr.air);
+          return Round(hold * (1 - k) + HURL_PEAK * 4 * k * (1 - k));
+        }
         static double flyLift(Foe a, EnemyDefDive V)
         {
           if (a.state == "dive") return Round(V.height * Max(0, 1 - (1 - a.stateT / a.diveT0) * 3));

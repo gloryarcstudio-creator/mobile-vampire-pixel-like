@@ -408,6 +408,12 @@ namespace Twilight.Core
         public double gyreBroken = double.NaN;
         public double gyreRegrown = double.NaN;
         public double gyreHits = double.NaN;
+        public double hurlGrabs = double.NaN;               // Элита-метательница (C227): foes grabbed, thrown, hits on the hero, foes struck, felled, dropped
+        public double hurls = double.NaN;
+        public double hurlHits = double.NaN;
+        public double hurlFoes = double.NaN;
+        public double hurlKills = double.NaN;
+        public double hurlDrops = double.NaN;
         public Shackle shackle;
         public double shackles = double.NaN;
         public double shackMiss = double.NaN;
@@ -929,6 +935,11 @@ namespace Twilight.Core
         public double trapT = double.NaN;                  // Волчий капкан: held fast in a trap's jaws while it lasts
         public double shackCd = double.NaN;
         public double shackT = double.NaN;
+        public double hurlCd = double.NaN;                 // Элита-метательница: the next grab, the foe it holds or threw, heaving it up
+        public double hurlId = double.NaN;
+        public bool hurlHold;
+        public Hurl hurl;                                  // a thrown foe: held up, or in the air
+        public double dazeT = double.NaN;                  // and dazed where it came down
         public double wx = double.NaN;
         public double wy = double.NaN;
         public double legLeft = double.NaN;
@@ -1691,6 +1702,20 @@ namespace Twilight.Core
     }
 
     // s.place (Место силы)
+    // foe.hurl (Элита-метательница): who threw it, 'lift' or 'air', how long in it, from where to where, the blow it carries
+    public sealed partial class Hurl
+    {
+        public double by = double.NaN;
+        public string ph;
+        public double t = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double x1 = double.NaN;
+        public double y1 = double.NaN;
+        public double dmg = double.NaN;
+        public string type;
+    }
+
     public sealed partial class Place
     {
         public double x = double.NaN;

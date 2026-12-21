@@ -25,6 +25,7 @@ namespace Twilight.Core
                 if (e.dead) continue;
                 if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
                 if (T(e.illusion)) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
+                if (e.hurl != null) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
                 if (s.freezeT > 0 && !e.boss)
                 {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
                     if (e.state == "latch") e.state = null;   // a frozen tick lets go
@@ -41,6 +42,7 @@ namespace Twilight.Core
                     continue;
                 }
                 if (T(e.trait)) eliteTrait(s, e, dt);
+                if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
                 if (T(e.blink)) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
@@ -53,7 +55,7 @@ namespace Twilight.Core
                 double d = Or(Hypot(dx, dy), 1);
                 var def = ENEMIES[e.type];
                 if (s.murk != null) murkSees(s, e, def, d); else if (e.lost != null) e.lost = null;   // Болотный морок: past the sight it loses the hero
-                double slow = e.trapT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step
+                double slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up)
                 double spd = e.speed * slow * (T(s.alarm) && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -295,7 +297,7 @@ namespace Twilight.Core
                     for (int j = 0; j < a.Count; j++)
                     {
                         var o = a[j];
-                        if (o == e || o.prop || o.sleep || T(o.illusion) || (T(e.chain) && o.chain == e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze
+                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || (T(e.chain) && o.chain == e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
                         double ox = e.x - o.x, oy = e.y - o.y;
                         double rr = e.r + o.r - 1;
                         double dd = ox * ox + oy * oy;

@@ -245,6 +245,25 @@ namespace Twilight.Core
                             len = 110.0,
                             drag = 0.5,
                         } },
+                        { "hurler", new TraitDef
+                        {
+                            name = "Элита-метательница",
+                            first = 2.0,
+                            every = 5.0,
+                            retry = 0.4,
+                            reach = 10.0,
+                            near = 40.0,
+                            far = 160.0,
+                            lift = 0.5,
+                            air = 0.75,
+                            lead = 0.8,
+                            aim = 90.0,
+                            r = 20.0,
+                            flat = 0.62,
+                            dmg = 1.5,
+                            foe = 0.3,
+                            daze = 0.8,
+                        } },
                     },
                 },
                 gold = new CfgGold { coinChance = 0.025, coinMin = 1.0, coinMax = 3.0, elite = 15.0, boss = 50.0, chest = new double[] { 10.0, 25.0 } },
@@ -4834,6 +4853,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Элита раскручивает цепь: красная линия тянется к тебе. Отбеги или проскочи рывком. Прикованный, ты тащишь её за собой, а рывок рвёт цепь",
                 } },
+                { "hurler", new TipDef
+                {
+                    run = true,
+                    text = "Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих",
+                } },
                 { "gyre", new TipDef
                 {
                     run = true,
@@ -5272,7 +5296,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 35.0,
+                    goal = 36.0,
                     gold = 200.0,
                 } },
             };

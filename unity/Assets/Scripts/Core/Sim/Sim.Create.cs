@@ -416,7 +416,7 @@ namespace Twilight.Core
                 gyreHits = 0,
                 shackle = null,
                 shackles = 0,
-                shackMiss = 0,
+                shackMiss = 0, hurlGrabs = 0, hurls = 0, hurlHits = 0, hurlFoes = 0, hurlKills = 0, hurlDrops = 0,
                 shackSnaps = 0,
                 shackOpen = 0,
                 shackFall = 0,

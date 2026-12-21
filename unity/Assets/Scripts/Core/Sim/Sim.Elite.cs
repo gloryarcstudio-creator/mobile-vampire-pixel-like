@@ -16,7 +16,7 @@ namespace Twilight.Core
             var E = CONFIG.elite; var d = ENEMIES[e.type];
             var ids = new List<string>();
             foreach (var k in E.traits.Keys)
-                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d))) ids.Add(k);
+                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d))) ids.Add(k);
             string id = Or(force, null) ?? ids[(int)Floor(s.rng() * ids.Count)]; var Tr = E.traits[id];
             e.elite = true; e.trait = id;
             e.hp *= E.hpMul * Or(Tr.hp, 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -30,6 +30,7 @@ namespace Twilight.Core
             if (id == "charm") charmRise(s, e);
             if (id == "gyre") gyreRise(s, e);
             if (id == "shackle") { e.shackCd = Tr.first; e.shackT = 0; }
+            if (id == "hurler") { e.hurlCd = Tr.first; e.hurlId = 0; e.hurlHold = false; }
             if (id == "twins")
             {
                 e.twins = new List<double>(); e.twinRe = new List<double>();
@@ -197,6 +198,94 @@ namespace Twilight.Core
             }
             if (c.taut) { c.tautT += dt; s.shackTaut += dt; if (!was) s.events.Add("shacktaut"); }
         }
+        // Элита-метательница: on screen, the hero `near`..`far` off, it grabs the nearest plain foe at its side and heaves it up
+        // (e.hurlHold: it stands still meanwhile); the foe's own step (hurlFly) does the rest. One foe at a time
+        internal static void hurlerStep(Game s, Foe e, TraitDef Tr, double dt)
+        {
+            var h = s.hero;
+            if (T(e.hurlId))
+            {
+                var o = s.enemies.Find(m => m.id == e.hurlId);
+                if (o == null || o.dead || o.hurl == null || o.hurl.by != e.id) { e.hurlId = 0; e.hurlHold = false; e.hurlCd = Tr.every; }
+                return;
+            }
+            if ((e.hurlCd -= dt) > 0 || e.fearT > 0 || e.lost != null || e.under || e.blink != null || h.hp <= 0 || s.over) return;
+            double dx = h.x - e.x, dy = h.y - e.y, d = Hypot(dx, dy); bool seen = Abs(dx) < s.view.w / 2 - 4 && Abs(dy) < s.view.h / 2 - 4;
+            if (!seen || d < Tr.near || d > Tr.far || h.fly != null) { e.hurlCd = Tr.retry; return; }
+            Foe best = null; double bd = Tr.reach;
+            forEnemiesNear(s, e.x, e.y, e.r + Tr.reach + 14, o =>
+            {
+                if (o == e || !hurlable(o)) return;
+                double q = Hypot(o.x - e.x, o.y - e.y) - e.r - o.r;
+                if (q < bd) { bd = q; best = o; }
+            });
+            if (best == null) { e.hurlCd = Tr.retry; return; }
+            best.hurl = new Hurl { by = e.id, ph = "lift", t = 0, x0 = best.x, y0 = best.y, x1 = 0, y1 = 0, dmg = e.dmg * Tr.dmg, type = e.type };
+            hurlAim(s, best.hurl, Tr, Tr.lift + Tr.air);
+            best.under = true; best.kbx = best.kby = 0; best.slowT = 0;
+            e.hurlId = best.id; e.hurlHold = true; s.hurlGrabs++;
+            addFx(s, new Fx { type = "puff", x = best.x, y = best.y + best.r * 0.6, r = 5, t = 0, life = 0.35 });
+            s.events.Add("hurlup");
+        }
+        // where he will be when it comes down, `left` s from now: `lead` of the way he runs meanwhile, no further than `aim`
+        internal static void hurlAim(Game s, Hurl H, TraitDef Tr, double left)
+        {
+            var h = s.hero; double run = h.moving && !(h.snareT > 0) && !(h.dashT > 0) ? Min(Tr.aim, CONFIG.hero.speed * s.stats.speed * left * Tr.lead) : 0;
+            H.x1 = h.x + h.dirX * run; H.y1 = h.y + CONFIG.bog.foot + h.dirY * run;
+        }
+        // the thrown foe: held up over its thrower's head for `lift` s (the mark follows the hero meanwhile), then flying `air` s
+        // to where the mark stood when it let go (out of reach all the while); its thrower falling or scared off while it is
+        // held drops it where they stand
+        internal static void hurlFly(Game s, Foe o, double dt)
+        {
+            var Tr = CONFIG.elite.traits["hurler"]; var H = o.hurl; var e = s.enemies.Find(m => m.id == H.by && !m.dead);
+            if (o.flash > 0) o.flash -= dt;
+            if (H.ph == "lift")
+            {
+                if (e == null || e.fearT > 0 || e.under || e.blink != null) { hurlDrop(s, o, e); return; }
+                o.x = e.x; o.y = e.y - 0.5;   // over its head (the renderer lifts it)
+                if (s.freezeT > 0 && !e.boss) return;   // Ледяная печать: the heave waits
+                H.t += dt; hurlAim(s, H, Tr, Max(0, Tr.lift - H.t) + Tr.air);   // the mark follows him while it heaves
+                if (H.t < Tr.lift) return;
+                H.ph = "air"; H.t = 0; H.x0 = o.x; H.y0 = o.y; e.hurlHold = false; s.hurls++;
+                s.events.Add("hurlgo");
+                return;
+            }
+            H.t += dt;
+            double k = Min(1, H.t / Tr.air);
+            o.x = H.x0 + (H.x1 - H.x0) * k; o.y = H.y0 + (H.y1 - o.r * 0.6 - H.y0) * k;
+            if (k >= 1) hurlLand(s, o, e);
+        }
+        internal static void hurlDrop(Game s, Foe o, Foe e)
+        {
+            o.hurl = null; o.under = false;
+            if (e != null) { e.hurlId = 0; e.hurlHold = false; e.hurlCd = CONFIG.elite.traits["hurler"].every; }
+            s.hurlDrops++;
+        }
+        // it comes down: the hero's feet in the ring are struck (not in a dash or the air), and so is every plain foe in it
+        internal static void hurlLand(Game s, Foe o, Foe e)
+        {
+            var Tr = CONFIG.elite.traits["hurler"]; var H = o.hurl; var h = s.hero; double fx = H.x1, fy = H.y1;
+            o.hurl = null; o.under = false; o.dazeT = Tr.daze;
+            if (e != null) { e.hurlId = 0; e.hurlCd = Tr.every; }
+            double R = Tr.r + h.r * 0.5, qx = (h.x - fx) / R, qy = (h.y + CONFIG.bog.foot - fy) / (R * Tr.flat);
+            if (qx * qx + qy * qy < 1 && h.fly == null && !(h.dashT > 0) && h.hp > 0 && !s.over && h.iframes <= 0)
+            {
+                if (hurtHero(s, H.dmg, H.type, fx, fy)) s.hurlHits++;
+            }
+            var src = s.dmgSrc; var k0 = s.kills; s.dmgSrc = null;
+            damageEnemy(s, o, o.maxHp * Tr.foe, 0, 0, 0); s.hurlFoes++;   // the thrown one (not in the grid: it was up in the air)
+            forEnemiesNear(s, fx, fy, Tr.r + 20, m =>
+            {
+                if (m == o || m.dead || m.boss || m.elite || m.prop || m.sleep || m.under || T(m.illusion) || m.blink != null) return;
+                double ax = (m.x - fx) / Tr.r, ay = (m.y + m.r * 0.6 - fy) / (Tr.r * Tr.flat);
+                if (ax * ax + ay * ay >= 1) return;
+                damageEnemy(s, m, m.maxHp * Tr.foe, 0, 0, 0); s.hurlFoes++;
+            });
+            s.dmgSrc = src; s.hurlKills += s.kills - k0;
+            addFx(s, new Fx { type = "hurlland", x = fx, y = fy, t = 0, life = 0.5 });
+            s.events.Add("hurlland");
+        }
         internal static void eliteTrait(Game s, Foe e, double dt)
         {
             var Tr = CONFIG.elite.traits[e.trait];
@@ -249,6 +338,7 @@ namespace Twilight.Core
             else if (e.trait == "twins") twinsStep(s, e, Tr, dt);
             else if (e.trait == "glutton") gluttonStep(s, e, Tr, dt);
             else if (e.trait == "shackle") shackleStep(s, e, Tr, dt);
+            else if (e.trait == "hurler") hurlerStep(s, e, Tr, dt);
             else if (e.trait == "frost")
             {   // the hero wades slow through the frost round it
                 var h = s.hero; double dx = h.x - e.x, dy = (h.y - e.y) / Tr.flat; bool inside = dx * dx + dy * dy < Tr.r * Tr.r;

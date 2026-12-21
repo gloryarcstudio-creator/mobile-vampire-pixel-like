@@ -13,7 +13,7 @@ namespace Twilight.Core
     {
         // elite gifts: aura colour and a tiny 5×5 sign next to the crown
         static double eliteScale(string name) => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-        static readonly JsMap<string> ELITE_GLOW = new JsMap<string> { ["swift"] = "120,220,255", ["ward"] = "140,180,255", ["volatile"] = "255,90,60", ["leader"] = "150,235,110", ["mend"] = "255,140,200", ["frost"] = "215,242,255", ["shade"] = "175,120,255", ["bind"] = "255,178,64", ["viscous"] = "255,226,150", ["twins"] = "214,170,255", ["glutton"] = "205,235,60", ["charm"] = "90,230,190", ["gyre"] = "214,190,150", ["shackle"] = "170,184,220" };
+        static readonly JsMap<string> ELITE_GLOW = new JsMap<string> { ["swift"] = "120,220,255", ["ward"] = "140,180,255", ["volatile"] = "255,90,60", ["leader"] = "150,235,110", ["mend"] = "255,140,200", ["frost"] = "215,242,255", ["shade"] = "175,120,255", ["bind"] = "255,178,64", ["viscous"] = "255,226,150", ["twins"] = "214,170,255", ["glutton"] = "205,235,60", ["charm"] = "90,230,190", ["gyre"] = "214,190,150", ["shackle"] = "170,184,220", ["hurler"] = "255,150,90" };
         static readonly JsMap<(string c, string[] rows)> ELITE_SIGN = new JsMap<(string c, string[] rows)> {
             ["swift"] = ("#8ae0ff", new[] { "1.1..", ".1.1.", "..1.1", ".1.1.", "1.1.." }),     // »
             ["ward"] = ("#b0d0ff", new[] { "11111", "1...1", "1...1", ".1.1.", "..1.." }),      // a shield
@@ -29,6 +29,7 @@ namespace Twilight.Core
             ["charm"] = ("#7ff0c8", new[] { ".111.", "11.11", "1.1.1", "11.11", ".111." }),     // a rune in a ring, as cut on its stone
             ["gyre"] = ("#d6be96", new[] { ".1.1.", "1...1", "..1..", "1...1", ".1.1." }),      // stones round a heart
             ["shackle"] = ("#b8c4e0", new[] { ".111.", "1...1", ".111.", "..1..", ".111." }),   // a cuff with a link hanging off it
+            ["hurler"] = ("#ff9a5a", new[] { ".111.", "1...1", "1...1", "..1.1", "...11" }),   // an arc with an arrow's head: a throw
         };
         static void eliteSign(string tr, double x, double y)
         {

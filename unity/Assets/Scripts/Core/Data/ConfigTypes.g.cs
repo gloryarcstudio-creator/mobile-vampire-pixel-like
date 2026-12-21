@@ -425,6 +425,13 @@ namespace Twilight.Core
         public double min = double.NaN;
         public double len = double.NaN;
         public double drag = double.NaN;
+        public double retry = double.NaN;
+        public double lift = double.NaN;
+        public double air = double.NaN;
+        public double lead = double.NaN;
+        public double aim = double.NaN;
+        public double foe = double.NaN;
+        public double daze = double.NaN;
     }
 
     public sealed partial class CfgGold

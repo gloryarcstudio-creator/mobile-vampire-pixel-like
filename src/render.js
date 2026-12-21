@@ -1059,6 +1059,14 @@ function createRenderer(canvas) {
   }
   // Пустынный гриф: how high it flies, in render pixels: up in the sky and hanging over its lane, down along its dive
   // (it reaches the sand a third of the way and skims it), climbing back as it rises
+  // Элита-метательница: how high its foe is: lifted over its head (`HURL_PEAK` higher at the top of the throw), coming down
+  const HURL_PEAK = 26;
+  function hurlLift(a, sz) {
+    const T = CONFIG.elite.traits.hurler, Q = a.hurl, es = SP[ENEMIES[Q.type].sprite][0], hold = Math.round(es.h * (es.w > 24 ? 1.5 : 2) * 0.5 + 4 + sz.h * 0.45);
+    if (Q.ph === 'lift') return Math.round(hold * Math.min(1, Q.t / 0.15) + Math.sin(Q.t * 40) * (Q.t > 0.15 ? 1 : 0));
+    const k = Math.min(1, Q.t / T.air);
+    return Math.round(hold * (1 - k) + HURL_PEAK * 4 * k * (1 - k));
+  }
   function flyLift(a, V) {
     if (a.state === 'dive') return Math.round(V.height * Math.max(0, 1 - (1 - a.stateT / a.diveT0) * 3));
     if (a.state === 'rise') return Math.round(V.height * (1 - a.stateT / V.rise));
@@ -2582,7 +2590,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -2598,6 +2606,7 @@ function createRenderer(canvas) {
     charm:    ['#7ff0c8', ['.111.', '11.11', '1.1.1', '11.11', '.111.']],   // a rune in a ring, as cut on its stone
     gyre:     ['#d6be96', ['.1.1.', '1...1', '..1..', '1...1', '.1.1.']],   // stones round a heart
     shackle:  ['#b8c4e0', ['.111.', '1...1', '.111.', '..1..', '.111.']],   // a cuff with a link hanging off it
+    hurler:   ['#ff9a5a', ['.111.', '1...1', '1...1', '..1.1', '...11']],   // an arc with an arrow's head: a throw
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -3240,6 +3249,20 @@ function createRenderer(canvas) {
         }
         l.globalAlpha = 1;
       }
+    }
+
+    // Элита-метательница: a red ring where the thrown foe will come down, filling in as it nears, blinking at the end
+    for (const a of s.enemies) {
+      if (a.dead || !a.hurl) continue;
+      const T = CONFIG.elite.traits.hurler, Q = a.hurl, R = T.r * PPU, ry = R * T.flat, cx = X(Q.x1), cy = Y(Q.y1);
+      if (cx < -R - 4 || cy < -ry - 4 || cx > W + R + 4 || cy > H + ry + 4) continue;
+      const p = Math.min(1, ((Q.ph === 'air' ? T.lift : 0) + Q.t) / (T.lift + T.air)), late = Q.ph === 'air' && Q.t > T.air * 0.6 && Math.floor(s.t * 16) % 2 === 1;
+      l.globalAlpha = (0.1 + 0.16 * p) * (late ? 1.6 : 1); l.fillStyle = '#ff5a40'; l.beginPath(); l.ellipse(cx, cy, R * p, ry * p, 0, 0, Math.PI * 2); l.fill();
+      l.globalAlpha = late ? 1 : 0.55 + 0.35 * p; l.strokeStyle = '#ff5a40'; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.globalAlpha = 0.8; l.fillStyle = '#ffd0b0';   // a cross at the heart of it
+      l.fillRect(Math.round(cx) - 2, Math.round(cy), 5, 1); l.fillRect(Math.round(cx), Math.round(cy) - 1, 1, 3);
+      l.globalAlpha = 1;
     }
 
     // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts.
@@ -4507,7 +4530,8 @@ function createRenderer(canvas) {
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
       const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
-        + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0);   // Гейзеры: flung up by the steam
+        + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
+        + (a.hurl ? hurlLift(a, sz) : 0);   // Элита-метательница: held up over its head, or flying
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -4620,7 +4644,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -6696,6 +6720,12 @@ function createRenderer(canvas) {
         const k = f.t / f.life, rr = 4 + k * 22;
         l.globalAlpha = 1 - k; l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
         l.beginPath(); l.ellipse(X(f.x), Y(f.y + CONFIG.bog.foot), rr, rr * 0.62, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      } else if (f.type === 'hurlland') {   // Элита-метательница: the thrown foe comes down: a ring of dust, clods flying out
+        const T = CONFIG.elite.traits.hurler, k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = T.r * PPU;
+        l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy), Math.round(R * (0.5 + k * 0.6)), Math.round(R * T.flat * (0.5 + k * 0.6)), '#8a7a62');
+        l.fillStyle = '#5a4a36';
+        for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2 + 0.4, dd = 4 + k * R * 0.9; l.globalAlpha = 1 - k; l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * T.flat - Math.sin(k * Math.PI) * 6), 2, 2); }
+        l.globalAlpha = 1;
       } else if (f.type === 'trapsnap') {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy) + 1, Math.round(4 + k * 6), Math.round(1 + k * 2), '#8a7e6e'); l.globalAlpha = 1;

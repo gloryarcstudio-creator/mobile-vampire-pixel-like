@@ -587,6 +587,20 @@ namespace Twilight.Core
           }
         }
 
+        // Элита-метательница: a red ring where the thrown foe will come down, filling in as it nears, blinking at the end
+        for (var (l_a, i_a) = (s.enemies, 0); i_a < l_a.Count; i_a++) { var a = l_a[i_a];
+          if (a.dead || a.hurl == null) continue;
+          var Tr = CONFIG.elite.traits["hurler"]; var Q = a.hurl; double R = Tr.r * PPU, ry = R * Tr.flat, cx = X(Q.x1), cy = Y(Q.y1);
+          if (cx < -R - 4 || cy < -ry - 4 || cx > W + R + 4 || cy > H + ry + 4) continue;
+          double p = Min(1, ((Q.ph == "air" ? Tr.lift : 0) + Q.t) / (Tr.lift + Tr.air)); bool late = Q.ph == "air" && Q.t > Tr.air * 0.6 && Floor(s.t * 16) % 2 == 1;
+          l.globalAlpha = (0.1 + 0.16 * p) * (late ? 1.6 : 1); l.fillStyle = "#ff5a40"; l.beginPath(); l.ellipse(cx, cy, R * p, ry * p, 0, 0, PI * 2); l.fill();
+          l.globalAlpha = late ? 1 : 0.55 + 0.35 * p; l.strokeStyle = "#ff5a40"; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, PI * 2); l.stroke();
+          l.globalAlpha = 0.8; l.fillStyle = "#ffd0b0";   // a cross at the heart of it
+          l.fillRect(Round(cx) - 2, Round(cy), 5, 1); l.fillRect(Round(cx), Round(cy) - 1, 1, 3);
+          l.globalAlpha = 1;
+        }
+
         // Волчий капкан: a set trap lies open on the ground, a glint running over its teeth now and then, fading as it rusts
         // away; a sprung one stands shut round its foe's feet, and opens and fades once the foe is free.
         // «Забытые капканы»: the old ones are rust-brown (frames 2–3), come up out of the ground and lie till sprung; spent, they lie shut and fade

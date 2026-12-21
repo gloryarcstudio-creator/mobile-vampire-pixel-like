@@ -1243,6 +1243,12 @@ namespace Twilight.Core
             var k = f.t / f.life; var rr = 4 + k * 22;
             l.globalAlpha = 1 - k; l.strokeStyle = "#ffe08a"; l.lineWidth = 1;
             l.beginPath(); l.ellipse(X(f.x), Y(f.y + CONFIG.bog.foot), rr, rr * 0.62, 0, 0, PI * 2); l.stroke(); l.globalAlpha = 1;
+          } else if (f.type == "hurlland") {   // Элита-метательница: the thrown foe comes down: a ring of dust, clods flying out
+            var Tr = CONFIG.elite.traits["hurler"]; var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var R = Tr.r * PPU;
+            l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Round(cx), Round(cy), Round(R * (0.5 + k * 0.6)), Round(R * Tr.flat * (0.5 + k * 0.6)), "#8a7a62");
+            l.fillStyle = "#5a4a36";
+            for (int j = 0; j < 8; j++) { double a = j / 8.0 * PI * 2 + 0.4, dd = 4 + k * R * 0.9; l.globalAlpha = 1 - k; l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * Tr.flat - Sin(k * PI) * 6), 2, 2); }
+            l.globalAlpha = 1;
           } else if (f.type == "trapsnap") {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
             l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, Round(cx), Round(cy) + 1, Round(4 + k * 6), Round(1 + k * 2), "#8a7e6e"); l.globalAlpha = 1;
