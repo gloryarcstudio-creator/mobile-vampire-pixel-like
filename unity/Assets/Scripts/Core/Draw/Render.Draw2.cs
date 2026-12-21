@@ -513,6 +513,7 @@ namespace Twilight.Core
         drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
         drawKites(s, X, Y);   // Воздушный змей, over the crowd too
         if (s.bubbles.Count > 0 || s.bubbleCaught > 0) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
+        if (s.lassoCaught > 0) drawLassos(s, X, Y);   // Аркан: the ropes, over the crowd
 
         if (G.look.mist) drawMist(s.t, camX, camY);
         if (T(s.murk)) drawMurk(s, X, Y, camX, camY);

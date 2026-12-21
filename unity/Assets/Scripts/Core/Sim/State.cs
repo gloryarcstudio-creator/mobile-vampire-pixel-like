@@ -273,6 +273,13 @@ namespace Twilight.Core
         public double bubbleSqueeze = double.NaN;
         public double bubbleHeld = double.NaN;
         public double bubbleDrifted = double.NaN;          // Мыловарка: how far her captives floated
+        public double lassoN = double.NaN;                 // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, felled, bound
+        public double lassoCaught = double.NaN;
+        public double lassoHits = double.NaN;
+        public double lassoSplash = double.NaN;
+        public double lassoKills = double.NaN;
+        public double lassoBound = double.NaN;
+        public double lassoGems = double.NaN;
         public List<Stake> stakes;                         // Частокол: the stakes standing
         public double stakeN = double.NaN;
         public double stakeRows = double.NaN;
@@ -956,6 +963,7 @@ namespace Twilight.Core
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
         public Bubble bub;                                 // Зачарованные пузыри: hanging in a bubble
+        public Lasso lasso;                                // Аркан: caught in the noose, or flying back into the crowd
         public double dazeT = double.NaN;                  // and dazed where it came down
         public double wx = double.NaN;
         public double wy = double.NaN;
@@ -1441,6 +1449,7 @@ namespace Twilight.Core
         public bool flip;
         public bool elite;
         public double r = double.NaN;
+        public double flat = double.NaN;    // Аркан: the landing ring's squash
         public double vx = double.NaN;
         public double vy = double.NaN;
         public string c;
@@ -1731,6 +1740,28 @@ namespace Twilight.Core
         public double y1 = double.NaN;
         public double dmg = double.NaN;
         public string type;
+    }
+
+    // foe.lasso (Аркан): the weapon, 'pull' / 'air', how long in it, from where to where, the blow, the ring, the daze,
+    // the bind (Ловчий аркан), how long each phase lasts, a seed for the look
+    public sealed partial class Lasso
+    {
+        public string src;
+        public string ph;
+        public double t = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double x1 = double.NaN;
+        public double y1 = double.NaN;
+        public double dmg = double.NaN;
+        public double r = double.NaN;
+        public double flat = double.NaN;
+        public double spl = double.NaN;
+        public double daze = double.NaN;
+        public double bind = double.NaN;
+        public double pull = double.NaN;
+        public double air = double.NaN;
+        public double seed = double.NaN;
     }
 
     public sealed partial class Place

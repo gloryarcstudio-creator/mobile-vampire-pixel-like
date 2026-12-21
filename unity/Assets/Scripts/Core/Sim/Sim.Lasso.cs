@@ -1,0 +1,92 @@
+// core.js: Аркан (C231): lassoKind, lassoable, lassoAct, lassoFly, lassoLand
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+using static Twilight.Core.JsMath;
+using static Twilight.Core.Js;
+
+#pragma warning disable IDE1006   // lower-case names, as in core.js
+namespace Twilight.Core
+{
+    public static partial class Sim
+    {
+        // Аркан: what a noose may catch: a plain foe in the open, no bigger than `big`, on the ground or flying low (a bat, a
+        // wisp); not a ghost, nor one under the ground, high in the sky, on the hero, chained, singing or an egg
+        static bool lassoKind(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.thief) || T(d.latch) || T(d.song) || T(d.chain) || T(d.egg) || T(d.ghost));
+        static bool lassoable(Foe o, double big) => edible(o) && !T(o.state) && o.hurl == null && o.lasso == null && !(o.trapT > 0) && o.r <= big && lassoKind(ENEMIES[o.type]);
+
+        // the nearest such foes within reach are roped at once, one noose each; the foe is out of reach from then on (under) till it lands
+        internal static void lassoAct(Game s, Weapon w, WNums ws, double dt)
+        {
+            var h = s.hero; var st = s.stats;
+            if ((w.cd -= dt) > 0) return;
+            double R = ws.reach * st.area;
+            var near = new List<(double d, Foe e)>();
+            forEnemiesNear(s, h.x, h.y, R, e =>
+            {
+                if (!lassoable(e, ws.big) || !inSight(s, e)) return;
+                double d = Hypot(e.x - h.x, e.y - h.y);
+                if (d < R) near.Add((d, e));
+            });
+            if (near.Count == 0) { w.cd = 0.15; return; }
+            near.Sort((p, q) => { double c = p.d - q.d; if (c == 0) c = p.e.id - q.e.id; return c < 0 ? -1 : c > 0 ? 1 : 0; });
+            w.cd = ws.cd * st.cd;
+            for (int i = 0; i < near.Count && i < ws.count; i++)
+            {
+                var e = near[i].e;
+                double dx = e.x - h.x, dy = e.y - h.y, d = Or(Hypot(dx, dy), 1), mx = s.view.w / 2 - ws.edge, my = s.view.h / 2 - ws.edge;
+                double x1 = h.x + Max(-mx, Min(mx, dx + dx / d * ws.toss)), y1 = h.y + Max(-my, Min(my, dy + dy / d * ws.toss));   // in sight
+                e.lasso = new Lasso
+                {
+                    src = w.id, ph = "pull", t = 0, x0 = e.x, y0 = e.y, x1 = x1, y1 = y1, dmg = ws.dmg, r = ws.r * st.area, flat = ws.flat,
+                    spl = ws.spl, daze = ws.daze, bind = Or(ws.bind, 0) * st.dur, pull = ws.pull, air = ws.air, seed = s.lassoN++ % 64,
+                };
+                e.under = true; e.kbx = e.kby = 0; e.slowT = 0; s.lassoCaught++;
+            }
+            s.events.Add("lassogo");
+        }
+
+        // the rope flies out to it in `pull` s (it stands caught meanwhile), then it is swung up and flies `air` s out along the
+        // line from the hero to where it was caught, `toss` further on
+        internal static void lassoFly(Game s, Foe o, double dt)
+        {
+            var L = o.lasso;
+            if (o.flash > 0) o.flash -= dt;
+            L.t += dt;
+            if (L.ph == "pull")
+            {
+                if (L.t < L.pull) return;
+                L.ph = "air"; L.t = 0; L.x0 = o.x; L.y0 = o.y;
+                s.events.Add("lassothrow");
+                return;
+            }
+            double k = Min(1, L.t / L.air);
+            o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
+            if (k >= 1) lassoLand(s, o);
+        }
+
+        // it comes down: it takes the blow, and every foe in the ring round it takes `spl` of it and is knocked out of the ring;
+        // all are dazed (a guardian only wounded). Ловчий аркан: the thrown one lies bound (held as in the wolf trap's jaws)
+        static void lassoLand(Game s, Foe o)
+        {
+            var L = o.lasso; double fx = o.x, fy = o.y;
+            o.lasso = null; o.under = false; o.dazeT = Max(Or(o.dazeT, 0), L.daze);
+            var src = s.dmgSrc; var k0 = s.kills; int n0 = s.gems.Count; s.dmgSrc = L.src;
+            damageEnemy(s, o, L.dmg, 0, 0, 0); s.lassoHits++;
+            if (L.bind > 0 && !o.dead) { o.trapT = Max(Or(o.trapT, 0), L.bind); s.lassoBound++; }
+            forEnemiesNear(s, fx, fy, L.r + 20, m =>
+            {
+                if (m == o || m.dead || m.prop || m.sleep || m.under || T(m.illusion) || m.blink != null) return;
+                double ax = (m.x - fx) / L.r, ay = (m.y - fy) / (L.r * L.flat);
+                if (ax * ax + ay * ay >= 1) return;
+                double d = Or(Hypot(m.x - fx, m.y - fy), 1);
+                damageEnemy(s, m, L.dmg * L.spl, (m.x - fx) / d, (m.y - fy) / d, 40); s.lassoSplash++;
+                if (!m.dead && !m.boss) m.dazeT = Max(Or(m.dazeT, 0), L.daze);
+            });
+            s.dmgSrc = src; s.lassoKills += s.kills - k0;
+            for (int i = n0; i < s.gems.Count; i++) { var g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.lassoGems++; } }   // the loot of the fallen comes back along the rope
+            addFx(s, new Fx { type = "lassoland", x = fx, y = fy, r = L.r, flat = L.flat, t = 0, life = 0.45, seed = L.seed });
+            s.events.Add("lassoland");
+        }
+    }
+}

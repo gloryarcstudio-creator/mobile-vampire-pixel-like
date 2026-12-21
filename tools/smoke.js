@@ -3393,6 +3393,56 @@ const META = {
     /^true,true,true,true,true,1$/.test(bubbleT.hang) && /^3,(3[89]|4[0-6]),true,true,1[3-6],1$/.test(bubbleT.pop) && /^1,true,2[1-7],0$/.test(bubbleT.big)
       && /^true,true,1,(2[6-9]|3[0-2])$/.test(bubbleT.hit) && bubbleT.fell === 'true,true,1' && bubbleT.fade === '1,0,0' && bubbleT.kids === '3,true' && bubbleT.evo === '-/froth' && bubbleT.icons
       && bubbleT.card === 'Пузыри 2 → 3|Урон 24 → 30|Держит 1,6 → 2 с · Брызги шириной 20 → 24|Пузыри 3 → 4 · Урон 30 → 34|Пузыри раз в 2 → 1,5 с · Урон 34 → 40', JSON.stringify(bubbleT));
+  // Аркан: the noose catches the nearest plain foe within reach (stands caught, out of reach), then it flies 50 further out
+  // and lands for 40 (±10%); a foe in the ring there takes 80% and is dazed, one outside it is untouched. A throw that would
+  // land off the screen lands 14 inside its edge. No elite, no big foe, no ghost is caught. Ловчий аркан (with the wolf
+  // trap): the thrown foe lies bound 1,6 s (own states)
+  const lassoT = await game(() => {
+    const S = window.__sr, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y, sp) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = sp; e.riseT = 0; return e; };
+    const step = (g, n, inp) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); };
+    const r = {};
+    { const A = mk('lasso'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x + 40, h.y, 0), by = foe(g, 'skeleton', h.x + 92, h.y + 4, 0), far = foe(g, 'skeleton', h.x + 92, h.y + 30, 0);
+      let caught = -1; for (let i = 0; i < 60 && caught < 0; i++) { step(g, 1); if (e.lasso) caught = +g.t.toFixed(2); }
+      w.cd = 1e9; const held = [e.under, e.lasso && e.lasso.ph, Math.round(e.x - h.x)].join(':');
+      const hp0 = e.hp, hb0 = by.hp, hf0 = far.hp;
+      let landed = -1; for (let i = 0; i < 90 && landed < 0; i++) { step(g, 1); if (!e.lasso) landed = +(g.t - caught).toFixed(2); }
+      r.throw = [caught >= 0 && caught < 0.4, held, landed, Math.round(e.x - h.x), !e.under, Math.round(hp0 - e.hp), Math.round(hb0 - by.hp), by.dazeT > 0.3, e.dazeT > 0.3, Math.round(hf0 - far.hp), g.lassoHits, g.lassoSplash].join(); }
+    { const A = mk('lasso'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x + 40, h.y, 0), by = [0, 1, 2].map(i => foe(g, 'skeleton', h.x + 86 + i * 6, h.y - 4 + i * 4, 0));
+      for (const o of [e, ...by]) o.hp = o.maxHp = 10;
+      for (let i = 0; i < 60 && !e.lasso; i++) step(g, 1); w.cd = 1e9; step(g, 50);
+      const n = g.gems.length, flying = g.gems.filter(x => x.mag).length; step(g, 120);
+      r.gems = [g.lassoKills, n > 0 && flying === n, g.lassoGems === n, g.gems.length].join(); }
+    { const A = mk('lasso'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x + 100, h.y, 0);
+      for (let i = 0; i < 60 && !e.lasso; i++) step(g, 1); w.cd = 1e9; step(g, 60);
+      r.edge = [Math.round(e.x - h.x), Math.round(g.view.w / 2 - 14)].join(); }
+    { const A = mk('lasso'), g = A.g, h = A.h, el = S.makeElite(g, foe(g, 'skeleton', h.x + 30, h.y, 0), 'ward'), big = foe(g, 'golem', h.x - 40, h.y, 0), ghost = foe(g, 'wraith', h.x, h.y + 40, 0);
+      el.ward = el.wardMax = 0; step(g, 90);
+      r.skip = [g.lassoCaught, !el.lasso, !big.lasso, !ghost.lasso].join(); }
+    { const A = mk('lasso', 6), g = A.g;
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'trap', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const A = mk('noose'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x + 40, h.y, 0);
+      for (let i = 0; i < 60 && !e.lasso; i++) step(g, 1); w.cd = 1e9;
+      for (let i = 0; i < 90 && e.lasso; i++) step(g, 1);
+      const bound = +e.trapT.toFixed(1); e.speed = 40; e.dazeT = 0; const ex = e.x; step(g, 30);
+      r.bind = [bound, Math.abs(e.x - ex) < 0.01, g.lassoBound].join(); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'lasso', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = !!S.renderer.iconURL('iLasso', 3) && !!S.renderer.iconURL('iNoose', 3);
+    return r;
+  });
+  check('Аркан: петля ловит ближнего врага, он висит недосягаемый и летит на 50 дальше; падая, ранен на 40, соседа в кругу ранит на 32 и оглушает, дальнего не трогает; кристаллы убитых падением летят к герою; за край экрана не бросает; элиту, крупного и призрака не ловит; Ловчий аркан связывает упавшего на 1,6 с',
+    /^true,true:pull:40,0\.(6[7-9]|7),90,true,(3[6-9]|4[0-4]),(29|3[0-5]),true,true,0,1,1$/.test(lassoT.throw) && lassoT.gems === '4,true,true,0' && /^(\d+),\1$/.test(lassoT.edge) && lassoT.skip === '0,true,true,true'
+      && lassoT.evo === '-/noose' && /^1\.6,true,1$/.test(lassoT.bind) && lassoT.icons
+      && lassoT.card === 'Урон 40 → 50|Бросает на 50 → 62 · Круг 24 → 28|Арканы 1 → 2|Урон 50 → 62 · Бросок раз в 1,6 → 1,3 с|Арканы 2 → 3 · Урон 62 → 72', JSON.stringify(lassoT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)

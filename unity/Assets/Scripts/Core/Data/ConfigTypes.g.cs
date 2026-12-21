@@ -1396,9 +1396,14 @@ namespace Twilight.Core
         public double kidLife = double.NaN;
         public double kidSpeed = double.NaN;
         public double kidK = double.NaN;
+        public double toss = double.NaN;
+        public double air = double.NaN;
+        public double flat = double.NaN;
+        public double bind = double.NaN;
+        public double edge = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK" };
+        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -1489,6 +1494,11 @@ namespace Twilight.Core
                     case "kidLife": return kidLife;
                     case "kidSpeed": return kidSpeed;
                     case "kidK": return kidK;
+                    case "toss": return toss;
+                    case "air": return air;
+                    case "flat": return flat;
+                    case "bind": return bind;
+                    case "edge": return edge;
                     default: return double.NaN;
                 }
             }
@@ -1578,6 +1588,11 @@ namespace Twilight.Core
                     case "kidLife": kidLife = value; return;
                     case "kidSpeed": kidSpeed = value; return;
                     case "kidK": kidK = value; return;
+                    case "toss": toss = value; return;
+                    case "air": air = value; return;
+                    case "flat": flat = value; return;
+                    case "bind": bind = value; return;
+                    case "edge": edge = value; return;
                     default: throw new System.ArgumentException("WNums has no field " + key);
                 }
             }

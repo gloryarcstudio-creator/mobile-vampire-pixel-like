@@ -775,6 +775,76 @@ function createRenderer(canvas) {
     const B = a.bub, k = Math.min(1, B.ht / 0.25);
     return Math.round(k * 9 + Math.sin(B.ht * 4 + B.seed) * 1.5 * k);
   }
+  // Аркан: a roped foe stands caught while the rope flies out, then goes up over the crowd tumbling (`LASSO_PEAK` at the top)
+  const LASSO_PEAK = 30, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
+  function lassoLift(a) {
+    const L = a.lasso;
+    if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
+    const k = Math.min(1, L.t / L.air);
+    return Math.round(LASSO_PEAK * 4 * k * (1 - k));
+  }
+  // a hemp rope along a sagging curve, a dark line under a pale one; `loop`: an open noose at its end
+  function ropeCurve(x0, y0, cx, cy, x1, y1, loop) {
+    const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.2));
+    for (let pass = 0; pass < 2; pass++) {
+      l.fillStyle = pass ? ROPE[1] : ROPE[0];
+      for (let i = 0; i <= n; i++) {
+        const k = i / n, q = 1 - k, x = q * q * x0 + 2 * q * k * cx + k * k * x1, y = q * q * y0 + 2 * q * k * cy + k * k * y1;
+        l.fillRect(Math.round(x), Math.round(y) + (pass ? 0 : 1), 1, 1);
+      }
+    }
+    if (loop) {
+      const [rx, ry] = loop;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < 24; i++) {
+          const a = i / 24 * Math.PI * 2, x = Math.round(x1 + Math.cos(a) * rx), y = Math.round(y1 + ry + Math.sin(a) * ry);
+          l.fillStyle = pass ? (Math.sin(a) < 0 ? ROPE[2] : ROPE[1]) : ROPE[0];
+          l.fillRect(x, y + (pass ? 0 : 1), 1, 1);
+        }
+      }
+    }
+  }
+  // the rope from his hand: flying out to the foe with the noose open, then taut as he swings it up, let go a third of
+  // the way through the throw
+  function drawLassos(s, X, Y) {
+    const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1;
+    for (const e of s.enemies) {
+      const L = e.lasso;
+      if (!L || e.dead) continue;
+      const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
+      if (L.ph === 'pull') {
+        const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
+        ropeCurve(hx, hy, (hx + tx) / 2, (hy + ty) / 2 + 5 * (1 - k), tx, ty, [4, 2]);
+      } else {   // over the crowd: a streak of dust along its arc behind it, and the foe itself drawn on top, tumbling
+        const k = Math.min(1, L.t / L.air);
+        l.fillStyle = '#efe4c8';
+        for (let j = 1; j <= 3; j++) {
+          const q = k - j * 0.08;
+          if (q <= 0) break;
+          const px = Math.round(X(L.x0 + (L.x1 - L.x0) * q)), py = Math.round(Y(L.y0 + (L.y1 - L.y0) * q) - LASSO_PEAK * 4 * q * (1 - q));
+          l.globalAlpha = 0.55 - j * 0.14; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+        }
+        l.globalAlpha = 1;
+        spr(ENEMIES[e.type].sprite, 0, ex, Y(e.y) - lassoLift(e), Math.floor(L.t * 12) % 2 === 0, e.flash > 0);
+        if (k > 0.35) continue;
+        l.globalAlpha = k < 0.2 ? 1 : 1 - (k - 0.2) / 0.15;
+        ropeCurve(hx, hy, (hx + ex) / 2, (hy + ey) / 2 - 3, ex, ey - 2, [3, 1.5]);
+        l.globalAlpha = 1;
+      }
+    }
+  }
+  // Ловчий аркан: a foe lying bound where it fell: turns of rope round its middle, the knot on top
+  function boundCoils(cx, cy, w, hh) {
+    const x0 = Math.round(cx - w * 0.42), x1 = Math.round(cx + w * 0.42);
+    for (let i = 0; i < 3; i++) {
+      const y = Math.round(cy - hh * 0.15 + i * 3);
+      l.fillStyle = ROPE[0]; l.fillRect(x0, y + 1, x1 - x0 + 1, 1);
+      l.fillStyle = ROPE[1]; l.fillRect(x0, y, x1 - x0 + 1, 1);
+      l.fillStyle = ROPE[2]; l.fillRect(x0 + 1 + i, y, 2, 1);
+    }
+    l.fillStyle = ROPE[0]; l.fillRect(Math.round(cx) - 1, Math.round(cy - hh * 0.15) - 2, 3, 2);
+    l.fillStyle = ROPE[2]; l.fillRect(Math.round(cx), Math.round(cy - hh * 0.15) - 2, 1, 1);
+  }
   function drawBubbles(s, X, Y) {
     for (const b of s.bubbles) {
       if (b.dead) continue;
@@ -4575,6 +4645,7 @@ function createRenderer(canvas) {
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
+        + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.bub ? bubLift(a) : 0);   // Зачарованные пузыри: hanging in a bubble
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
@@ -4688,7 +4759,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph === 'air' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -4788,8 +4859,11 @@ function createRenderer(canvas) {
         }
       }
       if (slowed) slowSpecks(a, sx + jit, sy + bob - lift, sz.w, sz.h, s.t);
-      if (a.trapT > 0 && s.traps.length) {   // Волчий капкан, «Забытые капканы»: the shut jaws on its feet, in front of it
-        for (const k of s.traps) if (k.foe === a.id && !k.armed && !k.open && !k.dead) { spr('trap', k.wild ? 3 : 1, X(k.x), Y(k.y) - 2); break; }
+      if (a.trapT > 0) {   // Волчий капкан, «Забытые капканы»: the shut jaws on its feet, in front of it; else Ловчий аркан's rope round it
+        let jaw = null;
+        for (const k of s.traps) if (k.foe === a.id && !k.armed && !k.open && !k.dead) { jaw = k; break; }
+        if (jaw) spr('trap', jaw.wild ? 3 : 1, X(jaw.x), Y(jaw.y) - 2);
+        else boundCoils(sx, py, sz.w, sz.h);
       }
       if (d.chainBall) {
         convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
@@ -5390,6 +5464,7 @@ function createRenderer(canvas) {
     drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
+    if (s.lassoCaught) drawLassos(s, X, Y);   // Аркан: the ropes, over the crowd
 
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (s.murk) drawMurk(s, X, Y, camX, camY);
@@ -6795,6 +6870,17 @@ function createRenderer(canvas) {
           const a = j / 6 * Math.PI * 2 + 0.3, dd = rr * 0.5;
           l.globalAlpha = 1 - k; l.fillStyle = j % 2 ? '#fff6d8' : '#93d2ff';
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.6 - k * 10), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'lassoland') {   // Аркан: the thrown foe hits the ground: a ring of dust runs out, clods fly
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 4, rr = f.r * PPU * (0.4 + 0.6 * k);
+        l.globalAlpha = 0.6 * (1 - k); l.strokeStyle = '#e0cca4'; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * f.flat, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 0.4 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy), Math.round(5 + k * 8), Math.round(2 + k * 3), '#9a8466'); l.globalAlpha = 1;
+        for (let j = 0; j < 6; j++) {
+          const a = j / 6 * Math.PI * 2 + f.seed, dd = 3 + k * rr * 0.7;
+          l.globalAlpha = 1 - k; l.fillStyle = j % 2 ? '#6a5236' : '#b89c72';
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * f.flat - Math.sin(k * Math.PI) * 5), 2, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'trapsnap') {   // Волчий капкан: the jaws snap shut: iron sparks jump off the teeth, a puff of dust

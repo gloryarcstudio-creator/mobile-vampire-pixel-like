@@ -120,6 +120,92 @@ namespace Twilight.Core
             bubbleBall(X(e.x), Y(e.y) - bubLift(e), rr, late ? 0.55 : 1, B.seed);
           }
         }
+        // Аркан: a roped foe stands caught while the rope flies out, then goes up over the crowd tumbling (`LASSO_PEAK` at the top)
+        const double LASSO_PEAK = 30;
+        static readonly string[] ROPE = { "#3a2412", "#b8925a", "#dcbc84" };
+        static double lassoLift(Foe a)
+        {
+          var L = a.lasso;
+          if (L.ph == "pull") return Round(Sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
+          double k = Min(1, L.t / L.air);
+          return Round(LASSO_PEAK * 4 * k * (1 - k));
+        }
+        // a hemp rope along a sagging curve, a dark line under a pale one; `loop`: an open noose at its end
+        static void ropeCurve(double x0, double y0, double cx, double cy, double x1, double y1, double[] loop)
+        {
+          double n = Max(2, Math.Ceiling(Hypot(x1 - x0, y1 - y0) * 1.2));
+          for (int pass = 0; pass < 2; pass++)
+          {
+            l.fillStyle = pass != 0 ? ROPE[1] : ROPE[0];
+            for (int i = 0; i <= n; i++)
+            {
+              double k = i / n, q = 1 - k, x = q * q * x0 + 2 * q * k * cx + k * k * x1, y = q * q * y0 + 2 * q * k * cy + k * k * y1;
+              l.fillRect(Round(x), Round(y) + (pass != 0 ? 0 : 1), 1, 1);
+            }
+          }
+          if (loop != null)
+          {
+            double rx = loop[0], ry = loop[1];
+            for (int pass = 0; pass < 2; pass++)
+            {
+              for (int i = 0; i < 24; i++)
+              {
+                double a = i / 24.0 * PI * 2, x = Round(x1 + Cos(a) * rx), y = Round(y1 + ry + Sin(a) * ry);
+                l.fillStyle = pass != 0 ? (Sin(a) < 0 ? ROPE[2] : ROPE[1]) : ROPE[0];
+                l.fillRect(x, y + (pass != 0 ? 0 : 1), 1, 1);
+              }
+            }
+          }
+        }
+        // the rope from his hand: flying out to the foe with the noose open, then taut as he swings it up, let go a third of
+        // the way through the throw
+        static void drawLassos(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var h = s.hero; double hx = X(h.x) + Or(h.facing, 1) * 5, hy = Y(h.y) + 1;
+          foreach (var e in s.enemies)
+          {
+            var L = e.lasso;
+            if (L == null || e.dead) continue;
+            var es = SP[ENEMIES[e.type].sprite][0]; double ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Round(es.h * 0.2);
+            if (L.ph == "pull")
+            {
+              double k = Min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
+              ropeCurve(hx, hy, (hx + tx) / 2, (hy + ty) / 2 + 5 * (1 - k), tx, ty, new double[] { 4, 2 });
+            }
+            else   // over the crowd: a streak of dust along its arc behind it, and the foe itself drawn on top, tumbling
+            {
+              double k = Min(1, L.t / L.air);
+              l.fillStyle = "#efe4c8";
+              for (int j = 1; j <= 3; j++)
+              {
+                double q = k - j * 0.08;
+                if (q <= 0) break;
+                double px = Round(X(L.x0 + (L.x1 - L.x0) * q)), py = Round(Y(L.y0 + (L.y1 - L.y0) * q) - LASSO_PEAK * 4 * q * (1 - q));
+                l.globalAlpha = 0.55 - j * 0.14; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+              }
+              l.globalAlpha = 1;
+              spr(ENEMIES[e.type].sprite, 0, ex, Y(e.y) - lassoLift(e), Floor(L.t * 12) % 2 == 0, e.flash > 0);
+              if (k > 0.35) continue;
+              l.globalAlpha = k < 0.2 ? 1 : 1 - (k - 0.2) / 0.15;
+              ropeCurve(hx, hy, (hx + ex) / 2, (hy + ey) / 2 - 3, ex, ey - 2, new double[] { 3, 1.5 });
+              l.globalAlpha = 1;
+            }
+          }
+        }
+        // Ловчий аркан: a foe lying bound where it fell: turns of rope round its middle, the knot on top
+        static void boundCoils(double cx, double cy, double w, double hh)
+        {
+          double x0 = Round(cx - w * 0.42), x1 = Round(cx + w * 0.42);
+          for (int i = 0; i < 3; i++)
+          {
+            double y = Round(cy - hh * 0.15 + i * 3);
+            l.fillStyle = ROPE[0]; l.fillRect(x0, y + 1, x1 - x0 + 1, 1);
+            l.fillStyle = ROPE[1]; l.fillRect(x0, y, x1 - x0 + 1, 1);
+            l.fillStyle = ROPE[2]; l.fillRect(x0 + 1 + i, y, 2, 1);
+          }
+          l.fillStyle = ROPE[0]; l.fillRect(Round(cx) - 1, Round(cy - hh * 0.15) - 2, 3, 2);
+          l.fillStyle = ROPE[2]; l.fillRect(Round(cx), Round(cy - hh * 0.15) - 2, 1, 1);
+        }
         static void drawKites(Game s, Func<double, double> X, Func<double, double> Y)
         {
           var h = s.hero; var reel = HEROES[s.heroId]?.sprite == "flyer"; var hx = X(h.x) + (h.facing < 0 ? -1 : 1) * (reel ? 8 : 4); var hy = Y(h.y) - (reel ? 4 : 1);   // Летунья holds it from her reel

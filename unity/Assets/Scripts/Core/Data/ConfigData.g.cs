@@ -1331,6 +1331,38 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "Пузыри чаще, +6 урона", mod = new WNums { cd = -0.5, dmg = 6.0 } },
                     },
                 } },
+                { "lasso", new WeaponDef
+                {
+                    name = "Аркан",
+                    icon = "iLasso",
+                    kind = "lasso",
+                    max = 6.0,
+                    desc = "Петля ловит ближнего врага, и герой швыряет его назад, в толпу. Брошенный ранен, а там, где он упал, ранены и оглушены все вокруг.",
+                    @base = new WNums
+                    {
+                        dmg = 40.0,
+                        cd = 1.6,
+                        count = 1.0,
+                        reach = 110.0,
+                        big = 9.0,
+                        pull = 0.18,
+                        toss = 50.0,
+                        air = 0.5,
+                        r = 24.0,
+                        flat = 0.62,
+                        spl = 0.8,
+                        daze = 0.6,
+                        edge = 14.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+10 урона", mod = new WNums { dmg = 10.0 } },
+                        new WeaponDefLevel { text = "Бросает дальше, круг шире", mod = new WNums { toss = 12.0, r = 4.0 } },
+                        new WeaponDefLevel { text = "+1 аркан", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "+12 урона, арканы чаще", mod = new WNums { dmg = 12.0, cd = -0.3 } },
+                        new WeaponDefLevel { text = "+1 аркан и +10 урона", mod = new WNums { count = 1.0, dmg = 10.0 } },
+                    },
+                } },
             };
             foreach (var kv in WEAPONS_EVOLVED) m[kv.Key] = kv.Value;
             return m;
@@ -1749,6 +1781,34 @@ namespace Twilight.Core
                         kidLife = 1.4,
                         kidSpeed = 70.0,
                         kidK = 0.5,
+                    },
+                } },
+                { "noose", new WeaponDef
+                {
+                    name = "Ловчий аркан",
+                    icon = "iNoose",
+                    kind = "lasso",
+                    from = "lasso",
+                    needs = "trap",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Три петли разом и бросок дальше. Упавший враг лежит связанный: не ходит, а удары по нему сильнее, как в капкане.",
+                    @base = new WNums
+                    {
+                        dmg = 80.0,
+                        cd = 1.2,
+                        count = 3.0,
+                        reach = 125.0,
+                        big = 10.0,
+                        pull = 0.16,
+                        toss = 68.0,
+                        air = 0.5,
+                        r = 30.0,
+                        flat = 0.62,
+                        spl = 0.85,
+                        daze = 0.7,
+                        bind = 1.6,
+                        edge = 14.0,
                     },
                 } },
             };

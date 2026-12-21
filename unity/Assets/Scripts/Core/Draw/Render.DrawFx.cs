@@ -1266,6 +1266,17 @@ namespace Twilight.Core
             l.fillStyle = "#5a4a36";
             for (int j = 0; j < 8; j++) { double a = j / 8.0 * PI * 2 + 0.4, dd = 4 + k * R * 0.9; l.globalAlpha = 1 - k; l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * Tr.flat - Sin(k * PI) * 6), 2, 2); }
             l.globalAlpha = 1;
+          } else if (f.type == "lassoland") {   // Аркан: the thrown foe hits the ground: a ring of dust runs out, clods fly
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 4; var rr = f.r * PPU * (0.4 + 0.6 * k);
+            l.globalAlpha = 0.6 * (1 - k); l.strokeStyle = "#e0cca4"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(cx, cy, rr, rr * f.flat, 0, 0, PI * 2); l.stroke();
+            l.globalAlpha = 0.4 * (1 - k); pxEllipse(l, Round(cx), Round(cy), Round(5 + k * 8), Round(2 + k * 3), "#9a8466"); l.globalAlpha = 1;
+            for (int j = 0; j < 6; j++) {
+              var a = j / 6.0 * PI * 2 + f.seed; var dd = 3 + k * rr * 0.7;
+              l.globalAlpha = 1 - k; l.fillStyle = T(j % 2) ? "#6a5236" : "#b89c72";
+              l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * f.flat - Sin(k * PI) * 5), 2, 1);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "weaselscoop") {   // Свисток ласки: where the weasel scoops the gems up, a ring of gold runs out and sparks rise
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 3; var rr = f.r * PPU * (0.35 + 0.65 * k);
             l.globalAlpha = 0.7 * (1 - k); l.strokeStyle = "#ffe48a"; l.lineWidth = 1;

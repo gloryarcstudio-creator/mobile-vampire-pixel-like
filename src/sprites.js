@@ -2765,6 +2765,25 @@ const ICON_MAKERS = {
     PF.line(p, 14.4, 10.4, 12.6, 14.6, '#a8302a'); PF.line(p, 12.6, 14.6, 9, 15, '#d0483c');   // the cord
     for (const [x, y] of [[0, 5.6], [1.4, 4.4], [0, 12.4], [1.4, 13.6]]) PF.px(p, x, y, '#e8f4ff');   // a puff of air from the mouthpiece
   },
+  iLasso: p => {   // Аркан: a coil of hemp rope, two turns, its free end running out into an open noose at the top right
+    const RP = ['#3a2412', '#6e4a26', '#a8804a', '#dcbc84'];
+    const ring = (cx, cy, rx, ry, a0, a1, c) => { for (let i = 0; i <= 40; i++) { const a = a0 + (a1 - a0) * i / 40, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+      PF.px(p, x, y, c != null ? c : Math.sin(a) > 0.35 ? RP[1] : Math.sin(a) < -0.5 ? RP[3] : RP[2]); } };
+    ring(5.8, 11.4, 5.2, 3.6, 0, Math.PI * 2); ring(5.8, 11.2, 2.4, 1.4, 0, Math.PI * 2);
+    PF.line(p, 10.4, 9.6, 10.8, 8, RP[2]);   // the free end up to the knot
+    ring(11.4, 4.2, 4, 3.4, 0, Math.PI * 2);   // the open noose
+    PF.px(p, 10, 8, RP[0]); PF.px(p, 11, 8, RP[3]);   // the knot
+    for (const [x, y] of [[2, 10], [4, 14], [9, 9]]) PF.px(p, x, y, RP[3]); },
+  iNoose: p => {   // Ловчий аркан: the coil with its noose pulled tight round a wolf trap's iron jaw, three turns of the knot
+    const RP = ['#3a2412', '#6e4a26', '#a8804a', '#dcbc84'], I = ['#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];
+    const ring = (cx, cy, rx, ry, c) => { for (let i = 0; i <= 40; i++) { const a = Math.PI * 2 * i / 40, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+      PF.px(p, x, y, c != null ? c : Math.sin(a) > 0.35 ? RP[1] : Math.sin(a) < -0.5 ? RP[3] : RP[2]); } };
+    ring(5.4, 11.6, 4.8, 3.4); ring(5.4, 11.4, 2.2, 1.3);
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (1.05 + i / 8 * 0.9); PF.px(p, 11.5 + Math.cos(a) * 4, 7 + Math.sin(a) * 4.4, I[2 + (i % 2)]); }   // the iron jaw
+    for (const [x, y] of [[8, 5], [10, 3], [13, 3], [15, 5]]) PF.px(p, x, y, I[4]);   // its teeth
+    PF.line(p, 9.6, 7.6, 15.4, 7.6, RP[2]); PF.line(p, 9.6, 8.6, 15.4, 8.6, RP[1]);   // the noose drawn tight round it
+    for (const x of [11, 12.5, 14]) { PF.px(p, x, 7, RP[3]); PF.px(p, x, 9, RP[0]); }   // turns of the knot
+    PF.line(p, 9.8, 9.6, 9, 11, RP[2]); },
   iTrap: p => {   // Волчий капкан: an iron jaw trap seen from above and a little to the side, jaws open, teeth in, the pan in
     const I = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];   // the middle, springs out to the sides, a chain
     PF.ellipse(p, 8, 13, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e'], { flat: 0.4 });   // its shadow on the earth

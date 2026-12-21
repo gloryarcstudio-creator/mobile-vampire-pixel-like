@@ -58,6 +58,7 @@ function createGame(seed, opts = {}) {
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
+    lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
@@ -1357,6 +1358,7 @@ function enemySystem(s, dt) {
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
     if (e.illusion) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
     if (e.hurl) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
+    if (e.lasso) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
     if (e.bub) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
@@ -1592,7 +1594,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.bub || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
+      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.lasso || o.bub || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -5641,6 +5643,70 @@ function bubblePop(s, x, y, B, e) {
   s.bubblePops++; s.events.push('bubpop');
 }
 
+// Аркан: what a noose may catch: a plain foe in the open, no bigger than `big`, on the ground or flying low (a bat, a
+// wisp); not a ghost, nor one under the ground, high in the sky, on the hero, chained, singing or an egg
+const lassoKind = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.ghost);
+const lassoable = (o, big) => edible(o) && !o.state && !o.hurl && !o.lasso && !(o.trapT > 0) && o.r <= big && lassoKind(ENEMIES[o.type]);
+// the nearest such foes within reach are roped at once, one noose each; the foe is out of reach from then on (under) till it lands
+function lassoAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  if ((w.cd -= dt) > 0) return;
+  const R = ws.reach * st.area, near = [];
+  forEnemiesNear(s, h.x, h.y, R, e => {
+    if (!lassoable(e, ws.big) || !inSight(s, e)) return;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (d < R) near.push([d, e]);
+  });
+  if (!near.length) { w.cd = 0.15; return; }
+  near.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+  w.cd = ws.cd * st.cd;
+  for (const [, e] of near.slice(0, ws.count)) {
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, mx = s.view.w / 2 - ws.edge, my = s.view.h / 2 - ws.edge;
+    const x1 = h.x + Math.max(-mx, Math.min(mx, dx + dx / d * ws.toss)), y1 = h.y + Math.max(-my, Math.min(my, dy + dy / d * ws.toss));   // in sight
+    e.lasso = { src: w.id, ph: 'pull', t: 0, x0: e.x, y0: e.y, x1, y1, dmg: ws.dmg, r: ws.r * st.area, flat: ws.flat,
+      spl: ws.spl, daze: ws.daze, bind: (ws.bind || 0) * st.dur, pull: ws.pull, air: ws.air, seed: s.lassoN++ % 64 };
+    e.under = true; e.kbx = e.kby = 0; e.slowT = 0; s.lassoCaught++;
+  }
+  s.events.push('lassogo');
+}
+// the rope flies out to it in `pull` s (it stands caught meanwhile), then it is swung up and flies `air` s out along the
+// line from the hero to where it was caught, `toss` further on
+function lassoFly(s, o, dt) {
+  const L = o.lasso;
+  if (o.flash > 0) o.flash -= dt;
+  L.t += dt;
+  if (L.ph === 'pull') {
+    if (L.t < L.pull) return;
+    L.ph = 'air'; L.t = 0; L.x0 = o.x; L.y0 = o.y;
+    s.events.push('lassothrow');
+    return;
+  }
+  const k = Math.min(1, L.t / L.air);
+  o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
+  if (k >= 1) lassoLand(s, o);
+}
+// it comes down: it takes the blow, and every foe in the ring round it takes `spl` of it and is knocked out of the ring;
+// all are dazed (a guardian only wounded). Ловчий аркан: the thrown one lies bound (held as in the wolf trap's jaws)
+function lassoLand(s, o) {
+  const L = o.lasso, fx = o.x, fy = o.y;
+  o.lasso = null; o.under = false; o.dazeT = Math.max(o.dazeT || 0, L.daze);
+  const src = s.dmgSrc, k0 = s.kills, n0 = s.gems.length; s.dmgSrc = L.src;
+  damageEnemy(s, o, L.dmg, 0, 0, 0); s.lassoHits++;
+  if (L.bind > 0 && !o.dead) { o.trapT = Math.max(o.trapT || 0, L.bind); s.lassoBound++; }
+  forEnemiesNear(s, fx, fy, L.r + 20, m => {
+    if (m === o || m.dead || m.prop || m.sleep || m.under || m.illusion || m.blink) return;
+    const ax = (m.x - fx) / L.r, ay = (m.y - fy) / (L.r * L.flat);
+    if (ax * ax + ay * ay >= 1) return;
+    const d = Math.hypot(m.x - fx, m.y - fy) || 1;
+    damageEnemy(s, m, L.dmg * L.spl, (m.x - fx) / d, (m.y - fy) / d, 40); s.lassoSplash++;
+    if (!m.dead && !m.boss) m.dazeT = Math.max(m.dazeT || 0, L.daze);
+  });
+  s.dmgSrc = src; s.lassoKills += s.kills - k0;
+  for (let i = n0; i < s.gems.length; i++) { const g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.lassoGems++; } }   // the loot of the fallen comes back along the rope
+  addFx(s, { type: 'lassoland', x: fx, y: fy, r: L.r, flat: L.flat, t: 0, life: 0.45, seed: L.seed });
+  s.events.push('lassoland');
+}
+
 function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
@@ -5893,6 +5959,7 @@ function weaponSystem(s, dt) {
       case 'kite': kiteAct(s, w, ws, dt); break;
       case 'stakes': stakesAct(s, w, ws, dt); break;
       case 'bubble': bubbleAct(s, w, ws, dt); break;
+      case 'lasso': lassoAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -7965,6 +8032,7 @@ function loadRun(json) {
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
+  for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems']) s[k] = s[k] || 0;   // Аркан
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;

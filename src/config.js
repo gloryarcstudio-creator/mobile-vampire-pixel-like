@@ -917,6 +917,25 @@ const WEAPONS = {
       { text: 'Пузыри чаще, +6 урона', mod: { cd: -0.5, dmg: 6 } },
     ],
   },
+  // Аркан: every `cd` s the hero ropes the `count` nearest plain walking foes within `reach` (no bigger than `big`, no elite
+  // or guardian): the rope flies out in `pull` s, then the foe is swung up and thrown `toss` further out along the line from
+  // the hero, `air` s in the air (out of reach all the while). It lands for `dmg`; every foe in the ring `r` (flattened by
+  // `flat`) round where it lands takes `spl` of that and is knocked out of the ring; all of them are dazed `daze` s. It
+  // always lands in sight, `edge` inside the screen's edge; the crystals of foes the fall kills fly to the hero. Forest 48
+  // --give lasso:1: 26 and 19 (--seed0 48) wins vs plain 21 / 18, 156 / 133 dps. Without the crystals coming back 17 / 20:
+  // they fell 50 steps back in the crowd and the flee bot lost them
+  lasso: {
+    name: 'Аркан', icon: 'iLasso', kind: 'lasso', max: 6,
+    desc: 'Петля ловит ближнего врага, и герой швыряет его назад, в толпу. Брошенный ранен, а там, где он упал, ранены и оглушены все вокруг.',
+    base: { dmg: 40, cd: 1.6, count: 1, reach: 110, big: 9, pull: 0.18, toss: 50, air: 0.5, r: 24, flat: 0.62, spl: 0.8, daze: 0.6, edge: 14 },
+    levels: [
+      { text: '+10 урона', mod: { dmg: 10 } },
+      { text: 'Бросает дальше, круг шире', mod: { toss: 12, r: 4 } },
+      { text: '+1 аркан', mod: { count: 1 } },
+      { text: '+12 урона, арканы чаще', mod: { dmg: 12, cd: -0.3 } },
+      { text: '+1 аркан и +10 урона', mod: { count: 1, dmg: 10 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1088,6 +1107,13 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Пенная гроздь', icon: 'iFroth', kind: 'bubble', from: 'bubble', needs: 'spill', evolved: true, max: 1,
     desc: 'Пузыри крупнее и злее, а лопнувший пузырь разлетается тремя маленькими, и каждый ловит своего врага.',
     base: { dmg: 40, cd: 1.6, count: 3, speed: 58, range: 160, life: 3.4, r: 6.5, big: 10, hold: 2, tick: 0.35, sq: 0.25, daze: 0.6, splash: 24, spl: 0.6, kids: 3, kidR: 3.5, kidLife: 1.4, kidSpeed: 70, kidK: 0.5 },
+  },
+  // the noose pulls tight: the thrown foe lies bound `bind` s where it falls (it doesn't step, and blows on it strike as in
+  // the wolf trap's jaws)
+  noose: {
+    name: 'Ловчий аркан', icon: 'iNoose', kind: 'lasso', from: 'lasso', needs: 'trap', evolved: true, max: 1,
+    desc: 'Три петли разом и бросок дальше. Упавший враг лежит связанный: не ходит, а удары по нему сильнее, как в капкане.',
+    base: { dmg: 80, cd: 1.2, count: 3, reach: 125, big: 10, pull: 0.16, toss: 68, air: 0.5, r: 30, flat: 0.62, spl: 0.85, daze: 0.7, bind: 1.6, edge: 14 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

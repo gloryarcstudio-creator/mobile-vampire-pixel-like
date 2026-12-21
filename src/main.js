@@ -1806,6 +1806,7 @@ const W_NUM_BY = {
   kite: { count: 'Змеи', len: 'Нитка длиной', rehit: 'Режет врага раз в', kb: '' },
   stakes: { count: 'Колья', cd: 'Встаёт раз в', wear: 'Выдерживает ударов', rise: '', rehit: 'Ранит врага раз в', life: 'Стоит', reach: '', back: '', gap: '', kb: '' },
   bubble: { count: 'Пузыри', cd: 'Пузыри раз в', hold: 'Держит', splash: 'Брызги шириной' },
+  lasso: { count: 'Арканы', cd: 'Бросок раз в', toss: 'Бросает на', r: 'Круг', reach: '', big: '', pull: '', air: '', flat: '', spl: '', daze: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
