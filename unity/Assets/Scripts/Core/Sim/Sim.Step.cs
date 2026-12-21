@@ -207,6 +207,7 @@ namespace Twilight.Core
             hazardSystem(s, fdt);
             if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
             pickupSystem(s, dt);
+            if (hasOmen(s, "strew") && !s.over) strewStep(s);   // Россыпь: after the pickups, so a crystal taken this step never flares
             fxSystem(s, dt);
             traceRun(s);
 

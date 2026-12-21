@@ -20,7 +20,7 @@ namespace Twilight.Core
               double d = Abs(gg.x - s.hero.x) + Abs(gg.y - s.hero.y);
               if (d > fd) { fd = d; far = gg; }
             }
-            far.v += v; far.born = s.t;   // a crystal that grew starts to melt anew
+            far.v += v; far.born = s.t; far.spent = false;   // a crystal that grew starts to melt (and, under Россыпь, to ripen) anew
             return far;
           }
           var g = new Gem { x = x + (s.rng() - 0.5) * 4, y = y + (s.rng() - 0.5) * 4, v = v, vx = 0, vy = 0, mag = false, born = s.t };

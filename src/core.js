@@ -74,7 +74,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, veilShots: 0, veilHits: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -499,6 +499,7 @@ function stepGame(s, dt, input) {
   hazardSystem(s, fdt);
   if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
   pickupSystem(s, dt);
+  if (hasOmen(s, 'strew') && !s.over) strewStep(s);   // Россыпь: after the pickups, so a crystal taken this step never flares
   fxSystem(s, dt);
   traceRun(s);
 
@@ -7048,7 +7049,7 @@ function dropGem(s, x, y, v) {
       const d = Math.abs(g.x - s.hero.x) + Math.abs(g.y - s.hero.y);
       if (d > fd) { fd = d; far = g; }
     }
-    far.v += v; far.born = s.t;   // a crystal that grew starts to melt anew
+    far.v += v; far.born = s.t; far.spent = false;   // a crystal that grew starts to melt (and, under Россыпь, to ripen) anew
     return far;
   }
   const g = { x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false, born: s.t };
@@ -7989,6 +7990,28 @@ function omenKill(s, e) {
     s.events.push('reap');
   }
 }
+// Россыпь: each crystal lying `ripe` s (not drawn by the magnet, not spent) flares under the first foe to step on it:
+// every foe within `r` (× area) takes `dmg`; the crystal stays, spent (one that grows by a merge starts to ripen anew)
+function strewStep(s) {
+  const W = CONFIG.omen.strew;
+  for (const g of s.gems) {
+    if (g.mag || g.spent || s.t - g.born < W.ripe) continue;
+    let foe = false;
+    forEnemiesNear(s, g.x, g.y, W.trip, e => { if (e.prop || e.sleep) return; foe = true; return false; });
+    if (!foe) continue;
+    g.spent = true; s.strewN++;
+    const src = s.dmgSrc, R = W.r * s.stats.area, k0 = s.kills;
+    s.dmgSrc = null;
+    forEnemiesNear(s, g.x, g.y, R, o => {
+      const d = Math.hypot(o.x - g.x, o.y - g.y) || 1;
+      if (!o.prop) s.strewFoes++;
+      damageEnemy(s, o, W.dmg, (o.x - g.x) / d, (o.y - g.y) / d, W.kb);
+    });
+    s.dmgSrc = src; s.strewKills += s.kills - k0;
+    addFx(s, { type: 'strew', x: g.x, y: g.y, r: R, c: g.v >= 10 ? '255,110,94' : g.v >= 3 ? '138,240,108' : '147,210,255', t: 0, life: 0.45 });
+    s.events.push('strew');
+  }
+}
 // Охотничий азарт: a felled elite is a trophy; the first `cap` of them each add `step` damage to the end of the run.
 // The trophy flies from where the elite fell to the hero
 function huntTrophy(s, e) {
@@ -8284,7 +8307,7 @@ function loadRun(json) {
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
   s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9;
-  s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре

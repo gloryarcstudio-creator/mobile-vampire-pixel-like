@@ -21,6 +21,7 @@ const s = S.createGame(sc.seed, { map: sc.map, hero: sc.hero, challenges: sc.cha
 s.view = { w: sc.view[0], h: sc.view[1] };
 for (const g of sc.give) {   // as balance.js --give: a weapon at a level, or an item's levels one by one
   const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
+  if (id === 'omen') { s.omenOffer = [lv]; S.takeOmen(s, 0); s.events.length = 0; continue; }   // --give omen:strew: an omen kept from the start
   for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
 }
 const inputs = [], hashes = [];
@@ -37,4 +38,4 @@ for (let k = 1; k <= sc.steps && !s.over; k++) {
   s.events.length = 0;
 }
 fs.writeFileSync(OUT, JSON.stringify({ scenario: sc, inputs, hashes }));
-console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}` + (s.crownShards ? `, crown shards ${s.crownShards}, hits ${s.crownHits}, kills ${s.crownKills}, home ${s.crownHome}, lost ${s.crownLost}` + (s.crownSplits ? `, splinters ${s.crownSplits} (kills ${s.crownKidKills})` : "") : "") + (s.leopardLeaps ? `, leopard springs ${s.leopardLeaps} (from behind ${s.leopardBack}, landed ${s.leopardHits})` : "") + (s.veilShots ? `, veiled shots ${s.veilShots} (hit ${s.veilHits})` : ""));
+console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}` + (s.crownShards ? `, crown shards ${s.crownShards}, hits ${s.crownHits}, kills ${s.crownKills}, home ${s.crownHome}, lost ${s.crownLost}` + (s.crownSplits ? `, splinters ${s.crownSplits} (kills ${s.crownKidKills})` : "") : "") + (s.leopardLeaps ? `, leopard springs ${s.leopardLeaps} (from behind ${s.leopardBack}, landed ${s.leopardHits})` : "") + (s.veilShots ? `, veiled shots ${s.veilShots} (hit ${s.veilHits})` : "") + (s.strewN ? `, strew flares ${s.strewN} (foes ${s.strewFoes}, felled ${s.strewKills})` : ""));

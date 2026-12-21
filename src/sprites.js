@@ -6750,6 +6750,12 @@ Object.assign(ICON_MAKERS, {
       PF.px(p, Math.round(bx + Math.cos(a - 1.2) * 1.2), Math.round(by + Math.sin(a - 1.2) * 1.2), '#9fd4f8');
     }
     PF.px(p, 8, 8, '#ffffff'); },
+  iOmenStrew: p => { omenSky(p);   // Россыпь: crystals scattered low on the ground, the middle one flaring in a white four-point burst
+    const gem = (x, y, c) => { PF.px(p, x, y - 1, c[2]); PF.px(p, x - 1, y, c[1]); PF.px(p, x, y, c[2]); PF.px(p, x + 1, y, c[0]); PF.px(p, x, y + 1, c[0]); };
+    gem(4, 11, ['#2a6fd0', '#93d2ff', '#eaf6ff']); gem(12, 11, ['#2e9a3a', '#8af06c', '#e8ffd8']);
+    for (let d = 1; d <= 4; d++) { const c = d < 3 ? '#ffffff' : '#fff2b0'; PF.px(p, 8, 8 - d, c); PF.px(p, 8 - d, 8, c); PF.px(p, 8 + d, 8, c); if (d < 3) PF.px(p, 8, 8 + d, c); }
+    for (const [x, y] of [[6, 6], [10, 6], [6, 10], [10, 10]]) PF.px(p, x, y, '#ffd8d0');
+    PF.px(p, 8, 8, '#ffffff'); PF.px(p, 8, 10, '#ff6e5e'); PF.px(p, 7, 11, '#b0302a'); PF.px(p, 8, 11, '#ff6e5e'); PF.px(p, 9, 11, '#b0302a'); PF.px(p, 8, 12, '#b0302a'); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });

@@ -1218,6 +1218,7 @@ namespace Twilight.Core
         public CfgOmenUmbra umbra;
         public CfgOmenLamps lamps;
         public CfgOmenPlace place;
+        public CfgOmenStrew strew;
     }
 
     public sealed partial class CfgOmenReap
@@ -1340,6 +1341,15 @@ namespace Twilight.Core
         public double flat = double.NaN;
         public double might = double.NaN;
         public double linger = double.NaN;
+    }
+
+    public sealed partial class CfgOmenStrew
+    {
+        public double ripe = double.NaN;
+        public double trip = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
     }
 
     public sealed partial class CfgAltar

@@ -72,6 +72,7 @@ const sc = {
     s.view = { w: sc.view[0], h: sc.view[1] };
     for (const g of sc.give) {
       const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
+      if (id === 'omen') { s.omenOffer = [lv]; S.takeOmen(s, 0); s.events.length = 0; continue; }   // --give omen:strew: an omen kept from the start
       for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
     }
     window.__s = s; window.__k = 0; window.__inputs = []; window.__hashes = [window.__canonHash(s)];

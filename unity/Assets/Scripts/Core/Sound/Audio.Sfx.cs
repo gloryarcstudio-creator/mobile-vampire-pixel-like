@@ -27,11 +27,11 @@ namespace Twilight.Core.Sound
             "flint", "millcrush", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander",
             "hit", "crithit", "kill", "powder", "gem", "shoot", "coin", "rune",
             "runeburst", "flare", "zap", "cast", "castup", "draw", "loose", "throw",
-            "bite", "leap", "pounce", "cut", "clank", "crush", "propbreak", "idolshot",
-            "sling", "ricochet", "meteor", "swallow", "gulp", "reap", "sickle", "bladeswing",
-            "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst",
-            "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap",
-            "disc", "discglance", "charmglance", "charmchip", "fright"
+            "bite", "leap", "pounce", "cut", "clank", "crush", "strew", "propbreak",
+            "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp", "reap", "sickle",
+            "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen",
+            "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip",
+            "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -592,6 +592,7 @@ namespace Twilight.Core.Sound
                 // Загнанный зверь: health has dropped under half and the hero turns fierce: two heartbeats and a low growl
                 ["beast"] = (900, () => { tone(78, 40, 0.12, "sine", 0.07); tone(70, 38, 0.13, "sine", 0.05, 0.17); tone(98, 70, 0.55, "sawtooth", 0.02, 0.32); tone(196, 140, 0.45, "square", 0.007, 0.34); }),
                 ["omenTaken"] = (400, () => { Each(new double[] { 392, 587, 784 }, (f, i) => tone(f, f, 0.25, "triangle", 0.035, i * 0.06)); }),
+                ["strew"] = (110, () => { tone(1760, 2640, 0.09, "triangle", 0.014); tone(880, 440, 0.12, "sine", 0.012, 0.02); puff(0.08, 0.006); }),   // Россыпь: a crystal flares underfoot
                 ["reap"] = (150, () => { tone(520, 140, 0.16, "sawtooth", 0.025); tone(1400, 700, 0.08, "triangle", 0.012, 0.03); }),   // Жатва: a foe bursts
                 ["gleam"] = (200, () => { tone(2400, 900, 0.16, "sawtooth", 0.012, 0.3); tone(1600, 2400, 0.3, "sine", 0.02, 0.3); tone(90, 60, 0.5, "triangle", 0.025, 0.32); }),   // Зарница: after the level chime, a bright crackle and a far soft rumble
                 ["evolve"] = (500, () => { Each(new double[] { 262, 392, 523, 784, 1046, 1568 }, (f, i) => tone(f, f, 0.18, "square", 0.045, i * 0.07)); }),

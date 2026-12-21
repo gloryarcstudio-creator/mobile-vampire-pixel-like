@@ -506,7 +506,11 @@ const CONFIG = {
           // Место силы: `first` s after it is taken and then every `every` s a golden circle (radius `r`, squashed `flat`) lights
           // up `dist` from the hero, ahead of him while he runs (± `spread`); it stands `life` s (blinks the last `warn` s). His
           // feet inside: damage +`might`
-          place: { first: 4, every: 24, life: 14, warn: 3, dist: [40, 70], spread: 0.8, r: 22, flat: 0.62, might: 0.4, linger: 5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
+          place: { first: 4, every: 24, life: 14, warn: 3, dist: [40, 70], spread: 0.8, r: 22, flat: 0.62, might: 0.4, linger: 5 },
+          // Россыпь: a crystal that has lain `ripe` s on the ground (and is not yet flying to the hero) glints; the first foe to
+          // step on it (within `trip` + its own r) sets off a flash that strikes every foe within `r` (× area) for `dmg` (× might,
+          // as any blow) and throws them back `kb`. The crystal stays where it lies, spent
+          strew: { ripe: 5, trip: 3, r: 18, dmg: 20, kb: 40 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -1864,6 +1868,7 @@ const OMENS = {
   lamps: { name: 'Свет фонарей', icon: 'iOmenLamps', text: 'Фонари загораются вдвое чаще, к ним ведут стрелки, и в каждом только находка: ни простого золота, ни кристалла' },
   umbra: { name: 'Тень-спутница', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
   place: { name: 'Место силы', icon: 'iOmenPlace', text: 'Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%' },
+  strew: { name: 'Россыпь', icon: 'iOmenStrew', text: 'Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again

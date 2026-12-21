@@ -1712,6 +1712,18 @@ namespace Twilight.Core
             }
             l.strokeStyle = ("rgba(60,40,70," + ((0.5 * (1 - k)).toFixed(3)) + ")"); l.lineWidth = 2;
             l.beginPath(); l.ellipse(cx, cy + 3, R * 0.7, R * 0.42, 0, 0, PI * 2); l.stroke();
+          } else if (f.type == "strew") {   // Россыпь: the crystal flares, a ring of its colour runs out and six sparks fly off
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var r = f.r * PPU * (0.2 + 0.8 * Sqrt(k));
+            glow(cx, cy, 14 * (1 - k) + 4, "rgba(" + f.c + ",A)", 0.8 * (1 - k));
+            l.globalAlpha = 1 - k;
+            l.strokeStyle = "rgb(" + f.c + ")"; l.lineWidth = 2;
+            l.beginPath(); l.ellipse(cx, cy + 2, r, r * 0.72, 0, 0, PI * 2); l.stroke();
+            l.fillStyle = "#fffbe8";
+            for (int i = 0; i < 6; i++) {
+              var a = i / 6.0 * PI * 2 + (f.x * 3 + f.y) % 1; var d = r * 0.8;
+              l.fillRect(Round(cx + Cos(a) * d) - 1, Round(cy + 2 + Sin(a) * d * 0.72) - 1, 2, 2);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "ring") {
             var k = f.t / f.life; var r = f.r * PPU * (0.25 + 0.75 * Sqrt(k));
             l.globalAlpha = 1 - k;

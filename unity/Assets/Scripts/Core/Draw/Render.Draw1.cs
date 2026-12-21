@@ -285,15 +285,23 @@ namespace Twilight.Core
 
         // pickups
         melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
+        double strew = s.omens.Contains("strew") ? CONFIG.omen.strew.ripe : 0;   // Россыпь: a ripe crystal glints
         for (var (l_g, i_g) = (s.gems, 0); i_g < l_g.Count; i_g++) { var g = l_g[i_g];
           var name = g.v >= 10 ? "gemRed" : g.v >= 3 ? "gemGreen" : "gemBlue";
           var gx = X(g.x); var gy = Y(g.y);
           if (gx < -10 || gy < -10 || gx > W + 10 || gy > H + 10) continue;
           shadow(gx, gy + 6, 5);
           var left = T(melt) && !g.mag ? melt - (s.t - g.born) : 1e9;
+          double bob = Round(Sin(s.t * 4 + g.x) * 1); var ripe = T(strew) && !g.mag && !g.spent && s.t - g.born >= strew;
+          double q = ripe ? 0.5 + 0.5 * Sin(s.t * 5 + g.x * 0.7 + g.y * 0.3) : 0; var gc = g.v >= 10 ? "255,110,94" : g.v >= 3 ? "138,240,108" : "147,210,255";
+          if (ripe) glow(gx, gy + bob, 10, "rgba(" + gc + ",A)", 0.3 + 0.25 * q * Min(1, (s.t - g.born - strew) * 3));
           if (left < MELT_WARN) l.globalAlpha = 0.3 + 0.7 * Abs(Cos(s.t * (left < 1 ? 13 : 6)));
-          spr(name, 0, gx, gy + Round(Sin(s.t * 4 + g.x) * 1));
+          spr(name, 0, gx, gy + bob);
           l.globalAlpha = 1;
+          if (ripe && q > 0.35) {   // a small four-point glint over its shoulder, coming and going
+            double sx = Round(gx + 3); double sy = Round(gy + bob - 5); var ga = Min(1, (q - 0.35) * 2.2);
+            l.fillStyle = ("rgba(255,255,236," + (ga.toFixed(3)) + ")"); l.fillRect(sx, sy - 1, 1, 3); l.fillRect(sx - 1, sy, 3, 1);
+          }
         }
         if (s.weasel != null) {   // Свисток ласки: the weasel trotting at his heels (sitting up, sniffing, while he stands), bounding off to the gems and back
           var wz = s.weasel; var wh = s.hero; var wx = X(wz.x); var wy = Y(wz.y);

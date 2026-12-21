@@ -449,6 +449,7 @@ namespace Twilight.Core
         public double skateSprays = double.NaN;
         public double skateWet = double.NaN;
         public double leopardLeaps = double.NaN, leopardBack = double.NaN, leopardHits = double.NaN;   // Снежный барс: springs, from behind, landed on the hero
+        public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
         public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero
         public List<Foe> gyres;
         public double gyreUp = double.NaN;
@@ -1494,6 +1495,7 @@ namespace Twilight.Core
         public bool raven;
         public bool spat;
         public bool gone;
+        public bool spent;   // Россыпь: it flared already
     }
 
     // s.fx[]

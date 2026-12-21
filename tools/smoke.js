@@ -4995,6 +4995,41 @@ const META = {
       && /^true,1\.4,1[3-5],true$/.test(placeT.on.in) && placeT.on.left === 'false,1.4' && placeT.on.gone === '0,1' && placeT.on.life >= 13.9 && placeT.on.life <= 14.1
       && placeT.on.ev === 'placeup@4.0 placein@4.0 placeout@9.1 placeup@28.0' && placeT.on.n2 === 2
       && placeT.run.d && placeT.run.a <= 0.81 && placeT.icon, JSON.stringify(placeT));
+  // Россыпь, the twentieth omen: a crystal lying 5 s glints; the first foe on it sets off a flash that strikes the foes within
+  // 18 for 20 (± the usual spread) and throws them back; the crystal stays, spent, and never flares again; one flying to the
+  // hero (magnet) never flares; a crystal grown by a merge ripens anew; without the omen nothing
+  const strewT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(9, { god: true }), h = g.hero, ev = [], r = {};
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = g.nextSwarm = g.herdT = g.fairyT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0; g.stats.crit = -1;
+      if (on) { g.omenOffer = ['strew']; takeOmen(g, 0); }
+      g.stats.crit = -1;   // (takeOmen recounts the stats)
+      const gem = (dx, dy) => { const o = { x: h.x + dx, y: h.y + dy, v: 1, vx: 0, vy: 0, mag: false, born: g.t }; g.gems.push(o); return o; };
+      const foe = (x, y) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.hp = e.maxHp = 1e4; e.speed = 0; e.dmg = 0; e.riseT = 0; return e; };
+      const A = gem(90, 0), B = gem(-90, 40), C = gem(0, -95);
+      const on1 = foe(A.x, A.y), near = foe(A.x + 12, A.y), far = foe(A.x + 32, A.y);   // one on the crystal, one inside the flash, one outside
+      const sideB = foe(B.x + 40, B.y);   // nobody on B: it ripens and waits
+      C.mag = true;   // already flying to the hero
+      const step = n => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => v === 'strew').map(v => v + '@' + g.t.toFixed(1))); } };
+      const hp = e => Math.round(1e4 - e.hp);
+      step(60 * 4.9); r.before = [g.strewN, hp(on1), hp(near)].join();
+      step(12); r.flare = [g.strewN, hp(on1), hp(near), hp(far), !!A.spent, g.gems.includes(A), g.fx.some(f => f.type === 'strew')].join();
+      r.kb = +Math.hypot(near.x - (A.x + 12), near.y - A.y).toFixed(1) > 0;
+      step(60 * 3); r.again = [g.strewN, hp(on1)].join();
+      sideB.x = B.x; sideB.y = B.y; step(2); r.late = [g.strewN, !!B.spent, hp(sideB) > 0].join();
+      A.v = 3; A.born = g.t; A.spent = false; on1.x = A.x + 40; step(1); r.merged = g.strewN;   // as a merge leaves it: ripening anew
+      on1.x = A.x; on1.y = A.y; step(60 * 5.2); r.merged2 = g.strewN;
+      r.c = !!C.spent; r.ev = ev.join(' ');
+      return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenStrew', 2)) };
+  });
+  check('Россыпь: кристалл, пролежавший 5 с, вспыхивает под первым врагом и ранит врагов в 18 шагах на 18–22 с отбросом, дальний цел; кристалл остаётся, второй раз не вспыхнет; летящий к герою не вспыхивает; выросший при слиянии зреет заново; без знамения ничего',
+    strewT.off.ev === '' && strewT.off.flare === '0,0,0,0,false,true,false' && strewT.off.late === '0,false,false'
+      && strewT.on.before === '0,0,0' && /^1,(1[89]|2[0-2]),(1[89]|2[0-2]),0,true,true,true$/.test(strewT.on.flare) && strewT.on.kb
+      && strewT.on.again.split(',')[0] === '1' && strewT.on.late === '2,true,true' && strewT.on.merged === 2 && strewT.on.merged2 === 3
+      && !strewT.on.c && strewT.on.ev.split(' ').length === 3 && /^strew@5\.0/.test(strewT.on.ev) && strewT.icon, JSON.stringify(strewT));
   // Разбег, the sixteenth omen: every second run without a stop is +2% damage, up to +30% at 15 s; a pause shorter than 0.4 s
   // keeps it (and adds nothing), a longer stand loses it all with a scuff of dust; held by roots he keeps it; a dash counts
   // as running; full, it whooshes once; without the omen nothing

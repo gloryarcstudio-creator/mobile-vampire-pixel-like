@@ -60,6 +60,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.skateSeen)) { s.skateSeen = 0; s.skateBites = 0; s.skateTurns = 0; s.skateSprays = 0; s.skateWet = 0; }
             if (double.IsNaN(s.leopardLeaps)) { s.leopardLeaps = 0; s.leopardBack = 0; s.leopardHits = 0; }   // C237
             if (double.IsNaN(s.veilShots)) { s.veilShots = 0; s.veilHits = 0; }   // C238
+            if (double.IsNaN(s.strewN)) { s.strewN = 0; s.strewFoes = 0; s.strewKills = 0; }   // C239
             // and before Частокол (C222)
             if (double.IsNaN(s.stakeN)) { s.stakeN = 0; s.stakeRows = 0; s.stakeHits = 0; s.stakeRisen = 0; s.stakeFoes = 0; s.stakeBroken = 0; s.stakeTrod = 0; s.stakeSplint = 0; }
             if (s.stakes == null) s.stakes = new List<Stake>();

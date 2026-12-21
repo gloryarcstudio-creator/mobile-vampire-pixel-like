@@ -1235,7 +1235,11 @@ const CONFIG = {
           // Место силы: `first` s after it is taken and then every `every` s a golden circle (radius `r`, squashed `flat`) lights
           // up `dist` from the hero, ahead of him while he runs (± `spread`); it stands `life` s (blinks the last `warn` s). His
           // feet inside: damage +`might`
-          place: { first: 4, every: 24, life: 14, warn: 3, dist: [40, 70], spread: 0.8, r: 22, flat: 0.62, might: 0.4, linger: 5 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
+          place: { first: 4, every: 24, life: 14, warn: 3, dist: [40, 70], spread: 0.8, r: 22, flat: 0.62, might: 0.4, linger: 5 },
+          // Россыпь: a crystal that has lain `ripe` s on the ground (and is not yet flying to the hero) glints; the first foe to
+          // step on it (within `trip` + its own r) sets off a flash that strikes every foe within `r` (× area) for `dmg` (× might,
+          // as any blow) and throws them back `kb`. The crystal stays where it lies, spent
+          strew: { ripe: 5, trip: 3, r: 18, dmg: 20, kb: 40 } },   // Иней: `first` s after it is taken and then every `every` s frost runs out to `r` round the hero; foes in it are slowed `slow` s (a guardian or the Lord `boss` s)   // В гуще: +`step` damage for each foe within `r` of the hero (counted every `every` s), up to `cap`; the roar at most once in `cue` s   // Без царапины: every `every` s unhurt +`step` damage, up to `cap` steps; a wound takes them all   // Охотничий азарт: elites come at `every` of their gap; each one felled is a trophy, +`step` damage, `cap` of them count
   altar: { first: 150, every: 110, life: 50, r: 12, hold: 1.2, time: 25, need: 1.1, minNeed: 20, spawnMul: 1.4, coins: 6, coin: [4, 7] },
   // Вызов дня: one hero, map, challenge and seed per date, the same on every device.
   // The first daily run of the day earns `bonus` × gold; the mode opens after a record of `unlock` seconds.
@@ -2593,6 +2597,7 @@ const OMENS = {
   lamps: { name: 'Свет фонарей', icon: 'iOmenLamps', text: 'Фонари загораются вдвое чаще, к ним ведут стрелки, и в каждом только находка: ни простого золота, ни кристалла' },
   umbra: { name: 'Тень-спутница', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
   place: { name: 'Место силы', icon: 'iOmenPlace', text: 'Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%' },
+  strew: { name: 'Россыпь', icon: 'iOmenStrew', text: 'Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again
@@ -9752,6 +9757,12 @@ Object.assign(ICON_MAKERS, {
       PF.px(p, Math.round(bx + Math.cos(a - 1.2) * 1.2), Math.round(by + Math.sin(a - 1.2) * 1.2), '#9fd4f8');
     }
     PF.px(p, 8, 8, '#ffffff'); },
+  iOmenStrew: p => { omenSky(p);   // Россыпь: crystals scattered low on the ground, the middle one flaring in a white four-point burst
+    const gem = (x, y, c) => { PF.px(p, x, y - 1, c[2]); PF.px(p, x - 1, y, c[1]); PF.px(p, x, y, c[2]); PF.px(p, x + 1, y, c[0]); PF.px(p, x, y + 1, c[0]); };
+    gem(4, 11, ['#2a6fd0', '#93d2ff', '#eaf6ff']); gem(12, 11, ['#2e9a3a', '#8af06c', '#e8ffd8']);
+    for (let d = 1; d <= 4; d++) { const c = d < 3 ? '#ffffff' : '#fff2b0'; PF.px(p, 8, 8 - d, c); PF.px(p, 8 - d, 8, c); PF.px(p, 8 + d, 8, c); if (d < 3) PF.px(p, 8, 8 + d, c); }
+    for (const [x, y] of [[6, 6], [10, 6], [6, 10], [10, 10]]) PF.px(p, x, y, '#ffd8d0');
+    PF.px(p, 8, 8, '#ffffff'); PF.px(p, 8, 10, '#ff6e5e'); PF.px(p, 7, 11, '#b0302a'); PF.px(p, 8, 11, '#ff6e5e'); PF.px(p, 9, 11, '#b0302a'); PF.px(p, 8, 12, '#b0302a'); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
@@ -9891,7 +9902,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, veilShots: 0, veilHits: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -10316,6 +10327,7 @@ function stepGame(s, dt, input) {
   hazardSystem(s, fdt);
   if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
   pickupSystem(s, dt);
+  if (hasOmen(s, 'strew') && !s.over) strewStep(s);   // Россыпь: after the pickups, so a crystal taken this step never flares
   fxSystem(s, dt);
   traceRun(s);
 
@@ -16865,7 +16877,7 @@ function dropGem(s, x, y, v) {
       const d = Math.abs(g.x - s.hero.x) + Math.abs(g.y - s.hero.y);
       if (d > fd) { fd = d; far = g; }
     }
-    far.v += v; far.born = s.t;   // a crystal that grew starts to melt anew
+    far.v += v; far.born = s.t; far.spent = false;   // a crystal that grew starts to melt (and, under Россыпь, to ripen) anew
     return far;
   }
   const g = { x: x + (s.rng() - 0.5) * 4, y: y + (s.rng() - 0.5) * 4, v, vx: 0, vy: 0, mag: false, born: s.t };
@@ -17806,6 +17818,28 @@ function omenKill(s, e) {
     s.events.push('reap');
   }
 }
+// Россыпь: each crystal lying `ripe` s (not drawn by the magnet, not spent) flares under the first foe to step on it:
+// every foe within `r` (× area) takes `dmg`; the crystal stays, spent (one that grows by a merge starts to ripen anew)
+function strewStep(s) {
+  const W = CONFIG.omen.strew;
+  for (const g of s.gems) {
+    if (g.mag || g.spent || s.t - g.born < W.ripe) continue;
+    let foe = false;
+    forEnemiesNear(s, g.x, g.y, W.trip, e => { if (e.prop || e.sleep) return; foe = true; return false; });
+    if (!foe) continue;
+    g.spent = true; s.strewN++;
+    const src = s.dmgSrc, R = W.r * s.stats.area, k0 = s.kills;
+    s.dmgSrc = null;
+    forEnemiesNear(s, g.x, g.y, R, o => {
+      const d = Math.hypot(o.x - g.x, o.y - g.y) || 1;
+      if (!o.prop) s.strewFoes++;
+      damageEnemy(s, o, W.dmg, (o.x - g.x) / d, (o.y - g.y) / d, W.kb);
+    });
+    s.dmgSrc = src; s.strewKills += s.kills - k0;
+    addFx(s, { type: 'strew', x: g.x, y: g.y, r: R, c: g.v >= 10 ? '255,110,94' : g.v >= 3 ? '138,240,108' : '147,210,255', t: 0, life: 0.45 });
+    s.events.push('strew');
+  }
+}
 // Охотничий азарт: a felled elite is a trophy; the first `cap` of them each add `step` damage to the end of the run.
 // The trophy flies from where the elite fell to the hero
 function huntTrophy(s, e) {
@@ -18101,7 +18135,7 @@ function loadRun(json) {
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
   s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9;
-  s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
@@ -21568,15 +21602,23 @@ function createRenderer(canvas) {
 
     // pickups
     const melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
+    const strew = s.omens.includes('strew') ? CONFIG.omen.strew.ripe : 0;   // Россыпь: a ripe crystal glints
     for (const g of s.gems) {
       const name = g.v >= 10 ? 'gemRed' : g.v >= 3 ? 'gemGreen' : 'gemBlue';
       const gx = X(g.x), gy = Y(g.y);
       if (gx < -10 || gy < -10 || gx > W + 10 || gy > H + 10) continue;
       shadow(gx, gy + 6, 5);
       const left = melt && !g.mag ? melt - (s.t - g.born) : 1e9;
+      const bob = Math.round(Math.sin(s.t * 4 + g.x) * 1), ripe = strew && !g.mag && !g.spent && s.t - g.born >= strew;
+      const q = ripe ? 0.5 + 0.5 * Math.sin(s.t * 5 + g.x * 0.7 + g.y * 0.3) : 0, c = g.v >= 10 ? '255,110,94' : g.v >= 3 ? '138,240,108' : '147,210,255';
+      if (ripe) glow(gx, gy + bob, 10, 'rgba(' + c + ',A)', 0.3 + 0.25 * q * Math.min(1, (s.t - g.born - strew) * 3));
       if (left < MELT_WARN) l.globalAlpha = 0.3 + 0.7 * Math.abs(Math.cos(s.t * (left < 1 ? 13 : 6)));
-      spr(name, 0, gx, gy + Math.round(Math.sin(s.t * 4 + g.x) * 1));
+      spr(name, 0, gx, gy + bob);
       l.globalAlpha = 1;
+      if (ripe && q > 0.35) {   // a small four-point glint over its shoulder, coming and going
+        const sx = Math.round(gx + 3), sy = Math.round(gy + bob - 5), a = Math.min(1, (q - 0.35) * 2.2);
+        l.fillStyle = `rgba(255,255,236,${a.toFixed(3)})`; l.fillRect(sx, sy - 1, 1, 3); l.fillRect(sx - 1, sy, 3, 1);
+      }
     }
     if (s.weasel) {   // Свисток ласки: the weasel trotting at his heels (sitting up, sniffing, while he stands), bounding off to the gems and back
       const wz = s.weasel, h = s.hero, wx = X(wz.x), wy = Y(wz.y);
@@ -24160,6 +24202,7 @@ function createRenderer(canvas) {
           else if (f.type === 'joltarc') light(X(f.tx), Y(f.ty), 18, 0.5 * (1 - f.t / f.life));   // Искра в склянке
           else if (f.type === 'fall') light(X(f.x), Y(f.y), 96, 1.2 * (1 - f.t / f.life));
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
+          else if (f.type === 'strew') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.7 * (1 - f.t / f.life));   // Россыпь
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'watchflare') light(X(f.x), Y(f.y), 110, 1 - f.t / f.life);
@@ -25857,6 +25900,18 @@ function createRenderer(canvas) {
         }
         l.strokeStyle = `rgba(60,40,70,${(0.5 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;
         l.beginPath(); l.ellipse(cx, cy + 3, R * 0.7, R * 0.42, 0, 0, Math.PI * 2); l.stroke();
+      } else if (f.type === 'strew') {   // Россыпь: the crystal flares, a ring of its colour runs out and six sparks fly off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = f.r * PPU * (0.2 + 0.8 * Math.sqrt(k));
+        glow(cx, cy, 14 * (1 - k) + 4, 'rgba(' + f.c + ',A)', 0.8 * (1 - k));
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = 'rgb(' + f.c + ')'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy + 2, r, r * 0.72, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = '#fffbe8';
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + (f.x * 3 + f.y) % 1, d = r * 0.8;
+          l.fillRect(Math.round(cx + Math.cos(a) * d) - 1, Math.round(cy + 2 + Math.sin(a) * d * 0.72) - 1, 2, 2);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'ring') {
         const k = f.t / f.life, r = f.r * PPU * (0.25 + 0.75 * Math.sqrt(k));
         l.globalAlpha = 1 - k;
@@ -27412,6 +27467,7 @@ function createAudio() {
     // Загнанный зверь: health has dropped under half and the hero turns fierce: two heartbeats and a low growl
     beast: [900, () => { tone(78, 40, 0.12, 'sine', 0.07); tone(70, 38, 0.13, 'sine', 0.05, 0.17); tone(98, 70, 0.55, 'sawtooth', 0.02, 0.32); tone(196, 140, 0.45, 'square', 0.007, 0.34); }],
     omenTaken: [400, () => { [392, 587, 784].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.035, i * 0.06)); }],
+    strew:   [110, () => { tone(1760, 2640, 0.09, 'triangle', 0.014); tone(880, 440, 0.12, 'sine', 0.012, 0.02); puff(0.08, 0.006); }],   // Россыпь: a crystal flares underfoot
     reap:    [150, () => { tone(520, 140, 0.16, 'sawtooth', 0.025); tone(1400, 700, 0.08, 'triangle', 0.012, 0.03); }],   // Жатва: a foe bursts
     gleam:   [200, () => { tone(2400, 900, 0.16, 'sawtooth', 0.012, 0.3); tone(1600, 2400, 0.3, 'sine', 0.02, 0.3); tone(90, 60, 0.5, 'triangle', 0.025, 0.32); }],   // Зарница: after the level chime, a bright crackle and a far soft rumble
     evolve:  [500, () => { [262, 392, 523, 784, 1046, 1568].forEach((f, i) => tone(f, f, 0.18, 'square', 0.045, i * 0.07)); }],
@@ -27460,7 +27516,7 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['veil', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
+    'cut', 'clank', 'crush', 'strew', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
@@ -29746,6 +29802,7 @@ function heroStats() {
     ...((g.omens || []).includes('thick') ? [['iOmenThick', 'В гуще', `+${Math.round((g.thick || 0) * CONFIG.omen.thick.step * 100)}%`, g.thick || 0]] : []),
     ...((g.omens || []).includes('umbra') ? [['iOmenUmbra', 'Урон тени', fmtNum(Math.round(g.umbraDmg || 0)), g.umbraHits || 0]] : []),
     ...((g.omens || []).includes('lamps') ? [['iOmenLamps', 'Находки из фонарей', String(g.lampFinds || 0), g.lampFinds || 0]] : []),
+    ...((g.omens || []).includes('strew') ? [['iOmenStrew', 'Вспышки россыпи', String(g.strewN || 0), g.strewN || 0]] : []),
     ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],

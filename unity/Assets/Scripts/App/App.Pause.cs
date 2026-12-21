@@ -439,6 +439,7 @@ namespace Twilight.App
             if (omen("thick")) row("iOmenThick", "В гуще", "+" + rnd(Or(g.thick, 0) * CONFIG.omen.thick.step * 100) + "%", Or(g.thick, 0));
             if (omen("umbra")) row("iOmenUmbra", "Урон тени", fmtNum(JsMath.Round(Or(g.umbraDmg, 0))), Or(g.umbraHits, 0));
             if (omen("lamps")) row("iOmenLamps", "Находки из фонарей", JsNum.ToString(Or(g.lampFinds, 0)), Or(g.lampFinds, 0));
+            if (omen("strew")) row("iOmenStrew", "Вспышки россыпи", JsNum.ToString(Or(g.strewN, 0)), Or(g.strewN, 0));
             if (omen("rush")) row("iOmenRush", "Разбег", "+" + rnd(Or(g.rush, 0) * CONFIG.omen.rush.step * 100) + "%", Or(g.rush, 0));
             opt(st.luck, "iClover", "Удача", () => Math.Min(100, rnd(st.luck * 100)) + "%");
             row("iBook", "Опыт", pctOrDash(st.growth - 1), st.growth - 1);

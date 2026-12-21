@@ -833,6 +833,7 @@ namespace Twilight.Core
                         might = 0.4,
                         linger = 5.0,
                     },
+                    strew = new CfgOmenStrew { ripe = 5.0, trip = 3.0, r = 18.0, dmg = 20.0, kb = 40.0 },
                 },
                 altar = new CfgAltar
                 {
@@ -4855,6 +4856,12 @@ namespace Twilight.Core
                     name = "Место силы",
                     icon = "iOmenPlace",
                     text = "Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%",
+                } },
+                { "strew", new OmenDef
+                {
+                    name = "Россыпь",
+                    icon = "iOmenStrew",
+                    text = "Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется",
                 } },
             };
         }

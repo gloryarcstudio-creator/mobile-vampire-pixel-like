@@ -189,6 +189,29 @@ namespace Twilight.Core
             s.events.Add("reap");
           }
         }
+        // Россыпь: each crystal lying `ripe` s (not drawn by the magnet, not spent) flares under the first foe to step on it:
+        // every foe within `r` (× area) takes `dmg`; the crystal stays, spent (one that grows by a merge starts to ripen anew)
+        internal static void strewStep(Game s)
+        {
+          var W = CONFIG.omen.strew;
+          for (var (l_g, i_g) = (s.gems, 0); i_g < l_g.Count; i_g++) { var g = l_g[i_g];
+            if (g.mag || g.spent || s.t - g.born < W.ripe) continue;
+            var foe = false;
+            forEnemiesNear(s, g.x, g.y, W.trip, e => { if (e.prop || e.sleep) return true; foe = true; return false; });
+            if (!foe) continue;
+            g.spent = true; s.strewN++;
+            var src = s.dmgSrc; var R = W.r * s.stats.area; var k0 = s.kills;
+            s.dmgSrc = null;
+            forEnemiesNear(s, g.x, g.y, R, o => {
+              var d = Or(Hypot(o.x - g.x, o.y - g.y), 1);
+              if (!o.prop) s.strewFoes++;
+              damageEnemy(s, o, W.dmg, (o.x - g.x) / d, (o.y - g.y) / d, W.kb);
+            });
+            s.dmgSrc = src; s.strewKills += s.kills - k0;
+            addFx(s, new Fx { type = "strew", x = g.x, y = g.y, r = R, c = g.v >= 10 ? "255,110,94" : g.v >= 3 ? "138,240,108" : "147,210,255", t = 0, life = 0.45 });
+            s.events.Add("strew");
+          }
+        }
         // Охотничий азарт: a felled elite is a trophy; the first `cap` of them each add `step` damage to the end of the run.
         // The trophy flies from where the elite fell to the hero
         internal static void huntTrophy(Game s, Foe e)

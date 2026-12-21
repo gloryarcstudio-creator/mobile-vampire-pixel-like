@@ -74,6 +74,7 @@ namespace Twilight.Parity
         public static void Give(Game s, string g)
         {
             var parts = g.Split(':');
+            if (parts[0] == "omen") { s.omenOffer = new List<string> { parts[1] }; Sim.takeOmen(s, 0); s.events.Clear(); return; }   // --give omen:strew: an omen kept from the start
             string id = parts[0]; double lv = parts.Length > 1 ? double.Parse(parts[1]) : double.NaN;
             bool weapon = Config.WEAPONS[id] != null;
             double top = Js.Or(lv, 1);

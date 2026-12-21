@@ -3160,15 +3160,23 @@ function createRenderer(canvas) {
 
     // pickups
     const melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
+    const strew = s.omens.includes('strew') ? CONFIG.omen.strew.ripe : 0;   // Россыпь: a ripe crystal glints
     for (const g of s.gems) {
       const name = g.v >= 10 ? 'gemRed' : g.v >= 3 ? 'gemGreen' : 'gemBlue';
       const gx = X(g.x), gy = Y(g.y);
       if (gx < -10 || gy < -10 || gx > W + 10 || gy > H + 10) continue;
       shadow(gx, gy + 6, 5);
       const left = melt && !g.mag ? melt - (s.t - g.born) : 1e9;
+      const bob = Math.round(Math.sin(s.t * 4 + g.x) * 1), ripe = strew && !g.mag && !g.spent && s.t - g.born >= strew;
+      const q = ripe ? 0.5 + 0.5 * Math.sin(s.t * 5 + g.x * 0.7 + g.y * 0.3) : 0, c = g.v >= 10 ? '255,110,94' : g.v >= 3 ? '138,240,108' : '147,210,255';
+      if (ripe) glow(gx, gy + bob, 10, 'rgba(' + c + ',A)', 0.3 + 0.25 * q * Math.min(1, (s.t - g.born - strew) * 3));
       if (left < MELT_WARN) l.globalAlpha = 0.3 + 0.7 * Math.abs(Math.cos(s.t * (left < 1 ? 13 : 6)));
-      spr(name, 0, gx, gy + Math.round(Math.sin(s.t * 4 + g.x) * 1));
+      spr(name, 0, gx, gy + bob);
       l.globalAlpha = 1;
+      if (ripe && q > 0.35) {   // a small four-point glint over its shoulder, coming and going
+        const sx = Math.round(gx + 3), sy = Math.round(gy + bob - 5), a = Math.min(1, (q - 0.35) * 2.2);
+        l.fillStyle = `rgba(255,255,236,${a.toFixed(3)})`; l.fillRect(sx, sy - 1, 1, 3); l.fillRect(sx - 1, sy, 3, 1);
+      }
     }
     if (s.weasel) {   // Свисток ласки: the weasel trotting at his heels (sitting up, sniffing, while he stands), bounding off to the gems and back
       const wz = s.weasel, h = s.hero, wx = X(wz.x), wy = Y(wz.y);
@@ -5752,6 +5760,7 @@ function createRenderer(canvas) {
           else if (f.type === 'joltarc') light(X(f.tx), Y(f.ty), 18, 0.5 * (1 - f.t / f.life));   // Искра в склянке
           else if (f.type === 'fall') light(X(f.x), Y(f.y), 96, 1.2 * (1 - f.t / f.life));
           else if (f.type === 'ring') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
+          else if (f.type === 'strew') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.7 * (1 - f.t / f.life));   // Россыпь
           else if (f.type === 'runeburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'wellburst') light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'watchflare') light(X(f.x), Y(f.y), 110, 1 - f.t / f.life);
@@ -7449,6 +7458,18 @@ function createRenderer(canvas) {
         }
         l.strokeStyle = `rgba(60,40,70,${(0.5 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;
         l.beginPath(); l.ellipse(cx, cy + 3, R * 0.7, R * 0.42, 0, 0, Math.PI * 2); l.stroke();
+      } else if (f.type === 'strew') {   // Россыпь: the crystal flares, a ring of its colour runs out and six sparks fly off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = f.r * PPU * (0.2 + 0.8 * Math.sqrt(k));
+        glow(cx, cy, 14 * (1 - k) + 4, 'rgba(' + f.c + ',A)', 0.8 * (1 - k));
+        l.globalAlpha = 1 - k;
+        l.strokeStyle = 'rgb(' + f.c + ')'; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy + 2, r, r * 0.72, 0, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = '#fffbe8';
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2 + (f.x * 3 + f.y) % 1, d = r * 0.8;
+          l.fillRect(Math.round(cx + Math.cos(a) * d) - 1, Math.round(cy + 2 + Math.sin(a) * d * 0.72) - 1, 2, 2);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'ring') {
         const k = f.t / f.life, r = f.r * PPU * (0.25 + 0.75 * Math.sqrt(k));
         l.globalAlpha = 1 - k;

@@ -681,6 +681,7 @@ namespace Twilight.Core
               else if (f.type == "joltarc") light(X(f.tx), Y(f.ty), 18, 0.5 * (1 - f.t / f.life));   // Искра в склянке
               else if (f.type == "fall") light(X(f.x), Y(f.y), 96, 1.2 * (1 - f.t / f.life));
               else if (f.type == "ring") light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.6 * (1 - f.t / f.life));
+              else if (f.type == "strew") light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.7 * (1 - f.t / f.life));   // Россыпь
               else if (f.type == "runeburst") light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
               else if (f.type == "wellburst") light(X(f.x), Y(f.y), f.r * PPU, 0.9 * (1 - f.t / f.life));
               else if (f.type == "watchflare") light(X(f.x), Y(f.y), 110, 1 - f.t / f.life);
