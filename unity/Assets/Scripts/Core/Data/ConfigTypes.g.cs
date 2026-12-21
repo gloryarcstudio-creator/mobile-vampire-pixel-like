@@ -2065,6 +2065,7 @@ namespace Twilight.Core
         public EnemyDefChain chain;
         public EnemyDefRing ring;
         public EnemyDefSap sap;
+        public EnemyDefHear hear;
         public bool whirl;
         public EnemyDefDive dive;
         public EnemyDefSong song;
@@ -2589,6 +2590,22 @@ namespace Twilight.Core
         public double dmg = double.NaN;
         public double foeDmg = double.NaN;
         public double gap = double.NaN;
+        public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefHear
+    {
+        public double r = double.NaN;
+        public double hush = double.NaN;
+        public double loud = double.NaN;
+        public double run = double.NaN;
+        public double bite = double.NaN;
+        public double still = double.NaN;
+        public double listen = double.NaN;
+        public double creep = double.NaN;
+        public double wander = double.NaN;
+        public double sniff = double.NaN;
+        public double ring = double.NaN;
         public double max = double.NaN;
     }
 

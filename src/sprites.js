@@ -3759,6 +3759,45 @@ function mkRat(f) {
   PF.capsule(p, 12.5, 8.5, 13 + sw, 10, 0.8, 0.6, RAT);
   return PF.outline(p);
 }
+// Слепыш: a fat, nearly hairless digger, pale pink-grey, no eyes at all (a shut fold), huge round ears and great
+// spade claws in front. 0–1 on the move, 2 reared up listening with its ears spread, 3–4 snout to the ground sniffing
+const MOLE = ['#2a1c1e', '#5c4043', '#8f6b68', '#c29b92', '#e7c8b9'];
+const MOLE_EAR = ['#5c3036', '#a65a62', '#d98c8e', '#f4b8b4'];
+function mkMole(f) {
+  const p = PF.create(20, 15);
+  if (f === 2) {   // reared up on its haunches, head high, ears wide, claws held up before it
+    PF.capsule(p, 7, 13, 6, 14.5, 1, 0.8, MOLE.slice(0, 4)); PF.capsule(p, 11, 13, 12, 14.5, 1, 0.8, MOLE.slice(0, 4));
+    PF.ellipse(p, 9, 10, 4.6, 3.8, MOLE, { bias: 0.3 });
+    PF.ellipse(p, 10.5, 5.6, 3.6, 3.2, MOLE, { bias: 0.35 });
+    PF.ellipse(p, 6.2, 3.2, 2.4, 2.6, MOLE_EAR, { bias: 0.25 }); PF.ellipse(p, 14.6, 3, 2.4, 2.6, MOLE_EAR, { bias: 0.25 });
+    PF.ellipse(p, 6.4, 3.4, 1, 1.3, ['#5c3036', '#7a3c44']); PF.ellipse(p, 14.4, 3.2, 1, 1.3, ['#5c3036', '#7a3c44']);
+    PF.poly(p, [[12.6, 5], [16.2, 6.4], [12.6, 7.6]], MOLE); PF.px(p, 16, 6, MOLE_EAR[2]);
+    PF.line(p, 11, 4.4, 12.4, 4.6, MOLE[1]);   // the shut fold where an eye would be
+    PF.line(p, 15.4, 6.6, 18, 5.4, MOLE[4]); PF.line(p, 15.4, 7, 18, 8, MOLE[4]);   // whiskers
+    for (const x of [11.5, 13]) { PF.capsule(p, x - 1.5, 9.5, x, 7.4, 0.9, 0.7, MOLE.slice(0, 4)); PF.px(p, x, 6.4, R.bone[3]); PF.px(p, x + 1, 6.6, R.bone[2]); }
+    return PF.outline(p);
+  }
+  const sniff = f >= 3, ph = f / 2 * Math.PI * 2, sw = sniff ? 0 : Math.sin(ph) * 1.6, b = f % 2 ? 0.5 : 0;
+  const hy = sniff ? 10.2 : 8.2, hx = sniff ? 13.4 : 13;
+  PF.capsule(p, 1.5, 11.5 + b, 3.6, 10.6 + b, 0.6, 0.5, MOLE.slice(1, 4));   // a stub of a tail
+  PF.capsule(p, 5.5, 11.5, 5.5 - sw, 14, 0.9, 0.7, MOLE.slice(0, 3));   // far legs
+  PF.capsule(p, 12.5, 11.5, 13.5 + sw, 14, 0.9, 0.7, MOLE.slice(0, 3));
+  PF.ellipse(p, 8, 10 + b, 5.6, 3.6, MOLE, { bias: 0.3 });   // the fat body
+  PF.ellipse(p, hx, hy + b, 3.4, 2.9, MOLE, { bias: 0.35 });   // the head
+  PF.ellipse(p, hx - 1.6, hy - 3.2 + b, 2.2, 2.4, MOLE_EAR, { bias: 0.25 });   // the great round ear
+  PF.ellipse(p, hx - 1.4, hy - 3 + b, 0.9, 1.2, ['#5c3036', '#7a3c44']);
+  const nose = sniff ? (f === 4 ? 4.8 : 4.2) : 3.8;
+  PF.poly(p, [[hx + 1.6, hy - 1.2 + b], [hx + nose + 1.4, hy + 0.4 + b + (sniff ? 1 : 0)], [hx + 1.6, hy + 1.6 + b]], MOLE);
+  PF.px(p, Math.round(hx + nose + 1), Math.round(hy + 0.4 + b + (sniff ? 1 : 0)), MOLE_EAR[2]);   // the pink tip of the snout
+  PF.line(p, hx, hy - 1 + b, hx + 1.4, hy - 0.8 + b, MOLE[1]);   // the shut fold where an eye would be
+  if (!sniff) { PF.line(p, hx + 3, hy + 0.4 + b, hx + 5.4, hy - 1 + b, MOLE[4]); PF.line(p, hx + 3, hy + 1 + b, hx + 5.4, hy + 2 + b, MOLE[4]); }
+  // near legs, the front one a great spade of claws reaching out
+  PF.capsule(p, 6.5, 12, 6.5 + sw, 14, 1, 0.8, MOLE.slice(0, 4));
+  const cx = sniff ? 13 : 11.5 - sw * 0.6, cy = sniff ? 13.6 : 13.6;
+  PF.capsule(p, 10.5, 11.5, cx, cy, 1.1, 1, MOLE.slice(0, 4));
+  for (let i = 0; i < 3; i++) PF.px(p, Math.round(cx + 1 + i * 0.7), Math.round(cy - 0.6 + i * 0.5), R.bone[2 + (i % 2)]);
+  return PF.outline(p);
+}
 // Мёртвый стрелок: a skeleton in a rotten green hood with a bow held out in front
 // Пепельный червь: a thick ringed body reared up out of the ash, molten seams between the rings, a round maw
 // full of teeth glowing from inside; it sways frame to frame
@@ -6462,6 +6501,7 @@ const SPRITES = {
   squirrel: { n: 4, make: f => mkSquirrel(f) },
   squirrelAim: { n: 1, make: () => mkSquirrel(0, true) },
   sapper: { n: 4, make: f => mkSapper(f) },
+  mole: { n: 5, make: mkMole },          // Слепыш: 0–1 on the move, 2 listening, 3–4 sniffing
   sapperCarry: { n: 4, make: f => mkSapper(f, 'carry') },
   sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },
   cone: { n: 4, make: mkCone },

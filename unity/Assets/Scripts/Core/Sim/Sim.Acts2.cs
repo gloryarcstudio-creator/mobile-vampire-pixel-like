@@ -756,6 +756,56 @@ namespace Twilight.Core
           }
           return (vx, vy);
         }
+        // Слепыш (ENEMIES.mole.hear): blind, it hunts by ear. `e.state`: null (has not heard him: walks in like any foe), "run"
+        // (heard him: runs for him, or for where it last heard him, e.earX/earY), "listen" (lost him: stands and listens),
+        // "sniff" (creeps from spot to spot round where it last heard him, e.sniffX/sniffY). The hero is heard while he
+        // moves (not underground in a shaft), from as far as the stick is pushed (s.pace: a creeping hero is heard from
+        // nearer); he is lost once he has stood still `still` s, or when it gets to where it last heard him and he is not there
+        internal static (double, double) moleAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd, double slow)
+        {
+          var H = ENEMIES[e.type].hear; var h = s.hero;
+          bool heard = h.hp > 0 && !s.over && h.moving && !(s.shaft != null && s.shaft.ride != null) && d < H.r * (h.dashT > 0 ? H.loud : Max(H.hush, s.pace));
+          if (heard)
+          {
+            e.earX = h.x; e.earY = h.y;
+            if (e.state != "run")
+            {
+              e.state = "run"; s.moleRuns++;
+              if (Abs(dx) < s.view.w / 2 + 10 && Abs(dy) < s.view.h / 2 + 10) s.events.Add("molerun");
+            }
+            if (s.t >= s.moleRingT) { s.moleRingT = s.t + H.ring; addFx(s, new Fx { type = "molestep", x = h.x, y = h.y + CONFIG.bog.foot, t = 0, life = 0.55 }); }   // his steps ring out
+          }
+          if (e.state == "run")
+          {
+            double gx = (heard ? h.x : e.earX) - e.x, gy = (heard ? h.y : e.earY) - e.y, gd = Or(Hypot(gx, gy), 1);
+            if (!heard && (s.stillT >= H.still || gd < e.r))   // he stood still, or he is not where it heard him: lost
+            {
+              e.state = "listen"; e.stateT = H.listen; s.moleLost++;
+              return (0, 0);
+            }
+            e.cdx = gx / gd; e.cdy = gy / gd;
+            return (gx / gd * H.run * slow, gy / gd * H.run * slow);
+          }
+          if (e.state == "listen")
+          {
+            if ((e.stateT -= dt) <= 0) moleSniff(s, e, H);
+            return (0, 0);
+          }
+          if (e.state == "sniff")
+          {
+            if (d > H.r * 1.6) { e.state = null; return (dx / d * spd, dy / d * spd); }   // he got far off: it sets out again
+            double sx = e.sniffX - e.x, sy = e.sniffY - e.y, sd = Hypot(sx, sy);
+            if ((e.stateT -= dt) <= 0 || sd < 2) { moleSniff(s, e, H); return (0, 0); }
+            e.cdx = sx / sd; e.cdy = sy / sd;
+            return (sx / sd * spd * H.creep, sy / sd * spd * H.creep);
+          }
+          return (dx / d * spd, dy / d * spd);
+        }
+        static void moleSniff(Game s, Foe e, EnemyDefHear H)
+        {
+          double a = s.rng() * PI * 2, r = s.rng() * H.wander;
+          e.state = "sniff"; e.stateT = H.sniff; e.sniffX = e.earX + Cos(a) * r; e.sniffY = e.earY + Sin(a) * r;
+        }
         // is a body of radius r at (x, y) in the part of the fan the jet swept this step, from angle a0 to a1?
         internal static bool jetCross(Hazard z, EnemyDefJet J, double a0, double a1, double x, double y, double r)
         {

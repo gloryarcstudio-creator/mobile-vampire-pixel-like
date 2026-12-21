@@ -457,6 +457,8 @@ namespace Twilight.Core
         public double skateSprays = double.NaN;
         public double skateWet = double.NaN;
         public double leopardLeaps = double.NaN, leopardBack = double.NaN, leopardHits = double.NaN;   // Снежный барс: springs, from behind, landed on the hero
+        public double moleRuns = double.NaN, moleBites = double.NaN, moleLost = double.NaN, moleRingT = double.NaN;   // Слепыш: heard the hero, bit at the run, lost him; the next ring of his steps
+        public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
         public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero
         public List<Foe> gyres;
@@ -1031,6 +1033,7 @@ namespace Twilight.Core
         public bool skSeen;
         public double prowlT = double.NaN, pawT = double.NaN, leapL = double.NaN;   // Снежный барс: time prowling, to the next pawprint, length of the spring
         public bool pawS, leapBack;   // which paw, and whether the spring began from behind the hero
+        public double earX = double.NaN, earY = double.NaN, sniffX = double.NaN, sniffY = double.NaN;   // Слепыш: where it last heard the hero, the spot it sniffs toward
         public double caravanHeld = double.NaN;
         public double aimA = double.NaN;
         public bool aimLock;

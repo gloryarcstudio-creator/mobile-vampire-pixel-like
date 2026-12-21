@@ -15,8 +15,19 @@ function loadSim() {
 // mouth, so its run underground, the burst and its fall show up in a trace
 // `toEcho` (--to-echo): walk into the nearest ripe echo of a rewind elite (Возвратная элита) within 150, so the
 // echo breaking shows up in a trace
-function botInput(s, toShaft, toEcho) {
+// `hush` (--hush): a blind digger (Слепыш) running at him within 90: stand still; one listening or sniffing within 60:
+// creep, the stick a quarter out (so its listening, sniffing and the creeping hero show up in a trace)
+function botInput(s, toShaft, toEcho, hush) {
   const h = s.hero;
+  let creep = 1;
+  if (hush) {
+    for (const e of s.enemies) {
+      if (e.dead || e.type !== 'mole') continue;
+      const d = Math.hypot(e.x - h.x, e.y - h.y);
+      if (e.state === 'run' && d < 90) return { x: 0, y: 0 };
+      if ((e.state === 'listen' || e.state === 'sniff') && d < 60) creep = 0.25;
+    }
+  }
   if (toEcho) {
     let best = null, bd = 150;
     for (const e of s.enemies) {
@@ -44,7 +55,7 @@ function botInput(s, toShaft, toEcho) {
   }
   fx = fx * 40 + gx * 0.6; fy = fy * 40 + gy * 0.6;
   const l = Math.hypot(fx, fy);
-  return l > 0.05 ? { x: fx / l, y: fy / l } : { x: 0, y: 0 };
+  return l > 0.05 ? { x: fx / l * creep, y: fy / l * creep } : { x: 0, y: 0 };
 }
 
 // what the driver does between steps, as a list of actions the C# side replays: ['up', i] takes card i of

@@ -566,6 +566,18 @@ namespace Twilight.Core
           l.fillStyle = "rgba(44,54,92," + (0.6 * (1 - k)).toFixed(3) + ")";
           l.fillRect(px - 1, py, 3, 2); l.fillRect(px + Round(f.dx * 3) - 1, py + Round(f.dy * 3) - 1, 1, 1); l.fillRect(px + Round(f.dx * 3) + 1, py + Round(f.dy * 3) - 1, 1, 1);
         }
+        // Слепыш: while one hears him, the hero's steps ring out on the ground round his feet
+        foreach (var f in s.fx) {
+          if (f.type != "molestep") continue;
+          double k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+          foreach (var (r0, a0) in new[] { (5.0, 0.95), (2.0, 0.55) }) {   // two rings, the inner one fainter
+            double rx = r0 + k * 13;
+            l.strokeStyle = "rgba(24,16,20," + (0.6 * a0 * (1 - k)).toFixed(3) + ")"; l.lineWidth = 2;
+            l.beginPath(); l.ellipse(cx, cy + 1, rx, rx * 0.4, 0, 0, PI * 2); l.stroke();
+            l.strokeStyle = "rgba(255,226,206," + (a0 * (1 - k)).toFixed(3) + ")"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(cx, cy, rx, rx * 0.4, 0, 0, PI * 2); l.stroke();
+          }
+        }
         foreach (var e in s.enemies) {
           if (e.dead || e.state != "crouch" || ENEMIES[e.type].prowl == null) continue;
           var P = ENEMIES[e.type].prowl; double k = Min(1, 1 - e.stateT / P.crouch), L = e.leapL * k, fy = e.y + e.r * 0.8;

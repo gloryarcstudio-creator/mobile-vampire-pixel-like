@@ -4421,6 +4421,59 @@ const META = {
       && leopardT.after === 'rest' && leopardT.paws && leopardT.ev === 'leopardcrouch,leopardleap,leopardhit' && leopardT.dodge[0] === 1 && leopardT.dodge[1] === 0 && leopardT.dodge[2] === 0
       && leopardT.leadDir > 0.99 && Math.abs(leopardT.leadL) <= 4 && leopardT.front[0] === 1 && leopardT.front[1] === 0 && leopardT.front[2] < 0.3 && leopardT.walk >= 30 && leopardT.walk <= 40
       && leopardT.cap === 2 && leopardT.where === 'pass' && leopardT.spr === '32x20,32x20,32x20,32x20', JSON.stringify(leopardT));
+  // Слепыш: blind, it hunts by ear. A still hero it walks up to at its own pace; a hero on the move within 120 it hears and
+  // runs for at 70 (his steps ring on the ground); stood still 0.3 s, he is lost: it listens 1.4 s, then sniffs round
+  // where it heard him; a creeping hero (stick a fifth out) is heard only within 30, a dashing one from 180; its bite at
+  // the run is 1.3 × its own; no more than 3 about; only in the mines
+  const moleT = await game(() => {
+    const S = window.__sr, H = S.ENEMIES.mole.hear, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'mines' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    const go = (g, n, inp, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; g.hero.iframes = 1; S.stepGame(g, 1 / 60, inp); if (ev) for (const k of g.events) ev.add(k); } };
+    const ev = new Set();
+    { // a still hero: it walks up at its own pace, not heard
+      const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'mole', h.x + H.r * 0.75, h.y), x0 = e.x;
+      go(g, 1, { x: 0, y: 0 }); r.walk = [e.state, +((x0 - e.x) * 60).toFixed(1), +e.speed.toFixed(1)];
+      // he walks up: heard, it runs for him at its run speed and his steps ring
+      go(g, 12, { x: 0, y: -1 }, ev); const x1 = e.x, y1 = e.y; go(g, 1, { x: 0, y: -1 }, ev);
+      r.run = [e.state, +(Math.hypot(e.x - x1, e.y - y1) * 60).toFixed(1), g.moleRuns, g.fx.filter(f => f.type === 'molestep').length > 0];
+      // he stops: 0.2 s on it still runs, past 0.3 s it has lost him and listens, 1.4 s later it sniffs round the spot
+      go(g, 12, { x: 0, y: 0 }); r.stop = [e.state];
+      go(g, 8, { x: 0, y: 0 }); r.stop.push(e.state, g.moleLost);
+      go(g, Math.round(H.listen * 60) - 6, { x: 0, y: 0 }); r.stop.push(e.state);
+      go(g, 8, { x: 0, y: 0 }); r.stop.push(e.state, Math.hypot(e.sniffX - e.earX, e.sniffY - e.earY) <= H.wander, Math.round(Math.hypot(e.earX - h.x, e.earY - h.y)));
+      // he walks again: off at a run once more
+      go(g, 1, { x: 1, y: 0 }); r.again = [e.state, g.moleRuns];
+      // a scare: it forgets what it heard
+      e.fearT = 1; go(g, 1, { x: 1, y: 0 }); r.fear = e.state;
+    }
+    { // creeping: a fifth of the stick is heard within a quarter of its range (no nearer), half within half
+      const hear = (off, inp, dash) => { const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'mole', h.x + off, h.y); if (dash) h.dashT = 0.2; go(g, 1, inp); return e.state || 'none'; };
+      r.creep = [hear(H.r / 3, { x: 0, y: 0.2 }), hear(H.r * 0.22, { x: 0, y: 0.2 }), hear(H.r * 0.46, { x: 0, y: 0.5 }), hear(H.r * 0.58, { x: 0, y: 0.5 }), hear(H.r * 1.25, { x: 0, y: 1 }), hear(H.r * 1.25, { x: 0, y: 1 }, true)].join();
+    }
+    { // bites: at the run 1.3 × its own, walking in on a still hero its own
+      const bite = run => { const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'mole', h.x + 20, h.y); e.hp = e.maxHp = 1e9; const hp0 = h.hp;
+        for (let i = 0; i < 200 && h.hp === hp0; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, run ? { x: 0.3, y: 0 } : { x: 0, y: 0 }); for (const k of g.events) ev.add(k); }
+        return [+(hp0 - h.hp).toFixed(2), +(e.dmg * (run ? H.bite : 1)).toFixed(2)]; };
+      r.bite = [bite(true), bite(false)]; }
+    { const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.mole; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = g3.enemies.filter(o => !o.dead && o.type === 'mole').length; }
+    r.H = [H.run, H.max];
+    r.ev = ['molerun', 'molebite'].filter(k => ev.has(k)).join();
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('mole')).map(([id]) => id).join();
+    r.spr = [0, 1, 2, 3, 4].map(f => S.renderer.sprite('mole', f).width + 'x' + S.renderer.sprite('mole', f).height).join();
+    return r;
+  });
+  check('Слепыш: к стоящему герою идёт шагом; шаги в 90 слышит и бежит на 70, шаги звенят; замер на 0,3 с — потерял, слушает, потом рыщет вокруг; крадущегося слышит лишь вблизи, рывок издалека; на бегу кусает в 1,3 раза сильнее; не больше трёх, только в копях',
+    moleT.walk[0] === null && Math.abs(moleT.walk[1] - moleT.walk[2]) < 0.5 && moleT.run[0] === 'run' && Math.abs(moleT.run[1] - moleT.H[0]) < 1 && moleT.run[2] === 1 && moleT.run[3]
+      && moleT.stop.join() === 'run,listen,1,listen,sniff,true,0' && moleT.again.join() === 'run,2' && moleT.fear === null
+      && moleT.creep === 'none,run,run,none,none,run' && moleT.bite[0][0] === moleT.bite[0][1] && moleT.bite[1][0] === moleT.bite[1][1]
+      && moleT.cap === moleT.H[1] && moleT.ev === 'molerun,molebite' && moleT.where === 'mines' && /^(\d+x\d+,){4}\d+x\d+$/.test(moleT.spr), JSON.stringify(moleT));
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
   // knocks a bundle off every 0.45 s (a gem, a coin or a potion); weapons don't; past the far edge it fades with the rest

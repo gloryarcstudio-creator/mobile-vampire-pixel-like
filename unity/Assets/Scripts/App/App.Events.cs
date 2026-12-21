@@ -170,6 +170,7 @@ namespace Twilight.App
             ["jetup"] = ("bellows", 0.1),
             ["striderin"] = ("strider", 0.6),
             ["leopardcrouch"] = ("leopard", 0.1),
+            ["molerun"] = ("mole", 0.2),
             ["lay"] = ("brooder", 0.6),
             ["swellup"] = ("bloater", 0.1),
             ["conethrow"] = ("squirrel", 0.1),

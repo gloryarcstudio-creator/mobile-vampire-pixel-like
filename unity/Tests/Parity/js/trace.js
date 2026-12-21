@@ -2,7 +2,7 @@
 // the scenario, the bot's input at every step and the hash of the canonical state after every step (after the
 // driver's choices). With --dump K it also writes the full canonical state after step K (0: just made).
 //   node js/trace.js OUT.json --seed 1 --map forest --hero wanderer --steps 3600 [--chal a,b] [--give bolt:1,might:2]
-//                    [--dump K] [--god] [--to-shaft] [--to-echo]
+//                    [--dump K] [--god] [--to-shaft] [--to-echo] [--hush]
 'use strict';
 const fs = require('fs');
 const { loadSim, botInput, settle } = require('./sim');
@@ -15,7 +15,7 @@ const sc = {
   challenges: arg('chal', '') ? arg('chal').split(',') : [], give: arg('give', '') ? arg('give').split(',') : [],
   god: process.argv.includes('--god'), view: [260, 460],
 };
-const dumpAt = arg('dump', null) === null ? -1 : +arg('dump'), toShaft = process.argv.includes('--to-shaft'), toEcho = process.argv.includes('--to-echo');
+const dumpAt = arg('dump', null) === null ? -1 : +arg('dump'), toShaft = process.argv.includes('--to-shaft'), toEcho = process.argv.includes('--to-echo'), hush = process.argv.includes('--hush');
 
 const s = S.createGame(sc.seed, { map: sc.map, hero: sc.hero, challenges: sc.challenges, god: sc.god });
 s.view = { w: sc.view[0], h: sc.view[1] };
@@ -29,7 +29,7 @@ const inputs = [], hashes = [];
 const dump = k => { if (k === dumpAt) fs.writeFileSync(OUT.replace(/\.json$/, '') + `.state${k}.json`, canon(s)); };
 hashes.push(hash(canon(s))); dump(0);
 for (let k = 1; k <= sc.steps && !s.over; k++) {
-  const inp = botInput(s, toShaft, toEcho);
+  const inp = botInput(s, toShaft, toEcho, hush);
   inputs.push([inp.x, inp.y]);
   S.stepGame(s, 1 / 60, inp);
   settle(S, s, []);
@@ -39,4 +39,4 @@ for (let k = 1; k <= sc.steps && !s.over; k++) {
   s.events.length = 0;
 }
 fs.writeFileSync(OUT, JSON.stringify({ scenario: sc, inputs, hashes }));
-console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}` + (s.crownShards ? `, crown shards ${s.crownShards}, hits ${s.crownHits}, kills ${s.crownKills}, home ${s.crownHome}, lost ${s.crownLost}` + (s.crownSplits ? `, splinters ${s.crownSplits} (kills ${s.crownKidKills})` : "") : "") + (s.leopardLeaps ? `, leopard springs ${s.leopardLeaps} (from behind ${s.leopardBack}, landed ${s.leopardHits})` : "") + (s.veilShots ? `, veiled shots ${s.veilShots} (hit ${s.veilHits})` : "") + (s.strewN ? `, strew flares ${s.strewN} (foes ${s.strewFoes}, felled ${s.strewKills})` : "") + (s.rewindN || s.rewindBroken ? `, rewinds ${s.rewindN} (health back ${Math.round(s.rewindHeal)}, echoes broken ${s.rewindBroken})` : "") + (s.pendN ? `, pendulums ${s.pendN} (cuts ${s.pendCuts}, felled ${s.pendKills}, elites ${s.pendHits}, hero cut ${s.pendHurt})` : ""));
+console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}` + (s.crownShards ? `, crown shards ${s.crownShards}, hits ${s.crownHits}, kills ${s.crownKills}, home ${s.crownHome}, lost ${s.crownLost}` + (s.crownSplits ? `, splinters ${s.crownSplits} (kills ${s.crownKidKills})` : "") : "") + (s.leopardLeaps ? `, leopard springs ${s.leopardLeaps} (from behind ${s.leopardBack}, landed ${s.leopardHits})` : "") + (s.moleRuns ? `, blind diggers heard him ${s.moleRuns} (lost ${s.moleLost}, bites ${s.moleBites})` : "") + (s.veilShots ? `, veiled shots ${s.veilShots} (hit ${s.veilHits})` : "") + (s.strewN ? `, strew flares ${s.strewN} (foes ${s.strewFoes}, felled ${s.strewKills})` : "") + (s.rewindN || s.rewindBroken ? `, rewinds ${s.rewindN} (health back ${Math.round(s.rewindHeal)}, echoes broken ${s.rewindBroken})` : "") + (s.pendN ? `, pendulums ${s.pendN} (cuts ${s.pendCuts}, felled ${s.pendKills}, elites ${s.pendHits}, hero cut ${s.pendHurt})` : ""));

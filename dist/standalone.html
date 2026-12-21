@@ -2237,6 +2237,15 @@ const ENEMIES = {
   sapper:   { name: 'Гоблин-подрывник', sprite: 'sapper', hp: 20, speed: 30, dmg: 5, r: 5, xp: 4, from: 200, weight: 1.6,
               sap: { keep: 75, first: 2, every: 6, light: 0.45, range: 130, run: 2.1, lead: 1.2, near: 16, dash: 2.2, plant: 0.35, flee: 1.3,
                      arm: 0.6, trip: 15, fuse: 0.45, wait: 10, burn: 1.5, r: 18, dmg: 12, foeDmg: 26, gap: 1.5, max: 2 } },
+  // Слепыш (C242, mines): a blind digger that hunts by the hero's steps. Till it hears him it walks in like any foe.
+  // A hero on the move within `r` of it is heard (one who creeps, the stick pushed part way, from that part of `r`, but
+  // no less than `hush` of it; a dash from `loud` times as far): it runs at `run` (faster than he walks) for him, and
+  // its bite at the run is `bite` × its own. Once he has stood still `still` s it loses him: it stops and listens
+  // `listen` s, then creeps (`creep` × its pace) to spots up to `wander` round where it last heard him, a new one every
+  // `sniff` s, till a step is heard again. While one hears him, his steps ring on the ground (`ring` s apart). No more
+  // than `max` about at once
+  mole:     { name: 'Слепыш', sprite: 'mole', hp: 32, speed: 20, dmg: 8, r: 6, xp: 5, from: 300, weight: 1,
+              hear: { r: 90, hush: 0.25, loud: 1.5, run: 70, bite: 1.3, still: 0.3, listen: 1.4, creep: 0.7, wander: 36, sniff: 1.6, ring: 0.3, max: 3 } },
   // Singing sands
   sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true, whirl: true },   // `whirl`: wobbles like a bat but stays on the sand, so a funnel takes it
   // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood
@@ -2371,6 +2380,7 @@ const LORE = {
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету.',
   crawler: 'Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух.',
   sapper: 'Гоблин с мешком пороховых зарядов и очками на лбу. Держится поодаль, а потом поджигает фитиль, забегает наперёд и ставит заряд у тебя на пути. Фитиль тлеет, пока не подойдёшь: тогда вспыхивает, и через миг взрыв. Взрыв рвёт и своих: заманивай толпу на его заряды.',
+  mole: 'Роет ходы в глубине копей, куда свет не доходил никогда, и глаз у него давно нет. Зато уши как у летучей мыши: он слышит, как в соседней штольне сыплется песок. Услышит твои шаги — бросится на звук быстрее, чем ты бежишь. Замри, и он растеряется: постоит, прислушиваясь, и начнёт рыскать вокруг, водя носом по земле.',
   ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
   bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
   arbalist: 'Стоял на стене заставы у станкового самострела и не ушёл с поста, когда застава пала. Теперь таскает самострел с собой, а завидев живого, ставит его на рогатину и целится: красная линия показывает, куда полетит болт. За миг до выстрела линия замирает. Тяжёлый болт пробивает всех на своём пути, и мертвецы на линии тоже падают.',
@@ -2427,9 +2437,9 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
-  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт. Из пола встают самоцветные жилы: бей их или копай.',
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Слепыш не видит, зато слышит шаги: замри, и он тебя потеряет. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт. Из пола встают самоцветные жилы: бей их или копай.',
     cost: 550, unlockAt: 900,
-    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer', 'sapper'], from: { wraith: 160, troll: 250 },
+    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer', 'sapper', 'mole'], from: { wraith: 160, troll: 250 },
     swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true, vein: true, shaft: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
@@ -2700,6 +2710,7 @@ const TIPS = {
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   sapper: { run: true, text: 'Гоблин-подрывник поставил заряд: обойди его. Подойдёшь близко, фитиль вспыхнет и через миг рванёт. Взрыв бьёт и врагов, а в облаке газа поджигает его' },
+  mole: { run: true, text: 'Слепыш услышал твои шаги и бежит на звук: он быстрее тебя. Замри на миг, и он потеряет тебя: встанет послушать, а потом начнёт рыскать вокруг. Крадучись, едва наклонив стик, ты слышен только вблизи, а рывок слышно в полтора раза дальше' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   gas:    { run: true, text: 'Гремучий газ: ударь врага в жёлтом облаке, и оно вспыхнет, а через миг рванёт. Заманивай толпу в облако, но сам из него выйди' },
@@ -6784,6 +6795,45 @@ function mkRat(f) {
   PF.capsule(p, 12.5, 8.5, 13 + sw, 10, 0.8, 0.6, RAT);
   return PF.outline(p);
 }
+// Слепыш: a fat, nearly hairless digger, pale pink-grey, no eyes at all (a shut fold), huge round ears and great
+// spade claws in front. 0–1 on the move, 2 reared up listening with its ears spread, 3–4 snout to the ground sniffing
+const MOLE = ['#2a1c1e', '#5c4043', '#8f6b68', '#c29b92', '#e7c8b9'];
+const MOLE_EAR = ['#5c3036', '#a65a62', '#d98c8e', '#f4b8b4'];
+function mkMole(f) {
+  const p = PF.create(20, 15);
+  if (f === 2) {   // reared up on its haunches, head high, ears wide, claws held up before it
+    PF.capsule(p, 7, 13, 6, 14.5, 1, 0.8, MOLE.slice(0, 4)); PF.capsule(p, 11, 13, 12, 14.5, 1, 0.8, MOLE.slice(0, 4));
+    PF.ellipse(p, 9, 10, 4.6, 3.8, MOLE, { bias: 0.3 });
+    PF.ellipse(p, 10.5, 5.6, 3.6, 3.2, MOLE, { bias: 0.35 });
+    PF.ellipse(p, 6.2, 3.2, 2.4, 2.6, MOLE_EAR, { bias: 0.25 }); PF.ellipse(p, 14.6, 3, 2.4, 2.6, MOLE_EAR, { bias: 0.25 });
+    PF.ellipse(p, 6.4, 3.4, 1, 1.3, ['#5c3036', '#7a3c44']); PF.ellipse(p, 14.4, 3.2, 1, 1.3, ['#5c3036', '#7a3c44']);
+    PF.poly(p, [[12.6, 5], [16.2, 6.4], [12.6, 7.6]], MOLE); PF.px(p, 16, 6, MOLE_EAR[2]);
+    PF.line(p, 11, 4.4, 12.4, 4.6, MOLE[1]);   // the shut fold where an eye would be
+    PF.line(p, 15.4, 6.6, 18, 5.4, MOLE[4]); PF.line(p, 15.4, 7, 18, 8, MOLE[4]);   // whiskers
+    for (const x of [11.5, 13]) { PF.capsule(p, x - 1.5, 9.5, x, 7.4, 0.9, 0.7, MOLE.slice(0, 4)); PF.px(p, x, 6.4, R.bone[3]); PF.px(p, x + 1, 6.6, R.bone[2]); }
+    return PF.outline(p);
+  }
+  const sniff = f >= 3, ph = f / 2 * Math.PI * 2, sw = sniff ? 0 : Math.sin(ph) * 1.6, b = f % 2 ? 0.5 : 0;
+  const hy = sniff ? 10.2 : 8.2, hx = sniff ? 13.4 : 13;
+  PF.capsule(p, 1.5, 11.5 + b, 3.6, 10.6 + b, 0.6, 0.5, MOLE.slice(1, 4));   // a stub of a tail
+  PF.capsule(p, 5.5, 11.5, 5.5 - sw, 14, 0.9, 0.7, MOLE.slice(0, 3));   // far legs
+  PF.capsule(p, 12.5, 11.5, 13.5 + sw, 14, 0.9, 0.7, MOLE.slice(0, 3));
+  PF.ellipse(p, 8, 10 + b, 5.6, 3.6, MOLE, { bias: 0.3 });   // the fat body
+  PF.ellipse(p, hx, hy + b, 3.4, 2.9, MOLE, { bias: 0.35 });   // the head
+  PF.ellipse(p, hx - 1.6, hy - 3.2 + b, 2.2, 2.4, MOLE_EAR, { bias: 0.25 });   // the great round ear
+  PF.ellipse(p, hx - 1.4, hy - 3 + b, 0.9, 1.2, ['#5c3036', '#7a3c44']);
+  const nose = sniff ? (f === 4 ? 4.8 : 4.2) : 3.8;
+  PF.poly(p, [[hx + 1.6, hy - 1.2 + b], [hx + nose + 1.4, hy + 0.4 + b + (sniff ? 1 : 0)], [hx + 1.6, hy + 1.6 + b]], MOLE);
+  PF.px(p, Math.round(hx + nose + 1), Math.round(hy + 0.4 + b + (sniff ? 1 : 0)), MOLE_EAR[2]);   // the pink tip of the snout
+  PF.line(p, hx, hy - 1 + b, hx + 1.4, hy - 0.8 + b, MOLE[1]);   // the shut fold where an eye would be
+  if (!sniff) { PF.line(p, hx + 3, hy + 0.4 + b, hx + 5.4, hy - 1 + b, MOLE[4]); PF.line(p, hx + 3, hy + 1 + b, hx + 5.4, hy + 2 + b, MOLE[4]); }
+  // near legs, the front one a great spade of claws reaching out
+  PF.capsule(p, 6.5, 12, 6.5 + sw, 14, 1, 0.8, MOLE.slice(0, 4));
+  const cx = sniff ? 13 : 11.5 - sw * 0.6, cy = sniff ? 13.6 : 13.6;
+  PF.capsule(p, 10.5, 11.5, cx, cy, 1.1, 1, MOLE.slice(0, 4));
+  for (let i = 0; i < 3; i++) PF.px(p, Math.round(cx + 1 + i * 0.7), Math.round(cy - 0.6 + i * 0.5), R.bone[2 + (i % 2)]);
+  return PF.outline(p);
+}
 // Мёртвый стрелок: a skeleton in a rotten green hood with a bow held out in front
 // Пепельный червь: a thick ringed body reared up out of the ash, molten seams between the rings, a round maw
 // full of teeth glowing from inside; it sways frame to frame
@@ -9487,6 +9537,7 @@ const SPRITES = {
   squirrel: { n: 4, make: f => mkSquirrel(f) },
   squirrelAim: { n: 1, make: () => mkSquirrel(0, true) },
   sapper: { n: 4, make: f => mkSapper(f) },
+  mole: { n: 5, make: mkMole },          // Слепыш: 0–1 on the move, 2 listening, 3–4 sniffing
   sapperCarry: { n: 4, make: f => mkSapper(f, 'carry') },
   sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },
   cone: { n: 4, make: mkCone },
@@ -9939,7 +9990,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -10229,6 +10280,7 @@ function stepGame(s, dt, input) {
   let ix = input.x || 0, iy = input.y || 0;
   const il = Math.hypot(ix, iy);
   if (il > 1) { ix /= il; iy /= il; }
+  s.pace = Math.min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
   if (h.chillT > 0) h.chillT -= dt;
   h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot) || (s.hazards.length > 0 && !!muckAt(s, h.x, h.y + CONFIG.bog.foot));   // knee-deep in the mire (or in a puddle a Кикимора threw)
   const B = CONFIG.omen.beast, beast = hasOmen(s, 'beast') && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
@@ -10476,6 +10528,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].jet && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jet.max) continue;   // so many nozzles about at once
     if (ENEMIES[type].skate && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].skate.max) continue;   // so many striders on the water at once
     if (ENEMIES[type].prowl && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].prowl.max) continue;   // so many snow leopards about at once
+    if (ENEMIES[type].hear && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].hear.max) continue;   // so many blind diggers about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -11332,6 +11385,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.lens && e.state) { e.state = null; e.spr = null; e.lensCd = def.lens.every; }   // a lens-bearer scared off (or lost) drops the light
     if ((e.fearT > 0 || e.lost) && def.jet && e.state) { e.state = null; e.spr = null; e.jetCd = def.jet.every; }   // so does a smith his nozzle
     if ((e.fearT > 0 || e.lost) && def.prowl && e.state) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
+    if ((e.fearT > 0 || e.lost) && def.hear && e.state) e.state = null;   // a blind digger forgets what it heard
     if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
@@ -11399,6 +11453,8 @@ function enemySystem(s, dt) {
       [vx, vy] = striderAct(s, e, dt, dx, dy, d, slow);
     } else if (def.prowl) {
       [vx, vy] = leopardAct(s, e, dt, dx, dy, d, spd, slow);
+    } else if (def.hear) {
+      [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -11535,7 +11591,9 @@ function enemySystem(s, dt) {
       }
     } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
-      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : e.dmg, e.type) !== false) {
+      const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
+      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
+        if (run) { s.moleBites++; s.events.push('molebite'); }
         if (def.skate) s.skateBites++;
         if (leap) { s.leopardHits++; s.events.push('leopardhit'); }
       }
@@ -14191,6 +14249,48 @@ function leopardAct(s, e, dt, dx, dy, d, spd, slow) {
   }
   return [vx, vy];
 }
+// Слепыш (ENEMIES.mole.hear): blind, it hunts by ear. `e.state`: null (has not heard him: walks in like any foe), 'run'
+// (heard him: runs for him, or for where it last heard him, `e.earX/earY`), 'listen' (lost him: stands and listens),
+// 'sniff' (creeps from spot to spot round where it last heard him, `e.sniffX/sniffY`). The hero is heard while he
+// moves (not underground in a shaft), from as far as the stick is pushed (`s.pace`: a creeping hero is heard from
+// nearer); he is lost once he has stood still `still` s, or when it gets to where it last heard him and he is not there
+function moleAct(s, e, dt, dx, dy, d, spd, slow) {
+  const H = ENEMIES[e.type].hear, h = s.hero;
+  const heard = h.hp > 0 && !s.over && h.moving && !(s.shaft && s.shaft.ride) && d < H.r * (h.dashT > 0 ? H.loud : Math.max(H.hush, s.pace));
+  if (heard) {
+    e.earX = h.x; e.earY = h.y;
+    if (e.state !== 'run') {
+      e.state = 'run'; s.moleRuns++;
+      if (Math.abs(dx) < s.view.w / 2 + 10 && Math.abs(dy) < s.view.h / 2 + 10) s.events.push('molerun');
+    }
+    if (s.t >= s.moleRingT) { s.moleRingT = s.t + H.ring; addFx(s, { type: 'molestep', x: h.x, y: h.y + CONFIG.bog.foot, t: 0, life: 0.55 }); }   // his steps ring out
+  }
+  if (e.state === 'run') {
+    const gx = (heard ? h.x : e.earX) - e.x, gy = (heard ? h.y : e.earY) - e.y, gd = Math.hypot(gx, gy) || 1;
+    if (!heard && (s.stillT >= H.still || gd < e.r)) {   // he stood still, or he is not where it heard him: lost
+      e.state = 'listen'; e.stateT = H.listen; s.moleLost++;
+      return [0, 0];
+    }
+    e.cdx = gx / gd; e.cdy = gy / gd;
+    return [gx / gd * H.run * slow, gy / gd * H.run * slow];
+  }
+  if (e.state === 'listen') {
+    if ((e.stateT -= dt) <= 0) moleSniff(s, e, H);
+    return [0, 0];
+  }
+  if (e.state === 'sniff') {
+    if (d > H.r * 1.6) { e.state = null; return [dx / d * spd, dy / d * spd]; }   // he got far off: it sets out again
+    const gx = e.sniffX - e.x, gy = e.sniffY - e.y, gd = Math.hypot(gx, gy);
+    if ((e.stateT -= dt) <= 0 || gd < 2) { moleSniff(s, e, H); return [0, 0]; }
+    e.cdx = gx / gd; e.cdy = gy / gd;
+    return [gx / gd * spd * H.creep, gy / gd * spd * H.creep];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+function moleSniff(s, e, H) {
+  const a = s.rng() * Math.PI * 2, r = s.rng() * H.wander;
+  e.state = 'sniff'; e.stateT = H.sniff; e.sniffX = e.earX + Math.cos(a) * r; e.sniffY = e.earY + Math.sin(a) * r;
+}
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
@@ -16436,7 +16536,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -18262,7 +18362,7 @@ function loadRun(json) {
   s.riftT = s.riftT ?? (MAPS[s.mapId].rift ? CONFIG.rift.first : 1e9); s.rift = s.rift || null; s.riftN = s.riftN || 0; s.rifts = s.rifts || 0; s.riftHits = s.riftHits || 0; s.riftDry = s.riftDry || 0; s.riftKills = s.riftKills || 0; s.riftBest = s.riftBest || 0;
   s.frights = s.frights || 0; s.frightCue = s.frightCue ?? -1e9;
   s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9;
-  s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.moleRuns = s.moleRuns || 0; s.moleBites = s.moleBites || 0; s.moleLost = s.moleLost || 0; s.moleRingT = s.moleRingT || 0; s.pace = s.pace || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
@@ -22048,6 +22148,18 @@ function createRenderer(canvas) {
       l.fillStyle = `rgba(44,54,92,${(0.6 * (1 - k)).toFixed(3)})`;
       l.fillRect(px - 1, py, 3, 2); l.fillRect(px + Math.round(f.dx * 3) - 1, py + Math.round(f.dy * 3) - 1, 1, 1); l.fillRect(px + Math.round(f.dx * 3) + 1, py + Math.round(f.dy * 3) - 1, 1, 1);
     }
+    // Слепыш: while one hears him, the hero's steps ring out on the ground round his feet
+    for (const f of s.fx) {
+      if (f.type !== 'molestep') continue;
+      const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+      for (const [r0, a0] of [[5, 0.95], [2, 0.55]]) {   // two rings, the inner one fainter
+        const rx = r0 + k * 13;
+        l.strokeStyle = `rgba(24,16,20,${(0.6 * a0 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy + 1, rx, rx * 0.4, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = `rgba(255,226,206,${(a0 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, rx, rx * 0.4, 0, 0, Math.PI * 2); l.stroke();
+      }
+    }
     for (const e of s.enemies) {
       if (e.dead || e.state !== 'crouch' || !ENEMIES[e.type].prowl) continue;
       const P = ENEMIES[e.type].prowl, k = Math.min(1, 1 - e.stateT / P.crouch), L = e.leapL * k, fy = e.y + e.r * 0.8;
@@ -23526,13 +23638,26 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.hear && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
+      if (d.hear && a.state === 'listen' && !ice) {   // Слепыш: it listens, ears spread; faint rings of hearing ripple out from them
+        for (const sg of [-1, 1]) for (let i = 0; i < 2; i++) {
+          const q = (s.t * 1.6 + i / 2 + a.phase) % 1, R = 3 + q * 6, ex = sx + sg * 5 + (flip ? -1 : 1), ey = sy + bob - 5;
+          l.strokeStyle = `rgba(244,210,200,${(0.75 * (1 - q)).toFixed(3)})`; l.lineWidth = 1;
+          l.beginPath(); l.arc(ex, ey, R, sg > 0 ? -0.7 : Math.PI - 0.7, sg > 0 ? 0.7 : Math.PI + 0.7); l.stroke();
+        }
+      }
+      if (d.hear && a.state === 'run' && !ice) {   // ...and at the run it throws earth up behind it
+        for (let i = 0; i < 3; i++) {
+          const q = (s.t * 4 + i / 3 + a.phase) % 1, bx = sx + (flip ? 1 : -1) * (6 + q * 7), by = sy + 5 - q * 4 + (hash(i, Math.floor(s.t * 4 + a.phase)) - 0.5) * 3;
+          l.fillStyle = `rgba(120,96,80,${(0.8 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(bx), Math.round(by), q < 0.3 ? 2 : 1, q < 0.3 ? 2 : 1);
+        }
+      }
       if (d.sap && (a.state === 'light' || a.state === 'run') && !ice) {   // Гоблин-подрывник: the fuse of the charge he hugs fizzes
         const fx0 = sx + (flip ? -6 : 6), fy0 = sy + bob - 4;
         l.globalCompositeOperation = 'lighter'; glow(fx0, fy0, 8, 'rgba(255,190,80,A)', 0.5 + Math.sin(s.t * 40) * 0.2); l.globalCompositeOperation = 'source-over';
@@ -27297,7 +27422,9 @@ function createAudio() {
     skatespray: [250, () => { puff(0.12, 0.012); tone(1100, 520, 0.09, 'sine', 0.006); }],   // ...and a splash flung back
     veil: [300, () => { puff(0.16, 0.005); tone(520, 300, 0.14, 'sine', 0.0035); }],   // Туманная вуаль: a soft hush as a shot sinks into the mist
     leopardcrouch: [500, () => { for (let i = 0; i < 5; i++) tone(112 - i * 5, 92 - i * 5, 0.11, 'sawtooth', 0.017, i * 0.085); tone(58, 52, 0.45, 'square', 0.008, 0.02); }],   // Снежный барс: a low rolling growl as it crouches
-    leopardleap: [300, () => { puff(0.18, 0.018); tone(380, 170, 0.16, 'triangle', 0.018); }],   // ...and the rush of the spring
+    leopardleap: [300, () => { puff(0.18, 0.018); tone(380, 170, 0.16, 'triangle', 0.018); }],
+    molerun:  [600, () => { tone(1500, 2300, 0.07, 'square', 0.006); tone(1900, 2700, 0.06, 'square', 0.005, 0.09); for (let i = 0; i < 4; i++) hiss(0.12 + i * 0.06, 0.05, 'bandpass', 2600 + i * 300, 0.03 - i * 0.004, 1.2); }],   // Слепыш: a thin squeak as it hears him, and claws scrabbling off
+    molebite: [250, () => { tone(220, 110, 0.07, 'square', 0.016); puff(0.08, 0.014); tone(900, 500, 0.05, 'triangle', 0.008, 0.02); }],   // ...and the snap of its bite   // ...and the rush of the spring
     jetup:   [450, () => { puff(0.4, 0.02); tone(110, 78, 0.14, 'triangle', 0.018); tone(240, 170, 0.07, 'square', 0.004, 0.32); tone(72, 60, 0.3, 'sawtooth', 0.005, 0.36); }],
     jetfire: [500, () => { scrape(0.9, 0.018); puff(1.1, 0.03); tone(92, 58, 1.0, 'sawtooth', 0.01); tone(180, 120, 0.8, 'triangle', 0.008, 0.05); }],
     jetburn: [250, () => { scrape(0.25, 0.024); tone(1700, 1100, 0.2, 'sawtooth', 0.005); tone(260, 150, 0.12, 'triangle', 0.018); }],
@@ -28774,7 +28901,7 @@ function showBeast(id, back) {
   const d = ENEMIES[id], C = d.chain;
   const traits = [
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
-    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : speedWord(d.speed)],
+    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : d.hear ? `${speedWord(d.speed)}, на звук бежит быстрее тебя` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
     ...(d.lob ? [['Шишка', `бьёт на ${d.lob.dmg}, отскакивает на ${d.lob.hop} шагов дальше; бросок раз в ${String(d.lob.every).replace('.', ',')} с`]] : []),
@@ -28782,6 +28909,7 @@ function showBeast(id, back) {
     ...(d.jet ? [['Струя', `обжигает на ${d.jet.dmg}, врагов в веере на ${d.jet.foe}; длиной ${d.jet.len} шагов`]] : []),
     ...(d.skate ? [['Брызги', `носится по прямой и у края экрана разворачивается на героя; проскочив мимо, брызжет назад: ${d.skate.spray.n} капли по ${d.skate.spray.dmg}`]] : []),
     ...(d.prowl ? [['Прыжок', `заходит со спины, припадает к земле и прыгает туда, куда ты идёшь: бьёт на ${Math.round(d.dmg * d.prowl.bite)}`]] : []),
+    ...(d.hear ? [['Слух', `слышит шаги за ${d.hear.r} шагов (крадущегося ближе), рывок в ${String(d.hear.loud).replace('.', ',')} раза дальше; на бегу бьёт на ${Math.round(d.dmg * d.hear.bite)}. Замри на ${String(d.hear.still).replace('.', ',')} с, и он тебя потеряет`]] : []),
     ...(d.siege ? [['Болт', `бьёт на ${d.siege.dmg} по красной линии и пробивает врагов на ${d.siege.foe}; ${d.siege.shots} выстрела с одной рогатины`]] : []),
     ...(d.sap ? [['Заряд', `тлеет, пока не подойдёшь; тогда через ${String(d.sap.fuse).replace('.', ',')} с бьёт на ${d.sap.dmg}, врагов в круге на ${d.sap.foeDmg}`]] : []),
     ...(d.muck ? [['Тина', `ком бьёт на ${d.muck.dmg}, лужа держит ${d.muck.life} секунд`]] : []),
@@ -29717,6 +29845,7 @@ const HURT_TIP = {
   lensman: 'Пятно солнца ползёт за тобой медленнее шага: не стой в нём и не кружи через него. Сразишь Солнцелова, и свет погаснет',
   strider: 'Водомерка брызжет назад, когда проскочит мимо: шагни вбок с её линии (её показывают точки перед ней) и не держись у неё за спиной',
   leopard: 'Снежный барс прыгает туда, куда ты идёшь, и чаще со спины: услышал рык, сверни вбок с линии когтей, а не беги прямо',
+  mole: 'Слепыш бежит на звук твоих шагов, и он быстрее тебя: убегать бесполезно. Замри на миг, и он потеряет тебя. Уходи крадучись, едва наклонив стик: тихие шаги он слышит только вблизи',
   bellows: 'Пока Горнодув качает мехи, на пепле видно, где пройдёт струя: выйди за край веера или дальше струи. Рывок проносит сквозь огонь',
   arbalist: 'Самострельщик бьёт болтом по красной линии: когда она замрёт, шагни вбок, а не назад. Убегая по линии, ты так и останешься под болтом',
   convict: 'Каторжник раскручивает ядро по красному кругу: отойди за круг или прижмись к нему вплотную, а когда он зашатается, бей',
@@ -30409,7 +30538,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -30678,6 +30807,7 @@ function handleEvents() {
     else if (ev === 'jetup') wantTip('bellows', 0.1);
     else if (ev === 'striderin') wantTip('strider', 0.6);
     else if (ev === 'leopardcrouch') wantTip('leopard', 0.1);
+    else if (ev === 'molerun') wantTip('mole', 0.2);
     else if (ev === 'lay') wantTip('brooder', 0.6);
     else if (ev === 'swellup') wantTip('bloater', 0.1);
     else if (ev === 'conethrow') wantTip('squirrel', 0.1);

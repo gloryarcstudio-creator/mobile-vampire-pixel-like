@@ -60,6 +60,7 @@ namespace Twilight.Core
             double ix = Or(input.x, 0), iy = Or(input.y, 0);
             double il = Hypot(ix, iy);
             if (il > 1) { ix /= il; iy /= il; }
+            s.pace = Min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
             if (h.chillT > 0) h.chillT -= dt;
             h.wade = T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot)));   // knee-deep in the mire (or in a puddle a Кикимора threw)
             var B = CONFIG.omen.beast; bool beast = hasOmen(s, "beast") && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder

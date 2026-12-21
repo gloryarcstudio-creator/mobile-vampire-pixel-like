@@ -95,6 +95,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null) && T(def.lens) && T(e.state)) { e.state = null; e.spr = null; e.lensCd = def.lens.every; }   // a lens-bearer scared off (or lost) drops the light
                 if ((e.fearT > 0 || e.lost != null) && T(def.jet) && T(e.state)) { e.state = null; e.spr = null; e.jetCd = def.jet.every; }   // so does a smith his nozzle
                 if ((e.fearT > 0 || e.lost != null) && T(def.prowl) && T(e.state)) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
+                if ((e.fearT > 0 || e.lost != null) && T(def.hear) && T(e.state)) e.state = null;   // a blind digger forgets what it heard
                 if (e.fearT > 0)
                 {   // Страшная личина: scared, it runs from the hero and does nothing else
                     e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
@@ -157,6 +158,7 @@ namespace Twilight.Core
                 else if (T(def.jet)) (vx, vy) = bellowsAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.skate)) (vx, vy) = striderAct(s, e, dt, dx, dy, d, slow);
                 else if (T(def.prowl)) (vx, vy) = leopardAct(s, e, dt, dx, dy, d, spd, slow);
+                else if (T(def.hear)) (vx, vy) = moleAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.hook)) (vx, vy) = anglerAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.sting)) (vx, vy) = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
                 else if (T(def.snare)) (vx, vy) = rootAct(s, e, dt, dx, dy, d, spd);
@@ -332,9 +334,11 @@ namespace Twilight.Core
                 else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
-                    if (hurtHero(s, leap ? e.dmg * def.prowl.bite : e.dmg, e.type))
+                    var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run
+                    if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type))
                     {
                         if (T(def.skate)) s.skateBites++;
+                        if (run) { s.moleBites++; s.events.Add("molebite"); }
                         if (leap) { s.leopardHits++; s.events.Add("leopardhit"); }
                     }
                     if (leap) { e.state = "rest"; e.stateT = def.prowl.rest; }
