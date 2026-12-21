@@ -139,6 +139,7 @@ namespace Twilight.App
             ["lshadeup"] = ("longshade", 0.6),
             ["bankshot"] = ("banks", 0.3),
             ["misfire"] = ("misfire", 0.3),
+            ["rookpeck"] = ("rookpeck", 0.3),
             ["caravanup"] = ("caravan", 0.6),
             ["millup"] = ("mill", 0.6),
             ["pendup"] = ("pendulum", 0.6),

@@ -956,6 +956,15 @@ namespace Twilight.Core
               l.fillRect(Round(cx + (f.nx - f.ny * sp) * d), Round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
             }
             l.globalAlpha = 1;
+          } else if (f.type == "rookpeck") {   // Грач на огонёк: the beak strikes the glow, black feathers fly and drift down
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var t = f.t;
+            if (k < 0.3) { l.fillStyle = "rgba(255,255,240," + (1 - k / 0.3).toFixed(3) + ")"; l.fillRect(Round(cx) - 3, Round(cy), 7, 1); l.fillRect(Round(cx), Round(cy) - 3, 1, 7); }
+            for (int i = 0; i < 8; i++) {
+              var an = (double)i / 8 * PI * 2 + 0.4; var v = 22 + (i % 3) * 8; var sway = Sin(t * 9 + i * 1.7) * 3 * k;
+              var px = Round(cx + Cos(an) * v * Min(t, 0.25) * 2 + sway); var py = Round(cy + Sin(an) * v * Min(t, 0.25) * 1.4 + 20 * t * t);
+              l.fillStyle = "rgba(200,190,220," + (0.5 * a).toFixed(3) + ")"; l.fillRect(px - 1, py - 1, i % 2 != 0 ? 4 : 3, 3);
+              l.fillStyle = "rgba(18,12,26," + a.toFixed(3) + ")"; l.fillRect(px, py, i % 2 != 0 ? 3 : 2, 1);
+            }
           } else if (f.type == "misfire") {   // Осечка: the spell bursts in the caster's hand, a ring running out to its reach, shards flying, smoke left
             var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var R = f.r * PPU; var rr = R * (0.25 + 0.75 * Sqrt(k));
             var col = f.hex ? "150,215,255" : "255,70,120"; var hot = f.hex ? "235,250,255" : "255,225,150";

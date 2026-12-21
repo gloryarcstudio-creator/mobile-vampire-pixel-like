@@ -911,6 +911,8 @@ function createAudio() {
     // Долгая тень: a warm low swell as the sun sinks, a soft dark thock as the shadow takes a walker's feet, a falling
     // fifth when it fades into the dusk
     lshadeup:      [800, () => { [196, 294, 392].forEach((f, i) => tone(f, f * 1.005, 1.2, 'triangle', 0.01, i * 0.18)); tone(98, 98, 1.4, 'sine', 0.02); }],
+    rookdive:      [250, () => { tone(620, 380, 0.09, 'sawtooth', 0.01); tone(560, 340, 0.08, 'square', 0.006, 0.12); }],   // Грач на огонёк: a hoarse caw as it goes for the glow
+    rookpeck:      [120, () => { tone(2600, 1800, 0.03, 'square', 0.01); puff(0.12, 0.01); }],   // the beak's tick, a flurry of feathers
     misfire:       [130, () => { tone(900, 1700, 0.05, 'triangle', 0.012); tone(320, 60, 0.16, 'square', 0.022, 0.03); puff(0.09, 0.012); tone(2400, 900, 0.07, 'sine', 0.005, 0.06); }],   // Осечка: the spell squeals and pops in the caster's hand
     lshadehold:    [150, () => { tone(140, 90, 0.12, 'sine', 0.035); tone(70, 55, 0.1, 'square', 0.006, 0.01); }],
     lshadeend:     [600, () => { [392, 262].forEach((f, i) => tone(f, f * 0.99, 0.6, 'triangle', 0.009, i * 0.2)); }],

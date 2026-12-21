@@ -905,6 +905,15 @@ namespace Twilight.Core
             glow(sx + (flip ? -ox : ox), sy + bob + oy, 5 + k * 10, "rgba(120,255,110,A)", 0.4 + k * 0.45);
             l.globalCompositeOperation = "source-over";
           }
+          if (T(d.peck) && a.state == "peck" && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow
+            double ux = Or(a.cdx, 0), uy = Or(a.cdy, 0), cx = sx, cy = sy + bob - lift;
+            for (int i = -1; i <= 1; i++) {
+              double ox = -uy * i * 3, oy = ux * i * 3, L = i == 0 ? 14 : 9;
+              double x0 = Round(cx - ux * 6 + ox) + 0.5, y0 = Round(cy - uy * 6 + oy) + 0.5, x1 = Round(cx - ux * (6 + L) + ox) + 0.5, y1 = Round(cy - uy * (6 + L) + oy) + 0.5;
+              l.strokeStyle = "rgba(16,10,22,0.55)"; l.lineWidth = 3; l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+              l.strokeStyle = "rgba(235,228,255,0.7)"; l.lineWidth = 1; l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+            }
+          }
           if ((a.state == "cast" || a.state == "spin") && !ice) {
             var k = a.state == "spin" ? 0.8 : 1 - a.stateT / (d.ranged != null ? d.ranged.windup : d.lord.windup);
             var hand = d.lord != null ? new double[] { 14, -21 } : d.ranged.hand ?? new double[] { 6, -10 }; var ox = hand[0]; var oy = hand[1];

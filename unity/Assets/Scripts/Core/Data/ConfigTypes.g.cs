@@ -2129,6 +2129,7 @@ namespace Twilight.Core
         public EnemyDefBlow blow;
         public EnemyDefLens lens;
         public EnemyDefSting sting;
+        public EnemyDefPeck peck;
         public EnemyDefStraw straw;
         public EnemyDefGaze gaze;
         public EnemyDefMimic mimic;
@@ -2761,6 +2762,14 @@ namespace Twilight.Core
         public double every = double.NaN;
         public double first = double.NaN;
         public double mul = double.NaN;
+    }
+
+    public sealed partial class EnemyDefPeck
+    {
+        public double reach = double.NaN;
+        public double dash = double.NaN;
+        public double hit = double.NaN;
+        public double rest = double.NaN;
     }
 
     public sealed partial class EnemyDefStraw

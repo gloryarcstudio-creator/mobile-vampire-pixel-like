@@ -4706,6 +4706,31 @@ const META = {
       && misfT.near >= 60 && misfT.near <= 80 && misfT.far === 0 && misfT.self >= 64 && misfT.self <= 84 && misfT.fx && misfT.snd
       && misfT.chain === null && misfT.q2 === 1 && misfT.n2 === 2 && misfT.hits >= 3, JSON.stringify(misfT));
 
+  // Грач на огонёк: a rook within 40 of a spell glowing in a shaman's hand flies at it and pecks it: the spell bursts
+  // (Осечка). One farther off keeps to the hero; a rook whose glow left the hand first turns back, and rests 1.5 s
+  const peckT = await game(() => {
+    const S = window.__sr, P = S.ENEMIES.rook.peck, r = {};
+    const g = createGame(6, { map: 'field' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+    g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; g.xpNext = 1e9;
+    const h = g.hero, ev = [];
+    const step = n => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); } };
+    const foe = (t, x, y, hp) => { const e = S.spawnEnemy(g, t, h.x + x, h.y + y); e.riseT = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+    const sh = foe('shaman', 60, 0, 100), rook = foe('rook', 40, -24, 1000), far = foe('rook', -70, 40, 1000);
+    sh.state = 'cast'; sh.stateT = 0.5; sh.actCd = 9;
+    step(1); r.dive = rook.state; r.far = far.state; r.dives = g.rookDives; r.caw = ev.includes('rookdive');
+    const s0 = Math.round(sh.hp), k0 = Math.round(rook.hp);
+    let n = 0; while (g.rookPecks === 0 && n < 30) { step(1); n++; }
+    r.steps = n; r.pecks = g.rookPecks; r.shaman = sh.state; r.mf = g.mfN; r.peckEv = ev.includes('rookpeck'); r.fx = g.fx.some(f => f.type === 'rookpeck');
+    step(1); r.shHurt = s0 - Math.round(sh.hp); r.rookHurt = k0 - Math.round(rook.hp); r.back = rook.state; r.rest = Math.round(rook.peckCd * 10) / 10;
+    sh.state = 'cast'; sh.stateT = 0.5; rook.x = sh.x - 20; rook.y = sh.y; step(1); r.resting = rook.state;
+    rook.peckCd = 0; step(1); r.again = rook.state; sh.state = null; sh.actCd = 9; step(1); r.gaveUp = rook.state; r.pecks2 = g.rookPecks;
+    return r;
+  });
+  check('Грач на огонёк: грач в 40 шагах от огонька в руке шамана кидается на него, клюёт, и заклятье рвётся; дальний летит к герою; огонёк погас раньше — отворачивает; отдыхает 1,5 с',
+    peckT.dive === 'peck' && peckT.far === null && peckT.dives === 1 && peckT.caw && peckT.steps > 0 && peckT.steps < 20 && peckT.pecks === 1 && peckT.shaman === null
+      && peckT.mf === 1 && peckT.peckEv && peckT.fx && peckT.shHurt >= 64 && peckT.rookHurt > 0 && peckT.back === null && peckT.rest === 1.5
+      && peckT.resting === null && peckT.again === 'peck' && peckT.gaveUp === null && peckT.pecks2 === 1, JSON.stringify(peckT));
+
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
   // knocks a bundle off every 0.45 s (a gem, a coin or a potion); weapons don't; past the far edge it fades with the rest

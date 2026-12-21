@@ -5375,6 +5375,15 @@ function createRenderer(canvas) {
         glow(sx + (flip ? -ox : ox), sy + bob + oy, 5 + k * 10, 'rgba(120,255,110,A)', 0.4 + k * 0.45);
         l.globalCompositeOperation = 'source-over';
       }
+      if (d.peck && a.state === 'peck' && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow
+        const ux = a.cdx || 0, uy = a.cdy || 0, cx = sx, cy = sy + bob - lift;
+        for (let i = -1; i <= 1; i++) {
+          const ox = -uy * i * 3, oy = ux * i * 3, L = i === 0 ? 14 : 9;
+          const x0 = Math.round(cx - ux * 6 + ox) + 0.5, y0 = Math.round(cy - uy * 6 + oy) + 0.5, x1 = Math.round(cx - ux * (6 + L) + ox) + 0.5, y1 = Math.round(cy - uy * (6 + L) + oy) + 0.5;
+          l.strokeStyle = 'rgba(16,10,22,0.55)'; l.lineWidth = 3; l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+          l.strokeStyle = 'rgba(235,228,255,0.7)'; l.lineWidth = 1; l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+        }
+      }
       if ((a.state === 'cast' || a.state === 'spin') && !ice) {
         const k = a.state === 'spin' ? 0.8 : 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
@@ -6982,6 +6991,15 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'rookpeck') {   // Грач на огонёк: the beak strikes the glow, black feathers fly and drift down
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), t = f.t;
+        if (k < 0.3) { l.fillStyle = `rgba(255,255,240,${(1 - k / 0.3).toFixed(3)})`; l.fillRect(Math.round(cx) - 3, Math.round(cy), 7, 1); l.fillRect(Math.round(cx), Math.round(cy) - 3, 1, 7); }
+        for (let i = 0; i < 8; i++) {
+          const an = i / 8 * Math.PI * 2 + 0.4, v = 22 + (i % 3) * 8, sway = Math.sin(t * 9 + i * 1.7) * 3 * k;
+          const px = Math.round(cx + Math.cos(an) * v * Math.min(t, 0.25) * 2 + sway), py = Math.round(cy + Math.sin(an) * v * Math.min(t, 0.25) * 1.4 + 20 * t * t);
+          l.fillStyle = `rgba(200,190,220,${(0.5 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, i % 2 ? 4 : 3, 3);
+          l.fillStyle = `rgba(18,12,26,${a.toFixed(3)})`; l.fillRect(px, py, i % 2 ? 3 : 2, 1);
+        }
       } else if (f.type === 'misfire') {   // Осечка: the spell bursts in the caster's hand, a ring running out to its reach, shards flying, smoke left
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, rr = R * (0.25 + 0.75 * Math.sqrt(k));
         const col = f.hex ? '150,215,255' : '255,70,120', hot = f.hex ? '235,250,255' : '255,225,150';

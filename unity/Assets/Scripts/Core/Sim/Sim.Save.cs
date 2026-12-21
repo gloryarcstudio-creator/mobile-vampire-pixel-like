@@ -88,6 +88,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.lshadeT)) s.lshadeT = MAPS[s.mapId].longshade ? s.t + 30 : 1e9;
             if (double.IsNaN(s.lshadeSndT)) s.lshadeSndT = -9;   // and before the long shadow (C248)
             if (double.IsNaN(s.lshadeN)) { s.lshadeN = 0; s.lshadeHeld = 0; s.lshadeBest = 0; }
+            if (double.IsNaN(s.rookDives)) { s.rookDives = 0; s.rookPecks = 0; }
+            if (double.IsNaN(s.rookSndT)) s.rookSndT = -9;   // and before the rooks at the glow (C250)
             s.mfQ = new List<MfBurst>(); if (double.IsNaN(s.mfSndT)) s.mfSndT = -9;   // and before the misfire (C249): bursts due are not kept
             if (double.IsNaN(s.mfN)) { s.mfN = 0; s.mfHits = 0; s.mfKills = 0; }
             if (double.IsNaN(s.ploughT)) { s.ploughT = MAPS[s.mapId].plough ? s.t + 30 : 1e9; s.ploughN = 0; s.ploughTaken = 0; s.ploughGone = 0; s.ploughRings = 0; s.ploughHits = 0; s.ploughKills = 0; s.ploughBest = 0; }   // and before the ghost plough (C246)

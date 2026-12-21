@@ -98,6 +98,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null) && T(def.prowl) && T(e.state)) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
                 if ((e.fearT > 0 || e.lost != null) && T(def.hear) && T(e.state)) e.state = null;   // a blind digger forgets what it heard
                 if ((e.fearT > 0 || e.lost != null) && T(def.gaze) && T(e.state)) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
+                if (T(def.peck) && !(e.fearT > 0) && e.lost == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
                 if (e.fearT > 0)
                 {   // Страшная личина: scared, it runs from the hero and does nothing else
                     e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;

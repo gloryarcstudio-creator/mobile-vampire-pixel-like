@@ -468,6 +468,7 @@ namespace Twilight.Core
         public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
         public LShade lshade;
         public double lshadeN = double.NaN, lshadeHeld = double.NaN, lshadeBest = double.NaN, lshadeSndT = double.NaN;
+        public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
         public List<MfBurst> mfQ;   // Осечка (C249): bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
         public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
         public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
@@ -1017,6 +1018,7 @@ namespace Twilight.Core
         public double stakeRow = double.NaN;               // Частокол: the last row it ran into
         public double stakeAt = double.NaN;                // and when the stakes may wound it again
         public double trapT = double.NaN;                  // Волчий капкан: held fast in a trap's jaws while it lasts
+        public double peckId = double.NaN, peckCd = double.NaN;   // Грач на огонёк: the caster whose glow it flies at; when it looks again
         public double lshadeT = double.NaN, lshadeN = double.NaN;   // Долгая тень: held on the hero's long shadow while this lasts; the sunset that last took it
         public double shackCd = double.NaN;
         public double shackT = double.NaN;

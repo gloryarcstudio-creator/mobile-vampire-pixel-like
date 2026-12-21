@@ -576,6 +576,37 @@ namespace Twilight.Core
           if (Abs(hit.x - s.hero.x) < s.view.w / 2 + 10 && Abs(hit.y - s.hero.y) < s.view.h / 2 + 10) s.events.Add("arrowfoe");
           return true;
         }
+        // Грач на огонёк: a rook sees a spell glowing in a caster's hand within reach and flies at it; pecking it there sets
+        // the spell off (Осечка). Several rooks may go for one glow: the first there spoils it, the rest turn back
+        internal static (double, double) rookPeck(Game s, Foe e, EnemyDefPeck P, double dt, double vx, double vy)
+        {
+          var h = s.hero;
+          if (e.state != "peck")
+          {
+            if (e.peckCd > 0) { e.peckCd -= dt; return (vx, vy); }
+            Foe best = null; double bd = P.reach * P.reach;
+            forEnemiesNear(s, e.x, e.y, P.reach, o => {
+              if (o.dead || o.state != "cast") return;
+              var R = ENEMIES[o.type].ranged;
+              if (!T(R) || R.arrow) return;
+              double dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+              if (dd < bd) { bd = dd; best = o; }
+            });
+            if (best == null) return (vx, vy);
+            e.state = "peck"; e.peckId = best.id; s.rookDives++;
+            if (s.t - s.rookSndT >= 0.25 && Abs(e.x - h.x) < s.view.w / 2 + 10 && Abs(e.y - h.y) < s.view.h / 2 + 10) { s.rookSndT = s.t; s.events.Add("rookdive"); }
+          }
+          var c = s.enemies.Find(q => q.id == e.peckId);
+          if (c == null || c.dead || c.state != "cast") { e.state = null; e.peckCd = P.rest; return (vx, vy); }
+          double tx = c.x + (h.x - c.x > 0 ? 5 : -5), ty = c.y - 6, gx = tx - e.x, gy = ty - e.y, gd = Or(Hypot(gx, gy), 1);
+          e.cdx = gx / gd; e.cdy = gy / gd;
+          if (gd > P.hit + P.dash * dt) return (gx / gd * P.dash, gy / gd * P.dash);
+          e.x = tx; e.y = ty; e.state = null; e.peckCd = P.rest; s.rookPecks++;   // the beak finds the glow
+          addFx(s, new Fx { type = "rookpeck", x = tx, y = ty, t = 0, life = 0.6 });
+          if (Abs(tx - h.x) < s.view.w / 2 + 10 && Abs(ty - h.y) < s.view.h / 2 + 10) s.events.Add("rookpeck");
+          misfire(s, c, ENEMIES[c.type].ranged);
+          return (0, 0);
+        }
         // Осечка: a caster struck while the spell glows in his hand loses it. The spell bursts at his hand (where the shot would
         // have left it) after every blow of the step: misfireSystem strikes every foe in reach, the caster too
         internal static void misfire(Game s, Foe e, EnemyDefRanged R)

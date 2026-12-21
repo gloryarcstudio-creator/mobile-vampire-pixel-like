@@ -2314,7 +2314,11 @@ const ENEMIES = {
   // Закатная нива (C243): field voles running in litters, rooks wheeling over the rye, sheaves that walk off the field.
   // `straw`: fire takes it `burn` × as hard: its burning ticks hit that much harder (a dry sheaf goes up like tinder)
   vole:     { name: 'Полёвка',          sprite: 'vole',     hp: 8,   speed: 28, dmg: 4,  r: 4,  xp: 1, from: 0,   weight: 10 },
-  rook:     { name: 'Грач',             sprite: 'rook',     hp: 6,   speed: 40, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
+  // Грач на огонёк (`peck`): a rook that sees a spell glowing in a caster's hand within `reach` flies at it (`dash`, not
+  // at the hero) and pecks it once within `hit`: the caster loses the spell as from a blow (Осечка, the burst takes the
+  // rook too). If the spell leaves the hand first it turns back to the hero, and looks again after `rest` s
+  rook:     { name: 'Грач',             sprite: 'rook',     hp: 6,   speed: 40, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true,
+              peck: { reach: 40, dash: 150, hit: 4, rest: 1.5 } },
   sheafman: { name: 'Снопник',          sprite: 'sheafman', hp: 40,  speed: 17, dmg: 8,  r: 7,  xp: 4, from: 120, weight: 3, straw: { burn: 2 } },
   // Пугало (C244): it stands stock-still while the hero looks its way and hops after him while his back is turned. The hero
   // looks where he last walked (h.dirX/dirY): it is seen while the cosine between that and the line from him to it is above
@@ -2420,7 +2424,7 @@ const LORE = {
   scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   vole: 'Полевая мышь, каких в ниве тьма. По одной не страшна, но к закату выходит целыми выводками и бежит прямо по колосьям.',
-  rook: 'Чёрный грач с белёсым клювом. Грачи кружат над нивой стаей, падают сверху, клюют и снова взмывают.',
+  rook: 'Чёрный грач с белёсым клювом. Грачи кружат над нивой стаей, падают сверху, клюют и снова взмывают. На огонёк в руке шамана грач кидается, как на блестяшку, и заклятье рвётся.',
   scarecrow: 'Пугало с дальнего края нивы: мешковина вместо лица, пуговицы вместо глаз, старый кафтан на жерди. Пока на него смотришь, стоит как вкопанное. Отвернёшься — подскакивает ближе. Соломенное: подожжённое, горит вдвое сильнее.',
   sheafman: 'Сноп, который забыли убрать с поля, и он ушёл сам. Перевязан соломенным жгутом, под колосьями тлеют два уголька. Медленный и плотный, но подожжённый горит вдвое сильнее: вспыхивает, как сухая солома.',
   strawgolem: 'Страж Закатной нивы: солома, увязанная на каменном остове, и маковый цвет на груди. Ударом оземь поднимает из жнивья трёх полёвок. Подожжённый, горит вдвое сильнее. Приходит каждые три минуты.',
@@ -2787,6 +2791,7 @@ const TIPS = {
   caravan: { run: true, text: 'Призрачный караван! Пройди сквозь верблюда, и с него упадёт тюк с добычей. Тебя призраки пропускают, а толпу нет: перейди караван, и враги застрянут за ним' },
   mill:   { run: true, text: 'Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу' },
   banks:  { run: true, text: 'Сугроб погасил выстрел! Встань в сугроб или за него, и сгустки шаманов и чары ворожей увязнут в снегу' },
+  rookpeck: { run: true, text: 'Грач клюнул огонёк в руке шамана, и заклятье рвануло! Грачи кидаются на огоньки: води стаю мимо колдунов.' },
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
@@ -10272,6 +10277,7 @@ function createGame(seed, opts = {}) {
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
     bankShots: 0, bankSndT: -9,
+    rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
@@ -11713,6 +11719,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.prowl && e.state) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
     if ((e.fearT > 0 || e.lost) && def.hear && e.state) e.state = null;   // a blind digger forgets what it heard
     if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
+    if (def.peck && !(e.fearT > 0) && !e.lost) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
@@ -15306,6 +15313,35 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
 }
 
+// Грач на огонёк: a rook sees a spell glowing in a caster's hand within reach and flies at it; pecking it there sets
+// the spell off (Осечка). Several rooks may go for one glow: the first there spoils it, the rest turn back
+function rookPeck(s, e, P, dt, vx, vy) {
+  const h = s.hero;
+  if (e.state !== 'peck') {
+    if (e.peckCd > 0) { e.peckCd -= dt; return [vx, vy]; }
+    let best = null, bd = P.reach * P.reach;
+    forEnemiesNear(s, e.x, e.y, P.reach, o => {
+      if (o.dead || o.state !== 'cast') return;
+      const R = ENEMIES[o.type].ranged;
+      if (!R || R.arrow) return;
+      const dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+      if (dd < bd) { bd = dd; best = o; }
+    });
+    if (!best) return [vx, vy];
+    e.state = 'peck'; e.peckId = best.id; s.rookDives++;
+    if (s.t - s.rookSndT >= 0.25 && Math.abs(e.x - h.x) < s.view.w / 2 + 10 && Math.abs(e.y - h.y) < s.view.h / 2 + 10) { s.rookSndT = s.t; s.events.push('rookdive'); }
+  }
+  const o = s.enemies.find(q => q.id === e.peckId);
+  if (!o || o.dead || o.state !== 'cast') { e.state = null; e.peckCd = P.rest; return [vx, vy]; }
+  const tx = o.x + (h.x - o.x > 0 ? 5 : -5), ty = o.y - 6, gx = tx - e.x, gy = ty - e.y, gd = Math.hypot(gx, gy) || 1;
+  e.cdx = gx / gd; e.cdy = gy / gd;
+  if (gd > P.hit + P.dash * dt) return [gx / gd * P.dash, gy / gd * P.dash];
+  e.x = tx; e.y = ty; e.state = null; e.peckCd = P.rest; s.rookPecks++;   // the beak finds the glow
+  addFx(s, { type: 'rookpeck', x: tx, y: ty, t: 0, life: 0.6 });
+  if (Math.abs(tx - h.x) < s.view.w / 2 + 10 && Math.abs(ty - h.y) < s.view.h / 2 + 10) s.events.push('rookpeck');
+  misfire(s, o, ENEMIES[o.type].ranged);
+  return [0, 0];
+}
 // Осечка: a caster struck while the spell glows in his hand loses it. The spell bursts at his hand (where the shot would
 // have left it) after every blow of the step: misfireSystem strikes every foe in reach, the caster too
 function misfire(s, e, R) {
@@ -18962,6 +18998,7 @@ function loadRun(json) {
   s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
   for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
   s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
+  s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
@@ -24612,6 +24649,15 @@ function createRenderer(canvas) {
         glow(sx + (flip ? -ox : ox), sy + bob + oy, 5 + k * 10, 'rgba(120,255,110,A)', 0.4 + k * 0.45);
         l.globalCompositeOperation = 'source-over';
       }
+      if (d.peck && a.state === 'peck' && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow
+        const ux = a.cdx || 0, uy = a.cdy || 0, cx = sx, cy = sy + bob - lift;
+        for (let i = -1; i <= 1; i++) {
+          const ox = -uy * i * 3, oy = ux * i * 3, L = i === 0 ? 14 : 9;
+          const x0 = Math.round(cx - ux * 6 + ox) + 0.5, y0 = Math.round(cy - uy * 6 + oy) + 0.5, x1 = Math.round(cx - ux * (6 + L) + ox) + 0.5, y1 = Math.round(cy - uy * (6 + L) + oy) + 0.5;
+          l.strokeStyle = 'rgba(16,10,22,0.55)'; l.lineWidth = 3; l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+          l.strokeStyle = 'rgba(235,228,255,0.7)'; l.lineWidth = 1; l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
+        }
+      }
       if ((a.state === 'cast' || a.state === 'spin') && !ice) {
         const k = a.state === 'spin' ? 0.8 : 1 - a.stateT / (d.ranged || d.lord).windup;
         const hand = d.lord ? [14, -21] : d.ranged.hand || [6, -10], ox = hand[0], oy = hand[1];
@@ -26219,6 +26265,15 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'rookpeck') {   // Грач на огонёк: the beak strikes the glow, black feathers fly and drift down
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), t = f.t;
+        if (k < 0.3) { l.fillStyle = `rgba(255,255,240,${(1 - k / 0.3).toFixed(3)})`; l.fillRect(Math.round(cx) - 3, Math.round(cy), 7, 1); l.fillRect(Math.round(cx), Math.round(cy) - 3, 1, 7); }
+        for (let i = 0; i < 8; i++) {
+          const an = i / 8 * Math.PI * 2 + 0.4, v = 22 + (i % 3) * 8, sway = Math.sin(t * 9 + i * 1.7) * 3 * k;
+          const px = Math.round(cx + Math.cos(an) * v * Math.min(t, 0.25) * 2 + sway), py = Math.round(cy + Math.sin(an) * v * Math.min(t, 0.25) * 1.4 + 20 * t * t);
+          l.fillStyle = `rgba(200,190,220,${(0.5 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, i % 2 ? 4 : 3, 3);
+          l.fillStyle = `rgba(18,12,26,${a.toFixed(3)})`; l.fillRect(px, py, i % 2 ? 3 : 2, 1);
+        }
       } else if (f.type === 'misfire') {   // Осечка: the spell bursts in the caster's hand, a ring running out to its reach, shards flying, smoke left
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), R = f.r * PPU, rr = R * (0.25 + 0.75 * Math.sqrt(k));
         const col = f.hex ? '150,215,255' : '255,70,120', hot = f.hex ? '235,250,255' : '255,225,150';
@@ -28572,6 +28627,8 @@ function createAudio() {
     // Долгая тень: a warm low swell as the sun sinks, a soft dark thock as the shadow takes a walker's feet, a falling
     // fifth when it fades into the dusk
     lshadeup:      [800, () => { [196, 294, 392].forEach((f, i) => tone(f, f * 1.005, 1.2, 'triangle', 0.01, i * 0.18)); tone(98, 98, 1.4, 'sine', 0.02); }],
+    rookdive:      [250, () => { tone(620, 380, 0.09, 'sawtooth', 0.01); tone(560, 340, 0.08, 'square', 0.006, 0.12); }],   // Грач на огонёк: a hoarse caw as it goes for the glow
+    rookpeck:      [120, () => { tone(2600, 1800, 0.03, 'square', 0.01); puff(0.12, 0.01); }],   // the beak's tick, a flurry of feathers
     misfire:       [130, () => { tone(900, 1700, 0.05, 'triangle', 0.012); tone(320, 60, 0.16, 'square', 0.022, 0.03); puff(0.09, 0.012); tone(2400, 900, 0.07, 'sine', 0.005, 0.06); }],   // Осечка: the spell squeals and pops in the caster's hand
     lshadehold:    [150, () => { tone(140, 90, 0.12, 'sine', 0.035); tone(70, 55, 0.1, 'square', 0.006, 0.01); }],
     lshadeend:     [600, () => { [392, 262].forEach((f, i) => tone(f, f * 0.99, 0.6, 'triangle', 0.009, i * 0.2)); }],
@@ -29777,6 +29834,7 @@ function showBeast(id, back) {
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : d.hear ? `${speedWord(d.speed)}, на звук бежит быстрее тебя` : d.gaze ? 'на виду не двигается, за спиной скачет быстрее тебя' : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.ranged && d.ranged.stick ? [['Стрела', `застревает в первом враге на пути и ранит его в ${d.ranged.stick.mul === 2 ? 'два' : d.ranged.stick.mul} раза сильнее, чем тебя: держи толпу между собой и стрелком`]] : []),
+    ...(d.peck ? [['На огонёк', `кидается на огонёк в руке колдуна в ${d.peck.reach} шагах и срывает заклятье`]] : []),
     ...(d.ranged && !d.ranged.arrow ? [['Осечка', `удар, пока горит огонёк, взрывает заклятье: ему и соседям по ${Math.round(CONFIG.misfire.share * 100)}% его здоровья`]] : []),
     ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
     ...(d.lob ? [['Шишка', `бьёт на ${d.lob.dmg}, отскакивает на ${d.lob.hop} шагов дальше; бросок раз в ${String(d.lob.every).replace('.', ',')} с`]] : []),
@@ -31667,6 +31725,7 @@ function handleEvents() {
     else if (ev === 'lshadeup') wantTip('longshade', 0.6);
     else if (ev === 'bankshot') wantTip('banks', 0.3);
     else if (ev === 'misfire') wantTip('misfire', 0.3);
+    else if (ev === 'rookpeck') wantTip('rookpeck', 0.3);
     else if (ev === 'caravanup') wantTip('caravan', 0.6);
     else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
     else if (ev === 'millup') wantTip('mill', 0.6);

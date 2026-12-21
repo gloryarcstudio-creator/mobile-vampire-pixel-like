@@ -69,6 +69,7 @@ function createGame(seed, opts = {}) {
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
     bankShots: 0, bankSndT: -9,
+    rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
@@ -1510,6 +1511,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.prowl && e.state) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
     if ((e.fearT > 0 || e.lost) && def.hear && e.state) e.state = null;   // a blind digger forgets what it heard
     if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
+    if (def.peck && !(e.fearT > 0) && !e.lost) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
@@ -5103,6 +5105,35 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
 }
 
+// Грач на огонёк: a rook sees a spell glowing in a caster's hand within reach and flies at it; pecking it there sets
+// the spell off (Осечка). Several rooks may go for one glow: the first there spoils it, the rest turn back
+function rookPeck(s, e, P, dt, vx, vy) {
+  const h = s.hero;
+  if (e.state !== 'peck') {
+    if (e.peckCd > 0) { e.peckCd -= dt; return [vx, vy]; }
+    let best = null, bd = P.reach * P.reach;
+    forEnemiesNear(s, e.x, e.y, P.reach, o => {
+      if (o.dead || o.state !== 'cast') return;
+      const R = ENEMIES[o.type].ranged;
+      if (!R || R.arrow) return;
+      const dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+      if (dd < bd) { bd = dd; best = o; }
+    });
+    if (!best) return [vx, vy];
+    e.state = 'peck'; e.peckId = best.id; s.rookDives++;
+    if (s.t - s.rookSndT >= 0.25 && Math.abs(e.x - h.x) < s.view.w / 2 + 10 && Math.abs(e.y - h.y) < s.view.h / 2 + 10) { s.rookSndT = s.t; s.events.push('rookdive'); }
+  }
+  const o = s.enemies.find(q => q.id === e.peckId);
+  if (!o || o.dead || o.state !== 'cast') { e.state = null; e.peckCd = P.rest; return [vx, vy]; }
+  const tx = o.x + (h.x - o.x > 0 ? 5 : -5), ty = o.y - 6, gx = tx - e.x, gy = ty - e.y, gd = Math.hypot(gx, gy) || 1;
+  e.cdx = gx / gd; e.cdy = gy / gd;
+  if (gd > P.hit + P.dash * dt) return [gx / gd * P.dash, gy / gd * P.dash];
+  e.x = tx; e.y = ty; e.state = null; e.peckCd = P.rest; s.rookPecks++;   // the beak finds the glow
+  addFx(s, { type: 'rookpeck', x: tx, y: ty, t: 0, life: 0.6 });
+  if (Math.abs(tx - h.x) < s.view.w / 2 + 10 && Math.abs(ty - h.y) < s.view.h / 2 + 10) s.events.push('rookpeck');
+  misfire(s, o, ENEMIES[o.type].ranged);
+  return [0, 0];
+}
 // Осечка: a caster struck while the spell glows in his hand loses it. The spell bursts at his hand (where the shot would
 // have left it) after every blow of the step: misfireSystem strikes every foe in reach, the caster too
 function misfire(s, e, R) {
@@ -8759,6 +8790,7 @@ function loadRun(json) {
   s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
   for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
   s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
+  s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
