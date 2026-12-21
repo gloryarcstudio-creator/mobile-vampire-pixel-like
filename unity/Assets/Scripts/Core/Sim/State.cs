@@ -280,6 +280,12 @@ namespace Twilight.Core
         public double bubbleSqueeze = double.NaN;
         public double bubbleHeld = double.NaN;
         public double bubbleDrifted = double.NaN;          // Мыловарка: how far her captives floated
+        public double crownShards = double.NaN;            // Гранёный венец: shards out, crystals that fed it, shards lost to a full queue, foes struck, felled; crystals sent home (Самоцветная диадема)
+        public double crownGems = double.NaN;
+        public double crownLost = double.NaN;
+        public double crownHits = double.NaN;
+        public double crownKills = double.NaN;
+        public double crownHome = double.NaN;
         public double lassoN = double.NaN;                 // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, felled, bound
         public double lassoCaught = double.NaN;
         public double lassoHits = double.NaN;
@@ -753,6 +759,14 @@ namespace Twilight.Core
         public double healed = double.NaN;
         public bool wasHurt;
         public double rage = double.NaN;
+        public List<CrownQ> q;                             // Гранёный венец: the shards waiting their turn in the crown
+    }
+
+    // s.weapons[].q[] (Гранёный венец): which way a waiting shard will fly, and the crystal's colour (0 blue, 1 green, 2 red)
+    public sealed partial class CrownQ
+    {
+        public double a = double.NaN;
+        public double tier = double.NaN;
     }
 
     // s.weapons[].ravens[]
@@ -1455,6 +1469,9 @@ namespace Twilight.Core
         public bool lure;
         public double ox = double.NaN;
         public double oy = double.NaN;
+        public double tier = double.NaN;    // Гранёный венец: the shard's colour, its life at the start, whether its kills send their crystals home
+        public double life0 = double.NaN;
+        public double home = double.NaN;
     }
 
     // s.gems[]

@@ -957,6 +957,25 @@ const WEAPONS = {
       { text: '+1 аркан и +10 урона', mod: { count: 1, dmg: 10 } },
     ],
   },
+  // Гранёный венец: a crown of cut crystal over the hero's head, fed by his own collecting (no cooldown of its own). Every
+  // crystal of experience he picks up comes out of it again as `count` cut shards (a green one as count + 1, a red one as
+  // count + 2), `spread` rad apart, flying out the way the crystal came in (turned to the nearest foe within 0.6 rad of it,
+  // CROWN.cone in core.js) at `speed` for `range` and striking `pierce` foes for `dmg` each. They leave the crown one every
+  // `gap` s; at most `queue` wait their turn, the rest are lost. Forest 48 --give crown:1: 21 and 30 (--seed0 48) wins vs
+  // plain 22 / 18, 198–321 dps; ~4 500 crystals a run, 0.85 foes a shard; over half the shards are lost to a full queue
+  // when a magnet brings hundreds of crystals at once
+  crown: {
+    name: 'Гранёный венец', icon: 'iCrown', kind: 'crown', max: 6,
+    desc: 'Каждый подобранный кристалл опыта вылетает из венца гранёным осколком обратно, к врагам в той стороне, откуда прилетел, и прошивает их. Зелёный кристалл даёт два осколка, красный три.',
+    base: { dmg: 12, count: 1, pierce: 2, speed: 240, range: 140, gap: 0.05, queue: 24, spread: 0.22 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Пробивает ещё одного и летит дальше', mod: { pierce: 1, range: 20 } },
+      { text: '+6 урона', mod: { dmg: 6 } },
+      { text: '+1 осколок с каждого кристалла', mod: { count: 1 } },
+      { text: '+8 урона, пробивает ещё одного', mod: { dmg: 8, pierce: 1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1135,6 +1154,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Ловчий аркан', icon: 'iNoose', kind: 'lasso', from: 'lasso', needs: 'trap', evolved: true, max: 1,
     desc: 'Три петли разом и бросок дальше. Упавший враг лежит связанный: не ходит, а удары по нему сильнее, как в капкане.',
     base: { dmg: 80, cd: 1.2, count: 3, reach: 125, big: 10, pull: 0.16, toss: 68, air: 0.5, r: 30, flat: 0.62, spl: 0.85, daze: 0.7, bind: 1.6, edge: 14 },
+  },
+  // `home`: a foe a shard fells sends its crystal straight to the hero, and it comes out of the crown as new shards
+  diadem: {
+    name: 'Самоцветная диадема', icon: 'iDiadem', kind: 'crown', from: 'crown', needs: 'weasel', evolved: true, max: 1,
+    desc: 'Два осколка с каждого кристалла, бьют сильнее и пробивают больше. Враг, сражённый осколком, отдаёт кристалл прямо в диадему, и тот вылетает новыми осколками.',
+    base: { dmg: 40, count: 2, pierce: 4, speed: 260, range: 170, gap: 0.035, queue: 36, spread: 0.2, home: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

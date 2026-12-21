@@ -11,6 +11,23 @@ namespace Twilight.Core
 {
     public static partial class Render
     {
+        // Гранёный венец: the crown floats over the hero's head, bobbing a pixel; while shards wait in it, it glows the colour
+        // of the next one to fly
+        static readonly string[] SHARD_GLOW = { "rgba(147,210,255,A)", "rgba(138,240,108,A)", "rgba(255,110,94,A)" }, SHARD_DOT = { "#d4f0ff", "#d0ffc0", "#ffc8bc" };
+        // a shard leaves the crown and drops to the foes' height (where it really flies) over its first CROWN.drop s
+        static double shardLift(Shot p) => Round((CROWN.lift - 2) * PPU * Max(0, 1 - (p.life0 - p.life) / CROWN.drop));
+        static void heroCrown(Game s, double sx, double sy)
+        {
+          var w = s.weapons.Find(o => WEAPONS[o.id].kind == "crown");
+          if (w == null) return;
+          int q = w.q != null ? w.q.Count : 0; double cy = sy - Round(CROWN.lift * PPU) + 3 + Round(Sin(s.t * 2.6));
+          if (q > 0) {
+            l.globalCompositeOperation = "lighter";
+            glow(sx, cy, 8 + Min(4, q * 0.25), SHARD_GLOW[(int)w.q[0].tier], 0.3 + Min(0.3, q * 0.03));
+            l.globalCompositeOperation = "source-over";
+          }
+          spr("crown", w.id == "crown" ? 0 : 1, sx, cy);
+        }
         static void poiseRing(Game s, double sx, double sy, bool back)
         {
           if (!((s.omens ?? new List<string>())).Contains("poise")) return;

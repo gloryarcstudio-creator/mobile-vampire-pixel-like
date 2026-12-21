@@ -1686,6 +1686,25 @@ const WEAPONS = {
       { text: '+1 аркан и +10 урона', mod: { count: 1, dmg: 10 } },
     ],
   },
+  // Гранёный венец: a crown of cut crystal over the hero's head, fed by his own collecting (no cooldown of its own). Every
+  // crystal of experience he picks up comes out of it again as `count` cut shards (a green one as count + 1, a red one as
+  // count + 2), `spread` rad apart, flying out the way the crystal came in (turned to the nearest foe within 0.6 rad of it,
+  // CROWN.cone in core.js) at `speed` for `range` and striking `pierce` foes for `dmg` each. They leave the crown one every
+  // `gap` s; at most `queue` wait their turn, the rest are lost. Forest 48 --give crown:1: 21 and 30 (--seed0 48) wins vs
+  // plain 22 / 18, 198–321 dps; ~4 500 crystals a run, 0.85 foes a shard; over half the shards are lost to a full queue
+  // when a magnet brings hundreds of crystals at once
+  crown: {
+    name: 'Гранёный венец', icon: 'iCrown', kind: 'crown', max: 6,
+    desc: 'Каждый подобранный кристалл опыта вылетает из венца гранёным осколком обратно, к врагам в той стороне, откуда прилетел, и прошивает их. Зелёный кристалл даёт два осколка, красный три.',
+    base: { dmg: 12, count: 1, pierce: 2, speed: 240, range: 140, gap: 0.05, queue: 24, spread: 0.22 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Пробивает ещё одного и летит дальше', mod: { pierce: 1, range: 20 } },
+      { text: '+6 урона', mod: { dmg: 6 } },
+      { text: '+1 осколок с каждого кристалла', mod: { count: 1 } },
+      { text: '+8 урона, пробивает ещё одного', mod: { dmg: 8, pierce: 1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1864,6 +1883,12 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Ловчий аркан', icon: 'iNoose', kind: 'lasso', from: 'lasso', needs: 'trap', evolved: true, max: 1,
     desc: 'Три петли разом и бросок дальше. Упавший враг лежит связанный: не ходит, а удары по нему сильнее, как в капкане.',
     base: { dmg: 80, cd: 1.2, count: 3, reach: 125, big: 10, pull: 0.16, toss: 68, air: 0.5, r: 30, flat: 0.62, spl: 0.85, daze: 0.7, bind: 1.6, edge: 14 },
+  },
+  // `home`: a foe a shard fells sends its crystal straight to the hero, and it comes out of the crown as new shards
+  diadem: {
+    name: 'Самоцветная диадема', icon: 'iDiadem', kind: 'crown', from: 'crown', needs: 'weasel', evolved: true, max: 1,
+    desc: 'Два осколка с каждого кристалла, бьют сильнее и пробивают больше. Враг, сражённый осколком, отдаёт кристалл прямо в диадему, и тот вылетает новыми осколками.',
+    base: { dmg: 40, count: 2, pierce: 4, speed: 260, range: 170, gap: 0.035, queue: 36, spread: 0.2, home: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -5439,6 +5464,31 @@ function mkDart(evo) {
   return PF.outline(p, { ink: '#141424', amount: 0.55 });
 }
 
+// Гранёный венец: a cut shard of crystal flying point first (it is drawn turned to where it flies): the three crystal
+// colours, blue, green and red, as the crystal it came from; two facets with a bright edge between them
+const SHARD_TIERS = [R.blue, R.green, R.red];
+function mkShard(tier) {
+  const p = PF.create(10, 5), C = SHARD_TIERS[tier];
+  PF.poly(p, [[0.5, 2.5], [3.5, 0.5], [9.5, 2.5]], C.slice(1), { flat: 0.8, rim: false });   // the upper facet, lit
+  PF.poly(p, [[0.5, 2.5], [3.5, 4.5], [9.5, 2.5]], C.slice(0, 4), { flat: 0.25, rim: false });   // the lower one, in shade
+  PF.line(p, 1.5, 2.5, 8.5, 2.5, C[3]); PF.px(p, 8, 2, '#ffffff'); PF.px(p, 3, 1, C[4]);
+  return PF.outline(p, { ink: '#141424', amount: 0.5 });
+}
+// the crown floating over the hero's head: a gold band with three crystal points, the middle one taller. Самоцветная
+// диадема (`evo`): a finer band with a red stone in the middle and green and blue ones either side, beads of gold between
+function mkCrown(evo) {
+  const p = PF.create(15, 10), G = R.gold, C = evo ? [R.green, R.red, R.blue] : [R.ice, R.ice, R.ice];
+  PF.box(p, 1, 6, 13, 3, G, { bias: 0.4 });   // the band
+  for (const [x, top, k] of [[3, 2.5, 0], [7.5, 0.5, 1], [12, 2.5, 2]]) {   // three crystal points rising out of it
+    const r = C[k], w = k === 1 ? 2.2 : 1.8;
+    PF.poly(p, [[x - w, 6.5], [x, top], [x + w, 6.5]], r.slice(1, 4), { flat: 0.6, rim: false });
+    PF.px(p, Math.round(x) - 1, Math.round(top) + 2, r[4]);
+  }
+  for (const x of [2, 5, 10, 13]) PF.px(p, x, 7, G[3]);   // studs
+  if (evo) { PF.px(p, 7, 7, R.red[3]); PF.px(p, 8, 7, R.red[2]); for (const x of [5, 10]) PF.px(p, x, 5, G[3]); }
+  return PF.outline(p, { ink: '#1a1020', amount: 0.6 });
+}
+
 // Праща's stone: a round grey pebble; Счастливый камень's is green with a gold fleck (it is drawn spinning, so round)
 function mkPebble(lucky) {
   const p = PF.create(7, 7);
@@ -5782,6 +5832,19 @@ const ICON_MAKERS = {
     for (const [x, y] of [[2, 6], [1.6, 9], [13.4, 6.4], [13.8, 11], [3, 13.6], [11.8, 14.2]]) PF.px(p, x, y, '#ffffff');   // frost on the rim
     PF.line(p, 9.6, 15.2, 9.6, 15.8, '#bfe6ff');   // an icicle
   },
+  iCrown: p => {   // Гранёный венец: a gold crown with three pale crystal points, a cut shard flying off it to the right
+    const G = R.gold;
+    PF.box(p, 1, 10, 11, 3, G, { bias: 0.4 });
+    for (const [x, top, w] of [[3, 6, 1.8], [6.5, 3.5, 2.2], [10, 6, 1.8]]) { PF.poly(p, [[x - w, 10.5], [x, top], [x + w, 10.5]], R.ice.slice(1, 4), { flat: 0.6, rim: false }); PF.px(p, Math.round(x) - 1, Math.round(top) + 2, '#ffffff'); }
+    for (const x of [2, 5, 8, 11]) PF.px(p, x, 11, G[3]);
+    PF.poly(p, [[11, 4], [13, 2.6], [15.5, 1.5], [13.4, 3.6]], R.blue.slice(1), { flat: 0.7, rim: false });   // the shard
+    for (const [x, y] of [[10, 5], [9, 6]]) PF.px(p, x, y, '#d4f0ff'); },
+  iDiadem: p => {   // Самоцветная диадема: a finer crown with a red stone in the middle, green and blue either side, shards fanning out
+    const G = R.gold;
+    PF.box(p, 1, 10, 13, 3, G, { bias: 0.4 });
+    for (const [x, top, w, r] of [[3.5, 6, 1.8, R.green], [7.5, 3, 2.4, R.red], [11.5, 6, 1.8, R.blue]]) { PF.poly(p, [[x - w, 10.5], [x, top], [x + w, 10.5]], r.slice(1, 4), { flat: 0.6, rim: false }); PF.px(p, Math.round(x) - 1, Math.round(top) + 2, '#ffffff'); }
+    for (const x of [2, 5, 10, 13]) PF.px(p, x, 11, G[3]);
+    PF.line(p, 1, 3, 3, 1, R.green[3]); PF.line(p, 13, 1, 15, 3, R.blue[3]); PF.px(p, 7, 0, R.red[3]); PF.px(p, 8, 0, R.red[4]); },
   iLasso: p => {   // Аркан: a coil of hemp rope, two turns, its free end running out into an open noose at the top right
     const RP = ['#3a2412', '#6e4a26', '#a8804a', '#dcbc84'];
     const ring = (cx, cy, rx, ry, a0, a1, c) => { for (let i = 0; i <= 40; i++) { const a = a0 + (a1 - a0) * i / 40, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
@@ -9262,6 +9325,8 @@ const SPRITES = {
   pebble:   { n: 1, make: () => mkPebble(false) },
   pebbleLucky: { n: 1, make: () => mkPebble(true) },
   dart:     { n: 1, make: () => mkDart(false) },
+  shard:    { n: 3, make: f => mkShard(f) },
+  crown:    { n: 2, make: f => mkCrown(f === 1) },
   dartGold: { n: 1, make: () => mkDart(true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
@@ -9656,6 +9721,7 @@ function createGame(seed, opts = {}) {
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
+    crownShards: 0, crownGems: 0, crownLost: 0, crownHits: 0, crownKills: 0, crownHome: 0,   // Гранёный венец: shards out, crystals that fed it, shards lost to a full queue, foes struck, felled; crystals sent home (Самоцветная диадема)
     lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0, lassoSpins: 0, lassoSwept: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero; Табунщик's swings, foes the swung one struck
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, stasisT: 0, stasisCd: 0, stasisAt: 0, stasisDur: 0, stasisN: 0, stasisTime: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
@@ -15325,6 +15391,51 @@ function bubblePop(s, x, y, B, e) {
 const lassoKind = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.ghost);
 const lassoable = (o, big) => edible(o) && !o.state && !o.hurl && !o.lasso && !(o.trapT > 0) && o.r <= big && lassoKind(ENEMIES[o.type]);
 // the nearest such foes within reach are roped at once, one noose each; the foe is out of reach from then on (under) till it lands
+// Гранёный венец: a crystal the hero picks up is queued in every crown he wears as `count` shards (+1 for a green one, +2
+// for a red one), fanned `spread` apart round the way it came in (from the hero to where it was when he took it)
+const CROWN = { lift: 11, drop: 0.12, kb: 20, r: 3, cone: 0.6 };   // `lift`: the crown over the hero's middle; a shard is drawn dropping from it to the foes' height over `drop` s;
+// `cone`: how far it may turn off its way out towards a foe
+function crownFeed(s, g) {
+  const h = s.hero;
+  for (const w of s.weapons) {
+    if (WEAPONS[w.id].kind !== 'crown') continue;
+    const ws = w.st, q = w.q || (w.q = []), tier = g.v >= 10 ? 2 : g.v >= 3 ? 1 : 0, n = ws.count + tier;
+    const dx = g.x - h.x, dy = g.y - h.y, a = Math.hypot(dx, dy) > 0.5 ? Math.atan2(dy, dx) : (s.crownGems % 8) * Math.PI / 4;
+    s.crownGems++;
+    for (let i = 0; i < n; i++) {
+      if (q.length >= ws.queue) { s.crownLost += n - i; break; }
+      q.push({ a: a + (i - (n - 1) / 2) * ws.spread, tier });
+    }
+  }
+}
+// the shards leave the crown one every `gap` s (Песочные часы make it shorter), straight out for `range`, turned to a foe near
+// that way if there is one
+function crownAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, q = w.q;
+  if (!q || !q.length) { w.cd = Math.max(0, w.cd - dt); return; }
+  w.cd -= dt;
+  let shot = 0;
+  const R = ws.range * st.area, aimed = new Set();
+  while (q.length && w.cd <= 0) {
+    const o = q.shift(), sp = ws.speed;
+    let a = o.a, best = null, bd = 1e9;   // it turns to the nearest foe within `cone` of its way out, one not aimed at yet if it can
+    forEnemiesNear(s, h.x, h.y, R, e => {
+      if (e.prop || e.sleep || e.under) return;
+      let da = Math.atan2(e.y - h.y, e.x - h.x) - o.a;
+      while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+      if (Math.abs(da) > CROWN.cone) return;
+      const d = Math.hypot(e.x - h.x, e.y - h.y) + (aimed.has(e.id) ? R : 0);
+      if (d < bd) { bd = d; best = e; }
+    });
+    if (best) { a = Math.atan2(best.y - h.y, best.x - h.x); aimed.add(best.id); }
+    const life = R / sp;   // (it flies at the height of the foes; it is drawn dropping from the crown at first)
+    s.projectiles.push({ kind: 'shard', x: h.x, y: h.y - 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: ws.dmg, pierce: ws.pierce,
+      r: CROWN.r * st.area, life, life0: life, hit: new Set(), kb: CROWN.kb, tier: o.tier, home: ws.home || 0 });
+    w.cd += ws.gap * st.cd; s.crownShards++; shot++;
+  }
+  if (shot) s.events.push('crownshot');
+}
+
 function lassoAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
   if ((w.cd -= dt) > 0) return;
@@ -15667,6 +15778,7 @@ function weaponSystem(s, dt) {
       case 'stakes': stakesAct(s, w, ws, dt); break;
       case 'bubble': bubbleAct(s, w, ws, dt); break;
       case 'lasso': lassoAct(s, w, ws, dt); break;
+      case 'crown': crownAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -16449,7 +16561,16 @@ function projectileSystem(s, dt) {
       if (shieldBlocks(s, e, p.vx, p.vy)) { p.pierce = 0; return false; }   // stopped dead on the slab
       const sp = Math.hypot(p.vx, p.vy) || 1;
       if (p.slow) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'ice'; }   // (the slow's kind is only for the look)
+      const g0 = s.gems.length;
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+      if (p.kind === 'shard') {   // Гранёный венец
+        s.crownHits++;
+        if (e.dead) {
+          s.crownKills++;
+          if (p.home) for (let i = g0; i < s.gems.length; i++) { const g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.crownHome++; } }   // Самоцветная диадема: its crystal flies home
+        }
+        addFx(s, { type: 'shardhit', x: e.x, y: e.y - e.r * 0.5, tier: p.tier, t: 0, life: 0.25 });
+      }
       if (p.burn && !e.dead && !e.prop) {   // Негасимый фонарь: the flame sets it alight (or keeps it burning)
         if (!(e.burnT > 0)) { e.burnT = 0; e.burnAcc = 0; e.burnDmg = 0; e.burnSrc = p.src; }
         e.burnT = Math.max(e.burnT, p.burn); e.burnDmg = Math.max(e.burnDmg, p.dmg * BURN.k);
@@ -16583,6 +16704,7 @@ function pickupSystem(s, dt) {
     }
     if (pull(g)) {
       s.gems.splice(i, 1);
+      crownFeed(s, g);   // Гранёный венец: it comes out again as shards
       const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
       let v = g.v * s.stats.growth;
       if (s.stats.sage > 0 && s.rng() < s.stats.sage) {   // Чаша мудреца: this one counts twice
@@ -17755,6 +17877,7 @@ function loadRun(json) {
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'stasisT', 'stasisCd', 'stasisAt', 'stasisDur', 'stasisN', 'stasisTime', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
+  for (const k of ['crownShards', 'crownGems', 'crownLost', 'crownHits', 'crownKills', 'crownHome']) s[k] = s[k] || 0;   // Гранёный венец
   for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems', 'lassoSpins', 'lassoSwept']) s[k] = s[k] || 0;   // Аркан
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
@@ -19386,6 +19509,22 @@ function createRenderer(canvas) {
   const FORGE_FX = { t0: 0.3, hit: 0.36, hold: 0.5, spark: 0.7 };   // Кузня's opening: first blow, gap between blows, the pause before it rises, sparks' life
   const POISE_RX = 17, POISE_RY = 6.5, POISE_Y = 13.5;
   const poiseAt = (i, n) => { const a = Math.PI / 2 + i / n * Math.PI * 2; return [Math.cos(a) * POISE_RX, POISE_Y + Math.sin(a) * POISE_RY, Math.sin(a)]; };
+  // Гранёный венец: the crown floats over the hero's head, bobbing a pixel; while shards wait in it, it glows the colour of
+  // the next one to fly
+  const SHARD_GLOW = ['rgba(147,210,255,A)', 'rgba(138,240,108,A)', 'rgba(255,110,94,A)'], SHARD_DOT = ['#d4f0ff', '#d0ffc0', '#ffc8bc'];
+  // a shard leaves the crown and drops to the foes' height (where it really flies) over its first CROWN.drop s
+  const shardLift = p => Math.round((CROWN.lift - 2) * PPU * Math.max(0, 1 - (p.life0 - p.life) / CROWN.drop));
+  function heroCrown(s, sx, sy) {
+    const w = s.weapons.find(o => WEAPONS[o.id].kind === 'crown');
+    if (!w) return;
+    const q = w.q ? w.q.length : 0, cy = sy - Math.round(CROWN.lift * PPU) + 3 + Math.round(Math.sin(s.t * 2.6));
+    if (q) {
+      l.globalCompositeOperation = 'lighter';
+      glow(sx, cy, 8 + Math.min(4, q * 0.25), SHARD_GLOW[w.q[0].tier], 0.3 + Math.min(0.3, q * 0.03));
+      l.globalCompositeOperation = 'source-over';
+    }
+    spr('crown', w.id === 'crown' ? 0 : 1, sx, cy);
+  }
   function poiseRing(s, sx, sy, back) {
     if (!(s.omens || []).includes('poise')) return;
     const P = CONFIG.omen.poise, full = s.poise >= P.cap, cy = sy + POISE_Y;
@@ -22317,6 +22456,7 @@ function createRenderer(canvas) {
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        heroCrown(s, sx, sy);
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
@@ -23454,6 +23594,14 @@ function createRenderer(canvas) {
       }
     }
     for (const p of s.projectiles) if (p.kind === 'crack') glow(X(p.x), Y(p.y) + 4, 12, 'rgba(255,120,40,A)', 0.6 * Math.min(1, p.life / 0.15));
+    for (const p of s.projectiles) if (p.kind === 'shard') {   // Гранёный венец: a soft glow and a short glitter behind each shard
+      const up = shardLift(p);
+      glow(X(p.x), Y(p.y) - up, 7, SHARD_GLOW[p.tier], 0.45);
+      for (let k = 1; k <= 3; k++) {
+        l.fillStyle = SHARD_GLOW[p.tier].replace('A', (0.55 - k * 0.15).toFixed(2));
+        l.fillRect(Math.round(X(p.x - p.vx * 0.014 * k)), Math.round(Y(p.y - p.vy * 0.014 * k)) - up, k > 2 ? 1 : 2, 1);
+      }
+    }
     for (const p of s.projectiles) if (p.kind === 'bolt') {
       glow(X(p.x), Y(p.y), p.star ? 11 : 9, p.star ? 'rgba(255,200,80,A)' : 'rgba(160,100,255,A)', 0.5);
       for (let k = 1; k <= 3; k++) {
@@ -23494,6 +23642,10 @@ function createRenderer(canvas) {
         l.globalAlpha = fade; l.fillStyle = C[1]; l.fillRect(hx - 2, hy, 5, 1); l.fillRect(hx, hy - 2, 1, 5);   // a little cross of flame
         l.fillStyle = C[2]; l.fillRect(hx - 1, hy - 1, 3, 3);
         l.fillStyle = C[3]; l.fillRect(hx, hy, 1, 1); l.fillRect(Math.round(sx + ux * 2), Math.round(sy + uy * 2), 1, 1); l.globalAlpha = 1;
+      }
+      else if (p.kind === 'shard') {   // a cut shard, point first, turned to where it flies (in sixteenth turns)
+        const sp = SP.shard[p.tier], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
+        l.save(); l.translate(X(p.x), Y(p.y) - shardLift(p)); l.rotate(a); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore();
       }
       else if (p.kind === 'dart') {   // a stone dart, turned to where it flies (in sixteenth turns)
         const sp = SP[p.gold ? 'dartGold' : 'dart'][0], a = Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 8)) * (Math.PI / 8);
@@ -24414,6 +24566,13 @@ function createRenderer(canvas) {
         glow(cx, cy, 10 + Math.min(10, f.n), f.fire ? 'rgba(90,120,255,A)' : 'rgba(150,225,255,A)', 0.6 * (1 - k));
         l.strokeStyle = f.fire ? '#8fb0ff' : '#bff0ff'; l.globalAlpha = 0.7 * (1 - k); l.lineWidth = 1;
         l.beginPath(); l.ellipse(Math.round(cx) + 0.5, Math.round(cy) + 0.5, r, r * 0.75, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'shardhit') {   // a shard strikes: a flash of its colour and four glints thrown off
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), C = SHARD_DOT[f.tier];
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy, 6, SHARD_GLOW[f.tier], 0.55 * (1 - k));
+        l.globalAlpha = 1 - k; l.fillStyle = C;
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4, d = 2 + k * 5; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d), 1, 1); }
         l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'soulhit') {   // a soul flame strikes: a small pale flash, four motes thrown off
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), C = f.fire ? SOUL_FIRE : SOUL_FL;
@@ -26930,6 +27089,7 @@ function createAudio() {
     shacksnap: [300, () => { tone(1200, 600, 0.05, 'square', 0.02); [1500, 1100, 1700, 1300, 900].forEach((f, i) => tone(f, f * 0.8, 0.03, 'triangle', 0.007, 0.03 + i * 0.03)); }],   // a dash snaps it: links ringing apart
     shackfree: [300, () => { tone(900, 700, 0.04, 'triangle', 0.01); [600, 500, 420].forEach((f, i) => tone(f, f * 0.9, 0.04, 'square', 0.006, 0.06 + i * 0.07)); }],   // it springs open and drops
     shackmiss: [400, () => { tone(400, 200, 0.08, 'triangle', 0.008); puff(0.12, 0.008); }],   // thrown short: the chain thumps the ground
+    crownshot:  [80, () => { tone(2300, 3100, 0.05, 'triangle', 0.007); tone(3500, 3500, 0.03, 'sine', 0.003, 0.025); }],   // Гранёный венец: a shard leaves the crown, a high glassy tick
     lassogo:    [250, () => { puff(0.1, 0.008); tone(900, 1500, 0.08, 'triangle', 0.005); tone(1500, 1100, 0.04, 'sine', 0.003, 0.07); }],   // Аркан: the noose whirrs out and snaps tight
     stasisin:   [400, () => { tone(1400, 520, 0.55, 'sine', 0.006); tone(700, 260, 0.6, 'triangle', 0.004, 0.05); puff(0.3, 0.004); }],   // Застывший миг: time stops, a glassy chime falling away
     stasisout:  [400, () => { tone(520, 1200, 0.25, 'sine', 0.005); }],   // and starts again, rising
@@ -27005,7 +27165,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['crownshot', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -29189,6 +29349,7 @@ const W_NUM_BY = {
   stakes: { count: 'Колья', cd: 'Встаёт раз в', wear: 'Выдерживает ударов', rise: '', rehit: 'Ранит врага раз в', life: 'Стоит', reach: '', back: '', gap: '', kb: '' },
   bubble: { count: 'Пузыри', cd: 'Пузыри раз в', hold: 'Держит', splash: 'Брызги шириной' },
   lasso: { count: 'Арканы', cd: 'Бросок раз в', toss: 'Бросает на', r: 'Круг', reach: '', big: '', pull: '', air: '', flat: '', spl: '', daze: '' },
+  crown: { count: 'Осколков с кристалла', range: 'Летит на', gap: '', queue: '', spread: '', speed: '', home: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»

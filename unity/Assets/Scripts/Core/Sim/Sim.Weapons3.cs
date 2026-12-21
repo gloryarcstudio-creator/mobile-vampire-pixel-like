@@ -823,7 +823,18 @@ namespace Twilight.Core
               if (shieldBlocks(s, e, p.vx, p.vy)) { p.pierce = 0; return false; }   // stopped dead on the slab
               var sp = Or(Hypot(p.vx, p.vy), 1);
               if (T(p.slow)) { e.slowT = Max(Or(e.slowT, 0), p.slow); e.slowBy = "ice"; }   // (the slow's kind is only for the look)
+              int g0 = s.gems.Count;
               damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+              if (p.kind == "shard")   // Гранёный венец
+              {
+                  s.crownHits++;
+                  if (e.dead)
+                  {
+                      s.crownKills++;
+                      if (T(p.home)) for (int i = g0; i < s.gems.Count; i++) { var g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.crownHome++; } }   // Самоцветная диадема: its crystal flies home
+                  }
+                  addFx(s, new Fx { type = "shardhit", x = e.x, y = e.y - e.r * 0.5, tier = p.tier, t = 0, life = 0.25 });
+              }
               if (T(p.burn) && !e.dead && !e.prop) {   // Негасимый фонарь: the flame sets it alight (or keeps it burning)
                 if (!(e.burnT > 0)) { e.burnT = 0; e.burnAcc = 0; e.burnDmg = 0; e.burnSrc = p.src; }
                 e.burnT = Max(e.burnT, p.burn); e.burnDmg = Max(e.burnDmg, p.dmg * BURN.k);

@@ -59,6 +59,7 @@ function createGame(seed, opts = {}) {
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
     bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0, bubbleDrifted: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
+    crownShards: 0, crownGems: 0, crownLost: 0, crownHits: 0, crownKills: 0, crownHome: 0,   // Гранёный венец: shards out, crystals that fed it, shards lost to a full queue, foes struck, felled; crystals sent home (Самоцветная диадема)
     lassoN: 0, lassoCaught: 0, lassoHits: 0, lassoSplash: 0, lassoKills: 0, lassoBound: 0, lassoGems: 0, lassoSpins: 0, lassoSwept: 0,   // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, foes felled, bound (Ловчий аркан), crystals sent to the hero; Табунщик's swings, foes the swung one struck
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, weasel: null, weaselRuns: 0, weaselGems: 0, weaselXp: 0, stasisT: 0, stasisCd: 0, stasisAt: 0, stasisDur: 0, stasisN: 0, stasisTime: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
@@ -5728,6 +5729,51 @@ function bubblePop(s, x, y, B, e) {
 const lassoKind = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.ghost);
 const lassoable = (o, big) => edible(o) && !o.state && !o.hurl && !o.lasso && !(o.trapT > 0) && o.r <= big && lassoKind(ENEMIES[o.type]);
 // the nearest such foes within reach are roped at once, one noose each; the foe is out of reach from then on (under) till it lands
+// Гранёный венец: a crystal the hero picks up is queued in every crown he wears as `count` shards (+1 for a green one, +2
+// for a red one), fanned `spread` apart round the way it came in (from the hero to where it was when he took it)
+const CROWN = { lift: 11, drop: 0.12, kb: 20, r: 3, cone: 0.6 };   // `lift`: the crown over the hero's middle; a shard is drawn dropping from it to the foes' height over `drop` s;
+// `cone`: how far it may turn off its way out towards a foe
+function crownFeed(s, g) {
+  const h = s.hero;
+  for (const w of s.weapons) {
+    if (WEAPONS[w.id].kind !== 'crown') continue;
+    const ws = w.st, q = w.q || (w.q = []), tier = g.v >= 10 ? 2 : g.v >= 3 ? 1 : 0, n = ws.count + tier;
+    const dx = g.x - h.x, dy = g.y - h.y, a = Math.hypot(dx, dy) > 0.5 ? Math.atan2(dy, dx) : (s.crownGems % 8) * Math.PI / 4;
+    s.crownGems++;
+    for (let i = 0; i < n; i++) {
+      if (q.length >= ws.queue) { s.crownLost += n - i; break; }
+      q.push({ a: a + (i - (n - 1) / 2) * ws.spread, tier });
+    }
+  }
+}
+// the shards leave the crown one every `gap` s (Песочные часы make it shorter), straight out for `range`, turned to a foe near
+// that way if there is one
+function crownAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats, q = w.q;
+  if (!q || !q.length) { w.cd = Math.max(0, w.cd - dt); return; }
+  w.cd -= dt;
+  let shot = 0;
+  const R = ws.range * st.area, aimed = new Set();
+  while (q.length && w.cd <= 0) {
+    const o = q.shift(), sp = ws.speed;
+    let a = o.a, best = null, bd = 1e9;   // it turns to the nearest foe within `cone` of its way out, one not aimed at yet if it can
+    forEnemiesNear(s, h.x, h.y, R, e => {
+      if (e.prop || e.sleep || e.under) return;
+      let da = Math.atan2(e.y - h.y, e.x - h.x) - o.a;
+      while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+      if (Math.abs(da) > CROWN.cone) return;
+      const d = Math.hypot(e.x - h.x, e.y - h.y) + (aimed.has(e.id) ? R : 0);
+      if (d < bd) { bd = d; best = e; }
+    });
+    if (best) { a = Math.atan2(best.y - h.y, best.x - h.x); aimed.add(best.id); }
+    const life = R / sp;   // (it flies at the height of the foes; it is drawn dropping from the crown at first)
+    s.projectiles.push({ kind: 'shard', x: h.x, y: h.y - 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: ws.dmg, pierce: ws.pierce,
+      r: CROWN.r * st.area, life, life0: life, hit: new Set(), kb: CROWN.kb, tier: o.tier, home: ws.home || 0 });
+    w.cd += ws.gap * st.cd; s.crownShards++; shot++;
+  }
+  if (shot) s.events.push('crownshot');
+}
+
 function lassoAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
   if ((w.cd -= dt) > 0) return;
@@ -6070,6 +6116,7 @@ function weaponSystem(s, dt) {
       case 'stakes': stakesAct(s, w, ws, dt); break;
       case 'bubble': bubbleAct(s, w, ws, dt); break;
       case 'lasso': lassoAct(s, w, ws, dt); break;
+      case 'crown': crownAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -6852,7 +6899,16 @@ function projectileSystem(s, dt) {
       if (shieldBlocks(s, e, p.vx, p.vy)) { p.pierce = 0; return false; }   // stopped dead on the slab
       const sp = Math.hypot(p.vx, p.vy) || 1;
       if (p.slow) { e.slowT = Math.max(e.slowT || 0, p.slow); e.slowBy = 'ice'; }   // (the slow's kind is only for the look)
+      const g0 = s.gems.length;
       damageEnemy(s, e, p.dmg, p.vx / sp, p.vy / sp, p.kb);
+      if (p.kind === 'shard') {   // Гранёный венец
+        s.crownHits++;
+        if (e.dead) {
+          s.crownKills++;
+          if (p.home) for (let i = g0; i < s.gems.length; i++) { const g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.crownHome++; } }   // Самоцветная диадема: its crystal flies home
+        }
+        addFx(s, { type: 'shardhit', x: e.x, y: e.y - e.r * 0.5, tier: p.tier, t: 0, life: 0.25 });
+      }
       if (p.burn && !e.dead && !e.prop) {   // Негасимый фонарь: the flame sets it alight (or keeps it burning)
         if (!(e.burnT > 0)) { e.burnT = 0; e.burnAcc = 0; e.burnDmg = 0; e.burnSrc = p.src; }
         e.burnT = Math.max(e.burnT, p.burn); e.burnDmg = Math.max(e.burnDmg, p.dmg * BURN.k);
@@ -6986,6 +7042,7 @@ function pickupSystem(s, dt) {
     }
     if (pull(g)) {
       s.gems.splice(i, 1);
+      crownFeed(s, g);   // Гранёный венец: it comes out again as shards
       const c = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#93d2ff';
       let v = g.v * s.stats.growth;
       if (s.stats.sage > 0 && s.rng() < s.stats.sage) {   // Чаша мудреца: this one counts twice
@@ -8158,6 +8215,7 @@ function loadRun(json) {
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'weaselRuns', 'weaselGems', 'weaselXp', 'stasisT', 'stasisCd', 'stasisAt', 'stasisDur', 'stasisN', 'stasisTime', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
   s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
   for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld', 'bubbleDrifted']) s[k] = s[k] || 0;   // Зачарованные пузыри
+  for (const k of ['crownShards', 'crownGems', 'crownLost', 'crownHits', 'crownKills', 'crownHome']) s[k] = s[k] || 0;   // Гранёный венец
   for (const k of ['lassoN', 'lassoCaught', 'lassoHits', 'lassoSplash', 'lassoKills', 'lassoBound', 'lassoGems', 'lassoSpins', 'lassoSwept']) s[k] = s[k] || 0;   // Аркан
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;

@@ -37,4 +37,4 @@ for (let k = 1; k <= sc.steps && !s.over; k++) {
   s.events.length = 0;
 }
 fs.writeFileSync(OUT, JSON.stringify({ scenario: sc, inputs, hashes }));
-console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}`);
+console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}` + (s.crownShards ? `, crown shards ${s.crownShards}, hits ${s.crownHits}, kills ${s.crownKills}, home ${s.crownHome}, lost ${s.crownLost}` : ""));

@@ -685,6 +685,13 @@ namespace Twilight.Core
             l.strokeStyle = f.fire ? "#8fb0ff" : "#bff0ff"; l.globalAlpha = 0.7 * (1 - k); l.lineWidth = 1;
             l.beginPath(); l.ellipse(Round(cx) + 0.5, Round(cy) + 0.5, r, r * 0.75, 0, 0, PI * 2); l.stroke();
             l.globalAlpha = 1; l.globalCompositeOperation = "source-over";
+          } else if (f.type == "shardhit") {   // a shard strikes: a flash of its colour and four glints thrown off
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var C = SHARD_DOT[(int)f.tier];
+            l.globalCompositeOperation = "lighter";
+            glow(cx, cy, 6, SHARD_GLOW[(int)f.tier], 0.55 * (1 - k));
+            l.globalAlpha = 1 - k; l.fillStyle = C;
+            for (int i = 0; i < 4; i++) { var a = i * PI / 2 + 0.4; var d = 2 + k * 5; l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d), 1, 1); }
+            l.globalAlpha = 1; l.globalCompositeOperation = "source-over";
           } else if (f.type == "soulhit") {   // a soul flame strikes: a small pale flash, four motes thrown off
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var C = f.fire ? SOUL_FIRE : SOUL_FL;
             l.globalCompositeOperation = "lighter";

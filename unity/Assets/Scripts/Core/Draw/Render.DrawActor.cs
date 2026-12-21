@@ -95,6 +95,7 @@ namespace Twilight.Core
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
             if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+            heroCrown(s, sx, sy);
             poiseRing(s, sx, sy, false);
             wardBerries(s, X, Y, false);
             if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt

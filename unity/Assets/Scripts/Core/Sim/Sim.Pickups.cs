@@ -112,6 +112,7 @@ namespace Twilight.Core
             }
             if (pull(g)) {
               s.gems.RemoveAt(i);
+              crownFeed(s, g);   // Гранёный венец: it comes out again as shards
               var c = g.v >= 10 ? "#ff6e5e" : g.v >= 3 ? "#8af06c" : "#93d2ff";
               var v = g.v * s.stats.growth;
               if (s.stats.sage > 0 && s.rng() < s.stats.sage) {   // Чаша мудреца: this one counts twice

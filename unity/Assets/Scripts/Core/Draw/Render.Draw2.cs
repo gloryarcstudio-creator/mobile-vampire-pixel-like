@@ -385,6 +385,14 @@ namespace Twilight.Core
           }
         } }
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "crack") glow(X(p.x), Y(p.y) + 4, 12, "rgba(255,120,40,A)", 0.6 * Min(1, p.life / 0.15)); }
+        for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "shard") {   // Гранёный венец: a soft glow and a short glitter behind each shard
+          var up = shardLift(p);
+          glow(X(p.x), Y(p.y) - up, 7, SHARD_GLOW[(int)p.tier], 0.45);
+          for (int k = 1; k <= 3; k++) {
+            l.fillStyle = SHARD_GLOW[(int)p.tier].Replace("A", (0.55 - k * 0.15).toFixed(2));
+            l.fillRect(Round(X(p.x - p.vx * 0.014 * k)), Round(Y(p.y - p.vy * 0.014 * k)) - up, k > 2 ? 1 : 2, 1);
+          }
+        } }
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "bolt") {
           glow(X(p.x), Y(p.y), p.star ? 11 : 9, p.star ? "rgba(255,200,80,A)" : "rgba(160,100,255,A)", 0.5);
           for (int k = 1; k <= 3; k++) {
@@ -425,6 +433,10 @@ namespace Twilight.Core
             l.globalAlpha = fade; l.fillStyle = C[1]; l.fillRect(hx - 2, hy, 5, 1); l.fillRect(hx, hy - 2, 1, 5);   // a little cross of flame
             l.fillStyle = C[2]; l.fillRect(hx - 1, hy - 1, 3, 3);
             l.fillStyle = C[3]; l.fillRect(hx, hy, 1, 1); l.fillRect(Round(sx + ux * 2), Round(sy + uy * 2), 1, 1); l.globalAlpha = 1;
+          }
+          else if (p.kind == "shard") {   // a cut shard, point first, turned to where it flies (in sixteenth turns)
+            var sp = SP["shard"][(int)p.tier]; double a = Round(Atan2(p.vy, p.vx) / (PI / 8)) * (PI / 8);
+            l.save(); l.translate(X(p.x), Y(p.y) - shardLift(p)); l.rotate(a); l.drawImage(sp.n, -Floor((double)sp.w / 2), -Floor((double)sp.h / 2)); l.restore();
           }
           else if (p.kind == "dart") {   // a stone dart, turned to where it flies (in sixteenth turns)
             var sp = SP[p.gold ? "dartGold" : "dart"][0]; double a = Round(Atan2(p.vy, p.vx) / (PI / 8)) * (PI / 8);

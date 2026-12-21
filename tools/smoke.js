@@ -3507,6 +3507,62 @@ const META = {
     /^true,true:pull:40,0\.(6[7-9]|7),90,true,(3[6-9]|4[0-4]),(29|3[0-5]),true,true,0,1,1$/.test(lassoT.throw) && lassoT.gems === '4,true,true,0' && /^(\d+),\1$/.test(lassoT.edge) && lassoT.skip === '0,true,true,true'
       && lassoT.evo === '-/noose' && /^1\.6,true,1$/.test(lassoT.bind) && lassoT.icons
       && lassoT.card === 'Урон 40 → 50|Бросает на 50 → 62 · Круг 24 → 28|Арканы 1 → 2|Урон 50 → 62 · Бросок раз в 1,6 → 1,3 с|Арканы 2 → 3 · Урон 62 → 72', JSON.stringify(lassoT));
+  // Гранёный венец: a crystal the hero picks up comes out of the crown as a shard, straight out the way it came in, and
+  // strikes the first `pierce` foes on its way for 12 (±10%); a green one gives two shards, a red one three; they leave
+  // one every 0.05 s, at most 24 wait, the rest are lost. Самоцветная диадема (with the weasel whistle): a foe a shard
+  // fells sends its crystal home, and it comes out again as new shards (own states)
+  const crownT = await game(() => {
+    const S = window.__sr, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y, hp) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = hp || 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const gem = (g, x, y, v) => g.gems.push({ x, y, v, vx: 0, vy: 0, mag: true, age: 0, born: g.t });
+    const step = (g, n) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+    const r = {};
+    { const A = mk('crown'), g = A.g, h = A.h, a = foe(g, 'skeleton', h.x + 50, h.y), b = foe(g, 'skeleton', h.x + 64, h.y), c = foe(g, 'skeleton', h.x + 78, h.y), d = foe(g, 'skeleton', h.x - 50, h.y);
+      gem(g, h.x + 16, h.y, 1);
+      let n = 0; for (let i = 0; i < 30 && !g.crownShards; i++) { step(g, 1); n++; }
+      const p = g.projectiles.find(o => o.kind === 'shard'), dir = p ? [Math.round(p.vx), Math.round(p.vy)].join(':') : '-';
+      step(g, 40);
+      r.one = [n <= 12, dir, g.crownShards, Math.round(1e4 - a.hp), Math.round(1e4 - b.hp), Math.round(1e4 - c.hp), Math.round(1e4 - d.hp), g.crownHits].join(); }
+    r.cone = [0.4, 1].map(t => { const A = mk('crown'), g = A.g, h = A.h; foe(g, 'skeleton', h.x + Math.cos(t) * 60, h.y + 2 + Math.sin(t) * 60);
+      gem(g, h.x + 16, h.y, 1); for (let i = 0; i < 30 && !g.crownShards; i++) step(g, 1);
+      const p = g.projectiles.find(o => o.kind === 'shard'); return p ? +Math.atan2(p.vy, p.vx).toFixed(1) : '-'; }).join();
+    { const A = mk('crown'), g = A.g, h = A.h;
+      gem(g, h.x - 16, h.y, 5); gem(g, h.x - 18, h.y + 1, 12);
+      step(g, 20); const q = g.weapons[0].q.length, out = g.crownShards, left = g.projectiles.filter(o => o.kind === 'shard').every(o => o.vx < 0);
+      step(g, 30); r.tiers = [g.crownGems, out + q, g.crownShards, left].join(); }
+    { const A = mk('crown'), g = A.g, h = A.h, w = A.w;
+      for (let i = 0; i < 4; i++) gem(g, h.x + 3 + i * 0.1, h.y, 1);
+      const at = []; let most = 0;
+      for (let i = 1; i <= 16; i++) { const n0 = g.crownShards; step(g, 1); const d = g.crownShards - n0; most = Math.max(most, d); for (let k = 0; k < d; k++) at.push(i); }
+      r.gap = [at.join(':'), most].join(); }
+    { const A = mk('crown'), g = A.g, h = A.h, w = A.w;
+      for (let i = 0; i < 30; i++) gem(g, h.x + 3, h.y + (i % 3) * 0.2, 1);
+      step(g, 1); r.queue = [w.q.length + g.crownShards, g.crownLost].join(); }
+    { const A = mk('crown', 6), g = A.g;
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'weasel', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const A = mk('diadem'), g = A.g, h = A.h, e = foe(g, 'skeleton', h.x + 50, h.y, 10);
+      gem(g, h.x + 16, h.y, 1);
+      let k = 0; for (let i = 0; i < 60 && !g.crownKills; i++) step(g, 1);
+      const home = g.crownHome, mag = g.gems.length > 0 && g.gems.every(o => o.mag);
+      for (let i = 0; i < 90 && g.crownGems < 2; i++) step(g, 1); step(g, 10);
+      r.home = [g.crownKills, home, mag, g.crownGems, g.crownShards].join(); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'crown', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = !!S.renderer.iconURL('iCrown', 3) && !!S.renderer.iconURL('iDiadem', 3) && S.renderer.sprite('crown', 0).width >= 15 && S.renderer.sprite('shard', 2).width >= 10;
+    return r;
+  });
+  check('Гранёный венец: подобранный кристалл вылетает осколком туда, откуда прилетел (довернув к врагу, если тот не дальше 0,6 рад в сторону), и прошивает двоих по 12; зелёный даёт два осколка, красный три; осколки по одному раз в 0,05 с, ждут не больше 24; с «Свистком ласки» становится диадемой, и кристалл сражённого ею врага летит обратно в неё',
+    /^true,240:0,1,(1[0-4]),(1[0-4]),0,0,2$/.test(crownT.one) && crownT.cone === '0.4,0' && crownT.tiers === '2,5,5,true' && /^2:[45]:[78]:(10|11),1$/.test(crownT.gap) && crownT.queue === '24,6'
+      && crownT.evo === '-/diadem' && /^1,1,true,2,[4-9]$/.test(crownT.home) && crownT.icons
+      && crownT.card === 'Урон 12 → 17|Пробивает 2 → 3 · Летит на 140 → 160|Урон 17 → 23|Осколков с кристалла 1 → 2|Урон 23 → 31 · Пробивает 3 → 4', JSON.stringify(crownT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)

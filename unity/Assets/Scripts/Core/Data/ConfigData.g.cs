@@ -1389,6 +1389,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+1 аркан и +10 урона", mod = new WNums { count = 1.0, dmg = 10.0 } },
                     },
                 } },
+                { "crown", new WeaponDef
+                {
+                    name = "Гранёный венец",
+                    icon = "iCrown",
+                    kind = "crown",
+                    max = 6.0,
+                    desc = "Каждый подобранный кристалл опыта вылетает из венца гранёным осколком обратно, к врагам в той стороне, откуда прилетел, и прошивает их. Зелёный кристалл даёт два осколка, красный три.",
+                    @base = new WNums { dmg = 12.0, count = 1.0, pierce = 2.0, speed = 240.0, range = 140.0, gap = 0.05, queue = 24.0, spread = 0.22 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+5 урона", mod = new WNums { dmg = 5.0 } },
+                        new WeaponDefLevel { text = "Пробивает ещё одного и летит дальше", mod = new WNums { pierce = 1.0, range = 20.0 } },
+                        new WeaponDefLevel { text = "+6 урона", mod = new WNums { dmg = 6.0 } },
+                        new WeaponDefLevel { text = "+1 осколок с каждого кристалла", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "+8 урона, пробивает ещё одного", mod = new WNums { dmg = 8.0, pierce = 1.0 } },
+                    },
+                } },
             };
             foreach (var kv in WEAPONS_EVOLVED) m[kv.Key] = kv.Value;
             return m;
@@ -1835,6 +1852,29 @@ namespace Twilight.Core
                         daze = 0.7,
                         bind = 1.6,
                         edge = 14.0,
+                    },
+                } },
+                { "diadem", new WeaponDef
+                {
+                    name = "Самоцветная диадема",
+                    icon = "iDiadem",
+                    kind = "crown",
+                    from = "crown",
+                    needs = "weasel",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Два осколка с каждого кристалла, бьют сильнее и пробивают больше. Враг, сражённый осколком, отдаёт кристалл прямо в диадему, и тот вылетает новыми осколками.",
+                    @base = new WNums
+                    {
+                        dmg = 40.0,
+                        count = 2.0,
+                        pierce = 4.0,
+                        speed = 260.0,
+                        range = 170.0,
+                        gap = 0.035,
+                        queue = 36.0,
+                        spread = 0.2,
+                        home = 1.0,
                     },
                 } },
             };

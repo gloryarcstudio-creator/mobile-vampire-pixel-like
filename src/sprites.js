@@ -2494,6 +2494,31 @@ function mkDart(evo) {
   return PF.outline(p, { ink: '#141424', amount: 0.55 });
 }
 
+// Гранёный венец: a cut shard of crystal flying point first (it is drawn turned to where it flies): the three crystal
+// colours, blue, green and red, as the crystal it came from; two facets with a bright edge between them
+const SHARD_TIERS = [R.blue, R.green, R.red];
+function mkShard(tier) {
+  const p = PF.create(10, 5), C = SHARD_TIERS[tier];
+  PF.poly(p, [[0.5, 2.5], [3.5, 0.5], [9.5, 2.5]], C.slice(1), { flat: 0.8, rim: false });   // the upper facet, lit
+  PF.poly(p, [[0.5, 2.5], [3.5, 4.5], [9.5, 2.5]], C.slice(0, 4), { flat: 0.25, rim: false });   // the lower one, in shade
+  PF.line(p, 1.5, 2.5, 8.5, 2.5, C[3]); PF.px(p, 8, 2, '#ffffff'); PF.px(p, 3, 1, C[4]);
+  return PF.outline(p, { ink: '#141424', amount: 0.5 });
+}
+// the crown floating over the hero's head: a gold band with three crystal points, the middle one taller. Самоцветная
+// диадема (`evo`): a finer band with a red stone in the middle and green and blue ones either side, beads of gold between
+function mkCrown(evo) {
+  const p = PF.create(15, 10), G = R.gold, C = evo ? [R.green, R.red, R.blue] : [R.ice, R.ice, R.ice];
+  PF.box(p, 1, 6, 13, 3, G, { bias: 0.4 });   // the band
+  for (const [x, top, k] of [[3, 2.5, 0], [7.5, 0.5, 1], [12, 2.5, 2]]) {   // three crystal points rising out of it
+    const r = C[k], w = k === 1 ? 2.2 : 1.8;
+    PF.poly(p, [[x - w, 6.5], [x, top], [x + w, 6.5]], r.slice(1, 4), { flat: 0.6, rim: false });
+    PF.px(p, Math.round(x) - 1, Math.round(top) + 2, r[4]);
+  }
+  for (const x of [2, 5, 10, 13]) PF.px(p, x, 7, G[3]);   // studs
+  if (evo) { PF.px(p, 7, 7, R.red[3]); PF.px(p, 8, 7, R.red[2]); for (const x of [5, 10]) PF.px(p, x, 5, G[3]); }
+  return PF.outline(p, { ink: '#1a1020', amount: 0.6 });
+}
+
 // Праща's stone: a round grey pebble; Счастливый камень's is green with a gold fleck (it is drawn spinning, so round)
 function mkPebble(lucky) {
   const p = PF.create(7, 7);
@@ -2837,6 +2862,19 @@ const ICON_MAKERS = {
     for (const [x, y] of [[2, 6], [1.6, 9], [13.4, 6.4], [13.8, 11], [3, 13.6], [11.8, 14.2]]) PF.px(p, x, y, '#ffffff');   // frost on the rim
     PF.line(p, 9.6, 15.2, 9.6, 15.8, '#bfe6ff');   // an icicle
   },
+  iCrown: p => {   // Гранёный венец: a gold crown with three pale crystal points, a cut shard flying off it to the right
+    const G = R.gold;
+    PF.box(p, 1, 10, 11, 3, G, { bias: 0.4 });
+    for (const [x, top, w] of [[3, 6, 1.8], [6.5, 3.5, 2.2], [10, 6, 1.8]]) { PF.poly(p, [[x - w, 10.5], [x, top], [x + w, 10.5]], R.ice.slice(1, 4), { flat: 0.6, rim: false }); PF.px(p, Math.round(x) - 1, Math.round(top) + 2, '#ffffff'); }
+    for (const x of [2, 5, 8, 11]) PF.px(p, x, 11, G[3]);
+    PF.poly(p, [[11, 4], [13, 2.6], [15.5, 1.5], [13.4, 3.6]], R.blue.slice(1), { flat: 0.7, rim: false });   // the shard
+    for (const [x, y] of [[10, 5], [9, 6]]) PF.px(p, x, y, '#d4f0ff'); },
+  iDiadem: p => {   // Самоцветная диадема: a finer crown with a red stone in the middle, green and blue either side, shards fanning out
+    const G = R.gold;
+    PF.box(p, 1, 10, 13, 3, G, { bias: 0.4 });
+    for (const [x, top, w, r] of [[3.5, 6, 1.8, R.green], [7.5, 3, 2.4, R.red], [11.5, 6, 1.8, R.blue]]) { PF.poly(p, [[x - w, 10.5], [x, top], [x + w, 10.5]], r.slice(1, 4), { flat: 0.6, rim: false }); PF.px(p, Math.round(x) - 1, Math.round(top) + 2, '#ffffff'); }
+    for (const x of [2, 5, 10, 13]) PF.px(p, x, 11, G[3]);
+    PF.line(p, 1, 3, 3, 1, R.green[3]); PF.line(p, 13, 1, 15, 3, R.blue[3]); PF.px(p, 7, 0, R.red[3]); PF.px(p, 8, 0, R.red[4]); },
   iLasso: p => {   // Аркан: a coil of hemp rope, two turns, its free end running out into an open noose at the top right
     const RP = ['#3a2412', '#6e4a26', '#a8804a', '#dcbc84'];
     const ring = (cx, cy, rx, ry, a0, a1, c) => { for (let i = 0; i <= 40; i++) { const a = a0 + (a1 - a0) * i / 40, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
@@ -6317,6 +6355,8 @@ const SPRITES = {
   pebble:   { n: 1, make: () => mkPebble(false) },
   pebbleLucky: { n: 1, make: () => mkPebble(true) },
   dart:     { n: 1, make: () => mkDart(false) },
+  shard:    { n: 3, make: f => mkShard(f) },
+  crown:    { n: 2, make: f => mkCrown(f === 1) },
   dartGold: { n: 1, make: () => mkDart(true) },
   gemBlue:  { n: 1, make: () => mkGem(R.blue) },
   gemGreen: { n: 1, make: () => mkGem(R.green) },
