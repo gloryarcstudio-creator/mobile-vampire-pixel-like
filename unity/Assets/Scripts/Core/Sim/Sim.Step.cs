@@ -195,6 +195,7 @@ namespace Twilight.Core
             if (s.cache != null) cacheSystem(s, dt);
             captiveSystem(s, dt);
             projectileSystem(s, dt);
+            if (s.bubbles.Count > 0) bubbleSystem(s, dt);   // Зачарованные пузыри
             if (s.jolts.Count > 0) joltSystem(s, dt);   // Искра в склянке
             burnSystem(s, dt);
             if (s.psnOn) poisonSystem(s, dt);

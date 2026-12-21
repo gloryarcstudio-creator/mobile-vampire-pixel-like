@@ -19,18 +19,18 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe",
-            "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper",
-            "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup",
-            "conethrow", "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush",
-            "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit",
-            "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare",
-            "zap", "cast", "castup", "draw", "loose", "throw", "bite", "leap",
-            "pounce", "cut", "clank", "crush", "propbreak", "idolshot", "sling", "ricochet",
-            "meteor", "swallow", "gulp", "reap", "sickle", "bladeswing", "prism", "hammerup",
-            "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit",
-            "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance",
-            "charmglance", "charmchip", "fright"
+            "bubpop", "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt",
+            "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip",
+            "restless", "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound",
+            "umbrahit", "coneup", "conethrow", "conebounce", "conerest", "blast", "twang", "soulin",
+            "flint", "millcrush", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander",
+            "hit", "crithit", "kill", "powder", "gem", "shoot", "coin", "rune",
+            "runeburst", "flare", "zap", "cast", "castup", "draw", "loose", "throw",
+            "bite", "leap", "pounce", "cut", "clank", "crush", "propbreak", "idolshot",
+            "sling", "ricochet", "meteor", "swallow", "gulp", "reap", "sickle", "bladeswing",
+            "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst",
+            "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap",
+            "disc", "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -552,6 +552,9 @@ namespace Twilight.Core.Sound
                 ["shacksnap"] = (300, () => { tone(1200, 600, 0.05, "square", 0.02); Each(new double[] { 1500, 1100, 1700, 1300, 900 }, (f, i) => tone(f, f * 0.8, 0.03, "triangle", 0.007, 0.03 + i * 0.03)); }),   // a dash snaps it: links ringing apart
                 ["shackfree"] = (300, () => { tone(900, 700, 0.04, "triangle", 0.01); Each(new double[] { 600, 500, 420 }, (f, i) => tone(f, f * 0.9, 0.04, "square", 0.006, 0.06 + i * 0.07)); }),   // it springs open and drops
                 ["shackmiss"] = (400, () => { tone(400, 200, 0.08, "triangle", 0.008); puff(0.12, 0.008); }),   // thrown short: the chain thumps the ground
+                ["bubble"] = (220, () => { tone(360, 640, 0.09, "sine", 0.012); tone(720, 980, 0.05, "sine", 0.004, 0.03); }),   // Зачарованные пузыри: a soft bloop as they float out
+                ["bubcatch"] = (150, () => { tone(280, 820, 0.13, "sine", 0.014); tone(560, 1240, 0.07, "triangle", 0.004, 0.06); }),   // a foe caught: a wobbling rising plop
+                ["bubpop"] = (90, () => { tone(1500, 520, 0.035, "square", 0.005); puff(0.05, 0.012); tone(900, 1300, 0.03, "sine", 0.004, 0.02); }),   // it bursts: a pop and a splash of droplets
                 ["hurlup"] = (400, () => { tone(110, 150, 0.22, "sawtooth", 0.014); tone(220, 260, 0.18, "square", 0.004, 0.04); puff(0.08, 0.008); }),   // Элита-метательница: it heaves a foe up with a grunt
                 ["hurlgo"] = (300, () => { puff(0.22, 0.016); tone(520, 180, 0.24, "sine", 0.006); }),   // flung: a whoosh falling away
                 ["hurlland"] = (250, () => { tone(90, 40, 0.18, "square", 0.03); puff(0.16, 0.02); tone(300, 120, 0.06, "triangle", 0.01, 0.01); }),   // it comes down: a thud and a puff of dust

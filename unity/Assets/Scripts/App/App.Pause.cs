@@ -494,7 +494,7 @@ namespace Twilight.App
         // what a weapon card's next level changes, in the weapon's own numbers (before the hero's might, cooldown and
         // area): «Урон 15 → 20», «Перезарядка 1 → 0,8 с». When the numbers say all the level does, they stand in place of
         // its text; a level that does more keeps its text with the numbers under it. A new weapon and an evolution show none
-        static readonly HashSet<string> W_SEC = new HashSet<string> { "cd", "tick", "rate", "life", "slow", "twang", "rehit" };
+        static readonly HashSet<string> W_SEC = new HashSet<string> { "cd", "tick", "rate", "life", "slow", "twang", "rehit", "hold" };
         static readonly HashSet<string> W_PCT = new HashSet<string> { "execute" };
         static string wNum(string k, double v, bool unit = false) => k == "size" ? "×" + trimFixed(v, 2)
             : trimFixed(v, W_SEC.Contains(k) ? 2 : 1) + (unit && W_SEC.Contains(k) ? " с" : unit && W_PCT.Contains(k) ? "%" : "");

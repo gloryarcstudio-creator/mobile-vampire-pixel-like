@@ -77,6 +77,49 @@ namespace Twilight.Core
         // Воздушный змей: the kite's shadow on the ground, the string from the hero's hand (a dark under-line so it reads on snow
         // and sand, sagging a little when the hero stands), the tail streaming away downwind (bows on a cord; the dragon's a
         // scaled body tapering off), then the kite fluttering
+        // Зачарованные пузыри: a bubble in the air (fading in and out, weaving, a faint shadow under it), and a foe caught in
+        // one, hanging up in a big bubble that shivers as it squeezes and flickers just before it bursts
+        static void bubbleBall(double cx, double cy, double rr, double a, double seed)   // a soft fill, a pale rim with a play of colour round it, a fleck at the top left
+        {
+          l.globalAlpha = 0.16 * a; l.fillStyle = "#c8ecff";
+          l.beginPath(); l.arc(cx, cy, rr, 0, PI * 2); l.fill();
+          double n = Max(12, Round(rr * 6.3));
+          for (int i = 0; i < n; i++)
+          {
+            double q = i / n, ang = q * PI * 2, hue = (q + seed * 0.07) % 1;
+            l.globalAlpha = (0.45 + 0.35 * Sin(ang - 2.2)) * a;
+            l.fillStyle = hue < 0.33 ? "#ffc0ea" : hue < 0.66 ? "#b8fff0" : "#e8f6ff";
+            l.fillRect(Round(cx + Cos(ang) * rr), Round(cy + Sin(ang) * rr), 1, 1);
+          }
+          l.globalAlpha = 0.9 * a; l.fillStyle = "#ffffff";
+          l.fillRect(Round(cx - rr * 0.45), Round(cy - rr * 0.5), rr > 4 ? 2 : 1, 1);
+          if (rr > 5) l.fillRect(Round(cx - rr * 0.55), Round(cy - rr * 0.3), 1, 1);
+          l.globalAlpha = 1;
+        }
+        // how high a caught foe hangs: it floats up in the first quarter second and bobs there
+        static double bubLift(Foe a)
+        {
+          var B = a.bub; double k = Min(1, B.ht / 0.25);
+          return Round(k * 9 + Sin(B.ht * 4 + B.seed) * 1.5 * k);
+        }
+        static void drawBubbles(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          foreach (var b in s.bubbles)
+          {
+            if (b.dead) continue;
+            double a = Min(1, b.t / 0.12) * Min(1, (b.life - b.t) / 0.3), rr = Max(2, Round(b.r * PPU * 0.8 * (0.6 + 0.4 * Min(1, b.t / 0.12))));
+            double cx = X(b.x) + Round(Sin(b.t * 5 + b.seed) * 2), cy = Y(b.y) - 7 + Round(Sin(b.t * 3.3 + b.seed) * 1.5);
+            l.globalAlpha = 0.35 * a; shadow(X(b.x), Y(b.y) + 2, rr * 1.4); l.globalAlpha = 1;
+            bubbleBall(cx, cy, rr, a, b.seed);
+          }
+          foreach (var e in s.enemies)
+          {
+            if (e.dead || e.bub == null) continue;
+            var B = e.bub; var sz = SP[ENEMIES[e.type].sprite][0]; bool late = B.hold - B.ht < 0.3 && Floor(s.t * 20) % 2 == 0;
+            double rr = Round(Max(sz.w, sz.h) / 2.0 + 2) - (B.tick - B.tk < 0.08 ? 1 : 0);
+            bubbleBall(X(e.x), Y(e.y) - bubLift(e), rr, late ? 0.55 : 1, B.seed);
+          }
+        }
         static void drawKites(Game s, Func<double, double> X, Func<double, double> Y)
         {
           var h = s.hero; var reel = HEROES[s.heroId]?.sprite == "flyer"; var hx = X(h.x) + (h.facing < 0 ? -1 : 1) * (reel ? 8 : 4); var hy = Y(h.y) - (reel ? 4 : 1);   // Летунья holds it from her reel

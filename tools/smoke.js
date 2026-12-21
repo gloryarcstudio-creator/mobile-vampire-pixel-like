@@ -3283,6 +3283,60 @@ const META = {
       && stakesT.gone === 0 && stakesT.heroThrough && stakesT.batOver && stakesT.trod === 'true,true' && /^5,-(29|30|31),true$/.test(stakesT.alone) && stakesT.still === 0
       && stakesT.card === 'Урон 14 → 19|Колья 5 → 7|Встаёт раз в 2,5 → 2 с · Выдерживает ударов 6 → 9|+Урон 19 → 24|Колья 7 → 9 · Урон 24 → 29'
       && stakesT.evo === '-/stockade' && stakesT.arc === '11,true,50,true,true' && stakesT.splinter === 'true,true,true' && stakesT.icons, JSON.stringify(stakesT));
+  // Зачарованные пузыри: a bubble floats out after the nearest foe and catches it: it hangs out of the fight (no steps),
+  // squeezed every 0.4 s for a quarter of the blow, and after 1.6 s it bursts: the blow, a daze, and 60% of it splashing
+  // a foe beside it. A guardian-sized or elite foe bursts it at once; a bubble that meets no one fades after 3.2 s.
+  // Пенная гроздь (with Искра в склянке) bursts into three small bubbles that catch foes of their own
+  const bubbleT = await game(() => {
+    const S = window.__sr, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1;
+      if (id === 'bubble' && !lv) g.weapons[0].st.count = 1;   // one bubble at a time, so each check watches one
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y, sp) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = sp; return e; };
+    const step = (g, n, inp) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); };
+    const r = {};
+    { const A = mk('bubble'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x + 40, h.y, 0), by = foe(g, 'skeleton', h.x + 52, h.y + 4, 0);
+      let blown = -1; for (let i = 0; i < 60 && blown < 0; i++) { step(g, 1); if (g.bubbleN) blown = +g.t.toFixed(2); }
+      w.cd = 1e9; const b = g.bubbles[0], toward = b && b.vx > 0 && Math.abs(b.vy) < b.vx;
+      let caught = -1; for (let i = 0; i < 120 && caught < 0; i++) { step(g, 1); if (e.bub) caught = +g.t.toFixed(2); }
+      const hp0 = e.hp, hb0 = by.hp; e.speed = 40; const ex = e.x; step(g, 30);
+      r.hang = [blown >= 0 && blown < 0.4, toward, caught > 0, !e.under, Math.abs(e.x - ex) < 0.01, g.bubbleSqueeze].join();
+      for (let i = 0; i < 120 && e.bub; i++) step(g, 1);
+      r.pop = [g.bubbleSqueeze, Math.round(hp0 - e.hp), !e.bub && !e.under, e.dazeT > 0.3, Math.round(hb0 - by.hp), g.bubblePops].join(); }
+    { const A = mk('bubble'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x + 40, h.y, 0);
+      for (let i = 0; i < 120 && !e.bub; i++) step(g, 1); w.cd = 1e9; step(g, 6); const hp0 = e.hp;
+      S.damageEnemy(g, e, 5, 0, 0, 0); const still = !!e.bub; step(g, 1);
+      r.hit = [still, !e.bub, g.bubblePops, Math.round(hp0 - e.hp)].join(); }
+    { const A = mk('bubble'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x + 40, h.y, 0);
+      for (let i = 0; i < 120 && !e.bub; i++) step(g, 1); w.cd = 1e9; e.hp = 2; step(g, 40);
+      r.fell = [e.dead, !e.bub, g.bubblePops].join(); }
+    { const A = mk('bubble'), g = A.g, h = A.h, w = A.w, el = S.makeElite(g, foe(g, 'skeleton', h.x + 40, h.y, 0), 'ward');
+      el.hp = el.maxHp = 1e4; el.ward = el.wardMax = 0; const hp0 = el.hp; step(g, 60); w.cd = 1e9;
+      r.big = [g.bubbleBurst, !el.bub, Math.round(hp0 - el.hp), g.bubbleCaught].join(); }
+    { const A = mk('bubble'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x + 90, h.y, 0);
+      for (let i = 0; i < 60 && !g.bubbleN; i++) step(g, 1); w.cd = 1e9; e.dead = true; g.enemies.length = 0;
+      step(g, 60 * 3.4); r.fade = [g.bubbleFaded, g.bubbles.length, g.bubbleCaught].join(); }
+    { const A = mk('froth'), g = A.g, h = A.h, w = A.w, e = foe(g, 'skeleton', h.x + 40, h.y, 0);
+      for (const [dx, dy] of [[70, -30], [75, 35], [100, 0]]) foe(g, 'skeleton', h.x + dx, h.y + dy, 0);
+      for (let i = 0; i < 40 && !g.bubbleN; i++) step(g, 1); w.cd = 1e9; while (g.bubbles.length > 1) g.bubbles.pop();
+      step(g, 60 * 4.5); r.kids = [g.bubbleKids, g.bubbleCaught >= 3].join(); }
+    { const A = mk('bubble', 6), g = A.g;
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'spill', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'bubble', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = !!S.renderer.iconURL('iBubble', 3) && !!S.renderer.iconURL('iFroth', 3);
+    return r;
+  });
+  check('Зачарованные пузыри: пузырь летит к ближайшему врагу и ловит его, пойманный висит и не ходит, пузырь сжимает его и лопается через 1,6 с или от любого удара, брызги ранят соседа; крупного или элиту пузырь бьёт сразу; пустой тает; Пенная гроздь разлетается тремя пузырьками',
+    /^true,true,true,true,true,1$/.test(bubbleT.hang) && /^3,(3[89]|4[0-6]),true,true,1[3-6],1$/.test(bubbleT.pop) && /^1,true,2[1-7],0$/.test(bubbleT.big)
+      && /^true,true,1,(2[6-9]|3[0-2])$/.test(bubbleT.hit) && bubbleT.fell === 'true,true,1' && bubbleT.fade === '1,0,0' && bubbleT.kids === '3,true' && bubbleT.evo === '-/froth' && bubbleT.icons
+      && bubbleT.card === 'Пузыри 2 → 3|Урон 24 → 30|Держит 1,6 → 2 с · Брызги шириной 20 → 24|Пузыри 3 → 4 · Урон 30 → 34|Пузыри раз в 2 → 1,5 с · Урон 34 → 40', JSON.stringify(bubbleT));
   // Гремучий газ: from 3:20 on the mines three clouds seep up round the hero; a blow on a foe standing in one lights it, the
   // flame runs 0.6 s, then it bursts: the foes in it are hurt and thrown out, the hero in it is hurt, the cloud touching it
   // catches and bursts too; a foe outside and a far cloud are untouched; the far one thins away. A hero outside is safe (own states)

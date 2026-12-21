@@ -539,7 +539,8 @@ namespace Twilight.Core
           var hfr = hop ? (ice ? 0 : a.state == "windup" ? 1 : a.state == "dash" ? 2 : a.state == "rest" ? 3 : 0) : fr;
           double lift = (T(d.dive) ? flyLift(a, d.dive) : hop && a.state == "dash" && !ice ? Round(Sin(PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
             + (!double.IsNaN(a.tossAt) && s.t - a.tossAt < a.tossDur ? Round(Sin(PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
-            + (a.hurl != null ? hurlLift(a, sz) : 0);   // Элита-метательница: held up over its head, or flying
+            + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
+            + (a.bub != null ? bubLift(a) : 0);   // Зачарованные пузыри: hanging in a bubble
           if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
             var k = 1 - a.riseT / (Or(a.riseMax, CONFIG.bog.riseT)); var gy = sy + Round((double)sz.h / 2);
             l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();

@@ -173,6 +173,7 @@ namespace Twilight.Core
           if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
           if (e.prop) { if (e.vein) veinChip(s, e, "hit"); else if (T(e.charmOf)) charmChip(s, e); else if (T(e.gyreOf)) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
           if (T(e.illusion)) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
+          if (e.bub != null && !s.bubSelf) e.bub.ht = Max(e.bub.ht, e.bub.hold);   // Зачарованные пузыри: a blow on the bubble bursts it (in the foe's next step)
           if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
           var pure = s.pureHit; s.pureHit = false;   // Искра в склянке: the spark carries a blow already counted with might and crits
           var crit = !pure && s.rng() < CONFIG.critChance + s.stats.crit; var raw = dmg;
@@ -352,6 +353,7 @@ namespace Twilight.Core
 
         internal static void killEnemy(Game s, Foe e)
         {
+          if (e.bub != null) { var B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
           if (T(e.illusion)) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
           var rise = ENEMIES[e.type].rise;
           if (T(rise) && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker

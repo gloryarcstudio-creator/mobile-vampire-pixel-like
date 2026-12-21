@@ -1287,6 +1287,39 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+2 кола и +5 урона", mod = new WNums { count = 2.0, dmg = 5.0 } },
                     },
                 } },
+                { "bubble", new WeaponDef
+                {
+                    name = "Зачарованные пузыри",
+                    icon = "iBubble",
+                    kind = "bubble",
+                    max = 6.0,
+                    desc = "Пузыри плывут к ближайшим врагам. Пойманный враг повисает в пузыре: не ходит и не кусает. Пузырь лопается со временем или от удара, враг падает раненым, а брызги задевают соседей.",
+                    @base = new WNums
+                    {
+                        dmg = 24.0,
+                        cd = 2.0,
+                        count = 2.0,
+                        speed = 52.0,
+                        range = 150.0,
+                        life = 3.2,
+                        r = 5.0,
+                        big = 9.0,
+                        hold = 1.6,
+                        tick = 0.4,
+                        sq = 0.25,
+                        daze = 0.5,
+                        splash = 20.0,
+                        spl = 0.6,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+1 пузырь", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "+6 урона", mod = new WNums { dmg = 6.0 } },
+                        new WeaponDefLevel { text = "Держит дольше, брызги шире", mod = new WNums { hold = 0.4, splash = 4.0 } },
+                        new WeaponDefLevel { text = "+1 пузырь и +4 урона", mod = new WNums { count = 1.0, dmg = 4.0 } },
+                        new WeaponDefLevel { text = "Пузыри чаще, +6 урона", mod = new WNums { cd = -0.5, dmg = 6.0 } },
+                    },
+                } },
             };
             foreach (var kv in WEAPONS_EVOLVED) m[kv.Key] = kv.Value;
             return m;
@@ -1672,6 +1705,39 @@ namespace Twilight.Core
                         arc = 1.0,
                         splinter = 1.2,
                         burst = 20.0,
+                    },
+                } },
+                { "froth", new WeaponDef
+                {
+                    name = "Пенная гроздь",
+                    icon = "iFroth",
+                    kind = "bubble",
+                    from = "bubble",
+                    needs = "spill",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Пузыри крупнее и злее, а лопнувший пузырь разлетается тремя маленькими, и каждый ловит своего врага.",
+                    @base = new WNums
+                    {
+                        dmg = 40.0,
+                        cd = 1.6,
+                        count = 3.0,
+                        speed = 58.0,
+                        range = 160.0,
+                        life = 3.4,
+                        r = 6.5,
+                        big = 10.0,
+                        hold = 2.0,
+                        tick = 0.35,
+                        sq = 0.25,
+                        daze = 0.6,
+                        splash = 24.0,
+                        spl = 0.6,
+                        kids = 3.0,
+                        kidR = 3.5,
+                        kidLife = 1.4,
+                        kidSpeed = 70.0,
+                        kidK = 0.5,
                     },
                 } },
             };

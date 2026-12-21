@@ -753,6 +753,43 @@ function createRenderer(canvas) {
   // Воздушный змей: the kite's shadow on the ground, the string from the hero's hand (a dark under-line so it reads on snow
   // and sand, sagging a little when the hero stands), the tail streaming away downwind (bows on a cord; the dragon's a
   // scaled body tapering off), then the kite fluttering
+  // Зачарованные пузыри: a bubble in the air (fading in and out, weaving, a faint shadow under it), and a foe caught in
+  // one, hanging up in a big bubble that shivers as it squeezes and flickers just before it bursts
+  function bubbleBall(cx, cy, rr, a, seed) {   // a soft fill, a pale rim with a play of colour round it, a fleck at the top left
+    l.globalAlpha = 0.16 * a; l.fillStyle = '#c8ecff';
+    l.beginPath(); l.arc(cx, cy, rr, 0, Math.PI * 2); l.fill();
+    const n = Math.max(12, Math.round(rr * 6.3));
+    for (let i = 0; i < n; i++) {
+      const q = i / n, ang = q * Math.PI * 2, hue = (q + seed * 0.07) % 1;
+      l.globalAlpha = (0.45 + 0.35 * Math.sin(ang - 2.2)) * a;
+      l.fillStyle = hue < 0.33 ? '#ffc0ea' : hue < 0.66 ? '#b8fff0' : '#e8f6ff';
+      l.fillRect(Math.round(cx + Math.cos(ang) * rr), Math.round(cy + Math.sin(ang) * rr), 1, 1);
+    }
+    l.globalAlpha = 0.9 * a; l.fillStyle = '#ffffff';
+    l.fillRect(Math.round(cx - rr * 0.45), Math.round(cy - rr * 0.5), rr > 4 ? 2 : 1, 1);
+    if (rr > 5) l.fillRect(Math.round(cx - rr * 0.55), Math.round(cy - rr * 0.3), 1, 1);
+    l.globalAlpha = 1;
+  }
+  // how high a caught foe hangs: it floats up in the first quarter second and bobs there
+  function bubLift(a) {
+    const B = a.bub, k = Math.min(1, B.ht / 0.25);
+    return Math.round(k * 9 + Math.sin(B.ht * 4 + B.seed) * 1.5 * k);
+  }
+  function drawBubbles(s, X, Y) {
+    for (const b of s.bubbles) {
+      if (b.dead) continue;
+      const a = Math.min(1, b.t / 0.12) * Math.min(1, (b.life - b.t) / 0.3), rr = Math.max(2, Math.round(b.r * PPU * 0.8 * (0.6 + 0.4 * Math.min(1, b.t / 0.12))));
+      const cx = X(b.x) + Math.round(Math.sin(b.t * 5 + b.seed) * 2), cy = Y(b.y) - 7 + Math.round(Math.sin(b.t * 3.3 + b.seed) * 1.5);
+      l.globalAlpha = 0.35 * a; shadow(X(b.x), Y(b.y) + 2, rr * 1.4); l.globalAlpha = 1;
+      bubbleBall(cx, cy, rr, a, b.seed);
+    }
+    for (const e of s.enemies) {
+      if (e.dead || !e.bub) continue;
+      const B = e.bub, sz = SP[ENEMIES[e.type].sprite][0], late = B.hold - B.ht < 0.3 && Math.floor(s.t * 20) % 2 === 0;
+      const rr = Math.round(Math.max(sz.w, sz.h) / 2 + 2) - (B.tick - B.tk < 0.08 ? 1 : 0);
+      bubbleBall(X(e.x), Y(e.y) - bubLift(e), rr, late ? 0.55 : 1, B.seed);
+    }
+  }
   function drawKites(s, X, Y) {
     const h = s.hero, reel = (HEROES[s.heroId] || {}).sprite === 'flyer', hx = X(h.x) + (h.facing < 0 ? -1 : 1) * (reel ? 8 : 4), hy = Y(h.y) - (reel ? 4 : 1);   // Летунья holds it from her reel
     for (const w of s.weapons) {
@@ -4531,7 +4568,8 @@ function createRenderer(canvas) {
       const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
-        + (a.hurl ? hurlLift(a, sz) : 0);   // Элита-метательница: held up over its head, or flying
+        + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
+        + (a.bub ? bubLift(a) : 0);   // Зачарованные пузыри: hanging in a bubble
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -5345,6 +5383,7 @@ function createRenderer(canvas) {
     drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
     drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
+    if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
 
     if (G.look.mist) drawMist(s.t, camX, camY);
     if (s.murk) drawMurk(s, X, Y, camX, camY);
@@ -6720,6 +6759,22 @@ function createRenderer(canvas) {
         const k = f.t / f.life, rr = 4 + k * 22;
         l.globalAlpha = 1 - k; l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
         l.beginPath(); l.ellipse(X(f.x), Y(f.y + CONFIG.bog.foot), rr, rr * 0.62, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      } else if (f.type === 'bubcatch') {   // Зачарованные пузыри: a foe caught: a pale ring closes round it
+        const k = f.t / f.life, rr = Math.round(f.r * PPU + 8 - k * 6);
+        l.globalAlpha = 0.8 * (1 - k); l.strokeStyle = '#e8f8ff'; l.lineWidth = 1;
+        l.beginPath(); l.arc(X(f.x), Y(f.y) - 6, Math.max(2, rr), 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      } else if (f.type === 'bubblepop') {   // a bubble bursts: a ring that flies apart into droplets
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 7, R0 = f.r * PPU * 0.8;
+        if (k < 0.3) { l.globalAlpha = 0.7 * (1 - k / 0.3); l.strokeStyle = '#ffffff'; l.lineWidth = 1; l.beginPath(); l.arc(cx, cy, R0 + k * 12, 0, Math.PI * 2); l.stroke(); }
+        for (let j = 0; j < 8; j++) {
+          const a = j / 8 * Math.PI * 2 + f.seed * 0.4, dd = R0 + k * 12;
+          l.globalAlpha = 1 - k; l.fillStyle = j % 3 === 0 ? '#ffc0ea' : j % 3 === 1 ? '#b8fff0' : '#e8f8ff';
+          l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd + k * k * 8), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'bubblefade') {   // a bubble that caught no one thins away
+        const k = f.t / f.life;
+        bubbleBall(X(f.x), Y(f.y) - 7, Math.max(2, Math.round(f.r * PPU * 0.8 * (1 + k * 0.3))), 0.6 * (1 - k), 0);
       } else if (f.type === 'hurlland') {   // Элита-метательница: the thrown foe comes down: a ring of dust, clods flying out
         const T = CONFIG.elite.traits.hurler, k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = T.r * PPU;
         l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Math.round(cx), Math.round(cy), Math.round(R * (0.5 + k * 0.6)), Math.round(R * T.flat * (0.5 + k * 0.6)), '#8a7a62');

@@ -57,6 +57,7 @@ function createGame(seed, opts = {}) {
     murkT: 1e9, murk: null, murkN: 0, murks: 0, murkLost: 0, murkFound: 0, murkBest: 0, murkCue: -1e9,   // Болотный морок
     ravenDives: 0, ravenPecks: 0, ravenExec: 0, ravenGems: 0, ravenSage: 0, ravenChains: 0,   // Чёрный ворон (chains: Вещунья's)
     kiteCuts: 0, kiteFrights: 0, kiteSlowed: 0,   // Воздушный змей: cuts by its strings and kites, foes the dragon kites scared off, foes Летунья's slowed
+    bubbles: [], bubbleN: 0, bubbleCaught: 0, bubbleBurst: 0, bubbleFaded: 0, bubblePops: 0, bubbleSplash: 0, bubbleKids: 0, bubbleSqueeze: 0, bubbleHeld: 0,   // Зачарованные пузыри: in the air; blown, caught, burst on a big one, faded, burst, splashed, small ones, squeezes, seconds held
     stakes: [], stakeN: 0, stakeRows: 0, stakeHits: 0, stakeRisen: 0, stakeFoes: 0, stakeBroken: 0, stakeTrod: 0, stakeSplint: 0, stakeTwins: 0, traps: [], trapAt: 0, trapsSet: 0, trapsSprung: 0, trapsHeld: 0, trapsRusted: 0, trapKills: 0, snaresLaid: 0, snaresHero: 0, snaresFoes: 0, snareKills: 0, snareSeen: false,   // Волчий капкан: armed and sprung traps, when the next may be set, how many were set, sprung, held a foe, rusted away, foes they felled; Частокол: the stakes standing, rows planted, wounds, foes stopped, stakes broken (by a guardian), splinter wounds, Порубежник's second rows
     watchT: 1e9, watch: null, watchN: 0, watchHeld: 0, watchLost: 0, watchBurnt: 0, watchKills: 0, watchWarm: 0,   // Сторожевой костёр
     millT: 1e9, mill: null, millN: 0, millPushes: 0, millKills: 0, millBest: 0, millHits: 0,   // Жернов: pushes, foes crushed (the most by one stone), elites and guardians struck
@@ -482,6 +483,7 @@ function stepGame(s, dt, input) {
   if (s.cache) cacheSystem(s, dt);
   captiveSystem(s, dt);
   projectileSystem(s, dt);
+  if (s.bubbles.length) bubbleSystem(s, dt);   // Зачарованные пузыри
   if (s.jolts.length) joltSystem(s, dt);   // Искра в склянке
   burnSystem(s, dt);
   if (s.psnOn) poisonSystem(s, dt);
@@ -695,7 +697,7 @@ const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || 
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
-const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink
+const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
   const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)));
@@ -1268,7 +1270,7 @@ function dreadSystem(s) {
 // Волчий капкан: a trap is set behind the running hero now and then; a walker stepping on an armed one springs it, is
 // wounded (not through a weapon: stays out of the damage report) and held fast (enemySystem: no steps while e.trapT
 // lasts; a guardian only wounded). A sprung trap stays shut on its foe and opens once the foe is free, fallen or knocked out
-const trapWalker = (e, d) => !e.dead && !e.prop && !e.sleep && !e.under && !e.illusion && !e.blink && !(e.riseT > 0) && !d.float && !d.wobble && !d.ghost && !d.dive && !d.egg;
+const trapWalker = (e, d) => !e.dead && !e.prop && !e.sleep && !e.under && !e.illusion && !e.blink && !e.bub && !(e.riseT > 0) && !d.float && !d.wobble && !d.ghost && !d.dive && !d.egg;
 function trapSystem(s, dt) {
   const C = CONFIG.hero.trap, S = CONFIG.snares, h = s.hero, lv = s.stats.trap, fy = h.y + CONFIG.bog.foot;
   if (lv > 0 && h.moving && !h.fly && s.t >= s.trapAt) {
@@ -1354,6 +1356,7 @@ function enemySystem(s, dt) {
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
     if (e.illusion) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
     if (e.hurl) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
+    if (e.bub) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -1588,7 +1591,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
+      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.bub || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -4528,6 +4531,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
   if (e.prop) { if (e.vein) veinChip(s, e, 'hit'); else if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
+  if (e.bub && !s.bubSelf) e.bub.ht = Math.max(e.bub.ht, e.bub.hold);   // Зачарованные пузыри: a blow on the bubble bursts it (in the foe's next step)
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   const pure = s.pureHit; s.pureHit = false;   // Искра в склянке: the spark carries a blow already counted with might and crits
   const crit = !pure && s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
@@ -4699,6 +4703,7 @@ function streakEnd(s, hurt) {
 }
 
 function killEnemy(s, e) {
+  if (e.bub) { const B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
@@ -5517,6 +5522,121 @@ function vineAct(s, w, ws, dt) {
   }
 }
 
+// Зачарованные пузыри: how fast a bubble turns after its foe (rad/s); `near`: how far a small bubble of the evolved
+// bubble looks for a foe of its own
+const BUBBLE = { turn: 2.6, near: 90 };
+// what a bubble can catch: a plain foe in the open, on its feet, no bigger than `big` (no crawler's part, no singing face)
+const bubbleable = (o, big) => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && o.r <= big && !ENEMIES[o.type].chain && !ENEMIES[o.type].song;
+function bubbleAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  if ((w.cd -= dt) > 0) return;
+  const R = ws.range * st.area, prey = nearestEnemies(s, ws.count + 6).filter(e => !e.prop && !e.bub && Math.hypot(e.x - h.x, e.y - h.y) < R);
+  if (!prey.length) { w.cd = 0.15; return; }
+  w.cd = ws.cd * st.cd;
+  for (let i = 0; i < ws.count; i++) {
+    const e = prey[i % prey.length], a = Math.atan2(e.y - h.y, e.x - h.x) + (i >= prey.length ? (i - prey.length + 1) * 0.6 * (i % 2 ? 1 : -1) : 0);
+    bubbleBlow(s, h.x + Math.cos(a) * 4, h.y - 3 + Math.sin(a) * 4, a, e.id, {
+      src: w.id, r: ws.r * st.area, life: ws.life, speed: ws.speed, dmg: ws.dmg, big: ws.big, hold: ws.hold * st.dur, tick: ws.tick, sq: ws.sq,
+      daze: ws.daze, splash: ws.splash * st.area, spl: ws.spl, kids: ws.kids || 0, kidR: (ws.kidR || 0) * st.area, kidLife: ws.kidLife || 0, kidSpeed: ws.kidSpeed || 0, kidK: ws.kidK || 0 });
+  }
+  s.events.push('bubble');
+}
+function bubbleBlow(s, x, y, a, tgt, o) {
+  s.bubbles.push({ ...o, small: !!o.small, x, y, vx: Math.cos(a) * o.speed, vy: Math.sin(a) * o.speed, t: 0, tgt, seed: s.bubbleN++ % 64, ht: 0, tk: 0 });
+}
+// the bubbles in the air: steer after their foe, catch the first that touches one (a guardian, an elite, a big foe or a
+// prop bursts it), fade away at the end of their life
+function bubbleSystem(s, dt) {
+  let gone = false;
+  for (const b of s.bubbles) {
+    if (b.dead) { gone = true; continue; }
+    if ((b.t += dt) >= b.life) {
+      b.dead = gone = true; s.bubbleFaded++;
+      addFx(s, { type: 'bubblefade', x: b.x, y: b.y, r: b.r, t: 0, life: 0.3 });
+      continue;
+    }
+    const e = b.tgt ? s.enemies.find(m => m.id === b.tgt) : null;
+    if (e && !e.dead && !e.under && !e.bub) {
+      const a = Math.atan2(b.vy, b.vx), da = ((Math.atan2(e.y - b.y, e.x - b.x) - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI, turn = BUBBLE.turn * dt;
+      const na = a + Math.max(-turn, Math.min(turn, da));
+      b.vx = Math.cos(na) * b.speed; b.vy = Math.sin(na) * b.speed;
+    } else {   // its foe is gone or caught: it turns after the nearest free one near it
+      let best = null, bd = BUBBLE.near;
+      forEnemiesNear(s, b.x, b.y, BUBBLE.near, m => {
+        if (m.dead || m.prop || m.sleep || m.blink || m.bub) return;
+        const d = Math.hypot(m.x - b.x, m.y - b.y);
+        if (d < bd) { bd = d; best = m; }
+      });
+      b.tgt = best ? best.id : 0;
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    let hit = null, hd = Infinity;
+    forEnemiesNear(s, b.x, b.y, b.r + 16, m => {
+      if (m.dead || m.sleep || m.blink || m.bub) return;
+      const d = Math.hypot(m.x - b.x, m.y - b.y);
+      if (d < b.r + m.r && d < hd) { hd = d; hit = m; }
+    });
+    if (!hit) continue;
+    b.dead = gone = true;
+    if (bubbleable(hit, b.big)) {   // caught: it hangs in the bubble, out of the fight
+      hit.bub = b; b.ht = 0; b.tk = b.tick; b.px = hit.x; b.py = hit.y; hit.kbx = hit.kby = 0; hit.slowT = 0;
+      s.bubbleCaught++; s.events.push('bubcatch');
+      addFx(s, { type: 'bubcatch', x: hit.x, y: hit.y, r: hit.r, t: 0, life: 0.3 });
+    } else {   // too big, or not to be held: it bursts on it
+      const src = s.dmgSrc; s.dmgSrc = b.src;
+      damageEnemy(s, hit, b.dmg, b.vx / b.speed, b.vy / b.speed, 20); s.dmgSrc = src;
+      s.bubbleBurst++; bubblePop(s, b.x, b.y, b, hit);
+    }
+  }
+  if (gone) s.bubbles = s.bubbles.filter(b => !b.dead);
+}
+// a caught foe, in its step: it hangs where it was caught; every `tick` s the bubble squeezes it; after `hold` s (or
+// at once once any blow has hit the bubble) it bursts and the foe drops dazed. Felled in it, it bursts too (killEnemy)
+function bubbleHold(s, e, dt) {
+  const B = e.bub;
+  if (e.flash > 0) e.flash -= dt;
+  e.x = B.px; e.y = B.py; e.kbx = e.kby = 0;
+  B.ht += dt; s.bubbleHeld += dt;
+  if (B.ht < B.hold && (B.tk -= dt) <= 0) {
+    B.tk += B.tick;
+    const src = s.dmgSrc; s.dmgSrc = B.src; s.bubSelf = true;
+    damageEnemy(s, e, B.dmg * B.sq, 0, 0, 0);
+    s.dmgSrc = src; s.bubSelf = false; s.bubbleSqueeze++;
+    if (!e.bub) return;   // squeezed to death: it burst as it fell
+  }
+  if (B.ht < B.hold) return;
+  e.bub = null; e.dazeT = B.daze;
+  const src = s.dmgSrc; s.dmgSrc = B.src;
+  damageEnemy(s, e, B.dmg, 0, 0, 0); s.dmgSrc = src;
+  bubblePop(s, e.x, e.y, B, e);
+}
+// it bursts at (x, y): the splash wounds every plain foe near (not `e`, the one it held or burst on); the evolved
+// bubble throws out its small bubbles
+function bubblePop(s, x, y, B, e) {
+  const src = s.dmgSrc, self = s.bubSelf; s.dmgSrc = B.src; s.bubSelf = false;   // its splash bursts the bubbles it reaches
+  forEnemiesNear(s, x, y, B.splash + 14, m => {
+    if (m === e || m.dead || m.prop || m.sleep || m.under || m.illusion || m.blink) return;
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d >= B.splash + m.r) return;
+    damageEnemy(s, m, B.dmg * B.spl, (m.x - x) / (d || 1), (m.y - y) / (d || 1), 20); s.bubbleSplash++;
+  });
+  s.dmgSrc = src; s.bubSelf = self;
+  if (B.kids > 0) {
+    const near = [];
+    forEnemiesNear(s, x, y, BUBBLE.near, m => { if (m !== e && !m.prop && !m.sleep) near.push([Math.hypot(m.x - x, m.y - y), m]); });
+    near.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+    for (let i = 0; i < B.kids; i++) {
+      const m = near[i] ? near[i][1] : null, a = m ? Math.atan2(m.y - y, m.x - x) : (i / B.kids + B.seed * 0.13) * Math.PI * 2;
+      bubbleBlow(s, x + Math.cos(a) * 3, y + Math.sin(a) * 3, a, m ? m.id : 0, {
+        src: B.src, r: B.kidR, life: B.kidLife, speed: B.kidSpeed, dmg: B.dmg * B.kidK, big: B.big, hold: B.hold * B.kidK, tick: B.tick, sq: B.sq,
+        daze: B.daze, splash: B.splash * 0.6, spl: B.spl, kids: 0, kidR: 0, kidLife: 0, kidSpeed: 0, kidK: 0, small: true });
+      s.bubbleKids++;
+    }
+  }
+  addFx(s, { type: 'bubblepop', x, y, r: B.r, t: 0, life: 0.4, seed: B.seed });
+  s.bubblePops++; s.events.push('bubpop');
+}
+
 function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
@@ -5768,6 +5888,7 @@ function weaponSystem(s, dt) {
       case 'flail': flailAct(s, w, ws, dt); break;
       case 'kite': kiteAct(s, w, ws, dt); break;
       case 'stakes': stakesAct(s, w, ws, dt); break;
+      case 'bubble': bubbleAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -7791,7 +7912,8 @@ function loadRun(json) {
   s.wispT = s.wispT ?? (MAPS[s.mapId].wisps ? s.t + 30 : 1e9); s.wisps = s.wisps && !s.wisps.flare ? s.wisps : null; s.wispN = s.wispN || 0; s.wispCaught = s.wispCaught || 0; s.wispChains = s.wispChains || 0; s.wispOut = s.wispOut || 0; s.wispBurnt = s.wispBurnt || 0; s.wispKills = s.wispKills || 0;
   s.murkT = s.murkT ?? (MAPS[s.mapId].murk ? s.t + 30 : 1e9); s.murk = s.murk || null; for (const k of ['murkN', 'murks', 'murkLost', 'murkFound', 'murkBest']) s[k] = s[k] || 0; s.murkCue = -1e9;
   for (const k of ['ravenDives', 'ravenPecks', 'ravenExec', 'ravenGems', 'ravenSage', 'ravenChains', 'kiteCuts', 'kiteFrights', 'kiteSlowed', 'stakeN', 'stakeRows', 'stakeHits', 'stakeRisen', 'stakeFoes', 'stakeBroken', 'stakeTrod', 'stakeSplint', 'stakeTwins', 'trapAt', 'trapsSet', 'trapsSprung', 'trapsHeld', 'trapsRusted', 'trapKills', 'snaresLaid', 'snaresHero', 'snaresFoes', 'snareKills']) s[k] = s[k] || 0;
-  s.stakes = s.stakes || []; s.traps = s.traps || [];
+  s.stakes = s.stakes || []; s.traps = s.traps || []; s.bubbles = s.bubbles || [];
+  for (const k of ['bubbleN', 'bubbleCaught', 'bubbleBurst', 'bubbleFaded', 'bubblePops', 'bubbleSplash', 'bubbleKids', 'bubbleSqueeze', 'bubbleHeld']) s[k] = s[k] || 0;   // Зачарованные пузыри
   s.funnelT = s.funnelT ?? (MAPS[s.mapId].funnel ? s.t + 30 : 1e9); s.funnel = s.funnel || null; s.funnels = s.funnels || 0; s.funnelEv = s.funnelEv || 0; s.funnelBest = s.funnelBest || 0; s.funnelHits = s.funnelHits || 0; s.funnelKills = s.funnelKills || 0;
   s.sailT = s.sailT ?? (MAPS[s.mapId].sail ? s.t + 30 : 1e9); s.sail = s.sail || null; s.sailN = s.sailN || 0; s.sailRides = s.sailRides || 0; s.sailRams = s.sailRams || 0; s.sailKills = s.sailKills || 0; s.sailBest = s.sailBest || 0; s.sailGone = s.sailGone || 0;
   s.caravanT = s.caravanT ?? (MAPS[s.mapId].caravan ? s.t + 30 : 1e9); s.caravan = s.caravan || null;

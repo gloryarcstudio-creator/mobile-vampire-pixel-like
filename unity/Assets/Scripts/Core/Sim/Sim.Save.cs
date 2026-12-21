@@ -63,6 +63,8 @@ namespace Twilight.Core
             if (s.stakes == null) s.stakes = new List<Stake>();
             if (double.IsNaN(s.stakeTwins)) s.stakeTwins = 0;   // and before Порубежник (C223)
             if (double.IsNaN(s.trapAt)) { s.trapAt = 0; s.trapsSet = 0; s.trapsSprung = 0; s.trapsHeld = 0; s.trapsRusted = 0; s.trapKills = 0; }   // and before Волчий капкан (C224)
+            if (s.bubbles == null) s.bubbles = new List<Bubble>();   // and before Зачарованные пузыри (C228)
+            if (double.IsNaN(s.bubbleN)) { s.bubbleN = 0; s.bubbleCaught = 0; s.bubbleBurst = 0; s.bubbleFaded = 0; s.bubblePops = 0; s.bubbleSplash = 0; s.bubbleKids = 0; s.bubbleSqueeze = 0; s.bubbleHeld = 0; }
             if (double.IsNaN(s.placeAt)) { s.placeAt = 0; s.placeN = 0; s.placeTime = 0; s.placeEnter = 0; }   // and before Место силы (C226)
             if (double.IsNaN(s.placeLeft)) s.placeLeft = 0;
             if (double.IsNaN(s.placeGold)) s.placeGold = 0;

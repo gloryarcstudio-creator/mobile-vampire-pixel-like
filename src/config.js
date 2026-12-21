@@ -890,6 +890,27 @@ const WEAPONS = {
       { text: '+2 кола и +5 урона', mod: { count: 2, dmg: 5 } },
     ],
   },
+  // Зачарованные пузыри (C228): every `cd` s (× the cooldown stat) `count` bubbles float out from the hero, each after one of
+  // the nearest foes within `range` (× area), at `speed`, weaving, steering after it; a bubble lasts `life` s and is `r`
+  // across (× area). The first foe it touches is caught if it is a plain walker no bigger than `big`: it hangs in the
+  // bubble `hold` s (× duration), out of the fight (it neither steps nor bites), and every `tick` s the bubble squeezes it
+  // for `sq` × `dmg`. Then the bubble bursts: `dmg` to the foe, who drops dazed `daze` s, and `spl` × `dmg` splashes every
+  // plain foe within `splash` (× area). Any other blow on the caught foe (a weapon, a splash) bursts it at once, and so
+  // does its death: a foe held out of reach cost the hero more than it gave (C228: 11 wins of 48 vs 23). A guardian, an
+  // elite, a big foe or a prop bursts it on touch (the same blow and splash). A bubble whose foe is gone turns after the
+  // nearest free one. BUBBLE in core.js has the rest
+  bubble: {
+    name: 'Зачарованные пузыри', icon: 'iBubble', kind: 'bubble', max: 6,
+    desc: 'Пузыри плывут к ближайшим врагам. Пойманный враг повисает в пузыре: не ходит и не кусает. Пузырь лопается со временем или от удара, враг падает раненым, а брызги задевают соседей.',
+    base: { dmg: 24, cd: 2, count: 2, speed: 52, range: 150, life: 3.2, r: 5, big: 9, hold: 1.6, tick: 0.4, sq: 0.25, daze: 0.5, splash: 20, spl: 0.6 },
+    levels: [
+      { text: '+1 пузырь', mod: { count: 1 } },
+      { text: '+6 урона', mod: { dmg: 6 } },
+      { text: 'Держит дольше, брызги шире', mod: { hold: 0.4, splash: 4 } },
+      { text: '+1 пузырь и +4 урона', mod: { count: 1, dmg: 4 } },
+      { text: 'Пузыри чаще, +6 урона', mod: { cd: -0.5, dmg: 6 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1053,6 +1074,14 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Калёный острог', icon: 'iStockade', kind: 'stakes', from: 'stakes', needs: 'temper', evolved: true, max: 1,
     desc: 'Калёные колья встают дугой вокруг героя, протыкают и ранят сильнее, а сломанный кол разлетается раскалёнными щепками.',
     base: { dmg: 34, cd: 1.8, count: 11, life: 5.5, wear: 12, rehit: 0.4, back: 30, gap: 8, kb: 26, reach: 120, rise: 2.5, arc: 1, splinter: 1.2, burst: 20 },
+  },
+  // Пенная гроздь: a bursting bubble throws out `kids` small bubbles (`kidR` across, `kidLife` s, at `kidSpeed`, each after
+  // the nearest foe it can see); a small one catches and squeezes like a big one, for `kidK` × `dmg` and `kidK` × `hold`,
+  // and bursts without kids of its own
+  froth: {
+    name: 'Пенная гроздь', icon: 'iFroth', kind: 'bubble', from: 'bubble', needs: 'spill', evolved: true, max: 1,
+    desc: 'Пузыри крупнее и злее, а лопнувший пузырь разлетается тремя маленькими, и каждый ловит своего врага.',
+    base: { dmg: 40, cd: 1.6, count: 3, speed: 58, range: 160, life: 3.4, r: 6.5, big: 10, hold: 2, tick: 0.35, sq: 0.25, daze: 0.6, splash: 24, spl: 0.6, kids: 3, kidR: 3.5, kidLife: 1.4, kidSpeed: 70, kidK: 0.5 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

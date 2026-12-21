@@ -2564,6 +2564,18 @@ function medal(p, metal, ribbon, laurel) {
 }
 
 const PAW_PAD = ['#160a0e', '#2e1820', '#4a2a34'], BEAR_FUR = ['#24130c', '#5a331c', '#8a5530', '#b47a46', '#d9a468'];   // Медвежья лапа's pads and fur
+// Зачарованные пузыри: a glassy bubble for the icons: dark teal glass, a rim that turns pink, mint and white round it,
+// a white fleck at the top left
+function iconBubble(p, cx, cy, r) {
+  PF.ellipse(p, cx, cy, r, r, ['#16304a', '#244a6a', '#36688c', '#4a86a8'], { bias: -0.3 });
+  const n = Math.max(10, Math.round(r * 7));
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r), q = (i / n + 0.15) % 1;
+    PF.px(p, x, y, q < 0.33 ? '#ffb8e8' : q < 0.66 ? '#a8f8e0' : '#d8f2ff');
+  }
+  PF.px(p, Math.round(cx - r * 0.45), Math.round(cy - r * 0.45), '#ffffff');
+  if (r > 3) PF.px(p, Math.round(cx - r * 0.45) + 1, Math.round(cy - r * 0.45), '#ffffff');
+}
 const ICON_MAKERS = {
   iSpirit: p => { PF.poly(p, [[2.5, 7], [3.5, 0.5], [7, 4.5]], SPIRIT.slice(0, 4)); PF.poly(p, [[9, 4.5], [12.5, 0.5], [13.5, 7]], SPIRIT.slice(0, 4));
     PF.ellipse(p, 8, 8, 6, 5, SPIRIT.slice(0, 4), { bias: 0.45 }); PF.poly(p, [[4.5, 9], [11.5, 9], [9.5, 15], [6.5, 15]], SPIRIT.slice(2), { flat: 0.5 });
@@ -2719,6 +2731,11 @@ const ICON_MAKERS = {
       PF.px(p, x, t + 0.6, H[4]);
     }
     for (const [x, y] of [[3, 1], [9.5, 0], [13, 1.5]]) PF.px(p, x, y, '#ffcf60'); },
+  iBubble: p => {   // Зачарованные пузыри: a big glassy bubble with a play of colour on its rim, a little one drifting up beside it
+    iconBubble(p, 6.5, 9, 5.4); iconBubble(p, 13, 3.6, 2.3); PF.px(p, 13.5, 8.5, '#e8f6ff'); },
+  iFroth: p => {   // Пенная гроздь: a cluster of bubbles, a big one bursting into three small ones, droplets flying
+    iconBubble(p, 6, 10, 4.6); iconBubble(p, 12.4, 10.6, 2.6); iconBubble(p, 11.2, 4.4, 2.4); iconBubble(p, 4.6, 3, 1.8);
+    for (const [x, y] of [[9, 1], [14.5, 6.5], [1, 7], [15, 14]]) PF.px(p, x, y, '#e8f6ff'); },
   iSpores: p => {   // Гриб-пылевик: a round puffball sitting in the grass, a cloud of spores bursting from the hole in its top
     const PB = ['#4a3824', '#94784c', '#d2bb86', '#f2e8c4'], SPO = ['#4e5c18', '#93a83c', '#cfdd6c', '#f4f8c4'];
     PF.ellipse(p, 7.5, 11, 5.6, 4.4, PB, { bias: 0.4 });

@@ -26,6 +26,7 @@ namespace Twilight.Core
                 if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
                 if (T(e.illusion)) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
                 if (e.hurl != null) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
+                if (e.bub != null) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
                 if (s.freezeT > 0 && !e.boss)
                 {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
                     if (e.state == "latch") e.state = null;   // a frozen tick lets go
@@ -297,7 +298,7 @@ namespace Twilight.Core
                     for (int j = 0; j < a.Count; j++)
                     {
                         var o = a[j];
-                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || (T(e.chain) && o.chain == e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
+                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || o.bub != null || (T(e.chain) && o.chain == e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
                         double ox = e.x - o.x, oy = e.y - o.y;
                         double rr = e.r + o.r - 1;
                         double dd = ox * ox + oy * oy;

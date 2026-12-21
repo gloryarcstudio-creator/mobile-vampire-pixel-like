@@ -262,6 +262,16 @@ namespace Twilight.Core
         public double kiteCuts = double.NaN;
         public double kiteFrights = double.NaN;
         public double kiteSlowed = double.NaN;
+        public List<Bubble> bubbles;                       // Зачарованные пузыри: the bubbles in the air
+        public double bubbleN = double.NaN;
+        public double bubbleCaught = double.NaN;
+        public double bubbleBurst = double.NaN;
+        public double bubbleFaded = double.NaN;
+        public double bubblePops = double.NaN;
+        public double bubbleSplash = double.NaN;
+        public double bubbleKids = double.NaN;
+        public double bubbleSqueeze = double.NaN;
+        public double bubbleHeld = double.NaN;
         public List<Stake> stakes;                         // Частокол: the stakes standing
         public double stakeN = double.NaN;
         public double stakeRows = double.NaN;
@@ -518,6 +528,7 @@ namespace Twilight.Core
         public double joltBest = double.NaN;
         public double joltHop = double.NaN;
         public bool pureHit;
+        public bool bubSelf;                               // a bubble squeezing its own foe (any other blow bursts it)
         public double gathered = double.NaN;
         public double stillT = double.NaN;
         public bool lullOn;
@@ -939,6 +950,7 @@ namespace Twilight.Core
         public double hurlId = double.NaN;
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
+        public Bubble bub;                                 // Зачарованные пузыри: hanging in a bubble
         public double dazeT = double.NaN;                  // and dazed where it came down
         public double wx = double.NaN;
         public double wy = double.NaN;
@@ -1722,6 +1734,41 @@ namespace Twilight.Core
         public double y = double.NaN;
         public double t = double.NaN;
         public double seed = double.NaN;
+    }
+
+    // s.bubbles[] and foe.bub (Зачарованные пузыри)
+    public sealed partial class Bubble
+    {
+        public string src;
+        public double r = double.NaN;
+        public double life = double.NaN;
+        public double speed = double.NaN;
+        public double dmg = double.NaN;
+        public double big = double.NaN;
+        public double hold = double.NaN;
+        public double tick = double.NaN;
+        public double sq = double.NaN;
+        public double daze = double.NaN;
+        public double splash = double.NaN;
+        public double spl = double.NaN;
+        public double kids = double.NaN;
+        public double kidR = double.NaN;
+        public double kidLife = double.NaN;
+        public double kidSpeed = double.NaN;
+        public double kidK = double.NaN;
+        public bool small;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double t = double.NaN;
+        public double tgt = double.NaN;
+        public double seed = double.NaN;
+        public double ht = double.NaN;
+        public double tk = double.NaN;
+        public double px = double.NaN;
+        public double py = double.NaN;
+        public bool dead;
     }
 
     // s.stakes[] (Частокол)

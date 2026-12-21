@@ -1243,6 +1243,23 @@ namespace Twilight.Core
             var k = f.t / f.life; var rr = 4 + k * 22;
             l.globalAlpha = 1 - k; l.strokeStyle = "#ffe08a"; l.lineWidth = 1;
             l.beginPath(); l.ellipse(X(f.x), Y(f.y + CONFIG.bog.foot), rr, rr * 0.62, 0, 0, PI * 2); l.stroke(); l.globalAlpha = 1;
+          } else if (f.type == "bubcatch") {   // Зачарованные пузыри: a foe caught: a pale ring closes round it
+            var k = f.t / f.life; var rr = Round(f.r * PPU + 8 - k * 6);
+            l.globalAlpha = 0.8 * (1 - k); l.strokeStyle = "#e8f8ff"; l.lineWidth = 1;
+            l.beginPath(); l.arc(X(f.x), Y(f.y) - 6, Max(2, rr), 0, PI * 2); l.stroke(); l.globalAlpha = 1;
+          } else if (f.type == "bubblepop") {   // a bubble bursts: a ring that flies apart into droplets
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) - 7; var R0 = f.r * PPU * 0.8;
+            if (k < 0.3) { l.globalAlpha = 0.7 * (1 - k / 0.3); l.strokeStyle = "#ffffff"; l.lineWidth = 1; l.beginPath(); l.arc(cx, cy, R0 + k * 12, 0, PI * 2); l.stroke(); }
+            for (int j = 0; j < 8; j++)
+            {
+              double a = j / 8.0 * PI * 2 + f.seed * 0.4, dd = R0 + k * 12;
+              l.globalAlpha = 1 - k; l.fillStyle = j % 3 == 0 ? "#ffc0ea" : j % 3 == 1 ? "#b8fff0" : "#e8f8ff";
+              l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd + k * k * 8), 1, 1);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "bubblefade") {   // a bubble that caught no one thins away
+            var k = f.t / f.life;
+            bubbleBall(X(f.x), Y(f.y) - 7, Max(2, Round(f.r * PPU * 0.8 * (1 + k * 0.3))), 0.6 * (1 - k), 0);
           } else if (f.type == "hurlland") {   // Элита-метательница: the thrown foe comes down: a ring of dust, clods flying out
             var Tr = CONFIG.elite.traits["hurler"]; var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var R = Tr.r * PPU;
             l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Round(cx), Round(cy), Round(R * (0.5 + k * 0.6)), Round(R * Tr.flat * (0.5 + k * 0.6)), "#8a7a62");
