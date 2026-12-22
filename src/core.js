@@ -298,7 +298,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0) + (k === 'tumble' ? st.tumbleMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune, Дед Ковыль's bush
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -7561,7 +7561,11 @@ function tumbleAct(s, w, ws, dt) {
   }
   for (let j = 0; aims.length < ws.count; j++) aims.push(aims[0] + TUMBLE.aside * (Math.floor(j / 2) + 1) * (j % 2 ? -1 : 1));
   const gold = !!WEAPONS[w.id].evolved;
-  for (const a of aims) tumbleRoll(s, h.x, h.y + 2, a, ws, ws.r * s.stats.area, ws.grow * s.stats.area, ws.life, ws.split || 0, false, gold, w.id);
+  const head = s.stats.tumbleHead || 0;   // Дед Ковыль: his bushes set off grown
+  for (const a of aims) {
+    tumbleRoll(s, h.x, h.y + 2, a, ws, ws.r * s.stats.area, ws.grow * s.stats.area, ws.life, ws.split || 0, false, gold, w.id);
+    if (head > 0) { const p = s.projectiles[s.projectiles.length - 1]; p.n = Math.min(p.cap, head); p.r += p.grow * p.n; }
+  }
   s.tumbleN += ws.count;
   s.events.push('tumble');
 }

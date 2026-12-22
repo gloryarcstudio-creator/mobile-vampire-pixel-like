@@ -1436,6 +1436,48 @@ function mkPiper(f) {
   return q;
 }
 
+// Дед Ковыль: an old man of the dry steppe. A wide straw hat with a plume of feather grass in its band, a long white beard
+// blowing to one side as he walks, a dusty caftan to the shin with a red sash, soft boots; his near hand on a tall staff,
+// the far hand behind him, and a small dry bush rolling at his heels
+const KOVYLHAIR = ['#7c7a72', '#b8b6aa', '#e2e0d6', '#ffffff'];
+const KCAFTAN = ['#2a2018', '#56422c', '#826848', '#ac8e62', '#d2b684'];
+function mkKovyl(f) {
+  const p = PF.create(22, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm low behind
+  PF.capsule(p, 8.6, 12.2 + b, 7.4 - flow * 0.3, 16.2 + b, 1.2, 1.1, KCAFTAN.slice(0, 3));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.8 + b, 1, 1, R.skin);
+  // legs in dark trousers, soft boots
+  PF.capsule(p, 9.4, 19.6 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.peat);
+  PF.capsule(p, 11.8, 19.6 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long dusty caftan to the shin, flaring as he walks, a red sash with its ends hanging
+  PF.poly(p, [[7.8, 10.8 + b], [13.4, 10.8 + b], [14 + flow * 0.2, 16 + b], [14.8 + flow * 0.5, 21.6 + b], [6.6 - flow * 0.5, 21.6 + b], [7.2, 16 + b]], KCAFTAN, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 10.8, 11 + b, 11.2 + flow * 0.2, 21.2 + b, KCAFTAN[0]);
+  PF.line(p, 7.2, 15.4 + b, 14.2, 15.4 + b, R.red[2]); PF.line(p, 7.4, 16.2 + b, 14, 16.2 + b, R.red[1]);
+  PF.line(p, 8, 16.6 + b, 7.2 - flow * 0.6, 19.4 + b, R.red[2]);
+  // head: a weathered face under the hat, white brows, the long beard over his chest blowing back
+  PF.ellipse(p, 11.6, 7.8 + b, 2.6, 2.8, R.skin, { bias: 0.4, rim: false });
+  PF.poly(p, [[9.6, 8.4 + b], [14, 8.4 + b], [13.6, 11.4 + b], [12 - flow * 0.4, 14.4 + b], [10.4 - flow * 0.8, 13 + b]], KOVYLHAIR, { bias: 0.55, rim: false });
+  PF.px(p, 12.6, 7.4 + b, ink); PF.line(p, 12, 6.6 + b, 13.4, 6.6 + b, KOVYLHAIR[3]); PF.px(p, 13.8, 8.4 + b, R.skin[3]);
+  // the wide straw hat, a plume of feather grass in its band
+  PF.ellipse(p, 11.2, 5.4 + b, 5.6, 1.3, STRAW, { bias: 0.5 });
+  PF.ellipse(p, 11.2, 4 + b, 2.8, 1.9, STRAW, { bias: 0.45 });
+  PF.line(p, 8.6, 4.8 + b, 13.8, 4.8 + b, STRAW[0]);
+  PF.line(p, 9.2, 4.4 + b, 6.4 - flow * 0.6, 1.2 + b, KOVYLHAIR[2]); PF.line(p, 9.6, 4.2 + b, 7.6 - flow * 0.4, 0.6 + b, KOVYLHAIR[3]);
+  // the tall staff in his near hand
+  PF.line(p, 16.4, 2.4 + b * 0.5, 16.8, 25.6, R.wood[2]); PF.line(p, 17.2, 2.6 + b * 0.5, 17.6, 25.4, R.wood[1]);
+  PF.capsule(p, 13, 11.6 + b, 16, 13.2 + b, 1.2, 1.1, KCAFTAN.slice(1, 4));
+  PF.ellipse(p, 16.6, 13 + b, 1.1, 1, R.skin.slice(1));
+  // a little dry bush rolling at his heels: a ring of twigs round a dark heart, turning frame by frame
+  const bx = walk ? 4.2 - (f % 2) * 0.4 : 4, by = 24.2 - (walk && f % 2 ? 0.6 : 0);
+  PF.ellipse(p, bx, by, 2.4, 2.2, TUMBLE_C.slice(0, 4), { bias: 0.35 });
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + f * 0.7; PF.line(p, bx, by, bx + Math.cos(a) * 2.2, by + Math.sin(a) * 2, i % 2 ? TUMBLE_C[0] : TUMBLE_C[3]); }
+  PF.px(p, bx, by, TUMBLE_C[0]);
+  return PF.outline(p, { ink });
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -6966,6 +7008,7 @@ const SPRITES = {
   herder: { n: 6, make: mkHerder },
   princess: { n: 6, make: mkPrincess },
   piper: { n: 6, make: mkPiper },
+  kovyl: { n: 6, make: mkKovyl },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -7427,7 +7470,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],

@@ -2834,6 +2834,28 @@ const META = {
   check('Дударь: с Колдовской свирелью, зачаровывает двоих вместо одного; загрызший врага остаётся под чарами на секунду дольше; у Странника один и без продления',
     piperT.start === 'pipe/85' && piperT.p.count === 2 && piperT.p.took === 'true,true' && piperT.p.dead && piperT.p.gain > 0.3 && Math.abs(piperT.p.gain - Math.min(1, piperT.p.el)) < 0.03 && piperT.p.fed === 1
       && piperT.w.count === 1 && piperT.w.took === 'true,false' && piperT.w.dead && piperT.w.gain === 0 && piperT.w.el > 0.3 && piperT.w.fed === 0 && piperT.frames > 15 && piperT.alt > 15 && piperT.card === 3, JSON.stringify(piperT));
+  // Дед Ковыль: starts with Перекати-поле and 85 hp; he rolls two bushes at a time, each set off as if it had already
+  // felled two (n 2, wider by 2 × grow, the first blow 14 + 2 × 2, ±10%); Странник with the same weapon rolls one, from nothing
+  const kovylT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9;
+      if (hero !== 'kovyl') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'tumble', level: 1 }); }
+      g.stats.crit = -1; const w = g.weapons[0]; w.cd = 0;
+      const e = S.spawnEnemy(g, 'skeleton', h.x + 40, h.y + 2); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0;
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const bs = g.projectiles.filter(p => p.kind === 'tumble'), n = bs.map(p => p.n).join(), grown = +(bs[0].r - bs[0].r0).toFixed(2);
+      let first = 0; for (let i = 0; i < 120 && !first; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); first = Math.round(1e4 - e.hp); }
+      return { count: bs.length, n, grown, grow: bs[0].grow, first, might: g.stats.might };
+    };
+    const g0 = createGame(4, { hero: 'kovyl' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, k: run('kovyl'), w: run('wanderer'),
+      frames: S.renderer.sprite('kovyl', 5).width, alt: S.renderer.sprite('kovylAlt', 0).width, card: S.HEROES.kovyl.perks.length };
+  });
+  check('Дед Ковыль: с Перекати-полем, выкатывает два куста, и каждый уже подрос, будто сбил двоих: шире и бьёт сильнее; у Странника один куст с нуля',
+    kovylT.start === 'tumble/85' && kovylT.k.count === 2 && kovylT.k.n === '2,2' && Math.abs(kovylT.k.grown - 2 * kovylT.k.grow) < 0.01 && kovylT.k.first >= 16 && kovylT.k.first <= 20 && kovylT.k.might === 1
+      && kovylT.w.count === 1 && kovylT.w.n === '0' && kovylT.w.grown === 0 && kovylT.w.first >= 12 && kovylT.w.first <= 15 && kovylT.frames > 15 && kovylT.alt > 15 && kovylT.card === 3, JSON.stringify(kovylT));
   // Свисток ласки: no weasel without the whistle. With it (first level) the weasel trots at the hero's heels; a gem 30 off
   // (inside the magnet's reach) is no errand, a red gem 150 off and a blue one 12 from it are: after 6 s it runs off, both
   // fly to him; a gem 300 off (beyond its reach) stays. At the fifth level it goes every 3.6 s and scoops 48 wide

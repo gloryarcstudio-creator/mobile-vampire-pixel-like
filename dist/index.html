@@ -2075,7 +2075,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2770,6 +2770,12 @@ const HEROES = {
   piper:     { name: 'Дударь',        sprite: 'piper',     weapon: 'pipe', cost: 400, alt: 200,
                perks: [['+', 'Зачаровывает на 1 врага больше'], ['+', 'Загрызший врага остаётся под чарами на секунду дольше'], ['-', 'Здоровья на 15 меньше']],
                mods: { pipeMore: 1, pipeFeed: 1, maxHp: -15 } },
+  // Дед Ковыль (C261): an old man of the dry steppe whose bushes roll where the wind sends them (Перекати-поле). He sends
+  // `tumbleMore` more bushes each time, and each sets off as grown as if it had already knocked down `tumbleHead` foes
+  // (wider, a harder blow, a bigger burst), though it still counts to the same cap; Суховей's young bushes start small
+  kovyl:     { name: 'Дед Ковыль',    sprite: 'kovyl',     weapon: 'tumble', cost: 400, alt: 190,
+               perks: [['+', 'Выкатывает на 1 куст больше'], ['+', 'Кусты выкатываются подросшими, будто уже сбили двоих'], ['-', 'Здоровья на 15 меньше']],
+               mods: { tumbleMore: 1, tumbleHead: 2, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -4656,6 +4662,48 @@ function mkPiper(f) {
   for (const [i, j] of [[1, 0], [1, 1], [1, 2], [0, 2], [0, 3], [1, 3]]) PF.px(q, nx + i, ny + j + b * 0.5, '#9cf7b4');
   PF.px(q, nx + 2, ny + 0.4 + b * 0.5, '#0c2014'); PF.px(q, nx - 1, ny + 3.4 + b * 0.5, '#0c2014');
   return q;
+}
+
+// Дед Ковыль: an old man of the dry steppe. A wide straw hat with a plume of feather grass in its band, a long white beard
+// blowing to one side as he walks, a dusty caftan to the shin with a red sash, soft boots; his near hand on a tall staff,
+// the far hand behind him, and a small dry bush rolling at his heels
+const KOVYLHAIR = ['#7c7a72', '#b8b6aa', '#e2e0d6', '#ffffff'];
+const KCAFTAN = ['#2a2018', '#56422c', '#826848', '#ac8e62', '#d2b684'];
+function mkKovyl(f) {
+  const p = PF.create(22, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm low behind
+  PF.capsule(p, 8.6, 12.2 + b, 7.4 - flow * 0.3, 16.2 + b, 1.2, 1.1, KCAFTAN.slice(0, 3));
+  PF.ellipse(p, 7.2 - flow * 0.3, 16.8 + b, 1, 1, R.skin);
+  // legs in dark trousers, soft boots
+  PF.capsule(p, 9.4, 19.6 + b, 9.4 - sw, 23.3, 1.2, 1.1, R.peat);
+  PF.capsule(p, 11.8, 19.6 + b, 11.8 + sw, 23.3, 1.3, 1.2, R.peat);
+  PF.ellipse(p, 9.6 - sw, 24.6, 2, 1.2, R.leather);
+  PF.ellipse(p, 12.4 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.3, R.leather);
+  // the long dusty caftan to the shin, flaring as he walks, a red sash with its ends hanging
+  PF.poly(p, [[7.8, 10.8 + b], [13.4, 10.8 + b], [14 + flow * 0.2, 16 + b], [14.8 + flow * 0.5, 21.6 + b], [6.6 - flow * 0.5, 21.6 + b], [7.2, 16 + b]], KCAFTAN, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 10.8, 11 + b, 11.2 + flow * 0.2, 21.2 + b, KCAFTAN[0]);
+  PF.line(p, 7.2, 15.4 + b, 14.2, 15.4 + b, R.red[2]); PF.line(p, 7.4, 16.2 + b, 14, 16.2 + b, R.red[1]);
+  PF.line(p, 8, 16.6 + b, 7.2 - flow * 0.6, 19.4 + b, R.red[2]);
+  // head: a weathered face under the hat, white brows, the long beard over his chest blowing back
+  PF.ellipse(p, 11.6, 7.8 + b, 2.6, 2.8, R.skin, { bias: 0.4, rim: false });
+  PF.poly(p, [[9.6, 8.4 + b], [14, 8.4 + b], [13.6, 11.4 + b], [12 - flow * 0.4, 14.4 + b], [10.4 - flow * 0.8, 13 + b]], KOVYLHAIR, { bias: 0.55, rim: false });
+  PF.px(p, 12.6, 7.4 + b, ink); PF.line(p, 12, 6.6 + b, 13.4, 6.6 + b, KOVYLHAIR[3]); PF.px(p, 13.8, 8.4 + b, R.skin[3]);
+  // the wide straw hat, a plume of feather grass in its band
+  PF.ellipse(p, 11.2, 5.4 + b, 5.6, 1.3, STRAW, { bias: 0.5 });
+  PF.ellipse(p, 11.2, 4 + b, 2.8, 1.9, STRAW, { bias: 0.45 });
+  PF.line(p, 8.6, 4.8 + b, 13.8, 4.8 + b, STRAW[0]);
+  PF.line(p, 9.2, 4.4 + b, 6.4 - flow * 0.6, 1.2 + b, KOVYLHAIR[2]); PF.line(p, 9.6, 4.2 + b, 7.6 - flow * 0.4, 0.6 + b, KOVYLHAIR[3]);
+  // the tall staff in his near hand
+  PF.line(p, 16.4, 2.4 + b * 0.5, 16.8, 25.6, R.wood[2]); PF.line(p, 17.2, 2.6 + b * 0.5, 17.6, 25.4, R.wood[1]);
+  PF.capsule(p, 13, 11.6 + b, 16, 13.2 + b, 1.2, 1.1, KCAFTAN.slice(1, 4));
+  PF.ellipse(p, 16.6, 13 + b, 1.1, 1, R.skin.slice(1));
+  // a little dry bush rolling at his heels: a ring of twigs round a dark heart, turning frame by frame
+  const bx = walk ? 4.2 - (f % 2) * 0.4 : 4, by = 24.2 - (walk && f % 2 ? 0.6 : 0);
+  PF.ellipse(p, bx, by, 2.4, 2.2, TUMBLE_C.slice(0, 4), { bias: 0.35 });
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + f * 0.7; PF.line(p, bx, by, bx + Math.cos(a) * 2.2, by + Math.sin(a) * 2, i % 2 ? TUMBLE_C[0] : TUMBLE_C[3]); }
+  PF.px(p, bx, by, TUMBLE_C[0]);
+  return PF.outline(p, { ink });
 }
 
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
@@ -10188,6 +10236,7 @@ const SPRITES = {
   herder: { n: 6, make: mkHerder },
   princess: { n: 6, make: mkPrincess },
   piper: { n: 6, make: mkPiper },
+  kovyl: { n: 6, make: mkKovyl },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -10649,7 +10698,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -10968,7 +11017,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0) + (k === 'tumble' ? st.tumbleMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune, Дед Ковыль's bush
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -18231,7 +18280,11 @@ function tumbleAct(s, w, ws, dt) {
   }
   for (let j = 0; aims.length < ws.count; j++) aims.push(aims[0] + TUMBLE.aside * (Math.floor(j / 2) + 1) * (j % 2 ? -1 : 1));
   const gold = !!WEAPONS[w.id].evolved;
-  for (const a of aims) tumbleRoll(s, h.x, h.y + 2, a, ws, ws.r * s.stats.area, ws.grow * s.stats.area, ws.life, ws.split || 0, false, gold, w.id);
+  const head = s.stats.tumbleHead || 0;   // Дед Ковыль: his bushes set off grown
+  for (const a of aims) {
+    tumbleRoll(s, h.x, h.y + 2, a, ws, ws.r * s.stats.area, ws.grow * s.stats.area, ws.life, ws.split || 0, false, gold, w.id);
+    if (head > 0) { const p = s.projectiles[s.projectiles.length - 1]; p.n = Math.min(p.cap, head); p.r += p.grow * p.n; }
+  }
   s.tumbleN += ws.count;
   s.events.push('tumble');
 }
@@ -32603,6 +32656,8 @@ function heroStats() {
     ...(st.stakeMore ? [['iStakes', 'Колья в ряду', '+' + st.stakeMore, st.stakeMore]] : []),
     ...(st.crownSelf ? [['iCrown', 'Осколок сам', 'раз в ' + String(st.crownSelf).replace('.', ',') + ' с', st.crownSelf]] : []),
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
+    ...(st.tumbleMore ? [['iTumble', 'Кусты', '+' + st.tumbleMore, st.tumbleMore]] : []),
+    ...(st.tumbleHead ? [['iDryrush', 'Куст подрос', 'как после ' + st.tumbleHead, st.tumbleHead]] : []),
     ...(st.pipeMore ? [['iPipe', 'Зачарует', '+' + st.pipeMore, st.pipeMore]] : []),
     ...(st.pipeFeed ? [['iFoxpipe', 'Чары от добычи', '+' + String(st.pipeFeed).replace('.', ',') + ' с', st.pipeFeed]] : []),
     ...(st.lassoMore ? [['iLasso', 'Арканы', '+' + st.lassoMore, st.lassoMore]] : []),

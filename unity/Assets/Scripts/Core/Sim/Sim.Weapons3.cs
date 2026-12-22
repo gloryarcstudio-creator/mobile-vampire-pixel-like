@@ -383,13 +383,16 @@ namespace Twilight.Core
           }
           for (int j = 0; aims.Count < ws.count; j++) aims.Add(aims[0] + TUMBLE.aside * (j / 2 + 1) * (j % 2 != 0 ? -1 : 1));
           bool gold = !!WEAPONS[w.id].evolved;
-          double A = s.stats.area;
-          foreach (var a in aims)
-            s.projectiles.Add(new Shot { kind = "tumble", x = h.x, y = h.y + 2, vx = Cos(a) * ws.speed, vy = Sin(a) * ws.speed, speed = ws.speed,
+          double A = s.stats.area, head = Or(s.stats.tumbleHead, 0);   // Дед Ковыль: his bushes set off grown
+          foreach (var a in aims) {
+            var p = new Shot { kind = "tumble", x = h.x, y = h.y + 2, vx = Cos(a) * ws.speed, vy = Sin(a) * ws.speed, speed = ws.speed,
               r = ws.r * A, r0 = ws.r * A, grow = ws.grow * A, dmg = ws.dmg, gain = ws.gain, cap = ws.cap, drag = ws.drag, n = 0,
               seek = ws.seek, turn = ws.turn, scan = 0, burst = ws.burst, burstPer = ws.burstPer, spray = ws.spray, kb = ws.kb,
               split = Or(ws.split, 0), splitMin = Or(ws.splitMin, 0), splitA = Or(ws.splitA, 0), splitR = Or(ws.splitR, 0), splitLife = Or(ws.splitLife, 0),
-              life = ws.life, maxLife = ws.life, age = 0, rot = 0, hit = new HashSet<double>(), pierce = 1e9, gold = gold, young = false, seed = s.rng(), src = w.id });
+              life = ws.life, maxLife = ws.life, age = 0, rot = 0, hit = new HashSet<double>(), pierce = 1e9, gold = gold, young = false, seed = s.rng(), src = w.id };
+            s.projectiles.Add(p);
+            if (head > 0) { p.n = Min(p.cap, head); p.r += p.grow * p.n; }
+          }
           s.tumbleN += ws.count;
           s.events.Add("tumble");
         }
