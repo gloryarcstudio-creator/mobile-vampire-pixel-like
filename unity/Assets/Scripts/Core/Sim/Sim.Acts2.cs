@@ -1025,6 +1025,143 @@ namespace Twilight.Core
           double v = G.run / air * slow;
           return (dx / d * v, dy / d * v);
         }
+        // Цапля (ENEMIES.heron.jab): e.state null (walks in like any foe till she finds a pool), "fly" (to the pool at
+        // e.px/py, e.flyD of e.flyD0 still to go), then in the pool: "stand", "aim" (neck drawn back, the line locked in
+        // e.cdx/cdy), "jab" (the beak out), "gulp" (swallowing what she speared) or "rest". In the pool she stays put
+        internal static bool heronHeld(Foe e) { return T(ENEMIES[e.type].jab) && T(e.state) && e.state != "fly"; }
+        // the pool nearest the spot `ahead` before the hero on his way, not nearer him than `near`, not one another heron holds
+        internal static BogPool heronPool(Game s, Foe e, EnemyDefJab J)
+        {
+          if (!MAPS[s.mapId].bog) return null;
+          var h = s.hero; var B = CONFIG.bog; double ax = h.x + h.dirX * J.ahead, ay = h.y + h.dirY * J.ahead;
+          double cx = Floor(ax / B.cell), cy = Floor(ay / B.cell);
+          BogPool best = null; double bd = 1e9;
+          for (double i = -J.scan; i <= J.scan; i++) for (double j = -J.scan; j <= J.scan; j++)
+          {
+            var p = bogPool(s, cx + i, cy + j);
+            if (p == null || Hypot(p.x - h.x, p.y - h.y) < J.near) continue;
+            double pd = Hypot(p.x - ax, p.y - ay);
+            if (pd >= bd) continue;
+            bool held = false;
+            foreach (var o in s.enemies) if (o != e && !o.dead && T(o.state) && o.px == p.x && o.py == p.y && T(ENEMIES[o.type].jab)) { held = true; break; }
+            if (!held) { best = p; bd = pd; }
+          }
+          return best;
+        }
+        static void heronUp(Game s, Foe e, BogPool p, bool onScreen)
+        {
+          e.state = "fly"; e.px = p.x; e.py = p.y; e.flyD0 = e.flyD = Hypot(p.x - e.x, p.y - e.y);
+          s.heronFlights++;
+          if (onScreen) s.events.Add("heronup");
+        }
+        internal static (double, double) heronAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var J = ENEMIES[e.type].jab; var h = s.hero;
+          bool onScreen = Abs(dx) < s.view.w / 2 + 10 && Abs(dy) < s.view.h / 2 + 10;
+          if (e.state == "fly")
+          {
+            double gx = e.px - e.x, gy = e.py - e.y, gd = Hypot(gx, gy);
+            e.flyD = gd;
+            if (gd <= J.fly * dt)   // down into the pool
+            {
+              e.x = e.px; e.y = e.py; e.flyD = 0; e.kbx = e.kby = 0; e.state = "stand"; e.actCd = J.land;
+              addFx(s, new Fx { type = "puff", x = e.x, y = e.y + e.r * 0.7, r = 4, t = 0, life = 0.35 });
+              return (0, 0);
+            }
+            e.cdx = gx / gd; e.cdy = gy / gd;
+            return (gx / gd * J.fly, gy / gd * J.fly);
+          }
+          if (T(e.state) && Hypot(e.x - e.px, e.y - e.py) > 4) { e.state = null; e.actCd = 0.3; }   // thrown, blown or dragged out of her pool
+          if (!T(e.state))
+          {
+            if (e.actCd <= 0)
+            {
+              var p = heronPool(s, e, J);
+              if (p != null) { heronUp(s, e, p, onScreen); return (0, 0); }
+              e.actCd = 0.5;
+            }
+            return (dx / d * spd, dy / d * spd);
+          }
+          e.x = e.px; e.y = e.py; e.kbx = e.kby = 0;
+          if (e.state == "aim")
+          {
+            if ((e.stateT -= dt) <= 0) heronJab(s, e, J, onScreen);
+            return (0, 0);
+          }
+          if (e.state == "jab")
+          {
+            if ((e.stateT -= dt) <= 0) { e.state = "rest"; e.stateT = J.rest; }
+            return (0, 0);
+          }
+          if (e.state == "gulp" || e.state == "rest")
+          {
+            if ((e.stateT -= dt) <= 0) e.state = "stand";
+            return (0, 0);
+          }
+          if (h.hp > 0 && !s.over && d > J.leave)   // he went another way: on to a pool ahead of him
+          {
+            var p = heronPool(s, e, J);
+            if (p != null && (p.x != e.px || p.y != e.py)) { heronUp(s, e, p, onScreen); return (0, 0); }
+          }
+          if (e.actCd > 0 || s.over) return (0, 0);
+          if (h.hp > 0 && d < J.reach + h.r)   // the hero within reach: the neck goes back
+          {
+            double hs = h.moving ? CONFIG.hero.speed * Or(s.stats.speed, 1) * J.lead * J.tell : 0;   // where he will be by the strike if he keeps on
+            double ax = dx + h.dirX * hs, ay = dy + h.dirY * hs, al = Or(Hypot(ax, ay), 1);
+            e.state = "aim"; e.stateT = J.tell; e.cdx = ax / al; e.cdy = ay / al; e.jabId = 0;
+            if (onScreen) s.events.Add("heronaim");
+            return (0, 0);
+          }
+          Foe prey = null; double pdist = 1e9;   // or a frog in reach
+          forEnemiesNear(s, e.x, e.y, J.reach + 8, o => {
+            if (o == e || o.dead || o.boss || o.elite || !heronSpearable(o) || ENEMIES[o.type].hp > J.eat) return;
+            double q = Hypot(o.x - e.x, o.y - e.y);
+            if (q < J.reach + o.r && q < pdist && q > 0.01) { pdist = q; prey = o; }
+          });
+          if (prey != null)
+          {
+            e.state = "aim"; e.stateT = J.tell; e.cdx = (prey.x - e.x) / pdist; e.cdy = (prey.y - e.y) / pdist; e.jabId = prey.id;
+            if (onScreen) s.events.Add("heronaim");
+          }
+          return (0, 0);
+        }
+        internal static bool heronSpearable(Foe o)
+        {
+          if (o.prop) return false;
+          var od = ENEMIES[o.type];
+          return !(o.sleep || o.riseT > 0 || o.under || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || od.@float || od.ghost || od.wobble || T(od.dive) || T(od.jab) || o.state == "hide" || o.state == "sky");
+        }
+        // the strike: along the locked line, `reach` far; the first on it takes it (a foe before the hero shields him)
+        static void heronJab(Game s, Foe e, EnemyDefJab J, bool onScreen)
+        {
+          var h = s.hero; double nx = e.cdx, ny = e.cdy, bx = e.x + nx * J.reach, by = e.y + ny * J.reach;
+          e.state = "jab"; e.stateT = J.strike; s.heronJabs++;
+          Foe hit = null; double best = 1e9;
+          forEnemiesNear(s, (e.x + bx) / 2, (e.y + by) / 2, J.reach / 2 + J.w + 12, o => {
+            if (o == e || o.dead || !heronSpearable(o)) return;
+            if (segDist(o.x, o.y, e.x, e.y, bx, by) >= J.w + o.r) return;
+            double along = (o.x - e.x) * nx + (o.y - e.y) * ny;
+            if (along < best) { best = along; hit = o; }
+          });
+          bool heroOn = h.hp > 0 && segDist(h.x, h.y, e.x, e.y, bx, by) < J.w + h.r; double ha = (h.x - e.x) * nx + (h.y - e.y) * ny;
+          bool foeFirst = hit != null && (!heroOn || best < ha);
+          addFx(s, new Fx { type = "heronjab", x = e.x, y = e.y, a = Atan2(ny, nx), len = foeFirst ? Max(4, best) : J.reach, t = 0, life = 0.25 });
+          if (onScreen) s.events.Add("heronjab");
+          if (foeFirst)
+          {
+            var src = s.dmgSrc; var k0 = s.kills; bool small = ENEMIES[hit.type].hp <= J.eat && !hit.elite && !hit.boss;
+            s.dmgSrc = null;   // not a weapon: stays out of the damage report
+            damageEnemy(s, hit, J.foe, nx, ny, J.kb);
+            s.dmgSrc = src; s.heronFoes++;
+            if (s.kills > k0)
+            {
+              s.heronKills++;
+              if (small && hit.dead) { e.state = "gulp"; e.stateT = J.gulp; s.heronGulps++; }
+            }
+            return;
+          }
+          if (heroOn && h.iframes <= 0 && hurtHero(s, J.dmg, e.type, e.x, e.y) != false) s.heronHits++;
+        }
         // is a body of radius r at (x, y) in the part of the fan the jet swept this step, from angle a0 to a1?
         internal static bool jetCross(Hazard z, EnemyDefJet J, double a0, double a1, double x, double y, double r)
         {

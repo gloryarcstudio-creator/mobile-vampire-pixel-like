@@ -2156,6 +2156,7 @@ namespace Twilight.Core
         public EnemyDefMuck muck;
         public EnemyDefDam dam;
         public EnemyDefSkate skate;
+        public EnemyDefJab jab;
         public EnemyDefRise rise;
         public double armor = double.NaN;
         public EnemyDefRaise raise;
@@ -2544,6 +2545,29 @@ namespace Twilight.Core
         public double life = double.NaN;
         public double r = double.NaN;
         public double dmg = double.NaN;
+    }
+
+    public sealed partial class EnemyDefJab
+    {
+        public double reach = double.NaN;
+        public double w = double.NaN;
+        public double tell = double.NaN;
+        public double lead = double.NaN;
+        public double strike = double.NaN;
+        public double dmg = double.NaN;
+        public double foe = double.NaN;
+        public double kb = double.NaN;
+        public double rest = double.NaN;
+        public double ahead = double.NaN;
+        public double near = double.NaN;
+        public double scan = double.NaN;
+        public double leave = double.NaN;
+        public double fly = double.NaN;
+        public double lift = double.NaN;
+        public double land = double.NaN;
+        public double eat = double.NaN;
+        public double gulp = double.NaN;
+        public double max = double.NaN;
     }
 
     public sealed partial class EnemyDefRise

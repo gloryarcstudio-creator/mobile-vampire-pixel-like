@@ -1355,6 +1355,13 @@ function createRenderer(canvas) {
     const q = a.hopP / (G.hop / (G.hop + G.rest));
     return q < 0.15 ? 1 : q < 0.8 ? 2 : 3;
   }
+  // Цапля (ENEMIES.*.jab): her frame (0 standing on one leg, 1 neck drawn back, 2 the strike, 3–4 wingbeats, 5 swallowing)
+  // and how high she flies: up off the ground over the first steps of a flight and down again over the last
+  function heronFrame(a, ice, t) {
+    if (ice) return a.state === 'fly' ? 3 : a.state === 'aim' ? 1 : 0;
+    return a.state === 'fly' ? 3 + Math.floor(t * 7 + a.phase) % 2 : a.state === 'aim' ? 1 : a.state === 'jab' ? 2 : a.state === 'gulp' ? 5 : 0;
+  }
+  function heronLift(a, J) { return Math.round(J.lift * Math.max(0, Math.min(1, (a.flyD0 - a.flyD) / 20, a.flyD / 20))); }
   function flyLift(a, V) {
     if (a.state === 'feed') return 0;   // Падаль: down on the sand
     if (a.state === 'glide') return Math.round(V.height * Math.min(1, a.glideD / 40));   // coming down to it
@@ -3780,6 +3787,24 @@ function createRenderer(canvas) {
         for (const o of [-2, 0, 2]) l.fillRect(Math.round(x - e.cdy * o), Math.round(y + e.cdx * o), 2, 1);   // three claw scratches
       }
     }
+    // Цапля: rings spread on the water round a heron standing in her pool; drawing back her neck she marks the line of her
+    // strike on the water, a row of pale dashes running out to its reach
+    for (const e of s.enemies) {
+      if (e.dead || !e.state || e.state === 'fly' || !ENEMIES[e.type].jab) continue;
+      const J = ENEMIES[e.type].jab, fy = e.y + e.r * 0.8, cx = X(e.x), cy = Y(fy);
+      if (cx < -80 || cy < -80 || cx > W + 80 || cy > H + 80) continue;
+      for (let i = 0; i < 2; i++) {
+        const q = (s.t * 0.7 + i / 2 + e.phase) % 1, rx = 4 + q * 9;
+        l.strokeStyle = `rgba(200,222,212,${(0.45 * (1 - q)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(Math.round(cx), Math.round(cy), rx, rx * 0.4, 0, 0, Math.PI * 2); l.stroke();
+      }
+      if (e.state !== 'aim') continue;
+      const k = Math.min(1, 1 - e.stateT / J.tell), L = J.reach * (0.35 + 0.65 * k);
+      for (const [dy, col] of [[1, `rgba(14,20,14,${(0.3 + 0.4 * k).toFixed(3)})`], [0, `rgba(255,240,170,${(0.5 + 0.5 * k).toFixed(3)})`]]) {   // dark under, pale over
+        l.fillStyle = col;
+        for (let r = 6; r < L; r += 5) l.fillRect(Math.round(X(e.x + e.cdx * r)) - 1, Math.round(Y(fy + e.cdy * r)) + dy, 3, 1);
+      }
+    }
     // Частокол: fresh earth thrown up round each stake as it bursts out of the ground (a ring of clods running out and a
     // dark scar that stays while it stands)
     for (const k of s.stakes) {
@@ -5112,13 +5137,14 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : d.jab ? heronFrame(a, ice, s.t) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
+        + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0);   // Тонкий лёд: sunk to the chest
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
@@ -5253,10 +5279,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.hear && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.jab ? heronFrame(a, ice, s.t) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -7125,6 +7151,17 @@ function createRenderer(canvas) {
           const an = -Math.PI / 2 + (i - 3) * 0.35, v = 40 + (i % 3) * 12;
           l.fillStyle = i % 2 ? `rgba(236,248,255,${a.toFixed(3)})` : `rgba(80,130,180,${a.toFixed(3)})`;
           l.fillRect(Math.round(cx + Math.cos(an) * v * t), Math.round(cy - 2 + Math.sin(an) * v * t + 120 * t * t), 2, 2);
+        }
+      } else if (f.type === 'heronjab') {   // Цапля: the beak darts out along its line, a pale streak fading back from the tip
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y) - 4, ux = Math.cos(f.a), uy = Math.sin(f.a), L = f.len * PPU;
+        const out = L * Math.min(1, k / 0.25);   // the tip runs out in the first quarter
+        for (let r = 4; r < out; r++) {
+          l.fillStyle = `rgba(255,236,170,${(a * (0.2 + 0.7 * r / L)).toFixed(3)})`;
+          l.fillRect(Math.round(cx + ux * r), Math.round(cy + uy * r), 1, 1);
+        }
+        if (k < 0.45) {
+          const tx = Math.round(cx + ux * out), ty = Math.round(cy + uy * out);
+          l.fillStyle = `rgba(255,255,240,${(1 - k / 0.45).toFixed(3)})`; l.fillRect(tx - 1, ty, 3, 1); l.fillRect(tx, ty - 1, 1, 3);
         }
       } else if (f.type === 'rookpeck') {   // Грач на огонёк: the beak strikes the glow, black feathers fly and drift down
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), t = f.t;

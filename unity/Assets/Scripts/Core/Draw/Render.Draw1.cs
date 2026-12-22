@@ -639,6 +639,24 @@ namespace Twilight.Core
             for (double o = -2; o <= 2; o += 2) l.fillRect(Round(x - e.cdy * o), Round(y + e.cdx * o), 2, 1);   // three claw scratches
           }
         }
+        // Цапля: rings spread on the water round a heron standing in her pool; drawing back her neck she marks the line of
+        // her strike on the water, a row of pale dashes running out to its reach
+        foreach (var e in s.enemies) {
+          if (e.dead || !T(e.state) || e.state == "fly" || ENEMIES[e.type].jab == null) continue;
+          var J = ENEMIES[e.type].jab; double fy = e.y + e.r * 0.8, cx = X(e.x), cy = Y(fy);
+          if (cx < -80 || cy < -80 || cx > W + 80 || cy > H + 80) continue;
+          for (int i = 0; i < 2; i++) {
+            double q = (s.t * 0.7 + i / 2.0 + e.phase) % 1, rx = 4 + q * 9;
+            l.strokeStyle = "rgba(200,222,212," + (0.45 * (1 - q)).toFixed(3) + ")"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(Round(cx), Round(cy), rx, rx * 0.4, 0, 0, PI * 2); l.stroke();
+          }
+          if (e.state != "aim") continue;
+          double k = Min(1, 1 - e.stateT / J.tell), L = J.reach * (0.35 + 0.65 * k);
+          foreach (var (dy, col) in new[] { (1.0, "rgba(14,20,14," + (0.3 + 0.4 * k).toFixed(3) + ")"), (0.0, "rgba(255,240,170," + (0.5 + 0.5 * k).toFixed(3) + ")") }) {   // dark under, pale over
+            l.fillStyle = col;
+            for (double r = 6; r < L; r += 5) l.fillRect(Round(X(e.x + e.cdx * r)) - 1, Round(Y(fy + e.cdy * r)) + dy, 3, 1);
+          }
+        }
         // Частокол: fresh earth thrown up round each stake as it bursts out of the ground (a ring of clods running out and a
         // dark scar that stays while it stands)
         foreach (var k in s.stakes) {

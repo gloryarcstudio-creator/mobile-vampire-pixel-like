@@ -662,6 +662,14 @@ namespace Twilight.Core
           double q = a.hopP / (G.hop / (G.hop + G.rest));
           return q < 0.15 ? 1 : q < 0.8 ? 2 : 3;
         }
+        // Цапля (ENEMIES.*.jab): her frame (0 standing on one leg, 1 neck drawn back, 2 the strike, 3–4 wingbeats, 5
+        // swallowing) and how high she flies: up off the ground over the first steps of a flight and down again over the last
+        static double heronFrame(Foe a, bool ice, double t)
+        {
+          if (ice) return a.state == "fly" ? 3 : a.state == "aim" ? 1 : 0;
+          return a.state == "fly" ? 3 + Floor(t * 7 + a.phase) % 2 : a.state == "aim" ? 1 : a.state == "jab" ? 2 : a.state == "gulp" ? 5 : 0;
+        }
+        static double heronLift(Foe a, EnemyDefJab J) { return Round(J.lift * Max(0, Min(1, Min((a.flyD0 - a.flyD) / 20, a.flyD / 20)))); }
         static double flyLift(Foe a, EnemyDefDive V)
         {
           if (a.state == "feed") return 0;   // Падаль: down on the sand

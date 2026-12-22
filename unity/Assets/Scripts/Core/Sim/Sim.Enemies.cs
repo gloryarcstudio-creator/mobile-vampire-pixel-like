@@ -99,6 +99,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null) && T(def.prowl) && T(e.state)) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
                 if ((e.fearT > 0 || e.lost != null) && T(def.hear) && T(e.state)) e.state = null;   // a blind digger forgets what it heard
                 if ((e.fearT > 0 || e.lost != null) && T(def.gaze) && T(e.state)) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jab) && T(e.state)) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
                 if (T(def.peck) && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
                 if (e.thrall != null)
                 {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
@@ -173,6 +174,7 @@ namespace Twilight.Core
                 else if (T(def.prowl)) (vx, vy) = leopardAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.hear)) (vx, vy) = moleAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.gaze)) (vx, vy) = crowAct(s, e, dt, dx, dy, d, slow);
+                else if (T(def.jab)) (vx, vy) = heronAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.hook)) (vx, vy) = anglerAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.sting)) (vx, vy) = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
                 else if (T(def.snare)) (vx, vy) = rootAct(s, e, dt, dx, dy, d, spd);
@@ -324,7 +326,7 @@ namespace Twilight.Core
                         if (dd < rr * rr && dd > 0.0001)
                         {
                             double dl = Sqrt(dd), push = (rr - dl) * 0.5;
-                            double wE = o.boss || T(ENEMIES[o.type].song) ? 1 : (e.boss || T(def.song) ? 0 : 0.5);   // a guardian and a statue head stand their ground
+                            double wE = o.boss || T(ENEMIES[o.type].song) || heronHeld(o) ? 1 : (e.boss || T(def.song) || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head and a heron in her pool stand their ground
                             e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
                         }
                     }
@@ -345,7 +347,7 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run

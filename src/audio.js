@@ -618,6 +618,9 @@ function createAudio() {
     molerun:  [600, () => { tone(1500, 2300, 0.07, 'square', 0.006); tone(1900, 2700, 0.06, 'square', 0.005, 0.09); for (let i = 0; i < 4; i++) hiss(0.12 + i * 0.06, 0.05, 'bandpass', 2600 + i * 300, 0.03 - i * 0.004, 1.2); }],   // Слепыш: a thin squeak as it hears him, and claws scrabbling off
     arrowfoe: [120, () => { tone(260, 150, 0.05, 'square', 0.009); puff(0.04, 0.008); tone(1300, 900, 0.03, 'triangle', 0.004, 0.01); }],   // Мёртвый стрелок: the dull thunk of an arrow going into one of his own
     crowhop:  [180, () => { hiss(0, 0.08, 'bandpass', 1700, 0.02, 0.8); tone(150, 110, 0.05, 'triangle', 0.007, 0.03); }],   // Пугало: a rustle of straw as it hops, the pole thuds down
+    heronup:  [400, () => { hiss(0, 0.07, 'lowpass', 700, 0.02, 0.7); hiss(0.11, 0.07, 'lowpass', 650, 0.018, 0.7); hiss(0.22, 0.06, 'lowpass', 600, 0.012, 0.7); }],   // Цапля: heavy slow wingbeats as she takes off
+    heronaim: [300, () => { tone(260, 190, 0.13, 'sawtooth', 0.008); tone(268, 196, 0.13, 'square', 0.004, 0.01); hiss(0, 0.1, 'bandpass', 900, 0.006, 1.5); }],   // ...a harsh croak as she draws her neck back
+    heronjab: [150, () => { hiss(0, 0.06, 'bandpass', 2600, 0.016, 1.2); tone(1100, 1500, 0.025, 'square', 0.004, 0.045); }],   // ...and the swish of the beak, a click at its end
     crowfreeze: [300, () => { tone(330, 255, 0.16, 'sawtooth', 0.007); tone(205, 178, 0.12, 'square', 0.004, 0.05); hiss(0, 0.05, 'highpass', 3000, 0.008); }],   // ...and a wooden creak as it stiffens, seen
     molebite: [250, () => { tone(220, 110, 0.07, 'square', 0.016); puff(0.08, 0.014); tone(900, 500, 0.05, 'triangle', 0.008, 0.02); }],   // ...and the snap of its bite   // ...and the rush of the spring
     jetup:   [450, () => { puff(0.4, 0.02); tone(110, 78, 0.14, 'triangle', 0.018); tone(240, 170, 0.07, 'square', 0.004, 0.32); tone(72, 60, 0.3, 'sawtooth', 0.005, 0.36); }],

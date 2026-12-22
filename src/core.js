@@ -72,6 +72,7 @@ function createGame(seed, opts = {}) {
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
+    heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -632,6 +633,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].prowl && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].prowl.max) continue;   // so many snow leopards about at once
     if (ENEMIES[type].hear && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].hear.max) continue;   // so many blind diggers about at once
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
+    if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
     if (ENEMIES[type].moth && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].moth.max) continue;   // so many fire moths about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
@@ -1577,6 +1579,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.prowl && e.state) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
     if ((e.fearT > 0 || e.lost) && def.hear && e.state) e.state = null;   // a blind digger forgets what it heard
     if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
+    if ((e.fearT > 0 || e.lost || e.thrall) && def.jab && e.state) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
@@ -1654,6 +1657,8 @@ function enemySystem(s, dt) {
       [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.gaze) {
       [vx, vy] = crowAct(s, e, dt, dx, dy, d, slow);
+    } else if (def.jab) {
+      [vx, vy] = heronAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -1770,7 +1775,7 @@ function enemySystem(s, dt) {
       const dd = ox * ox + oy * oy;
       if (dd < rr * rr && dd > 0.0001) {
         const dl = Math.sqrt(dd), push = (rr - dl) * 0.5;
-        const wE = o.boss || ENEMIES[o.type].song ? 1 : (e.boss || def.song ? 0 : 0.5);   // a guardian and a statue head stand their ground
+        const wE = o.boss || ENEMIES[o.type].song || heronHeld(o) ? 1 : (e.boss || def.song || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head and a heron in her pool stand their ground
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
@@ -1788,7 +1793,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
@@ -4806,6 +4811,125 @@ function crowAct(s, e, dt, dx, dy, d, slow) {
   const v = G.run / air * slow;
   return [dx / d * v, dy / d * v];
 }
+// Цапля (ENEMIES.heron.jab): `e.state` null (walks in like any foe till she finds a pool), 'fly' (to the pool at
+// `e.px/py`, `e.flyD` of `e.flyD0` still to go), then in the pool: 'stand', 'aim' (neck drawn back, the line locked in
+// `e.cdx/cdy`), 'jab' (the beak out), 'gulp' (swallowing what she speared) or 'rest'. In the pool she stays put
+function heronHeld(e) { return !!ENEMIES[e.type].jab && !!e.state && e.state !== 'fly'; }
+// the pool nearest the spot `ahead` before the hero on his way, not nearer him than `near`, not one another heron holds
+function heronPool(s, e, J) {
+  if (!MAPS[s.mapId].bog) return null;
+  const h = s.hero, B = CONFIG.bog, ax = h.x + h.dirX * J.ahead, ay = h.y + h.dirY * J.ahead;
+  const cx = Math.floor(ax / B.cell), cy = Math.floor(ay / B.cell);
+  let best = null, bd = 1e9;
+  for (let i = -J.scan; i <= J.scan; i++) for (let j = -J.scan; j <= J.scan; j++) {
+    const p = bogPool(s, cx + i, cy + j);
+    if (!p || Math.hypot(p.x - h.x, p.y - h.y) < J.near) continue;
+    const pd = Math.hypot(p.x - ax, p.y - ay);
+    if (pd >= bd) continue;
+    let held = false;
+    for (const o of s.enemies) if (o !== e && !o.dead && o.state && o.px === p.x && o.py === p.y && ENEMIES[o.type].jab) { held = true; break; }
+    if (!held) { best = p; bd = pd; }
+  }
+  return best;
+}
+function heronUp(s, e, p, onScreen) {
+  e.state = 'fly'; e.px = p.x; e.py = p.y; e.flyD0 = e.flyD = Math.hypot(p.x - e.x, p.y - e.y);
+  s.heronFlights++;
+  if (onScreen) s.events.push('heronup');
+}
+function heronAct(s, e, dt, dx, dy, d, spd) {
+  const J = ENEMIES[e.type].jab, h = s.hero;
+  const onScreen = Math.abs(dx) < s.view.w / 2 + 10 && Math.abs(dy) < s.view.h / 2 + 10;
+  if (e.state === 'fly') {
+    const gx = e.px - e.x, gy = e.py - e.y, gd = Math.hypot(gx, gy);
+    e.flyD = gd;
+    if (gd <= J.fly * dt) {   // down into the pool
+      e.x = e.px; e.y = e.py; e.flyD = 0; e.kbx = e.kby = 0; e.state = 'stand'; e.actCd = J.land;
+      addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.7, r: 4, t: 0, life: 0.35 });
+      return [0, 0];
+    }
+    e.cdx = gx / gd; e.cdy = gy / gd;
+    return [gx / gd * J.fly, gy / gd * J.fly];
+  }
+  if (e.state && Math.hypot(e.x - e.px, e.y - e.py) > 4) { e.state = null; e.actCd = 0.3; }   // thrown, blown or dragged out of her pool
+  if (!e.state) {
+    if (e.actCd <= 0) {
+      const p = heronPool(s, e, J);
+      if (p) { heronUp(s, e, p, onScreen); return [0, 0]; }
+      e.actCd = 0.5;
+    }
+    return [dx / d * spd, dy / d * spd];
+  }
+  e.x = e.px; e.y = e.py; e.kbx = e.kby = 0;
+  if (e.state === 'aim') {
+    if ((e.stateT -= dt) <= 0) heronJab(s, e, J, onScreen);
+    return [0, 0];
+  }
+  if (e.state === 'jab') {
+    if ((e.stateT -= dt) <= 0) { e.state = 'rest'; e.stateT = J.rest; }
+    return [0, 0];
+  }
+  if (e.state === 'gulp' || e.state === 'rest') {
+    if ((e.stateT -= dt) <= 0) e.state = 'stand';
+    return [0, 0];
+  }
+  if (h.hp > 0 && !s.over && d > J.leave) {   // he went another way: on to a pool ahead of him
+    const p = heronPool(s, e, J);
+    if (p && (p.x !== e.px || p.y !== e.py)) { heronUp(s, e, p, onScreen); return [0, 0]; }
+  }
+  if (e.actCd > 0 || s.over) return [0, 0];
+  if (h.hp > 0 && d < J.reach + h.r) {   // the hero within reach: the neck goes back
+    const hs = h.moving ? CONFIG.hero.speed * (s.stats.speed || 1) * J.lead * J.tell : 0;   // where he will be by the strike if he keeps on
+    const ax = dx + h.dirX * hs, ay = dy + h.dirY * hs, al = Math.hypot(ax, ay) || 1;
+    e.state = 'aim'; e.stateT = J.tell; e.cdx = ax / al; e.cdy = ay / al; e.jabId = 0;
+    if (onScreen) s.events.push('heronaim');
+    return [0, 0];
+  }
+  let prey = null, pd = 1e9;   // or a frog in reach
+  forEnemiesNear(s, e.x, e.y, J.reach + 8, o => {
+    if (o === e || o.dead || o.boss || o.elite || !heronSpearable(o) || ENEMIES[o.type].hp > J.eat) return;
+    const q = Math.hypot(o.x - e.x, o.y - e.y);
+    if (q < J.reach + o.r && q < pd && q > 0.01) { pd = q; prey = o; }
+  });
+  if (prey) {
+    e.state = 'aim'; e.stateT = J.tell; e.cdx = (prey.x - e.x) / pd; e.cdy = (prey.y - e.y) / pd; e.jabId = prey.id;
+    if (onScreen) s.events.push('heronaim');
+  }
+  return [0, 0];
+}
+function heronSpearable(o) {
+  if (o.prop) return false;
+  const od = ENEMIES[o.type];
+  return !(o.sleep || o.riseT > 0 || o.under || o.illusion || o.hurl || o.lasso || o.bub || od.float || od.ghost || od.wobble || od.dive || od.jab || o.state === 'hide' || o.state === 'sky');
+}
+// the strike: along the locked line, `reach` far; the first on it takes it (a foe before the hero shields him)
+function heronJab(s, e, J, onScreen) {
+  const h = s.hero, nx = e.cdx, ny = e.cdy, bx = e.x + nx * J.reach, by = e.y + ny * J.reach;
+  e.state = 'jab'; e.stateT = J.strike; s.heronJabs++;
+  let hit = null, best = 1e9;
+  forEnemiesNear(s, (e.x + bx) / 2, (e.y + by) / 2, J.reach / 2 + J.w + 12, o => {
+    if (o === e || o.dead || !heronSpearable(o)) return;
+    if (segDist(o.x, o.y, e.x, e.y, bx, by) >= J.w + o.r) return;
+    const along = (o.x - e.x) * nx + (o.y - e.y) * ny;
+    if (along < best) { best = along; hit = o; }
+  });
+  const heroOn = h.hp > 0 && segDist(h.x, h.y, e.x, e.y, bx, by) < J.w + h.r, ha = (h.x - e.x) * nx + (h.y - e.y) * ny;
+  const foeFirst = hit && (!heroOn || best < ha);
+  addFx(s, { type: 'heronjab', x: e.x, y: e.y, a: Math.atan2(ny, nx), len: foeFirst ? Math.max(4, best) : J.reach, t: 0, life: 0.25 });
+  if (onScreen) s.events.push('heronjab');
+  if (foeFirst) {
+    const src = s.dmgSrc, k0 = s.kills, small = ENEMIES[hit.type].hp <= J.eat && !hit.elite && !hit.boss;
+    s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    damageEnemy(s, hit, J.foe, nx, ny, J.kb);
+    s.dmgSrc = src; s.heronFoes++;
+    if (s.kills > k0) {
+      s.heronKills++;
+      if (small && hit.dead) { e.state = 'gulp'; e.stateT = J.gulp; s.heronGulps++; }
+    }
+    return;
+  }
+  if (heroOn && h.iframes <= 0 && hurtHero(s, J.dmg, e.type, e.x, e.y) !== false) s.heronHits++;
+}
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
@@ -7229,7 +7353,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -9102,6 +9226,7 @@ function loadRun(json) {
   s.carrion = s.carrion || []; s.carrionSndT = s.carrionSndT ?? -9; for (const k of ['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled']) s[k] = s[k] || 0;   // and before the carrion (C252)
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
+  for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)

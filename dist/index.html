@@ -2236,6 +2236,18 @@ const ENEMIES = {
   strider:  { name: 'Водомерка',        sprite: 'strider',  hp: 22,  speed: 40, dmg: 6,  r: 5,  xp: 3, from: 280, weight: 1.6,
               skate: { speed: 140, push: 0.1, glide: 0.6, min: 0.4, pool: 1.4, margin: -8, max: 3,
                        spray: { near: 64, n: 3, spread: 0.32, speed: 110, life: 0.65, r: 1.6, dmg: 4 } } },
+  // Цапля (C256, marsh): a tall grey wading bird that waits for the hero in the mire on his way. She flies to the pool
+  // nearest the spot `ahead` steps before him along the way he goes (none nearer him than `near`, none another heron
+  // holds; she looks `scan` cells round it), at `fly`, `lift` px up, and lands in it. Standing there she can't be
+  // pushed off. Once he is within `reach` + his own size she draws her neck back (`tell` s, the line locked on where he
+  // will be by then if he keeps on, × `lead`) and strikes along it `reach` far: the first one on the line takes it, the
+  // hero (`dmg`) or a foe (`foe`, thrown back `kb`), so a foe between them shields him. A foe as weak as `eat` within
+  // reach when he is not is her prey too: she spears it and swallows it (`gulp` s). The beak is out `strike` s, then she
+  // stands `rest` s. Once he is `leave` from her she flies on; `land` s after landing she may strike. So many at once
+  // (`max`)
+  heron:    { name: 'Цапля',            sprite: 'heron',    hp: 40,  speed: 24, dmg: 6,  r: 6,  xp: 5, from: 260, weight: 1.2,
+              jab: { reach: 40, w: 4, tell: 0.5, lead: 0.8, strike: 0.12, dmg: 13, foe: 30, kb: 30, rest: 1.3, ahead: 70, near: 46, scan: 2,
+                     leave: 150, fly: 100, lift: 12, land: 0.5, eat: 15, gulp: 1, max: 3 } },
   drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
   // Fallen outpost (ruins)
@@ -2456,6 +2468,7 @@ const LORE = {
   kikimora: 'Болотная хозяйка в космах тины. Держится поодаль, набирает над головой ком грязи и швыряет туда, куда ты идёшь: на земле заранее темнеет метка. Ком бьёт, а растёкшаяся лужа держит, как трясина. Сверни, пока ком летит.',
   angler: 'Сидит в тине, над пастью качается светящаяся приманка. Закидывает крючок по прямой: зацепит героя, подтянет к самой пасти. Перед броском приманка разгорается, а красная линия показывает, куда полетит крючок. Рывок срывает с крючка.',
   strider: 'Длинноногий жук с кошку величиной. По топи бегает, как по льду: толкнётся длинными лапами и летит по прямой, пока не упрётся в край, а там разворачивается и летит обратно, прямо на тебя. Не сворачивает, а проскочив мимо, каждым гребком брызжет назад, и капли жалят. По трясине скользит ещё быстрее.',
+  heron: 'Высокая серая птица на длинных ногах. Летит не за тобой, а наперёд: садится в лужу у тебя на пути и ждёт. Подойдёшь близко — втянет шею и ударит клювом, как копьём, по прямой, туда, куда ты идёшь. Кто первый на линии, тому и достанется: лягушка, утопленник или ты. Мелочь, что попадётся ей на клюв, она глотает целиком.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
   rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
   shardling: 'Каменная мелочь из Хрустальных копей: на спине у неё растут кристаллы. Быстрая, хрупкая, бегает стаями.',
@@ -2518,9 +2531,9 @@ const MAPS = {
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
-  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. Водомерки носятся по прямой и брызжут назад, проскочив мимо. В прилив трясина разливается, болотные огни манят за собой по топи, а в белом мороке враги теряют тебя из виду.',
+  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. Водомерки носятся по прямой и брызжут назад, а цапли поджидают в топи у тебя на пути. В прилив трясина разливается, болотные огни манят за собой по топи, а в белом мороке враги теряют тебя из виду.',
     cost: 450, unlockAt: 780, bog: true, tide: true, wisps: true, murk: true,
-    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver', 'strider'], from: { wraith: 170, troll: 240 },
+    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver', 'strider', 'heron'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
     look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
@@ -2779,6 +2792,7 @@ const TIPS = {
   avalanche: { run: true, text: 'Лавина! Встань прямо под скалой, в светлую полосу: снег обойдёт скалу и тебя. Рывок тоже проносит сквозь снег' },
   beaver: { run: true, text: 'Бобр-запрудник шлёпает хвостом, и там, куда ты бежишь, проступают тени брёвен: через миг встанет запруда. Сверни, пока не встала, или перескочи её рывком. Брёвна держат и врагов' },
   kikimora: { run: true, text: 'Кикимора швыряет ком тины туда, куда ты идёшь: где темнеет метка, туда он и упадёт. Сверни в сторону, а из лужи выходи: в ней вязнешь, как в трясине' },
+  heron: { run: true, text: 'Цапля ждёт в луже у тебя на пути. Втянула шею — сейчас ударит клювом по прямой туда, куда ты идёшь: сверни или встань, а лучше держи между вами другого врага, он примет удар на себя' },
   strider: { run: true, text: 'Водомерка мчится по прямой, а у края экрана разворачивается на тебя. Проскочив мимо, она брызжет назад: шагни вбок с её линии, не стой у неё за спиной' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   trapper: { run: true, text: 'Снежные ловчие ходят парой и держат ледяную верёвку. Не стой между ними: верёвка ранит и путает ноги. Перескочи её рывком или убей одного, и верёвка упадёт' },
@@ -5353,6 +5367,69 @@ function mkStrider(f) {
   PF.px(p, 24.2, cy - 0.6, STRID_LEG[1]); PF.px(p, 24.2, cy + 0.6, STRID_LEG[1]);   // feelers
   PF.px(p, 25.2, cy - 1.2, STRID_LEG[1]); PF.px(p, 25.2, cy + 1.2, STRID_LEG[1]);
   return p;
+}
+
+// Цапля: a tall blue-grey heron seen from the side, facing right: a long dagger beak, a black crest trailing back from a
+// white head, a pale neck with a dark streak down its front, yellow legs. 0 standing on one leg, 1 the neck drawn back
+// to strike, 2 the strike (the neck straight out), 3–4 flying (neck folded, legs trailing, wings up / down), 5 swallowing
+const HERON = ['#1a202c', '#323c4c', '#4e5c72', '#76869c', '#a4b2c4'], HNECK = ['#8a929e', '#c2c8d0', '#eceef2'];
+const HBEAK = ['#7a4e12', '#c89028', '#f0c850'], HLEG = ['#40381a', '#887a36', '#b8a64e'], HCREST = '#0e0e14';
+function heronHead(p, hx, hy, bx, by, gulp) {   // the head at hx/hy, the beak out to bx/by
+  PF.ellipse(p, hx, hy, 2, 1.6, HNECK);
+  PF.line(p, hx + 1, hy - 0.4, bx, by, HBEAK[2]);   // the upper bill
+  PF.line(p, hx + 1, hy + 0.5, bx - (bx - hx) * 0.12, by + (gulp ? 0 : 0.6), HBEAK[1]);   // the lower, a shade darker
+  PF.px(p, hx + 0.6, hy - 0.4, '#f0d040');   // the yellow eye
+  PF.line(p, hx, hy - 0.6, hx - 2, hy - 0.6, HCREST);   // a black stripe back from the eye
+  if (gulp) PF.line(p, hx - 2, hy - 0.4, hx - 2.6, hy + 2.4, HCREST);   // and the plume trailing from it, hanging down
+  else { PF.line(p, hx - 2, hy - 0.4, hx - 5, hy + 0.4, HCREST); PF.px(p, hx - 5.6, hy + 1, HCREST); }
+}
+function mkHeron(f) {
+  const p = PF.create(26, 32);
+  if (f === 3 || f === 4) {   // flying: neck folded back into the shoulders, legs trailing behind
+    PF.line(p, 7, 18, 0.5, 19.5, HLEG[1]); PF.line(p, 7, 18.8, 0.5, 20.5, HLEG[0]);
+    if (f === 4) PF.poly(p, [[8, 17], [14, 17], [15, 28], [10.5, 30], [6.5, 25]], HERON.slice(0, 4), { vShade: 0.5 });   // the far wing down
+    PF.ellipse(p, 12, 17, 6, 2.6, HERON);
+    PF.capsule(p, 16, 16, 18, 15, 1.6, 1.4, HNECK);
+    heronHead(p, 19, 14.6, 24.5, 15.4);
+    if (f === 3) {
+      PF.poly(p, [[8, 16], [14, 16], [16.5, 4], [11.5, 1.5], [6, 6]], HERON.slice(1), { vShade: -0.4 });   // the near wing up
+      PF.line(p, 11.5, 1.5, 16.5, 4, HERON[0]); PF.line(p, 9, 3, 6, 6, HERON[0]);   // dark flight feathers along its edge
+    } else {
+      PF.poly(p, [[9, 17], [14.5, 17], [13.5, 25], [10, 27], [7.5, 22]], HERON.slice(1), { vShade: 0.4 });
+      PF.line(p, 10, 27, 13.5, 25, HERON[0]);
+    }
+    return PF.outline(p, { ink: '#0a0c12' });
+  }
+  const lean = f === 2 ? 1.5 : f === 1 ? 0.5 : 0;
+  if (f === 0 || f === 5) {   // on one leg, the other tucked up under the belly
+    PF.line(p, 11, 22, 11, 31, HLEG[1]); PF.px(p, 11, 26, HLEG[2]);
+    PF.line(p, 10, 22.5, 8.5, 24.5, HLEG[0]); PF.line(p, 8.5, 24.5, 10.5, 25.5, HLEG[0]);
+  } else {   // both legs down, braced for the strike
+    PF.line(p, 10, 22, 9, 31, HLEG[0]); PF.line(p, 12, 22, 13, 31, HLEG[1]); PF.px(p, 12.5, 26, HLEG[2]);
+  }
+  const b = (x, y) => [x + lean, y + (x > 9 ? lean * 0.4 : 0)];
+  PF.poly(p, [b(2.5, 21), b(5.5, 15.5), b(11.5, 13.5), b(15.5, 15.5), b(14, 20.5), b(8.5, 22.5)], HERON, { vShade: 0.45 });   // the body
+  PF.poly(p, [b(3.5, 20.5), b(6.5, 16.5), b(11.5, 15.8), b(11, 19.6), b(6, 21.6)], HERON.slice(0, 3), { vShade: 0.3 });   // the folded wing
+  PF.line(p, ...b(2.5, 21), ...b(5, 22), '#14161c'); PF.line(p, ...b(3, 20), ...b(1, 22.5), '#14161c');   // black flight feathers at the tail
+  const nx = 14 + lean, ny = 15 + lean * 0.4;
+  if (f === 0) {   // the neck in an easy S, the head up
+    PF.capsule(p, nx, ny, 12.8, 11, 1.5, 1.3, HNECK); PF.capsule(p, 12.8, 11, 14.6, 7.5, 1.3, 1.2, HNECK);
+    PF.px(p, 13.3, 12.5, HERON[1]); PF.px(p, 13.4, 10, HERON[1]);
+    heronHead(p, 15.5, 6.2, 22.5, 7);
+  } else if (f === 1) {   // drawn right back into a tight S, the head low over the shoulders, the beak level
+    PF.capsule(p, nx, ny, 16, 12, 1.5, 1.3, HNECK); PF.capsule(p, 16, 12, 12.6, 10.4, 1.3, 1.2, HNECK);
+    PF.px(p, 15.4, 13, HERON[1]);
+    heronHead(p, 12.2, 10, 18, 10.4);
+  } else if (f === 2) {   // flung straight out
+    PF.capsule(p, nx, ny, 20, 13.4, 1.5, 1.1, HNECK);
+    PF.px(p, 17, 14.6, HERON[1]); PF.px(p, 19, 14.2, HERON[1]);
+    heronHead(p, 21, 13, 25.8, 13.6);
+  } else {   // swallowing: the head thrown up, a lump going down the throat
+    PF.capsule(p, nx, ny, 14.6, 8, 1.5, 1.2, HNECK);
+    PF.ellipse(p, 14.6, 11, 1.9, 1.4, HNECK);
+    heronHead(p, 15.2, 6.4, 17.5, 0.8, true);
+  }
+  return PF.outline(p, { ink: '#0a0c12' });
 }
 
 // Пустынный гриф: broad dark wings with fingered tips, a pale ruff, a bald red head with a hooked beak; seen from below as
@@ -10191,6 +10268,7 @@ const SPRITES = {
   rook:      { n: 4, make: mkRook },
   sheafman:  { n: 4, make: mkSheafman },
   scarecrow: { n: 4, make: mkScarecrow },
+  heron: { n: 6, make: mkHeron },
   strawgolem: { n: 4, make: mkStrawGolem },
   ryeTuft:   { n: 3, make: mkRyeTuft },
   cornflower: { n: 1, make: () => mkFlower(['#1a2a7a', '#3a5ad6', '#8ab0ff']) },
@@ -10487,6 +10565,7 @@ function createGame(seed, opts = {}) {
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
+    heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -11047,6 +11126,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].prowl && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].prowl.max) continue;   // so many snow leopards about at once
     if (ENEMIES[type].hear && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].hear.max) continue;   // so many blind diggers about at once
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
+    if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
     if (ENEMIES[type].moth && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].moth.max) continue;   // so many fire moths about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
@@ -11992,6 +12072,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.prowl && e.state) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
     if ((e.fearT > 0 || e.lost) && def.hear && e.state) e.state = null;   // a blind digger forgets what it heard
     if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
+    if ((e.fearT > 0 || e.lost || e.thrall) && def.jab && e.state) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
@@ -12069,6 +12150,8 @@ function enemySystem(s, dt) {
       [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.gaze) {
       [vx, vy] = crowAct(s, e, dt, dx, dy, d, slow);
+    } else if (def.jab) {
+      [vx, vy] = heronAct(s, e, dt, dx, dy, d, spd);
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -12185,7 +12268,7 @@ function enemySystem(s, dt) {
       const dd = ox * ox + oy * oy;
       if (dd < rr * rr && dd > 0.0001) {
         const dl = Math.sqrt(dd), push = (rr - dl) * 0.5;
-        const wE = o.boss || ENEMIES[o.type].song ? 1 : (e.boss || def.song ? 0 : 0.5);   // a guardian and a statue head stand their ground
+        const wE = o.boss || ENEMIES[o.type].song || heronHeld(o) ? 1 : (e.boss || def.song || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head and a heron in her pool stand their ground
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
@@ -12203,7 +12286,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
@@ -15221,6 +15304,125 @@ function crowAct(s, e, dt, dx, dy, d, slow) {
   const v = G.run / air * slow;
   return [dx / d * v, dy / d * v];
 }
+// Цапля (ENEMIES.heron.jab): `e.state` null (walks in like any foe till she finds a pool), 'fly' (to the pool at
+// `e.px/py`, `e.flyD` of `e.flyD0` still to go), then in the pool: 'stand', 'aim' (neck drawn back, the line locked in
+// `e.cdx/cdy`), 'jab' (the beak out), 'gulp' (swallowing what she speared) or 'rest'. In the pool she stays put
+function heronHeld(e) { return !!ENEMIES[e.type].jab && !!e.state && e.state !== 'fly'; }
+// the pool nearest the spot `ahead` before the hero on his way, not nearer him than `near`, not one another heron holds
+function heronPool(s, e, J) {
+  if (!MAPS[s.mapId].bog) return null;
+  const h = s.hero, B = CONFIG.bog, ax = h.x + h.dirX * J.ahead, ay = h.y + h.dirY * J.ahead;
+  const cx = Math.floor(ax / B.cell), cy = Math.floor(ay / B.cell);
+  let best = null, bd = 1e9;
+  for (let i = -J.scan; i <= J.scan; i++) for (let j = -J.scan; j <= J.scan; j++) {
+    const p = bogPool(s, cx + i, cy + j);
+    if (!p || Math.hypot(p.x - h.x, p.y - h.y) < J.near) continue;
+    const pd = Math.hypot(p.x - ax, p.y - ay);
+    if (pd >= bd) continue;
+    let held = false;
+    for (const o of s.enemies) if (o !== e && !o.dead && o.state && o.px === p.x && o.py === p.y && ENEMIES[o.type].jab) { held = true; break; }
+    if (!held) { best = p; bd = pd; }
+  }
+  return best;
+}
+function heronUp(s, e, p, onScreen) {
+  e.state = 'fly'; e.px = p.x; e.py = p.y; e.flyD0 = e.flyD = Math.hypot(p.x - e.x, p.y - e.y);
+  s.heronFlights++;
+  if (onScreen) s.events.push('heronup');
+}
+function heronAct(s, e, dt, dx, dy, d, spd) {
+  const J = ENEMIES[e.type].jab, h = s.hero;
+  const onScreen = Math.abs(dx) < s.view.w / 2 + 10 && Math.abs(dy) < s.view.h / 2 + 10;
+  if (e.state === 'fly') {
+    const gx = e.px - e.x, gy = e.py - e.y, gd = Math.hypot(gx, gy);
+    e.flyD = gd;
+    if (gd <= J.fly * dt) {   // down into the pool
+      e.x = e.px; e.y = e.py; e.flyD = 0; e.kbx = e.kby = 0; e.state = 'stand'; e.actCd = J.land;
+      addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.7, r: 4, t: 0, life: 0.35 });
+      return [0, 0];
+    }
+    e.cdx = gx / gd; e.cdy = gy / gd;
+    return [gx / gd * J.fly, gy / gd * J.fly];
+  }
+  if (e.state && Math.hypot(e.x - e.px, e.y - e.py) > 4) { e.state = null; e.actCd = 0.3; }   // thrown, blown or dragged out of her pool
+  if (!e.state) {
+    if (e.actCd <= 0) {
+      const p = heronPool(s, e, J);
+      if (p) { heronUp(s, e, p, onScreen); return [0, 0]; }
+      e.actCd = 0.5;
+    }
+    return [dx / d * spd, dy / d * spd];
+  }
+  e.x = e.px; e.y = e.py; e.kbx = e.kby = 0;
+  if (e.state === 'aim') {
+    if ((e.stateT -= dt) <= 0) heronJab(s, e, J, onScreen);
+    return [0, 0];
+  }
+  if (e.state === 'jab') {
+    if ((e.stateT -= dt) <= 0) { e.state = 'rest'; e.stateT = J.rest; }
+    return [0, 0];
+  }
+  if (e.state === 'gulp' || e.state === 'rest') {
+    if ((e.stateT -= dt) <= 0) e.state = 'stand';
+    return [0, 0];
+  }
+  if (h.hp > 0 && !s.over && d > J.leave) {   // he went another way: on to a pool ahead of him
+    const p = heronPool(s, e, J);
+    if (p && (p.x !== e.px || p.y !== e.py)) { heronUp(s, e, p, onScreen); return [0, 0]; }
+  }
+  if (e.actCd > 0 || s.over) return [0, 0];
+  if (h.hp > 0 && d < J.reach + h.r) {   // the hero within reach: the neck goes back
+    const hs = h.moving ? CONFIG.hero.speed * (s.stats.speed || 1) * J.lead * J.tell : 0;   // where he will be by the strike if he keeps on
+    const ax = dx + h.dirX * hs, ay = dy + h.dirY * hs, al = Math.hypot(ax, ay) || 1;
+    e.state = 'aim'; e.stateT = J.tell; e.cdx = ax / al; e.cdy = ay / al; e.jabId = 0;
+    if (onScreen) s.events.push('heronaim');
+    return [0, 0];
+  }
+  let prey = null, pd = 1e9;   // or a frog in reach
+  forEnemiesNear(s, e.x, e.y, J.reach + 8, o => {
+    if (o === e || o.dead || o.boss || o.elite || !heronSpearable(o) || ENEMIES[o.type].hp > J.eat) return;
+    const q = Math.hypot(o.x - e.x, o.y - e.y);
+    if (q < J.reach + o.r && q < pd && q > 0.01) { pd = q; prey = o; }
+  });
+  if (prey) {
+    e.state = 'aim'; e.stateT = J.tell; e.cdx = (prey.x - e.x) / pd; e.cdy = (prey.y - e.y) / pd; e.jabId = prey.id;
+    if (onScreen) s.events.push('heronaim');
+  }
+  return [0, 0];
+}
+function heronSpearable(o) {
+  if (o.prop) return false;
+  const od = ENEMIES[o.type];
+  return !(o.sleep || o.riseT > 0 || o.under || o.illusion || o.hurl || o.lasso || o.bub || od.float || od.ghost || od.wobble || od.dive || od.jab || o.state === 'hide' || o.state === 'sky');
+}
+// the strike: along the locked line, `reach` far; the first on it takes it (a foe before the hero shields him)
+function heronJab(s, e, J, onScreen) {
+  const h = s.hero, nx = e.cdx, ny = e.cdy, bx = e.x + nx * J.reach, by = e.y + ny * J.reach;
+  e.state = 'jab'; e.stateT = J.strike; s.heronJabs++;
+  let hit = null, best = 1e9;
+  forEnemiesNear(s, (e.x + bx) / 2, (e.y + by) / 2, J.reach / 2 + J.w + 12, o => {
+    if (o === e || o.dead || !heronSpearable(o)) return;
+    if (segDist(o.x, o.y, e.x, e.y, bx, by) >= J.w + o.r) return;
+    const along = (o.x - e.x) * nx + (o.y - e.y) * ny;
+    if (along < best) { best = along; hit = o; }
+  });
+  const heroOn = h.hp > 0 && segDist(h.x, h.y, e.x, e.y, bx, by) < J.w + h.r, ha = (h.x - e.x) * nx + (h.y - e.y) * ny;
+  const foeFirst = hit && (!heroOn || best < ha);
+  addFx(s, { type: 'heronjab', x: e.x, y: e.y, a: Math.atan2(ny, nx), len: foeFirst ? Math.max(4, best) : J.reach, t: 0, life: 0.25 });
+  if (onScreen) s.events.push('heronjab');
+  if (foeFirst) {
+    const src = s.dmgSrc, k0 = s.kills, small = ENEMIES[hit.type].hp <= J.eat && !hit.elite && !hit.boss;
+    s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    damageEnemy(s, hit, J.foe, nx, ny, J.kb);
+    s.dmgSrc = src; s.heronFoes++;
+    if (s.kills > k0) {
+      s.heronKills++;
+      if (small && hit.dead) { e.state = 'gulp'; e.stateT = J.gulp; s.heronGulps++; }
+    }
+    return;
+  }
+  if (heroOn && h.iframes <= 0 && hurtHero(s, J.dmg, e.type, e.x, e.y) !== false) s.heronHits++;
+}
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
@@ -17644,7 +17846,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -19517,6 +19719,7 @@ function loadRun(json) {
   s.carrion = s.carrion || []; s.carrionSndT = s.carrionSndT ?? -9; for (const k of ['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled']) s[k] = s[k] || 0;   // and before the carrion (C252)
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
+  for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
@@ -21148,6 +21351,13 @@ function createRenderer(canvas) {
     const q = a.hopP / (G.hop / (G.hop + G.rest));
     return q < 0.15 ? 1 : q < 0.8 ? 2 : 3;
   }
+  // Цапля (ENEMIES.*.jab): her frame (0 standing on one leg, 1 neck drawn back, 2 the strike, 3–4 wingbeats, 5 swallowing)
+  // and how high she flies: up off the ground over the first steps of a flight and down again over the last
+  function heronFrame(a, ice, t) {
+    if (ice) return a.state === 'fly' ? 3 : a.state === 'aim' ? 1 : 0;
+    return a.state === 'fly' ? 3 + Math.floor(t * 7 + a.phase) % 2 : a.state === 'aim' ? 1 : a.state === 'jab' ? 2 : a.state === 'gulp' ? 5 : 0;
+  }
+  function heronLift(a, J) { return Math.round(J.lift * Math.max(0, Math.min(1, (a.flyD0 - a.flyD) / 20, a.flyD / 20))); }
   function flyLift(a, V) {
     if (a.state === 'feed') return 0;   // Падаль: down on the sand
     if (a.state === 'glide') return Math.round(V.height * Math.min(1, a.glideD / 40));   // coming down to it
@@ -23573,6 +23783,24 @@ function createRenderer(canvas) {
         for (const o of [-2, 0, 2]) l.fillRect(Math.round(x - e.cdy * o), Math.round(y + e.cdx * o), 2, 1);   // three claw scratches
       }
     }
+    // Цапля: rings spread on the water round a heron standing in her pool; drawing back her neck she marks the line of her
+    // strike on the water, a row of pale dashes running out to its reach
+    for (const e of s.enemies) {
+      if (e.dead || !e.state || e.state === 'fly' || !ENEMIES[e.type].jab) continue;
+      const J = ENEMIES[e.type].jab, fy = e.y + e.r * 0.8, cx = X(e.x), cy = Y(fy);
+      if (cx < -80 || cy < -80 || cx > W + 80 || cy > H + 80) continue;
+      for (let i = 0; i < 2; i++) {
+        const q = (s.t * 0.7 + i / 2 + e.phase) % 1, rx = 4 + q * 9;
+        l.strokeStyle = `rgba(200,222,212,${(0.45 * (1 - q)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(Math.round(cx), Math.round(cy), rx, rx * 0.4, 0, 0, Math.PI * 2); l.stroke();
+      }
+      if (e.state !== 'aim') continue;
+      const k = Math.min(1, 1 - e.stateT / J.tell), L = J.reach * (0.35 + 0.65 * k);
+      for (const [dy, col] of [[1, `rgba(14,20,14,${(0.3 + 0.4 * k).toFixed(3)})`], [0, `rgba(255,240,170,${(0.5 + 0.5 * k).toFixed(3)})`]]) {   // dark under, pale over
+        l.fillStyle = col;
+        for (let r = 6; r < L; r += 5) l.fillRect(Math.round(X(e.x + e.cdx * r)) - 1, Math.round(Y(fy + e.cdy * r)) + dy, 3, 1);
+      }
+    }
     // Частокол: fresh earth thrown up round each stake as it bursts out of the ground (a ring of clods running out and a
     // dark scar that stays while it stands)
     for (const k of s.stakes) {
@@ -24905,13 +25133,14 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : d.jab ? heronFrame(a, ice, s.t) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
+        + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0);   // Тонкий лёд: sunk to the chest
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
@@ -25046,10 +25275,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.hear && a.state) || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.jab ? heronFrame(a, ice, s.t) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -26918,6 +27147,17 @@ function createRenderer(canvas) {
           const an = -Math.PI / 2 + (i - 3) * 0.35, v = 40 + (i % 3) * 12;
           l.fillStyle = i % 2 ? `rgba(236,248,255,${a.toFixed(3)})` : `rgba(80,130,180,${a.toFixed(3)})`;
           l.fillRect(Math.round(cx + Math.cos(an) * v * t), Math.round(cy - 2 + Math.sin(an) * v * t + 120 * t * t), 2, 2);
+        }
+      } else if (f.type === 'heronjab') {   // Цапля: the beak darts out along its line, a pale streak fading back from the tip
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y) - 4, ux = Math.cos(f.a), uy = Math.sin(f.a), L = f.len * PPU;
+        const out = L * Math.min(1, k / 0.25);   // the tip runs out in the first quarter
+        for (let r = 4; r < out; r++) {
+          l.fillStyle = `rgba(255,236,170,${(a * (0.2 + 0.7 * r / L)).toFixed(3)})`;
+          l.fillRect(Math.round(cx + ux * r), Math.round(cy + uy * r), 1, 1);
+        }
+        if (k < 0.45) {
+          const tx = Math.round(cx + ux * out), ty = Math.round(cy + uy * out);
+          l.fillStyle = `rgba(255,255,240,${(1 - k / 0.45).toFixed(3)})`; l.fillRect(tx - 1, ty, 3, 1); l.fillRect(tx, ty - 1, 1, 3);
         }
       } else if (f.type === 'rookpeck') {   // Грач на огонёк: the beak strikes the glow, black feathers fly and drift down
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), t = f.t;
@@ -29031,6 +29271,9 @@ function createAudio() {
     molerun:  [600, () => { tone(1500, 2300, 0.07, 'square', 0.006); tone(1900, 2700, 0.06, 'square', 0.005, 0.09); for (let i = 0; i < 4; i++) hiss(0.12 + i * 0.06, 0.05, 'bandpass', 2600 + i * 300, 0.03 - i * 0.004, 1.2); }],   // Слепыш: a thin squeak as it hears him, and claws scrabbling off
     arrowfoe: [120, () => { tone(260, 150, 0.05, 'square', 0.009); puff(0.04, 0.008); tone(1300, 900, 0.03, 'triangle', 0.004, 0.01); }],   // Мёртвый стрелок: the dull thunk of an arrow going into one of his own
     crowhop:  [180, () => { hiss(0, 0.08, 'bandpass', 1700, 0.02, 0.8); tone(150, 110, 0.05, 'triangle', 0.007, 0.03); }],   // Пугало: a rustle of straw as it hops, the pole thuds down
+    heronup:  [400, () => { hiss(0, 0.07, 'lowpass', 700, 0.02, 0.7); hiss(0.11, 0.07, 'lowpass', 650, 0.018, 0.7); hiss(0.22, 0.06, 'lowpass', 600, 0.012, 0.7); }],   // Цапля: heavy slow wingbeats as she takes off
+    heronaim: [300, () => { tone(260, 190, 0.13, 'sawtooth', 0.008); tone(268, 196, 0.13, 'square', 0.004, 0.01); hiss(0, 0.1, 'bandpass', 900, 0.006, 1.5); }],   // ...a harsh croak as she draws her neck back
+    heronjab: [150, () => { hiss(0, 0.06, 'bandpass', 2600, 0.016, 1.2); tone(1100, 1500, 0.025, 'square', 0.004, 0.045); }],   // ...and the swish of the beak, a click at its end
     crowfreeze: [300, () => { tone(330, 255, 0.16, 'sawtooth', 0.007); tone(205, 178, 0.12, 'square', 0.004, 0.05); hiss(0, 0.05, 'highpass', 3000, 0.008); }],   // ...and a wooden creak as it stiffens, seen
     molebite: [250, () => { tone(220, 110, 0.07, 'square', 0.016); puff(0.08, 0.014); tone(900, 500, 0.05, 'triangle', 0.008, 0.02); }],   // ...and the snap of its bite   // ...and the rush of the spring
     jetup:   [450, () => { puff(0.4, 0.02); tone(110, 78, 0.14, 'triangle', 0.018); tone(240, 170, 0.07, 'square', 0.004, 0.32); tone(72, 60, 0.3, 'sawtooth', 0.005, 0.36); }],
@@ -30537,7 +30780,7 @@ function showBeast(id, back) {
   const d = ENEMIES[id], C = d.chain;
   const traits = [
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
-    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : d.hear ? `${speedWord(d.speed)}, на звук бежит быстрее тебя` : d.gaze ? 'на виду не двигается, за спиной скачет быстрее тебя' : speedWord(d.speed)],
+    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : d.hear ? `${speedWord(d.speed)}, на звук бежит быстрее тебя` : d.gaze ? 'на виду не двигается, за спиной скачет быстрее тебя' : d.jab ? `${speedWord(d.speed)}, летает быстрее тебя` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.ranged && d.ranged.stick ? [['Стрела', `застревает в первом враге на пути и ранит его в ${d.ranged.stick.mul === 2 ? 'два' : d.ranged.stick.mul} раза сильнее, чем тебя: держи толпу между собой и стрелком`]] : []),
     ...(d.dive && MAPS.dunes.carrion ? [['Падаль', `после ${CONFIG.carrion.hunt === 1 ? 'первого броска' : CONFIG.carrion.hunt + ' бросков'}, завидев убитого тролля, вепря или скорпиона за ${CONFIG.carrion.see} шагов, садится клевать и ${CONFIG.carrion.eat} с не трогает тебя; на земле его бьёт оружие`]] : []),
@@ -30551,6 +30794,7 @@ function showBeast(id, back) {
     ...(d.skate ? [['Брызги', `носится по прямой и у края экрана разворачивается на героя; проскочив мимо, брызжет назад: ${d.skate.spray.n} капли по ${d.skate.spray.dmg}`]] : []),
     ...(d.prowl ? [['Прыжок', `заходит со спины, припадает к земле и прыгает туда, куда ты идёшь: бьёт на ${Math.round(d.dmg * d.prowl.bite)}`]] : []),
     ...(d.gaze ? [['Взгляд', `стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в ${Math.round(d.gaze.far)} шагах и ближе скачет к тебе`]] : []),
+    ...(d.jab ? [['Клюв', `ждёт в луже у тебя на пути; подойдёшь на ${d.jab.reach} шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на ${d.jab.dmg}. Кто первый на линии, тому и удар: врагу ${d.jab.foe}, мелочь глотает целиком`]] : []),
     ...(d.straw ? [['Солома', `подожжённый горит в ${d.straw.burn === 2 ? 'два' : d.straw.burn} раза сильнее`]] : []),
     ...(d.hear ? [['Слух', `слышит шаги за ${d.hear.r} шагов (крадущегося ближе), рывок в ${String(d.hear.loud).replace('.', ',')} раза дальше; на бегу бьёт на ${Math.round(d.dmg * d.hear.bite)}. Замри на ${String(d.hear.still).replace('.', ',')} с, и он тебя потеряет`]] : []),
     ...(d.siege ? [['Болт', `бьёт на ${d.siege.dmg} по красной линии и пробивает врагов на ${d.siege.foe}; ${d.siege.shots} выстрела с одной рогатины`]] : []),
@@ -31495,6 +31739,7 @@ const HURT_TIP = {
   strider: 'Водомерка брызжет назад, когда проскочит мимо: шагни вбок с её линии (её показывают точки перед ней) и не держись у неё за спиной',
   leopard: 'Снежный барс прыгает туда, куда ты идёшь, и чаще со спины: услышал рык, сверни вбок с линии когтей, а не беги прямо',
   archer: 'Стрела летит туда, где ты стоял: натянул лук — шагни в сторону. А в толпе она застревает в первом враге на пути: держи толпу между собой и стрелком',
+  heron: 'Цапля бьёт клювом туда, куда ты идёшь: втянула шею — сверни или встань, а лучше держи между вами другого врага, он примет удар',
   scarecrow: 'Пугало подбирается, пока ты к нему спиной. Не беги от него по прямой: уходи вбок, чтобы оно оставалось на виду, и оно замрёт',
   mole: 'Слепыш бежит на звук твоих шагов, и он быстрее тебя: убегать бесполезно. Замри на миг, и он потеряет тебя. Уходи крадучись, едва наклонив стик: тихие шаги он слышит только вблизи',
   bellows: 'Пока Горнодув качает мехи, на пепле видно, где пройдёт струя: выйди за край веера или дальше струи. Рывок проносит сквозь огонь',
@@ -32479,6 +32724,7 @@ function handleEvents() {
     else if (ev === 'leopardcrouch') wantTip('leopard', 0.1);
     else if (ev === 'molerun') wantTip('mole', 0.2);
     else if (ev === 'crowhop') wantTip('scarecrow', 0.3);
+    else if (ev === 'heronaim') wantTip('heron', 0.1);
     else if (ev === 'lay') wantTip('brooder', 0.6);
     else if (ev === 'swellup') wantTip('bloater', 0.1);
     else if (ev === 'conethrow') wantTip('squirrel', 0.1);

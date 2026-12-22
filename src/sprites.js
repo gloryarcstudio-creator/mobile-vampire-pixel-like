@@ -2197,6 +2197,69 @@ function mkStrider(f) {
   return p;
 }
 
+// Цапля: a tall blue-grey heron seen from the side, facing right: a long dagger beak, a black crest trailing back from a
+// white head, a pale neck with a dark streak down its front, yellow legs. 0 standing on one leg, 1 the neck drawn back
+// to strike, 2 the strike (the neck straight out), 3–4 flying (neck folded, legs trailing, wings up / down), 5 swallowing
+const HERON = ['#1a202c', '#323c4c', '#4e5c72', '#76869c', '#a4b2c4'], HNECK = ['#8a929e', '#c2c8d0', '#eceef2'];
+const HBEAK = ['#7a4e12', '#c89028', '#f0c850'], HLEG = ['#40381a', '#887a36', '#b8a64e'], HCREST = '#0e0e14';
+function heronHead(p, hx, hy, bx, by, gulp) {   // the head at hx/hy, the beak out to bx/by
+  PF.ellipse(p, hx, hy, 2, 1.6, HNECK);
+  PF.line(p, hx + 1, hy - 0.4, bx, by, HBEAK[2]);   // the upper bill
+  PF.line(p, hx + 1, hy + 0.5, bx - (bx - hx) * 0.12, by + (gulp ? 0 : 0.6), HBEAK[1]);   // the lower, a shade darker
+  PF.px(p, hx + 0.6, hy - 0.4, '#f0d040');   // the yellow eye
+  PF.line(p, hx, hy - 0.6, hx - 2, hy - 0.6, HCREST);   // a black stripe back from the eye
+  if (gulp) PF.line(p, hx - 2, hy - 0.4, hx - 2.6, hy + 2.4, HCREST);   // and the plume trailing from it, hanging down
+  else { PF.line(p, hx - 2, hy - 0.4, hx - 5, hy + 0.4, HCREST); PF.px(p, hx - 5.6, hy + 1, HCREST); }
+}
+function mkHeron(f) {
+  const p = PF.create(26, 32);
+  if (f === 3 || f === 4) {   // flying: neck folded back into the shoulders, legs trailing behind
+    PF.line(p, 7, 18, 0.5, 19.5, HLEG[1]); PF.line(p, 7, 18.8, 0.5, 20.5, HLEG[0]);
+    if (f === 4) PF.poly(p, [[8, 17], [14, 17], [15, 28], [10.5, 30], [6.5, 25]], HERON.slice(0, 4), { vShade: 0.5 });   // the far wing down
+    PF.ellipse(p, 12, 17, 6, 2.6, HERON);
+    PF.capsule(p, 16, 16, 18, 15, 1.6, 1.4, HNECK);
+    heronHead(p, 19, 14.6, 24.5, 15.4);
+    if (f === 3) {
+      PF.poly(p, [[8, 16], [14, 16], [16.5, 4], [11.5, 1.5], [6, 6]], HERON.slice(1), { vShade: -0.4 });   // the near wing up
+      PF.line(p, 11.5, 1.5, 16.5, 4, HERON[0]); PF.line(p, 9, 3, 6, 6, HERON[0]);   // dark flight feathers along its edge
+    } else {
+      PF.poly(p, [[9, 17], [14.5, 17], [13.5, 25], [10, 27], [7.5, 22]], HERON.slice(1), { vShade: 0.4 });
+      PF.line(p, 10, 27, 13.5, 25, HERON[0]);
+    }
+    return PF.outline(p, { ink: '#0a0c12' });
+  }
+  const lean = f === 2 ? 1.5 : f === 1 ? 0.5 : 0;
+  if (f === 0 || f === 5) {   // on one leg, the other tucked up under the belly
+    PF.line(p, 11, 22, 11, 31, HLEG[1]); PF.px(p, 11, 26, HLEG[2]);
+    PF.line(p, 10, 22.5, 8.5, 24.5, HLEG[0]); PF.line(p, 8.5, 24.5, 10.5, 25.5, HLEG[0]);
+  } else {   // both legs down, braced for the strike
+    PF.line(p, 10, 22, 9, 31, HLEG[0]); PF.line(p, 12, 22, 13, 31, HLEG[1]); PF.px(p, 12.5, 26, HLEG[2]);
+  }
+  const b = (x, y) => [x + lean, y + (x > 9 ? lean * 0.4 : 0)];
+  PF.poly(p, [b(2.5, 21), b(5.5, 15.5), b(11.5, 13.5), b(15.5, 15.5), b(14, 20.5), b(8.5, 22.5)], HERON, { vShade: 0.45 });   // the body
+  PF.poly(p, [b(3.5, 20.5), b(6.5, 16.5), b(11.5, 15.8), b(11, 19.6), b(6, 21.6)], HERON.slice(0, 3), { vShade: 0.3 });   // the folded wing
+  PF.line(p, ...b(2.5, 21), ...b(5, 22), '#14161c'); PF.line(p, ...b(3, 20), ...b(1, 22.5), '#14161c');   // black flight feathers at the tail
+  const nx = 14 + lean, ny = 15 + lean * 0.4;
+  if (f === 0) {   // the neck in an easy S, the head up
+    PF.capsule(p, nx, ny, 12.8, 11, 1.5, 1.3, HNECK); PF.capsule(p, 12.8, 11, 14.6, 7.5, 1.3, 1.2, HNECK);
+    PF.px(p, 13.3, 12.5, HERON[1]); PF.px(p, 13.4, 10, HERON[1]);
+    heronHead(p, 15.5, 6.2, 22.5, 7);
+  } else if (f === 1) {   // drawn right back into a tight S, the head low over the shoulders, the beak level
+    PF.capsule(p, nx, ny, 16, 12, 1.5, 1.3, HNECK); PF.capsule(p, 16, 12, 12.6, 10.4, 1.3, 1.2, HNECK);
+    PF.px(p, 15.4, 13, HERON[1]);
+    heronHead(p, 12.2, 10, 18, 10.4);
+  } else if (f === 2) {   // flung straight out
+    PF.capsule(p, nx, ny, 20, 13.4, 1.5, 1.1, HNECK);
+    PF.px(p, 17, 14.6, HERON[1]); PF.px(p, 19, 14.2, HERON[1]);
+    heronHead(p, 21, 13, 25.8, 13.6);
+  } else {   // swallowing: the head thrown up, a lump going down the throat
+    PF.capsule(p, nx, ny, 14.6, 8, 1.5, 1.2, HNECK);
+    PF.ellipse(p, 14.6, 11, 1.9, 1.4, HNECK);
+    heronHead(p, 15.2, 6.4, 17.5, 0.8, true);
+  }
+  return PF.outline(p, { ink: '#0a0c12' });
+}
+
 // Пустынный гриф: broad dark wings with fingered tips, a pale ruff, a bald red head with a hooked beak; seen from below as
 // it glides (wings rise and fall slowly), and with its wings swept up and back as it dives
 const VULT = ['#1c100a', '#36200f', '#54341c', '#76502c', '#9a7044'], RUFF = ['#9c8c74', '#cfc2a6', '#f0e6d2'], BALD = ['#6a2422', '#a8443a', '#da7a66'];
@@ -7033,6 +7096,7 @@ const SPRITES = {
   rook:      { n: 4, make: mkRook },
   sheafman:  { n: 4, make: mkSheafman },
   scarecrow: { n: 4, make: mkScarecrow },
+  heron: { n: 6, make: mkHeron },
   strawgolem: { n: 4, make: mkStrawGolem },
   ryeTuft:   { n: 3, make: mkRyeTuft },
   cornflower: { n: 1, make: () => mkFlower(['#1a2a7a', '#3a5ad6', '#8ab0ff']) },

@@ -972,6 +972,17 @@ namespace Twilight.Core
               l.fillStyle = i % 2 != 0 ? "rgba(236,248,255," + a.toFixed(3) + ")" : "rgba(80,130,180," + a.toFixed(3) + ")";
               l.fillRect(Round(cx + Cos(an) * v * t), Round(cy - 2 + Sin(an) * v * t + 120 * t * t), 2, 2);
             }
+          } else if (f.type == "heronjab") {   // Цапля: the beak darts out along its line, a pale streak fading back from the tip
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y) - 4; var ux = Cos(f.a); var uy = Sin(f.a); var L = f.len * PPU;
+            var @out = L * Min(1, k / 0.25);   // the tip runs out in the first quarter
+            for (double r = 4; r < @out; r++) {
+              l.fillStyle = "rgba(255,236,170," + (a * (0.2 + 0.7 * r / L)).toFixed(3) + ")";
+              l.fillRect(Round(cx + ux * r), Round(cy + uy * r), 1, 1);
+            }
+            if (k < 0.45) {
+              var tx = Round(cx + ux * @out); var ty = Round(cy + uy * @out);
+              l.fillStyle = "rgba(255,255,240," + (1 - k / 0.45).toFixed(3) + ")"; l.fillRect(tx - 1, ty, 3, 1); l.fillRect(tx, ty - 1, 1, 3);
+            }
           } else if (f.type == "rookpeck") {   // Грач на огонёк: the beak strikes the glow, black feathers fly and drift down
             var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var t = f.t;
             if (k < 0.3) { l.fillStyle = "rgba(255,255,240," + (1 - k / 0.3).toFixed(3) + ")"; l.fillRect(Round(cx) - 3, Round(cy), 7, 1); l.fillRect(Round(cx), Round(cy) - 3, 1, 7); }

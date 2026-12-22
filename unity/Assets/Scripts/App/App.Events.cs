@@ -183,6 +183,7 @@ namespace Twilight.App
             ["leopardcrouch"] = ("leopard", 0.1),
             ["molerun"] = ("mole", 0.2),
             ["crowhop"] = ("scarecrow", 0.3),
+            ["heronaim"] = ("heron", 0.1),
             ["lay"] = ("brooder", 0.6),
             ["swellup"] = ("bloater", 0.1),
             ["conethrow"] = ("squirrel", 0.1),

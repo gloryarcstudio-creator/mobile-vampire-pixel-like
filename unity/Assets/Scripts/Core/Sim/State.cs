@@ -473,6 +473,7 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double heronFlights = double.NaN, heronJabs = double.NaN, heronHits = double.NaN, heronFoes = double.NaN, heronKills = double.NaN, heronGulps = double.NaN;   // Цапля
         public double pipeN = double.NaN, thralls = double.NaN, thrallBites = double.NaN, thrallKills = double.NaN, thrallPassed = double.NaN, pipeFed = double.NaN;   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
         public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
         public List<MfBurst> mfQ;   // Осечка (C249): bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -1060,6 +1061,7 @@ namespace Twilight.Core
         public bool pawS, leapBack;   // which paw, and whether the spring began from behind the hero
         public double earX = double.NaN, earY = double.NaN, sniffX = double.NaN, sniffY = double.NaN;   // Слепыш: where it last heard the hero, the spot it sniffs toward
         public double hopP = double.NaN;   // Пугало: 0..1 through a hop and the rest after it
+        public double px = double.NaN, py = double.NaN, flyD = double.NaN, flyD0 = double.NaN, jabId = double.NaN;   // Цапля: her pool, how far still to fly of how far, what she aims at
         public double caravanHeld = double.NaN;
         public double aimA = double.NaN;
         public bool aimLock;
@@ -1684,6 +1686,7 @@ namespace Twilight.Core
         public double y2 = double.NaN;
         public bool heal;
         public double k = double.NaN;
+        public double len = double.NaN;   // Цапля: how far the beak struck
     }
 
     // s.weapons[].wells[]

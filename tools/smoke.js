@@ -1581,13 +1581,10 @@ const META = {
     && crawl.cut.heads === 2 && crawl.cut.ev && crawl.cut.bite > 1.5 && crawl.cut.rear === 4 && crawl.cut.marked && crawl.whole === 1 && crawl.split === 2, JSON.stringify(crawl));
   // Кристальная призма: the beam sweeps the side where the foes stand in a row and hits each of them once, not the one
   // behind the hero nor the one out of reach; Радужная призма sweeps the whole circle and slows whoever it hits
-  const prism = await game(() => {
-    const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, amount = g.stats.amount;
-    g.stats.amount = 0;   // a mirror taken earlier in this run would add a beam
-    const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;
-    const hd = [g.herd, g.herdLeft, g.herdT]; g.herd = null; g.herdLeft = 0; g.herdT = 1e9;   // a passing Сумеречное стадо would trample the trolls
-    for (const e of g.enemies) e.dead = true;
-    g.spawnAcc = -1e9;
+  const prism = await game(() => {   // in a game of its own: in the live run a passing herd or the like has trampled the row
+    const S = window.__sr, g = createGame(8, { map: 'forest' }), h = g.hero;
+    for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+    g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.xpNext = 1e9; g.stats.amount = 0;
     const run = id => {
       g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
       const w = g.weapons[0]; w.cd = 0;
@@ -1605,10 +1602,7 @@ const META = {
       for (const e of g.enemies) e.dead = true;
       return out;
     };
-    const a = run('prism'), b = run('rainbow');
-    g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; [g.nextSwarm, g.nextElite, g.nextBoss] = nx; g.stats.amount = amount;
-    [g.herd, g.herdLeft, g.herdT] = hd;
-    return { a, b };
+    return { a: run('prism'), b: run('rainbow') };
   });
   check('Кристальная призма бьёт лучом по ряду врагов по разу, «Радужная призма» обходит весь круг и замедляет',
     prism.a.shots === 1 && prism.a.hits === 4 && prism.a.row.every(v => v > 0 && v < 100) && prism.a.back === 0 && prism.a.far === 0 && !prism.a.slowed
@@ -4614,6 +4608,67 @@ const META = {
     crowT.look === 'still:stood,still:stood,still:stood,hop:moved,hop:moved' && Math.abs(crowT.pace[0] - crowT.pace[1]) < 6 && crowT.turn.join() === 'still,0,0'
       && crowT.count[0] && crowT.count[1] >= 1 && crowT.far === 'hop' && crowT.fear === null && crowT.bite[0] === crowT.bite[1] && crowT.bite[2] === 1
       && crowT.cap[0] === crowT.cap[1] && crowT.ev === 'crowhop,crowfreeze' && crowT.where === 'field' && crowT.straw && /^(\d+x\d+,){3}\d+x\d+$/.test(crowT.spr), JSON.stringify(crowT));
+  // Цапля (C256): she flies to a pool ahead of the hero and stands in it, pinned; within reach she draws her neck back
+  // and strikes along the line locked then: a hero who stays is hit, one who steps off it is not, a foe on the line before
+  // him takes the blow; a frog in reach is her prey (speared and swallowed); once he is far she flies on
+  const heronT = await game(() => {
+    const S = window.__sr, J = S.ENEMIES.heron.jab, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'marsh' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      g.stats.shell = 0; g.stats.veil = 0; g.tide = 0;
+      return g;
+    };
+    const ev = new Set();
+    const go = (g, n, safe, until) => { for (let i = 0; i < n; i++) { g.events.length = 0; if (safe) g.hero.iframes = 1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const k of g.events) ev.add(k); if (until && until()) return i + 1; } return n; };
+    const land = () => {   // a heron behind the hero, who looks right: she flies to a pool ahead of him and lands
+      const g = mk(), h = g.hero; h.dirX = 1; h.dirY = 0;
+      const e = S.spawnEnemy(g, 'heron', h.x - 60, h.y); e.riseT = 0; e.hp = e.maxHp = 1e9; e.dmg = 0;
+      const n = go(g, 600, true, () => e.state === 'stand');
+      return [g, h, e, n];
+    };
+    { const [g, h, e, n] = land();
+      const p = S.bogPool(g, Math.floor(e.x / S.CONFIG.bog.cell), Math.floor(e.y / S.CONFIG.bog.cell));
+      r.land = [e.state, !!p && p.x === e.x && p.y === e.y, Math.hypot(e.x - h.x, e.y - h.y) >= J.near, e.x > h.x, g.heronFlights, n < 600];
+      e.kbx = 300; go(g, 3, true); r.pinned = !!p && e.x === p.x && e.y === p.y;   // knocked: she stays put
+    }
+    const strike = (side, shield) => {   // the hero stands in reach; `side`: he steps off the line once she aims; `shield`: a foe between
+      const [g, h, e] = land(); go(g, 40, true);
+      h.x = e.x + 32; h.y = e.y; h.iframes = 0; const hp0 = h.hp;
+      let m = null;
+      if (shield) { m = S.spawnEnemy(g, 'skeleton', e.x + 16, e.y); m.riseT = 0; m.speed = 0; m.dmg = 0; m.hp = m.maxHp = 1e6; }
+      const n = go(g, 60, false, () => e.state === 'aim');
+      const aim = [e.state, +e.cdx.toFixed(2)];
+      if (side) h.y = e.y + 24;
+      go(g, Math.ceil(J.tell * 60) + 2, false);
+      return [+(hp0 - h.hp).toFixed(2), g.heronJabs, g.heronHits, g.heronFoes, m ? +(1e6 - m.hp).toFixed(1) : null, aim.join(':'), n < 60];
+    };
+    r.hit = strike(false, false); r.side = strike(true, false); r.shield = strike(false, true);
+    { // a frog in reach, the hero out of it: she spears it and swallows it
+      const [g, h, e] = land(); go(g, 40, true);
+      h.x = e.x + 100; h.y = e.y;
+      const f = S.spawnEnemy(g, 'mudling', e.x + 20, e.y + 4); f.riseT = 0; f.speed = 0; f.dmg = 0;
+      go(g, 90, true);
+      r.prey = [f.dead, g.heronKills, g.heronGulps, g.heronHits];
+      // he goes far: she flies on
+      h.x = e.x + J.leave + 60; const fl = g.heronFlights; go(g, 90, true, () => e.state === 'fly');
+      r.leave = [e.state, g.heronFlights - fl];
+    }
+    { const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.heron; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; g3.hero.iframes = 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = [g3.enemies.filter(o => !o.dead && o.type === 'heron').length, J.max]; }
+    r.ev = ['heronup', 'heronaim', 'heronjab'].filter(k => ev.has(k)).join();
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('heron')).map(([id]) => id).join();
+    r.spr = [0, 1, 2, 3, 4, 5].map(f => S.renderer.sprite('heron', f).width + 'x' + S.renderer.sprite('heron', f).height).join();
+    return r;
+  });
+  check('Цапля: летит в лужу впереди героя и стоит в ней, удар её не сдвигает; в досягаемости втягивает шею и бьёт по прямой туда, куда он шёл: стоящего ранит, шагнувшего вбок нет, враг на линии принимает удар; лягушку в досягаемости бьёт и глотает; герой ушёл далеко — летит дальше; не больше своего числа, только на болоте',
+    heronT.land.join() === 'stand,true,true,true,1,true' && heronT.pinned
+      && heronT.hit.join() === [13, 1, 1, 0, null, 'aim:1', true].join() && heronT.side.join() === [0, 1, 0, 0, null, 'aim:1', true].join()
+      && heronT.shield[0] === 0 && heronT.shield[2] === 0 && heronT.shield[3] === 1 && heronT.shield[4] >= 30 && heronT.shield[4] < 40
+      && heronT.prey.join() === 'true,1,1,0' && heronT.leave.join() === 'fly,1'
+      && heronT.cap[0] === heronT.cap[1] && heronT.ev === 'heronup,heronaim,heronjab' && heronT.where === 'marsh' && /^(\d+x\d+,){5}\d+x\d+$/.test(heronT.spr), JSON.stringify(heronT));
   // Мёртвый стрелок (C245): his arrow sticks in the first foe on its line and wounds it `stick.mul` × as hard; the hero
   // behind is spared. A ghost on the line lets it through; with nobody between, it hits the hero
   const arrowT = await game(() => {

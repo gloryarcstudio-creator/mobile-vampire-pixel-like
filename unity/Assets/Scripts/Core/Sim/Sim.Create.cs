@@ -450,6 +450,7 @@ namespace Twilight.Core
                 ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
                 mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
+                heronFlights = 0, heronJabs = 0, heronHits = 0, heronFoes = 0, heronKills = 0, heronGulps = 0,
                 pipeN = 0, thralls = 0, thrallBites = 0, thrallKills = 0, thrallPassed = 0, pipeFed = 0,
                 rookDives = 0, rookPecks = 0, rookSndT = -9,
                 mfQ = new List<MfBurst>(), mfN = 0, mfHits = 0, mfKills = 0, mfSndT = -9,

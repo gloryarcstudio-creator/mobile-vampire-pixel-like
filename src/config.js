@@ -1507,6 +1507,18 @@ const ENEMIES = {
   strider:  { name: 'Водомерка',        sprite: 'strider',  hp: 22,  speed: 40, dmg: 6,  r: 5,  xp: 3, from: 280, weight: 1.6,
               skate: { speed: 140, push: 0.1, glide: 0.6, min: 0.4, pool: 1.4, margin: -8, max: 3,
                        spray: { near: 64, n: 3, spread: 0.32, speed: 110, life: 0.65, r: 1.6, dmg: 4 } } },
+  // Цапля (C256, marsh): a tall grey wading bird that waits for the hero in the mire on his way. She flies to the pool
+  // nearest the spot `ahead` steps before him along the way he goes (none nearer him than `near`, none another heron
+  // holds; she looks `scan` cells round it), at `fly`, `lift` px up, and lands in it. Standing there she can't be
+  // pushed off. Once he is within `reach` + his own size she draws her neck back (`tell` s, the line locked on where he
+  // will be by then if he keeps on, × `lead`) and strikes along it `reach` far: the first one on the line takes it, the
+  // hero (`dmg`) or a foe (`foe`, thrown back `kb`), so a foe between them shields him. A foe as weak as `eat` within
+  // reach when he is not is her prey too: she spears it and swallows it (`gulp` s). The beak is out `strike` s, then she
+  // stands `rest` s. Once he is `leave` from her she flies on; `land` s after landing she may strike. So many at once
+  // (`max`)
+  heron:    { name: 'Цапля',            sprite: 'heron',    hp: 40,  speed: 24, dmg: 6,  r: 6,  xp: 5, from: 260, weight: 1.2,
+              jab: { reach: 40, w: 4, tell: 0.5, lead: 0.8, strike: 0.12, dmg: 13, foe: 30, kb: 30, rest: 1.3, ahead: 70, near: 46, scan: 2,
+                     leave: 150, fly: 100, lift: 12, land: 0.5, eat: 15, gulp: 1, max: 3 } },
   drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
   // Fallen outpost (ruins)
@@ -1727,6 +1739,7 @@ const LORE = {
   kikimora: 'Болотная хозяйка в космах тины. Держится поодаль, набирает над головой ком грязи и швыряет туда, куда ты идёшь: на земле заранее темнеет метка. Ком бьёт, а растёкшаяся лужа держит, как трясина. Сверни, пока ком летит.',
   angler: 'Сидит в тине, над пастью качается светящаяся приманка. Закидывает крючок по прямой: зацепит героя, подтянет к самой пасти. Перед броском приманка разгорается, а красная линия показывает, куда полетит крючок. Рывок срывает с крючка.',
   strider: 'Длинноногий жук с кошку величиной. По топи бегает, как по льду: толкнётся длинными лапами и летит по прямой, пока не упрётся в край, а там разворачивается и летит обратно, прямо на тебя. Не сворачивает, а проскочив мимо, каждым гребком брызжет назад, и капли жалят. По трясине скользит ещё быстрее.',
+  heron: 'Высокая серая птица на длинных ногах. Летит не за тобой, а наперёд: садится в лужу у тебя на пути и ждёт. Подойдёшь близко — втянет шею и ударит клювом, как копьём, по прямой, туда, куда ты идёшь. Кто первый на линии, тому и достанется: лягушка, утопленник или ты. Мелочь, что попадётся ей на клюв, она глотает целиком.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
   rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
   shardling: 'Каменная мелочь из Хрустальных копей: на спине у неё растут кристаллы. Быстрая, хрупкая, бегает стаями.',
@@ -1789,9 +1802,9 @@ const MAPS = {
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
-  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. Водомерки носятся по прямой и брызжут назад, проскочив мимо. В прилив трясина разливается, болотные огни манят за собой по топи, а в белом мороке враги теряют тебя из виду.',
+  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. Водомерки носятся по прямой и брызжут назад, а цапли поджидают в топи у тебя на пути. В прилив трясина разливается, болотные огни манят за собой по топи, а в белом мороке враги теряют тебя из виду.',
     cost: 450, unlockAt: 780, bog: true, tide: true, wisps: true, murk: true,
-    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver', 'strider'], from: { wraith: 170, troll: 240 },
+    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver', 'strider', 'heron'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
     look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
@@ -2050,6 +2063,7 @@ const TIPS = {
   avalanche: { run: true, text: 'Лавина! Встань прямо под скалой, в светлую полосу: снег обойдёт скалу и тебя. Рывок тоже проносит сквозь снег' },
   beaver: { run: true, text: 'Бобр-запрудник шлёпает хвостом, и там, куда ты бежишь, проступают тени брёвен: через миг встанет запруда. Сверни, пока не встала, или перескочи её рывком. Брёвна держат и врагов' },
   kikimora: { run: true, text: 'Кикимора швыряет ком тины туда, куда ты идёшь: где темнеет метка, туда он и упадёт. Сверни в сторону, а из лужи выходи: в ней вязнешь, как в трясине' },
+  heron: { run: true, text: 'Цапля ждёт в луже у тебя на пути. Втянула шею — сейчас ударит клювом по прямой туда, куда ты идёшь: сверни или встань, а лучше держи между вами другого врага, он примет удар на себя' },
   strider: { run: true, text: 'Водомерка мчится по прямой, а у края экрана разворачивается на тебя. Проскочив мимо, она брызжет назад: шагни вбок с её линии, не стой у неё за спиной' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   trapper: { run: true, text: 'Снежные ловчие ходят парой и держат ледяную верёвку. Не стой между ними: верёвка ранит и путает ноги. Перескочи её рывком или убей одного, и верёвка упадёт' },
