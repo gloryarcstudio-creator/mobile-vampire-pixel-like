@@ -566,6 +566,8 @@ namespace Twilight.Core
         public double lie = double.NaN;
         public double stick = double.NaN;
         public double frail = double.NaN;
+        public double rate = double.NaN;
+        public double beat = double.NaN;
     }
 
     public sealed partial class CfgGold

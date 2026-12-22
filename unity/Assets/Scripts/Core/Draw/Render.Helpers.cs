@@ -13,7 +13,7 @@ namespace Twilight.Core
     {
         // elite gifts: aura colour and a tiny 5×5 sign next to the crown
         static double eliteScale(string name) => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-        static readonly JsMap<string> ELITE_GLOW = new JsMap<string> { ["swift"] = "120,220,255", ["ward"] = "140,180,255", ["volatile"] = "255,90,60", ["leader"] = "150,235,110", ["mend"] = "255,140,200", ["frost"] = "215,242,255", ["shade"] = "175,120,255", ["bind"] = "255,178,64", ["viscous"] = "255,226,150", ["twins"] = "214,170,255", ["glutton"] = "205,235,60", ["charm"] = "90,230,190", ["gyre"] = "214,190,150", ["shackle"] = "170,184,220", ["hurler"] = "255,150,90", ["rewind"] = "255,110,220", ["burr"] = "200,110,215" };
+        static readonly JsMap<string> ELITE_GLOW = new JsMap<string> { ["swift"] = "120,220,255", ["ward"] = "140,180,255", ["volatile"] = "255,90,60", ["leader"] = "150,235,110", ["mend"] = "255,140,200", ["frost"] = "215,242,255", ["shade"] = "175,120,255", ["bind"] = "255,178,64", ["viscous"] = "255,226,150", ["twins"] = "214,170,255", ["glutton"] = "205,235,60", ["charm"] = "90,230,190", ["gyre"] = "214,190,150", ["shackle"] = "170,184,220", ["hurler"] = "255,150,90", ["rewind"] = "255,110,220", ["burr"] = "200,110,215", ["leech"] = "235,60,95" };
         static readonly JsMap<(string c, string[] rows)> ELITE_SIGN = new JsMap<(string c, string[] rows)> {
             ["swift"] = ("#8ae0ff", new[] { "1.1..", ".1.1.", "..1.1", ".1.1.", "1.1.." }),     // »
             ["ward"] = ("#b0d0ff", new[] { "11111", "1...1", "1...1", ".1.1.", "..1.." }),      // a shield
@@ -32,6 +32,7 @@ namespace Twilight.Core
             ["hurler"] = ("#ff9a5a", new[] { ".111.", "1...1", "1...1", "..1.1", "...11" }),   // an arc with an arrow's head: a throw
             ["rewind"] = ("#ff8ae6", new[] { "1..11", "1.111", "11111", "1.111", "1..11" }),
             ["burr"] = ("#d878d8", new[] { ".1.1.", "..1..", ".111.", "11111", ".111." }),   // a burr with its tuft   // back to the start: a bar and a triangle pointing at it
+            ["leech"] = ("#ff5a7e", new[] { "1...1", ".1.1.", "..1..", ".111.", ".111." }),   // a mouth drawing a drop in
         };
         static void eliteSign(string tr, double x, double y)
         {

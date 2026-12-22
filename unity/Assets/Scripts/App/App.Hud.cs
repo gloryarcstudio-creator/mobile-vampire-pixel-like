@@ -102,6 +102,7 @@ namespace Twilight.App
             // a picked crystal lights the bar's leading edge for a moment (three steps, like the pixels)
             xpTip.style.opacity = (float)(Math.Max(0, Math.Ceiling((1 - (Now() - xpGlintAt) / 260) * 3)) / 3);
             xpFill.parent.EnableInClassList("near", xpk >= 0.85 && !T(g.pendingLevels));
+            xpFill.parent.EnableInClassList("drain", g.t - g.leechAt < 0.1);   // Элита-пиявка drinks from it: the bar runs crimson
             lvl.text = "Ур. " + JsNum.ToString(g.level);
             timer.text = fmt(g.t);
             lordClock(g);

@@ -340,6 +340,7 @@ namespace Twilight.Core
                             max = 4.0,
                             frail = 0.15,
                         } },
+                        { "leech", new TraitDef { name = "Элита-пиявка", r = 58.0, flat = 0.62, rate = 0.06, back = 1.5, beat = 0.5 } },
                     },
                 },
                 gold = new CfgGold { coinChance = 0.025, coinMin = 1.0, coinMax = 3.0, elite = 15.0, boss = 50.0, chest = new double[] { 10.0, 25.0 } },
@@ -5985,6 +5986,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Элита в репьях ощетинилась? Сейчас швырнёт веер репьёв: уйди вбок или проскочи рывком. Каждый прилипший репей делает любую рану сильнее. Отпадут сами или все разом, когда она падёт",
                 } },
+                { "leech", new TipDef
+                {
+                    run = true,
+                    text = "Элита-пиявка пьёт твой опыт, пока ты в её малиновом круге: полоска до нового уровня тает. Выйди из круга или срази её: всё выпитое высыплется кристаллами, да ещё с лихвой",
+                } },
                 { "rewind", new TipDef
                 {
                     run = true,
@@ -6481,7 +6487,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 44.0,
+                    goal = 45.0,
                     gold = 200.0,
                 } },
             };

@@ -16,7 +16,7 @@ namespace Twilight.Core
             var E = CONFIG.elite; var d = ENEMIES[e.type];
             var ids = new List<string>();
             foreach (var k in E.traits.Keys)
-                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d))) ids.Add(k);
+                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d)) && (k != "leech" || leechable(d))) ids.Add(k);
             string id = Or(force, null) ?? ids[(int)Floor(s.rng() * ids.Count)]; var Tr = E.traits[id];
             e.elite = true; e.trait = id;
             e.hp *= E.hpMul * Or(Tr.hp, 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -33,6 +33,7 @@ namespace Twilight.Core
             if (id == "hurler") { e.hurlCd = Tr.first; e.hurlId = 0; e.hurlHold = false; }
             if (id == "rewind") { e.backCd = Tr.first; e.backT = 0; e.rwClock = 0; e.past = new List<RewindNote>(); }
             if (id == "burr") { e.burrCd = Tr.first; e.burrT = 0; }
+            if (id == "leech") { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
             if (id == "twins")
             {
                 e.twins = new List<double>(); e.twinRe = new List<double>();
@@ -343,6 +344,7 @@ namespace Twilight.Core
             else if (e.trait == "hurler") hurlerStep(s, e, Tr, dt);
             else if (e.trait == "rewind") rewindStep(s, e, Tr, dt);
             else if (e.trait == "burr") burrStep(s, e, Tr, dt);
+            else if (e.trait == "leech") leechStep(s, e, Tr, dt);
             else if (e.trait == "frost")
             {   // the hero wades slow through the frost round it
                 var h = s.hero; double dx = h.x - e.x, dy = (h.y - e.y) / Tr.flat; bool inside = dx * dx + dy * dy < Tr.r * Tr.r;
@@ -384,6 +386,28 @@ namespace Twilight.Core
             s.gluttonSpills++; s.gluttonXp += e.mealXp * Tr.spill;
             addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = e.r * 2.6, c = "#d6f04a", t = 0, life = 0.55 });
             s.events.Add("glutspill");
+        }
+
+        // Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
+        // scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
+        // never more than he has; e.sipIn says it drank this step (its stream, the green-blue fill of the bar), e.sipXp what it holds
+        internal static void leechStep(Game s, Foe e, TraitDef Tr, double dt)
+        {
+            var h = s.hero; double dx = h.x - e.x, dy = (h.y - e.y) / Tr.flat;
+            double v = e.under || e.blink != null || e.fearT > 0 || h.hp <= 0 || s.over || dx * dx + dy * dy >= Tr.r * Tr.r ? 0 : Min(s.xp, Tr.rate * s.xpNext * dt);
+            if (!(v > 0)) { e.sipIn = false; return; }
+            if (!e.sipIn) { e.sipBeat = 0; s.events.Add("leechon"); }
+            e.sipIn = true; s.xp -= v; e.sipXp += v; s.leechXp += v; s.leechT += dt; s.leechAt = s.t;
+            if ((e.sipBeat -= dt) <= 0) { e.sipBeat = Tr.beat; s.events.Add("leechsip"); }
+        }
+        // …and falling it spills all it drank, and `back` × as much, in crystals in a ring round where it fell
+        internal static void leechSpill(Game s, Foe e)
+        {
+            var Tr = CONFIG.elite.traits["leech"]; double tot = e.sipXp * Tr.back, n = Min(12, 4 + Floor(e.sipXp / s.xpNext * 8)), v = tot / n;
+            for (int i = 0; i < n; i++) { double a = i / n * PI * 2 + 0.3, r = e.r + 5 + (i % 2) * 6; dropGem(s, e.x + Cos(a) * r, e.y + Sin(a) * r * 0.8, v); }
+            s.leechSpills++; s.leechBack += tot;
+            addFx(s, new Fx { type = "leechspill", x = e.x, y = e.y, r = e.r, n = n, t = 0, life = 0.7 });
+            s.events.Add("leechspill");
         }
 
         // Двоящаяся элита: e.twins holds its doubles' ids by slot (0: none yet, or burst; e.twinRe counts down to the next),

@@ -522,6 +522,7 @@ namespace Twilight.Core
             s.events.Add(e.boss ? "bossdown" : "elitedown");
             if (e.elite && !e.boss && hasOmen(s, "hunt")) huntTrophy(s, e);
             if (e.trait == "glutton" && e.meals > 0) gluttonSpill(s, e);   // Ненасытная элита: what it swallowed spills out
+            if (e.trait == "leech" && e.sipXp > 0) leechSpill(s, e);   // Элита-пиявка: what it drank spills out, and more
             if (e.boss) { s.bossKills++; markRun(s, "down"); }
           } else if (s.rng() < CONFIG.potionChance * chMod(s, "potions", 1, (a, v) => a * v)) {
             s.pickups.Add(new Pickup { kind = "potion", x = e.x, y = e.y });

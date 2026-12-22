@@ -38,6 +38,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    leechXp: 0, leechT: 0, leechAt: -1e9, leechSpills: 0, leechBack: 0,   // Элита-пиявка: crystals drunk, seconds drunk from, the last sip, spills, crystals spilled back
     lagShots: 0,   // Вязкая элита: the hero's shots its circle caught   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
@@ -757,6 +758,7 @@ const twinnable = d => shadeable(d) && !d.thief && !d.rise;   // Двоящая�
 const gluttonable = d => !d.burrow && !d.thief;
 const shackleable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg);   // Кандальная элита: one that walks the ground and can be dragged   // Ненасытная элита: not one under the ash, not a magpie
 const rewindable = d => shadeable(d) && !d.thief && !d.rise && !d.egg;
+const leechable = d => !(d.thief || d.egg);   // Элита-пиявка: not a magpie or an egg
 const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
 const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.float || d.wobble || d.ghost);   // Элита-метательница: one that walks the ground
 // what a hurler may grab: a plain foe in the open that walks (no burrower, diver, tick, chained crawler, singing face,
@@ -767,7 +769,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -784,6 +786,7 @@ function makeElite(s, e, force) {
   if (id === 'hurler') { e.hurlCd = T.first; e.hurlId = 0; e.hurlHold = false; }
   if (id === 'rewind') { e.backCd = T.first; e.backT = 0; e.rwClock = 0; e.past = []; }
   if (id === 'burr') { e.burrCd = T.first; e.burrT = 0; }
+  if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
 }
@@ -1047,6 +1050,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'hurler') hurlerStep(s, e, T, dt);
   else if (e.trait === 'rewind') rewindStep(s, e, T, dt);
   else if (e.trait === 'burr') burrStep(s, e, T, dt);
+  else if (e.trait === 'leech') leechStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -1210,6 +1214,26 @@ function rewindStep(s, e, T, dt) {
   if ((e.backCd -= dt) > 0) return;
   if (age < T.back * 0.9 || o.hp - e.hp < e.maxHp * T.gain || e.state || e.trapT > 0 || e.under || e.blink) { e.backCd = T.retry; return; }
   e.backT = T.windup; s.events.push('rewindup');
+}
+
+// Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
+// scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
+// never more than he has; e.sipIn says it drank this step (its stream, the green-blue fill of the bar), e.sipXp what it holds
+function leechStep(s, e, T, dt) {
+  const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat;
+  const v = e.under || e.blink || e.fearT > 0 || h.hp <= 0 || s.over || dx * dx + dy * dy >= T.r * T.r ? 0 : Math.min(s.xp, T.rate * s.xpNext * dt);
+  if (!(v > 0)) { e.sipIn = false; return; }
+  if (!e.sipIn) { e.sipBeat = 0; s.events.push('leechon'); }
+  e.sipIn = true; s.xp -= v; e.sipXp += v; s.leechXp += v; s.leechT += dt; s.leechAt = s.t;
+  if ((e.sipBeat -= dt) <= 0) { e.sipBeat = T.beat; s.events.push('leechsip'); }
+}
+// …and falling it spills all it drank, and `back` × as much, in crystals in a ring round where it fell
+function leechSpill(s, e) {
+  const T = CONFIG.elite.traits.leech, tot = e.sipXp * T.back, n = Math.min(12, 4 + Math.floor(e.sipXp / s.xpNext * 8)), v = tot / n;
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.3, r = e.r + 5 + (i % 2) * 6; dropGem(s, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.8, v); }
+  s.leechSpills++; s.leechBack += tot;
+  addFx(s, { type: 'leechspill', x: e.x, y: e.y, r: e.r, n, t: 0, life: 0.7 });
+  s.events.push('leechspill');
 }
 
 // Репейная элита: with the hero near and in sight it bristles (e.burrT), then flings a fan of burrs at where he stands.
@@ -6203,6 +6227,7 @@ function killEnemy(s, e) {
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
     if (e.elite && !e.boss && hasOmen(s, 'hunt')) huntTrophy(s, e);
     if (e.trait === 'glutton' && e.meals > 0) gluttonSpill(s, e);   // Ненасытная элита: what it swallowed spills out
+    if (e.trait === 'leech' && e.sipXp > 0) leechSpill(s, e);   // Элита-пиявка: what it drank spills out, and more
     if (e.boss) { s.bossKills++; markRun(s, 'down'); }
   } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
@@ -9929,6 +9954,8 @@ function loadRun(json) {
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
+  for (const k of ['leechXp', 'leechT', 'leechSpills', 'leechBack']) s[k] = s[k] || 0;
+  if (s.leechAt == null) s.leechAt = -1e9;   // Элита-пиявка
   for (const k of ['pouchSlow', 'pouchDrops']) s[k] = s[k] || 0;   // «Тяжёлая сума»: pace lost (in seconds of running), pouches emptied
   s.pouchWarned = !!s.pouchWarned;
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended

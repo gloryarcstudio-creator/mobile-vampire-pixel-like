@@ -462,6 +462,27 @@ namespace Twilight.Core
           }
         }
 
+        // Элита-пиявка: its ring on the ground (the ellipse the sim checks): a faint crimson wash, a dashed rim creeping round;
+        // while it drinks the wash throbs darker and specks of light run in from the rim to it
+        if (!(s.freezeT > 0)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+          if (e.dead || e.trait != "leech" || e.under) continue;
+          var Tr = CONFIG.elite.traits["leech"]; var cx = X(e.x); var cy = Y(e.y); var R = Tr.r * PPU; var ry = R * Tr.flat;
+          if (cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+          var on = e.sipIn ? 1 : 0; var pulse = 0.5 + Sin(s.t * (on != 0 ? 9 : 2.4) + e.phase) * 0.5;
+          l.fillStyle = ("rgba(200,30,70," + ((0.09 + on * (0.06 + pulse * 0.06)).toFixed(3)) + ")"); l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, PI * 2); l.fill();
+          l.setLineDash(new double[] { 3, 5 }); l.lineDashOffset = s.t * 6;
+          l.strokeStyle = ("rgba(40,6,18," + ((0.35 + on * 0.15).toFixed(3)) + ")"); l.lineWidth = 3;
+          l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, PI * 2); l.stroke();
+          l.strokeStyle = ("rgba(255,96,128," + ((0.45 + on * 0.4).toFixed(3)) + ")"); l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, PI * 2); l.stroke();
+          l.setLineDash(new double[] {  });
+          if (on != 0) for (int i = 0; i < 10; i++) {
+            var q = (s.t * 0.9 + i * 0.41 + e.phase) % 1; var an = (double)i / 10 * PI * 2 + e.phase; var d = 1 - q * 0.85;
+            l.fillStyle = ("rgba(255,150,170," + ((0.8 * (1 - q)).toFixed(3)) + ")");
+            l.fillRect(Round(cx + Cos(an) * R * d), Round(cy + Sin(an) * ry * d), 1, 1);
+          }
+        }
+
         // Вязкая элита: the circle where time runs thick (the circle the sim checks): an amber haze, a slow dashed rim, twelve
         // hour marks round it and one bright mote creeping round like a second hand; specks of dust hang still in it
         if (!(s.freezeT > 0)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];

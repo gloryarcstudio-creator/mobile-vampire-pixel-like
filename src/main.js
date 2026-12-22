@@ -856,6 +856,8 @@ const GIFT_INFO = {
               tip: 'Бей её одним натиском, без перерыва, или пробеги сквозь бледную тень позади неё' },
   burr:     { sign: 'бурый репей с лиловой кисточкой', text: 'Вся в репьях. Раз в четыре с половиной секунды, если ты рядом, она топорщит колючки, и от неё к тебе тянутся три пунктира, а потом летит веер из трёх репьёв. Прилипший репей не ранит, но каждая рана, пока он на тебе, сильнее на 15%, а репьёв может быть до четырёх. Промахнувшиеся лежат на земле ещё пять секунд. Репей отпадает сам через шесть секунд, а когда она падает, все её репьи вянут разом',
               tip: 'Когда она ощетинилась, уйди вбок от пунктиров или проскочи рывком. Обходи репьи на земле' },
+  leech:    { sign: 'малиновая воронка над каплей', text: 'Вокруг неё на земле малиновый круг. Пока ты в нём, она пьёт твой опыт: полоска до нового уровня тает, за секунду на шестнадцатую часть уровня, а сам уровень она не отнимет. Выпитое синим светится у неё в брюхе, и когда она падает, всё выпитое рассыпается кристаллами, да ещё в полтора раза больше',
+              tip: 'Выйди из её круга или бей её, пока пьёт: упадёт, и выпитое вернётся с лихвой' },
 };
 const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
 function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now
@@ -2167,7 +2169,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- HUD ----------
 
-let xpGlintAt = -1e9, xpTipShown = -1, xpNearShown = null;
+let xpGlintAt = -1e9, xpTipShown = -1, xpNearShown = null, xpDrainShown = null;
 function updateHud() {
   const g = game;
   const xpk = g.xp / g.xpNext;
@@ -2178,6 +2180,8 @@ function updateHud() {
   if (tip !== xpTipShown) { xpTipShown = tip; $('xptip').style.opacity = tip; }
   const near = xpk >= 0.85 && !g.pendingLevels;
   if (near !== xpNearShown) { xpNearShown = near; $('xpbox').classList.toggle('near', near); }
+  const drain = g.t - g.leechAt < 0.1;   // Элита-пиявка drinks from it: the bar runs crimson
+  if (drain !== xpDrainShown) { xpDrainShown = drain; $('xpbox').classList.toggle('drain', drain); }
   $('lvl').textContent = 'Ур. ' + g.level;
   $('timer').textContent = fmt(g.t);
   lordClock(g);
@@ -2597,6 +2601,7 @@ function handleEvents() {
     else if (ev === 'hurlup') wantTip('hurler', 0.3);
     else if (ev === 'rewindup') wantTip('rewind', 0.3);
     else if (ev === 'burrup') wantTip('burr', 0.3);
+    else if (ev === 'leechon') wantTip('leech', 0.3);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'avalanche') wantTip('avalanche', 0.5);
     else if (ev === 'tide') wantTip('tide', 1.5);

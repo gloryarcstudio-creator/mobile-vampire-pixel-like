@@ -649,6 +649,9 @@ namespace Twilight.Core.Sound
                 ["burrstick"] = (200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, "square", 0.004); tone(180, 120, 0.06, "sine", 0.01); }),   // a burr catches on the hero: a scratchy snag
                 ["yearturn"] = (600, () => { Each(new double[] { 784, 988, 1175, 1568 }, (f, i) => tone(f, f, 0.22, "triangle", 0.008, i * 0.06)); puff(0.2, 0.006); }),   // Колесо года turns: a rising chime and a breath of wind
                 ["pouchheavy"] = (800, () => { tone(110, 70, 0.14, "sine", 0.02); puff(0.12, 0.012); tone(1900, 1700, 0.05, "triangle", 0.004, 0.06); tone(2300, 2100, 0.05, "triangle", 0.003, 0.11); }),   // «Тяжёлая сума» grows heavy: a dull sack thump and a clink of crystals
+                ["leechon"] = (900, () => { tone(320, 140, 0.22, "sine", 0.02); tone(640, 280, 0.18, "triangle", 0.006, 0.02); puff(0.16, 0.01); }),   // Элита-пиявка latches on to his light: a low wet pull
+                ["leechsip"] = (400, () => { tone(260, 150, 0.09, "sine", 0.014); tone(1400, 1900, 0.05, "sine", 0.003, 0.04); }),   // and each sip: a soft gulp, a glint of the light going
+                ["leechspill"] = (400, () => { tone(180, 90, 0.12, "sine", 0.02); Each(new double[] { 1319, 1568, 1976, 2349, 1760 }, (f, i) => tone(f, f * 0.98, 0.16, "triangle", 0.008, 0.04 + i * 0.045)); puff(0.18, 0.01); }),   // it falls: the drunk light spills out, a glassy cascade
                 ["burrshed"] = (500, () => { puff(0.3, 0.02); for (int i = 0; i < 3; i++) tone(500 - i * 90, 300 - i * 60, 0.09, "triangle", 0.006, i * 0.08); }),   // its elite fell: the burrs drop off him, patter
                 ["hurlland"] = (250, () => { tone(90, 40, 0.18, "square", 0.03); puff(0.16, 0.02); tone(300, 120, 0.06, "triangle", 0.01, 0.01); }),   // it comes down: a thud and a puff of dust
                 ["gyrehit"] = (200, () => { tone(120, 60, 0.12, "square", 0.03); tone(260, 140, 0.06, "triangle", 0.012); }),

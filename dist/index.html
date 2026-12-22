@@ -23,6 +23,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #xpfill{position:relative;height:100%;width:0;background:linear-gradient(#7fb0ff,#3d6fd1);transition:width .12s}
 #xptip{position:absolute;right:0;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 4px 1px #bfe0ff;opacity:0}
 .xp.near #xpfill{background:linear-gradient(90deg,transparent 0 45%,rgba(255,255,255,.2) 45% 46.5%,rgba(255,255,255,.45) 46.5% 48.5%,rgba(255,255,255,.2) 48.5% 50%,transparent 50%) 0 0/250% 100% no-repeat,linear-gradient(#9cc4ff,#4a7de0);animation:xpShine 1.4s steps(14) infinite}
+.xp.drain #xpfill{background:linear-gradient(#ff8aa6,#b8304e)}
 @keyframes xpShine{0%{background-position:130% 0,0 0}100%{background-position:-30% 0,0 0}}
 #lvl{position:absolute;right:6px;top:1px;font:8px/12px "Press Start 2P",monospace;color:var(--ink);text-shadow:1px 1px 0 var(--edge)}
 .bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px;margin-top:8px}
@@ -911,6 +912,7 @@ const CONFIG = {
   //   hurler   — grabs a foe next to it and throws it where the hero is running
   //   rewind   — its echo walks `back` s behind it; now and then it steps back into the echo and takes back its wounds
   //   burr     — flings fans of burdock burrs at the hero: every burr stuck on him makes each wound heavier
+  //   leech    — drinks the hero's light while he stands in its ring, and spills all it drank, and half as much again, when it falls
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -980,6 +982,11 @@ const CONFIG = {
              // mid-dash: no harm, but each one stuck makes every wound on him `frail` heavier, `max` at most (a new one pushes
              // the oldest off). Each falls off `stick` s after it stuck; when its elite falls, all of its burrs wither and drop
              burr:     { name: 'Репейная элита', first: 2, every: 4.5, retry: 0.5, near: 150, windup: 0.55, n: 3, fan: 0.3, speed: 105, range: 165, r: 3, catch: 4, lie: 5, stick: 6, max: 4, frail: 0.15 },
+             // drinks the hero's light: while he is within `r` of it (the ellipse squashed by `flat`, as drawn round it) and it
+             // is in the open, each second it drinks `rate` × the crystals of his next level from what he has gathered toward it
+             // (never below none: no level is lost; a sip sounds every `beat` s). What it drank glows in it; when it falls it
+             // spills `back` × all of it in crystals round where it fell
+             leech:    { name: 'Элита-пиявка', r: 58, flat: 0.62, rate: 0.06, back: 1.5, beat: 0.5 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -2998,6 +3005,7 @@ const TIPS = {
   shackle: { run: true, text: 'Элита раскручивает цепь: красная линия тянется к тебе. Отбеги или проскочи рывком. Прикованный, ты тащишь её за собой, а рывок рвёт цепь' },
   hurler:  { run: true, text: 'Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих' },
   burr:    { run: true, text: 'Элита в репьях ощетинилась? Сейчас швырнёт веер репьёв: уйди вбок или проскочи рывком. Каждый прилипший репей делает любую рану сильнее. Отпадут сами или все разом, когда она падёт' },
+  leech:   { run: true, text: 'Элита-пиявка пьёт твой опыт, пока ты в её малиновом круге: полоска до нового уровня тает. Выйди из круга или срази её: всё выпитое высыплется кристаллами, да ещё с лихвой' },
   rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },
   gyre:    { run: true, text: 'Вокруг элиты кружат камни? Они ловят стрелы и топоры, а кто попадёт под них, получит удар. Бей тем, что задевает всех вокруг: камни раскалываются за два удара, но через несколько секунд отрастают.' },
   thunder: { run: true, text: 'Сухая гроза: молния подожжёт траву там, где темнеет пятно. Огонь бежит во все стороны. Не стой в пламени: уходи на чёрную золу, она уже не горит. Враги в огне горят тоже' },
@@ -11160,6 +11168,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    leechXp: 0, leechT: 0, leechAt: -1e9, leechSpills: 0, leechBack: 0,   // Элита-пиявка: crystals drunk, seconds drunk from, the last sip, spills, crystals spilled back
     lagShots: 0,   // Вязкая элита: the hero's shots its circle caught   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
     starT: CONFIG.starfall.first, starN: 0, star: null, shards: 0,   // Падающая звезда
@@ -11879,6 +11888,7 @@ const twinnable = d => shadeable(d) && !d.thief && !d.rise;   // Двоящая�
 const gluttonable = d => !d.burrow && !d.thief;
 const shackleable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg);   // Кандальная элита: one that walks the ground and can be dragged   // Ненасытная элита: not one under the ash, not a magpie
 const rewindable = d => shadeable(d) && !d.thief && !d.rise && !d.egg;
+const leechable = d => !(d.thief || d.egg);   // Элита-пиявка: not a magpie or an egg
 const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
 const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.float || d.wobble || d.ghost);   // Элита-метательница: one that walks the ground
 // what a hurler may grab: a plain foe in the open that walks (no burrower, diver, tick, chained crawler, singing face,
@@ -11889,7 +11899,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -11906,6 +11916,7 @@ function makeElite(s, e, force) {
   if (id === 'hurler') { e.hurlCd = T.first; e.hurlId = 0; e.hurlHold = false; }
   if (id === 'rewind') { e.backCd = T.first; e.backT = 0; e.rwClock = 0; e.past = []; }
   if (id === 'burr') { e.burrCd = T.first; e.burrT = 0; }
+  if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
 }
@@ -12169,6 +12180,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'hurler') hurlerStep(s, e, T, dt);
   else if (e.trait === 'rewind') rewindStep(s, e, T, dt);
   else if (e.trait === 'burr') burrStep(s, e, T, dt);
+  else if (e.trait === 'leech') leechStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -12332,6 +12344,26 @@ function rewindStep(s, e, T, dt) {
   if ((e.backCd -= dt) > 0) return;
   if (age < T.back * 0.9 || o.hp - e.hp < e.maxHp * T.gain || e.state || e.trapT > 0 || e.under || e.blink) { e.backCd = T.retry; return; }
   e.backT = T.windup; s.events.push('rewindup');
+}
+
+// Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
+// scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
+// never more than he has; e.sipIn says it drank this step (its stream, the green-blue fill of the bar), e.sipXp what it holds
+function leechStep(s, e, T, dt) {
+  const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat;
+  const v = e.under || e.blink || e.fearT > 0 || h.hp <= 0 || s.over || dx * dx + dy * dy >= T.r * T.r ? 0 : Math.min(s.xp, T.rate * s.xpNext * dt);
+  if (!(v > 0)) { e.sipIn = false; return; }
+  if (!e.sipIn) { e.sipBeat = 0; s.events.push('leechon'); }
+  e.sipIn = true; s.xp -= v; e.sipXp += v; s.leechXp += v; s.leechT += dt; s.leechAt = s.t;
+  if ((e.sipBeat -= dt) <= 0) { e.sipBeat = T.beat; s.events.push('leechsip'); }
+}
+// …and falling it spills all it drank, and `back` × as much, in crystals in a ring round where it fell
+function leechSpill(s, e) {
+  const T = CONFIG.elite.traits.leech, tot = e.sipXp * T.back, n = Math.min(12, 4 + Math.floor(e.sipXp / s.xpNext * 8)), v = tot / n;
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.3, r = e.r + 5 + (i % 2) * 6; dropGem(s, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.8, v); }
+  s.leechSpills++; s.leechBack += tot;
+  addFx(s, { type: 'leechspill', x: e.x, y: e.y, r: e.r, n, t: 0, life: 0.7 });
+  s.events.push('leechspill');
 }
 
 // Репейная элита: with the hero near and in sight it bristles (e.burrT), then flings a fan of burrs at where he stands.
@@ -17325,6 +17357,7 @@ function killEnemy(s, e) {
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
     if (e.elite && !e.boss && hasOmen(s, 'hunt')) huntTrophy(s, e);
     if (e.trait === 'glutton' && e.meals > 0) gluttonSpill(s, e);   // Ненасытная элита: what it swallowed spills out
+    if (e.trait === 'leech' && e.sipXp > 0) leechSpill(s, e);   // Элита-пиявка: what it drank spills out, and more
     if (e.boss) { s.bossKills++; markRun(s, 'down'); }
   } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
     s.pickups.push({ kind: 'potion', x: e.x, y: e.y });
@@ -21051,6 +21084,8 @@ function loadRun(json) {
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
+  for (const k of ['leechXp', 'leechT', 'leechSpills', 'leechBack']) s[k] = s[k] || 0;
+  if (s.leechAt == null) s.leechAt = -1e9;   // Элита-пиявка
   for (const k of ['pouchSlow', 'pouchDrops']) s[k] = s[k] || 0;   // «Тяжёлая сума»: pace lost (in seconds of running), pouches emptied
   s.pouchWarned = !!s.pouchWarned;
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
@@ -21483,6 +21518,32 @@ function createRenderer(canvas) {
   }
   // its hide: burrs stuck all over it; winding up they bristle and shake, and three dotted lines show where the fan will fly
   const BURR_HIDE = [[-0.28, 0.3], [0.22, 0.36], [-0.06, 0.5], [0.3, 0.6], [-0.3, 0.68], [0.08, 0.78], [-0.12, 0.22]];   // where on it (of its width and height)
+  // Элита-пиявка: the light it has drunk, a blue bubble in its belly that swells with it (a level's worth fills it) and
+  // throbs with each sip while it drinks
+  function leechBelly(s, a, sx, top, dw, dh) {
+    const k = Math.min(1, a.sipXp / s.xpNext), beat = a.sipIn ? Math.max(0, a.sipBeat / CONFIG.elite.traits.leech.beat) : 0;
+    const cx = Math.round(sx), cy = Math.round(top + dh * 0.6), R = 2 + Math.round(4 * k + (beat > 0.7 ? 1 : 0));
+    l.globalCompositeOperation = 'lighter'; glow(cx, cy, 8 + R * 2, 'rgba(147,210,255,A)', 0.25 + 0.3 * k + (a.sipIn ? 0.15 : 0)); l.globalCompositeOperation = 'source-over';
+    pxEllipse(l, cx, cy, R + 1, R, '#120a1c');
+    pxEllipse(l, cx, cy, R, R - 1, '#3d6fd1');
+    if (R > 2) pxEllipse(l, cx, cy - 1, R - 1, Math.max(1, R - 2), '#93d2ff');
+    l.fillStyle = '#f0f8ff'; l.fillRect(cx - Math.ceil(R / 2), cy - Math.ceil(R / 2), 1, 1);
+  }
+  // …and while it drinks, his light runs to it: blue motes on a sagging arc from him to its mouth, fading in off him
+  function leechStream(s, e, X, Y) {
+    const h = s.hero, x0 = X(h.x), y0 = Y(h.y) - 4, x1 = X(e.x), y1 = Y(e.y) - 2, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, px = -dy / L, py = dx / L;
+    for (let i = 0; i < 8; i++) {
+      const q = (s.t * 1.4 + i / 8 + e.phase) % 1, bow = Math.sin(Math.PI * q) * Math.min(10, L * 0.15) + Math.sin(q * 14 + i) * 1.5;
+      const mx = Math.round(x0 + dx * q + px * bow), my = Math.round(y0 + dy * q + py * bow);
+      const al = Math.min(1, q * 6) * (0.6 + 0.4 * (1 - q)), big = i % 3 === 0;
+      l.globalCompositeOperation = 'lighter'; glow(mx, my, big ? 7 : 5, 'rgba(110,180,255,A)', 0.45 * al); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = al;
+      l.fillStyle = '#10204a'; l.fillRect(mx - 1, my - 1, big ? 4 : 3, big ? 4 : 3);
+      l.fillStyle = '#5aa8ff'; l.fillRect(mx, my, big ? 2 : 1, big ? 2 : 1);
+      if (big) { l.fillStyle = '#f0f8ff'; l.fillRect(mx, my, 1, 1); }
+    }
+    l.globalAlpha = 1;
+  }
   function burrHide(s, a, sx, top, dw, dh, ice) {
     const T = CONFIG.elite.traits.burr, up = a.burrT > 0 && !ice, k = up ? 1 - a.burrT / T.windup : 0;
     for (let i = 0; i < BURR_HIDE.length; i++) {
@@ -24750,7 +24811,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -24769,6 +24830,7 @@ function createRenderer(canvas) {
     hurler:   ['#ff9a5a', ['.111.', '1...1', '1...1', '..1.1', '...11']],   // an arc with an arrow's head: a throw
     rewind:   ['#ff8ae6', ['1..11', '1.111', '11111', '1.111', '1..11']],   // back to the start: a bar and a triangle pointing at it
     burr:     ['#d878d8', ['.1.1.', '..1..', '.111.', '11111', '.111.']],   // a burr with its tuft
+    leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -25286,6 +25348,27 @@ function createRenderer(canvas) {
         const fx = Math.round(cx + Math.cos(an) * R * d), fy = Math.round(cy + Math.sin(an) * ry * d);
         l.fillStyle = `rgba(240,250,255,${(0.85 * (1 - q * 0.8)).toFixed(3)})`;
         if (i % 3) l.fillRect(fx, fy, 1, 1); else { l.fillRect(fx - 1, fy, 3, 1); l.fillRect(fx, fy - 1, 1, 3); }
+      }
+    }
+
+    // Элита-пиявка: its ring on the ground (the ellipse the sim checks): a faint crimson wash, a dashed rim creeping round;
+    // while it drinks the wash throbs darker and specks of light run in from the rim to it
+    if (!(s.freezeT > 0)) for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'leech' || e.under) continue;
+      const T = CONFIG.elite.traits.leech, cx = X(e.x), cy = Y(e.y), R = T.r * PPU, ry = R * T.flat;
+      if (cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+      const on = e.sipIn ? 1 : 0, pulse = 0.5 + Math.sin(s.t * (on ? 9 : 2.4) + e.phase) * 0.5;
+      l.fillStyle = `rgba(200,30,70,${(0.09 + on * (0.06 + pulse * 0.06)).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.fill();
+      l.setLineDash([3, 5]); l.lineDashOffset = s.t * 6;
+      l.strokeStyle = `rgba(40,6,18,${(0.35 + on * 0.15).toFixed(3)})`; l.lineWidth = 3;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(255,96,128,${(0.45 + on * 0.4).toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      if (on) for (let i = 0; i < 10; i++) {
+        const q = (s.t * 0.9 + i * 0.41 + e.phase) % 1, an = i / 10 * Math.PI * 2 + e.phase, d = 1 - q * 0.85;
+        l.fillStyle = `rgba(255,150,170,${(0.8 * (1 - q)).toFixed(3)})`;
+        l.fillRect(Math.round(cx + Math.cos(an) * R * d), Math.round(cy + Math.sin(an) * ry * d), 1, 1);
       }
     }
 
@@ -26946,6 +27029,7 @@ function createRenderer(canvas) {
           l.beginPath(); l.moveTo(sx, cy); l.lineTo(Math.round(sx + Math.cos(b) * R * 0.85), Math.round(cy + Math.sin(b) * R * 0.68)); l.stroke(); l.lineWidth = 1;
         }
         if (tr === 'burr') burrHide(s, a, sx, top, dw, dh, ice);   // Репейная элита: its burrs, bristling as it winds up
+        if (tr === 'leech' && a.sipXp > 0 && !ice) leechBelly(s, a, sx, top, dw, dh);   // Элита-пиявка: the light it drank
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
           const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
           l.globalCompositeOperation = 'lighter';
@@ -27983,6 +28067,7 @@ function createRenderer(canvas) {
         if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
+        for (const e of s.enemies) if (e.trait === 'leech' && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5);   // Элита-пиявка: the light it drank glows in it
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
           const m = s.enemies.find(o => o.id === k.id && !o.dead); if (m) light(X((e.x + m.x) / 2), Y((e.y + m.y) / 2) + 6, 18, 0.45);
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
@@ -28020,6 +28105,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
+          else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
           else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -28109,6 +28195,7 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && z.kind === 'jet') drawJet(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'quarrel') drawQuarrel(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'burr' && !z.lay) drawBurr(s, z, X, Y);   // Репейная элита: burrs in flight
+    if (!(s.freezeT > 0)) for (const e of s.enemies) if (e.trait === 'leech' && e.sipIn && !e.dead) leechStream(s, e, X, Y);   // Элита-пиявка drinking
     for (const z of s.hazards) if (!z.dead && z.kind === 'serp') drawSerp(s, z, X, Y);   // Жница: sickles on their loops
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
@@ -28678,6 +28765,17 @@ function createRenderer(canvas) {
           l.fillStyle = '#1e5a8a'; l.fillRect(x - 1, y - 1, 3, 3);
           l.fillStyle = i % 2 ? '#7ad4ff' : '#5ab8ff'; l.fillRect(x - 1, y - 1, 2, 2);
           l.fillStyle = '#ffffff'; l.fillRect(x - 1, y - 1, 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'leechspill') {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, R + 10 + k * 24, 'rgba(147,210,255,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(255,96,128,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 4, R * (0.6 + k * 1.4), R * (0.6 + k * 1.4) * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 14; i++) {
+          const a = i / 14 * Math.PI * 2 + 0.3, d = 3 + k * (14 + (i % 3) * 6);
+          l.globalAlpha = 1 - k * k; l.fillStyle = i % 3 ? '#93d2ff' : '#ffffff';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 - Math.sin(Math.PI * k) * 6), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'burrthrow') {   // Репейная элита lets fly: a puff of burdock fluff off its hide, drifting the way it threw
@@ -31757,6 +31855,9 @@ function createAudio() {
     burrstick: [200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, 'square', 0.004); tone(180, 120, 0.06, 'sine', 0.01); }],   // a burr catches on the hero: a scratchy snag
     yearturn: [600, () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.008, i * 0.06)); puff(0.2, 0.006); }],   // Колесо года turns: a rising chime and a breath of wind
     pouchheavy: [800, () => { tone(110, 70, 0.14, 'sine', 0.02); puff(0.12, 0.012); tone(1900, 1700, 0.05, 'triangle', 0.004, 0.06); tone(2300, 2100, 0.05, 'triangle', 0.003, 0.11); }],   // «Тяжёлая сума» grows heavy: a dull sack thump and a clink of crystals
+    leechon:  [900, () => { tone(320, 140, 0.22, 'sine', 0.02); tone(640, 280, 0.18, 'triangle', 0.006, 0.02); puff(0.16, 0.01); }],   // Элита-пиявка latches on to his light: a low wet pull
+    leechsip: [400, () => { tone(260, 150, 0.09, 'sine', 0.014); tone(1400, 1900, 0.05, 'sine', 0.003, 0.04); }],   // and each sip: a soft gulp, a glint of the light going
+    leechspill: [400, () => { tone(180, 90, 0.12, 'sine', 0.02); [1319, 1568, 1976, 2349, 1760].forEach((f, i) => tone(f, f * 0.98, 0.16, 'triangle', 0.008, 0.04 + i * 0.045)); puff(0.18, 0.01); }],   // it falls: the drunk light spills out, a glassy cascade
     burrshed: [500, () => { puff(0.3, 0.02); for (let i = 0; i < 3; i++) tone(500 - i * 90, 300 - i * 60, 0.09, 'triangle', 0.006, i * 0.08); }],   // its elite fell: the burrs drop off him, patter
     hurlland: [250, () => { tone(90, 40, 0.18, 'square', 0.03); puff(0.16, 0.02); tone(300, 120, 0.06, 'triangle', 0.01, 0.01); }],   // it comes down: a thud and a puff of dust
     gyrehit:  [200, () => { tone(120, 60, 0.12, 'square', 0.03); tone(260, 140, 0.06, 'triangle', 0.012); }],
@@ -33053,6 +33154,8 @@ const GIFT_INFO = {
               tip: 'Бей её одним натиском, без перерыва, или пробеги сквозь бледную тень позади неё' },
   burr:     { sign: 'бурый репей с лиловой кисточкой', text: 'Вся в репьях. Раз в четыре с половиной секунды, если ты рядом, она топорщит колючки, и от неё к тебе тянутся три пунктира, а потом летит веер из трёх репьёв. Прилипший репей не ранит, но каждая рана, пока он на тебе, сильнее на 15%, а репьёв может быть до четырёх. Промахнувшиеся лежат на земле ещё пять секунд. Репей отпадает сам через шесть секунд, а когда она падает, все её репьи вянут разом',
               tip: 'Когда она ощетинилась, уйди вбок от пунктиров или проскочи рывком. Обходи репьи на земле' },
+  leech:    { sign: 'малиновая воронка над каплей', text: 'Вокруг неё на земле малиновый круг. Пока ты в нём, она пьёт твой опыт: полоска до нового уровня тает, за секунду на шестнадцатую часть уровня, а сам уровень она не отнимет. Выпитое синим светится у неё в брюхе, и когда она падает, всё выпитое рассыпается кристаллами, да ещё в полтора раза больше',
+              tip: 'Выйди из её круга или бей её, пока пьёт: упадёт, и выпитое вернётся с лихвой' },
 };
 const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
 function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now
@@ -34364,7 +34467,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- HUD ----------
 
-let xpGlintAt = -1e9, xpTipShown = -1, xpNearShown = null;
+let xpGlintAt = -1e9, xpTipShown = -1, xpNearShown = null, xpDrainShown = null;
 function updateHud() {
   const g = game;
   const xpk = g.xp / g.xpNext;
@@ -34375,6 +34478,8 @@ function updateHud() {
   if (tip !== xpTipShown) { xpTipShown = tip; $('xptip').style.opacity = tip; }
   const near = xpk >= 0.85 && !g.pendingLevels;
   if (near !== xpNearShown) { xpNearShown = near; $('xpbox').classList.toggle('near', near); }
+  const drain = g.t - g.leechAt < 0.1;   // Элита-пиявка drinks from it: the bar runs crimson
+  if (drain !== xpDrainShown) { xpDrainShown = drain; $('xpbox').classList.toggle('drain', drain); }
   $('lvl').textContent = 'Ур. ' + g.level;
   $('timer').textContent = fmt(g.t);
   lordClock(g);
@@ -34794,6 +34899,7 @@ function handleEvents() {
     else if (ev === 'hurlup') wantTip('hurler', 0.3);
     else if (ev === 'rewindup') wantTip('rewind', 0.3);
     else if (ev === 'burrup') wantTip('burr', 0.3);
+    else if (ev === 'leechon') wantTip('leech', 0.3);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'avalanche') wantTip('avalanche', 0.5);
     else if (ev === 'tide') wantTip('tide', 1.5);

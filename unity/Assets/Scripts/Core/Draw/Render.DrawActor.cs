@@ -624,6 +624,7 @@ namespace Twilight.Core
               l.strokeStyle = "#ffffff"; l.lineWidth = 2;
               l.beginPath(); l.moveTo(sx, dcy); l.lineTo(Round(sx + Cos(db) * dR * 0.85), Round(dcy + Sin(db) * dR * 0.68)); l.stroke(); l.lineWidth = 1;
             }
+            if (tr == "leech" && a.sipXp > 0 && !ice) leechBelly(s, a, sx, top, dw, dh);   // Элита-пиявка: the light it drank
             if (tr == "burr") burrHide(s, a, sx, top, dw, dh, ice);   // Репейная элита: its burrs, bristling as it winds up
             if (tr == "ward" && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
               var f = a.ward / a.wardMax; var rx = dw / 2 + 4; var ry = dh / 2 + 3; var cy = top + dh / 2;

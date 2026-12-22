@@ -470,6 +470,7 @@ namespace Twilight.Core
         public double rickT = double.NaN;   // Скирда (C262): the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
         public Foe rick;
         public double hornN = double.NaN, hornAt = double.NaN, hornBlows = double.NaN, hornFoes = double.NaN, hornFrights = double.NaN, hornBest = double.NaN;   // Охотничий рог (C271): foes of this streak since the horn last sounded, when it last sounded, calls, foes thrown back, scared off, most in one call
+        public double leechXp = double.NaN, leechT = double.NaN, leechAt = double.NaN, leechSpills = double.NaN, leechBack = double.NaN;   // Элита-пиявка (C272): crystals drunk, seconds drunk from, the last sip, spills, crystals spilled back
         public double dwT = double.NaN;   // Сухостой (C270): the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
         public Foe dw;
         public double dwN = double.NaN, dwHits = double.NaN, dwFelled = double.NaN, dwCrushed = double.NaN, dwKills = double.NaN, dwHero = double.NaN, dwGone = double.NaN, dwBest = double.NaN;
@@ -1063,6 +1064,7 @@ namespace Twilight.Core
         public double rwClock = double.NaN;
         public List<RewindNote> past;                      // where it was and how hurt, a note every `tick` s; the first is its echo
         public double burrCd = double.NaN, burrT = double.NaN;   // Репейная элита: the next throw, bristling before it
+        public double sipXp = double.NaN, sipBeat = double.NaN; public bool sipIn;   // Элита-пиявка: what it has drunk, the next sip's sound, drinking this step
         public Bubble bub;                                 // Зачарованные пузыри: hanging in a bubble
         public Lasso lasso;                                // Аркан: caught in the noose, or flying back into the crowd
         public Thrall thrall;                              // Колдовская свирель: under the spell, going for its own kind

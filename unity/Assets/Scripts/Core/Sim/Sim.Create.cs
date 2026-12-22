@@ -448,6 +448,7 @@ namespace Twilight.Core
                 bankShots = 0, bankSndT = -9,
                 lshadeT = 1e9, lshade = null, lshadeN = 0, lshadeHeld = 0, lshadeBest = 0, lshadeSndT = -9,
                 hornN = 0, hornAt = -1e9, hornBlows = 0, hornFoes = 0, hornFrights = 0, hornBest = 0,
+                leechXp = 0, leechT = 0, leechAt = -1e9, leechSpills = 0, leechBack = 0,
                 dwT = 1e9, dw = null, dwN = 0, dwHits = 0, dwFelled = 0, dwCrushed = 0, dwKills = 0, dwHero = 0, dwGone = 0, dwBest = 0,
                 rickT = 1e9, rick = null, rickN = 0, rickLit = 0, rickByFoe = 0, rickGone = 0, rickSet = 0, rickKills = 0, rickEmbers = 0, rickBest = 0,
                 ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,

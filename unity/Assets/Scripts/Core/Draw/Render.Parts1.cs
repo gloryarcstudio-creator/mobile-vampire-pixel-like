@@ -78,6 +78,34 @@ namespace Twilight.Core
             l.fillStyle = "#e080e0"; l.fillRect(px, py, 1, 1);
           }
         }
+        // Элита-пиявка: the light it has drunk, a blue bubble in its belly that swells with it (a level's worth fills it) and
+        // throbs with each sip while it drinks
+        static void leechBelly(Game s, Foe a, double sx, double top, double dw, double dh)
+        {
+          double k = Min(1, a.sipXp / s.xpNext), beat = a.sipIn ? Max(0, a.sipBeat / CONFIG.elite.traits["leech"].beat) : 0;
+          double cx = Round(sx), cy = Round(top + dh * 0.6), R = 2 + Round(4 * k + (beat > 0.7 ? 1 : 0));
+          l.globalCompositeOperation = "lighter"; glow(cx, cy, 8 + R * 2, "rgba(147,210,255,A)", 0.25 + 0.3 * k + (a.sipIn ? 0.15 : 0)); l.globalCompositeOperation = "source-over";
+          pxEllipse(l, cx, cy, R + 1, R, "#120a1c");
+          pxEllipse(l, cx, cy, R, R - 1, "#3d6fd1");
+          if (R > 2) pxEllipse(l, cx, cy - 1, R - 1, Max(1, R - 2), "#93d2ff");
+          l.fillStyle = "#f0f8ff"; l.fillRect(cx - Ceil(R / 2), cy - Ceil(R / 2), 1, 1);
+        }
+        // …and while it drinks, his light runs to it: blue motes on a sagging arc from him to its mouth, fading in off him
+        static void leechStream(Game s, Foe e, Func<double, double> X, Func<double, double> Y)
+        {
+          var h = s.hero; double x0 = X(h.x), y0 = Y(h.y) - 4, x1 = X(e.x), y1 = Y(e.y) - 2, dx = x1 - x0, dy = y1 - y0, L = Or(Hypot(dx, dy), 1), px = -dy / L, py = dx / L;
+          for (int i = 0; i < 8; i++) {
+            double q = (s.t * 1.4 + (double)i / 8 + e.phase) % 1, bow = Sin(PI * q) * Min(10, L * 0.15) + Sin(q * 14 + i) * 1.5;
+            double mx = Round(x0 + dx * q + px * bow), my = Round(y0 + dy * q + py * bow);
+            double al = Min(1, q * 6) * (0.6 + 0.4 * (1 - q)); bool big = i % 3 == 0;
+            l.globalCompositeOperation = "lighter"; glow(mx, my, big ? 7 : 5, "rgba(110,180,255,A)", 0.45 * al); l.globalCompositeOperation = "source-over";
+            l.globalAlpha = al;
+            l.fillStyle = "#10204a"; l.fillRect(mx - 1, my - 1, big ? 4 : 3, big ? 4 : 3);
+            l.fillStyle = "#5aa8ff"; l.fillRect(mx, my, big ? 2 : 1, big ? 2 : 1);
+            if (big) { l.fillStyle = "#f0f8ff"; l.fillRect(mx, my, 1, 1); }
+          }
+          l.globalAlpha = 1;
+        }
         // its hide: burrs stuck all over it; winding up they bristle and shake, and three dotted lines show where the fan will fly
         static readonly double[][] BURR_HIDE = { new[] { -0.28, 0.3 }, new[] { 0.22, 0.36 }, new[] { -0.06, 0.5 }, new[] { 0.3, 0.6 }, new[] { -0.3, 0.68 }, new[] { 0.08, 0.78 }, new[] { -0.12, 0.22 } };   // where on it (of its width and height)
         static void burrHide(Game s, Foe a, double sx, double top, double dw, double dh, bool ice)

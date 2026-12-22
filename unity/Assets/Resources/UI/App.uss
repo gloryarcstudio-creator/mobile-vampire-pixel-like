@@ -119,6 +119,7 @@
 .xp { height: 16px; background-color: var(--edge); border-width: 2px; border-color: var(--edge); }
 #xpfill { height: 100%; width: 0; background-color: #5e8fe8; }
 .xp.near #xpfill { background-color: #86b2f4; }
+.xp.drain #xpfill { background-color: #e05a7a; }   /* Элита-пиявка drinks from it: the bar runs crimson */
 #xptip { position: absolute; right: 0; top: 0; bottom: 0; width: 3px; background-color: #ffffff; opacity: 0; }
 #lvl {
     position: absolute; right: 6px; top: 0; padding: 0; margin: 0;

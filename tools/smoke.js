@@ -136,7 +136,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 44' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 45' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 27,Дары элиты · 1 из 17' && evCodex.cards === 27 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 27,Дары элиты · 1 из 18' && evCodex.cards === 27 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -228,7 +228,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 17 && gifts.dark === 16 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 18 && gifts.dark === 17 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -934,6 +934,35 @@ const META = {
       && burrCk.hit === 23 && burrCk.extra === 3 && burrCk.lying === 2 && Math.abs(burrCk.off - burrCk.stick - 6) < 0.05 && burrCk.two > burrCk.stick + 4 && burrCk.shed === '0,1,0'
       && burrCk.max === '4,5,4' && burrCk.hit4 === 32 && burrCk.dashed === '0,1' && burrCk.laid && burrCk.miss === 0 && burrCk.picked === 1 && burrCk.kept && burrCk.gone
       && burrCk.calm === '0,0' && /^0,0,\d+$/.test(burrCk.cnt) && +burrCk.cnt.split(',')[2] >= 8 && burrCk.ev === 'burrshed burrstick burrthrow burrup' && burrCk.sign, JSON.stringify(burrCk));
+  // Элита-пиявка: while the hero is in its ring (58 across, squashed to 0.62 up and down) and it is in the open, it drinks
+  // 6% of his next level a second from the crystals he has gathered toward it, never below none (no level is lost; a sip
+  // sounds every 0.5 s); its fall spills all it drank and half as much again, in crystals round it. Not a magpie or an egg
+  const leechCk = await game(() => {
+    const S = window.__sr, mk = () => { const g = createGame(5, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.magnet = 0; g.xpNext = 100; g.xp = 50; g.hero.maxHp = g.hero.hp = 1000; return g; };
+    const ev = [], step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^leech/.test(v))); g.events.length = 0; } };
+    const rig = (dx, dy = 0) => { const g = mk(), h = g.hero, el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy), 'leech'); el.speed = 0; el.dmg = 0; return { g, h, el }; };
+    const A = rig(30); step(A.g, 60);
+    const sip = [+A.g.xp.toFixed(2), +A.el.sipXp.toFixed(2), +A.g.leechT.toFixed(2), A.el.sipIn, ev.filter(v => v === 'leechon').length, ev.filter(v => v === 'leechsip').length, A.g.t - A.g.leechAt < 0.02].join();
+    step(A.g, 600); const dry = [+A.g.xp.toFixed(2), A.g.level, A.g.pendingLevels, +A.el.sipXp.toFixed(2), A.el.sipIn].join();
+    const own = A.el.xp; S.damageEnemy(A.g, A.el, 1e9, 0, 0, 0); step(A.g, 1);
+    const spilt = A.g.gems.filter(x => Math.abs(x.v - 75 / 8) < 1e-6);
+    const spill = [A.g.leechSpills, +A.g.leechBack.toFixed(2), spilt.length, +Math.max(...spilt.map(x => Math.hypot(x.x - A.el.x, x.y - A.el.y))).toFixed(0) > 0, A.g.gems.some(x => Math.abs(x.v - own) < 1e-6)].join();
+    const B = rig(70); step(B.g, 60); const far = [+B.g.xp.toFixed(2), B.el.sipXp, B.el.sipIn].join();
+    const C = rig(0, 34); step(C.g, 30); const D = rig(0, 38); step(D.g, 30); const flat = [C.el.sipXp > 0, D.el.sipXp].join();
+    const E = rig(30); E.el.fearT = 5; step(E.g, 30); const scared = E.el.sipXp;
+    const F = rig(30); F.g.xp = 0; const n0 = ev.length; step(F.g, 60); const empty = [F.el.sipXp, F.el.sipIn, ev.length - n0].join();
+    S.damageEnemy(F.g, F.el, 1e9, 0, 0, 0); step(F.g, 1); const none = F.g.leechSpills;
+    const G = rig(30); G.g.xp = 0.1; step(G.g, 60); const tiny = [+G.g.xp.toFixed(4), +G.el.sipXp.toFixed(4)].join();
+    const H = rig(30); H.g.xp = 99; step(H.g, 30); gainXp(H.g, 4); const lvl = [H.g.level, +H.g.xp.toFixed(2)].join();
+    const cnt = {}; for (const ty of ['magpie', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 300; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'leech') cnt[ty]++; e.dead = true; } }
+    return { sip, dry, spill, far, flat, scared, empty, none, tiny, lvl, cnt: Object.values(cnt).join(), ev: [...new Set(ev)].sort().join(' '), sign: /^data:image/.test(S.renderer.giftIconURL('leech', 2)) };
+  });
+  check('Элита-пиявка: в её круге пьёт 6% уровня в секунду из набранного к нему опыта, не ниже нуля и без потери уровня; падая, рассыпает выпитое и ещё половину',
+    leechCk.sip === '44,6,1,true,1,2,true' && leechCk.dry === '0,1,0,50,false' && leechCk.spill === '1,75,8,true,true' && leechCk.far === '50,0,false' && leechCk.flat === 'true,0'
+      && leechCk.scared === 0 && leechCk.empty === '0,false,0' && leechCk.none === 0 && leechCk.tiny === '0,0.1' && leechCk.lvl === '2,0' && /^0,\d+$/.test(leechCk.cnt) && +leechCk.cnt.split(',')[1] >= 8
+      && leechCk.ev === 'leechon leechsip leechspill' && leechCk.sign, JSON.stringify(leechCk));
   // Жернов (ruins): a millstone comes to rest near the hero; walking into it pushes it off at 135, the way from him to it;
   // it rolls, slowing, and crushes the walkers in its way while fast (a bat flies over it); at rest walkers go round it;
   // a dash pushes it harder; a guardian stops it dead; after 30 s it cracks apart

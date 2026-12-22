@@ -682,6 +682,17 @@ namespace Twilight.Core
               l.fillStyle = "#ffffff"; l.fillRect(x - 1, y - 1, 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "leechspill") {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU;
+            l.globalCompositeOperation = "lighter"; glow(cx, cy, R + 10 + k * 24, "rgba(147,210,255,A)", 0.55 * (1 - k)); l.globalCompositeOperation = "source-over";
+            l.strokeStyle = "rgba(255,96,128," + (0.8 * (1 - k)).toFixed(3) + ")"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(cx, cy + 4, R * (0.6 + k * 1.4), R * (0.6 + k * 1.4) * 0.62, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 14; i++) {
+              double a = (double)i / 14 * PI * 2 + 0.3, d = 3 + k * (14 + (i % 3) * 6);
+              l.globalAlpha = 1 - k * k; l.fillStyle = i % 3 != 0 ? "#93d2ff" : "#ffffff";
+              l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.8 - Sin(PI * k) * 6), 2, 2);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "burrthrow") {   // Репейная элита lets fly: a puff of burdock fluff off its hide, drifting the way it threw
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, c = Cos(f.a), sn = Sin(f.a);
             for (int i = 0; i < 6; i++) {

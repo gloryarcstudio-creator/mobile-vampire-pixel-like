@@ -102,6 +102,32 @@ function createRenderer(canvas) {
   }
   // its hide: burrs stuck all over it; winding up they bristle and shake, and three dotted lines show where the fan will fly
   const BURR_HIDE = [[-0.28, 0.3], [0.22, 0.36], [-0.06, 0.5], [0.3, 0.6], [-0.3, 0.68], [0.08, 0.78], [-0.12, 0.22]];   // where on it (of its width and height)
+  // Элита-пиявка: the light it has drunk, a blue bubble in its belly that swells with it (a level's worth fills it) and
+  // throbs with each sip while it drinks
+  function leechBelly(s, a, sx, top, dw, dh) {
+    const k = Math.min(1, a.sipXp / s.xpNext), beat = a.sipIn ? Math.max(0, a.sipBeat / CONFIG.elite.traits.leech.beat) : 0;
+    const cx = Math.round(sx), cy = Math.round(top + dh * 0.6), R = 2 + Math.round(4 * k + (beat > 0.7 ? 1 : 0));
+    l.globalCompositeOperation = 'lighter'; glow(cx, cy, 8 + R * 2, 'rgba(147,210,255,A)', 0.25 + 0.3 * k + (a.sipIn ? 0.15 : 0)); l.globalCompositeOperation = 'source-over';
+    pxEllipse(l, cx, cy, R + 1, R, '#120a1c');
+    pxEllipse(l, cx, cy, R, R - 1, '#3d6fd1');
+    if (R > 2) pxEllipse(l, cx, cy - 1, R - 1, Math.max(1, R - 2), '#93d2ff');
+    l.fillStyle = '#f0f8ff'; l.fillRect(cx - Math.ceil(R / 2), cy - Math.ceil(R / 2), 1, 1);
+  }
+  // …and while it drinks, his light runs to it: blue motes on a sagging arc from him to its mouth, fading in off him
+  function leechStream(s, e, X, Y) {
+    const h = s.hero, x0 = X(h.x), y0 = Y(h.y) - 4, x1 = X(e.x), y1 = Y(e.y) - 2, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, px = -dy / L, py = dx / L;
+    for (let i = 0; i < 8; i++) {
+      const q = (s.t * 1.4 + i / 8 + e.phase) % 1, bow = Math.sin(Math.PI * q) * Math.min(10, L * 0.15) + Math.sin(q * 14 + i) * 1.5;
+      const mx = Math.round(x0 + dx * q + px * bow), my = Math.round(y0 + dy * q + py * bow);
+      const al = Math.min(1, q * 6) * (0.6 + 0.4 * (1 - q)), big = i % 3 === 0;
+      l.globalCompositeOperation = 'lighter'; glow(mx, my, big ? 7 : 5, 'rgba(110,180,255,A)', 0.45 * al); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = al;
+      l.fillStyle = '#10204a'; l.fillRect(mx - 1, my - 1, big ? 4 : 3, big ? 4 : 3);
+      l.fillStyle = '#5aa8ff'; l.fillRect(mx, my, big ? 2 : 1, big ? 2 : 1);
+      if (big) { l.fillStyle = '#f0f8ff'; l.fillRect(mx, my, 1, 1); }
+    }
+    l.globalAlpha = 1;
+  }
   function burrHide(s, a, sx, top, dw, dh, ice) {
     const T = CONFIG.elite.traits.burr, up = a.burrT > 0 && !ice, k = up ? 1 - a.burrT / T.windup : 0;
     for (let i = 0; i < BURR_HIDE.length; i++) {
@@ -3369,7 +3395,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -3388,6 +3414,7 @@ function createRenderer(canvas) {
     hurler:   ['#ff9a5a', ['.111.', '1...1', '1...1', '..1.1', '...11']],   // an arc with an arrow's head: a throw
     rewind:   ['#ff8ae6', ['1..11', '1.111', '11111', '1.111', '1..11']],   // back to the start: a bar and a triangle pointing at it
     burr:     ['#d878d8', ['.1.1.', '..1..', '.111.', '11111', '.111.']],   // a burr with its tuft
+    leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -3905,6 +3932,27 @@ function createRenderer(canvas) {
         const fx = Math.round(cx + Math.cos(an) * R * d), fy = Math.round(cy + Math.sin(an) * ry * d);
         l.fillStyle = `rgba(240,250,255,${(0.85 * (1 - q * 0.8)).toFixed(3)})`;
         if (i % 3) l.fillRect(fx, fy, 1, 1); else { l.fillRect(fx - 1, fy, 3, 1); l.fillRect(fx, fy - 1, 1, 3); }
+      }
+    }
+
+    // Элита-пиявка: its ring on the ground (the ellipse the sim checks): a faint crimson wash, a dashed rim creeping round;
+    // while it drinks the wash throbs darker and specks of light run in from the rim to it
+    if (!(s.freezeT > 0)) for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'leech' || e.under) continue;
+      const T = CONFIG.elite.traits.leech, cx = X(e.x), cy = Y(e.y), R = T.r * PPU, ry = R * T.flat;
+      if (cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+      const on = e.sipIn ? 1 : 0, pulse = 0.5 + Math.sin(s.t * (on ? 9 : 2.4) + e.phase) * 0.5;
+      l.fillStyle = `rgba(200,30,70,${(0.09 + on * (0.06 + pulse * 0.06)).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.fill();
+      l.setLineDash([3, 5]); l.lineDashOffset = s.t * 6;
+      l.strokeStyle = `rgba(40,6,18,${(0.35 + on * 0.15).toFixed(3)})`; l.lineWidth = 3;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(255,96,128,${(0.45 + on * 0.4).toFixed(3)})`; l.lineWidth = 1;
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke();
+      l.setLineDash([]);
+      if (on) for (let i = 0; i < 10; i++) {
+        const q = (s.t * 0.9 + i * 0.41 + e.phase) % 1, an = i / 10 * Math.PI * 2 + e.phase, d = 1 - q * 0.85;
+        l.fillStyle = `rgba(255,150,170,${(0.8 * (1 - q)).toFixed(3)})`;
+        l.fillRect(Math.round(cx + Math.cos(an) * R * d), Math.round(cy + Math.sin(an) * ry * d), 1, 1);
       }
     }
 
@@ -5565,6 +5613,7 @@ function createRenderer(canvas) {
           l.beginPath(); l.moveTo(sx, cy); l.lineTo(Math.round(sx + Math.cos(b) * R * 0.85), Math.round(cy + Math.sin(b) * R * 0.68)); l.stroke(); l.lineWidth = 1;
         }
         if (tr === 'burr') burrHide(s, a, sx, top, dw, dh, ice);   // Репейная элита: its burrs, bristling as it winds up
+        if (tr === 'leech' && a.sipXp > 0 && !ice) leechBelly(s, a, sx, top, dw, dh);   // Элита-пиявка: the light it drank
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
           const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
           l.globalCompositeOperation = 'lighter';
@@ -6602,6 +6651,7 @@ function createRenderer(canvas) {
         if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
+        for (const e of s.enemies) if (e.trait === 'leech' && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5);   // Элита-пиявка: the light it drank glows in it
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
           const m = s.enemies.find(o => o.id === k.id && !o.dead); if (m) light(X((e.x + m.x) / 2), Y((e.y + m.y) / 2) + 6, 18, 0.45);
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
@@ -6639,6 +6689,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
+          else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
           else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -6728,6 +6779,7 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && z.kind === 'jet') drawJet(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'quarrel') drawQuarrel(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'burr' && !z.lay) drawBurr(s, z, X, Y);   // Репейная элита: burrs in flight
+    if (!(s.freezeT > 0)) for (const e of s.enemies) if (e.trait === 'leech' && e.sipIn && !e.dead) leechStream(s, e, X, Y);   // Элита-пиявка drinking
     for (const z of s.hazards) if (!z.dead && z.kind === 'serp') drawSerp(s, z, X, Y);   // Жница: sickles on their loops
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
@@ -7297,6 +7349,17 @@ function createRenderer(canvas) {
           l.fillStyle = '#1e5a8a'; l.fillRect(x - 1, y - 1, 3, 3);
           l.fillStyle = i % 2 ? '#7ad4ff' : '#5ab8ff'; l.fillRect(x - 1, y - 1, 2, 2);
           l.fillStyle = '#ffffff'; l.fillRect(x - 1, y - 1, 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'leechspill') {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, R + 10 + k * 24, 'rgba(147,210,255,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(255,96,128,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 4, R * (0.6 + k * 1.4), R * (0.6 + k * 1.4) * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 14; i++) {
+          const a = i / 14 * Math.PI * 2 + 0.3, d = 3 + k * (14 + (i % 3) * 6);
+          l.globalAlpha = 1 - k * k; l.fillStyle = i % 3 ? '#93d2ff' : '#ffffff';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 - Math.sin(Math.PI * k) * 6), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'burrthrow') {   // Репейная элита lets fly: a puff of burdock fluff off its hide, drifting the way it threw

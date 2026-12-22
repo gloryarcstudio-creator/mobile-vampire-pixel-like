@@ -21,9 +21,16 @@ function loadSim() {
 // 1.45 rad a second (kept here, out of the state), so its furrow and the rings it closes show up in a trace
 // `toBurr` (--to-burr): walk onto the nearest burr lying within 60, else toward a burr elite (Репейная элита) within 150
 // that is winding up, so burrs sticking, heavier wounds and burrs falling off show up in a trace
+// `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
+// drained bar and its spill when it falls show up in a trace
 let plN = -1, plA = 0;
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech) {
   const h = s.hero;
+  if (toLeech) {
+    let best = null, bd = 160;
+    for (const e of s.enemies) { if (e.dead || e.trait !== 'leech') continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; best = e; } }
+    if (best) return bd > 24 ? { x: (best.x - h.x) / bd, y: (best.y - h.y) / bd } : { x: 0, y: 0 };
+  }
   if (toBurr) {
     let best = null, bd = 60;
     for (const z of s.hazards) { if (z.dead || z.kind !== 'burr' || !z.lay) continue; const d = Math.hypot(z.x - h.x, z.y - h.y); if (d < bd) { bd = d; best = z; } }

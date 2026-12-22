@@ -182,6 +182,7 @@ const CONFIG = {
   //   hurler   — grabs a foe next to it and throws it where the hero is running
   //   rewind   — its echo walks `back` s behind it; now and then it steps back into the echo and takes back its wounds
   //   burr     — flings fans of burdock burrs at the hero: every burr stuck on him makes each wound heavier
+  //   leech    — drinks the hero's light while he stands in its ring, and spills all it drank, and half as much again, when it falls
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -251,6 +252,11 @@ const CONFIG = {
              // mid-dash: no harm, but each one stuck makes every wound on him `frail` heavier, `max` at most (a new one pushes
              // the oldest off). Each falls off `stick` s after it stuck; when its elite falls, all of its burrs wither and drop
              burr:     { name: 'Репейная элита', first: 2, every: 4.5, retry: 0.5, near: 150, windup: 0.55, n: 3, fan: 0.3, speed: 105, range: 165, r: 3, catch: 4, lie: 5, stick: 6, max: 4, frail: 0.15 },
+             // drinks the hero's light: while he is within `r` of it (the ellipse squashed by `flat`, as drawn round it) and it
+             // is in the open, each second it drinks `rate` × the crystals of his next level from what he has gathered toward it
+             // (never below none: no level is lost; a sip sounds every `beat` s). What it drank glows in it; when it falls it
+             // spills `back` × all of it in crystals round where it fell
+             leech:    { name: 'Элита-пиявка', r: 58, flat: 0.62, rate: 0.06, back: 1.5, beat: 0.5 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -2269,6 +2275,7 @@ const TIPS = {
   shackle: { run: true, text: 'Элита раскручивает цепь: красная линия тянется к тебе. Отбеги или проскочи рывком. Прикованный, ты тащишь её за собой, а рывок рвёт цепь' },
   hurler:  { run: true, text: 'Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих' },
   burr:    { run: true, text: 'Элита в репьях ощетинилась? Сейчас швырнёт веер репьёв: уйди вбок или проскочи рывком. Каждый прилипший репей делает любую рану сильнее. Отпадут сами или все разом, когда она падёт' },
+  leech:   { run: true, text: 'Элита-пиявка пьёт твой опыт, пока ты в её малиновом круге: полоска до нового уровня тает. Выйди из круга или срази её: всё выпитое высыплется кристаллами, да ещё с лихвой' },
   rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },
   gyre:    { run: true, text: 'Вокруг элиты кружат камни? Они ловят стрелы и топоры, а кто попадёт под них, получит удар. Бей тем, что задевает всех вокруг: камни раскалываются за два удара, но через несколько секунд отрастают.' },
   thunder: { run: true, text: 'Сухая гроза: молния подожжёт траву там, где темнеет пятно. Огонь бежит во все стороны. Не стой в пламени: уходи на чёрную золу, она уже не горит. Враги в огне горят тоже' },
