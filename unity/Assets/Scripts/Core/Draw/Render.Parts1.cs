@@ -42,6 +42,79 @@ namespace Twilight.Core
           }
           l.globalAlpha = 1;
         }
+        // Репейная элита: a burdock burr, a dark-rimmed brown ball with hooked spines and a lilac tuft on top; `lg` the bigger
+        // one (in flight, on the ground), else the small one (on the hero, on its elite's hide); `a` turns the spines, `big` 1
+        // bristles them out (its elite winding up), `dead` greys it (withered)
+        static readonly string[] BURR_C = { "#1a0e08", "#6a4424", "#a87848", "#d8b070", "#fff0c8", "#c050c8", "#f0a0f0" };
+        static readonly string[] BURR_DEAD = { "#1a1614", "#5a5048", "#7e7468", "#9a9080", "#c8c0b0", "#7a6a78", "#a898a6" };
+        static void burrPx(double x, double y, double a, double big, bool dead, bool lg = false)
+        {
+          var C = dead ? BURR_DEAD : BURR_C; double cx = Round(x), cy = Round(y); int n = lg ? 8 : 4; double R = lg ? 4 : 3;
+          l.fillStyle = C[3];
+          for (int i = 0; i < n; i++) { var b = a + i * PI * 2 / n; l.fillRect(Round(cx + Cos(b) * R), Round(cy + Sin(b) * R), 1, 1); }
+          if (big != 0) { l.fillStyle = C[4]; for (int i = 0; i < n; i++) { var b = a + i * PI * 2 / n; l.fillRect(Round(cx + Cos(b) * (R + 1)), Round(cy + Sin(b) * (R + 1)), 1, 1); } }
+          l.fillStyle = C[0];
+          if (lg) { l.fillRect(cx - 3, cy - 2, 7, 5); l.fillRect(cx - 2, cy - 3, 5, 7); } else { l.fillRect(cx - 2, cy - 1, 5, 3); l.fillRect(cx - 1, cy - 2, 3, 5); }
+          l.fillStyle = C[1];
+          if (lg) { l.fillRect(cx - 2, cy - 1, 5, 3); l.fillRect(cx - 1, cy - 2, 3, 5); } else l.fillRect(cx - 1, cy - 1, 3, 3);
+          l.fillStyle = C[2]; l.fillRect(cx - 1, cy - 1, lg ? 2 : 1, 1); if (lg) l.fillRect(cx - 1, cy, 1, 1);
+          l.fillStyle = C[5]; l.fillRect(cx - 1, cy - (lg ? 4 : 3), 3, 1);
+          l.fillStyle = C[6]; l.fillRect(cx, cy - (lg ? 5 : 3), 1, 1);
+        }
+        // where the burrs sit on the hero (a new one takes the next spot), and a pip for each by his health bar; one about to
+        // fall off blinks
+        static readonly double[][] BURR_SPOTS = { new double[] { -4, -3 }, new double[] { 3, 0 }, new double[] { -2, 4 }, new double[] { 4, -6 }, new double[] { 0, -1 }, new double[] { -5, 2 }, new double[] { 2, 5 }, new double[] { -1, -7 } };
+        static void heroBurrs(Game s, double sx, double sy, bool flip)
+        {
+          foreach (var b in s.burrs) {
+            if (b.t < 1 && Floor(s.t * 10) % 2 != 0) continue;
+            var sp = BURR_SPOTS[(int)b.spot];
+            burrPx(sx + (flip ? -sp[0] : sp[0]), sy + sp[1], b.spot * 0.9, 0, false);
+          }
+          for (int i = 0; i < s.burrs.Count; i++) {
+            double px = sx + 12 + i * 3, py = sy + 15;
+            l.fillStyle = "#120a1c"; l.fillRect(px - 1, py - 1, 4, 4);
+            l.fillStyle = "#8a5a2e"; l.fillRect(px, py, 2, 2);
+            l.fillStyle = "#e080e0"; l.fillRect(px, py, 1, 1);
+          }
+        }
+        // its hide: burrs stuck all over it; winding up they bristle and shake, and three dotted lines show where the fan will fly
+        static readonly double[][] BURR_HIDE = { new[] { -0.28, 0.3 }, new[] { 0.22, 0.36 }, new[] { -0.06, 0.5 }, new[] { 0.3, 0.6 }, new[] { -0.3, 0.68 }, new[] { 0.08, 0.78 }, new[] { -0.12, 0.22 } };   // where on it (of its width and height)
+        static void burrHide(Game s, Foe a, double sx, double top, double dw, double dh, bool ice)
+        {
+          var Tr = CONFIG.elite.traits["burr"]; bool up = a.burrT > 0 && !ice; double k = up ? 1 - a.burrT / Tr.windup : 0;
+          for (int i = 0; i < BURR_HIDE.Length; i++) {
+            double u = BURR_HIDE[i][0], v = BURR_HIDE[i][1], j = up ? ((Floor(s.t * 24) + i) % 2 != 0 ? 1 : -1) : 0;
+            burrPx(sx + u * dw + j, top + dh * v, i * 0.7 + (up ? s.t * 3 : 0), up ? 1 : 0, false);
+          }
+          if (!up) return;
+          var h = s.hero; double a0 = Atan2(h.y - a.y, h.x - a.x), cy = top + dh / 2, L = 18 + 22 * k;
+          l.fillStyle = "rgba(230,150,230," + (0.25 + 0.5 * k).toFixed(3) + ")";
+          for (int i = 0; i < Tr.n; i++) {
+            double b = a0 + (i - (Tr.n - 1) / 2) * Tr.fan, c = Cos(b), sn = Sin(b);
+            for (var d = dw * 0.4; d < dw * 0.4 + L; d += 4) l.fillRect(Round(sx + c * d), Round(cy + sn * d), 1, 1);
+          }
+        }
+        // a burr in flight (spinning, in a low arc over its shadow) or lying where it fell (a glint now and then; it fades at the end)
+        static void drawBurr(Game s, Hazard z, Func<double, double> X, Func<double, double> Y)
+        {
+          double cx = X(z.x), cy = Y(z.y);
+          if (cx < -10 || cy < -10 || cx > W + 10 || cy > H + 10) return;
+          if (z.lay) {
+            l.globalAlpha = Min(1, (z.life - z.t) / 0.6);
+            pxEllipse(l, cx, cy + 2, 3, 1, "rgba(10,6,14,0.4)");
+            burrPx(cx, cy, z.seed * 6, 0, false, true);
+            if ((z.t + z.seed * 1.5) % 1.5 < 0.12) { l.fillStyle = "#fff4d8"; l.fillRect(Round(cx) + 1, Round(cy) - 1, 1, 1); }
+            l.globalAlpha = 1;
+            return;
+          }
+          double q = Min(1, z.t / z.fly), lift = Round(Sin(PI * q) * 5) + Round(4 * (1 - q));
+          pxEllipse(l, cx, cy + 3, 2, 1, "rgba(10,6,14,0.35)");
+          for (int k = 1; k <= 2; k++) {   // a short streak of fluff behind it
+            l.fillStyle = "rgba(240,200,150," + (0.5 - k * 0.15).toFixed(2) + ")"; l.fillRect(Round(X(z.x - z.vx * 0.035 * k)), Round(Y(z.y - z.vy * 0.035 * k)) - lift, 2, 2);
+          }
+          burrPx(cx, cy - lift, z.t * 14 + z.seed * 6, 0, false, true);
+        }
         static void heroBar(Hero h, double sx, double sy, Game s)
         {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
           double bw = 20; double frac = Max(0, h.hp / h.maxHp); var bx = sx - bw / 2; var by = sy + 16;

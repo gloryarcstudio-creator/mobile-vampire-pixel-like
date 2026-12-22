@@ -145,6 +145,7 @@ namespace Twilight.Core
             if (h.hurt > 0) h.hurt -= dt;
             if (st.regen > 0) h.hp = Min(h.maxHp, h.hp + st.regen * dt);
             if (s.leafPool > 0) leafMend(s, dt);   // Подорожник: the wound mends once he is clear of the foes a moment
+            if (s.burrs.Count > 0) burrDrop(s, dt);   // Репейная элита: the burrs on him fall off in time
             if (s.freezeT > 0) s.freezeT = Max(0, s.freezeT - dt);
             if (s.drumT > 0 && (s.drumT = Max(0, s.drumT - dt)) == 0) s.events.Add("drumend");
             if (s.foxT > 0) s.foxT = Max(0, s.foxT - dt);

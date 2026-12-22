@@ -136,7 +136,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 42' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 43' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 26,Дары элиты · 1 из 16' && evCodex.cards === 26 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 26,Дары элиты · 1 из 17' && evCodex.cards === 26 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -228,7 +228,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 16 && gifts.dark === 15 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 17 && gifts.dark === 16 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -899,6 +899,41 @@ const META = {
     rwT.up >= 3.95 && rwT.up <= 4.05 && rwT.back >= 4.55 && rwT.back <= 4.65 && rwT.at === 0 && rwT.full && rwT.heal >= 26 && rwT.heal <= 34 && rwT.next === 6
       && rwT.calm === '0,0' && rwT.broke === '1,1,true' && rwT.far === '1,true,0,0' && /^0,0,\d+$/.test(rwT.cnt) && +rwT.cnt.split(',')[2] >= 8
       && rwT.ev === 'rewind rewindbreak rewindup' && rwT.sign, JSON.stringify(rwT));
+  // Репейная элита: with the hero within 150 and in sight it bristles (0.55 s; first 2 s after it comes, then every 4.5 s)
+  // and flings 3 burrs in a fan at him; one that meets him sticks (not mid-dash): every burr on him makes each wound 15%
+  // heavier, 4 at most (a fifth pushes the oldest off); each falls off 6 s after it stuck. Missed ones lie 5 s and stick
+  // to the hero who steps within 9 of them. Its fall sheds all of its burrs. Not a worm or a magpie
+  const burrCk = await game(() => {
+    const S = window.__sr, mk = () => { const g = createGame(5, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.xpNext = 1e9; g.hero.maxHp = g.hero.hp = 1000; return g; };
+    const ev = [], step = (g, n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); ev.push(...g.events.filter(v => /^burr/.test(v))); g.events.length = 0; } };
+    const rig = (dx = 80) => { const g = mk(), h = g.hero, el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + dx, h.y), 'burr'); el.speed = 0; el.dmg = 0; return { g, h, el }; };
+    const burr = (g, x, y, o = {}) => { const z = { kind: 'burr', by: 'skeleton', src: -1, x, y, vx: 0, vy: 0, r: 3, dmg: 0, t: 0, fly: 1, life: 6, lay: false, seed: 0, dead: false, ...o }; g.hazards.push(z); return z; };
+    const live = g => g.hazards.filter(z => z.kind === 'burr' && !z.dead);
+    const A = rig(); let up = -1, out = -1, stick = -1;
+    for (let i = 0; i < 300 && stick < 0; i++) { step(A.g, 1); if (up < 0 && A.el.burrT > 0) up = +A.g.t.toFixed(2); if (out < 0 && A.g.burrThrown) out = +A.g.t.toFixed(2); if (A.g.burrStuck) stick = +A.g.t.toFixed(2); }
+    const flying = live(A.g).length, hp0 = A.h.hp; hurtHero(A.g, 20, 'skeleton');
+    const hit = +(hp0 - A.h.hp).toFixed(2), extra = +A.g.burrExtra.toFixed(2);
+    step(A.g, 120); const lying = live(A.g).filter(z => z.lay).length;
+    let two = -1, off = -1; for (let i = 0; i < 600 && off < 0; i++) { step(A.g, 1); if (two < 0 && A.g.burrs.length === 2) two = +A.g.t.toFixed(2); if (two > 0 && A.g.burrs.length < 2) off = +A.g.t.toFixed(2); }
+    S.damageEnemy(A.g, A.el, 1e9, 0, 0, 0); step(A.g, 1);
+    const shed = [A.g.burrs.length, A.g.burrShed, live(A.g).length].join();
+    const B = rig(300); for (let i = 0; i < 5; i++) burr(B.g, B.h.x, B.h.y);
+    step(B.g, 1); const max = [B.g.burrs.length, B.g.burrStuck, B.g.burrPeak].join(), hp1 = B.h.hp; hurtHero(B.g, 20, 'skeleton'); const hit4 = +(hp1 - B.h.hp).toFixed(2);
+    const C = rig(300); C.h.dashT = 0.2; burr(C.g, C.h.x, C.h.y); step(C.g, 1); const dashed = [C.g.burrs.length, live(C.g).length].join();
+    const D = rig(300), z = burr(D.g, D.h.x + 30, D.h.y, { fly: 0, life: 5 }); step(D.g, 1); const laid = z.lay && !z.vx;
+    D.h.x += 20; step(D.g, 1); const miss = D.g.burrs.length; D.h.x += 2; step(D.g, 1); const picked = D.g.burrs.length;
+    const E = rig(300), z2 = burr(E.g, E.h.x + 40, E.h.y, { fly: 0, life: 5 }); step(E.g, 299); const kept = !z2.dead; step(E.g, 2); const gone = z2.dead;
+    const F = rig(200); step(F.g, 300); const calm = [F.g.burrThrown, F.el.burrT].join();
+    const cnt = {}; for (const ty of ['worm', 'magpie', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 300; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'burr') cnt[ty]++; e.dead = true; } }
+    return { up, out, stick, flying, hit, extra, lying, two, off, shed, max, hit4, dashed, laid, miss, picked, kept, gone, calm, cnt: Object.values(cnt).join(), ev: [...new Set(ev)].sort().join(' '), sign: /^data:image/.test(S.renderer.giftIconURL('burr', 2)) };
+  });
+  check('Репейная элита: через 2 с топорщит репьи (0,55 с) и швыряет веер из 3; прилипший делает рану на 15% сильнее, до 4 (пятый сбивает старый), отпадает через 6 с; рывок проносит сквозь, лежащий липнет в 9 шагах, лежит 5 с; её смерть стряхивает все; не червь и не сорока',
+    burrCk.up >= 1.95 && burrCk.up <= 2.05 && burrCk.out >= 2.5 && burrCk.out <= 2.6 && burrCk.stick > burrCk.out && burrCk.stick < burrCk.out + 1 && burrCk.flying === 2
+      && burrCk.hit === 23 && burrCk.extra === 3 && burrCk.lying === 2 && Math.abs(burrCk.off - burrCk.stick - 6) < 0.05 && burrCk.two > burrCk.stick + 4 && burrCk.shed === '0,1,0'
+      && burrCk.max === '4,5,4' && burrCk.hit4 === 32 && burrCk.dashed === '0,1' && burrCk.laid && burrCk.miss === 0 && burrCk.picked === 1 && burrCk.kept && burrCk.gone
+      && burrCk.calm === '0,0' && /^0,0,\d+$/.test(burrCk.cnt) && +burrCk.cnt.split(',')[2] >= 8 && burrCk.ev === 'burrshed burrstick burrthrow burrup' && burrCk.sign, JSON.stringify(burrCk));
   // Жернов (ruins): a millstone comes to rest near the hero; walking into it pushes it off at 135, the way from him to it;
   // it rolls, slowing, and crushes the walkers in its way while fast (a bat flies over it); at rest walkers go round it;
   // a dash pushes it harder; a guardian stops it dead; after 30 s it cracks apart

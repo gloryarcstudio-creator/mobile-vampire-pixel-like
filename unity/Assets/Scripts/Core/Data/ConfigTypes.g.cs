@@ -545,6 +545,12 @@ namespace Twilight.Core
         public double tick = double.NaN;
         public double gain = double.NaN;
         public double young = double.NaN;
+        public double fan = double.NaN;
+        public double range = double.NaN;
+        public double @catch = double.NaN;
+        public double lie = double.NaN;
+        public double stick = double.NaN;
+        public double frail = double.NaN;
     }
 
     public sealed partial class CfgGold

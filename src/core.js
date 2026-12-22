@@ -91,7 +91,7 @@ function createGame(seed, opts = {}) {
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, arrowStuck: 0, arrowKills: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0, cat: null, catAt: 0, catRuns: 0, catTrips: 0, catCrits: 0, catKills: 0, catSndT: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
-    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
+    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
@@ -456,6 +456,7 @@ function stepGame(s, dt, input) {
   if (h.hurt > 0) h.hurt -= dt;
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
   if (s.leafPool > 0) leafMend(s, dt);   // Подорожник: the wound mends once he is clear of the foes a moment
+  if (s.burrs.length) burrDrop(s, dt);   // Репейная элита: the burrs on him fall off in time
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
   if (s.foxT > 0) s.foxT = Math.max(0, s.foxT - dt);
@@ -742,7 +743,8 @@ const bindable = d => !(d.burrow || d.thief);   // Связующая элита
 const twinnable = d => shadeable(d) && !d.thief && !d.rise;   // Двоящаяся элита: not one that sinks and gets up again
 const gluttonable = d => !d.burrow && !d.thief;
 const shackleable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg);   // Кандальная элита: one that walks the ground and can be dragged   // Ненасытная элита: not one under the ash, not a magpie
-const rewindable = d => shadeable(d) && !d.thief && !d.rise && !d.egg;   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
+const rewindable = d => shadeable(d) && !d.thief && !d.rise && !d.egg;
+const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
 const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.float || d.wobble || d.ghost);   // Элита-метательница: one that walks the ground
 // what a hurler may grab: a plain foe in the open that walks (no burrower, diver, tick, chained crawler, singing face,
 // flier or ghost), not one already held, caught in a trap or busy with a state of its own
@@ -752,7 +754,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -768,6 +770,7 @@ function makeElite(s, e, force) {
   if (id === 'shackle') { e.shackCd = T.first; e.shackT = 0; }
   if (id === 'hurler') { e.hurlCd = T.first; e.hurlId = 0; e.hurlHold = false; }
   if (id === 'rewind') { e.backCd = T.first; e.backT = 0; e.rwClock = 0; e.past = []; }
+  if (id === 'burr') { e.burrCd = T.first; e.burrT = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
 }
@@ -1030,6 +1033,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'shackle') shackleStep(s, e, T, dt);
   else if (e.trait === 'hurler') hurlerStep(s, e, T, dt);
   else if (e.trait === 'rewind') rewindStep(s, e, T, dt);
+  else if (e.trait === 'burr') burrStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -1193,6 +1197,66 @@ function rewindStep(s, e, T, dt) {
   if ((e.backCd -= dt) > 0) return;
   if (age < T.back * 0.9 || o.hp - e.hp < e.maxHp * T.gain || e.state || e.trapT > 0 || e.under || e.blink) { e.backCd = T.retry; return; }
   e.backT = T.windup; s.events.push('rewindup');
+}
+
+// Репейная элита: with the hero near and in sight it bristles (e.burrT), then flings a fan of burrs at where he stands.
+// Scared, sunk, held fast or thrown, it lets the throw go and tries again a moment later
+function burrStep(s, e, T, dt) {
+  const h = s.hero;
+  if (e.burrT > 0) {
+    if (e.fearT > 0 || e.under || e.blink || e.trapT > 0 || e.state) { e.burrT = 0; e.burrCd = T.retry; return; }
+    if ((e.burrT -= dt) > 0) return;
+    e.burrT = 0; e.burrCd = T.every;
+    burrThrow(s, e, T);
+    return;
+  }
+  if ((e.burrCd -= dt) > 0 || e.fearT > 0 || e.lost || e.under || e.blink || e.trapT > 0 || e.state || h.hp <= 0 || s.over) return;
+  const dx = h.x - e.x, dy = h.y - e.y, seen = Math.abs(dx) < s.view.w / 2 - 4 && Math.abs(dy) < s.view.h / 2 - 4;
+  if (!seen || dx * dx + dy * dy > T.near * T.near || h.fly) { e.burrCd = T.retry; return; }
+  e.burrT = T.windup; s.events.push('burrup');
+}
+function burrThrow(s, e, T) {
+  const h = s.hero, a0 = Math.atan2(h.y - e.y, h.x - e.x), fly = T.range / T.speed;
+  for (let i = 0; i < T.n; i++) {
+    const a = a0 + (i - (T.n - 1) / 2) * T.fan, c = Math.cos(a), sn = Math.sin(a);
+    s.hazards.push({ kind: 'burr', by: e.type, src: e.id, x: e.x + c * e.r, y: e.y + sn * e.r, vx: c * T.speed, vy: sn * T.speed, r: T.r, dmg: 0, t: 0, fly, life: fly + T.lie, lay: false, seed: (s.burrThrown + i) * 0.37 % 1, dead: false });
+  }
+  s.burrThrown += T.n;
+  addFx(s, { type: 'burrthrow', x: e.x, y: e.y, a: a0, t: 0, life: 0.4 });
+  s.events.push('burrthrow');
+}
+// a burr in flight, or lying where it fell: it sticks to the hero who meets it (not mid-dash, not up in the air)
+function burrHaz(s, z) {
+  const h = s.hero, T = CONFIG.elite.traits.burr;
+  if (!z.lay && z.t >= z.fly) { z.lay = true; z.vx = z.vy = 0; }
+  if (z.t >= z.life) { z.dead = true; return; }
+  if (h.dashT > 0 || h.fly || h.hp <= 0 || s.over) return;
+  const dx = z.x - h.x, dy = z.y - h.y, rr = h.r + (z.lay ? T.catch : z.r);
+  if (dx * dx + dy * dy >= rr * rr) return;
+  z.dead = true;
+  if (s.burrs.length >= T.max) s.burrs.shift();   // a new one pushes the oldest off
+  s.burrs.push({ t: T.stick, spot: s.burrSpot++ % 8, src: z.src });
+  s.burrStuck++; s.burrPeak = Math.max(s.burrPeak, s.burrs.length);
+  addFx(s, { type: 'burrstick', x: h.x, y: h.y, t: 0, life: 0.35 });
+  s.events.push('burrstick');
+}
+// the burrs on the hero fall off one by one as their time runs out
+function burrDrop(s, dt) {
+  for (const b of s.burrs) b.t -= dt;
+  while (s.burrs.length && s.burrs[0].t <= 0) {
+    const b = s.burrs.shift();
+    addFx(s, { type: 'burroff', x: s.hero.x, y: s.hero.y, spot: b.spot, flip: s.hero.facing < 0, t: 0, life: 0.5 });
+  }
+}
+// the elite fell: its burrs on the hero wither and drop all at once, and those in flight or on the ground with them
+function burrShed(s, e) {
+  const n = s.burrs.length;
+  s.burrs = s.burrs.filter(b => b.src !== e.id);
+  for (const z of s.hazards) if (z.kind === 'burr' && z.src === e.id && !z.dead) { z.dead = true; addFx(s, { type: 'burrwilt', x: z.x, y: z.y, t: 0, life: 0.5 }); }
+  if (s.burrs.length === n) return;
+  s.burrShed += n - s.burrs.length;
+  addFx(s, { type: 'burrshed', x: s.hero.x, y: s.hero.y, n: n - s.burrs.length, flip: s.hero.facing < 0, t: 0, life: 0.6 });
+  s.events.push('burrshed');
 }
 
 // Теневая элита: sink (out of reach, going down) → hide (moved to the spot before the hero, a mark on the ground there)
@@ -5404,7 +5468,8 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (s.shaft && s.shaft.ride) return false;   // Старая штольня: underground, out of reach of every blow
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
   if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
-  const h = s.hero, d = Math.max(1, dmg - s.stats.armor);
+  const h = s.hero;
+  let d = Math.max(1, dmg - s.stats.armor);
   if (s.wardN > 0 && s.wardT > 0) {   // Рябиновый оберег: a berry pops and the blow goes aside
     const [bx, by2] = wardPos(s, --s.wardN);
     h.iframes = Math.max(h.iframes, CONFIG.props.ward.iframes); s.wardBlocks++;
@@ -5413,6 +5478,7 @@ function hurtHero(s, dmg, by, fx, fy) {
     s.events.push(s.wardN ? 'wardblock' : 'wardgone');
     return false;
   }
+  if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
   h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
@@ -5507,6 +5573,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'boulder') { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
     if (z.kind === 'cone') { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
+    if (z.kind === 'burr') { burrHaz(s, z); continue; }   // Репейная элита: a burr in flight or on the ground
     if (z.t >= z.life) { z.dead = true; continue; }
     if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
@@ -5885,6 +5952,7 @@ function killEnemy(s, e) {
     }
   }
   if (ENEMIES[e.type].raise) crumbleRaised(s, e);
+  if (e.trait === 'burr') burrShed(s, e);
   if (e.state === 'horn') s.events.push('hornstop');   // Мёртвый дозорный cut down mid-blast: nobody comes
   if (e.chain != null && !e.split && !s.enemies.some(o => o !== e && !o.dead && o.chain === e.chain)) s.chainsClean = (s.chainsClean || 0) + 1;   // a многоног cut down from the head, never in two
   if (ENEMIES[e.type].song && (e.state === 'wake' || e.state === 'sing')) {   // Поющий лик broken before its song was done
@@ -9536,6 +9604,8 @@ function loadRun(json) {
   s.arrowStuck = s.arrowStuck || 0; s.arrowKills = s.arrowKills || 0;   // and before arrows stuck in foes (C245) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.cat = s.cat || null; s.catAt = s.catAt || 0; s.catRuns = s.catRuns || 0; s.catTrips = s.catTrips || 0; s.catCrits = s.catCrits || 0; s.catKills = s.catKills || 0; s.catSndT = s.catSndT ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
+  s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts
+  for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;

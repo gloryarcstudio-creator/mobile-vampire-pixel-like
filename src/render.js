@@ -66,6 +66,75 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Репейная элита: a burdock burr, a dark-rimmed brown ball with hooked spines and a lilac tuft on top; `lg` the bigger
+  // one (in flight, on the ground), else the small one (on the hero, on its elite's hide); `a` turns the spines, `big` 1
+  // bristles them out (its elite winding up), `dead` greys it (withered)
+  const BURR_C = ['#1a0e08', '#6a4424', '#a87848', '#d8b070', '#fff0c8', '#c050c8', '#f0a0f0'];
+  const BURR_DEAD = ['#1a1614', '#5a5048', '#7e7468', '#9a9080', '#c8c0b0', '#7a6a78', '#a898a6'];
+  function burrPx(x, y, a, big, dead, lg) {
+    const C = dead ? BURR_DEAD : BURR_C, cx = Math.round(x), cy = Math.round(y), n = lg ? 8 : 4, R = (lg ? 4 : 3);
+    l.fillStyle = C[3];
+    for (let i = 0; i < n; i++) { const b = a + i * Math.PI * 2 / n; l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R), 1, 1); }
+    if (big) { l.fillStyle = C[4]; for (let i = 0; i < n; i++) { const b = a + i * Math.PI * 2 / n; l.fillRect(Math.round(cx + Math.cos(b) * (R + 1)), Math.round(cy + Math.sin(b) * (R + 1)), 1, 1); } }
+    l.fillStyle = C[0];
+    if (lg) { l.fillRect(cx - 3, cy - 2, 7, 5); l.fillRect(cx - 2, cy - 3, 5, 7); } else { l.fillRect(cx - 2, cy - 1, 5, 3); l.fillRect(cx - 1, cy - 2, 3, 5); }
+    l.fillStyle = C[1];
+    if (lg) { l.fillRect(cx - 2, cy - 1, 5, 3); l.fillRect(cx - 1, cy - 2, 3, 5); } else l.fillRect(cx - 1, cy - 1, 3, 3);
+    l.fillStyle = C[2]; l.fillRect(cx - 1, cy - 1, lg ? 2 : 1, 1); if (lg) l.fillRect(cx - 1, cy, 1, 1);
+    l.fillStyle = C[5]; l.fillRect(cx - 1, cy - (lg ? 4 : 3), 3, 1);
+    l.fillStyle = C[6]; l.fillRect(cx, cy - (lg ? 5 : 3), 1, 1);
+  }
+  // where the burrs sit on the hero (a new one takes the next spot), and a pip for each by his health bar; one about to
+  // fall off blinks
+  const BURR_SPOTS = [[-4, -3], [3, 0], [-2, 4], [4, -6], [0, -1], [-5, 2], [2, 5], [-1, -7]];
+  function heroBurrs(s, sx, sy, flip) {
+    for (const b of s.burrs) {
+      if (b.t < 1 && Math.floor(s.t * 10) % 2) continue;
+      const [ox, oy] = BURR_SPOTS[b.spot];
+      burrPx(sx + (flip ? -ox : ox), sy + oy, b.spot * 0.9, 0, false);
+    }
+    for (let i = 0; i < s.burrs.length; i++) {
+      const px = sx + 12 + i * 3, py = sy + 15;
+      l.fillStyle = '#120a1c'; l.fillRect(px - 1, py - 1, 4, 4);
+      l.fillStyle = '#8a5a2e'; l.fillRect(px, py, 2, 2);
+      l.fillStyle = '#e080e0'; l.fillRect(px, py, 1, 1);
+    }
+  }
+  // its hide: burrs stuck all over it; winding up they bristle and shake, and three dotted lines show where the fan will fly
+  const BURR_HIDE = [[-0.28, 0.3], [0.22, 0.36], [-0.06, 0.5], [0.3, 0.6], [-0.3, 0.68], [0.08, 0.78], [-0.12, 0.22]];   // where on it (of its width and height)
+  function burrHide(s, a, sx, top, dw, dh, ice) {
+    const T = CONFIG.elite.traits.burr, up = a.burrT > 0 && !ice, k = up ? 1 - a.burrT / T.windup : 0;
+    for (let i = 0; i < BURR_HIDE.length; i++) {
+      const [u, v] = BURR_HIDE[i], j = up ? ((Math.floor(s.t * 24) + i) % 2 ? 1 : -1) : 0;
+      burrPx(sx + u * dw + j, top + dh * v, i * 0.7 + (up ? s.t * 3 : 0), up ? 1 : 0, false);
+    }
+    if (!up) return;
+    const h = s.hero, a0 = Math.atan2(h.y - a.y, h.x - a.x), cy = top + dh / 2, L = 18 + 22 * k;
+    l.fillStyle = `rgba(230,150,230,${(0.25 + 0.5 * k).toFixed(3)})`;
+    for (let i = 0; i < T.n; i++) {
+      const b = a0 + (i - (T.n - 1) / 2) * T.fan, c = Math.cos(b), sn = Math.sin(b);
+      for (let d = dw * 0.4; d < dw * 0.4 + L; d += 4) l.fillRect(Math.round(sx + c * d), Math.round(cy + sn * d), 1, 1);
+    }
+  }
+  // a burr in flight (spinning, in a low arc over its shadow) or lying where it fell (a glint now and then; it fades at the end)
+  function drawBurr(s, z, X, Y) {
+    const cx = X(z.x), cy = Y(z.y);
+    if (cx < -10 || cy < -10 || cx > W + 10 || cy > H + 10) return;
+    if (z.lay) {
+      l.globalAlpha = Math.min(1, (z.life - z.t) / 0.6);
+      pxEllipse(l, cx, cy + 2, 3, 1, 'rgba(10,6,14,0.4)');
+      burrPx(cx, cy, z.seed * 6, 0, false, true);
+      if ((z.t + z.seed * 1.5) % 1.5 < 0.12) { l.fillStyle = '#fff4d8'; l.fillRect(Math.round(cx) + 1, Math.round(cy) - 1, 1, 1); }
+      l.globalAlpha = 1;
+      return;
+    }
+    const q = Math.min(1, z.t / z.fly), lift = Math.round(Math.sin(Math.PI * q) * 5) + Math.round(4 * (1 - q));
+    pxEllipse(l, cx, cy + 3, 2, 1, 'rgba(10,6,14,0.35)');
+    for (let k = 1; k <= 2; k++) {   // a short streak of fluff behind it
+      l.fillStyle = `rgba(240,200,150,${(0.5 - k * 0.15).toFixed(2)})`; l.fillRect(Math.round(X(z.x - z.vx * 0.035 * k)), Math.round(Y(z.y - z.vy * 0.035 * k)) - lift, 2, 2);
+    }
+    burrPx(cx, cy - lift, z.t * 14 + z.seed * 6, 0, false, true);
+  }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
@@ -3200,7 +3269,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -3218,6 +3287,7 @@ function createRenderer(canvas) {
     shackle:  ['#b8c4e0', ['.111.', '1...1', '.111.', '..1..', '.111.']],   // a cuff with a link hanging off it
     hurler:   ['#ff9a5a', ['.111.', '1...1', '1...1', '..1.1', '...11']],   // an arc with an arrow's head: a throw
     rewind:   ['#ff8ae6', ['1..11', '1.111', '11111', '1.111', '1..11']],   // back to the start: a bar and a triangle pointing at it
+    burr:     ['#d878d8', ['.1.1.', '..1..', '.111.', '11111', '.111.']],   // a burr with its tuft
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -4459,6 +4529,9 @@ function createRenderer(canvas) {
       pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, `rgba(34,22,8,${(0.16 + 0.3 * k).toFixed(3)})`);
     }
 
+    // Репейная элита: burrs lying where they fell
+    for (const z of s.hazards) if (!z.dead && z.kind === 'burr' && z.lay) drawBurr(s, z, X, Y);
+
     // Глыба стража: the ground darkens where the boulder will come down, more as it nears
     for (const z of s.hazards) {
       if (z.dead || z.kind !== 'boulder') continue;
@@ -4952,6 +5025,7 @@ function createRenderer(canvas) {
             l.fillStyle = `rgba(240,252,255,${(fade * 0.8 * (1 - q)).toFixed(2)})`; l.fillRect(fx2, fy2, 1, 1);
           }
         }
+        if (s.burrs.length && !blink) heroBurrs(s, sx, sy, h.facing < 0);   // Репейная элита: burrs stuck on him
         heroBar(h, sx, sy, s);
         if (s.leafOn) leafRise(s, sx, sy);   // Подорожник: leaves drift up round him while the wound mends
         seenHero = { fr, sx, sy, blink };
@@ -5368,6 +5442,7 @@ function createRenderer(canvas) {
           l.strokeStyle = '#ffffff'; l.lineWidth = 2;
           l.beginPath(); l.moveTo(sx, cy); l.lineTo(Math.round(sx + Math.cos(b) * R * 0.85), Math.round(cy + Math.sin(b) * R * 0.68)); l.stroke(); l.lineWidth = 1;
         }
+        if (tr === 'burr') burrHide(s, a, sx, top, dw, dh, ice);   // Репейная элита: its burrs, bristling as it winds up
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
           const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
           l.globalCompositeOperation = 'lighter';
@@ -6471,6 +6546,7 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && z.kind === 'sun') drawSunBeam(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'jet') drawJet(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'quarrel') drawQuarrel(s, z, X, Y);
+    for (const z of s.hazards) if (!z.dead && z.kind === 'burr' && !z.lay) drawBurr(s, z, X, Y);   // Репейная элита: burrs in flight
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
       else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
@@ -7023,6 +7099,31 @@ function createRenderer(canvas) {
           l.globalAlpha = 0.8 * (1 - k); l.fillStyle = '#a8c4f0'; l.fillRect(Math.round(cx + (i - m / 2) * 3), Math.round(cy - 10 + k * 8 + (i % 3)), 2, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'burrthrow') {   // Репейная элита lets fly: a puff of burdock fluff off its hide, drifting the way it threw
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, c = Math.cos(f.a), sn = Math.sin(f.a);
+        for (let i = 0; i < 6; i++) {
+          const d = 4 + k * (10 + i * 2), sp = (i - 2.5) * 0.35;
+          l.globalAlpha = 0.85 * (1 - k); l.fillStyle = i % 2 ? '#f4e2b0' : '#d8b0d8';
+          l.fillRect(Math.round(cx + (c - sn * sp) * d), Math.round(cy + (sn + c * sp) * d - k * 4), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'burrstick') {   // a burr catches on the hero: a ring of spines flies off and its tuft flashes
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 4 + k * 6;
+        l.globalAlpha = 1 - k; l.fillStyle = '#f4e2b0';
+        for (let i = 0; i < 6; i++) { const b = i / 6 * Math.PI * 2 + 0.3; l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy - 2 + Math.sin(b) * R * 0.8), 1, 1); }
+        if (k < 0.3) { l.fillStyle = '#d070d0'; l.fillRect(Math.round(cx) - 1, Math.round(cy) - 3, 3, 1); l.fillRect(Math.round(cx), Math.round(cy) - 4, 1, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'burroff') {   // its time up, a burr drops off his cloak to the ground
+        const k = f.t / f.life, [ox, oy] = BURR_SPOTS[f.spot];
+        l.globalAlpha = 1 - k; burrPx(X(f.x) + (f.flip ? -ox : ox), Y(f.y) + oy + k * k * 12, f.spot * 0.9 + k * 3, 0, false); l.globalAlpha = 1;
+      } else if (f.type === 'burrshed') {   // its elite fell: all of its burrs wither grey and drop off him at once
+        const k = f.t / f.life;
+        l.globalAlpha = 1 - k;
+        for (let i = 0; i < f.n; i++) { const [ox, oy] = BURR_SPOTS[(i * 3) % 8]; burrPx(X(f.x) + (f.flip ? -ox : ox) + (i % 2 ? 1 : -1) * k * 4, Y(f.y) + oy + k * k * 14, i + k * 4, 0, true); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'burrwilt') {   // a burr in the air or on the ground withers and crumbles
+        const k = f.t / f.life;
+        l.globalAlpha = 1 - k; burrPx(X(f.x), Y(f.y) + k * 2, 0, 0, true, true); l.globalAlpha = 1;
       } else if (f.type === 'leafmend') {   // Подорожник: the wound starts to mend: a ring of green runs out at his feet and leaves
         // spin up and away round him
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), R = 6 + k * 12;

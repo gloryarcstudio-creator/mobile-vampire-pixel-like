@@ -632,6 +632,10 @@ namespace Twilight.Core.Sound
                 ["rewindup"] = (400, () => { for (int i = 0; i < 3; i++) tone(1300 - i * 160, 1300 - i * 160, 0.035, "square", 0.0035, i * 0.17); }),   // Возвратная элита: a clock ticking down
                 ["rewind"] = (300, () => { tone(260, 1300, 0.3, "sine", 0.007); tone(520, 2600, 0.26, "triangle", 0.0025, 0.04); }),   // stepping back: a whoosh run backwards, rising
                 ["rewindbreak"] = (300, () => { tone(2600, 1900, 0.08, "square", 0.0035); tone(3300, 2800, 0.1, "triangle", 0.004, 0.04); puff(0.12, 0.012); }),   // the echo breaks like glass
+                ["burrup"] = (400, () => { scrape(0.22, 0.012); for (int i = 0; i < 3; i++) tone(1800 + i * 300, 1500 + i * 300, 0.025, "square", 0.0025, i * 0.07); }),   // Репейная элита bristles: a dry crackle of spines
+                ["burrthrow"] = (300, () => { puff(0.14, 0.016); tone(700, 260, 0.16, "triangle", 0.006); tone(900, 340, 0.14, "triangle", 0.004, 0.05); }),   // the fan of burrs flies: a soft whoosh
+                ["burrstick"] = (200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, "square", 0.004); tone(180, 120, 0.06, "sine", 0.01); }),   // a burr catches on the hero: a scratchy snag
+                ["burrshed"] = (500, () => { puff(0.3, 0.02); for (int i = 0; i < 3; i++) tone(500 - i * 90, 300 - i * 60, 0.09, "triangle", 0.006, i * 0.08); }),   // its elite fell: the burrs drop off him, patter
                 ["hurlland"] = (250, () => { tone(90, 40, 0.18, "square", 0.03); puff(0.16, 0.02); tone(300, 120, 0.06, "triangle", 0.01, 0.01); }),   // it comes down: a thud and a puff of dust
                 ["gyrehit"] = (200, () => { tone(120, 60, 0.12, "square", 0.03); tone(260, 140, 0.06, "triangle", 0.012); }),
                 // Страшная личина: a foe takes fright: a short rising yelp over a hollow wooden knock

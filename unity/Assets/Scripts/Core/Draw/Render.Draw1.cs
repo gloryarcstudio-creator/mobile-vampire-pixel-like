@@ -1194,6 +1194,9 @@ namespace Twilight.Core
           pxEllipse(l, cx, cy, R * (0.3 + 0.7 * k), R * (0.3 + 0.7 * k) * 0.62, ("rgba(34,22,8," + ((0.16 + 0.3 * k).toFixed(3)) + ")"));
         }
 
+        // Репейная элита: burrs lying where they fell
+        for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "burr" && z.lay) drawBurr(s, z, X, Y); }
+
         // Глыба стража: the ground darkens where the boulder will come down, more as it nears
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
           if (z.dead || z.kind != "boulder") continue;

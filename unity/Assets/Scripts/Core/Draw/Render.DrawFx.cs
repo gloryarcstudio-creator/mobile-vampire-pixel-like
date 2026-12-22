@@ -646,6 +646,31 @@ namespace Twilight.Core
               l.globalAlpha = 0.8 * (1 - k); l.fillStyle = "#a8c4f0"; l.fillRect(Round(cx + (i - m / 2) * 3), Round(cy - 10 + k * 8 + (i % 3)), 2, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "burrthrow") {   // Репейная элита lets fly: a puff of burdock fluff off its hide, drifting the way it threw
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, c = Cos(f.a), sn = Sin(f.a);
+            for (int i = 0; i < 6; i++) {
+              double d = 4 + k * (10 + i * 2), sp = (i - 2.5) * 0.35;
+              l.globalAlpha = 0.85 * (1 - k); l.fillStyle = i % 2 != 0 ? "#f4e2b0" : "#d8b0d8";
+              l.fillRect(Round(cx + (c - sn * sp) * d), Round(cy + (sn + c * sp) * d - k * 4), 1, 1);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "burrstick") {   // a burr catches on the hero: a ring of spines flies off and its tuft flashes
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 4 + k * 6;
+            l.globalAlpha = 1 - k; l.fillStyle = "#f4e2b0";
+            for (int i = 0; i < 6; i++) { var b = (double)i / 6 * PI * 2 + 0.3; l.fillRect(Round(cx + Cos(b) * R), Round(cy - 2 + Sin(b) * R * 0.8), 1, 1); }
+            if (k < 0.3) { l.fillStyle = "#d070d0"; l.fillRect(Round(cx) - 1, Round(cy) - 3, 3, 1); l.fillRect(Round(cx), Round(cy) - 4, 1, 3); }
+            l.globalAlpha = 1;
+          } else if (f.type == "burroff") {   // its time up, a burr drops off his cloak to the ground
+            var k = f.t / f.life; var sp = BURR_SPOTS[(int)f.spot];
+            l.globalAlpha = 1 - k; burrPx(X(f.x) + (f.flip ? -sp[0] : sp[0]), Y(f.y) + sp[1] + k * k * 12, f.spot * 0.9 + k * 3, 0, false); l.globalAlpha = 1;
+          } else if (f.type == "burrshed") {   // its elite fell: all of its burrs wither grey and drop off him at once
+            var k = f.t / f.life;
+            l.globalAlpha = 1 - k;
+            for (int i = 0; i < f.n; i++) { var sp = BURR_SPOTS[(i * 3) % 8]; burrPx(X(f.x) + (f.flip ? -sp[0] : sp[0]) + (i % 2 != 0 ? 1 : -1) * k * 4, Y(f.y) + sp[1] + k * k * 14, i + k * 4, 0, true); }
+            l.globalAlpha = 1;
+          } else if (f.type == "burrwilt") {   // a burr in the air or on the ground withers and crumbles
+            var k = f.t / f.life;
+            l.globalAlpha = 1 - k; burrPx(X(f.x), Y(f.y) + k * 2, 0, 0, true, true); l.globalAlpha = 1;
           } else if (f.type == "leafmend") {   // Подорожник: the wound starts to mend: a ring of green runs out at his feet and leaves
             // spin up and away round him
             var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var R = 6 + k * 12;

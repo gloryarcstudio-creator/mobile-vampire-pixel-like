@@ -19,9 +19,17 @@ function loadSim() {
 // creep, the stick a quarter out (so its listening, sniffing and the creeping hero show up in a trace)
 // `toPlough` (--to-plough): walk to a ghost plough (Обережная борозда); held, walk round in a ring, the heading turning
 // 1.45 rad a second (kept here, out of the state), so its furrow and the rings it closes show up in a trace
+// `toBurr` (--to-burr): walk onto the nearest burr lying within 60, else toward a burr elite (Репейная элита) within 150
+// that is winding up, so burrs sticking, heavier wounds and burrs falling off show up in a trace
 let plN = -1, plA = 0;
-function botInput(s, toShaft, toEcho, hush, toPlough) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr) {
   const h = s.hero;
+  if (toBurr) {
+    let best = null, bd = 60;
+    for (const z of s.hazards) { if (z.dead || z.kind !== 'burr' || !z.lay) continue; const d = Math.hypot(z.x - h.x, z.y - h.y); if (d < bd) { bd = d; best = z; } }
+    if (!best) { bd = 150; for (const e of s.enemies) { if (e.dead || e.trait !== 'burr' || !(e.burrT > 0)) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; best = e; } } }
+    if (best && bd > 0.5) return { x: (best.x - h.x) / bd, y: (best.y - h.y) / bd };
+  }
   if (toPlough && s.plough && !s.plough.end) {
     const P = s.plough;
     if (P.held) { if (plN !== P.n) { plN = P.n; plA = Math.atan2(h.dirY, h.dirX); } plA += 1.45 / 60; return { x: Math.cos(plA), y: Math.sin(plA) }; }

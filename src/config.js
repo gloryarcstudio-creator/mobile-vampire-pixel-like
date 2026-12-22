@@ -176,6 +176,7 @@ const CONFIG = {
   //   charm    — a charm stone rises behind the hero: while it stands, blows on the elite mostly glance off
   //   hurler   — grabs a foe next to it and throws it where the hero is running
   //   rewind   — its echo walks `back` s behind it; now and then it steps back into the echo and takes back its wounds
+  //   burr     — flings fans of burdock burrs at the hero: every burr stuck on him makes each wound heavier
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -238,6 +239,13 @@ const CONFIG = {
              // comes, then every `every` s), steps back into the echo and takes back every wound since. The hero's touch breaks the
              // echo (one at least `young` s old): it starts afresh. An echo left more than `far` off (thrown, swept round) is let go
              rewind:   { name: 'Возвратная элита', back: 2.5, tick: 0.1, first: 4, every: 6, windup: 0.6, gain: 0.04, retry: 0.5, young: 1.5, far: 120 },
+             // its hide is thick with burdock burrs. With the hero within `near` and in sight it bristles for `windup` s (the
+             // first `first` s after it comes, then every `every` s; `retry` s on when he is out of reach), then flings `n` burrs
+             // in a fan, `fan` rad apart, at where he stands; they fly `speed` for `range` and lie where they fall `lie` s more.
+             // A burr in flight (`r`) or on the ground (within `catch` of him) sticks to the hero who meets it, unless he is
+             // mid-dash: no harm, but each one stuck makes every wound on him `frail` heavier, `max` at most (a new one pushes
+             // the oldest off). Each falls off `stick` s after it stuck; when its elite falls, all of its burrs wither and drop
+             burr:     { name: 'Репейная элита', first: 2, every: 4.5, retry: 0.5, near: 150, windup: 0.55, n: 3, fan: 0.3, speed: 105, range: 165, r: 3, catch: 4, lie: 5, stick: 6, max: 4, frail: 0.15 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -2192,6 +2200,7 @@ const TIPS = {
   charm:   { run: true, text: 'Удары скользят по элите с зелёной руной? Позади тебя встал камень-оберег, к ней от него тянется светлая нить. Коснись камня, и заговор спадёт. Оружие тоже разобьёт его, но за четыре удара' },
   shackle: { run: true, text: 'Элита раскручивает цепь: красная линия тянется к тебе. Отбеги или проскочи рывком. Прикованный, ты тащишь её за собой, а рывок рвёт цепь' },
   hurler:  { run: true, text: 'Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих' },
+  burr:    { run: true, text: 'Элита в репьях ощетинилась? Сейчас швырнёт веер репьёв: уйди вбок или проскочи рывком. Каждый прилипший репей делает любую рану сильнее. Отпадут сами или все разом, когда она падёт' },
   rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },
   gyre:    { run: true, text: 'Вокруг элиты кружат камни? Они ловят стрелы и топоры, а кто попадёт под них, получит удар. Бей тем, что задевает всех вокруг: камни раскалываются за два удара, но через несколько секунд отрастают.' },
   thunder: { run: true, text: 'Сухая гроза: молния подожжёт траву там, где темнеет пятно. Огонь бежит во все стороны. Не стой в пламени: уходи на чёрную золу, она уже не горит. Враги в огне горят тоже' },

@@ -24,6 +24,7 @@ namespace Twilight.Core
             s.events.Add(T(s.wardN) ? "wardblock" : "wardgone");
             return false;
           }
+          if (s.burrs.Count > 0) { double x = d * CONFIG.elite.traits["burr"].frail * s.burrs.Count; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
           if (!double.IsNaN(fx)) s.hurtFrom = new HurtFrom { x = fx, y = fy, t = s.t };
           if (T(by)) { s.hurtBy[by] = (Or(s.hurtBy[by], 0)) + d; s.lastHurt = by; }
           h.hp -= d; h.iframes = CONFIG.hero.iframes + (Or(s.stats.grace, 0)); h.hurt = 0.2;   // Медный колокольчик holds it longer
@@ -124,6 +125,7 @@ namespace Twilight.Core
             if (z.kind == "muckball") { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
             if (z.kind == "boulder") { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
             if (z.kind == "cone") { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
+            if (z.kind == "burr") { burrHaz(s, z); continue; }   // Репейная элита: a burr in flight or on the ground
             if (z.kind == "ringwave") { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
             if (z.t >= z.life) { z.dead = true; continue; }
             if (banks && !T(z.kind) && (T(z.vx) || T(z.vy)) && bankAt(s, z.x, z.y + CONFIG.bog.foot) != null) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
@@ -433,6 +435,7 @@ namespace Twilight.Core
             }
           }
           if (T(ENEMIES[e.type].raise)) crumbleRaised(s, e);
+          if (e.trait == "burr") burrShed(s, e);
           if (e.state == "horn") s.events.Add("hornstop");   // Мёртвый дозорный cut down mid-blast: nobody comes
           if (!double.IsNaN(e.chain) && !e.split && !s.enemies.Exists(o => o != e && !o.dead && o.chain == e.chain)) s.chainsClean = (Or(s.chainsClean, 0)) + 1;   // a многоног cut down from the head, never in two
           if (T(ENEMIES[e.type].song) && (e.state == "wake" || e.state == "sing")) {   // Поющий лик broken before its song was done

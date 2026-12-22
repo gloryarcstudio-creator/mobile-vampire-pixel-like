@@ -215,6 +215,7 @@ namespace Twilight.Core
                 l.fillStyle = ("rgba(240,252,255," + ((fade * 0.8 * (1 - q)).toFixed(2)) + ")"); l.fillRect(fx2, fy2, 1, 1);
               }
             }
+            if (s.burrs.Count > 0 && !blink) heroBurrs(s, sx, sy, h.facing < 0);   // Репейная элита: burrs stuck on him
             heroBar(h, sx, sy, s);
             if (s.leafOn) leafRise(s, sx, sy);   // Подорожник: leaves drift up round him while the wound mends
             seenHero = new SeenHero { fr = fr, sx = sx, sy = sy, blink = blink };
@@ -618,6 +619,7 @@ namespace Twilight.Core
               l.strokeStyle = "#ffffff"; l.lineWidth = 2;
               l.beginPath(); l.moveTo(sx, dcy); l.lineTo(Round(sx + Cos(db) * dR * 0.85), Round(dcy + Sin(db) * dR * 0.68)); l.stroke(); l.lineWidth = 1;
             }
+            if (tr == "burr") burrHide(s, a, sx, top, dw, dh, ice);   // Репейная элита: its burrs, bristling as it winds up
             if (tr == "ward" && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
               var f = a.ward / a.wardMax; var rx = dw / 2 + 4; var ry = dh / 2 + 3; var cy = top + dh / 2;
               l.globalCompositeOperation = "lighter";

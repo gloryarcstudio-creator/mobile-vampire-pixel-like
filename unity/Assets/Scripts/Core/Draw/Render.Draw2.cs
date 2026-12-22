@@ -807,6 +807,7 @@ namespace Twilight.Core
         for (var (l_y, i_y) = (s.hazards, 0); i_y < l_y.Count; i_y++) { var z = l_y[i_y]; if (!z.dead && z.kind == "sun") drawSunBeam(s, z, X, Y); }
         foreach (var z in s.hazards) if (!z.dead && z.kind == "jet") drawJet(s, z, X, Y);
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "quarrel") drawQuarrel(s, z, X, Y); }
+        for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "burr" && !z.lay) drawBurr(s, z, X, Y); }   // Репейная элита: burrs in flight
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && !T(z.kind)) {
           if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
           else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);

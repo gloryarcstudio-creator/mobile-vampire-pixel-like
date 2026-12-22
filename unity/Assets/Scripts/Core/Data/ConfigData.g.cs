@@ -320,6 +320,25 @@ namespace Twilight.Core
                             young = 1.5,
                             far = 120.0,
                         } },
+                        { "burr", new TraitDef
+                        {
+                            name = "Репейная элита",
+                            first = 2.0,
+                            every = 4.5,
+                            retry = 0.5,
+                            near = 150.0,
+                            windup = 0.55,
+                            n = 3.0,
+                            fan = 0.3,
+                            speed = 105.0,
+                            range = 165.0,
+                            r = 3.0,
+                            @catch = 4.0,
+                            lie = 5.0,
+                            stick = 6.0,
+                            max = 4.0,
+                            frail = 0.15,
+                        } },
                     },
                 },
                 gold = new CfgGold { coinChance = 0.025, coinMin = 1.0, coinMax = 3.0, elite = 15.0, boss = 50.0, chest = new double[] { 10.0, 25.0 } },
@@ -5780,6 +5799,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих",
                 } },
+                { "burr", new TipDef
+                {
+                    run = true,
+                    text = "Элита в репьях ощетинилась? Сейчас швырнёт веер репьёв: уйди вбок или проскочи рывком. Каждый прилипший репей делает любую рану сильнее. Отпадут сами или все разом, когда она падёт",
+                } },
                 { "rewind", new TipDef
                 {
                     run = true,
@@ -6270,7 +6294,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 42.0,
+                    goal = 43.0,
                     gold = 200.0,
                 } },
             };

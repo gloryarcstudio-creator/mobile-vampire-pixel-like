@@ -16,7 +16,7 @@ namespace Twilight.Core
             var E = CONFIG.elite; var d = ENEMIES[e.type];
             var ids = new List<string>();
             foreach (var k in E.traits.Keys)
-                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d))) ids.Add(k);
+                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d))) ids.Add(k);
             string id = Or(force, null) ?? ids[(int)Floor(s.rng() * ids.Count)]; var Tr = E.traits[id];
             e.elite = true; e.trait = id;
             e.hp *= E.hpMul * Or(Tr.hp, 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -32,6 +32,7 @@ namespace Twilight.Core
             if (id == "shackle") { e.shackCd = Tr.first; e.shackT = 0; }
             if (id == "hurler") { e.hurlCd = Tr.first; e.hurlId = 0; e.hurlHold = false; }
             if (id == "rewind") { e.backCd = Tr.first; e.backT = 0; e.rwClock = 0; e.past = new List<RewindNote>(); }
+            if (id == "burr") { e.burrCd = Tr.first; e.burrT = 0; }
             if (id == "twins")
             {
                 e.twins = new List<double>(); e.twinRe = new List<double>();
@@ -341,6 +342,7 @@ namespace Twilight.Core
             else if (e.trait == "shackle") shackleStep(s, e, Tr, dt);
             else if (e.trait == "hurler") hurlerStep(s, e, Tr, dt);
             else if (e.trait == "rewind") rewindStep(s, e, Tr, dt);
+            else if (e.trait == "burr") burrStep(s, e, Tr, dt);
             else if (e.trait == "frost")
             {   // the hero wades slow through the frost round it
                 var h = s.hero; double dx = h.x - e.x, dy = (h.y - e.y) / Tr.flat; bool inside = dx * dx + dy * dy < Tr.r * Tr.r;
@@ -526,6 +528,74 @@ namespace Twilight.Core
             if ((e.backCd -= dt) > 0) return;
             if (age < Tr.back * 0.9 || o.hp - e.hp < e.maxHp * Tr.gain || T(e.state) || e.trapT > 0 || e.under || T(e.blink)) { e.backCd = Tr.retry; return; }
             e.backT = Tr.windup; s.events.Add("rewindup");
+        }
+
+        // Репейная элита: with the hero near and in sight it bristles (e.burrT), then flings a fan of burrs at where he stands.
+        // Scared, sunk, held fast or thrown, it lets the throw go and tries again a moment later
+        internal static void burrStep(Game s, Foe e, TraitDef Tr, double dt)
+        {
+            var h = s.hero;
+            if (e.burrT > 0)
+            {
+                if (e.fearT > 0 || e.under || e.blink != null || e.trapT > 0 || T(e.state)) { e.burrT = 0; e.burrCd = Tr.retry; return; }
+                if ((e.burrT -= dt) > 0) return;
+                e.burrT = 0; e.burrCd = Tr.every;
+                burrThrow(s, e, Tr);
+                return;
+            }
+            if ((e.burrCd -= dt) > 0 || e.fearT > 0 || e.lost != null || e.under || e.blink != null || e.trapT > 0 || T(e.state) || h.hp <= 0 || s.over) return;
+            double dx = h.x - e.x, dy = h.y - e.y; bool seen = Abs(dx) < s.view.w / 2 - 4 && Abs(dy) < s.view.h / 2 - 4;
+            if (!seen || dx * dx + dy * dy > Tr.near * Tr.near || h.fly != null) { e.burrCd = Tr.retry; return; }
+            e.burrT = Tr.windup; s.events.Add("burrup");
+        }
+        internal static void burrThrow(Game s, Foe e, TraitDef Tr)
+        {
+            var h = s.hero; double a0 = Atan2(h.y - e.y, h.x - e.x), fly = Tr.range / Tr.speed;
+            for (int i = 0; i < Tr.n; i++)
+            {
+                double a = a0 + (i - (Tr.n - 1) / 2) * Tr.fan, c = Cos(a), sn = Sin(a);
+                s.hazards.Add(new Hazard { kind = "burr", by = e.type, src = e.id, x = e.x + c * e.r, y = e.y + sn * e.r, vx = c * Tr.speed, vy = sn * Tr.speed, r = Tr.r, dmg = 0, t = 0, fly = fly, life = fly + Tr.lie, lay = false, seed = (s.burrThrown + i) * 0.37 % 1, dead = false });
+            }
+            s.burrThrown += Tr.n;
+            addFx(s, new Fx { type = "burrthrow", x = e.x, y = e.y, a = a0, t = 0, life = 0.4 });
+            s.events.Add("burrthrow");
+        }
+        // a burr in flight, or lying where it fell: it sticks to the hero who meets it (not mid-dash, not up in the air)
+        internal static void burrHaz(Game s, Hazard z)
+        {
+            var h = s.hero; var Tr = CONFIG.elite.traits["burr"];
+            if (!z.lay && z.t >= z.fly) { z.lay = true; z.vx = z.vy = 0; }
+            if (z.t >= z.life) { z.dead = true; return; }
+            if (h.dashT > 0 || h.fly != null || h.hp <= 0 || s.over) return;
+            double dx = z.x - h.x, dy = z.y - h.y, rr = h.r + (z.lay ? Tr.@catch : z.r);
+            if (dx * dx + dy * dy >= rr * rr) return;
+            z.dead = true;
+            if (s.burrs.Count >= Tr.max) s.burrs.RemoveAt(0);   // a new one pushes the oldest off
+            s.burrs.Add(new BurrOn { t = Tr.stick, spot = s.burrSpot++ % 8, src = z.src });
+            s.burrStuck++; s.burrPeak = Max(s.burrPeak, s.burrs.Count);
+            addFx(s, new Fx { type = "burrstick", x = h.x, y = h.y, t = 0, life = 0.35 });
+            s.events.Add("burrstick");
+        }
+        // the burrs on the hero fall off one by one as their time runs out
+        internal static void burrDrop(Game s, double dt)
+        {
+            foreach (var b in s.burrs) b.t -= dt;
+            while (s.burrs.Count > 0 && s.burrs[0].t <= 0)
+            {
+                var b = s.burrs[0]; s.burrs.RemoveAt(0);
+                addFx(s, new Fx { type = "burroff", x = s.hero.x, y = s.hero.y, spot = b.spot, flip = s.hero.facing < 0, t = 0, life = 0.5 });
+            }
+        }
+        // the elite fell: its burrs on the hero wither and drop all at once, and those in flight or on the ground with them
+        internal static void burrShed(Game s, Foe e)
+        {
+            int n = s.burrs.Count;
+            s.burrs.RemoveAll(b => b.src == e.id);
+            foreach (var z in s.hazards) if (z.kind == "burr" && z.src == e.id && !z.dead) { z.dead = true; addFx(s, new Fx { type = "burrwilt", x = z.x, y = z.y, t = 0, life = 0.5 }); }
+            if (s.burrs.Count == n) return;
+            s.burrShed += n - s.burrs.Count;
+            addFx(s, new Fx { type = "burrshed", x = s.hero.x, y = s.hero.y, n = n - s.burrs.Count, flip = s.hero.facing < 0, t = 0, life = 0.6 });
+            s.events.Add("burrshed");
         }
 
         // Теневая элита: sink (out of reach, going down) → hide (moved to the spot before the hero, a mark on the ground there)

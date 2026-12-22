@@ -581,6 +581,8 @@ namespace Twilight.Core
         public double foxDodges = double.NaN;
         public double leafPool = double.NaN, leafCalm = double.NaN, leafIn = double.NaN, leafMended = double.NaN, leafMends = double.NaN;   // Подорожник: the wound waiting to mend, s unhurt, put to mend, mended, mendings
         public bool leafOn;
+        public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
+        public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
         public double soulsCaught = double.NaN;
         public double soulVolleys = double.NaN;
         public double soulFlames = double.NaN;
@@ -1050,6 +1052,7 @@ namespace Twilight.Core
         public double backT = double.NaN;
         public double rwClock = double.NaN;
         public List<RewindNote> past;                      // where it was and how hurt, a note every `tick` s; the first is its echo
+        public double burrCd = double.NaN, burrT = double.NaN;   // Репейная элита: the next throw, bristling before it
         public Bubble bub;                                 // Зачарованные пузыри: hanging in a bubble
         public Lasso lasso;                                // Аркан: caught in the noose, or flying back into the crowd
         public Thrall thrall;                              // Колдовская свирель: under the spell, going for its own kind
@@ -1271,6 +1274,14 @@ namespace Twilight.Core
         public double run = double.NaN;
         public double dust = double.NaN;
         public double seed = double.NaN;
+    }
+
+    // s.burrs[]: a burr stuck on the hero (Репейная элита): time left, where on him, its elite
+    public sealed partial class BurrOn
+    {
+        public double t = double.NaN;
+        public double spot = double.NaN;
+        public double src = double.NaN;
     }
 
     // foe.past: Возвратная элита's notes of itself
@@ -1632,6 +1643,7 @@ namespace Twilight.Core
     public sealed partial class Fx
     {
         public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
+        public double spot = double.NaN;   // Репейная элита: where on the hero the burr that fell off sat
         public double rx = double.NaN, ry = double.NaN;   // Тонкий лёд: the sheet that broke
         public double lv = double.NaN;
         public bool starve;
@@ -1809,6 +1821,7 @@ namespace Twilight.Core
         public double ftick = double.NaN;
         public double scorch = double.NaN;
         public double @out = double.NaN;
+        public double src = double.NaN, fly = double.NaN; public bool lay;   // Репейная элита's burr: its elite, how long it flies, lying where it fell
         public double hurt = double.NaN, foe = double.NaN, burn = double.NaN;   // Огнёвка's flare: to the hero, to foes, their smoulder a tick
     }
 
