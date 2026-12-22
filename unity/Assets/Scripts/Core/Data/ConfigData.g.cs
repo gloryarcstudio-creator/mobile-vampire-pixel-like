@@ -128,6 +128,20 @@ namespace Twilight.Core
                     riseT = 0.5,
                 },
                 snowbank = new CfgSnowbank { cell = 110.0, chance = 0.55, rx = new double[] { 18.0, 30.0 }, flat = 0.42, safe = 60.0, gap = 0.2 },
+                thinice = new CfgThinice
+                {
+                    chance = 0.45,
+                    rx = new double[] { 16.0, 26.0 },
+                    flat = 0.5,
+                    safe = 70.0,
+                    heavy = 40.0,
+                    crack = 0.45,
+                    open = 9.0,
+                    refreeze = 2.0,
+                    swim = 2.2,
+                    dmg = 0.35,
+                    gap = 0.2,
+                },
                 chronicle = new CfgChronicle { keep = 30.0 },
                 mastery = new CfgMastery
                 {
@@ -4041,7 +4055,7 @@ namespace Twilight.Core
                     name = "Снежный перевал",
                     dawn = "над перевалом светает",
                     difficulty = 2.0,
-                    desc = "Волчьи стаи и ледяные огоньки, после них скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы. Метель, лавина: от неё укроют скалы. Источник лечит.",
+                    desc = "Волчьи стаи, ледяные огоньки, скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.",
                     cost = 200.0,
                     unlockAt = 600.0,
                     roster = new string[]
@@ -4067,6 +4081,7 @@ namespace Twilight.Core
                     avalanche = true,
                     hotspring = true,
                     banks = true,
+                    thinice = true,
                     look = new MapDefLook
                     {
                         ambient = "snow",
@@ -5470,6 +5485,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Сугроб погасил выстрел! Встань в сугроб или за него, и сгустки шаманов и чары ворожей увязнут в снегу",
+                } },
+                { "thinice", new TipDef
+                {
+                    run = true,
+                    text = "Тонкий лёд проломился под тяжёлым врагом! Веди троллей, йети и щитоносцев по ледяным пятнам: кто тяжёл, провалится и застрянет в воде. Сам по открытой воде бредёшь медленно.",
                 } },
                 { "rookpeck", new TipDef
                 {

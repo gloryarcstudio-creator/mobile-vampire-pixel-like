@@ -447,6 +447,7 @@ namespace Twilight.Core
                 arrowStuck = 0, arrowKills = 0,
                 bankShots = 0, bankSndT = -9,
                 lshadeT = 1e9, lshade = null, lshadeN = 0, lshadeHeld = 0, lshadeBest = 0, lshadeSndT = -9,
+                ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,
                 rookDives = 0, rookPecks = 0, rookSndT = -9,
                 mfQ = new List<MfBurst>(), mfN = 0, mfHits = 0, mfKills = 0, mfSndT = -9,
                 pace = 0,

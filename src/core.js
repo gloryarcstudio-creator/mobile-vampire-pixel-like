@@ -69,6 +69,7 @@ function createGame(seed, opts = {}) {
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
     bankShots: 0, bankSndT: -9,
+    ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
@@ -374,7 +375,7 @@ function stepGame(s, dt, input) {
   if (il > 1) { ix /= il; iy /= il; }
   s.pace = Math.min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
   if (h.chillT > 0) h.chillT -= dt;
-  h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot) || (s.hazards.length > 0 && !!muckAt(s, h.x, h.y + CONFIG.bog.foot));   // knee-deep in the mire (or in a puddle a Кикимора threw)
+  h.wade = !!bogAt(s, h.x, h.y + CONFIG.bog.foot) || (s.hazards.length > 0 && !!muckAt(s, h.x, h.y + CONFIG.bog.foot)) || iceOpenAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire (or in a puddle a Кикимора threw)
   const B = CONFIG.omen.beast, beast = hasOmen(s, 'beast') && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
   if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.push('beast'); }   // the growl, not again while health hovers at the line
   s.beastOn = beast;
@@ -487,6 +488,7 @@ function stepGame(s, dt, input) {
   if (s.caravan || s.t >= s.caravanT) caravanSystem(s, dt);
   if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
   if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
+  if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -1278,6 +1280,64 @@ function bankAt(s, x, y) {
   const dx = (x - b.x) / b.rx, dy = (y - b.y) / b.ry;
   return dx * dx + dy * dy < 1 ? b : null;
 }
+// Тонкий лёд: a sheet in a cell of the banks' grid that holds no bank; the ones cracking or broken are in s.ice
+function iceSheet(s, cx, cy) {
+  const B = CONFIG.thinice, cell = CONFIG.snowbank.cell, k = (s.bogSeed | 0) + 33;
+  if (MAPS[s.mapId].banks && snowBank(s, cx, cy)) return null;   // a cell holds a bank or a sheet, never both
+  if (bogHash(cx, cy, k) >= B.chance) return null;
+  const rx = B.rx[0] + bogHash(cy, cx, k + 1) * (B.rx[1] - B.rx[0]), ry = rx * B.flat;
+  const x = cx * cell + rx + bogHash(cx + 7, cy, k) * (cell - 2 * rx);
+  const y = cy * cell + ry + bogHash(cx, cy + 7, k) * (cell - 2 * ry);
+  if (Math.hypot(x, y) < B.safe + rx) return null;
+  return { cx, cy, x, y, rx, ry, seed: bogHash(cx, cy, k + 2) };
+}
+function iceAt(s, x, y) {
+  if (!MAPS[s.mapId].thinice) return null;
+  const cell = CONFIG.snowbank.cell, b = iceSheet(s, Math.floor(x / cell), Math.floor(y / cell));
+  if (!b) return null;
+  const dx = (x - b.x) / b.rx, dy = (y - b.y) / b.ry;
+  return dx * dx + dy * dy < 1 ? b : null;
+}
+function iceHole(s, b) { return s.ice.find(o => o.cx === b.cx && o.cy === b.cy) || null; }
+function iceOpenAt(s, x, y) {   // open water under this point
+  if (!s.ice.length) return false;
+  const b = iceAt(s, x, y), o = b && iceHole(s, b);
+  return !!o && o.open;
+}
+// A heavy walker on a sheet cracks it; it breaks `crack` s later. Every walker in an open hole falls in, once a hole:
+// held while it swims, and the cold takes a share of its health. A hole freezes over after `open` s
+function iceSystem(s, dt) {
+  const C = CONFIG.thinice, h = s.hero, seen = (x, y) => Math.abs(x - h.x) < s.view.w / 2 + 10 && Math.abs(y - h.y) < s.view.h / 2 + 10;
+  for (const o of s.ice) {
+    o.t += dt;
+    if (!o.open && o.t >= C.crack) {   // it gives way
+      o.open = true; o.t = 0; s.iceBreaks++;
+      addFx(s, { type: 'icebreak', x: o.x, y: o.y, rx: o.rx, ry: o.ry, t: 0, life: 0.7 });
+      if (seen(o.x, o.y)) s.events.push('icebreak');
+    }
+  }
+  if (s.ice.some(o => o.open && o.t >= C.open)) s.ice = s.ice.filter(o => !(o.open && o.t >= C.open));   // frozen over again
+  for (const e of s.enemies) {
+    if (e.dead || e.boss || e.prop || e.sleep || e.illusion || e.under || e.riseT > 0 || e.hurl || e.lasso || e.bub || e.swimT > 0) continue;
+    const d = ENEMIES[e.type];
+    if (d.float || d.wobble || d.ghost || d.dive) continue;
+    const b = iceAt(s, e.x, e.y + e.r * 0.6);
+    if (!b) continue;
+    const o = iceHole(s, b);
+    if (!o) {   // a heavy one cracks it
+      if (d.hp >= C.heavy) { s.ice.push({ cx: b.cx, cy: b.cy, x: b.x, y: b.y, rx: b.rx, ry: b.ry, seed: b.seed, open: false, t: 0, n: ++s.iceN }); if (seen(b.x, b.y)) s.events.push('icecrack'); }
+      continue;
+    }
+    if (!o.open || e.iceN === o.n) continue;
+    e.iceN = o.n; e.swimT = C.swim; s.iceDunks++;   // into the water
+    const src = s.dmgSrc, k0 = s.kills;
+    s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    damageEnemy(s, e, e.maxHp * C.dmg * (e.elite ? 0.5 : 1), 0, 0, 0);
+    s.dmgSrc = src; s.iceKills += s.kills - k0;
+    addFx(s, { type: 'icedunk', x: e.x, y: e.y + e.r * 0.6, r: e.r, t: 0, life: 0.6 });
+    if (seen(e.x, e.y) && !(s.t - s.iceSndT < C.gap)) { s.iceSndT = s.t; s.events.push('icedunk'); }
+  }
+}
 // a foe's shot flew into a bank: it is buried in the snow with a puff
 function buryShot(s, z) {
   const C = CONFIG.snowbank, h = s.hero, fy = z.y + CONFIG.bog.foot;
@@ -1474,7 +1534,7 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -1482,6 +1542,7 @@ function enemySystem(s, dt) {
     if (e.slowT > 0) e.slowT -= dt;
     if (e.trapT > 0) e.trapT -= dt;
     if (e.lshadeT > 0) e.lshadeT -= dt;
+    if (e.swimT > 0) e.swimT -= dt;   // Тонкий лёд: in the water
     if (e.rallyT > 0) e.rallyT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
@@ -8790,6 +8851,7 @@ function loadRun(json) {
   s.ploughT = s.ploughT ?? (MAPS[s.mapId].plough ? s.t + 30 : 1e9); s.plough = s.plough || null;   // and before the ghost plough (C246)
   for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
   s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
+  s.ice = s.ice || []; s.iceSndT = s.iceSndT ?? -9; for (const k of ['iceN', 'iceBreaks', 'iceDunks', 'iceKills']) s[k] = s[k] || 0;   // and before the thin ice (C251)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)

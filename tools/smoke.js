@@ -4731,6 +4731,44 @@ const META = {
       && peckT.mf === 1 && peckT.peckEv && peckT.fx && peckT.shHurt >= 64 && peckT.rookHurt > 0 && peckT.back === null && peckT.rest === 1.5
       && peckT.resting === null && peckT.again === 'peck' && peckT.gaveUp === null && peckT.pecks2 === 1, JSON.stringify(peckT));
 
+  // Тонкий лёд: sheets of ice on the pass, never in a bank's cell; the hero and a wolf walk over one, a troll cracks it and
+  // it breaks 0.45 s later; every walker in the hole falls in once (held while it swims, 35% of its health gone); the hero
+  // wades through open water; a guardian never cracks it; after 9 s it freezes over
+  const thinT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.thinice, foot = S.CONFIG.bog.foot, r = {};
+    const g = createGame(6, { map: 'pass' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+    g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; g.xpNext = 1e9;
+    const h = g.hero, ev = [];
+    const step = n => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); } };
+    let b = null, banks = 0, sheets = 0;
+    for (let cx = -6; cx <= 6; cx++) for (let cy = -6; cy <= 6; cy++) {
+      const q = S.iceSheet(g, cx, cy); if (!q) continue; sheets++;
+      if (S.snowBank(g, cx, cy)) banks++;
+      if (!b || Math.hypot(q.x, q.y) < Math.hypot(b.x, b.y)) b = q;
+    }
+    r.sheets = sheets; r.banks = banks;
+    h.x = b.x - b.rx * 0.5; h.y = b.y - foot;
+    const foe = (t, x, y, hp) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.hp = e.maxHp = hp; e.speed = 0; return e; };
+    const wolf = foe('wolf', b.x, b.y + b.ry * 0.3, 100);
+    step(10); r.light = g.ice.length; r.wadeOn = h.wade;
+    const golem = foe('icegolem', b.x + b.rx * 0.1, b.y - b.ry * 0.2, 1e6); golem.state = null; golem.actCd = 99;
+    step(5); r.golem = g.ice.length; golem.dead = true; step(1);
+    const troll = foe('troll', b.x + b.rx * 0.3, b.y, 100);
+    step(1); r.crack = g.ice.length === 1 && !g.ice[0].open; r.crackEv = ev.includes('icecrack');
+    step(Math.ceil(C.crack * 60) + 1); r.open = g.ice[0].open; r.breakEv = ev.includes('icebreak'); r.breaks = g.iceBreaks;
+    r.dunks = g.iceDunks; r.swim = Math.round(troll.swimT * 10) / 10; r.lost = 100 - Math.round(troll.hp); r.wolfSwim = wolf.swimT > 0;
+    r.fx = g.fx.some(f => f.type === 'icedunk'); r.splash = ev.includes('icedunk');
+    troll.speed = 40; const p0 = [troll.x, troll.y]; step(60); r.held = Math.round(Math.hypot(troll.x - p0[0], troll.y - p0[1]));
+    step(90); r.again = g.iceDunks; r.wade = h.wade; troll.dead = wolf.dead = true;
+    step(Math.ceil(C.open * 60)); r.frozen = g.ice.length; r.wadeAfter = h.wade;
+    const f = createGame(6, { map: 'forest' }); r.forest = S.iceAt(f, b.x, b.y);
+    return r;
+  });
+  check('Тонкий лёд: пятна льда на перевале, не в клетках сугробов; герой и волк проходят, тролль трескает лёд, через 0,45 с он ломается; кто в полынье — проваливается один раз, держится в воде и теряет 35% здоровья; герой бредёт по воде; страж лёд не ломает; через 9 с замерзает',
+    thinT.sheets > 10 && thinT.banks === 0 && thinT.light === 0 && !thinT.wadeOn && thinT.golem === 0 && thinT.crack && thinT.crackEv && thinT.open && thinT.breakEv && thinT.breaks === 1
+      && thinT.dunks === 2 && thinT.swim === 2.2 && thinT.lost >= 31 && thinT.lost <= 39 && thinT.wolfSwim && thinT.fx && thinT.splash && thinT.held === 0
+      && thinT.again === 2 && thinT.wade && thinT.frozen === 0 && !thinT.wadeAfter && thinT.forest === null, JSON.stringify(thinT));
+
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
   // knocks a bundle off every 0.45 s (a gem, a coin or a potion); weapons don't; past the far edge it fades with the rest

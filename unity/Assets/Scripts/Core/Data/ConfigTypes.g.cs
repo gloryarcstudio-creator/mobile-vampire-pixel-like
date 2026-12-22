@@ -22,6 +22,7 @@ namespace Twilight.Core
         public CfgFinale finale;
         public CfgBog bog;
         public CfgSnowbank snowbank;
+        public CfgThinice thinice;
         public CfgChronicle chronicle;
         public CfgMastery mastery;
         public CfgKit kit;
@@ -333,6 +334,21 @@ namespace Twilight.Core
         public double[] rx;
         public double flat = double.NaN;
         public double safe = double.NaN;
+        public double gap = double.NaN;
+    }
+
+    public sealed partial class CfgThinice
+    {
+        public double chance = double.NaN;
+        public double[] rx;
+        public double flat = double.NaN;
+        public double safe = double.NaN;
+        public double heavy = double.NaN;
+        public double crack = double.NaN;
+        public double open = double.NaN;
+        public double refreeze = double.NaN;
+        public double swim = double.NaN;
+        public double dmg = double.NaN;
         public double gap = double.NaN;
     }
 
@@ -2915,6 +2931,7 @@ namespace Twilight.Core
         public bool avalanche;
         public bool hotspring;
         public bool banks;
+        public bool thinice;
         public bool meteors;
         public bool rift;
         public bool geyser;

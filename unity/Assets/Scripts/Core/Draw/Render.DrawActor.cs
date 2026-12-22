@@ -548,7 +548,8 @@ namespace Twilight.Core
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
             + (a.bub != null ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
-            + (T(d.gaze) && a.state == "hop" && !ice ? crowLift(a, d.gaze) : 0);   // Пугало: up off its pole and down
+            + (T(d.gaze) && a.state == "hop" && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
+            - (a.swimT > 0 && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0);   // Тонкий лёд: sunk to the chest
           if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
             var k = 1 - a.riseT / (Or(a.riseMax, CONFIG.bog.riseT)); var gy = sy + Round((double)sz.h / 2);
             l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -904,6 +905,13 @@ namespace Twilight.Core
             l.globalCompositeOperation = "lighter";
             glow(sx + (flip ? -ox : ox), sy + bob + oy, 5 + k * 10, "rgba(120,255,110,A)", 0.4 + k * 0.45);
             l.globalCompositeOperation = "source-over";
+          }
+          if (a.swimT > 0 && !ice) {   // Тонкий лёд: in the water up to the chest, rings going out round it
+            double hh = sz.h * (a.elite ? 1.7 : 1), ww = sz.w * (a.elite ? 1.7 : 1), S = Round(hh * 0.3 * swimDip(a)), wl = Round(sy + bob + hh / 2) - 1;
+            pxEllipse(l, sx, wl + S / 2 + 1, Round(ww * 0.6), Round(S / 2) + 2, "#21425f");
+            var rr = (s.t * 1.6 + a.phase) % 1;
+            l.strokeStyle = "rgba(214,236,255," + (0.8 * (1 - rr)).toFixed(3) + ")"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(sx, wl + 1, ww * (0.45 + rr * 0.4), 2 + rr * 2, 0, 0, PI * 2); l.stroke();
           }
           if (T(d.peck) && a.state == "peck" && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow
             double ux = Or(a.cdx, 0), uy = Or(a.cdy, 0), cx = sx, cy = sy + bob - lift;

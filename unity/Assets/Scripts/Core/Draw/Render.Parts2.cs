@@ -72,6 +72,37 @@ namespace Twilight.Core
           bankCache[key] = c;
           return c;
         }
+        // Тонкий лёд: a sheet of thin ice (glassy, a dark rim so it reads on the snow), and the hole it leaves (black water,
+        // a jagged white edge, floes), each drawn once per size and look
+        static readonly Dictionary<string, HtmlCanvas> sheetCache = new Dictionary<string, HtmlCanvas>();
+        static HtmlCanvas sheetImage(double rx, double seed, bool hole)
+        {
+          double ry = Round(rx * CONFIG.thinice.flat); var w = Floor(seed * 6); var key = JsNum.ToString(rx) + "|" + JsNum.ToString(w) + (hole ? "h" : "i");
+          if (sheetCache.TryGetValue(key, out var c)) return c;
+          c = new HtmlCanvas(); c.width = rx * 2 + 8; c.height = ry * 2 + 8;
+          var x = c.getContext("2d"); var cx = rx + 4; var cy = ry + 4;
+          pxEllipse(x, cx, cy + 1, rx + 2, ry + 1, "#4a5c8c", w + 1);   // the dark rim
+          if (!hole) {
+            pxEllipse(x, cx, cy, rx + 1, ry, "#9fc8e6", w + 2);
+            pxEllipse(x, cx - 1, cy - 1, rx - 1, ry - 1, "#c4e2f6", w + 3);
+            x.fillStyle = "#eef9ff";   // glints across the glass
+            for (int i = 0; i < 3; i++) { var gx = Round(cx - rx * 0.5 + i * rx * 0.38 + (w - 2.5)); var gy = Round(cy - ry * 0.35 + (i % 2) * ry * 0.4); x.fillRect(gx, gy, 4, 1); x.fillRect(gx + 3, gy - 1, 2, 1); }
+            x.fillStyle = "#86b0d4";   // old hairline cracks
+            for (int i = 0; i < 2; i++) { var gx = Round(cx + (i != 0 ? -1 : 1) * rx * 0.35); var gy = Round(cy + (i != 0 ? -1 : 1) * ry * 0.2); x.fillRect(gx, gy, 3, 1); x.fillRect(gx + (i != 0 ? -2 : 3), gy + 1, 2, 1); }
+          } else {
+            pxEllipse(x, cx, cy, rx + 1, ry, "#e6f4ff", w + 2);   // the broken edge
+            pxEllipse(x, cx, cy + 1, rx - 2, ry - 2, "#21425f", w + 4);
+            pxEllipse(x, cx + 1, cy + 2, rx * 0.6, ry * 0.5, "#183249", w + 5);
+            x.fillStyle = "#e6f4ff";   // floes
+            for (int i = 0; i < 4; i++) {
+              var a = seed * 20 + i * 1.7; var fx = Round(cx + Cos(a) * rx * 0.55); var fy = Round(cy + 1 + Sin(a) * ry * 0.45);
+              x.fillRect(fx - 2, fy, 4 + (i % 2), 2); x.fillRect(fx - 1, fy - 1, 2, 1);
+            }
+            x.fillStyle = "#5d86ad"; x.fillRect(Round(cx - rx * 0.3), Round(cy + ry * 0.25), Round(rx * 0.5), 1);   // a ripple
+          }
+          sheetCache[key] = c;
+          return c;
+        }
         // drifting banks of mist (Туманная топь), above the actors and under the night
         static HtmlCanvas mistPuff;
         static void drawMist(double t, double camX, double camY)
@@ -623,6 +654,7 @@ namespace Twilight.Core
         }
         // Пугало (ENEMIES.*.gaze): how high it is in its hop (a.hopP 0..1 through a hop and the rest after it), and its
         // frame: 0 standing still, 1 crouched on its pole, 2 in the air, 3 landing
+        static double swimDip(Foe a) { var C = CONFIG.thinice; return Max(0, Min(1, Min((C.swim - a.swimT) / 0.25, a.swimT / 0.4))); }   // Тонкий лёд: how far under, going down and coming out
         static double crowLift(Foe a, EnemyDefGaze G) { double air = G.hop / (G.hop + G.rest); return a.hopP < air ? Round(Sin(PI * a.hopP / air) * 6) : 0; }
         static double crowFrame(Foe a, EnemyDefGaze G, bool ice)
         {

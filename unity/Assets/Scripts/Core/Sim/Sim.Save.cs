@@ -88,6 +88,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.lshadeT)) s.lshadeT = MAPS[s.mapId].longshade ? s.t + 30 : 1e9;
             if (double.IsNaN(s.lshadeSndT)) s.lshadeSndT = -9;   // and before the long shadow (C248)
             if (double.IsNaN(s.lshadeN)) { s.lshadeN = 0; s.lshadeHeld = 0; s.lshadeBest = 0; }
+            s.ice = s.ice ?? new List<IceHole>(); if (double.IsNaN(s.iceSndT)) s.iceSndT = -9;   // and before the thin ice (C251)
+            if (double.IsNaN(s.iceN)) { s.iceN = 0; s.iceBreaks = 0; s.iceDunks = 0; s.iceKills = 0; }
             if (double.IsNaN(s.rookDives)) { s.rookDives = 0; s.rookPecks = 0; }
             if (double.IsNaN(s.rookSndT)) s.rookSndT = -9;   // and before the rooks at the glow (C250)
             s.mfQ = new List<MfBurst>(); if (double.IsNaN(s.mfSndT)) s.mfSndT = -9;   // and before the misfire (C249): bursts due are not kept

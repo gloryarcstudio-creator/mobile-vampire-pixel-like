@@ -62,7 +62,7 @@ namespace Twilight.Core
             if (il > 1) { ix /= il; iy /= il; }
             s.pace = Min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
             if (h.chillT > 0) h.chillT -= dt;
-            h.wade = T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot)));   // knee-deep in the mire (or in a puddle a Кикимора threw)
+            h.wade = T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot))) || iceOpenAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire (or in a puddle a Кикимора threw)
             var B = CONFIG.omen.beast; bool beast = hasOmen(s, "beast") && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
             if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.Add("beast"); }   // the growl, not again while health hovers at the line
             s.beastOn = beast;
@@ -186,6 +186,7 @@ namespace Twilight.Core
             if (s.caravan != null || s.t >= s.caravanT) caravanSystem(s, dt);
             if (s.plough != null || s.t >= s.ploughT) ploughSystem(s, dt);
             if (s.lshade != null || s.t >= s.lshadeT) longshadeSystem(s, dt);
+            if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
             fairySystem(s, dt);
             wispSystem(s, dt);
             if (s.watch != null || s.t >= s.watchT) watchSystem(s, dt);

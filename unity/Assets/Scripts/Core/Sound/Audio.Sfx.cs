@@ -501,6 +501,9 @@ namespace Twilight.Core.Sound
                 // Долгая тень: a warm low swell as the sun sinks, a soft dark thock as the shadow takes a walker's feet, a falling
                 // fifth when it fades into the dusk
                 ["lshadeup"] = (800, () => { Each(new double[] { 196, 294, 392 }, (f, i) => tone(f, f * 1.005, 1.2, "triangle", 0.01, i * 0.18)); tone(98, 98, 1.4, "sine", 0.02); }),
+                ["icecrack"] = (200, () => { tone(1800, 900, 0.05, "square", 0.006); tone(2400, 1300, 0.04, "square", 0.005, 0.07); tone(1500, 700, 0.05, "square", 0.005, 0.15); }),   // Тонкий лёд: the sheet creaks under a heavy foot
+                ["icebreak"] = (150, () => { scrape(0.18, 0.02); tone(900, 200, 0.14, "square", 0.014); tone(120, 60, 0.2, "sine", 0.03, 0.04); }),   // it gives way
+                ["icedunk"] = (140, () => { puff(0.16, 0.018); tone(260, 90, 0.18, "sine", 0.03); tone(700, 1200, 0.06, "sine", 0.008, 0.08); }),   // a splash, a gulp
                 ["rookdive"] = (250, () => { tone(620, 380, 0.09, "sawtooth", 0.01); tone(560, 340, 0.08, "square", 0.006, 0.12); }),   // Грач на огонёк: a hoarse caw as it goes for the glow
                 ["rookpeck"] = (120, () => { tone(2600, 1800, 0.03, "square", 0.01); puff(0.12, 0.01); }),   // the beak's tick, a flurry of feathers
                 ["misfire"] = (130, () => { tone(900, 1700, 0.05, "triangle", 0.012); tone(320, 60, 0.16, "square", 0.022, 0.03); puff(0.09, 0.012); tone(2400, 900, 0.07, "sine", 0.005, 0.06); }),   // Осечка: the spell squeals and pops in the caster's hand

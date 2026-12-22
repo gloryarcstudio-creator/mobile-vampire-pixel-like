@@ -11,6 +11,7 @@ namespace Twilight.Core
 {
     public sealed class BogPool { public double x, y, r, seed; }
     public sealed class SnowBank { public double x, y, rx, ry, seed; }
+    public sealed class IceSheet { public double cx, cy, x, y, rx, ry, seed; }
 
     public static partial class Sim
     {
@@ -68,6 +69,73 @@ namespace Twilight.Core
             if (b == null) return null;
             double dx = (x - b.x) / b.rx, dy = (y - b.y) / b.ry;
             return dx * dx + dy * dy < 1 ? b : null;
+        }
+        // Тонкий лёд: a sheet in a cell of the banks' grid that holds no bank; the ones cracking or broken are in s.ice
+        public static IceSheet iceSheet(Game s, double cx, double cy)
+        {
+            var B = CONFIG.thinice; double cell = CONFIG.snowbank.cell, k = ToInt32(s.bogSeed) + 33;
+            if (MAPS[s.mapId].banks && snowBank(s, cx, cy) != null) return null;   // a cell holds a bank or a sheet, never both
+            if (bogHash(cx, cy, k) >= B.chance) return null;
+            double rx = B.rx[0] + bogHash(cy, cx, k + 1) * (B.rx[1] - B.rx[0]), ry = rx * B.flat;
+            double x = cx * cell + rx + bogHash(cx + 7, cy, k) * (cell - 2 * rx);
+            double y = cy * cell + ry + bogHash(cx, cy + 7, k) * (cell - 2 * ry);
+            if (Hypot(x, y) < B.safe + rx) return null;
+            return new IceSheet { cx = cx, cy = cy, x = x, y = y, rx = rx, ry = ry, seed = bogHash(cx, cy, k + 2) };
+        }
+        public static IceSheet iceAt(Game s, double x, double y)
+        {
+            if (!MAPS[s.mapId].thinice) return null;
+            double cell = CONFIG.snowbank.cell; var b = iceSheet(s, Floor(x / cell), Floor(y / cell));
+            if (b == null) return null;
+            double dx = (x - b.x) / b.rx, dy = (y - b.y) / b.ry;
+            return dx * dx + dy * dy < 1 ? b : null;
+        }
+        internal static IceHole iceHole(Game s, IceSheet b) => s.ice.Find(o => o.cx == b.cx && o.cy == b.cy);
+        internal static bool iceOpenAt(Game s, double x, double y)   // open water under this point
+        {
+            if (s.ice.Count == 0) return false;
+            var b = iceAt(s, x, y); var o = b != null ? iceHole(s, b) : null;
+            return o != null && o.open;
+        }
+        // A heavy walker on a sheet cracks it; it breaks `crack` s later. Every walker in an open hole falls in, once a hole:
+        // held while it swims, and the cold takes a share of its health. A hole freezes over after `open` s
+        internal static void iceSystem(Game s, double dt)
+        {
+            var C = CONFIG.thinice; var h = s.hero;
+            bool seen(double x, double y) => Abs(x - h.x) < s.view.w / 2 + 10 && Abs(y - h.y) < s.view.h / 2 + 10;
+            foreach (var o in s.ice)
+            {
+                o.t += dt;
+                if (!o.open && o.t >= C.crack)
+                {   // it gives way
+                    o.open = true; o.t = 0; s.iceBreaks++;
+                    addFx(s, new Fx { type = "icebreak", x = o.x, y = o.y, rx = o.rx, ry = o.ry, t = 0, life = 0.7 });
+                    if (seen(o.x, o.y)) s.events.Add("icebreak");
+                }
+            }
+            if (s.ice.Exists(o => o.open && o.t >= C.open)) s.ice = s.ice.FindAll(o => !(o.open && o.t >= C.open));   // frozen over again
+            foreach (var e in s.enemies)
+            {
+                if (e.dead || e.boss || e.prop || e.sleep || T(e.illusion) || e.under || e.riseT > 0 || T(e.hurl) || T(e.lasso) || T(e.bub) || e.swimT > 0) continue;
+                var d = ENEMIES[e.type];
+                if (d.@float || d.wobble || d.ghost || T(d.dive)) continue;
+                var b = iceAt(s, e.x, e.y + e.r * 0.6);
+                if (b == null) continue;
+                var o = iceHole(s, b);
+                if (o == null)
+                {   // a heavy one cracks it
+                    if (d.hp >= C.heavy) { s.ice.Add(new IceHole { cx = b.cx, cy = b.cy, x = b.x, y = b.y, rx = b.rx, ry = b.ry, seed = b.seed, open = false, t = 0, n = ++s.iceN }); if (seen(b.x, b.y)) s.events.Add("icecrack"); }
+                    continue;
+                }
+                if (!o.open || e.iceN == o.n) continue;
+                e.iceN = o.n; e.swimT = C.swim; s.iceDunks++;   // into the water
+                var src = s.dmgSrc; var k0 = s.kills;
+                s.dmgSrc = null;   // not a weapon: stays out of the damage report
+                damageEnemy(s, e, e.maxHp * C.dmg * (e.elite ? 0.5 : 1), 0, 0, 0);
+                s.dmgSrc = src; s.iceKills += s.kills - k0;
+                addFx(s, new Fx { type = "icedunk", x = e.x, y = e.y + e.r * 0.6, r = e.r, t = 0, life = 0.6 });
+                if (seen(e.x, e.y) && !(s.t - s.iceSndT < C.gap)) { s.iceSndT = s.t; s.events.Add("icedunk"); }
+            }
         }
         // a foe's shot flew into a bank: it is buried in the snow with a puff
         internal static void buryShot(Game s, Hazard z)

@@ -806,6 +806,37 @@ function createRenderer(canvas) {
     bankCache.set(key, c);
     return c;
   }
+  // Тонкий лёд: a sheet of thin ice (glassy, a dark rim so it reads on the snow), and the hole it leaves (black water,
+  // a jagged white edge, floes), each drawn once per size and look
+  const sheetCache = new Map();
+  function sheetImage(rx, seed, hole) {
+    const ry = Math.round(rx * CONFIG.thinice.flat), w = Math.floor(seed * 6), key = rx + '|' + w + (hole ? 'h' : 'i');
+    let c = sheetCache.get(key);
+    if (c) return c;
+    c = document.createElement('canvas'); c.width = rx * 2 + 8; c.height = ry * 2 + 8;
+    const x = c.getContext('2d'), cx = rx + 4, cy = ry + 4;
+    pxEllipse(x, cx, cy + 1, rx + 2, ry + 1, '#4a5c8c', w + 1);   // the dark rim
+    if (!hole) {
+      pxEllipse(x, cx, cy, rx + 1, ry, '#9fc8e6', w + 2);
+      pxEllipse(x, cx - 1, cy - 1, rx - 1, ry - 1, '#c4e2f6', w + 3);
+      x.fillStyle = '#eef9ff';   // glints across the glass
+      for (let i = 0; i < 3; i++) { const gx = Math.round(cx - rx * 0.5 + i * rx * 0.38 + (w - 2.5)), gy = Math.round(cy - ry * 0.35 + (i % 2) * ry * 0.4); x.fillRect(gx, gy, 4, 1); x.fillRect(gx + 3, gy - 1, 2, 1); }
+      x.fillStyle = '#86b0d4';   // old hairline cracks
+      for (let i = 0; i < 2; i++) { const gx = Math.round(cx + (i ? -1 : 1) * rx * 0.35), gy = Math.round(cy + (i ? -1 : 1) * ry * 0.2); x.fillRect(gx, gy, 3, 1); x.fillRect(gx + (i ? -2 : 3), gy + 1, 2, 1); }
+    } else {
+      pxEllipse(x, cx, cy, rx + 1, ry, '#e6f4ff', w + 2);   // the broken edge
+      pxEllipse(x, cx, cy + 1, rx - 2, ry - 2, '#21425f', w + 4);
+      pxEllipse(x, cx + 1, cy + 2, rx * 0.6, ry * 0.5, '#183249', w + 5);
+      x.fillStyle = '#e6f4ff';   // floes
+      for (let i = 0; i < 4; i++) {
+        const a = seed * 20 + i * 1.7, fx = Math.round(cx + Math.cos(a) * rx * 0.55), fy = Math.round(cy + 1 + Math.sin(a) * ry * 0.45);
+        x.fillRect(fx - 2, fy, 4 + (i % 2), 2); x.fillRect(fx - 1, fy - 1, 2, 1);
+      }
+      x.fillStyle = '#5d86ad'; x.fillRect(Math.round(cx - rx * 0.3), Math.round(cy + ry * 0.25), Math.round(rx * 0.5), 1);   // a ripple
+    }
+    sheetCache.set(key, c);
+    return c;
+  }
   // drifting banks of mist (Туманная топь), above the actors and under the night
   let mistPuff = null;
   function drawMist(t, camX, camY) {
@@ -1317,6 +1348,7 @@ function createRenderer(canvas) {
   }
   // Пугало (ENEMIES.*.gaze): how high it is in its hop (`a.hopP` 0..1 through a hop and the rest after it), and its frame:
   // 0 standing still, 1 crouched on its pole, 2 in the air, 3 landing
+  function swimDip(a) { const C = CONFIG.thinice; return Math.max(0, Math.min(1, (C.swim - a.swimT) / 0.25, a.swimT / 0.4)); }   // Тонкий лёд: how far under, going down and coming out
   function crowLift(a, G) { const air = G.hop / (G.hop + G.rest); return a.hopP < air ? Math.round(Math.sin(Math.PI * a.hopP / air) * 6) : 0; }
   function crowFrame(a, G, ice) {
     if (ice || a.state !== 'hop') return 0;
@@ -3201,6 +3233,32 @@ function createRenderer(canvas) {
           }
         }
     }
+    if (MAPS[s.mapId || 'forest'].thinice) {   // Тонкий лёд: sheets laid out by iceSheet in core.js; cracks spread under a heavy foot; the holes
+      const C = CONFIG.thinice, CW = CONFIG.snowbank.cell * PPU;
+      for (let cx = Math.floor(camX / CW) - 1; cx <= Math.floor((camX + W) / CW) + 1; cx++)
+        for (let cy = Math.floor(camY / CW) - 1; cy <= Math.floor((camY + H) / CW) + 1; cy++) {
+          const b = iceSheet(s, cx, cy);
+          if (!b) continue;
+          const rx = Math.round(b.rx * PPU), ry = Math.round(rx * C.flat), bx = X(b.x), by = Y(b.y);
+          if (bx < -rx - 10 || bx > W + rx + 10 || by < -ry - 10 || by > H + ry + 10) continue;
+          const o = s.ice.find(q => q.cx === cx && q.cy === cy), ox = Math.round(bx) - rx - 4, oy = Math.round(by) - ry - 4;
+          if (o && o.open) {
+            l.drawImage(sheetImage(rx, b.seed, true), ox, oy);
+            const q = (o.t - (C.open - C.refreeze)) / C.refreeze;   // freezing over
+            if (q > 0) { l.globalAlpha = Math.min(1, q); l.drawImage(sheetImage(rx, b.seed, false), ox, oy); l.globalAlpha = 1; }
+            continue;
+          }
+          l.drawImage(sheetImage(rx, b.seed, false), ox, oy);
+          if (o) {   // cracking: dark rays run out from the middle
+            const k = Math.min(1, o.t / C.crack);
+            l.fillStyle = '#2f4f7d';
+            for (let i = 0; i < 6; i++) {
+              const a = i / 6 * Math.PI * 2 + b.seed * 3, n = Math.round(rx * 0.9 * k);
+              for (let j = 0; j < n; j += 2) l.fillRect(Math.round(bx + Math.cos(a) * j + ((j >> 2) % 2 ? 1 : -1) * (i % 2)), Math.round(by + Math.sin(a) * j * C.flat), 2, 1);
+            }
+          }
+        }
+    }
     for (const r of s.risers || []) {   // a beaten drowned under the surface: rings and bubbles where it will come up
       const cx = X(r.e.x), cy = Y(r.e.y) + 8;
       if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;
@@ -5019,7 +5077,8 @@ function createRenderer(canvas) {
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
-        + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0);   // Пугало: up off its pole and down
+        + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
+        - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0);   // Тонкий лёд: sunk to the chest
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -5374,6 +5433,13 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'lighter';
         glow(sx + (flip ? -ox : ox), sy + bob + oy, 5 + k * 10, 'rgba(120,255,110,A)', 0.4 + k * 0.45);
         l.globalCompositeOperation = 'source-over';
+      }
+      if (a.swimT > 0 && !ice) {   // Тонкий лёд: in the water up to the chest, rings going out round it
+        const hh = sz.h * (a.elite ? 1.7 : 1), ww = sz.w * (a.elite ? 1.7 : 1), S = Math.round(hh * 0.3 * swimDip(a)), wl = Math.round(sy + bob + hh / 2) - 1;
+        pxEllipse(l, sx, wl + S / 2 + 1, Math.round(ww * 0.6), Math.round(S / 2) + 2, '#21425f');
+        const rr = (s.t * 1.6 + a.phase) % 1;
+        l.strokeStyle = `rgba(214,236,255,${(0.8 * (1 - rr)).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(sx, wl + 1, ww * (0.45 + rr * 0.4), 2 + rr * 2, 0, 0, Math.PI * 2); l.stroke();
       }
       if (d.peck && a.state === 'peck' && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow
         const ux = a.cdx || 0, uy = a.cdy || 0, cx = sx, cy = sy + bob - lift;
@@ -6991,6 +7057,22 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + (f.nx - f.ny * sp) * d), Math.round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'icebreak') {   // Тонкий лёд: the sheet gives way, shards of it jump up and fall back
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), t = f.t, R = f.rx * PPU;
+        for (let i = 0; i < 12; i++) {
+          const an = i / 12 * Math.PI * 2 + 0.2, v = R * (0.8 + (i % 3) * 0.3), px = Math.round(cx + Math.cos(an) * v * Math.min(t, 0.3) * 2.2), py = Math.round(cy + Math.sin(an) * v * 0.5 * Math.min(t, 0.3) * 2.2 - 60 * t + 160 * t * t);
+          l.fillStyle = `rgba(42,64,108,${(0.7 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, 4, 3);
+          l.fillStyle = `rgba(236,248,255,${a.toFixed(3)})`; l.fillRect(px, py, i % 2 ? 2 : 3, 1);
+        }
+      } else if (f.type === 'icedunk') {   // a foe falls into the water: a splash and drops
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), t = f.t, R = f.r * PPU;
+        l.strokeStyle = `rgba(214,236,255,${(0.9 * a).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy, R * (0.8 + k * 1.2), R * 0.35 * (0.8 + k * 1.2), 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 7; i++) {
+          const an = -Math.PI / 2 + (i - 3) * 0.35, v = 40 + (i % 3) * 12;
+          l.fillStyle = i % 2 ? `rgba(236,248,255,${a.toFixed(3)})` : `rgba(80,130,180,${a.toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(an) * v * t), Math.round(cy - 2 + Math.sin(an) * v * t + 120 * t * t), 2, 2);
+        }
       } else if (f.type === 'rookpeck') {   // Грач на огонёк: the beak strikes the glow, black feathers fly and drift down
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), t = f.t;
         if (k < 0.3) { l.fillStyle = `rgba(255,255,240,${(1 - k / 0.3).toFixed(3)})`; l.fillRect(Math.round(cx) - 3, Math.round(cy), 7, 1); l.fillRect(Math.round(cx), Math.round(cy) - 3, 1, 7); }

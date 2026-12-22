@@ -118,6 +118,32 @@ namespace Twilight.Core
               }
             }
         }
+        if (MAPS[Or(s.mapId, "forest")].thinice) {   // Тонкий лёд: sheets laid out by iceSheet in core.js; cracks spread under a heavy foot; the holes
+          var TI = CONFIG.thinice; var CW = CONFIG.snowbank.cell * PPU;
+          for (double cx = Floor(camX / CW) - 1; cx <= Floor((camX + W) / CW) + 1; cx++)
+            for (double cy = Floor(camY / CW) - 1; cy <= Floor((camY + H) / CW) + 1; cy++) {
+              var b = iceSheet(s, cx, cy);
+              if (b == null) continue;
+              double rx = Round(b.rx * PPU); double ry = Round(rx * TI.flat); var bx = X(b.x); var by = Y(b.y);
+              if (bx < -rx - 10 || bx > W + rx + 10 || by < -ry - 10 || by > H + ry + 10) continue;
+              var o = s.ice.Find(q => q.cx == cx && q.cy == cy); var ox = Round(bx) - rx - 4; var oy = Round(by) - ry - 4;
+              if (o != null && o.open) {
+                l.drawImage(sheetImage(rx, b.seed, true), ox, oy);
+                var q = (o.t - (TI.open - TI.refreeze)) / TI.refreeze;   // freezing over
+                if (q > 0) { l.globalAlpha = Min(1, q); l.drawImage(sheetImage(rx, b.seed, false), ox, oy); l.globalAlpha = 1; }
+                continue;
+              }
+              l.drawImage(sheetImage(rx, b.seed, false), ox, oy);
+              if (o != null) {   // cracking: dark rays run out from the middle
+                var k = Min(1, o.t / TI.crack);
+                l.fillStyle = "#2f4f7d";
+                for (int i = 0; i < 6; i++) {
+                  var a = (double)i / 6 * PI * 2 + b.seed * 3; var n = Round(rx * 0.9 * k);
+                  for (int j = 0; j < n; j += 2) l.fillRect(Round(bx + Cos(a) * j + (((j >> 2) % 2) != 0 ? 1 : -1) * (i % 2)), Round(by + Sin(a) * j * TI.flat), 2, 1);
+                }
+              }
+            }
+        }
         for (var (l_r, i_r) = ((s.risers ?? new List<Riser>()), 0); i_r < l_r.Count; i_r++) { var r = l_r[i_r];   // a beaten drowned under the surface: rings and bubbles where it will come up
           var cx = X(r.e.x); var cy = Y(r.e.y) + 8;
           if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;

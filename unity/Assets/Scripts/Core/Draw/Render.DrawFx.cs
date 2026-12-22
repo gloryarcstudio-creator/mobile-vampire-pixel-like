@@ -956,6 +956,22 @@ namespace Twilight.Core
               l.fillRect(Round(cx + (f.nx - f.ny * sp) * d), Round(cy + 4 + (f.ny + f.nx * sp) * d * 0.7 - 6 * k * (1 - k)), 2, 1 + (i % 2));
             }
             l.globalAlpha = 1;
+          } else if (f.type == "icebreak") {   // Тонкий лёд: the sheet gives way, shards of it jump up and fall back
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var t = f.t; var R = f.rx * PPU;
+            for (int i = 0; i < 12; i++) {
+              var an = (double)i / 12 * PI * 2 + 0.2; var v = R * (0.8 + (i % 3) * 0.3); var px = Round(cx + Cos(an) * v * Min(t, 0.3) * 2.2); var py = Round(cy + Sin(an) * v * 0.5 * Min(t, 0.3) * 2.2 - 60 * t + 160 * t * t);
+              l.fillStyle = "rgba(42,64,108," + (0.7 * a).toFixed(3) + ")"; l.fillRect(px - 1, py - 1, 4, 3);
+              l.fillStyle = "rgba(236,248,255," + a.toFixed(3) + ")"; l.fillRect(px, py, i % 2 != 0 ? 2 : 3, 1);
+            }
+          } else if (f.type == "icedunk") {   // a foe falls into the water: a splash and drops
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var t = f.t; var R = f.r * PPU;
+            l.strokeStyle = "rgba(214,236,255," + (0.9 * a).toFixed(3) + ")"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(cx, cy, R * (0.8 + k * 1.2), R * 0.35 * (0.8 + k * 1.2), 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 7; i++) {
+              var an = -PI / 2 + (i - 3) * 0.35; var v = 40 + (i % 3) * 12;
+              l.fillStyle = i % 2 != 0 ? "rgba(236,248,255," + a.toFixed(3) + ")" : "rgba(80,130,180," + a.toFixed(3) + ")";
+              l.fillRect(Round(cx + Cos(an) * v * t), Round(cy - 2 + Sin(an) * v * t + 120 * t * t), 2, 2);
+            }
           } else if (f.type == "rookpeck") {   // Грач на огонёк: the beak strikes the glow, black feathers fly and drift down
             var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var t = f.t;
             if (k < 0.3) { l.fillStyle = "rgba(255,255,240," + (1 - k / 0.3).toFixed(3) + ")"; l.fillRect(Round(cx) - 3, Round(cy), 7, 1); l.fillRect(Round(cx), Round(cy) - 3, 1, 7); }
