@@ -558,6 +558,13 @@ const CONFIG = {
           // none holds plain gold or a crystal (the roll is on the finds alone), a beaten Фонарь-обманка's neither. Arrows show
           // the lanterns off screen within `arrow` screens (sleeping false lanterns among them: they look like any other)
           lamps: { every: 0.5, max: 3, first: 2, arrow: 1.6 },
+          // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
+          // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
+          // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
+          // Her trail lies while she runs and `life` s more; a foe that steps within `w` of the part she has run stumbles
+          // (stands `trip` s) and is jinxed for `jinx` s: every blow on it lands double. Each foe once a cat; the guardians and
+          // the Lord, a vulture up in the sky and anything hidden or asleep are let be. The stumble sound at most once in `snd` s
+          cat: { first: 2, every: 15, gap: 30, near: 18, edge: 10, speed: 110, life: 4, w: 4, trip: 0.5, jinx: 6, snd: 0.12 },
           // Место силы: `first` s after it is taken and then every `every` s a golden circle (radius `r`, squashed `flat`) lights
           // up `dist` from the hero, ahead of him while he runs (± `spread`); it stands `life` s (blinks the last `warn` s). His
           // feet inside: damage +`might`
@@ -2060,6 +2067,7 @@ const OMENS = {
   umbra: { name: 'Тень-спутница', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
   place: { name: 'Место силы', icon: 'iOmenPlace', text: 'Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%' },
   strew: { name: 'Россыпь', icon: 'iOmenStrew', text: 'Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется' },
+  cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 
 // Сверх предела: once the cards run out of weapons and items to raise, small boons fill them. Each can be taken again

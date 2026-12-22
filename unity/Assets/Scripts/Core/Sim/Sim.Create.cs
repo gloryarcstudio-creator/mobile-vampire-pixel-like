@@ -462,6 +462,7 @@ namespace Twilight.Core
                 strewN = 0,
                 strewFoes = 0,
                 strewKills = 0,
+                cat = null, catAt = 0, catRuns = 0, catTrips = 0, catCrits = 0, catKills = 0, catSndT = -1e9,
                 veilHits = 0,
                 gyres = new List<Foe>(),
                 gyreUp = 0,

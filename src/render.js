@@ -2063,6 +2063,53 @@ function createRenderer(canvas) {
     l.fillStyle = '#ff5a48'; l.fillRect(Math.round(cx) - 2, top - 1, 5, 1); l.fillRect(Math.round(cx) - 1, top, 3, 1); l.fillRect(Math.round(cx), top + 1, 1, 1);
     l.fillStyle = '#ffcabd'; l.fillRect(Math.round(cx) - 1, top - 1, 1, 1);
   }
+  // Чёрная кошка: her trail on the ground: small paw prints, left and right by turns, along the part she has run, each
+  // with a faint violet glow so it shows on ash and in the mines; the trail fades over its last second
+  function catGround(s, X, Y) {
+    const c = s.cat, K = CONFIG.omen.cat, fade = c.d < c.len ? 1 : Math.max(0, Math.min(1, (K.life - c.t) / 1));
+    if (fade <= 0) return;
+    const pts = [];
+    for (let d = 2, i = 0; d < c.d; d += 4.5, i++) {
+      const o = i % 2 ? 1.2 : -1.2, x = Math.round(X(c.x + c.ux * d + c.nx * o)), y = Math.round(Y(c.y + c.uy * d + c.ny * o));
+      if (x > -4 && y > -4 && x < W + 4 && y < H + 4) pts.push([x, y]);
+    }
+    l.globalCompositeOperation = 'lighter';
+    for (const [x, y] of pts) glow(x, y, 4, 'rgba(170,130,255,A)', 0.22 * fade);
+    l.globalCompositeOperation = 'source-over';
+    l.globalAlpha = 0.85 * fade;
+    for (const [x, y] of pts) { l.fillStyle = '#1a1226'; l.fillRect(x - 1, y, 2, 1); l.fillRect(x - 1, y - 1, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillStyle = '#b496f0'; l.fillRect(x, y - 1, 1, 1); }
+    l.globalAlpha = 1;
+  }
+  // the cat herself, over the crowd and the night: a soft violet halo, her shadow, the running cat, her yellow eyes glinting
+  function drawCat(s, X, Y) {
+    const c = s.cat;
+    if (c.d >= c.len) return;
+    const x = X(c.x + c.ux * c.d), y = Y(c.y + c.uy * c.d);
+    if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return;
+    const fr = Math.floor(s.t * 14) % 4, flip = c.ux < 0;
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 3, 12, 'rgba(150,110,255,A)', 0.3); l.globalCompositeOperation = 'source-over';
+    shadow(x, y + 2, 9);
+    spr('blackcat', fr, x, Math.round(y - 4 - (fr % 2)), flip, false);
+    const ex = Math.round(x + (flip ? -6 : 6)), ey = Math.round(y - 6 - (fr % 2));
+    l.globalCompositeOperation = 'lighter'; glow(ex, ey, 3, 'rgba(255,224,64,A)', 0.6); l.globalCompositeOperation = 'source-over';
+  }
+  // a jinxed foe: a small black cat's head with yellow eyes bobbing over it, rimmed in violet so it reads on any ground;
+  // it blinks out over the last second
+  function drawJinx(s, X, Y) {
+    for (const e of s.enemies) {
+      if (!(e.jinxT > 0) || e.dead || e.under) continue;
+      if (e.jinxT < 1 && Math.floor(s.t * 10) % 2) continue;
+      const sx = Math.round(X(e.x)), sy = Y(e.y);
+      if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
+      const d = ENEMIES[e.type], sp = SP[e.spr || d.sprite], ek = e.elite ? eliteScale(d.sprite) : 1, hh = (sp ? sp[0].h : 12) * ek;
+      const top = Math.round(sy - hh / 2 - 9 + Math.sin(s.t * 5 + e.id) * 1.2) - (e.fearT > 0 ? 9 : 0);
+      l.fillStyle = 'rgba(184,150,240,0.75)';   // the rim
+      l.fillRect(sx - 4, top + 1, 9, 4); l.fillRect(sx - 3, top + 5, 7, 1); l.fillRect(sx - 3, top - 1, 2, 2); l.fillRect(sx + 2, top - 1, 2, 2);
+      l.fillStyle = '#0c0812';
+      l.fillRect(sx - 3, top + 1, 7, 3); l.fillRect(sx - 2, top + 4, 5, 1); l.fillRect(sx - 3, top, 1, 1); l.fillRect(sx + 3, top, 1, 1); l.fillRect(sx - 2, top, 1, 1); l.fillRect(sx + 2, top, 1, 1);
+      l.fillStyle = '#ffe040'; l.fillRect(sx - 2, top + 2, 1, 1); l.fillRect(sx + 2, top + 2, 1, 1);
+    }
+  }
   // Болотные огни. wispPos: where the light is now (flitting from the last spot to the new one along a low arc)
   function wispPos(w) {
     const p = w.pts[w.k];
@@ -4476,6 +4523,7 @@ function createRenderer(canvas) {
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
+    if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -6276,6 +6324,7 @@ function createRenderer(canvas) {
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
+    if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.thralls) drawThralls(s, X, Y);
     if (s.murkN) drawMurkMarks(s, X, Y);
     drawRings(s, X, Y);
@@ -7683,6 +7732,14 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'cattrip') {   // Чёрная кошка: a foe trips on her trail: a puff of dust at its feet, two little stars spinning up
+        const q = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.fillStyle = `rgba(150,130,110,${(0.7 * (1 - q)).toFixed(3)})`;
+        for (let i = 0; i < 6; i++) { const a = i * 1.05, R = 2 + q * 6; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + 3 + Math.sin(a) * R * 0.4), 1 + (i & 1), 1); }
+        for (let i = 0; i < 2; i++) {
+          const a = s.t * 9 + i * Math.PI, sx = Math.round(cx + Math.cos(a) * 4), sy = Math.round(cy - 8 - q * 6 + Math.sin(a) * 1.5);
+          l.globalAlpha = 1 - q; l.fillStyle = '#fff2a0'; l.fillRect(sx, sy - 1, 1, 3); l.fillRect(sx - 1, sy, 3, 1); l.globalAlpha = 1;
+        }
       } else if (f.type === 'placein') {   // Место силы: stepping into the circle, a ring of gold runs out from his feet
         const k = f.t / f.life, rr = 4 + k * 22;
         l.globalAlpha = 1 - k; l.strokeStyle = '#ffe08a'; l.lineWidth = 1;

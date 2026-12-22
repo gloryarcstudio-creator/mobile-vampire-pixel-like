@@ -1471,6 +1471,14 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * 0.7 + k * 3), 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "cattrip") {   // Чёрная кошка: a foe trips on her trail: a puff of dust at its feet, two little stars spinning up
+            var q = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
+            l.fillStyle = "rgba(150,130,110," + (0.7 * (1 - q)).toFixed(3) + ")";
+            for (int i = 0; i < 6; i++) { var a = i * 1.05; var R = 2 + q * 6; l.fillRect(Round(cx + Cos(a) * R), Round(cy + 3 + Sin(a) * R * 0.4), 1 + (i & 1), 1); }
+            for (int i = 0; i < 2; i++) {
+              var a = s.t * 9 + i * PI; double sx = Round(cx + Cos(a) * 4), sy = Round(cy - 8 - q * 6 + Sin(a) * 1.5);
+              l.globalAlpha = 1 - q; l.fillStyle = "#fff2a0"; l.fillRect(sx, sy - 1, 1, 3); l.fillRect(sx - 1, sy, 3, 1); l.globalAlpha = 1;
+            }
           } else if (f.type == "placein") {   // Место силы: stepping into the circle, a ring of gold runs out from his feet
             var k = f.t / f.life; var rr = 4 + k * 22;
             l.globalAlpha = 1 - k; l.strokeStyle = "#ffe08a"; l.lineWidth = 1;

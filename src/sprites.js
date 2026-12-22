@@ -3790,6 +3790,24 @@ function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
 // small round ears and pale jade eyes. 0–1 slinking, 2 crouched (hindquarters up, tail lashing), 3 in the air, stretched out
 const LEOPARD = ['#23263a', '#4d536e', '#868ca6', '#b9bdcc', '#e2e2e8'];
 const ROSETTE = '#33364e';
+// Чёрная кошка: a small black cat in full run, tail held high with its tip hooked, ears up, one yellow eye; the ramp runs
+// from ink to a cold violet so she shows on dark ground, and the outline is a violet grey, not ink
+const BLACKCAT = ['#07050b', '#110d18', '#1c1626', '#2c2440', '#45395e'];
+function mkBlackcat(f) {
+  const p = PF.create(20, 13), C = BLACKCAT, b = f % 2, far = C.slice(0, 3);
+  PF.capsule(p, 5, 6 + b, 2.6, 3.2, 1, 0.9, C, { bias: 0.4 }); PF.capsule(p, 2.6, 3.2, 3.6, 0.9, 0.9, 0.7, C, { bias: 0.4 });   // the tail, up and hooked
+  if (b) { PF.capsule(p, 7.5, 8.5, 8.6, 12, 0.9, 0.8, far); PF.capsule(p, 13, 8.5, 12, 12, 0.9, 0.8, far); }   // gathered: far legs under her
+  else { PF.capsule(p, 6.5, 8, 3.6, 11.4, 0.9, 0.8, far); PF.capsule(p, 14, 8, 17.2, 11.2, 0.9, 0.8, far); }   // stretched: far legs flung out
+  PF.ellipse(p, 10, 7 + b, 5.6, 2.4, C, { bias: 0.34 });
+  PF.ellipse(p, 15.4, 5 + b, 2.5, 2.1, C, { bias: 0.36 });
+  PF.poly(p, [[13.6, 4 + b], [14, 1.4 + b], [15.2, 3.4 + b]], C); PF.poly(p, [[15.8, 3.2 + b], [16.8, 1.2 + b], [17.4, 3.6 + b]], C);
+  PF.px(p, 17.6, 5.6 + b, C[2]);   // the muzzle
+  if (b) { PF.capsule(p, 7, 8.5, 9, 12, 1, 0.9, C); PF.capsule(p, 13.6, 8.6, 12.8, 12, 1, 0.9, C); }
+  else { PF.capsule(p, 7, 8, 3, 11.8, 1, 0.9, C); PF.capsule(p, 13.6, 8, 17.6, 11.6, 1, 0.9, C); }
+  PF.outline(p, { color: '#4a3c66' });
+  PF.px(p, 16.4, 4.6 + b, '#ffe040'); PF.px(p, 15.2, 4.6 + b, '#a88a20');   // the eyes
+  return p;
+}
 function mkLeopard(f) {
   const p = PF.create(32, 20), L = LEOPARD, dark = L.slice(0, 4), eye = ['#16302a', '#3f8f78', '#a8f0d6'];
   const ros = pts => { for (const [x, y] of pts) { PF.px(p, x, y, ROSETTE); PF.px(p, x + 1, y - 1, ROSETTE); PF.px(p, x + 2, y, ROSETTE); } };   // open rosettes
@@ -7029,6 +7047,7 @@ const SPRITES = {
   cone: { n: 4, make: mkCone },
   tick:     { n: 4, make: mkTick },
   leopard:  { n: 4, make: mkLeopard },
+  blackcat: { n: 4, make: mkBlackcat },
   elk:      { n: 6, make: mkElk },              // Сохатый: 0–1 walking, 2 antlers lowered, 3–4 at the gallop, 5 snorting          // Снежный барс: 0–1 slinking, 2 crouched, 3 in the air
   strider:  { n: 3, make: mkStrider },          // Водомерка: 0 glide, 1 reach, 2 push
   vulture:  { n: 4, make: mkVulture },
@@ -7357,6 +7376,13 @@ Object.assign(ICON_MAKERS, {
     for (let d = 1; d <= 4; d++) { const c = d < 3 ? '#ffffff' : '#fff2b0'; PF.px(p, 8, 8 - d, c); PF.px(p, 8 - d, 8, c); PF.px(p, 8 + d, 8, c); if (d < 3) PF.px(p, 8, 8 + d, c); }
     for (const [x, y] of [[6, 6], [10, 6], [6, 10], [10, 10]]) PF.px(p, x, y, '#ffd8d0');
     PF.px(p, 8, 8, '#ffffff'); PF.px(p, 8, 10, '#ff6e5e'); PF.px(p, 7, 11, '#b0302a'); PF.px(p, 8, 11, '#ff6e5e'); PF.px(p, 9, 11, '#b0302a'); PF.px(p, 8, 12, '#b0302a'); },
+  iOmenCat: p => { omenSky(p);   // Чёрная кошка: a black cat sitting against a full moon, yellow eyes, her tail curled round her paws
+    PF.ellipse(p, 8.4, 7, 4.4, 4.4, ['#b8a878', '#e0d4a4', '#fff4cc'], { bias: 0.6, rim: false });
+    const K = '#08060c';
+    PF.ellipse(p, 8, 11.4, 3.2, 2.6, [K, K, '#1c1626'], { rim: false }); PF.ellipse(p, 8, 7, 2.3, 2, [K, K, '#1c1626'], { rim: false });
+    PF.poly(p, [[5.8, 6.4], [6.2, 3.6], [7.6, 5.4]], [K]); PF.poly(p, [[8.4, 5.4], [9.8, 3.6], [10.2, 6.4]], [K]);
+    for (const [x, y] of [[11, 13], [12, 12], [12, 11], [11, 10]]) PF.px(p, x, y, K);
+    PF.px(p, 7, 7, '#ffe040'); PF.px(p, 9, 7, '#ffe040'); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });

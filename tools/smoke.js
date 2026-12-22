@@ -5788,6 +5788,47 @@ const META = {
       && strewT.on.before === '0,0,0' && /^1,(1[89]|2[0-2]),(1[89]|2[0-2]),0,true,true,true$/.test(strewT.on.flare) && strewT.on.kb
       && strewT.on.again.split(',')[0] === '1' && strewT.on.late === '2,true,true' && strewT.on.merged === 2 && strewT.on.merged2 === 3
       && !strewT.on.c && strewT.on.ev.split(' ').length === 3 && /^strew@5\.0/.test(strewT.on.ev) && strewT.icon, JSON.stringify(strewT));
+  // Чёрная кошка, the twenty-first omen: 2 s after it is taken (then every 15 s) a black cat runs across the whole screen
+  // along a line 30 from the hero toward the nearest foe; a foe on the part she has run (not ahead of her) stumbles and is
+  // jinxed for 6 s: every blow on it lands double; once a cat; a guardian is let be; the trail lies 4 s after she is gone
+  const catT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(11, { god: true }), h = g.hero, ev = [], r = {};
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = g.nextSwarm = g.herdT = g.fairyT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0;
+      if (on) { g.omenOffer = ['cat']; takeOmen(g, 0); }
+      g.stats.crit = -1;   // (takeOmen recounts the stats)
+      const foe = (x, y) => { const e = S.spawnEnemy(g, 'skeleton', h.x + x, h.y + y); e.hp = e.maxHp = 1e4; e.speed = 0; e.dmg = 0; e.riseT = 0; return e; };
+      const A = foe(60, 0), B = foe(-70, 40), C = foe(70, 30);
+      const step = n => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => v === 'cat' || v === 'cattrip').map(v => v + '@' + g.t.toFixed(1))); } };
+      const hit = e => { const h0 = e.hp; damageEnemy(g, e, 10, 1, 0, 0); return Math.round(h0 - e.hp); };
+      step(60 * 1.9); r.early = g.catRuns;
+      step(12); const c = g.cat; r.up = [g.catRuns, !!c].join();
+      if (!c) return r;
+      r.line = [+((c.x - h.x) * c.nx + (c.y - h.y) * c.ny).toFixed(1), +c.nx.toFixed(2), Math.abs(c.uy) > 0.99, Math.round(c.len - g.view.h - 20)].join();
+      A.x = h.x + 30; A.y = h.y; step(1); r.ahead = [A.jinxT > 0, g.catTrips].join();   // on her line, but she isn't there yet
+      A.x = h.x + 60;
+      const along = (A.y - c.y) * c.uy + (h.x + 30 - c.x) * c.ux;
+      let n = 0; while (g.cat && g.cat.d < along + 5 && n++ < 600) step(1);
+      A.x = h.x + 30; step(1);
+      r.trip = [A.jinxT > 5.9, A.dazeT > 0.4, g.catTrips, A.catN === g.catRuns, g.fx.some(f => f.type === 'cattrip')].join();
+      C.boss = true; C.x = h.x + 30; C.y = h.y + 30; step(1); r.boss = [C.jinxT > 0, g.catTrips].join(); C.boss = false; C.x = h.x + 70;
+      A.x = h.x + 60; step(2); A.x = h.x + 30; step(1); r.once = g.catTrips;
+      r.dmg = [hit(B), hit(A), g.catCrits].join();
+      n = 0; while (g.cat && g.cat.d < g.cat.len && n++ < 600) step(1); const done = g.t;
+      while (g.cat && n++ < 1200) step(1); r.trail = +(g.t - done).toFixed(1);
+      step(60 * 3); r.after = [A.jinxT > 0, hit(A)].join();
+      n = 0; while (g.catRuns < 2 && n++ < 1200) step(1); r.next = +g.t.toFixed(1);
+      r.ev = ev.join(' ');
+      return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenCat', 2)) };
+  });
+  check('Чёрная кошка: через 2 с после знамения кошка бежит через весь экран в 30 шагах от героя к ближнему врагу; кто переступит пройденный ею след, спотыкается, и 6 с каждый удар по нему двойной; второй раз за кошку нет, стража не трогает, впереди неё ничего; след лежит 4 с; следующая через 15 с; без знамения кошки нет',
+    catT.off.early === 0 && catT.off.up === '0,false' && catT.on.early === 0 && catT.on.up === '1,true'
+      && /^30,1,true,0$/.test(catT.on.line) && catT.on.ahead === 'false,0' && catT.on.trip === 'true,true,1,true,true' && catT.on.boss === 'false,1' && catT.on.once === 1
+      && /^(9|10|11),(1[89]|2[0-2]),1$/.test(catT.on.dmg) && catT.on.trail === 4 && /^false,(9|10|11)$/.test(catT.on.after) && catT.on.next === 17
+      && /^cat@2\.0 cattrip@\d+\.\d cat@17\.0$/.test(catT.on.ev) && catT.icon, JSON.stringify(catT));
   // Разбег, the sixteenth omen: every second run without a stop is +2% damage, up to +30% at 15 s; a pause shorter than 0.4 s
   // keeps it (and adds nothing), a longer stand loses it all with a scuff of dust; held by roots he keeps it; a dash counts
   // as running; full, it whooshes once; without the omen nothing

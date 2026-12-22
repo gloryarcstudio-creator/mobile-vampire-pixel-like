@@ -88,7 +88,7 @@ function createGame(seed, opts = {}) {
     avalT: 1e9, aval: null, avalN: 0, avalanches: 0, avalHits: 0, avalDry: 0, avalBest: 0, buried: 0,   // Лавина (foes buried in one, the most)
     riftT: 1e9, rift: null, riftN: 0, rifts: 0, riftHits: 0, riftDry: 0, riftKills: 0, riftBest: 0,   // Разлом: the next, the open one, how many came, hero burnt (at the opening), dry ones, foes it burnt
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
-    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, arrowStuck: 0, arrowKills: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
+    seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, arrowStuck: 0, arrowKills: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0, cat: null, catAt: 0, catRuns: 0, catTrips: 0, catCrits: 0, catKills: 0, catSndT: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
     hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
@@ -1561,6 +1561,7 @@ function enemySystem(s, dt) {
     }
     if (e.trait) eliteTrait(s, e, dt);
     if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
+    if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
     if (e.blink) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
@@ -5501,7 +5502,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
   if (e.calm) elkAnger(s, e);   // Сохатый: struck, it turns on the hero
   const pure = s.pureHit; s.pureHit = false;   // Искра в склянке: the spark carries a blow already counted with might and crits
-  const crit = !pure && s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
+  const roll = !pure && s.rng() < CONFIG.critChance + s.stats.crit, jinx = !pure && e.jinxT > 0, crit = roll || jinx, raw = dmg;   // Чёрная кошка: a jinxed foe takes every blow double
+  if (jinx && !roll) s.catCrits++;
   dmg = pure ? Math.max(1, Math.round(dmg)) : Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
@@ -5744,6 +5746,7 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (e.jinxT > 0) s.catKills++;   // Чёрная кошка: felled while its luck was out
   if (MAPS[s.mapId].carrion) {   // Падаль: a beast felled on the sands is left for the vultures; a vulture felled at its meal is counted
     if (!e.boss && !e.prop && CONFIG.carrion.from.includes(e.type)) leaveCarrion(s, e);
     else if (ENEMIES[e.type].dive && e.state === 'feed') s.carrionFelled++;
@@ -8923,6 +8926,40 @@ function placeStep(s, dt) {
   }
   if (was !== s.placeLeft > 0) { recalcStats(s); if (was) s.events.push('placeout'); }   // the gold wears off `linger` s after he steps out
 }
+// Чёрная кошка: every `every` s a black cat runs across the screen between the hero and the nearest foe (CONFIG.omen.cat).
+// Her path crosses the line to that foe `gap` from the hero, clipped to the screen round him and `edge` beyond it. A foe
+// that steps within `w` of the part she has run, while she runs and `life` s after, stumbles and is jinxed (damageEnemy)
+function catStep(s, dt) {
+  const K = CONFIG.omen.cat, h = s.hero;
+  if (!s.cat && s.t >= s.catAt) {
+    const t = nearestEnemies(s, 1)[0];
+    if (!t) s.catAt = s.t + 1;   // nobody to cross: look again in a second
+    else {
+      s.catAt = s.t + K.every;
+      const D = Math.hypot(t.x - h.x, t.y - h.y), a = Math.atan2(t.y - h.y, t.x - h.x), g = Math.max(K.near, Math.min(K.gap, D * 0.6));
+      const nx = Math.cos(a), ny = Math.sin(a), side = s.rng() < 0.5 ? 1 : -1, ux = -ny * side, uy = nx * side;
+      const cx = h.x + nx * g, cy = h.y + ny * g, W = s.view.w / 2 + K.edge, H = s.view.h / 2 + K.edge;
+      let t0 = -1e9, t1 = 1e9;
+      if (Math.abs(ux) > 1e-9) { const a1 = (h.x - W - cx) / ux, a2 = (h.x + W - cx) / ux; t0 = Math.max(t0, Math.min(a1, a2)); t1 = Math.min(t1, Math.max(a1, a2)); }
+      if (Math.abs(uy) > 1e-9) { const a1 = (h.y - H - cy) / uy, a2 = (h.y + H - cy) / uy; t0 = Math.max(t0, Math.min(a1, a2)); t1 = Math.min(t1, Math.max(a1, a2)); }
+      s.cat = { x: cx + ux * t0, y: cy + uy * t0, ux, uy, nx, ny, len: t1 - t0, d: 0, t: 0, n: 0, seed: s.rng() };
+      s.catRuns++; s.events.push('cat');
+    }
+  }
+  const c = s.cat;
+  if (!c) return;
+  if (c.d < c.len) c.d = Math.min(c.len, c.d + K.speed * dt);
+  else if ((c.t += dt) >= K.life) { s.cat = null; return; }
+  for (const e of s.enemies) {
+    if (e.dead || e.boss || e.under || e.sleep || e.thrall || e.blink || e.catN === s.catRuns || e.state === 'sky' || e.state === 'hide' || e.state === 'fly') continue;
+    const rx = e.x - c.x, ry = e.y - c.y, along = rx * c.ux + ry * c.uy;
+    if (along < 0 || along > c.d || Math.abs(rx * c.nx + ry * c.ny) > K.w) continue;
+    e.catN = s.catRuns; e.jinxT = K.jinx; e.dazeT = Math.max(e.dazeT || 0, K.trip);
+    c.n++; s.catTrips++;
+    addFx(s, { type: 'cattrip', x: e.x, y: e.y, t: 0, life: 0.45 });
+    if (s.t - s.catSndT >= K.snd) { s.catSndT = s.t; s.events.push('cattrip'); }
+  }
+}
 function rimeBurst(s) {
   const R = CONFIG.omen.rime, h = s.hero;
   s.rimeT = 0; s.rimes++;
@@ -8989,6 +9026,7 @@ function omenSystem(s, dt) {
   }
   if (hasOmen(s, 'umbra') && !s.over) umbraStep(s);
   if (hasOmen(s, 'place') && !s.over) placeStep(s, dt);
+  if (hasOmen(s, 'cat') && !s.over) catStep(s, dt);
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -9099,6 +9137,7 @@ function takeOmen(s, i) {
   s.omens.push(id); s.omenOffer = null; s.buildVersion++;
   if (id === 'storm') s.stormT = 1;
   if (id === 'place') s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
+  if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
   if (id === 'lamps') s.propT = Math.min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
   if (id === 'hunt') s.nextElite = s.t + Math.max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
   recalcStats(s);
@@ -9381,7 +9420,7 @@ function loadRun(json) {
   s.sapPlanted = s.sapPlanted || 0; s.sapTrips = s.sapTrips || 0; s.sapBursts = s.sapBursts || 0; s.sapHits = s.sapHits || 0; s.sapFoes = s.sapFoes || 0; s.sapKills = s.sapKills || 0; s.sapGas = s.sapGas || 0; s.lastSap = s.lastSap ?? -1e9; s.quarrelShots = s.quarrelShots || 0; s.quarrelHits = s.quarrelHits || 0; s.quarrelFoes = s.quarrelFoes || 0; s.quarrelKills = s.quarrelKills || 0; s.quarrelGrazes = s.quarrelGrazes || 0; s.lastQuarrel = s.lastQuarrel ?? -1e9; s.lensSpots = s.lensSpots || 0; s.lensBurns = s.lensBurns || 0; s.lensFoes = s.lensFoes || 0; s.lensKills = s.lensKills || 0; s.lastLens = s.lastLens ?? -1e9;
   s.jetSweeps = s.jetSweeps || 0; s.jetBurns = s.jetBurns || 0; s.jetFoes = s.jetFoes || 0; s.jetKills = s.jetKills || 0; s.lastJet = s.lastJet ?? -1e9; s.skateSeen = s.skateSeen || 0; s.skateBites = s.skateBites || 0; s.skateTurns = s.skateTurns || 0; s.skateSprays = s.skateSprays || 0; s.skateWet = s.skateWet || 0; s.leopardLeaps = s.leopardLeaps || 0; s.moleRuns = s.moleRuns || 0; s.moleBites = s.moleBites || 0; s.moleLost = s.moleLost || 0; s.moleRingT = s.moleRingT || 0; s.pace = s.pace || 0;
   s.crowHops = s.crowHops || 0; s.crowFreezes = s.crowFreezes || 0; s.crowBites = s.crowBites || 0; s.crowSndT = s.crowSndT || 0;   // and before Пугало (C244)
-  s.arrowStuck = s.arrowStuck || 0; s.arrowKills = s.arrowKills || 0;   // and before arrows stuck in foes (C245) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
+  s.arrowStuck = s.arrowStuck || 0; s.arrowKills = s.arrowKills || 0;   // and before arrows stuck in foes (C245) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.cat = s.cat || null; s.catAt = s.catAt || 0; s.catRuns = s.catRuns || 0; s.catTrips = s.catTrips || 0; s.catCrits = s.catCrits || 0; s.catKills = s.catKills || 0; s.catSndT = s.catSndT ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;

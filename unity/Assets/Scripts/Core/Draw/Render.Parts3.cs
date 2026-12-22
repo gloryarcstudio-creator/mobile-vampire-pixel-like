@@ -219,6 +219,56 @@ namespace Twilight.Core
           l.fillStyle = col;
           for (int j = 0; j < 3; j++) for (int i = 0; i < 5; i++) if (RANK_ROWS[j][i] == '1') l.fillRect(x + i - 2, y + j, 1, 1);
         }
+        // Чёрная кошка: her trail on the ground: small paw prints, left and right by turns, along the part she has run, each
+        // with a faint violet glow so it shows on ash and in the mines; the trail fades over its last second
+        static void catGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var c = s.cat; var K = CONFIG.omen.cat; double fade = c.d < c.len ? 1 : Max(0, Min(1, (K.life - c.t) / 1));
+          if (fade <= 0) return;
+          var pts = new List<(double, double)>();
+          for (double d = 2, i = 0; d < c.d; d += 4.5, i++) {
+            double o = i % 2 != 0 ? 1.2 : -1.2, x = Round(X(c.x + c.ux * d + c.nx * o)), y = Round(Y(c.y + c.uy * d + c.ny * o));
+            if (x > -4 && y > -4 && x < W + 4 && y < H + 4) pts.Add((x, y));
+          }
+          l.globalCompositeOperation = "lighter";
+          foreach (var (x, y) in pts) glow(x, y, 4, "rgba(170,130,255,A)", 0.22 * fade);
+          l.globalCompositeOperation = "source-over";
+          l.globalAlpha = 0.85 * fade;
+          foreach (var (x, y) in pts) { l.fillStyle = "#1a1226"; l.fillRect(x - 1, y, 2, 1); l.fillRect(x - 1, y - 1, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillStyle = "#b496f0"; l.fillRect(x, y - 1, 1, 1); }
+          l.globalAlpha = 1;
+        }
+        // the cat herself, over the crowd and the night: a soft violet halo, her shadow, the running cat, her yellow eyes glinting
+        static void drawCat(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var c = s.cat;
+          if (c.d >= c.len) return;
+          double x = X(c.x + c.ux * c.d), y = Y(c.y + c.uy * c.d);
+          if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return;
+          double fr = Floor(s.t * 14) % 4; bool flip = c.ux < 0;
+          l.globalCompositeOperation = "lighter"; glow(x, y - 3, 12, "rgba(150,110,255,A)", 0.3); l.globalCompositeOperation = "source-over";
+          shadow(x, y + 2, 9);
+          spr("blackcat", fr, x, Round(y - 4 - (fr % 2)), flip, false);
+          double ex = Round(x + (flip ? -6 : 6)), ey = Round(y - 6 - (fr % 2));
+          l.globalCompositeOperation = "lighter"; glow(ex, ey, 3, "rgba(255,224,64,A)", 0.6); l.globalCompositeOperation = "source-over";
+        }
+        // a jinxed foe: a small black cat's head with yellow eyes bobbing over it, rimmed in violet so it reads on any ground;
+        // it blinks out over the last second
+        static void drawJinx(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+            if (!(e.jinxT > 0) || e.dead || e.under) continue;
+            if (e.jinxT < 1 && Floor(s.t * 10) % 2 != 0) continue;
+            double sx = Round(X(e.x)), sy = Y(e.y);
+            if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
+            var d = ENEMIES[e.type]; var sp = SP[Or(e.spr, d.sprite)]; double ek = e.elite ? eliteScale(d.sprite) : 1, hh = (T(sp) ? sp[0].h : 12) * ek;
+            double top = Round(sy - hh / 2 - 9 + Sin(s.t * 5 + e.id) * 1.2) - (e.fearT > 0 ? 9 : 0);
+            l.fillStyle = "rgba(184,150,240,0.75)";   // the rim
+            l.fillRect(sx - 4, top + 1, 9, 4); l.fillRect(sx - 3, top + 5, 7, 1); l.fillRect(sx - 3, top - 1, 2, 2); l.fillRect(sx + 2, top - 1, 2, 2);
+            l.fillStyle = "#0c0812";
+            l.fillRect(sx - 3, top + 1, 7, 3); l.fillRect(sx - 2, top + 4, 5, 1); l.fillRect(sx - 3, top, 1, 1); l.fillRect(sx + 3, top, 1, 1); l.fillRect(sx - 2, top, 1, 1); l.fillRect(sx + 2, top, 1, 1);
+            l.fillStyle = "#ffe040"; l.fillRect(sx - 2, top + 2, 1, 1); l.fillRect(sx + 2, top + 2, 1, 1);
+          }
+        }
         // Страшная личина: a scared foe shakes, a pale «!!» jumps over its head and drops of cold sweat fly off it
         static void drawFrights(Game s, Func<double, double> X, Func<double, double> Y)
         {

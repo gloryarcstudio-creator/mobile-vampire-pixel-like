@@ -483,6 +483,8 @@ namespace Twilight.Core
         public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
         public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
+        public Cat cat;   // Чёрная кошка (C260): the cat running across and her trail, or null
+        public double catAt = double.NaN, catRuns = double.NaN, catTrips = double.NaN, catCrits = double.NaN, catKills = double.NaN, catSndT = double.NaN;   // when the next comes, cats, foes tripped, blows doubled by bad luck, felled while jinxed, when a stumble was last heard
         public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero
         public List<Foe> gyres;
         public double gyreUp = double.NaN;
@@ -1047,6 +1049,7 @@ namespace Twilight.Core
         public Lasso lasso;                                // Аркан: caught in the noose, or flying back into the crowd
         public Thrall thrall;                              // Колдовская свирель: under the spell, going for its own kind
         public double dazeT = double.NaN;                  // and dazed where it came down
+        public double catN = double.NaN, jinxT = double.NaN;   // Чёрная кошка: which cat it tripped on, how long its bad luck lasts
         public double wx = double.NaN;
         public double wy = double.NaN;
         public double legLeft = double.NaN;
@@ -1981,6 +1984,14 @@ namespace Twilight.Core
         public double d = double.NaN;
         public double dir = double.NaN;
         public List<double> hit;
+    }
+
+    // s.cat (Чёрная кошка): where she set off, which way she runs (u) and the way to the foes (n), how long her path is,
+    // how far she has run, how long her trail has lain since, foes tripped
+    public sealed partial class Cat
+    {
+        public double x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, nx = double.NaN, ny = double.NaN;
+        public double len = double.NaN, d = double.NaN, t = double.NaN, n = double.NaN, seed = double.NaN;
     }
 
     public sealed partial class Place

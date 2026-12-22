@@ -1329,6 +1329,7 @@ namespace Twilight.Core
         public CfgOmenRush rush;
         public CfgOmenUmbra umbra;
         public CfgOmenLamps lamps;
+        public CfgOmenCat cat;
         public CfgOmenPlace place;
         public CfgOmenStrew strew;
     }
@@ -1439,6 +1440,21 @@ namespace Twilight.Core
         public double max = double.NaN;
         public double first = double.NaN;
         public double arrow = double.NaN;
+    }
+
+    public sealed partial class CfgOmenCat
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double gap = double.NaN;
+        public double near = double.NaN;
+        public double edge = double.NaN;
+        public double speed = double.NaN;
+        public double life = double.NaN;
+        public double w = double.NaN;
+        public double trip = double.NaN;
+        public double jinx = double.NaN;
+        public double snd = double.NaN;
     }
 
     public sealed partial class CfgOmenPlace

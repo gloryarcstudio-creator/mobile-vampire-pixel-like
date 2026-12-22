@@ -913,6 +913,20 @@ namespace Twilight.Core
                     rush = new CfgOmenRush { every = 1.0, step = 0.02, cap = 15.0, grace = 0.4, cue = 4.0, hold = 1.5 },
                     umbra = new CfgOmenUmbra { lag = 0.7, r = 10.0, dmg = 18.0, every = 0.5, boss = 0.5 },
                     lamps = new CfgOmenLamps { every = 0.5, max = 3.0, first = 2.0, arrow = 1.6 },
+                    cat = new CfgOmenCat
+                    {
+                        first = 2.0,
+                        every = 15.0,
+                        gap = 30.0,
+                        near = 18.0,
+                        edge = 10.0,
+                        speed = 110.0,
+                        life = 4.0,
+                        w = 4.0,
+                        trip = 0.5,
+                        jinx = 6.0,
+                        snd = 0.12,
+                    },
                     place = new CfgOmenPlace
                     {
                         first = 4.0,
@@ -5347,6 +5361,12 @@ namespace Twilight.Core
                     name = "Россыпь",
                     icon = "iOmenStrew",
                     text = "Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется",
+                } },
+                { "cat", new OmenDef
+                {
+                    name = "Чёрная кошка",
+                    icon = "iOmenCat",
+                    text = "Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной",
                 } },
             };
         }

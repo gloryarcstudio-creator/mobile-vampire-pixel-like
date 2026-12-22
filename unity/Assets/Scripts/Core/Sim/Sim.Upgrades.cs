@@ -39,6 +39,42 @@ namespace Twilight.Core
           if (was != s.placeLeft > 0) { recalcStats(s); if (was) s.events.Add("placeout"); }   // the gold wears off `linger` s after he steps out
         }
 
+        // Чёрная кошка: every `every` s a black cat runs across the screen between the hero and the nearest foe (CONFIG.omen.cat).
+        // Her path crosses the line to that foe `gap` from the hero, clipped to the screen round him and `edge` beyond it. A foe
+        // that steps within `w` of the part she has run, while she runs and `life` s after, stumbles and is jinxed (damageEnemy)
+        internal static void catStep(Game s, double dt)
+        {
+          var K = CONFIG.omen.cat; var h = s.hero;
+          if (s.cat == null && s.t >= s.catAt) {
+            var list = nearestEnemies(s, 1); var t = list.Count > 0 ? list[0] : null;
+            if (t == null) s.catAt = s.t + 1;   // nobody to cross: look again in a second
+            else {
+              s.catAt = s.t + K.every;
+              double D = Hypot(t.x - h.x, t.y - h.y), a = Atan2(t.y - h.y, t.x - h.x), g = Max(K.near, Min(K.gap, D * 0.6));
+              double nx = Cos(a), ny = Sin(a), side = s.rng() < 0.5 ? 1 : -1, ux = -ny * side, uy = nx * side;
+              double cx = h.x + nx * g, cy = h.y + ny * g, W = s.view.w / 2 + K.edge, H = s.view.h / 2 + K.edge;
+              double t0 = -1e9, t1 = 1e9;
+              if (Math.Abs(ux) > 1e-9) { double a1 = (h.x - W - cx) / ux, a2 = (h.x + W - cx) / ux; t0 = Max(t0, Min(a1, a2)); t1 = Min(t1, Max(a1, a2)); }
+              if (Math.Abs(uy) > 1e-9) { double a1 = (h.y - H - cy) / uy, a2 = (h.y + H - cy) / uy; t0 = Max(t0, Min(a1, a2)); t1 = Min(t1, Max(a1, a2)); }
+              s.cat = new Cat { x = cx + ux * t0, y = cy + uy * t0, ux = ux, uy = uy, nx = nx, ny = ny, len = t1 - t0, d = 0, t = 0, n = 0, seed = s.rng() };
+              s.catRuns++; s.events.Add("cat");
+            }
+          }
+          var c = s.cat;
+          if (c == null) return;
+          if (c.d < c.len) c.d = Min(c.len, c.d + K.speed * dt);
+          else if ((c.t += dt) >= K.life) { s.cat = null; return; }
+          foreach (var e in s.enemies) {
+            if (e.dead || e.boss || e.under || e.sleep || e.thrall != null || e.blink != null || e.catN == s.catRuns || e.state == "sky" || e.state == "hide" || e.state == "fly") continue;
+            double rx = e.x - c.x, ry = e.y - c.y, along = rx * c.ux + ry * c.uy;
+            if (along < 0 || along > c.d || Math.Abs(rx * c.nx + ry * c.ny) > K.w) continue;
+            e.catN = s.catRuns; e.jinxT = K.jinx; e.dazeT = Max(Or(e.dazeT, 0), K.trip);
+            c.n++; s.catTrips++;
+            addFx(s, new Fx { type = "cattrip", x = e.x, y = e.y, t = 0, life = 0.45 });
+            if (s.t - s.catSndT >= K.snd) { s.catSndT = s.t; s.events.Add("cattrip"); }
+          }
+        }
+
         // Иней: frost runs out from the hero's feet; every foe within `r` that walks the ground or flies low is slowed (a guardian
         // or the Lord only for a moment); a foe hidden in the grass, a vulture up in the sky and a lantern asleep are let be
         internal static void rimeBurst(Game s)
@@ -111,6 +147,7 @@ namespace Twilight.Core
           }
           if (hasOmen(s, "umbra") && !s.over) umbraStep(s);
           if (hasOmen(s, "place") && !s.over) placeStep(s, dt);
+          if (hasOmen(s, "cat") && !s.over) catStep(s, dt);
           if (hasOmen(s, "storm") && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
             var h = s.hero;
             Foe best = null;
@@ -229,6 +266,7 @@ namespace Twilight.Core
           s.omens.Add(id); s.omenOffer = null; s.buildVersion++;
           if (id == "storm") s.stormT = 1;
           if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
+          if (id == "cat") s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
           if (id == "lamps") s.propT = Min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
           if (id == "hunt") s.nextElite = s.t + Max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
           recalcStats(s);

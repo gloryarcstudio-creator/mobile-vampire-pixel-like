@@ -185,7 +185,8 @@ namespace Twilight.Core
           if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
           if (e.calm) elkAnger(s, e);   // Сохатый: struck, it turns on the hero
           var pure = s.pureHit; s.pureHit = false;   // Искра в склянке: the spark carries a blow already counted with might and crits
-          var crit = !pure && s.rng() < CONFIG.critChance + s.stats.crit; var raw = dmg;
+          var roll = !pure && s.rng() < CONFIG.critChance + s.stats.crit; var jinx = !pure && e.jinxT > 0; var crit = roll || jinx; var raw = dmg;   // Чёрная кошка: a jinxed foe takes every blow double
+          if (jinx && !roll) s.catCrits++;
           dmg = pure ? Max(1, Round(dmg)) : Round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (T(s.stats.bigMight) && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
             * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
             * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
@@ -378,6 +379,7 @@ namespace Twilight.Core
             return;
           }
           e.dead = true; s.kills++; s.killsBy[e.type] = (Or(s.killsBy[e.type], 0)) + 1;
+          if (e.jinxT > 0) s.catKills++;   // Чёрная кошка: felled while its luck was out
           if (MAPS[s.mapId].carrion) {   // Падаль: a beast felled on the sands is left for the vultures; a vulture felled at its meal is counted
             if (!e.boss && !e.prop && Array.IndexOf(CONFIG.carrion.from, e.type) >= 0) leaveCarrion(s, e);
             else if (T(ENEMIES[e.type].dive) && e.state == "feed") s.carrionFelled++;

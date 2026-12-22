@@ -1333,6 +1333,7 @@ namespace Twilight.Core
         if (s.omens.Contains("thick") && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
         if (T(s.mirage)) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
         if (s.omens.Contains("umbra") && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
+        if (s.cat != null) catGround(s, X, Y);   // Чёрная кошка: her paw prints
         if (T(s.thunder)) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
         if (T(s.wisps)) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 

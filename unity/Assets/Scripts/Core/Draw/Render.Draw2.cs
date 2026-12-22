@@ -752,6 +752,7 @@ namespace Twilight.Core
         drawCharms(s, X, Y);
         drawRanks(s, X, Y);
         drawFrights(s, X, Y);
+        if (s.omens.Contains("cat")) { drawJinx(s, X, Y); if (s.cat != null) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
         if (T(s.thralls)) drawThralls(s, X, Y);
         if (T(s.murkN)) drawMurkMarks(s, X, Y);
         drawRings(s, X, Y);
