@@ -2870,6 +2870,31 @@ function mkAuger(f, ever) {
   return PF.outline(p, { ink: ever ? '#0a1222' : '#0c0d10', amount: 0.55 });
 }
 
+// Восковая кукла: a little wax doll, arms out: a round head with two button eyes and a stitched red mouth, a body bound
+// with red thread at the waist (its end hanging loose), two short legs. Frame 1: a pin is in its chest, its red bead
+// head up to the right. Кукловод (`evo`): the wax gone pale lilac, the thread gold. 13×16 with a pixel to spare round it
+const WAX = ['#4a3018', '#9a7440', '#cfa968', '#ecd49a', '#fff0c8'];
+const WAX_EVO = ['#33264a', '#6a5690', '#a692c8', '#d8cbec', '#f8f2ff'];
+const DOLL_THREAD = ['#6a1414', '#c8343a', '#ff8a7a'], DOLL_GOLD = ['#8a5a10', '#e8b440', '#fff0a0'];
+function mkDoll(f, evo) {
+  const C = evo ? WAX_EVO : WAX, th = evo ? DOLL_GOLD : DOLL_THREAD, p = PF.create(13, 16), o = 1;
+  PF.poly(p, [[o + 3.5, 6.5], [o + 7.5, 6.5], [o + 7.8, 12], [o + 3.2, 12]], C.slice(1), { bias: 0.4 });   // the body
+  for (let x = 1; x <= 9; x++) { PF.px(p, o + x, 8, C[x < 3 || x > 7 ? 2 : 3]); PF.px(p, o + x, 9, C[x < 3 || x > 7 ? 1 : 2]); }   // arms out
+  PF.px(p, o + 1, 8, C[3]); PF.px(p, o + 9, 8, C[3]);   // the hands catch the light
+  for (const x of [4, 6]) for (let y = 12; y <= 14; y++) PF.px(p, o + x, y, C[y === 14 ? 1 : 2]);   // legs
+  PF.px(p, o + 5, 12, C[1]);
+  PF.ellipse(p, o + 5.5, 3.5, 3.3, 3.3, C.slice(1), { bias: 0.45 });   // the head
+  PF.px(p, o + 4, 3, '#1c1018'); PF.px(p, o + 7, 3, '#1c1018');   // button eyes
+  PF.px(p, o + 5, 5, th[0]); PF.px(p, o + 6, 5, th[0]);   // the stitched mouth
+  for (let x = 3; x <= 7; x++) PF.px(p, o + x, 10, x === 5 ? th[2] : th[1]);   // thread at the waist, its loose end hanging
+  PF.px(p, o + 8, 11, th[1]); PF.px(p, o + 8, 12, th[0]);
+  if (f === 1) {   // the pin: its bead up to the right, the shaft into the chest
+    PF.px(p, o + 8, 5, '#e8eef6'); PF.px(p, o + 7, 6, '#aab4c4'); PF.px(p, o + 6, 7, '#e8eef6');
+    PF.px(p, o + 9, 4, '#e8344a'); PF.px(p, o + 10, 3, '#ffb0b8'); PF.px(p, o + 10, 4, '#a01828'); PF.px(p, o + 9, 3, '#ff6a78');
+  }
+  return PF.outline(p, { ink: evo ? '#140c22' : '#1c1008', amount: 0.55 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -3283,6 +3308,29 @@ const ICON_MAKERS = {
     }
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
+  },
+  iDoll: p => {   // Восковая кукла: the wax doll, arms out, a long pin through its chest from the top right, a red bead on it
+    PF.poly(p, [[5, 8], [10, 8], [10.4, 13.2], [4.6, 13.2]], WAX.slice(1), { bias: 0.4 });
+    for (let x = 1; x <= 13; x++) { PF.px(p, x, 9, WAX[x < 4 || x > 10 ? 2 : 3]); PF.px(p, x, 10, WAX[x < 4 || x > 10 ? 1 : 2]); }
+    for (const x of [6, 8]) for (let y = 13; y <= 15; y++) PF.px(p, x, y, WAX[y === 15 ? 1 : 2]);
+    PF.ellipse(p, 7.5, 4.5, 3.7, 3.7, WAX.slice(1), { bias: 0.45 });
+    PF.px(p, 6, 4, '#1c1018'); PF.px(p, 9, 4, '#1c1018'); PF.px(p, 7, 6, DOLL_THREAD[0]); PF.px(p, 8, 6, DOLL_THREAD[0]);
+    for (let x = 5; x <= 10; x++) PF.px(p, x, 11, x === 7 ? DOLL_THREAD[2] : DOLL_THREAD[1]);
+    PF.px(p, 11, 12, DOLL_THREAD[1]); PF.px(p, 11, 13, DOLL_THREAD[0]);
+    for (let i = 0; i < 5; i++) PF.px(p, 8 + i, 9 - i, i % 2 ? '#aab4c4' : '#eef2f8');   // the pin
+    PF.px(p, 13, 3, '#e8344a'); PF.px(p, 14, 2, '#ffb0b8'); PF.px(p, 14, 3, '#a01828'); PF.px(p, 13, 2, '#ff6a78');
+  },
+  iPuppeteer: p => {   // Кукловод: the lilac doll hangs on gold strings from a wooden cross
+    for (let x = 2; x <= 13; x++) PF.px(p, x, 1, R.wood[x === 2 || x === 13 ? 2 : 3]);
+    for (let y = 0; y <= 3; y++) PF.px(p, 7, y, R.wood[y === 0 ? 4 : 2]), PF.px(p, 8, y, R.wood[1]);
+    for (let y = 2; y <= 9; y++) { PF.px(p, 2, y, DOLL_GOLD[y % 2 ? 1 : 2]); PF.px(p, 13, y, DOLL_GOLD[y % 2 ? 2 : 1]); }
+    PF.px(p, 7, 4, DOLL_GOLD[2]);
+    PF.poly(p, [[5.6, 9.5], [9.6, 9.5], [9.9, 13.6], [5.3, 13.6]], WAX_EVO.slice(1), { bias: 0.4 });
+    for (let x = 2; x <= 13; x++) { PF.px(p, x, 10, WAX_EVO[x < 5 || x > 10 ? 2 : 3]); PF.px(p, x, 11, WAX_EVO[x < 5 || x > 10 ? 1 : 2]); }
+    for (const x of [6, 9]) for (let y = 14; y <= 15; y++) PF.px(p, x, y, WAX_EVO[2]);
+    PF.ellipse(p, 7.5, 7, 2.8, 2.6, WAX_EVO.slice(1), { bias: 0.45 });
+    PF.px(p, 6, 7, '#1c1018'); PF.px(p, 9, 7, '#1c1018');
+    for (let x = 6; x <= 9; x++) PF.px(p, x, 12, x === 7 ? DOLL_GOLD[2] : DOLL_GOLD[1]);
   },
   iDryrush: p => {   // Суховей: a pale sun-bleached bush with streaks of hot wind behind it and a smaller one at its heels
     for (const [x0, y0, x1] of [[0, 3, 4], [0, 7, 3], [1, 11, 5]]) PF.line(p, x0, y0, x1, y0, '#ffd890');
@@ -7419,6 +7467,8 @@ const SPRITES = {
   tumblePale: { n: 9, make: f => mkTumble(5 + f * 3, true) },   // Суховей's
   auger:    { n: 4, make: f => mkAuger(f, false) },   // Гномий бурав: four turns of its thread
   augerEver: { n: 4, make: f => mkAuger(f, true) },   // Вечный бур
+  doll:     { n: 2, make: f => mkDoll(f, false) },   // Восковая кукла: at rest, a pin in it
+  dollEvo:  { n: 2, make: f => mkDoll(f, true) },   // Кукловод
   dart:     { n: 1, make: () => mkDart(false) },
   shard:    { n: 6, make: f => mkShard(f % 3, f >= 3) },   // 3–5: Княжна's splinters
   crown:    { n: 2, make: f => mkCrown(f === 1) },

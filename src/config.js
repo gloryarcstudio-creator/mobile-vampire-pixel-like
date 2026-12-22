@@ -1158,6 +1158,23 @@ const WEAPONS = {
       { text: '+1 бурав, +3 урона', mod: { count: 1, dmg: 3 } },
     ],
   },
+  // Восковая кукла: a wax doll hangs at the hero's shoulder. When the weapon is ready it takes the likeness of the kind of
+  // foe there are most of in sight within `range` of the hero (a tie goes to the kind with one nearer him), and a pin
+  // goes into it: every foe of that kind there takes `dmg` at once and goes waxen a moment. `count`: how many kinds it
+  // takes at once (the next most numerous); `twice`: more pins after the first, `gap` s apart, each choosing afresh.
+  // Кукловод (`hold`): the pricked hang on its strings, slowed for `hold` s
+  doll: {
+    name: 'Восковая кукла', icon: 'iDoll', kind: 'doll', max: 6,
+    desc: 'Кукла принимает облик тех врагов, которых рядом больше всего, и в неё входит булавка: ранены все такие враги разом.',
+    base: { dmg: 9, cd: 2.4, count: 1, range: 150, twice: 0, gap: 0.45 },
+    levels: [
+      { text: '+4 урона', mod: { dmg: 4 } },
+      { text: 'Колет чаще', mod: { cd: -0.4 } },
+      { text: '+1 вид врагов за раз', mod: { count: 1 } },
+      { text: '+4 урона, видит дальше', mod: { dmg: 4, range: 30 } },
+      { text: 'Вторая булавка вслед за первой', mod: { twice: 1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1362,6 +1379,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Вечный бур', icon: 'iEverauger', kind: 'auger', from: 'auger', needs: 'stasis', evolved: true, max: 1,
     desc: 'Бур не остывает: не выходит из врага, пока тот не падёт, и несёт всю раскрутку от врага к врагу.',
     base: { dmg: 10, cd: 2, count: 3, speed: 190, range: 160, seek: 90, tick: 0.2, ramp: 1.5, top: 6, hold: 3, life: 10, through: 100, burst: 1.5, thru: 1, carry: 1, r: 3, stay: 1 },
+  },
+  puppeteer: {
+    name: 'Кукловод', icon: 'iPuppeteer', kind: 'doll', from: 'doll', needs: 'veil', evolved: true, max: 1,
+    desc: 'Кукла пляшет на нитях: колет три вида врагов разом, трижды подряд, и уколотые на миг повисают на нитях, еле двигаясь.',
+    base: { dmg: 20, cd: 1.8, count: 3, range: 190, twice: 2, gap: 0.4, hold: 1.2 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

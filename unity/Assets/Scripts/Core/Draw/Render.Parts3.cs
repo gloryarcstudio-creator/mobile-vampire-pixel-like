@@ -28,6 +28,38 @@ namespace Twilight.Core
           }
           spr("crown", w.id == "crown" ? 0 : 1, sx, cy);
         }
+        // Восковая кукла: the doll hangs at the hero's back shoulder, bobbing; a pin just gone in shows in it a moment (frame
+        // 1), warm light round it. Кукловод: it hangs from a small wooden cross on three strings, cross and doll swaying
+        internal sealed class DollLook { public readonly double pin = 0.3; public readonly double wax = 0.35; }
+        static readonly DollLook DOLL = new DollLook();
+        static void heroDoll(Game s, double sx, double sy, Hero h)
+        {
+          var w = s.weapons.Find(o => WEAPONS[o.id].kind == "doll");
+          if (w == null) return;
+          bool evo = w.id != "doll"; double x = sx - h.facing * 11, y = sy - 9 + Round(Sin(s.t * 2.2) * 1.5);
+          double age = double.IsNaN(w.pinAt) ? 9 : s.t - w.pinAt; bool pin = age < DOLL.pin;
+          if (pin) { l.globalCompositeOperation = "lighter"; glow(x, y, 10, evo ? "rgba(210,180,255,A)" : "rgba(255,214,140,A)", 0.5 * (1 - age / DOLL.pin)); l.globalCompositeOperation = "source-over"; }
+          if (evo) {
+            double sw = Round(Sin(s.t * 3)), by = y - 15, cx = x + sw;
+            l.fillStyle = "#e8dcff"; l.globalAlpha = 0.7;
+            for (double yy = by + 1; yy <= y; yy++) { l.fillRect(cx - 5, yy, 1, 1); l.fillRect(cx + 5, yy, 1, 1); }   // to its hands
+            for (double yy = by + 2; yy <= y - 7; yy++) l.fillRect(cx, yy, 1, 1);   // to its head
+            l.globalAlpha = 1;
+            l.fillStyle = "#28150a"; l.fillRect(cx - 6, by - 1, 13, 3); l.fillRect(cx - 1, by - 3, 3, 7);   // the cross, dark rim first
+            l.fillStyle = "#b5783c"; l.fillRect(cx - 5, by, 11, 1); l.fillRect(cx, by - 2, 1, 5);
+          }
+          spr(evo ? "dollEvo" : "doll", pin ? 1 : 0, x, y, false);
+        }
+        // a pin stands in a foe of the pricked kind while it is waxen: driven in from the upper right over the first beat, the
+        // bead red, fading at the end
+        static void waxPin(double sx, double py, double hgt, double age)
+        {
+          double q = age / DOLL.wax, tx = Round(sx) + 1, ty = Round(py - hgt / 2) + 2, len = 6 - Round(Min(1, q * 4) * 2);
+          l.globalAlpha = q > 0.7 ? (1 - q) / 0.3 : 1;
+          for (int i = 0; i < len; i++) { l.fillStyle = T(i % 2) ? "#aab4c4" : "#eef2f8"; l.fillRect(tx + i, ty - i, 1, 1); }
+          l.fillStyle = "#e8344a"; l.fillRect(tx + len, ty - len - 1, 2, 2); l.fillStyle = "#ffb0b8"; l.fillRect(tx + len + 1, ty - len - 1, 1, 1);
+          l.globalAlpha = 1;
+        }
         static void poiseRing(Game s, double sx, double sy, bool back)
         {
           if (!((s.omens ?? new List<string>())).Contains("poise")) return;

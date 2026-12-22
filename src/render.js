@@ -709,6 +709,22 @@ function createRenderer(canvas) {
     return c;
   }
 
+  // Восковая кукла: a foe of the pricked kind goes waxen a moment (cached per image)
+  const waxCache = new WeakMap();
+  function waxy(img) {
+    let c = waxCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(255,212,130,0.6)'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = 'rgba(255,248,222,0.45)'; g.fillRect(0, 0, c.width, Math.ceil(c.height * 0.35));
+      waxCache.set(img, c);
+    }
+    return c;
+  }
+
   // Морок: the hero's double, his sprite washed lilac (cached per image)
   const hazeCache = new WeakMap();
   function hazy(img) {
@@ -895,8 +911,16 @@ function createRenderer(canvas) {
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
   const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)' };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
+    if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
+      const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
+      for (const ox of [-2, 2]) for (let i = 0; i < 14; i++) {
+        l.globalAlpha = 0.75 * (1 - i / 14); l.fillStyle = i % 3 ? '#e4dafa' : '#ffe9a8'; l.fillRect(x0 + ox, y0 - i, 1, 1);
+      }
+      l.globalAlpha = 1;
+      return;
+    }
     const pal = SLOW_SPECKS[a.slowBy];
     if (!pal) return;
     for (let i = 0; i < 4; i++) {
@@ -917,7 +941,7 @@ function createRenderer(canvas) {
 
   function spr(name, frame, x, y, flip, white, alpha) {
     const list = SP[name], s = list[((frame % list.length) + list.length) % list.length];
-    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white === 'wax' ? waxy(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
     if (alpha !== undefined) l.globalAlpha = alpha;
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
@@ -1724,6 +1748,35 @@ function createRenderer(canvas) {
       l.globalCompositeOperation = 'source-over';
     }
     spr('crown', w.id === 'crown' ? 0 : 1, sx, cy);
+  }
+  // Восковая кукла: the doll hangs at the hero's back shoulder, bobbing; a pin just gone in shows in it a moment (frame
+  // 1), warm light round it. Кукловод: it hangs from a small wooden cross on three strings, cross and doll swaying
+  const DOLL = { pin: 0.3, wax: 0.35 };
+  function heroDoll(s, sx, sy, h) {
+    const w = s.weapons.find(o => WEAPONS[o.id].kind === 'doll');
+    if (!w) return;
+    const evo = w.id !== 'doll', x = sx - h.facing * 11, y = sy - 9 + Math.round(Math.sin(s.t * 2.2) * 1.5);
+    const age = w.pinAt === undefined ? 9 : s.t - w.pinAt, pin = age < DOLL.pin;
+    if (pin) { l.globalCompositeOperation = 'lighter'; glow(x, y, 10, evo ? 'rgba(210,180,255,A)' : 'rgba(255,214,140,A)', 0.5 * (1 - age / DOLL.pin)); l.globalCompositeOperation = 'source-over'; }
+    if (evo) {
+      const sw = Math.round(Math.sin(s.t * 3)), by = y - 15, cx = x + sw;
+      l.fillStyle = '#e8dcff'; l.globalAlpha = 0.7;
+      for (let yy = by + 1; yy <= y; yy++) { l.fillRect(cx - 5, yy, 1, 1); l.fillRect(cx + 5, yy, 1, 1); }   // to its hands
+      for (let yy = by + 2; yy <= y - 7; yy++) l.fillRect(cx, yy, 1, 1);   // to its head
+      l.globalAlpha = 1;
+      l.fillStyle = '#28150a'; l.fillRect(cx - 6, by - 1, 13, 3); l.fillRect(cx - 1, by - 3, 3, 7);   // the cross, dark rim first
+      l.fillStyle = '#b5783c'; l.fillRect(cx - 5, by, 11, 1); l.fillRect(cx, by - 2, 1, 5);
+    }
+    spr(evo ? 'dollEvo' : 'doll', pin ? 1 : 0, x, y, false);
+  }
+  // a pin stands in a foe of the pricked kind while it is waxen: driven in from the upper right over the first beat, the
+  // bead red, fading at the end
+  function waxPin(sx, py, hgt, age) {
+    const q = age / DOLL.wax, tx = Math.round(sx) + 1, ty = Math.round(py - hgt / 2) + 2, len = 6 - Math.round(Math.min(1, q * 4) * 2);
+    l.globalAlpha = q > 0.7 ? (1 - q) / 0.3 : 1;
+    for (let i = 0; i < len; i++) { l.fillStyle = i % 2 ? '#aab4c4' : '#eef2f8'; l.fillRect(tx + i, ty - i, 1, 1); }
+    l.fillStyle = '#e8344a'; l.fillRect(tx + len, ty - len - 1, 2, 2); l.fillStyle = '#ffb0b8'; l.fillRect(tx + len + 1, ty - len - 1, 1, 1);
+    l.globalAlpha = 1;
   }
   function poiseRing(s, sx, sy, back) {
     if (!(s.omens || []).includes('poise')) return;
@@ -5066,6 +5119,7 @@ function createRenderer(canvas) {
         poiseRing(s, sx, sy, true);
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
+        if (!blink) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
         heroCrown(s, sx, sy);
         poiseRing(s, sx, sy, false);
@@ -5789,7 +5843,9 @@ function createRenderer(canvas) {
         }
       }
       if (d.chainBall) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
-      spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      const waxT = a.waxAt === undefined || ice ? 9 : s.t - a.waxAt;   // Восковая кукла: pricked, it goes waxen a moment
+      spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
       if (d.lens && (a.state === 'lift' || a.state === 'focus') && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
         const [lx, ly] = lensAt(a, sx + jit, py, flip), k = a.state === 'focus' ? 1 : 1 - a.stateT / d.lens.set;
         l.globalCompositeOperation = 'lighter'; glow(lx, ly, 5 + 6 * k, 'rgba(255,230,140,A)', (0.35 + 0.45 * k) * (0.85 + 0.15 * Math.sin(s.t * 20))); l.globalCompositeOperation = 'source-over';

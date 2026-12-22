@@ -683,6 +683,22 @@ namespace Twilight.Core
           return c;
         }
 
+        // Восковая кукла: a foe of the pricked kind goes waxen a moment (cached per image)
+        static readonly Dictionary<HtmlCanvas, HtmlCanvas> waxCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
+        static HtmlCanvas waxy(HtmlCanvas img)
+        {
+          if (!waxCache.TryGetValue(img, out var c)) {
+            c = new HtmlCanvas(); c.width = img.width; c.height = img.height;
+            var g = c.getContext("2d");
+            g.drawImage(img, 0, 0);
+            g.globalCompositeOperation = "source-atop";
+            g.fillStyle = "rgba(255,212,130,0.6)"; g.fillRect(0, 0, c.width, c.height);
+            g.fillStyle = "rgba(255,248,222,0.45)"; g.fillRect(0, 0, c.width, Ceil(c.height * 0.35));
+            waxCache[img] = c;
+          }
+          return c;
+        }
+
         // Морок: the hero's double, his sprite washed lilac (cached per image)
         static readonly Dictionary<HtmlCanvas, HtmlCanvas> hazeCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
         static HtmlCanvas hazy(HtmlCanvas img)
@@ -879,9 +895,17 @@ namespace Twilight.Core
         // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
         // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
         static readonly JsMap<string[]> SLOW_SPECKS = new JsMap<string[]> { ["ice"] = new[] { "#eaf8ff", "#a6dcff" }, ["star"] = new[] { "#ffe9a0", "#fff6d8" }, ["prism"] = new[] { "#ff8a8a", "#ffd36a", "#8af06c", "#7fd2ff", "#c69cff" }, ["rune"] = new[] { "#9fb8ff", "#d2b0ff" }, ["dusk"] = new[] { "#b48cff", "#e2ccff" }, ["mirage"] = new[] { "#e0a8ff", "#fbe4ff" }, ["thread"] = new[] { "#eef4ff", "#b8c8e6" }, ["steam"] = new[] { "#f4f8fc", "#bff2ee" }, ["chalk"] = new[] { "#fffbea", "#f2eedf" }, ["kite"] = new[] { "#ffffff", "#fff2cc", "#ffd27a" } };
-        static readonly JsMap<string> SLOW_RING = new JsMap<string> { ["ice"] = "rgba(200,238,255,0.4)", ["star"] = "rgba(255,224,130,0.35)", ["prism"] = "rgba(255,205,240,0.3)", ["rune"] = "rgba(170,150,255,0.38)", ["dusk"] = "rgba(120,70,220,0.42)", ["mirage"] = "rgba(215,150,255,0.34)", ["thread"] = "rgba(225,235,255,0.34)", ["steam"] = "rgba(95,208,204,0.45)", ["chalk"] = "rgba(250,244,220,0.4)", ["kite"] = "rgba(255,236,200,0.4)" };
+        static readonly JsMap<string> SLOW_RING = new JsMap<string> { ["ice"] = "rgba(200,238,255,0.4)", ["star"] = "rgba(255,224,130,0.35)", ["prism"] = "rgba(255,205,240,0.3)", ["rune"] = "rgba(170,150,255,0.38)", ["dusk"] = "rgba(120,70,220,0.42)", ["mirage"] = "rgba(215,150,255,0.34)", ["thread"] = "rgba(225,235,255,0.34)", ["steam"] = "rgba(95,208,204,0.45)", ["chalk"] = "rgba(250,244,220,0.4)", ["kite"] = "rgba(255,236,200,0.4)", ["doll"] = "rgba(220,200,255,0.4)" };
         static void slowSpecks(Foe a, double sx, double sy, double w, double hgt, double t)
         {
+          if (a.slowBy == "doll") {   // Кукловод: the foe hangs on two pale strings running up out of sight
+            double x0 = Round(sx), y0 = Round(sy - hgt / 2);
+            foreach (var ox in new double[] { -2, 2 }) for (int i = 0; i < 14; i++) {
+              l.globalAlpha = 0.75 * (1 - i / 14.0); l.fillStyle = T(i % 3) ? "#e4dafa" : "#ffe9a8"; l.fillRect(x0 + ox, y0 - i, 1, 1);
+            }
+            l.globalAlpha = 1;
+            return;
+          }
           var pal = SLOW_SPECKS[a.slowBy];
           if (!T(pal)) return;
           for (int i = 0; i < 4; i++) {
@@ -905,7 +929,7 @@ namespace Twilight.Core
         static SpriteImg spr(string name, double frame, double x, double y, bool flip = false, string white = null, double alpha = double.NaN)
         {
           var list = SP[name]; var s = list[(int)(((frame % list.Count) + list.Count) % list.Count)];
-          var img = white == "ice" ? icy(flip ? s.f : s.n) : white == "frost" ? frosty(flip ? s.f : s.n) : T(white) ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+          var img = white == "ice" ? icy(flip ? s.f : s.n) : white == "frost" ? frosty(flip ? s.f : s.n) : white == "wax" ? waxy(flip ? s.f : s.n) : T(white) ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
           if (!double.IsNaN(alpha)) l.globalAlpha = alpha;
           l.drawImage(img, Round(x - (double)s.w / 2), Round(y - (double)s.h / 2));
           if (!double.IsNaN(alpha)) l.globalAlpha = 1;

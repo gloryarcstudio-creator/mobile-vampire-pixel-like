@@ -1673,6 +1673,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+1 бурав, +3 урона", mod = new WNums { count = 1.0, dmg = 3.0 } },
                     },
                 } },
+                { "doll", new WeaponDef
+                {
+                    name = "Восковая кукла",
+                    icon = "iDoll",
+                    kind = "doll",
+                    max = 6.0,
+                    desc = "Кукла принимает облик тех врагов, которых рядом больше всего, и в неё входит булавка: ранены все такие враги разом.",
+                    @base = new WNums { dmg = 9.0, cd = 2.4, count = 1.0, range = 150.0, twice = 0.0, gap = 0.45 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+4 урона", mod = new WNums { dmg = 4.0 } },
+                        new WeaponDefLevel { text = "Колет чаще", mod = new WNums { cd = -0.4 } },
+                        new WeaponDefLevel { text = "+1 вид врагов за раз", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "+4 урона, видит дальше", mod = new WNums { dmg = 4.0, range = 30.0 } },
+                        new WeaponDefLevel { text = "Вторая булавка вслед за первой", mod = new WNums { twice = 1.0 } },
+                    },
+                } },
             };
             foreach (var kv in WEAPONS_EVOLVED) m[kv.Key] = kv.Value;
             return m;
@@ -2234,6 +2251,18 @@ namespace Twilight.Core
                         r = 3.0,
                         stay = 1.0,
                     },
+                } },
+                { "puppeteer", new WeaponDef
+                {
+                    name = "Кукловод",
+                    icon = "iPuppeteer",
+                    kind = "doll",
+                    from = "doll",
+                    needs = "veil",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Кукла пляшет на нитях: колет три вида врагов разом, трижды подряд, и уколотые на миг повисают на нитях, еле двигаясь.",
+                    @base = new WNums { dmg = 20.0, cd = 1.8, count = 3.0, range = 190.0, twice = 2.0, gap = 0.4, hold = 1.2 },
                 } },
             };
         }

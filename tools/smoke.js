@@ -3958,6 +3958,54 @@ const META = {
   });
   check('Гномий бурав: летит в самого крепкого врага на виде (не в ближнего), вгрызается и бьёт раз в 0,2 с на 5 × раскрутку (6, 7, 8, 9, 10…), через 3 с выходит из непадающего и летит домой; сквозь сваленного прошивает на 60 и с 0,6 раскрутки вгрызается в следующего; два бурава летят в двух разных, спокойного лося не трогают; «Вечный бур» (с Застывшим мигом) не выходит и не остывает',
     augerT.ok, JSON.stringify(augerT));
+  // Восковая кукла: the pin strikes every foe of the kind there are most of in sight within 150 (five slimes, not the two
+  // nearer skeletons), each goes waxen; a tie goes to the kind with one nearer; slimes past 150 don't count (two bats
+  // near win over three far slimes); level 4 pricks two kinds (not the bat); level 6 puts a second pin in 0.45 s later,
+  // then waits 2 s; sleeping mimics are let be; with Туманная вуаль it grows into Кукловод, whose three kinds hang
+  // on its strings (slowed 1.2 s)
+  const dollT = await game(() => {
+    const S = window.__sr, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9;
+      if (id) for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; if (id) g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y, hp) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = hp || 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } return ev; };
+    const hurt = es => es.filter(e => e.hp < e.maxHp).length, wax = es => es.filter(e => e.waxAt !== undefined).length;
+    const r = {};
+    { const A = mk('doll'), g = A.g, h = A.h, sl = [0, 1, 2, 3, 4].map(i => foe(g, 'slime', h.x - 40 + i * 20, h.y + 60)), sk = [foe(g, 'skeleton', h.x + 15, h.y), foe(g, 'skeleton', h.x - 15, h.y)];
+      const ev = step(g, 1); r.one = [g.dollPins, g.dollHits, hurt(sl), wax(sl), hurt(sk), wax(sk), ev.filter(e => e === 'dollpin').length, +A.w.cd.toFixed(2), sl.map(e => e.maxHp - e.hp).every(d => d >= 8 && d <= 10)].join('/'); }
+    { const A = mk('doll'), g = A.g, h = A.h, sl = [foe(g, 'slime', h.x + 60, h.y), foe(g, 'slime', h.x - 60, h.y)], sk = [foe(g, 'skeleton', h.x, h.y + 25), foe(g, 'skeleton', h.x, h.y - 90)];
+      step(g, 1); r.tie = [hurt(sl), hurt(sk)].join('/'); }
+    { const A = mk('doll'), g = A.g, h = A.h, far = [foe(g, 'slime', h.x - 10, h.y + 165), foe(g, 'slime', h.x, h.y + 170), foe(g, 'slime', h.x + 10, h.y + 175)], bats = [foe(g, 'bat', h.x, h.y - 40), foe(g, 'bat', h.x + 20, h.y - 40)];
+      step(g, 1); r.far = [hurt(far), hurt(bats), g.dollHits].join('/'); }
+    { const A = mk('doll', 4), g = A.g, h = A.h, sl = [0, 1, 2].map(i => foe(g, 'slime', h.x - 30 + i * 30, h.y + 50)), sk = [foe(g, 'skeleton', h.x + 30, h.y - 40), foe(g, 'skeleton', h.x - 30, h.y - 40)], bat = foe(g, 'bat', h.x, h.y - 20);
+      step(g, 1); r.two = [hurt(sl), hurt(sk), hurt([bat]), g.dollKinds, g.dollHits].join('/'); }
+    { const A = mk('doll', 6), g = A.g, h = A.h; [0, 1, 2].forEach(i => foe(g, 'slime', h.x - 30 + i * 30, h.y + 50));
+      step(g, 1); const one = [g.dollPins, A.w.left, +A.w.cd.toFixed(2)].join(':'); step(g, 28); const two = [g.dollPins, A.w.left, +A.w.cd.toFixed(2)].join(':'); step(g, 60);
+      r.twice = [one, two, g.dollPins].join('/'); }
+    { const A = mk('doll'), g = A.g, h = A.h, mims = [0, 1, 2].map(i => foe(g, 'mimic', h.x - 30 + i * 30, h.y + 40)), sl = foe(g, 'slime', h.x, h.y - 60);
+      for (const e of mims) e.sleep = true; const asleep = mims.filter(e => e.sleep).length; step(g, 1); r.mimic = [asleep, mims.filter(e => e.sleep).length, hurt(mims), hurt([sl])].join('/'); }
+    { const A = mk('doll', 6), g = A.g;
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'veil', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const A = mk('puppeteer'), g = A.g, h = A.h, all = [];
+      for (const [t, y] of [['slime', 50], ['skeleton', -50], ['bat', 80]]) for (const x of [-20, 20]) all.push(foe(g, t, h.x + x, h.y + y));
+      const lone = foe(g, 'troll', h.x + 60, h.y);
+      step(g, 1); r.pup = [hurt(all), all.filter(e => e.slowBy === 'doll' && Math.abs(e.slowT - 1.2) < 0.02).length, hurt([lone]), g.dollKinds, A.w.left, +A.w.cd.toFixed(2)].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'doll', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = [/^data:image/.test(S.renderer.iconURL('iDoll', 3)), /^data:image/.test(S.renderer.iconURL('iPuppeteer', 3)), S.renderer.sprite('doll', 1).width, S.renderer.sprite('dollEvo', 0).height].join();
+    r.ok = /^1\/5\/5\/5\/0\/0\/1\/2\.4\/true$/.test(r.one) && r.tie === '0/2' && r.far === '0/2/2' && r.two === '3/2/0/2/5' && r.twice === '1:1:0.45/2:0:2/2'
+      && r.mimic === '3/3/0/1' && r.evo === '-/puppeteer' && /^6\/6\/0\/3\/2\/0\.4$/.test(r.pup) && r.icons === 'true,true,13,16'
+      && r.card === 'Урон 9 → 13|Перезарядка 2,4 → 2 с|Видов за раз 1 → 2|Урон 13 → 17 · Дальность 150 → 180|Булавок вслед 0 → 1';
+    return r;
+  });
+  check('Восковая кукла: булавка ранит всех врагов того вида, которых рядом больше всего (пять слизней, а не двух скелетов ближе), они становятся восковыми; при равенстве — вид, чей ближе; дальше 150 не считается; на 4 уровне два вида; на 6 вторая булавка через 0,45 с, потом 2 с; спящие обманки не тронуты; с Туманной вуалью — Кукловод: три вида повисают на нитях',
+    dollT.ok, JSON.stringify(dollT));
   // Княжна: she starts with Гранёный венец and 85 health. A crystal at her feet sends a shard out: it fells a frail
   // skeleton 40 ahead, and there it bursts into two splinters, 0.45 rad either side of its way, that fly half as far and
   // strike the two skeletons 30 on and 14 to each side for 0.6 of its blow (~7). The wanderer's shard fells the frail one

@@ -100,6 +100,7 @@ namespace Twilight.Core
             poiseRing(s, sx, sy, true);
             if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
             if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
+            if (!blink) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
             if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
             heroCrown(s, sx, sy);
             poiseRing(s, sx, sy, false);
@@ -794,7 +795,9 @@ namespace Twilight.Core
             }
           }
           if (T(d.chainBall)) convictBall(a, X, Y, sx + jit, py, (double)sz.h / 2, flip, false);
-          spr(pose, pfr, sx + jit, py, flip, hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
+          double waxT = double.IsNaN(a.waxAt) || ice ? 9 : s.t - a.waxAt;   // Восковая кукла: pricked, it goes waxen a moment
+          spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
+          if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
           if (T(d.lens) && (a.state == "lift" || a.state == "focus") && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
             var (lx, ly) = lensAt(a, sx + jit, py, flip); var lk = a.state == "focus" ? 1 : 1 - a.stateT / d.lens.set;
             l.globalCompositeOperation = "lighter"; glow(lx, ly, 5 + 6 * lk, "rgba(255,230,140,A)", (0.35 + 0.45 * lk) * (0.85 + 0.15 * Sin(s.t * 20))); l.globalCompositeOperation = "source-over";

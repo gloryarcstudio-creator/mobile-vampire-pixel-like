@@ -586,6 +586,52 @@ namespace Twilight.Core
           s.events.Add("augerburst");
         }
 
+        // Восковая кукла: the kinds of foe there are most of in sight within `r` of the hero (a tie to the kind with one nearer
+        // him, then by name), at most `n` of them; then the pin: every foe of those kinds there is struck at once and goes waxen
+        // (e.waxAt, drawn by the renderer); Кукловод's (`hold`) hang on its strings a while. A volley is 1 + `twice` pins `gap`
+        // s apart, each choosing its kinds afresh
+        static bool dollable(Foe e) => !(e.dead || e.prop || e.under || e.sleep || e.thrall != null || e.calm);
+        sealed class DollKind { public string t; public double n, d; }
+        static List<string> dollKinds(Game s, double r, double n)
+        {
+          var h = s.hero; var by = new Dictionary<string, DollKind>(); var order = new List<DollKind>();
+          forEnemiesNear(s, h.x, h.y, r, e => {
+            if (!dollable(e) || !inSight(s, e)) return true;
+            double d = Hypot(e.x - h.x, e.y - h.y);
+            if (by.TryGetValue(e.type, out var k)) { k.n++; if (d < k.d) k.d = d; }
+            else { k = new DollKind { t = e.type, n = 1, d = d }; by[e.type] = k; order.Add(k); }
+            return true;
+          });
+          order.Sort((a, b) => a.n != b.n ? b.n.CompareTo(a.n) : a.d != b.d ? a.d.CompareTo(b.d) : string.CompareOrdinal(a.t, b.t));
+          var res = new List<string>();
+          for (int i = 0; i < order.Count && i < n; i++) res.Add(order[i].t);
+          return res;
+        }
+        internal static void dollAct(Game s, Weapon w, WNums ws, double dt)
+        {
+          var h = s.hero;
+          if ((w.cd -= dt) > 0) return;
+          double r = ws.range * s.stats.area; var kinds = dollKinds(s, r, ws.count);
+          if (kinds.Count == 0) { w.cd = 0.1; w.left = 0; return; }
+          if (!(w.left > 0)) w.left = 1 + Or(ws.twice, 0);   // a new volley
+          var hit = new List<Foe>();
+          forEnemiesNear(s, h.x, h.y, r, e => { if (dollable(e) && inSight(s, e) && kinds.Contains(e.type)) hit.Add(e); return true; });
+          double felled = 0;
+          foreach (var e in hit) {
+            if (e.dead) continue;
+            e.waxAt = s.t;
+            damageEnemy(s, e, ws.dmg, 0, 0, 0);
+            if (e.dead) felled++;
+            else if (ws.hold > 0 && !e.boss) { e.slowT = Max(Or(e.slowT, 0), ws.hold); e.slowBy = "doll"; }
+          }
+          w.left--;
+          w.cd = w.left > 0 ? ws.gap : ws.cd * s.stats.cd;
+          w.pinAt = s.t; w.pinN = Or(w.pinN, 0) + 1;
+          s.dollPins++; s.dollHits += hit.Count; s.dollKills += felled; s.dollKinds += kinds.Count;
+          if (hit.Count > s.dollBest) s.dollBest = hit.Count;
+          s.events.Add("dollpin");
+        }
+
         // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
         // takes the puff and a layer of poison (poisonSystem eats `tox` a layer a second). Грибница (`arc` past half a turn)
         // puffs all round, and its poison leaves a foe `frail` a layer weaker against every blow (damageEnemy)

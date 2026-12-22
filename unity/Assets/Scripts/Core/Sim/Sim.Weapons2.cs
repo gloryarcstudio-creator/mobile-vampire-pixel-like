@@ -244,6 +244,7 @@ namespace Twilight.Core
               case "pipe": pipeAct(s, w, ws, dt); break;
               case "tumble": tumbleAct(s, w, ws, dt); break;
               case "auger": augerAct(s, w, ws, dt); break;
+              case "doll": dollAct(s, w, ws, dt); break;
               case "vine": vineAct(s, w, ws, dt); break;
               case "axewhirl": {
                 w.cd -= dt;

@@ -112,6 +112,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.pipeN)) { s.pipeN = 0; s.thralls = 0; s.thrallBites = 0; s.thrallKills = 0; s.thrallPassed = 0; }   // and before the pipe (C254)
             if (double.IsNaN(s.tumbleN)) { s.tumbleN = 0; s.tumbleHits = 0; s.tumbleKills = 0; s.tumbleBursts = 0; s.tumbleBurstKills = 0; s.tumbleBest = 0; s.tumbleYoung = 0; }   // and before the tumbleweed (C259)
             if (double.IsNaN(s.augerN)) { s.augerN = 0; s.augerBores = 0; s.augerKills = 0; s.augerLine = 0; s.augerLineKills = 0; s.augerPulls = 0; s.augerBest = 0; }   // and before the auger (C268)
+            if (double.IsNaN(s.dollPins)) s.dollPins = 0; if (double.IsNaN(s.dollHits)) s.dollHits = 0; if (double.IsNaN(s.dollKills)) s.dollKills = 0; if (double.IsNaN(s.dollKinds)) s.dollKinds = 0; if (double.IsNaN(s.dollBest)) s.dollBest = 0;   // and before the wax doll (C274)
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
