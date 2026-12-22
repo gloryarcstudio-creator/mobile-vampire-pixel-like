@@ -646,6 +646,16 @@ namespace Twilight.Core
               l.globalAlpha = 0.8 * (1 - k); l.fillStyle = "#a8c4f0"; l.fillRect(Round(cx + (i - m / 2) * 3), Round(cy - 10 + k * 8 + (i % 3)), 2, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "leafmend") {   // Подорожник: the wound starts to mend: a ring of green runs out at his feet and leaves
+            // spin up and away round him
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var R = 6 + k * 12;
+            l.strokeStyle = "rgba(142,224,122," + (0.7 * a).toFixed(3) + ")"; l.lineWidth = 1;
+            l.beginPath(); l.ellipse(cx, cy + 3, R, R * 0.45, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 7; i++) {
+              double b = (double)i / 7 * PI * 2 + f.seed * 6 + k * 3, d = 4 + k * 10, x = Round(cx + Cos(b) * d), y = Round(cy - 2 + Sin(b) * d * 0.5 - k * 12);
+              l.globalAlpha = a; l.fillStyle = "#2e6a34"; l.fillRect(x, y + 1, 2, 1); l.fillStyle = i % 2 != 0 ? "#8ee07a" : "#d8ffc8"; l.fillRect(x + (i % 2), y, 2, 1);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "foxdodge") {   // Лисий хвост: the blow meets only a fading pale copy where the hero stood, and a
             // bushy orange tail sweeps over it from the side the blow came from, white at its tip, shedding tufts of fur
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 1; var sd = f.side; double R = 13;

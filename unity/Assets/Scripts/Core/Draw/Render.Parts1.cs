@@ -21,6 +21,27 @@ namespace Twilight.Core
         {   // a guardian's footfall off screen: its edge arrow jumps
           thumpAt = Now();
         }
+        // Подорожник: while the wound mends, small green leaves rise round the hero and fade, a soft green glow at his chest
+        static void leafRise(Game s, double sx, double sy)
+        {
+          l.globalCompositeOperation = "lighter";
+          glow(sx, sy - 2, 15, "rgba(120,230,110,A)", 0.22 + 0.05 * Sin(s.t * 8));
+          l.globalCompositeOperation = "source-over";
+          for (int i = 0; i < 5; i++) {   // each leaf: a dark underside, a green blade, a pale tip, turning over as it rises
+            double q = (s.t * 0.8 + (double)i / 5) % 1, x = Round(sx + Sin(i * 2.3 + q * 5) * (5 + i % 2 * 3)), y = Round(sy + 4 - q * 18), f = (i + Floor(q * 4)) % 2;
+            l.globalAlpha = Min(1, (1 - q) * 1.6);
+            l.fillStyle = "#1f4a26"; l.fillRect(x + (f != 0 ? 2 : 0), y + 1, 1, 1);
+            l.fillStyle = "#8ee07a"; l.fillRect(x + 1, y, 1, 2);
+            l.fillStyle = "#eaffd8"; l.fillRect(x + (f != 0 ? 0 : 2), y, 1, 1);
+          }
+          for (int i = 0; i < 2; i++) {   // a pale twinkle at his chest now and then
+            var q = (s.t * 1.3 + i * 0.5) % 1;
+            if (q > 0.35) continue;
+            double x = Round(sx + (i != 0 ? 5 : -6)), y = Round(sy - 4 - i * 5);
+            l.globalAlpha = 1 - q / 0.35; l.fillStyle = "#eaffd8"; l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+          }
+          l.globalAlpha = 1;
+        }
         static void heroBar(Hero h, double sx, double sy, Game s)
         {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
           double bw = 20; double frac = Max(0, h.hp / h.maxHp); var bx = sx - bw / 2; var by = sy + 16;
@@ -29,6 +50,10 @@ namespace Twilight.Core
           var throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
           l.fillStyle = throb ? "#ff6a5a" : "#e0433f"; l.fillRect(bx, by, Round(bw * frac), 2);
           l.fillStyle = throb ? "#ffd0c4" : "#ff8a7a"; l.fillRect(bx, by, Round(bw * frac), 1);
+          if (s != null && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
+            double x0 = Round(bw * frac), x1 = Min(bw, Round(bw * (h.hp + s.leafPool) / h.maxHp)); var on = s.leafOn && Floor(s.t * 6) % 2 == 0;
+            if (x1 > x0) { l.fillStyle = on ? "#8ee07a" : "#4e8a46"; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? "#d8ffc8" : "#7cb86a"; l.fillRect(bx + x0, by, x1 - x0, 1); }
+          }
           if (throb) { l.fillStyle = "rgba(255,90,80,0.45)"; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
           if (T(s) && hungerOn(s) && !s.over) {   // «Голодный край»: fullness, an amber bar just under the health; low, it flickers red; empty, its trough throbs
             var C = CONFIG.hunger; double f = Max(0, Min(1, s.full / C.max)); var y2 = by + 3; var blink = Floor(s.t * 8) % 2 == 0;

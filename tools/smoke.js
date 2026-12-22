@@ -2928,6 +2928,34 @@ const META = {
     veilCk.none.at === null && veilCk.none.inside === 60 && veilCk.none.shots === 0 && veilCk.one.out === 60 && veilCk.one.at >= 31 && veilCk.one.at <= 33 && veilCk.one.inside === 40.8
       && veilCk.one.shots === 1 && veilCk.one.hits === 1 && veilCk.one.lost === 6 && veilCk.five.at >= 43 && veilCk.five.at <= 45 && veilCk.five.inside === 24 && veilCk.five.shots === 1
       && veilCk.clump.shots === 0 && veilCk.clump.out === 60 && veilCk.ev === 2 && veilCk.card === '−32%|−60%' && veilCk.icon, JSON.stringify(veilCk));
+  // Подорожник: a quarter of a wound (53% at level 5) waits in a pool; a second unhurt, it mends back at 8 a second; a new
+  // wound starts the wait again; the pool holds at most 30% of his health and never more than he is missing; one chime
+  const leafCk = await game(() => {
+    const S = window.__sr, ev = {}, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'plantain', level: L });
+      g.stats.regen = 0; g.stats.armor = 0; g.stats.evade = 0;
+      return { g, h };
+    };
+    const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+    const r = {};
+    { const { g, h } = mk(0); hurtHero(g, 20, 'skeleton'); step(g, 120); r.none = [Math.round(h.hp), g.leafPool]; }
+    { const { g, h } = mk(1); hurtHero(g, 20, 'skeleton'); g.events.length = 0; r.pool = +g.leafPool.toFixed(2); step(g, 30); r.wait = [Math.round(h.hp), +g.leafPool.toFixed(2), g.leafOn];
+      step(g, 40); r.mending = [g.leafOn, h.hp > 80 && h.hp < 85]; step(g, 60); r.one = [+h.hp.toFixed(2), g.leafPool, +g.leafMended.toFixed(2), g.leafMends]; }
+    { const { g, h } = mk(1); hurtHero(g, 20, 'skeleton'); step(g, 50); hurtHero(g, 20, 'skeleton'); step(g, 50); r.again = [Math.round(h.hp), +g.leafPool.toFixed(2)]; step(g, 90); r.againEnd = [+h.hp.toFixed(2), +g.leafMended.toFixed(2)]; }
+    { const { g, h } = mk(5); hurtHero(g, 80, 'skeleton'); r.capped = +g.leafPool.toFixed(2); step(g, 300); r.five = +h.hp.toFixed(2); }
+    { const { g, h } = mk(5); hurtHero(g, 30, 'skeleton'); r.pool5 = +g.leafPool.toFixed(2); h.hp = 95; step(g, 120); r.potion = [+h.hp.toFixed(2), +g.leafMended.toFixed(2)]; }
+    r.ev = ev.leafmend || 0;
+    { const live = (S.game || {}).stats; r.card = live ? leafText({ ...live, plantain: 1 }) + '|' + leafText({ ...live, plantain: 5 }) : '-'; }
+    r.icon = !!S.renderer.iconURL('iPlantain', 3);
+    return r;
+  });
+  check('Подорожник: четверть раны (53% на пятом уровне) затягивается, если секунду героя не ранят, по 8 в секунду; новая рана откладывает; не больше 30% здоровья и не больше недостающего; звенит раз на каждое заживление',
+    leafCk.none[0] === 80 && leafCk.none[1] === 0 && leafCk.pool === 5 && leafCk.wait[0] === 80 && leafCk.wait[1] === 5 && leafCk.wait[2] === false && leafCk.mending[0] && leafCk.mending[1]
+      && leafCk.one[0] === 85 && leafCk.one[1] === 0 && leafCk.one[2] === 5 && leafCk.one[3] === 1 && leafCk.again[0] === 60 && leafCk.again[1] === 10 && leafCk.againEnd[0] === 70 && leafCk.againEnd[1] === 10
+      && leafCk.capped === 30 && leafCk.five === 50 && leafCk.pool5 === 15.9 && leafCk.potion[0] === 100 && leafCk.potion[1] === 5 && leafCk.ev === 4 && leafCk.card === '25%|53%' && leafCk.icon, JSON.stringify(leafCk));
   const stasisCk = await game(() => {
     const S = window.__sr, mk = lv => {
       const g = createGame(4, { map: 'forest', god: true }), h = g.hero;

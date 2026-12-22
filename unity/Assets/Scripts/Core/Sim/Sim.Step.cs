@@ -144,6 +144,7 @@ namespace Twilight.Core
             if (h.iframes > 0) h.iframes -= dt;
             if (h.hurt > 0) h.hurt -= dt;
             if (st.regen > 0) h.hp = Min(h.maxHp, h.hp + st.regen * dt);
+            if (s.leafPool > 0) leafMend(s, dt);   // Подорожник: the wound mends once he is clear of the foes a moment
             if (s.freezeT > 0) s.freezeT = Max(0, s.freezeT - dt);
             if (s.drumT > 0 && (s.drumT = Max(0, s.drumT - dt)) == 0) s.events.Add("drumend");
             if (s.foxT > 0) s.foxT = Max(0, s.foxT - dt);

@@ -100,7 +100,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, tempers: 0, temperBest: 0, temperFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, threadPegs: 0, threadTwangs: 0, threadHits: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, tempers: 0, temperBest: 0, temperFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, leafPool: 0, leafCalm: 0, leafOn: false, leafIn: 0, leafMended: 0, leafMends: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, threadPegs: 0, threadTwangs: 0, threadHits: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     jolts: [], joltN: 0, joltDmg: 0, joltKills: 0, joltLost: 0, joltBest: 0, joltHop: 0, pureHit: false,   // Искра в склянке: sparks in flight, thrown, what they dealt and felled, ones whose foe fell first, the longest chain
@@ -455,6 +455,7 @@ function stepGame(s, dt, input) {
   if (h.iframes > 0) h.iframes -= dt;
   if (h.hurt > 0) h.hurt -= dt;
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
+  if (s.leafPool > 0) leafMend(s, dt);   // Подорожник: the wound mends once he is clear of the foes a moment
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
   if (s.foxT > 0) s.foxT = Math.max(0, s.foxT - dt);
@@ -5415,6 +5416,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
   h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
+  if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
   if (s.firstHurt === null) s.firstHurt = s.t;
   if (hasOmen(s, 'poise')) poiseBreak(s);
   if (s.streak) streakEnd(s, true);   // Серия: a wound cuts it short
@@ -5427,6 +5429,26 @@ function hurtHero(s, dmg, by, fx, fy) {
     if (n) s.events.push('hiveup');
   }
   return true;
+}
+// Подорожник: share + sharePer × (level − 1) of a wound goes into the pool, which never holds more than `cap` of the
+// hero's health or more than he is missing; the wound stops any mending and starts the wait again
+function leafWound(s, d) {
+  const h = s.hero, C = CONFIG.hero.plantain;
+  if (h.hp <= 0) return;
+  const add = Math.min(d * (C.share + C.sharePer * (s.stats.plantain - 1)), C.cap * h.maxHp - s.leafPool, h.maxHp - h.hp - s.leafPool);
+  if (add > 0) { s.leafPool += add; s.leafIn += add; }
+  s.leafCalm = 0; s.leafOn = false;
+}
+// unhurt for `wait` s, the pool mends back at `rate` a second; whatever else healed him has filled the gap first
+function leafMend(s, dt) {
+  const h = s.hero, C = CONFIG.hero.plantain;
+  s.leafPool = Math.min(s.leafPool, Math.max(0, h.maxHp - h.hp));
+  if (s.leafPool <= 0 || h.hp <= 0) { s.leafPool = 0; s.leafOn = false; return; }
+  if ((s.leafCalm += dt) < C.wait) return;
+  if (!s.leafOn) { s.leafOn = true; s.leafMends++; addFx(s, { type: 'leafmend', x: h.x, y: h.y, t: 0, life: 0.7, seed: s.leafMends * 0.37 % 1 }); s.events.push('leafmend'); }
+  const q = Math.min(s.leafPool, C.rate * dt);
+  h.hp += q; s.leafPool -= q; s.leafMended += q;
+  if (s.leafPool <= 1e-9) { s.leafPool = 0; s.leafOn = false; }
 }
 // Лисий хвост: the blow misses: the hero whisks aside (away from where it came from, or back from where he faces), is out
 // of reach a moment and runs faster a moment
@@ -9562,6 +9584,7 @@ function loadRun(json) {
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
+  for (const k of ['leafPool', 'leafCalm', 'leafIn', 'leafMended', 'leafMends']) s[k] = s[k] || 0; s.leafOn = !!s.leafOn;   // and before Подорожник (C263)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;

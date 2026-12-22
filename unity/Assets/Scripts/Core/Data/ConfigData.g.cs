@@ -44,6 +44,7 @@ namespace Twilight.Core
                     mark = new CfgHeroMark { dmg = 0.2, dmgPer = 0.1, heal = 3.0, healPer = 1.0, xp = 1.0, gap = 1.2, margin = 10.0 },
                     shell = new CfgHeroShell { chance = 0.1, chancePer = 0.1, dmg = 14.0, dmgPer = 6.0, speed = 220.0, seek = 40.0 },
                     veil = new CfgHeroVeil { r = 26.0, rPer = 3.0, slow = 0.25, slowPer = 0.07 },
+                    plantain = new CfgHeroPlantain { share = 0.25, sharePer = 0.07, wait = 1.0, rate = 8.0, cap = 0.3 },
                     paw = new CfgHeroPaw
                     {
                         kb = 0.3333333333333333,
@@ -2237,6 +2238,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Выстрел врага, который ранил бы тебя, иногда отскакивает и летит обратно в стрелка. +10% к шансу за уровень",
                 } },
+                { "plantain", new PassiveDef
+                {
+                    name = "Подорожник",
+                    icon = "iPlantain",
+                    max = 5.0,
+                    stat = "plantain",
+                    per = 1.0,
+                    text = "Четверть каждой раны затягивается, если секунду тебя не ранят. С уровнем затягивается больше",
+                } },
                 { "veil", new PassiveDef
                 {
                     name = "Туманная вуаль",
@@ -2355,6 +2365,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                plantain = 0.0,
                 tumbleMore = 0.0,
                 tumbleHead = 0.0,
                 pipeMore = 0.0,

@@ -752,6 +752,10 @@ const CONFIG = {
           // Туманная вуаль: a foe's shot in flight (the same plain shots the shell turns) within r + rPer × level (× area) of
           // the hero flies slow + slowPer × level slower (its time runs on as usual, so it melts away sooner)
           veil: { r: 26, rPer: 3, slow: 0.25, slowPer: 0.07 },
+          // Подорожник: share + sharePer × (level − 1) of each wound goes into a pool (at most `cap` of the hero's health,
+          // and never more than he is missing); once he has gone `wait` s unhurt, it mends back at `rate` health a second.
+          // Another wound stops the mending and starts the wait again; any other healing fills the same gap first
+          plantain: { share: 0.25, sharePer: 0.07, wait: 1, rate: 8, cap: 0.3 },
           // Медвежья лапа: every blow throws foes back kb × level harder; a foe flying faster than `min` that crashes into
           // another (ahead of it, touching) knocks it over: share + sharePer × level of the blow that threw it (at least
           // dmg + dmgPer × level; × might), times its speed over `ref` (at most `cap`), and sends it on at `pass` of that
@@ -2064,6 +2068,9 @@ const PASSIVES = {
   // wound the hero glances off it now and then and flies back at the foes (CONFIG.hero.shell, hazardSystem → shellTurn)
   shell:   { name: 'Перламутровая раковина', icon: 'iShell', max: 5, stat: 'shell', per: 1, text: 'Выстрел врага, который ранил бы тебя, иногда отскакивает и летит обратно в стрелка. +10% к шансу за уровень' },
   // Туманная вуаль: foes' shots slow down in a ring of mist round the hero (CONFIG.hero.veil, hazardSystem → veilK in core.js)
+  // Подорожник: part of each wound mends back once the hero gets clear for a moment (CONFIG.hero.plantain, hurtHero and
+  // leafMend in core.js)
+  plantain: { name: 'Подорожник', icon: 'iPlantain', max: 5, stat: 'plantain', per: 1, text: 'Четверть каждой раны затягивается, если секунду тебя не ранят. С уровнем затягивается больше' },
   veil:    { name: 'Туманная вуаль', icon: 'iVeil', max: 5, stat: 'veil', per: 1, text: 'Выстрел врага, влетев в туман вокруг тебя, вязнет и летит на треть медленнее. С уровнем туман гуще и шире' },
   paw:     { name: 'Медвежья лапа', icon: 'iPaw', max: 3, stat: 'shove', per: 1, free: true, text: 'Удары отбрасывают врагов на треть сильнее, а отброшенный враг сшибает тех, в кого врежется. Не занимает место под предмет' },
   // Чаша мудреца: the only item that speeds up levelling (CONFIG.hero.sage, pickupSystem in core.js)
@@ -2085,7 +2092,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -6513,6 +6520,26 @@ const ICON_MAKERS = {
       PF.px(p, x, y, '#ff6a3a'); PF.px(p, x + 1, y, '#2a1410'); PF.px(p, x - 1, y, '#ff6a3a'); PF.px(p, x, y - 1, '#ffffff');
     }
     PF.px(p, 4, 4, '#ff9a6a'); PF.px(p, 10, 3, '#ff9a6a'); },
+  iPlantain: p => {   // Подорожник: a broad oval plantain leaf on its stalk, tilted up to the right, the ribs running its length
+    // side by side and meeting at the base, a dew drop catching the light on it
+    const LF = ['#123a1e', '#1f5a2c', '#2f7e3a', '#4aa44a', '#7cd06a', '#c4f0a8'];
+    const bx = 3.6, by = 12.6, tx = 13.2, ty = 2.6, ax = tx - bx, ay = ty - by, L = Math.hypot(ax, ay), ux = ax / L, uy = ay / L;
+    const wid = u => u <= 0 || u >= 1 ? 0 : 4.6 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.8);
+    const inside = (x, y) => { const dx = x - bx, dy = y - by, u = (dx * ux + dy * uy) / L, v = -dx * uy + dy * ux; return [u, v, Math.abs(v) < wid(u)]; };
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const [u, v, inn] = inside(x + 0.5, y + 0.5);
+      if (!inn) continue;
+      const w = wid(u), r = v / w, edge = !inside(x + 1.5, y + 0.5)[2] || !inside(x - 0.5, y + 0.5)[2] || !inside(x + 0.5, y + 1.5)[2] || !inside(x + 0.5, y - 0.5)[2];
+      let c = r < 0 ? 4 : 3;   // the upper half catches the light
+      if (Math.abs(r) > 0.7) c--;
+      const rib = Math.min(Math.abs(r), Math.abs(Math.abs(r) - 0.42), Math.abs(Math.abs(r) - 0.78));
+      if (rib < 0.12 && u > 0.08 && u < 0.92) c = Math.abs(r) < 0.12 ? 5 : 2;
+      if (edge) c = 0;
+      PF.px(p, x, y, LF[Math.max(0, c)]);
+    }
+    for (const [x, y] of [[0, 15], [1, 15], [1, 14], [2, 14], [2, 13], [3, 13]]) PF.px(p, x, y, LF[x < 2 ? 1 : 2]);   // the stalk
+    PF.px(p, 9, 8, '#e8fff4'); PF.px(p, 10, 8, '#9adcc0'); PF.px(p, 9, 9, '#9adcc0');   // a dew drop
+  },
   iVeil: p => {   // Туманная вуаль: three drifting bands of pale mist, a red orb sinking into them with its trail gone faint
     const MI = ['#4a5878', '#8a9ab8', '#c4d0e4', '#eef3fb'];
     for (const [y, x0, x1, ph] of [[5, 1, 12, 0], [9, 3, 15, 1.6], [13, 0, 11, 3.1]]) {
@@ -10859,7 +10886,7 @@ function createGame(seed, opts = {}) {
     blown: 0,                          // foes' shots the Ветряной оберег blew away
     wellsOpened: 0, abyssGems: 0, wellHealed: 0,   // pools the Сумеречный омут opened; crystals the Бездна sent to the hero; what Перевозчица's bursts mended
     rallied: 0,                        // foes a fallen standard-bearer's banner sped up (each time it took one in)
-    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, tempers: 0, temperBest: 0, temperFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, threadPegs: 0, threadTwangs: 0, threadHits: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
+    revenges: 0, revengeDmg: 0, shellTurned: 0, bumps: 0, bumpDmg: 0, bowlBest: 0, beeStings: 0, beeHops: 0, sageDoubles: 0, sageXp: 0, sageFxAt: -1e9, flintLit: 0, flintFxAt: -1e9, tempers: 0, temperBest: 0, temperFxAt: -1e9, foxT: 0, foxAt: -1e9, foxSide: 1, foxDodges: 0, leafPool: 0, leafCalm: 0, leafOn: false, leafIn: 0, leafMended: 0, leafMends: 0, soulsCaught: 0, soulVolleys: 0, soulFlames: 0, soulFxAt: -1e9, soulFxN: 0, threadPegs: 0, threadTwangs: 0, threadHits: 0, psnOn: false, sporePuffs: 0, sporeLayers: 0, sporeFull: 0, poisonDmg: 0, poisonKills: 0, streak: 0, streakAt: -1e9, streakMark: 0, streakBest: 0, streakMarks: 0, streaks: 0,   // …Серия: foes in a row now, when the last fell, the next mark, the best, marks reached, streaks shown; Медвежья лапа: foes knocked over by flying ones, what that dealt, the longest run of skittles
            // Медальон возмездия: the rings its wounds struck back with, and what they dealt
     blocked: 0,   // shots that shattered on a Ледяной щитоносец's slab
     jolts: [], joltN: 0, joltDmg: 0, joltKills: 0, joltLost: 0, joltBest: 0, joltHop: 0, pureHit: false,   // Искра в склянке: sparks in flight, thrown, what they dealt and felled, ones whose foe fell first, the longest chain
@@ -11214,6 +11241,7 @@ function stepGame(s, dt, input) {
   if (h.iframes > 0) h.iframes -= dt;
   if (h.hurt > 0) h.hurt -= dt;
   if (st.regen > 0) h.hp = Math.min(h.maxHp, h.hp + st.regen * dt);
+  if (s.leafPool > 0) leafMend(s, dt);   // Подорожник: the wound mends once he is clear of the foes a moment
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
   if (s.foxT > 0) s.foxT = Math.max(0, s.foxT - dt);
@@ -16174,6 +16202,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
   h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
+  if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
   if (s.firstHurt === null) s.firstHurt = s.t;
   if (hasOmen(s, 'poise')) poiseBreak(s);
   if (s.streak) streakEnd(s, true);   // Серия: a wound cuts it short
@@ -16186,6 +16215,26 @@ function hurtHero(s, dmg, by, fx, fy) {
     if (n) s.events.push('hiveup');
   }
   return true;
+}
+// Подорожник: share + sharePer × (level − 1) of a wound goes into the pool, which never holds more than `cap` of the
+// hero's health or more than he is missing; the wound stops any mending and starts the wait again
+function leafWound(s, d) {
+  const h = s.hero, C = CONFIG.hero.plantain;
+  if (h.hp <= 0) return;
+  const add = Math.min(d * (C.share + C.sharePer * (s.stats.plantain - 1)), C.cap * h.maxHp - s.leafPool, h.maxHp - h.hp - s.leafPool);
+  if (add > 0) { s.leafPool += add; s.leafIn += add; }
+  s.leafCalm = 0; s.leafOn = false;
+}
+// unhurt for `wait` s, the pool mends back at `rate` a second; whatever else healed him has filled the gap first
+function leafMend(s, dt) {
+  const h = s.hero, C = CONFIG.hero.plantain;
+  s.leafPool = Math.min(s.leafPool, Math.max(0, h.maxHp - h.hp));
+  if (s.leafPool <= 0 || h.hp <= 0) { s.leafPool = 0; s.leafOn = false; return; }
+  if ((s.leafCalm += dt) < C.wait) return;
+  if (!s.leafOn) { s.leafOn = true; s.leafMends++; addFx(s, { type: 'leafmend', x: h.x, y: h.y, t: 0, life: 0.7, seed: s.leafMends * 0.37 % 1 }); s.events.push('leafmend'); }
+  const q = Math.min(s.leafPool, C.rate * dt);
+  h.hp += q; s.leafPool -= q; s.leafMended += q;
+  if (s.leafPool <= 1e-9) { s.leafPool = 0; s.leafOn = false; }
 }
 // Лисий хвост: the blow misses: the hero whisks aside (away from where it came from, or back from where he faces), is out
 // of reach a moment and runs faster a moment
@@ -20321,6 +20370,7 @@ function loadRun(json) {
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
+  for (const k of ['leafPool', 'leafCalm', 'leafIn', 'leafMended', 'leafMends']) s[k] = s[k] || 0; s.leafOn = !!s.leafOn;   // and before Подорожник (C263)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
@@ -20640,6 +20690,26 @@ function createRenderer(canvas) {
   let thumpAt = -1e9;
   function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
   let beatAt = -1e9, danger = 0, fellAt = 0, heroHid = 0;   // heroHid: how far a crowd covers the hero (0..1, eased)
+  // Подорожник: while the wound mends, small green leaves rise round the hero and fade, a soft green glow at his chest
+  function leafRise(s, sx, sy) {
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, sy - 2, 15, 'rgba(120,230,110,A)', 0.22 + 0.05 * Math.sin(s.t * 8));
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 5; i++) {   // each leaf: a dark underside, a green blade, a pale tip, turning over as it rises
+      const q = (s.t * 0.8 + i / 5) % 1, x = Math.round(sx + Math.sin(i * 2.3 + q * 5) * (5 + i % 2 * 3)), y = Math.round(sy + 4 - q * 18), f = (i + Math.floor(q * 4)) % 2;
+      l.globalAlpha = Math.min(1, (1 - q) * 1.6);
+      l.fillStyle = '#1f4a26'; l.fillRect(x + (f ? 2 : 0), y + 1, 1, 1);
+      l.fillStyle = '#8ee07a'; l.fillRect(x + 1, y, 1, 2);
+      l.fillStyle = '#eaffd8'; l.fillRect(x + (f ? 0 : 2), y, 1, 1);
+    }
+    for (let i = 0; i < 2; i++) {   // a pale twinkle at his chest now and then
+      const q = (s.t * 1.3 + i * 0.5) % 1;
+      if (q > 0.35) continue;
+      const x = Math.round(sx + (i ? 5 : -6)), y = Math.round(sy - 4 - i * 5);
+      l.globalAlpha = 1 - q / 0.35; l.fillStyle = '#eaffd8'; l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+    }
+    l.globalAlpha = 1;
+  }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
@@ -20647,6 +20717,10 @@ function createRenderer(canvas) {
     const throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
     l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
     l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+    if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
+      const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / h.maxHp)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
+      if (x1 > x0) { l.fillStyle = on ? '#8ee07a' : '#4e8a46'; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? '#d8ffc8' : '#7cb86a'; l.fillRect(bx + x0, by, x1 - x0, 1); }
+    }
     if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
     if (s && hungerOn(s) && !s.over) {   // «Голодный край»: fullness, an amber bar just under the health; low, it flickers red; empty, its trough throbs
       const C = CONFIG.hunger, f = Math.max(0, Math.min(1, s.full / C.max)), y2 = by + 3, blink = Math.floor(s.t * 8) % 2 === 0;
@@ -25523,6 +25597,7 @@ function createRenderer(canvas) {
           }
         }
         heroBar(h, sx, sy, s);
+        if (s.leafOn) leafRise(s, sx, sy);   // Подорожник: leaves drift up round him while the wound mends
         seenHero = { fr, sx, sy, blink };
         continue;
       }
@@ -27590,6 +27665,16 @@ function createRenderer(canvas) {
           const a = Math.PI * (0.05 + 0.9 * i / Math.max(1, m - 1)), d = 4 + k * 10;
           l.globalAlpha = 0.75 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d * (i % 2 ? 1 : -1), cy - Math.sin(a) * d * 0.3 - k * 4, 2 + k * 3, 1.5 + k * 2, '#b8aca0');
           l.globalAlpha = 0.8 * (1 - k); l.fillStyle = '#a8c4f0'; l.fillRect(Math.round(cx + (i - m / 2) * 3), Math.round(cy - 10 + k * 8 + (i % 3)), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'leafmend') {   // Подорожник: the wound starts to mend: a ring of green runs out at his feet and leaves
+        // spin up and away round him
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), R = 6 + k * 12;
+        l.strokeStyle = `rgba(142,224,122,${(0.7 * a).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 3, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 7; i++) {
+          const b = i / 7 * Math.PI * 2 + f.seed * 6 + k * 3, d = 4 + k * 10, x = Math.round(cx + Math.cos(b) * d), y = Math.round(cy - 2 + Math.sin(b) * d * 0.5 - k * 12);
+          l.globalAlpha = a; l.fillStyle = '#2e6a34'; l.fillRect(x, y + 1, 2, 1); l.fillStyle = i % 2 ? '#8ee07a' : '#d8ffc8'; l.fillRect(x + (i % 2), y, 2, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'foxdodge') {   // Лисий хвост: the blow meets only a fading pale copy where the hero stood, and a
@@ -29995,6 +30080,7 @@ function createAudio() {
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
+    leafmend: [900, () => { puff(0.18, 0.025); tone(523, 659, 0.22, 'triangle', 0.02, 0.03); tone(784, 880, 0.3, 'sine', 0.016, 0.12); }],   // Подорожник: a leafy rustle and a soft rising chime as the wound mends
     foxdodge: [160, () => { puff(0.12, 0.03); tone(1400, 520, 0.1, 'sine', 0.008); tone(260, 300, 0.03, 'triangle', 0.006, 0.06); tone(280, 320, 0.03, 'triangle', 0.005, 0.11); }],
     // Калёный наконечник: the shot punches through: a bright metal tick and a short hot hiss going on past
     jolt: [90, () => { tone(3400, 5600, 0.028, 'square', 0.005); tone(1900, 2900, 0.04, 'sawtooth', 0.0035, 0.014); scrape(0.045, 0.005); }],   // Искра в склянке: a spark leaps on, a dry crackle
@@ -32755,6 +32841,7 @@ const CARD_STAT = {
   grace: ['Передышка', st => (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с'],   // Медный колокольчик: unhurtable after a wound
   revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
   shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
+  plantain: ['Заживает', st => leafText(st), 'swap'],   // Подорожник: the share of each wound that mends back
   veil: ['Туман', st => veilText(st), 'swap'],   // Туманная вуаль: how much slower shots fly in the mist
   shove: ['Толчок', st => statPct(CONFIG.hero.paw.kb * st.shove), 'swap'],   // Медвежья лапа: how much harder blows throw foes
   mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
@@ -32768,6 +32855,7 @@ const CARD_STAT = {
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
+function leafText(st) { const C = CONFIG.hero.plantain; return st.plantain ? Math.round((C.share + C.sharePer * (st.plantain - 1)) * 100) + '%' : '0'; }   // Подорожник
 function veilText(st) { const V = CONFIG.hero.veil; return st.veil ? '−' + Math.round((V.slow + V.slowPer * st.veil) * 100) + '%' : '0'; }   // Туманная вуаль
 function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.round((S.chance + S.chancePer * st.shell) * 100) + '%' : '0'; }
 function markText(st) { return st.mark ? '+' + Math.round((CONFIG.hero.mark.dmg + CONFIG.hero.mark.dmgPer * st.mark) * 100) + '%' : '0'; }
@@ -32851,6 +32939,7 @@ function heroStats() {
     ...(st.grace ? [['iBell', 'Передышка', (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с', st.grace]] : []),
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
+    ...(st.plantain ? [['iPlantain', 'Заживает', leafText(st), st.plantain]] : []),
     ...(st.veil ? [['iVeil', 'Туман', veilText(st), st.veil]] : []),
     ...(st.shove ? [['iPaw', 'Толчок', '+' + Math.round(CONFIG.hero.paw.kb * st.shove * 100) + '%', st.shove]] : []),
     ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),

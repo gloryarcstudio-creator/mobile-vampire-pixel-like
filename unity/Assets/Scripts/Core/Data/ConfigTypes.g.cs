@@ -100,6 +100,7 @@ namespace Twilight.Core
         public CfgHeroMark mark;
         public CfgHeroShell shell;
         public CfgHeroVeil veil;
+        public CfgHeroPlantain plantain;
         public CfgHeroPaw paw;
         public CfgHeroSage sage;
         public CfgHeroFlint flint;
@@ -149,6 +150,15 @@ namespace Twilight.Core
         public double rPer = double.NaN;
         public double slow = double.NaN;
         public double slowPer = double.NaN;
+    }
+
+    public sealed partial class CfgHeroPlantain
+    {
+        public double share = double.NaN;
+        public double sharePer = double.NaN;
+        public double wait = double.NaN;
+        public double rate = double.NaN;
+        public double cap = double.NaN;
     }
 
     public sealed partial class CfgHeroPaw
@@ -1894,6 +1904,7 @@ namespace Twilight.Core
 
     public sealed partial class Stats
     {
+        public double plantain = double.NaN;
         public double tumbleMore = double.NaN;
         public double tumbleHead = double.NaN;
         public double pipeMore = double.NaN;
@@ -1983,7 +1994,7 @@ namespace Twilight.Core
         public double shove = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "tumbleMore", "tumbleHead", "pipeMore", "pipeFeed", "veil", "crownSelf", "crownSplit", "stasis", "lassoMore", "lassoSpin", "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
+        public static readonly string[] Keys = { "plantain", "tumbleMore", "tumbleHead", "pipeMore", "pipeFeed", "veil", "crownSelf", "crownSplit", "stasis", "lassoMore", "lassoSpin", "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -1992,6 +2003,7 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "plantain": return plantain;
                     case "tumbleMore": return tumbleMore;
                     case "tumbleHead": return tumbleHead;
                     case "pipeMore": return pipeMore;
@@ -2086,6 +2098,7 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "plantain": plantain = value; return;
                     case "tumbleMore": tumbleMore = value; return;
                     case "tumbleHead": tumbleHead = value; return;
                     case "pipeMore": pipeMore = value; return;

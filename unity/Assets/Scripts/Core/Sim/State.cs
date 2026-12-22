@@ -579,6 +579,8 @@ namespace Twilight.Core
         public double foxAt = double.NaN;
         public double foxSide = double.NaN;
         public double foxDodges = double.NaN;
+        public double leafPool = double.NaN, leafCalm = double.NaN, leafIn = double.NaN, leafMended = double.NaN, leafMends = double.NaN;   // Подорожник: the wound waiting to mend, s unhurt, put to mend, mended, mendings
+        public bool leafOn;
         public double soulsCaught = double.NaN;
         public double soulVolleys = double.NaN;
         public double soulFlames = double.NaN;

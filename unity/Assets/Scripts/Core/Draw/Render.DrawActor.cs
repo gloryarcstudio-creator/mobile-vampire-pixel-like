@@ -216,6 +216,7 @@ namespace Twilight.Core
               }
             }
             heroBar(h, sx, sy, s);
+            if (s.leafOn) leafRise(s, sx, sy);   // Подорожник: leaves drift up round him while the wound mends
             seenHero = new SeenHero { fr = fr, sx = sx, sy = sy, blink = blink };
             return;
           }

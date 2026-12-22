@@ -507,6 +507,7 @@ function createAudio() {
     // Чаша мудреца: a crystal counted twice rings like a tapped glass, two clear notes a fifth apart over the gem's own
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
+    leafmend: [900, () => { puff(0.18, 0.025); tone(523, 659, 0.22, 'triangle', 0.02, 0.03); tone(784, 880, 0.3, 'sine', 0.016, 0.12); }],   // Подорожник: a leafy rustle and a soft rising chime as the wound mends
     foxdodge: [160, () => { puff(0.12, 0.03); tone(1400, 520, 0.1, 'sine', 0.008); tone(260, 300, 0.03, 'triangle', 0.006, 0.06); tone(280, 320, 0.03, 'triangle', 0.005, 0.11); }],
     // Калёный наконечник: the shot punches through: a bright metal tick and a short hot hiss going on past
     jolt: [90, () => { tone(3400, 5600, 0.028, 'square', 0.005); tone(1900, 2900, 0.04, 'sawtooth', 0.0035, 0.014); scrape(0.045, 0.005); }],   // Искра в склянке: a spark leaps on, a dry crackle

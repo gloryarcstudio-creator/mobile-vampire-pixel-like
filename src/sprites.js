@@ -3274,6 +3274,26 @@ const ICON_MAKERS = {
       PF.px(p, x, y, '#ff6a3a'); PF.px(p, x + 1, y, '#2a1410'); PF.px(p, x - 1, y, '#ff6a3a'); PF.px(p, x, y - 1, '#ffffff');
     }
     PF.px(p, 4, 4, '#ff9a6a'); PF.px(p, 10, 3, '#ff9a6a'); },
+  iPlantain: p => {   // Подорожник: a broad oval plantain leaf on its stalk, tilted up to the right, the ribs running its length
+    // side by side and meeting at the base, a dew drop catching the light on it
+    const LF = ['#123a1e', '#1f5a2c', '#2f7e3a', '#4aa44a', '#7cd06a', '#c4f0a8'];
+    const bx = 3.6, by = 12.6, tx = 13.2, ty = 2.6, ax = tx - bx, ay = ty - by, L = Math.hypot(ax, ay), ux = ax / L, uy = ay / L;
+    const wid = u => u <= 0 || u >= 1 ? 0 : 4.6 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.8);
+    const inside = (x, y) => { const dx = x - bx, dy = y - by, u = (dx * ux + dy * uy) / L, v = -dx * uy + dy * ux; return [u, v, Math.abs(v) < wid(u)]; };
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const [u, v, inn] = inside(x + 0.5, y + 0.5);
+      if (!inn) continue;
+      const w = wid(u), r = v / w, edge = !inside(x + 1.5, y + 0.5)[2] || !inside(x - 0.5, y + 0.5)[2] || !inside(x + 0.5, y + 1.5)[2] || !inside(x + 0.5, y - 0.5)[2];
+      let c = r < 0 ? 4 : 3;   // the upper half catches the light
+      if (Math.abs(r) > 0.7) c--;
+      const rib = Math.min(Math.abs(r), Math.abs(Math.abs(r) - 0.42), Math.abs(Math.abs(r) - 0.78));
+      if (rib < 0.12 && u > 0.08 && u < 0.92) c = Math.abs(r) < 0.12 ? 5 : 2;
+      if (edge) c = 0;
+      PF.px(p, x, y, LF[Math.max(0, c)]);
+    }
+    for (const [x, y] of [[0, 15], [1, 15], [1, 14], [2, 14], [2, 13], [3, 13]]) PF.px(p, x, y, LF[x < 2 ? 1 : 2]);   // the stalk
+    PF.px(p, 9, 8, '#e8fff4'); PF.px(p, 10, 8, '#9adcc0'); PF.px(p, 9, 9, '#9adcc0');   // a dew drop
+  },
   iVeil: p => {   // Туманная вуаль: three drifting bands of pale mist, a red orb sinking into them with its trail gone faint
     const MI = ['#4a5878', '#8a9ab8', '#c4d0e4', '#eef3fb'];
     for (const [y, x0, x1, ph] of [[5, 1, 12, 0], [9, 3, 15, 1.6], [13, 0, 11, 3.1]]) {

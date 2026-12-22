@@ -27,6 +27,7 @@ namespace Twilight.Core
           if (!double.IsNaN(fx)) s.hurtFrom = new HurtFrom { x = fx, y = fy, t = s.t };
           if (T(by)) { s.hurtBy[by] = (Or(s.hurtBy[by], 0)) + d; s.lastHurt = by; }
           h.hp -= d; h.iframes = CONFIG.hero.iframes + (Or(s.stats.grace, 0)); h.hurt = 0.2;   // Медный колокольчик holds it longer
+          if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
           if (double.IsNaN(s.firstHurt)) s.firstHurt = s.t;
           if (hasOmen(s, "poise")) poiseBreak(s);
           if (T(s.streak)) streakEnd(s, true);   // Серия: a wound cuts it short
@@ -39,6 +40,28 @@ namespace Twilight.Core
             if (T(n)) s.events.Add("hiveup");
           } }
           return true;
+        }
+        // Подорожник: share + sharePer × (level − 1) of a wound goes into the pool, which never holds more than `cap` of the
+        // hero's health or more than he is missing; the wound stops any mending and starts the wait again
+        static void leafWound(Game s, double d)
+        {
+          var h = s.hero; var C = CONFIG.hero.plantain;
+          if (h.hp <= 0) return;
+          var add = Min(d * (C.share + C.sharePer * (s.stats.plantain - 1)), Min(C.cap * h.maxHp - s.leafPool, h.maxHp - h.hp - s.leafPool));
+          if (add > 0) { s.leafPool += add; s.leafIn += add; }
+          s.leafCalm = 0; s.leafOn = false;
+        }
+        // unhurt for `wait` s, the pool mends back at `rate` a second; whatever else healed him has filled the gap first
+        internal static void leafMend(Game s, double dt)
+        {
+          var h = s.hero; var C = CONFIG.hero.plantain;
+          s.leafPool = Min(s.leafPool, Max(0, h.maxHp - h.hp));
+          if (s.leafPool <= 0 || h.hp <= 0) { s.leafPool = 0; s.leafOn = false; return; }
+          if ((s.leafCalm += dt) < C.wait) return;
+          if (!s.leafOn) { s.leafOn = true; s.leafMends++; addFx(s, new Fx { type = "leafmend", x = h.x, y = h.y, t = 0, life = 0.7, seed = s.leafMends * 0.37 % 1 }); s.events.Add("leafmend"); }
+          var q = Min(s.leafPool, C.rate * dt);
+          h.hp += q; s.leafPool -= q; s.leafMended += q;
+          if (s.leafPool <= 1e-9) { s.leafPool = 0; s.leafOn = false; }
         }
         // Лисий хвост: the blow misses: the hero whisks aside (away from where it came from, or back from where he faces), is out
         // of reach a moment and runs faster a moment

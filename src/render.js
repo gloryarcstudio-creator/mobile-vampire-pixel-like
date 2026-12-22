@@ -46,6 +46,26 @@ function createRenderer(canvas) {
   let thumpAt = -1e9;
   function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
   let beatAt = -1e9, danger = 0, fellAt = 0, heroHid = 0;   // heroHid: how far a crowd covers the hero (0..1, eased)
+  // Подорожник: while the wound mends, small green leaves rise round the hero and fade, a soft green glow at his chest
+  function leafRise(s, sx, sy) {
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, sy - 2, 15, 'rgba(120,230,110,A)', 0.22 + 0.05 * Math.sin(s.t * 8));
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 5; i++) {   // each leaf: a dark underside, a green blade, a pale tip, turning over as it rises
+      const q = (s.t * 0.8 + i / 5) % 1, x = Math.round(sx + Math.sin(i * 2.3 + q * 5) * (5 + i % 2 * 3)), y = Math.round(sy + 4 - q * 18), f = (i + Math.floor(q * 4)) % 2;
+      l.globalAlpha = Math.min(1, (1 - q) * 1.6);
+      l.fillStyle = '#1f4a26'; l.fillRect(x + (f ? 2 : 0), y + 1, 1, 1);
+      l.fillStyle = '#8ee07a'; l.fillRect(x + 1, y, 1, 2);
+      l.fillStyle = '#eaffd8'; l.fillRect(x + (f ? 0 : 2), y, 1, 1);
+    }
+    for (let i = 0; i < 2; i++) {   // a pale twinkle at his chest now and then
+      const q = (s.t * 1.3 + i * 0.5) % 1;
+      if (q > 0.35) continue;
+      const x = Math.round(sx + (i ? 5 : -6)), y = Math.round(sy - 4 - i * 5);
+      l.globalAlpha = 1 - q / 0.35; l.fillStyle = '#eaffd8'; l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+    }
+    l.globalAlpha = 1;
+  }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
@@ -53,6 +73,10 @@ function createRenderer(canvas) {
     const throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
     l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
     l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+    if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
+      const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / h.maxHp)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
+      if (x1 > x0) { l.fillStyle = on ? '#8ee07a' : '#4e8a46'; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? '#d8ffc8' : '#7cb86a'; l.fillRect(bx + x0, by, x1 - x0, 1); }
+    }
     if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
     if (s && hungerOn(s) && !s.over) {   // «Голодный край»: fullness, an amber bar just under the health; low, it flickers red; empty, its trough throbs
       const C = CONFIG.hunger, f = Math.max(0, Math.min(1, s.full / C.max)), y2 = by + 3, blink = Math.floor(s.t * 8) % 2 === 0;
@@ -4929,6 +4953,7 @@ function createRenderer(canvas) {
           }
         }
         heroBar(h, sx, sy, s);
+        if (s.leafOn) leafRise(s, sx, sy);   // Подорожник: leaves drift up round him while the wound mends
         seenHero = { fr, sx, sy, blink };
         continue;
       }
@@ -6996,6 +7021,16 @@ function createRenderer(canvas) {
           const a = Math.PI * (0.05 + 0.9 * i / Math.max(1, m - 1)), d = 4 + k * 10;
           l.globalAlpha = 0.75 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d * (i % 2 ? 1 : -1), cy - Math.sin(a) * d * 0.3 - k * 4, 2 + k * 3, 1.5 + k * 2, '#b8aca0');
           l.globalAlpha = 0.8 * (1 - k); l.fillStyle = '#a8c4f0'; l.fillRect(Math.round(cx + (i - m / 2) * 3), Math.round(cy - 10 + k * 8 + (i % 3)), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'leafmend') {   // Подорожник: the wound starts to mend: a ring of green runs out at his feet and leaves
+        // spin up and away round him
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), R = 6 + k * 12;
+        l.strokeStyle = `rgba(142,224,122,${(0.7 * a).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.ellipse(cx, cy + 3, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 7; i++) {
+          const b = i / 7 * Math.PI * 2 + f.seed * 6 + k * 3, d = 4 + k * 10, x = Math.round(cx + Math.cos(b) * d), y = Math.round(cy - 2 + Math.sin(b) * d * 0.5 - k * 12);
+          l.globalAlpha = a; l.fillStyle = '#2e6a34'; l.fillRect(x, y + 1, 2, 1); l.fillStyle = i % 2 ? '#8ee07a' : '#d8ffc8'; l.fillRect(x + (i % 2), y, 2, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'foxdodge') {   // Лисий хвост: the blow meets only a fading pale copy where the hero stood, and a
