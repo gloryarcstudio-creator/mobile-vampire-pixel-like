@@ -69,7 +69,8 @@ function createGame(seed, opts = {}) {
     caravanT: 1e9, caravan: null, caravanN: 0, caravanPacks: 0, caravanGold: 0, caravanXp: 0, caravanPotions: 0,   // Призрачный караван: the next, the one now, how many came, bundles knocked off, what they gave,
     caravanLost: 0, caravanBest: 0, caravanFull: 0, caravanHeld: 0,   // left on the camels, most off one, emptied, foes held up
     bankShots: 0, bankSndT: -9,
-    ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
+    ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
+    carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
@@ -489,6 +490,7 @@ function stepGame(s, dt, input) {
   if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
   if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
+  if (s.carrion.length) carrionSystem(s, dt);   // Падаль
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -1778,7 +1780,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
@@ -3636,6 +3638,7 @@ function vultureAct(s, e, dt, dx, dy, spd, V) {
   const h = s.hero;
   if (e.state === 'sky') {
     if (e.orbA === undefined) e.orbA = Math.atan2(-dy, -dx);
+    if (s.carrion.length && (e.dives || 0) >= CONFIG.carrion.hunt && carrionSeek(s, e)) return [0, 0];   // Падаль: after its first dives, carrion seen, down it goes
     e.orbA += spd / V.orbit * dt * (e.id % 2 ? 1 : -1);
     const ox = h.x + Math.cos(e.orbA) * V.orbit - e.x, oy = h.y + Math.sin(e.orbA) * V.orbit * 0.8 - e.y, od = Math.hypot(ox, oy) || 1;
     if ((e.diveCd -= dt) <= 0 && Math.abs(dx) < s.view.w / 2 - 10 && Math.abs(dy) < s.view.h / 2 - 10) {
@@ -3648,6 +3651,7 @@ function vultureAct(s, e, dt, dx, dy, spd, V) {
     const v = Math.min(spd * 1.6, od * 3);
     return [ox / od * v, oy / od * v];
   }
+  if (e.state === 'glide' || e.state === 'feed') return carrionAct(s, e, dt, dx, dy, V);
   if (e.state === 'aim') {
     if ((e.stateT -= dt) <= 0) { e.state = 'dive'; e.under = false; e.stateT = e.diveT0 = e.diveLen / V.speed; s.events.push('dive'); }
     return [0, 0];
@@ -3671,6 +3675,62 @@ function vultureAct(s, e, dt, dx, dy, spd, V) {
   }
   e.state = 'sky'; e.under = true;   // knocked out of its way (a frozen one let go, say): back up
   return [0, 0];
+}
+
+// Падаль (maps with `carrion`): a felled troll, boar or scorpion is left on the sand (the oldest goes past `max`)
+function leaveCarrion(s, e) {
+  const C = CONFIG.carrion, n = ++s.carrionN;
+  s.carrion.push({ x: e.x, y: e.y + e.r * 0.4, t: 0, n, eat: 0, sides: 0, seed: (n * 0.618034) % 1, big: e.elite || e.type === 'troll' });
+  if (s.carrion.length > C.max) s.carrion.shift();
+}
+function carrionSystem(s, dt) {
+  const C = CONFIG.carrion;
+  for (const c of s.carrion) { c.t += dt; c.eat = 0; c.sides = 0; }
+  s.carrion = s.carrion.filter(c => c.t < C.life);
+  if (!s.carrion.length) return;
+  for (const e of s.enemies) if (!e.dead && e.carrionN && (e.state === 'glide' || e.state === 'feed')) { const c = s.carrion.find(q => q.n === e.carrionN); if (c) { c.eat++; c.sides |= e.carrionSide > 0 ? 1 : 2; } }   // the birds on each, and which sides they took
+}
+// a vulture up in the sky looks for a carcass near it with room for one more and time enough left to eat
+function carrionSeek(s, e) {
+  const C = CONFIG.carrion;
+  let best = null, bd = C.see;
+  for (const c of s.carrion) {
+    if (c.eat >= C.per || c.t > C.life - C.eat - 1) continue;
+    const d = Math.hypot(c.x - e.x, c.y - e.y);
+    if (d < bd) { bd = d; best = c; }
+  }
+  if (!best) return false;
+  e.carrionSide = best.sides & 1 ? -1 : 1; best.sides |= e.carrionSide > 0 ? 1 : 2;   // one bird each side of it
+  best.eat++; e.state = 'glide'; e.carrionN = best.n; e.glideD = bd; s.carrionGlides++;
+  if (Math.abs(e.x - s.hero.x) < s.view.w / 2 && Math.abs(e.y - s.hero.y) < s.view.h / 2 && s.t - s.carrionSndT > C.gap) { s.carrionSndT = s.t; s.events.push('carrion'); }
+  return true;
+}
+// gliding down to it (still high: no blade reaches it), then on the sand pecking, then off, sated
+function carrionAct(s, e, dt, dx, dy, V) {
+  const C = CONFIG.carrion, c = s.carrion.find(q => q.n === e.carrionN), side = e.carrionSide;
+  if (e.state === 'glide') {
+    if (!c) { e.state = 'sky'; e.carrionN = 0; e.orbA = undefined; return [0, 0]; }   // gone before it got there
+    const tx = c.x + side * 7 - e.x, ty = c.y - e.y, td = Math.hypot(tx, ty);
+    e.glideD = td;
+    if (td <= C.glide * dt + 1) {
+      e.x = c.x + side * 7; e.y = c.y; e.state = 'feed'; e.stateT = C.eat; e.under = false; e.cdx = -side; e.cdy = 0; e.glideD = 0;
+      s.carrionFeeds++;
+      addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: 6, t: 0, life: 0.4 });
+      if (Math.abs(e.x - s.hero.x) < s.view.w / 2 && Math.abs(e.y - s.hero.y) < s.view.h / 2) s.events.push('carrionland');
+      return [0, 0];
+    }
+    e.cdx = tx / td; e.cdy = ty / td;
+    return [e.cdx * C.glide, e.cdy * C.glide];
+  }
+  e.stateT -= dt;
+  if (!c || e.stateT <= 0) {   // eaten its fill (or nothing left): up and away
+    const d = Math.hypot(dx, dy) || 1;
+    e.state = 'rise'; e.stateT = V.rise; e.dives = V.dives - 1; e.carrionN = 0; e.cdx = -dx / d; e.cdy = -dy / d;
+    return [0, 0];
+  }
+  const tx = c.x + side * 7 - e.x, ty = c.y - e.y, td = Math.hypot(tx, ty);   // knocked off it: hops back
+  e.cdx = -side; e.cdy = 0;
+  return td > 1 ? [tx / td * Math.min(40, td * 6), ty / td * Math.min(40, td * 6)] : [0, 0];
 }
 
 // Лесной клещ: `nest` ticks hide in a clump of grass where the hero is heading, `ahead` off (anywhere round him when he
@@ -5357,6 +5417,10 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (MAPS[s.mapId].carrion) {   // Падаль: a beast felled on the sands is left for the vultures; a vulture felled at its meal is counted
+    if (!e.boss && !e.prop && CONFIG.carrion.from.includes(e.type)) leaveCarrion(s, e);
+    else if (ENEMIES[e.type].dive && e.state === 'feed') s.carrionFelled++;
+  }
   if (e.vet) s.seasonFelled++;   // «Матёрые»: a ranked foe felled
   streakKill(s);
   if (ENEMIES[e.type].blast && !e.burst) {   // Жаробрюх felled: it bursts all the same, a moment later, but spares the hero
@@ -8852,6 +8916,7 @@ function loadRun(json) {
   for (const k of ['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest']) s[k] = s[k] || 0;
   s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
   s.ice = s.ice || []; s.iceSndT = s.iceSndT ?? -9; for (const k of ['iceN', 'iceBreaks', 'iceDunks', 'iceKills']) s[k] = s[k] || 0;   // and before the thin ice (C251)
+  s.carrion = s.carrion || []; s.carrionSndT = s.carrionSndT ?? -9; for (const k of ['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled']) s[k] = s[k] || 0;   // and before the carrion (C252)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)

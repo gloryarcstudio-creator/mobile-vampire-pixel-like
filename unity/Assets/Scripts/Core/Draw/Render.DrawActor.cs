@@ -757,8 +757,8 @@ namespace Twilight.Core
               }
             }
           }
-          var pose = heave ? "yetiHeave" : rooting ? "rootlingCast" : rearing ? "scorpionSting" : swelling ? "bloaterSwell" : curled ? "hedgehogCurl" : T(d.dive) && a.state == "dive" && !ice ? "vultureDive" : T(d.watch) && a.state == "horn" && !ice ? "sentryHorn" : body;
-          var pfr = a.state == "slam" ? 0 : swelling ? Min(2, Floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Floor(s.t * 6) : rooting ? Floor(s.t * 10) : rearing ? Floor(s.t * 8) : d.whirl && (a.state == "whirl" || a.state == "wind") && !ice ? Floor(s.t * (a.state == "whirl" ? 10 : 5)) : afr; var py = sy + bob - lift - raise - rear;
+          var pose = heave ? "yetiHeave" : rooting ? "rootlingCast" : rearing ? "scorpionSting" : swelling ? "bloaterSwell" : curled ? "hedgehogCurl" : T(d.dive) && a.state == "dive" && !ice ? "vultureDive" : T(d.dive) && a.state == "feed" ? "vultureFeed" : T(d.watch) && a.state == "horn" && !ice ? "sentryHorn" : body;
+          var pfr = T(d.dive) && a.state == "feed" ? (ice || Floor(s.t * 2.5 + a.phase * 3) % 3 == 0 ? 1 : 0) : a.state == "slam" ? 0 : swelling ? Min(2, Floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Floor(s.t * 6) : rooting ? Floor(s.t * 10) : rearing ? Floor(s.t * 8) : d.whirl && (a.state == "whirl" || a.state == "wind") && !ice ? Floor(s.t * (a.state == "whirl" ? 10 : 5)) : afr; var py = sy + bob - lift - raise - rear;
           var hard = a.flash > 0 && !a.soft; var alpha = !double.IsNaN(fade) ? fade : d.ghost ? 0.85 : T(d.prowl) && !T(a.state) && !ice && Hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : double.NaN;
           if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
             double kv = Hypot(a.kbx, a.kby); var P = CONFIG.hero.paw;

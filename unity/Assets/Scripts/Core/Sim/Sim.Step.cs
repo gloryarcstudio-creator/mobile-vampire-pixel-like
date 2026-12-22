@@ -187,6 +187,7 @@ namespace Twilight.Core
             if (s.plough != null || s.t >= s.ploughT) ploughSystem(s, dt);
             if (s.lshade != null || s.t >= s.lshadeT) longshadeSystem(s, dt);
             if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
+            if (s.carrion.Count > 0) carrionSystem(s, dt);   // Падаль
             fairySystem(s, dt);
             wispSystem(s, dt);
             if (s.watch != null || s.t >= s.watchT) watchSystem(s, dt);

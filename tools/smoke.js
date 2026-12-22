@@ -4768,6 +4768,44 @@ const META = {
     thinT.sheets > 10 && thinT.banks === 0 && thinT.light === 0 && !thinT.wadeOn && thinT.golem === 0 && thinT.crack && thinT.crackEv && thinT.open && thinT.breakEv && thinT.breaks === 1
       && thinT.dunks === 2 && thinT.swim === 2.2 && thinT.lost >= 31 && thinT.lost <= 39 && thinT.wolfSwim && thinT.fx && thinT.splash && thinT.held === 0
       && thinT.again === 2 && thinT.wade && thinT.frozen === 0 && !thinT.wadeAfter && thinT.forest === null, JSON.stringify(thinT));
+  // Падаль (Поющие пески): a felled troll leaves its carcass (a skeleton nothing); vultures up in the sky near it glide down,
+  // two at most (the third keeps to the sky), still out of reach; on the sand one pecks, can be struck and bites nobody,
+  // then flies off sated; one felled at its meal is counted; the carcass is gone after 12 s; none in the forest
+  const carrT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.carrion, r = {};
+    const mk = map => { const g = createGame(7, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; g.stats.regen = 0; g.xpNext = 1e9; return g; };
+    const g = mk('dunes'), h = g.hero, ev = [];
+    const step = n => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); } };
+    S.killEnemy(g, S.spawnEnemy(g, 'skeleton', h.x - 30, h.y)); r.skel = g.carrion.length;
+    S.killEnemy(g, S.spawnEnemy(g, 'troll', h.x + 50, h.y + 20)); r.left = g.carrion.length;
+    const c = g.carrion[0], t0 = g.t;
+    const young = S.spawnEnemy(g, 'vulture', h.x + 20, h.y - 60); young.hp = young.maxHp = 1e6; young.diveCd = 1e9;   // not yet dived: it hunts the hero
+    const vs = [0, 1, 2].map(i => { const v = S.spawnEnemy(g, 'vulture', h.x - 40 + i * 30, h.y - 40); v.hp = v.maxHp = 1e6; v.diveCd = 1e9; v.dives = C.hunt; return v; });
+    step(2); r.young = young.state;
+    r.glide = vs.filter(v => v.state === 'glide').length; r.sky = vs.filter(v => v.state === 'sky').length; r.cry = ev.includes('carrion');
+    r.high = vs.filter(v => v.state === 'glide').every(v => v.under);
+    for (let i = 0; i < 240 && !vs.some(v => v.state === 'feed'); i++) step(1);
+    const f = vs.find(v => v.state === 'feed');
+    r.land = ev.includes('carrionland'); r.near = f ? Math.round(Math.hypot(f.x - c.x, f.y - c.y)) : -1;
+    const hp0 = f.hp; S.damageEnemy(g, f, 50, 1, 0, 0); r.hit = f.hp < hp0;
+    g.god = false; h.iframes = 0; const hh = h.hp; h.x = f.x; h.y = f.y; step(1); r.bite = +(hh - h.hp).toFixed(2); g.god = true; h.x = 0; h.y = 0;
+    for (let i = 0; i < 60 && vs.filter(v => v.state === 'feed').length < 2; i++) step(1);
+    r.feed = vs.filter(v => v.state === 'feed').length;
+    const f2 = vs.find(v => v !== f && v.state === 'feed'); S.killEnemy(g, f2); r.felled = g.carrionFelled;
+    for (let i = 0; i < 400 && f.state === 'feed'; i++) step(1);
+    r.ate = +(g.t - t0).toFixed(1); r.rise = f.state === 'rise' && !f.under;
+    for (let i = 0; i < 120 && f.state === 'rise'; i++) step(1);
+    r.leave = f.state === 'leave' && f.under;
+    for (let i = 0; i < 900 && g.carrion.length; i++) step(1);
+    r.gone = +(g.t - t0).toFixed(1); r.glides = g.carrionGlides; r.feeds = g.carrionFeeds;
+    const g2 = mk('forest'); S.killEnemy(g2, S.spawnEnemy(g2, 'troll', 30, 0)); r.forest = g2.carrion.length;
+    return r;
+  });
+  check('Падаль: убитый тролль остаётся на песке (скелет нет); к нему спускаются два грифа после первого броска (не бросавшийся не спускается), третий в небе; на песке гриф клюёт, его бьёт оружие, он не кусает, потом улетает сытым; падаль исчезает через 12 с; в лесу нет',
+    carrT.skel === 0 && carrT.left === 1 && carrT.young === 'sky' && carrT.glide === 2 && carrT.sky === 1 && carrT.cry && carrT.high && carrT.land && carrT.near <= 8
+      && carrT.hit && carrT.bite === 0 && carrT.feed === 2 && carrT.felled === 1 && carrT.rise && carrT.leave
+      && carrT.gone >= 11.9 && carrT.gone <= 12.2 && carrT.glides >= 2 && carrT.feeds >= 2 && carrT.forest === 0, JSON.stringify(carrT));
 
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel

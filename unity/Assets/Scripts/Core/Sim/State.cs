@@ -470,6 +470,8 @@ namespace Twilight.Core
         public double lshadeN = double.NaN, lshadeHeld = double.NaN, lshadeBest = double.NaN, lshadeSndT = double.NaN;
         public List<IceHole> ice;   // Тонкий лёд (C251): sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
         public double iceN = double.NaN, iceBreaks = double.NaN, iceDunks = double.NaN, iceKills = double.NaN, iceSndT = double.NaN;
+        public List<Carrion> carrion;   // Падаль: carcasses on the sand
+        public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
         public List<MfBurst> mfQ;   // Осечка (C249): bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
         public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
@@ -1021,6 +1023,7 @@ namespace Twilight.Core
         public double stakeAt = double.NaN;                // and when the stakes may wound it again
         public double trapT = double.NaN;                  // Волчий капкан: held fast in a trap's jaws while it lasts
         public double swimT = double.NaN, iceN = double.NaN;   // Тонкий лёд: in the water while this lasts; the hole it last fell into
+        public double carrionN = double.NaN, carrionSide = double.NaN, glideD = double.NaN;   // Падаль: the carcass a vulture goes down to, its side of it, how far it still has to glide
         public double peckId = double.NaN, peckCd = double.NaN;   // Грач на огонёк: the caster whose glow it flies at; when it looks again
         public double lshadeT = double.NaN, lshadeN = double.NaN;   // Долгая тень: held on the hero's long shadow while this lasts; the sunset that last took it
         public double shackCd = double.NaN;
@@ -2105,6 +2108,14 @@ namespace Twilight.Core
         public double cx = double.NaN, cy = double.NaN, x = double.NaN, y = double.NaN, rx = double.NaN, ry = double.NaN, seed = double.NaN;
         public bool open;
         public double t = double.NaN, n = double.NaN;
+    }
+
+    // s.carrion[]: a carcass on the sand (Падаль)
+    public sealed partial class Carrion
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN, n = double.NaN, eat = double.NaN, seed = double.NaN;
+        public double sides = double.NaN;   // bit 1: a bird on its right, bit 2: on its left
+        public bool big;
     }
 
     // s.mfQ[]: an Осечка burst due at a caster's hand

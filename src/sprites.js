@@ -2242,6 +2242,46 @@ function mkVultureDive() {
   vultureHead(p, cx, cy);
   return PF.outline(p, { color: '#120804' });
 }
+// Падаль: a vulture down on the sand at its meal, side on and facing right, hunched, the wings half spread over its back
+// (mantling), the bald head down in a peck (0) or up, looking round (1); drawn on the canvas of the flying bird so its
+// feet stay where the shadow is
+function mkVultureFeed(f) {
+  const p = PF.create(36, 19), up = f === 1;
+  PF.poly(p, [[11, 11], [5, 13.5], [4.5, 15.5], [11, 14]], VULT.slice(0, 4), { vShade: 0.5 });   // the tail, low behind
+  PF.poly(p, [[10, 10], [7, 4], [13, 1.5], [20, 3], [23, 8], [18, 9]], VULT.slice(0, 3), { vShade: 0.7 });   // the far wing, mantled over the meal, in shadow
+  for (let i = 0; i < 4; i++) PF.line(p, 19 + i * 0.8, 3 + i * 0.6, 22 + i * 0.9, 1 + i * 1.4, i % 2 ? VULT[0] : VULT[1]);   // its fingered tips
+  PF.ellipse(p, 16, 11.5, 6.5, 4.2, VULT, { bias: 0.45 });   // body
+  PF.poly(p, [[11, 9.5], [9, 5.5], [14, 4], [19, 6.5], [20, 10.5], [15, 12]], VULT.slice(1), { vShade: 0.6 });   // the near wing
+  for (let i = 0; i < 3; i++) PF.px(p, 10 + i * 1.6, 5 + i * 0.4 + (i % 2), VULT[0]);   // ragged feather ends
+  PF.line(p, 9.5, 6, 18.5, 6.5, VULT[4]); PF.line(p, 10, 7, 17.5, 7.5, VULT[3]);   // the lighter coverts along the edge
+  PF.line(p, 14, 15, 13.5, 18, RUFF[0]); PF.line(p, 17.5, 15, 18, 18, RUFF[0]);   // legs
+  PF.px(p, 12.5, 18, RUFF[1]); PF.px(p, 19, 18, RUFF[1]);   // toes
+  const hx = up ? 25 : 26.5, hy = up ? 6.5 : 14.5;
+  PF.ellipse(p, 21.5, 9.5, 2.6, 2, RUFF, { bias: 0.4 });   // the ruff at the base of the neck
+  PF.line(p, 22.5, 9.5, hx - 1, hy, BALD[1]);   // the bare neck
+  PF.ellipse(p, hx, hy, 1.9, 1.6, BALD, { rim: false, bias: 0.4 });   // the bald head
+  PF.px(p, hx + 0.5, hy - 0.8, '#1a0a08');   // eye
+  PF.line(p, hx + 1.5, hy + (up ? 0 : 0.5), hx + 3, hy + (up ? 1 : 1.5), RUFF[1]);   // the hooked beak
+  PF.px(p, hx + 3, hy + (up ? 1 : 1.5), VULT[1]);
+  return PF.outline(p, { color: '#120804' });
+}
+// Падаль: what a troll (1, larger) or a boar or scorpion (0) leaves on the dunes: a heap of dark hide with the pale ribs
+// showing through, a leg bone and a skull at one end
+const HIDE = ['#22140f', '#46302a', '#6a4c40', '#8c6c5c'];
+function mkCarrion(f) {
+  const k = f === 1 ? 1.3 : 1, w = Math.round(24 * k), h = Math.round(12 * k), p = PF.create(w, h), cx = w / 2, cy = h * 0.6;
+  PF.ellipse(p, cx, cy, 8 * k, 3.6 * k, HIDE, { bias: 0.35 });   // the hide
+  for (let i = 0; i < 4; i++) {   // ribs arching out of it
+    const x = cx - 4 * k + i * 2.4 * k;
+    PF.line(p, x, cy - 3 * k, x - 0.6, cy + 1.5 * k, R.bone[2]);
+    PF.px(p, x, cy - 3 * k, R.bone[3]);
+  }
+  PF.line(p, cx - 5 * k, cy - 2.6 * k, cx + 4 * k, cy - 3.2 * k, R.bone[1]);   // the spine along the top
+  PF.capsule(p, cx + 5 * k, cy + 2.4 * k, cx + 10 * k, cy + 3 * k, 0.7, 0.9, R.bone);   // a leg bone lying out
+  PF.ellipse(p, cx - 9 * k, cy - 0.5, 2.6 * k, 2 * k, R.bone, { bias: 0.4 });   // the skull
+  PF.px(p, cx - 9.5 * k, cy - 0.8, R.bone[0]); PF.px(p, cx - 11 * k, cy + 0.6, R.bone[1]);   // its eye and jaw
+  return PF.outline(p, { color: '#2a1806' });
+}
 
 // Падающая звезда: the shard it leaves, a five-pointed star of pale crystal with a white heart, cut facets catching the light
 const SHARD = ['#1f3c6a', '#3f78b8', '#8cc8f0', '#d8f0ff', '#ffffff'];
@@ -6722,6 +6762,8 @@ const SPRITES = {
   strider:  { n: 3, make: mkStrider },          // Водомерка: 0 glide, 1 reach, 2 push
   vulture:  { n: 4, make: mkVulture },
   vultureDive: { n: 1, make: mkVultureDive },
+  vultureFeed: { n: 2, make: mkVultureFeed },   // Падаль
+  carrion:  { n: 2, make: mkCarrion },
   rootlingCast: { n: 2, make: f => mkRootling(f, true) },
   yeti:     { n: 4, make: f => mkYeti(f, false) },
   shieldman: { n: 4, make: f => mkShieldman(f, 0) },

@@ -358,6 +358,7 @@ namespace Twilight.Core
           var h = s.hero;
           if (e.state == "sky") {
             if (double.IsNaN(e.orbA)) e.orbA = Atan2(-dy, -dx);
+            if (s.carrion.Count > 0 && Or(e.dives, 0) >= CONFIG.carrion.hunt && carrionSeek(s, e)) return (0, 0);   // Падаль: after its first dives, carrion seen, down it goes
             e.orbA += spd / V.orbit * dt * (T(e.id % 2) ? 1 : -1);
             var ox = h.x + Cos(e.orbA) * V.orbit - e.x; var oy = h.y + Sin(e.orbA) * V.orbit * 0.8 - e.y; var od = Or(Hypot(ox, oy), 1);
             if ((e.diveCd -= dt) <= 0 && Abs(dx) < s.view.w / 2 - 10 && Abs(dy) < s.view.h / 2 - 10) {
@@ -370,6 +371,7 @@ namespace Twilight.Core
             double v = Min(spd * 1.6, od * 3);
             return (ox / od * v, oy / od * v);
           }
+          if (e.state == "glide" || e.state == "feed") return carrionAct(s, e, dt, dx, dy, V);
           if (e.state == "aim") {
             if ((e.stateT -= dt) <= 0) { e.state = "dive"; e.under = false; e.stateT = e.diveT0 = e.diveLen / V.speed; s.events.Add("dive"); }
             return (0, 0);
@@ -393,6 +395,66 @@ namespace Twilight.Core
           }
           e.state = "sky"; e.under = true;   // knocked out of its way (a frozen one let go, say): back up
           return (0, 0);
+        }
+
+        // Падаль (maps with `carrion`): a felled troll, boar or scorpion is left on the sand (the oldest goes past `max`)
+        internal static void leaveCarrion(Game s, Foe e)
+        {
+          var C = CONFIG.carrion; var n = ++s.carrionN;
+          s.carrion.Add(new Carrion { x = e.x, y = e.y + e.r * 0.4, t = 0, n = n, eat = 0, sides = 0, seed = (n * 0.618034) % 1, big = e.elite || e.type == "troll" });
+          if (s.carrion.Count > C.max) s.carrion.RemoveAt(0);
+        }
+        internal static void carrionSystem(Game s, double dt)
+        {
+          var C = CONFIG.carrion;
+          foreach (var c in s.carrion) { c.t += dt; c.eat = 0; c.sides = 0; }
+          s.carrion = s.carrion.FindAll(c => c.t < C.life);
+          if (s.carrion.Count == 0) return;
+          foreach (var e in s.enemies) if (!e.dead && T(e.carrionN) && (e.state == "glide" || e.state == "feed")) { var c = s.carrion.Find(q => q.n == e.carrionN); if (c != null) { c.eat++; c.sides = (int)c.sides | (e.carrionSide > 0 ? 1 : 2); } }   // the birds on each, and which sides they took
+        }
+        // a vulture up in the sky looks for a carcass near it with room for one more and time enough left to eat
+        internal static bool carrionSeek(Game s, Foe e)
+        {
+          var C = CONFIG.carrion;
+          Carrion best = null; double bd = C.see;
+          foreach (var c in s.carrion) {
+            if (c.eat >= C.per || c.t > C.life - C.eat - 1) continue;
+            var d = Hypot(c.x - e.x, c.y - e.y);
+            if (d < bd) { bd = d; best = c; }
+          }
+          if (best == null) return false;
+          e.carrionSide = ((int)best.sides & 1) != 0 ? -1 : 1; best.sides = (int)best.sides | (e.carrionSide > 0 ? 1 : 2);   // one bird each side of it
+          best.eat++; e.state = "glide"; e.carrionN = best.n; e.glideD = bd; s.carrionGlides++;
+          if (Abs(e.x - s.hero.x) < s.view.w / 2 && Abs(e.y - s.hero.y) < s.view.h / 2 && s.t - s.carrionSndT > C.gap) { s.carrionSndT = s.t; s.events.Add("carrion"); }
+          return true;
+        }
+        // gliding down to it (still high: no blade reaches it), then on the sand pecking, then off, sated
+        internal static (double, double) carrionAct(Game s, Foe e, double dt, double dx, double dy, EnemyDefDive V)
+        {
+          var C = CONFIG.carrion; var c = s.carrion.Find(q => q.n == e.carrionN); var side = e.carrionSide;
+          if (e.state == "glide") {
+            if (c == null) { e.state = "sky"; e.carrionN = 0; e.orbA = double.NaN; return (0, 0); }   // gone before it got there
+            var tx = c.x + side * 7 - e.x; var ty = c.y - e.y; var td = Hypot(tx, ty);
+            e.glideD = td;
+            if (td <= C.glide * dt + 1) {
+              e.x = c.x + side * 7; e.y = c.y; e.state = "feed"; e.stateT = C.eat; e.under = false; e.cdx = -side; e.cdy = 0; e.glideD = 0;
+              s.carrionFeeds++;
+              addFx(s, new Fx { type = "puff", x = e.x, y = e.y + e.r * 0.6, r = 6, t = 0, life = 0.4 });
+              if (Abs(e.x - s.hero.x) < s.view.w / 2 && Abs(e.y - s.hero.y) < s.view.h / 2) s.events.Add("carrionland");
+              return (0, 0);
+            }
+            e.cdx = tx / td; e.cdy = ty / td;
+            return (e.cdx * C.glide, e.cdy * C.glide);
+          }
+          e.stateT -= dt;
+          if (c == null || e.stateT <= 0) {   // eaten its fill (or nothing left): up and away
+            var d = Or(Hypot(dx, dy), 1);
+            e.state = "rise"; e.stateT = V.rise; e.dives = V.dives - 1; e.carrionN = 0; e.cdx = -dx / d; e.cdy = -dy / d;
+            return (0, 0);
+          }
+          var tx2 = c.x + side * 7 - e.x; var ty2 = c.y - e.y; var td2 = Hypot(tx2, ty2);   // knocked off it: hops back
+          e.cdx = -side; e.cdy = 0;
+          return td2 > 1 ? (tx2 / td2 * Min(40, td2 * 6), ty2 / td2 * Min(40, td2 * 6)) : (0, 0);
         }
 
         // Лесной клещ: `nest` ticks hide in a clump of grass where the hero is heading, `ahead` off (anywhere round him when he

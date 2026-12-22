@@ -374,6 +374,10 @@ namespace Twilight.Core
             return;
           }
           e.dead = true; s.kills++; s.killsBy[e.type] = (Or(s.killsBy[e.type], 0)) + 1;
+          if (MAPS[s.mapId].carrion) {   // Падаль: a beast felled on the sands is left for the vultures; a vulture felled at its meal is counted
+            if (!e.boss && !e.prop && Array.IndexOf(CONFIG.carrion.from, e.type) >= 0) leaveCarrion(s, e);
+            else if (T(ENEMIES[e.type].dive) && e.state == "feed") s.carrionFelled++;
+          }
           if (T(e.vet)) s.seasonFelled++;   // «Матёрые»: a ranked foe felled
           streakKill(s);
           if (T(ENEMIES[e.type].blast) && !e.burst) {   // Жаробрюх felled: it bursts all the same, a moment later, but spares the hero

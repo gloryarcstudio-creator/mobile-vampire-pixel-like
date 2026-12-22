@@ -664,6 +664,8 @@ namespace Twilight.Core
         }
         static double flyLift(Foe a, EnemyDefDive V)
         {
+          if (a.state == "feed") return 0;   // Падаль: down on the sand
+          if (a.state == "glide") return Round(V.height * Min(1, a.glideD / 40));   // coming down to it
           if (a.state == "dive") return Round(V.height * Max(0, 1 - (1 - a.stateT / a.diveT0) * 3));
           if (a.state == "rise") return Round(V.height * (1 - a.stateT / V.rise));
           return V.height + Round(Sin(a.phase + lastNow * 2) * 1.5);

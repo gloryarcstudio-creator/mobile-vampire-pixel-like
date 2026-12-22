@@ -141,6 +141,7 @@ namespace Twilight.App
             ["misfire"] = ("misfire", 0.3),
             ["rookpeck"] = ("rookpeck", 0.3),
             ["icebreak"] = ("thinice", 0.3),
+            ["carrion"] = ("carrion", 0.3),
             ["caravanup"] = ("caravan", 0.6),
             ["millup"] = ("mill", 0.6),
             ["pendup"] = ("pendulum", 0.6),

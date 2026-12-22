@@ -144,6 +144,14 @@ namespace Twilight.Core
               }
             }
         }
+        foreach (var c in s.carrion ?? new List<Carrion>()) {   // Падаль: a carcass on the sand, fading at the end, flies circling over it
+          var cx = X(c.x); var cy = Y(c.y);
+          if (cx < -30 || cy < -30 || cx > W + 30 || cy > H + 30) continue;
+          var A = CONFIG.carrion; var a = Max(0, Min(1, Min((A.life - c.t) / 1.5, c.t / 0.2)));
+          spr("carrion", c.big ? 1 : 0, cx, cy, c.seed > 0.5, false, a);
+          l.fillStyle = "rgba(26,18,8," + a.toFixed(3) + ")";
+          for (int i = 0; i < 3; i++) { var g = s.t * (4 + i) + c.seed * 9 + i * 2.1; l.fillRect(Round(cx + Cos(g) * (5 + i * 2)), Round(cy - 8 + Sin(g * 1.3) * 2.5), 1, 1); }
+        }
         for (var (l_r, i_r) = ((s.risers ?? new List<Riser>()), 0); i_r < l_r.Count; i_r++) { var r = l_r[i_r];   // a beaten drowned under the surface: rings and bubbles where it will come up
           var cx = X(r.e.x); var cy = Y(r.e.y) + 8;
           if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) continue;

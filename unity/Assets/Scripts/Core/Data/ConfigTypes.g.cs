@@ -23,6 +23,7 @@ namespace Twilight.Core
         public CfgBog bog;
         public CfgSnowbank snowbank;
         public CfgThinice thinice;
+        public CfgCarrion carrion;
         public CfgChronicle chronicle;
         public CfgMastery mastery;
         public CfgKit kit;
@@ -349,6 +350,19 @@ namespace Twilight.Core
         public double refreeze = double.NaN;
         public double swim = double.NaN;
         public double dmg = double.NaN;
+        public double gap = double.NaN;
+    }
+
+    public sealed partial class CfgCarrion
+    {
+        public string[] from;
+        public double hunt = double.NaN;
+        public double life = double.NaN;
+        public double max = double.NaN;
+        public double see = double.NaN;
+        public double per = double.NaN;
+        public double glide = double.NaN;
+        public double eat = double.NaN;
         public double gap = double.NaN;
     }
 
@@ -2950,6 +2964,7 @@ namespace Twilight.Core
         public bool funnel;
         public bool sail;
         public bool caravan;
+        public bool carrion;
         public bool plough;
         public bool longshade;
     }

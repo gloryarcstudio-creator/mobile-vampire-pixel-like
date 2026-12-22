@@ -664,6 +664,7 @@ function showBeast(id, back) {
     ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : d.hear ? `${speedWord(d.speed)}, на звук бежит быстрее тебя` : d.gaze ? 'на виду не двигается, за спиной скачет быстрее тебя' : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.ranged && d.ranged.stick ? [['Стрела', `застревает в первом враге на пути и ранит его в ${d.ranged.stick.mul === 2 ? 'два' : d.ranged.stick.mul} раза сильнее, чем тебя: держи толпу между собой и стрелком`]] : []),
+    ...(d.dive && MAPS.dunes.carrion ? [['Падаль', `после ${CONFIG.carrion.hunt === 1 ? 'первого броска' : CONFIG.carrion.hunt + ' бросков'}, завидев убитого тролля, вепря или скорпиона за ${CONFIG.carrion.see} шагов, садится клевать и ${CONFIG.carrion.eat} с не трогает тебя; на земле его бьёт оружие`]] : []),
     ...(d.peck ? [['На огонёк', `кидается на огонёк в руке колдуна в ${d.peck.reach} шагах и срывает заклятье`]] : []),
     ...(d.ranged && !d.ranged.arrow ? [['Осечка', `удар, пока горит огонёк, взрывает заклятье: ему и соседям по ${Math.round(CONFIG.misfire.share * 100)}% его здоровья`]] : []),
     ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
@@ -2557,6 +2558,7 @@ function handleEvents() {
     else if (ev === 'misfire') wantTip('misfire', 0.3);
     else if (ev === 'rookpeck') wantTip('rookpeck', 0.3);
     else if (ev === 'icebreak') wantTip('thinice', 0.3);
+    else if (ev === 'carrion') wantTip('carrion', 0.3);
     else if (ev === 'caravanup') wantTip('caravan', 0.6);
     else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
     else if (ev === 'millup') wantTip('mill', 0.6);

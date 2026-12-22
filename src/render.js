@@ -1356,6 +1356,8 @@ function createRenderer(canvas) {
     return q < 0.15 ? 1 : q < 0.8 ? 2 : 3;
   }
   function flyLift(a, V) {
+    if (a.state === 'feed') return 0;   // Падаль: down on the sand
+    if (a.state === 'glide') return Math.round(V.height * Math.min(1, a.glideD / 40));   // coming down to it
     if (a.state === 'dive') return Math.round(V.height * Math.max(0, 1 - (1 - a.stateT / a.diveT0) * 3));
     if (a.state === 'rise') return Math.round(V.height * (1 - a.stateT / V.rise));
     return V.height + Math.round(Math.sin(a.phase + lastNow * 2) * 1.5);
@@ -3258,6 +3260,14 @@ function createRenderer(canvas) {
             }
           }
         }
+    }
+    for (const c of s.carrion || []) {   // Падаль: a carcass on the sand, fading at the end, flies circling over it
+      const cx = X(c.x), cy = Y(c.y);
+      if (cx < -30 || cy < -30 || cx > W + 30 || cy > H + 30) continue;
+      const A = CONFIG.carrion, a = Math.max(0, Math.min(1, (A.life - c.t) / 1.5, c.t / 0.2));
+      spr('carrion', c.big ? 1 : 0, cx, cy, c.seed > 0.5, false, a);
+      l.fillStyle = `rgba(26,18,8,${a.toFixed(3)})`;
+      for (let i = 0; i < 3; i++) { const g = s.t * (4 + i) + c.seed * 9 + i * 2.1; l.fillRect(Math.round(cx + Math.cos(g) * (5 + i * 2)), Math.round(cy - 8 + Math.sin(g * 1.3) * 2.5), 1, 1); }
     }
     for (const r of s.risers || []) {   // a beaten drowned under the surface: rings and bubbles where it will come up
       const cx = X(r.e.x), cy = Y(r.e.y) + 8;
@@ -5286,8 +5296,8 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
-      const pfr = a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
+      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
         const kv = Math.hypot(a.kbx, a.kby), P = CONFIG.hero.paw;
