@@ -493,6 +493,7 @@ namespace Twilight.Core
                 },
                 streak = new CfgStreak { gap = 2.0, show = 10.0, marks = new double[] { 100.0, 250.0, 500.0, 1000.0, 2500.0, 5000.0, 10000.0 } },
                 hunger = new CfgHunger { max = 30.0, from = 15.0, kill = 1.0, fade = 33.0, elite = 8.0, boss = 20.0, warn = 10.0, starve = 4.0, tick = 0.5 },
+                pouch = new CfgPouch { slow = 0.35, warn = 0.6 },
                 rift = new CfgRift
                 {
                     first = 285.0,
@@ -5614,6 +5615,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком",
                 } },
+                { "pouch", new TipDef
+                {
+                    run = true,
+                    text = "Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали",
+                } },
                 { "hunger", new TipDef
                 {
                     run = true,
@@ -6134,6 +6140,7 @@ namespace Twilight.Core
                     goal = 1.0,
                     gold = 200.0,
                 } },
+                { "wonPouch", new AchDef { name = "Крепкая спина", text = "Победи Владыку в испытании «Тяжёлая сума»", stat = "wonPouch", goal = 1.0, gold = 200.0 } },
                 { "magpie3", new AchDef { name = "Ловец сорок", text = "Догони трёх сорок-воровок", stat = "magpies", goal = 3.0, gold = 120.0 } },
                 { "elites4", new AchDef
                 {
@@ -6392,6 +6399,13 @@ namespace Twilight.Core
                     text = "Повсюду лежат старые капканы: смотри под ноги",
                     gold = 0.3,
                     mods = new ChalDefMods { snares = 1.0 },
+                } },
+                { "pouch", new ChalDef
+                {
+                    name = "Тяжёлая сума",
+                    text = "Кристаллы тянут суму: ближе к уровню шаг тяжелее",
+                    gold = 0.3,
+                    mods = new ChalDefMods { pouch = 1.0 },
                 } },
             };
         }

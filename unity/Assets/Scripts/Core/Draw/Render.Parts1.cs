@@ -115,6 +115,25 @@ namespace Twilight.Core
           }
           burrPx(cx, cy - lift, z.t * 14 + z.seed * 6, 0, false, true);
         }
+        // «Тяжёлая сума»: a burlap pouch on the hero's back, on a strap over his shoulder, swelling as the experience bar fills;
+        // crystals peep out of its neck, more of them the fuller it is, and it bobs with his step
+        static void heroPouch(Game s, double sx, double sy, bool flip, double fr)
+        {
+          double k = pouchLoad(s), f = flip ? -1 : 1, bob = s.hero.moving ? fr % 2 : 0;
+          double rx = 3.5 + 2.5 * k, ry = 4 + 3 * k, cx = Round(sx - f * (7 + 2 * k)), cy = Round(sy - 1 - 2 * k + bob);
+          l.fillStyle = "#4a3420"; for (int i = 1; i <= 4; i++) l.fillRect(Round(cx + f * i * 1.5), Round(cy - ry + i * 1.2), 1, 1);   // the strap across to his shoulder
+          pxEllipse(l, cx, cy, rx + 1, ry + 1, "#2a1c10");
+          pxEllipse(l, cx, cy, rx, ry, "#8a6a42");
+          pxEllipse(l, cx - f, cy - 1, Max(1, rx - 1.5), Max(1, ry - 2), "#b08c5a");
+          l.fillStyle = "#5a4228"; l.fillRect(cx - 2, Round(cy - ry) + 1, 5, 1);   // its tied neck
+          l.fillStyle = "#d8c08a"; l.fillRect(cx - 1, Round(cy - ry) + 1, 3, 1);
+          double n = 1 + Round(k * 3);   // crystals heaped in its mouth: one in an empty pouch, four in a full one
+          for (int i = 0; i < n; i++) {
+            bool tw = Floor(s.t * 4 + i * 1.7) % 4 == 0; double x = cx - 2 + i * 1.4, y = Round(cy - ry) - (i % 2);
+            l.fillStyle = "#1e5a8a"; l.fillRect(Round(x), y - 1, 2, 2);
+            l.fillStyle = tw ? "#ffffff" : "#7ad4ff"; l.fillRect(Round(x), y - 1, 1, 1);
+          }
+        }
         static void heroBar(Hero h, double sx, double sy, Game s)
         {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
           double bw = 20; double frac = Max(0, h.hp / h.maxHp); var bx = sx - bw / 2; var by = sy + 16;

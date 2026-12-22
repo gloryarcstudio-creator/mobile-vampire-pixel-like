@@ -369,6 +369,9 @@ namespace Twilight.Core
         // bites the hero every `tick` s: straight off his health (no wound flash, no iframes: a ward or a dash can't turn it
         // aside), counted in «Раны» as 'hunger'
         internal static bool hungerOn(Game s) => chMod(s, "hunger", 0, MaxOf) > 0;
+        // «Тяжёлая сума»: how full the pouch is (the part of the experience bar filled; 0 without the trial)
+        internal static bool pouchOn(Game s) => chMod(s, "pouch", 0, MaxOf) > 0;
+        internal static double pouchLoad(Game s) => pouchOn(s) && s.xpNext > 0 ? Math.Max(0, Math.Min(1, s.xp / s.xpNext)) : 0;
         internal static void feedHero(Game s, double v)
         {
           var C = CONFIG.hunger; var was = s.full;

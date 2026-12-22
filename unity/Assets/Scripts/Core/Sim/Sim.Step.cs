@@ -67,7 +67,12 @@ namespace Twilight.Core
             if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.Add("beast"); }   // the growl, not again while health hovers at the line
             s.beastOn = beast;
             if (beast) s.beastT += dt;
-            double sp = CONFIG.hero.speed * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - Or(s.latchSlow, 0))   // Лесной клещ: ticks weigh him down
+            var load = pouchLoad(s);   // «Тяжёлая сума»: the crystals toward the next level weigh him down
+            if (load > 0) {
+              s.pouchSlow += CONFIG.pouch.slow * load * dt;
+              if (load >= CONFIG.pouch.warn && !s.pouchWarned) { s.pouchWarned = true; s.events.Add("pouchheavy"); }
+            }
+            double sp = CONFIG.hero.speed * (1 - CONFIG.pouch.slow * load) * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - Or(s.latchSlow, 0))   // Лесной клещ: ticks weigh him down
                 * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES["trapper"].rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
                 * (s.plough != null && s.plough.held ? CONFIG.plough.slow : 1);   // Обережная борозда: dragging the plough
             if (s.dashCd > 0) s.dashCd -= dt;

@@ -6440,6 +6440,31 @@ const META = {
       && oldTrapT.free === 'false,true,true' && oldTrapT.gone && oldTrapT.dash === 'true,false,true' && oldTrapT.dashOpen && oldTrapT.over && oldTrapT.foe === '1,true,true,true' && oldTrapT.foeOpen && oldTrapT.foeGone
       && oldTrapT.boss === 'false,true,true' && oldTrapT.bat && oldTrapT.far === 0 && /^40,40,true$/.test(oldTrapT.again) && oldTrapT.none === 0 && oldTrapT.won, JSON.stringify(oldTrapT));
 
+  // Тяжёлая сума: the hero's pace falls with the part of the experience bar filled (× (1 − slow · part)); at `warn` of
+  // the bar the tip's event comes, once a pouch; a level-up empties it (pace back, the fx of crystals flying out, counted),
+  // and it may warn again; with no trial nothing slows him
+  const pouchT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.pouch, r = {};
+    const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = g.thunderT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; return g; };
+    const run = (ch, part) => { const g = mk(ch), h = g.hero; g.xp = g.xpNext * part; const x0 = h.x; let ev = 0;
+      for (let i = 0; i < 60; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 1, y: 0 }); ev += g.events.filter(e => e === 'pouchheavy').length; } return { d: h.x - x0, ev, g }; };
+    const base = run(['pouch'], 0), half = run(['pouch'], 0.5), full = run(['pouch'], 0.99), none = run([], 0.99);
+    r.pace = [half.d / base.d, full.d / base.d, none.d / base.d].map(v => +v.toFixed(3)).join();
+    r.ev = [base.ev, half.ev, full.ev, none.ev].join(); r.slow = +full.g.pouchSlow.toFixed(3); r.noneSlow = none.g.pouchSlow;
+    const g = full.g, h = g.hero, lv = g.level; g.events.length = 0; gainXp(g, g.xpNext - g.xp);
+    r.drop = [g.level - lv, g.pouchDrops, g.fx.some(f => f.type === 'pouchlight'), +(g.xp / g.xpNext).toFixed(3) < 0.05].join();
+    const x0 = h.x; for (let i = 0; i < 60; i++) S.stepGame(g, 1 / 60, { x: 1, y: 0 }); r.after = +((h.x - x0) / base.d).toFixed(3);
+    g.xp = g.xpNext * 0.7; g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.again = g.events.includes('pouchheavy');
+    const n = none.g, lv2 = n.level; gainXp(n, n.xpNext - n.xp + 1); r.noneDrop = [n.level - lv2, n.pouchDrops, n.fx.some(f => f.type === 'pouchlight')].join();
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['pouch'] }), { won: true }), { ach: [], gold: 0 }).includes('wonPouch');
+    r.slowCfg = C.slow;
+    return r;
+  });
+  const pouchPace = (1 - pouchT.slowCfg * 0.5).toFixed(3) + ',' + (1 - pouchT.slowCfg * 0.99).toFixed(3) + ',1';
+  check('Тяжёлая сума: шаг героя × (1 − 0,35 × доля полоски опыта); на 60% подсказка, раз за суму; новый уровень опустошает суму (шаг прежний, кристаллы вылетают), и она может отяжелеть снова; без испытания шаг не тяжелеет',
+    pouchT.pace === pouchPace && pouchT.ev === '0,0,1,0' && Math.abs(pouchT.slow - pouchT.slowCfg * 0.99) < 0.01 && pouchT.noneSlow === 0 && pouchT.drop === '1,1,true,true'
+      && pouchT.after > 0.97 && pouchT.again && pouchT.noneDrop === '1,0,false' && pouchT.won, JSON.stringify(pouchT));
+
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
     window.__herdArms = g.weapons.splice(0);   // no blow knocks the slimes off the lane before the stags come
@@ -7271,6 +7296,20 @@ const META = {
     return { calm, waking };
   });
   check('поющий лик просыпается: линия, откуда пойдёт песня, видна и поверх толпы', song.waking - song.calm > 120, JSON.stringify(song));
+  // Тяжёлая сума: a burlap pouch is drawn on the hero's back while the trial is on (fuller bar, bigger pouch); none without it
+  const pouchPic = await game(async () => {
+    const S = window.__sr, g = S.game, h = g.hero, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
+    const sack = () => { const w = 120, x0 = Math.round(c.width / 2 - w / 2), y0 = Math.round(c.height / 2 - w / 2), d = c.getContext('2d').getImageData(x0, y0, w, w).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if ((Math.abs(d[i] - 138) < 8 && Math.abs(d[i + 1] - 106) < 8 && Math.abs(d[i + 2] - 66) < 8) || (Math.abs(d[i] - 176) < 8 && Math.abs(d[i + 1] - 140) < 8 && Math.abs(d[i + 2] - 90) < 8)) n++; return n; };
+    const acc = g.spawnAcc, keep = g.weapons.slice(), xn = g.xpNext, xp = g.xp, ch = g.challenges; g.spawnAcc = -1e9; g.weapons.length = 0; for (const e of g.enemies) e.dead = true;
+    g.xpNext = 1e9; g.xp = 0; h.iframes = 0;
+    await sleep(300); const off = sack();
+    g.challenges = (ch || []).concat('pouch'); g.xp = 0.1e9; await sleep(300); const light = sack();
+    g.xp = 0.95e9; await sleep(300); const heavy = sack();
+    g.challenges = ch; g.spawnAcc = acc; g.weapons.push(...keep); g.xpNext = xn; g.xp = xp; g.pouchWarned = false;
+    return { off, light, heavy };
+  });
+  check('Тяжёлая сума видна на спине героя и растёт с полоской опыта; без испытания её нет', pouchPic.light - pouchPic.off > 8 && pouchPic.heavy > pouchPic.light + 20, JSON.stringify(pouchPic));
   // a crowd standing in the holy flame: its ticks and burns wash the foes pale instead of flashing them white, so the
   // ring round the hero doesn't pulse into a white cloud (before: about half the box went white every quarter second)
   const flame = await game(async () => {

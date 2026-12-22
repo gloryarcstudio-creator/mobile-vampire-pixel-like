@@ -97,6 +97,7 @@ namespace Twilight.Core
             if (!T(sail)) rushWind(s, sx, sy, h);
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
+            if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
             if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
             heroCrown(s, sx, sy);
             poiseRing(s, sx, sy, false);

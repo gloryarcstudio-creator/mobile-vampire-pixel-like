@@ -135,6 +135,24 @@ function createRenderer(canvas) {
     }
     burrPx(cx, cy - lift, z.t * 14 + z.seed * 6, 0, false, true);
   }
+  // «Тяжёлая сума»: a burlap pouch on the hero's back, on a strap over his shoulder, swelling as the experience bar fills;
+  // crystals peep out of its neck, more of them the fuller it is, and it bobs with his step
+  function heroPouch(s, sx, sy, flip, fr) {
+    const k = pouchLoad(s), f = flip ? -1 : 1, bob = s.hero.moving ? fr % 2 : 0;
+    const rx = 3.5 + 2.5 * k, ry = 4 + 3 * k, cx = Math.round(sx - f * (7 + 2 * k)), cy = Math.round(sy - 1 - 2 * k + bob);
+    l.fillStyle = '#4a3420'; for (let i = 1; i <= 4; i++) l.fillRect(Math.round(cx + f * i * 1.5), Math.round(cy - ry + i * 1.2), 1, 1);   // the strap across to his shoulder
+    pxEllipse(l, cx, cy, rx + 1, ry + 1, '#2a1c10');
+    pxEllipse(l, cx, cy, rx, ry, '#8a6a42');
+    pxEllipse(l, cx - f, cy - 1, Math.max(1, rx - 1.5), Math.max(1, ry - 2), '#b08c5a');
+    l.fillStyle = '#5a4228'; l.fillRect(cx - 2, Math.round(cy - ry) + 1, 5, 1);   // its tied neck
+    l.fillStyle = '#d8c08a'; l.fillRect(cx - 1, Math.round(cy - ry) + 1, 3, 1);
+    const n = 1 + Math.round(k * 3);   // crystals heaped in its mouth: one in an empty pouch, four in a full one
+    for (let i = 0; i < n; i++) {
+      const tw = Math.floor(s.t * 4 + i * 1.7) % 4 === 0, x = cx - 2 + i * 1.4, y = Math.round(cy - ry) - (i % 2);
+      l.fillStyle = '#1e5a8a'; l.fillRect(Math.round(x), y - 1, 2, 2);
+      l.fillStyle = tw ? '#ffffff' : '#7ad4ff'; l.fillRect(Math.round(x), y - 1, 1, 1);
+    }
+  }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
@@ -4907,6 +4925,7 @@ function createRenderer(canvas) {
         if (!sail) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
+        if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
         heroCrown(s, sx, sy);
         poiseRing(s, sx, sy, false);
@@ -7097,6 +7116,16 @@ function createRenderer(canvas) {
           const a = Math.PI * (0.05 + 0.9 * i / Math.max(1, m - 1)), d = 4 + k * 10;
           l.globalAlpha = 0.75 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d * (i % 2 ? 1 : -1), cy - Math.sin(a) * d * 0.3 - k * 4, 2 + k * 3, 1.5 + k * 2, '#b8aca0');
           l.globalAlpha = 0.8 * (1 - k); l.fillStyle = '#a8c4f0'; l.fillRect(Math.round(cx + (i - m / 2) * 3), Math.round(cy - 10 + k * 8 + (i % 3)), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'pouchlight') {   // «Тяжёлая сума» emptied at a new level: its crystals fly up out of it and melt into light
+        const k = f.t / f.life, cx = X(f.x) - (f.flip ? -1 : 1) * 8, cy = Y(f.y) - 5;
+        for (let i = 0; i < 8; i++) {
+          const b = -Math.PI / 2 + (i - 3.5) * 0.3, d = 3 + k * (14 + (i % 3) * 4), x = Math.round(cx + Math.cos(b) * d), y = Math.round(cy + Math.sin(b) * d + k * k * 6);
+          l.globalAlpha = 1 - k * k;
+          l.fillStyle = '#1e5a8a'; l.fillRect(x - 1, y - 1, 3, 3);
+          l.fillStyle = i % 2 ? '#7ad4ff' : '#5ab8ff'; l.fillRect(x - 1, y - 1, 2, 2);
+          l.fillStyle = '#ffffff'; l.fillRect(x - 1, y - 1, 1, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'burrthrow') {   // Репейная элита lets fly: a puff of burdock fluff off its hide, drifting the way it threw

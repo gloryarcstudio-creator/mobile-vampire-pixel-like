@@ -646,6 +646,16 @@ namespace Twilight.Core
               l.globalAlpha = 0.8 * (1 - k); l.fillStyle = "#a8c4f0"; l.fillRect(Round(cx + (i - m / 2) * 3), Round(cy - 10 + k * 8 + (i % 3)), 2, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "pouchlight") {   // «Тяжёлая сума» emptied at a new level: its crystals fly up out of it and melt into light
+            double k = f.t / f.life, cx = X(f.x) - (f.flip ? -1 : 1) * 8, cy = Y(f.y) - 5;
+            for (int i = 0; i < 8; i++) {
+              double b = -PI / 2 + (i - 3.5) * 0.3, d = 3 + k * (14 + (i % 3) * 4), x = Round(cx + Cos(b) * d), y = Round(cy + Sin(b) * d + k * k * 6);
+              l.globalAlpha = 1 - k * k;
+              l.fillStyle = "#1e5a8a"; l.fillRect(x - 1, y - 1, 3, 3);
+              l.fillStyle = i % 2 != 0 ? "#7ad4ff" : "#5ab8ff"; l.fillRect(x - 1, y - 1, 2, 2);
+              l.fillStyle = "#ffffff"; l.fillRect(x - 1, y - 1, 1, 1);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "burrthrow") {   // Репейная элита lets fly: a puff of burdock fluff off its hide, drifting the way it threw
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, c = Cos(f.a), sn = Sin(f.a);
             for (int i = 0; i < 6; i++) {
