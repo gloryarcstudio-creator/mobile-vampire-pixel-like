@@ -190,11 +190,12 @@ namespace Twilight.Core
             // lanterns share the grid, so every weapon that hits enemies can break them too (and chip a charm stone)
             void put(Foe p) { if (!p.dead && !p.hid) gridAdd(g, p); }
             for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; put(p); }
-            if (s.charms.Count > 0 || s.gyres.Count > 0 || s.vein != null)
+            if (s.charms.Count > 0 || s.gyres.Count > 0 || s.vein != null || s.rick != null)
             {
                 for (var (l_p, i_p) = (s.charms, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; put(p); }
                 for (var (l_p, i_p) = (s.gyres, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; put(p); }
                 if (s.vein != null) put(s.vein);
+                if (s.rick != null) put(s.rick);   // Скирда
             }
         }
 

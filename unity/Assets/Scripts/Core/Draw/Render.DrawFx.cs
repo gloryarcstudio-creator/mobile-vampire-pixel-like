@@ -1037,6 +1037,8 @@ namespace Twilight.Core
               l.fillStyle = "rgba(24,28,24," + (0.6 * a).toFixed(3) + ")"; l.fillRect(px, py + 1, 2, 2);
               l.fillStyle = "rgba(160,190,160," + a.toFixed(3) + ")"; l.fillRect(px, py, 1, 2);
             }
+          } else if (f.type == "rickup" || f.type == "rickhit" || f.type == "rickgone" || f.type == "ricklit" || f.type == "rickland" || f.type == "rickout") {   // Скирда
+            rickFx(f, X, Y);
           } else if (f.type == "tumbleburst") {   // Перекати-поле falls apart: a puff of dust and chaff, a ring of dust running out over the
             // ground, and stems and thorns flying out to its reach and dropping
             var k = f.t / f.life; var a = 1 - k; double R = f.r * PPU; var cx = X(f.x); var cy = Y(f.y); double n = 14 + Min(26, f.n * 3); var C = f.gold ? TUMBLE_PALE : TUMBLE_C;

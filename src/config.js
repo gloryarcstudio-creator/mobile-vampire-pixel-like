@@ -502,6 +502,16 @@ const CONFIG = {
   // stands there and `hold` s after (it still bites and casts); a guardian only wades (slowed). Fliers and spirits have
   // no feet on the ground. Not in the finale
   longshade: { first: 275, every: 150, dur: 16, grow: 2, fade: 1.5, len: [60, 110], w: [8, 13], bear: 0.45, turn: 0.03, hold: 0.5, gap: 0.3 },
+  // Закатная нива: Скирда. Every `every` s (from `first`) a hay rick stands up out of the rye `dist` from the hero (ahead of
+  // him if he walks), `r` round at its foot (an ellipse `squash` as deep as wide), over `rise` s. Walkers wading through its
+  // loose hay go at `slow` of their pace (not guardians, fliers or spirits). It lies in the grid beside the lanterns: the
+  // `hits`-th blow of the hero's weapons (one counts every `rest` s) sets it alight, and so does a burning foe wading in.
+  // It burns `burn` s: every `tick` s each foe within `R` of it (the same ellipse) catches fire for `catch` s, `fire` a
+  // tick (× the foes' health growth; Снопники burn double as ever), and every `ember` s a burning tuft flies `fly` s to a
+  // foe within `emberR` not yet alight and sets alight all within `land` of where it falls. Then it falls in and smokes
+  // away over `fade` s. Not lit in `life` s, the wind takes it. Placed by a hash of the run's seed. Not in the finale
+  rick: { first: 155, every: 150, dist: [44, 64], r: 13, squash: 0.62, rise: 0.5, slow: 0.4, life: 40, hits: 2, rest: 0.2, burn: 8, R: 26,
+          tick: 0.5, catch: 3, fire: 6, ember: 0.5, emberR: 80, fly: 0.45, land: 9, fade: 1.6 },
   // Осечка: a caster (a foe with `ranged` that isn't a bow) struck while the spell glows in his hand loses it: it bursts
   // in his hand, `r` round, and every foe it reaches (he too) takes `share` of the caster's full health, knocked `kb`
   // away. He casts again only after his full `every`. A burst that strikes another glowing caster sets his off too
@@ -1825,7 +1835,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
@@ -1884,10 +1894,10 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, над ними кружат грачи. Снопники бредут плотно, но горят вдвое сильнее. Пугала крадутся со спины. Соха пашет борозду: замкни кольцо вокруг врагов. На закате твоя долгая тень держит врагов.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
     cost: 650, unlockAt: 960,
     roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow'], from: { wraith: 160, troll: 240 },
-    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true,
+    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
               ['sheaf', 0], ['stone', 0], ['fence', 0], ['bones', 0], ['stump', 0], ['ryeTuft', 1]], preview: ['vole', 'rook', 'sheafman'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -2189,6 +2199,7 @@ const TIPS = {
   rookpeck: { run: true, text: 'Грач клюнул огонёк в руке шамана, и заклятье рвануло! Грачи кидаются на огоньки: води стаю мимо колдунов.' },
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
+  rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },

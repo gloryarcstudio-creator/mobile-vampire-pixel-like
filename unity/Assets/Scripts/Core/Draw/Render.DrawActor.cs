@@ -19,6 +19,7 @@ namespace Twilight.Core
         for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (!p.dead) actors.Add(p); }
         for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) actors.Add(new Foe { charmS = c, x = c.x, y = c.y }); }
         if (T(s.vein)) actors.Add(new Foe { veinS = s.vein, x = s.vein.x, y = s.vein.y - 3 });   // Самоцветная жила
+        if (T(s.rick) && s.rick.end != "gone") actors.Add(new Foe { rickS = s.rick, x = s.rick.x, y = s.rick.y - CONFIG.bog.foot });   // Скирда
         if (s.caravan != null) foreach (var c in s.caravan.camels) actors.Add(new Foe { camelS = c, x = c.x, y = c.y - CONFIG.bog.foot });   // Призрачный караван
         for (var (l_c, i_c) = (s.gyres, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead && !c.hid && !c.gone) actors.Add(new Foe { gyreS = c, x = c.x, y = c.y }); }
         for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; actors.Add(new Foe { mound = m, x = m.x, y = m.y }); }
@@ -321,6 +322,7 @@ namespace Twilight.Core
             l.globalAlpha = 1;
             return;
           }
+          if (T(a.rickS)) { drawRick(s, a.rickS, X, Y); return; }   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
           if (T(a.veinS)) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
             var v = a.veinS; var C = CONFIG.vein; var sx = X(v.x); var sy = Y(v.y);
             if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) return;

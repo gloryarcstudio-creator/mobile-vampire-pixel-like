@@ -89,6 +89,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.lshadeT)) s.lshadeT = MAPS[s.mapId].longshade ? s.t + 30 : 1e9;
             if (double.IsNaN(s.lshadeSndT)) s.lshadeSndT = -9;   // and before the long shadow (C248)
             if (double.IsNaN(s.lshadeN)) { s.lshadeN = 0; s.lshadeHeld = 0; s.lshadeBest = 0; }
+            if (double.IsNaN(s.rickT)) s.rickT = MAPS[s.mapId].rick ? s.t + 30 : 1e9;   // and before the hay rick (C262)
+            if (double.IsNaN(s.rickN)) { s.rickN = 0; s.rickLit = 0; s.rickByFoe = 0; s.rickGone = 0; s.rickSet = 0; s.rickKills = 0; s.rickEmbers = 0; s.rickBest = 0; }
             s.ice = s.ice ?? new List<IceHole>(); if (double.IsNaN(s.iceSndT)) s.iceSndT = -9;   // and before the thin ice (C251)
             if (double.IsNaN(s.iceN)) { s.iceN = 0; s.iceBreaks = 0; s.iceDunks = 0; s.iceKills = 0; }
             s.carrion = s.carrion ?? new List<Carrion>(); if (double.IsNaN(s.carrionSndT)) s.carrionSndT = -9;   // and before the carrion (C252)

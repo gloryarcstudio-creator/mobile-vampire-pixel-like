@@ -179,7 +179,7 @@ namespace Twilight.Core
         internal static void damageEnemy(Game s, Foe e, double dmg, double nx, double ny, double kb)
         {
           if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
-          if (e.prop) { if (e.vein) veinChip(s, e, "hit"); else if (T(e.charmOf)) charmChip(s, e); else if (T(e.gyreOf)) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
+          if (e.prop) { if (e.vein) veinChip(s, e, "hit"); else if (e.rick) rickHit(s, e); else if (T(e.charmOf)) charmChip(s, e); else if (T(e.gyreOf)) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
           if (T(e.illusion)) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
           if (e.bub != null && !s.bubSelf) e.bub.ht = Max(e.bub.ht, e.bub.hold);   // Зачарованные пузыри: a blow on the bubble bursts it (in the foe's next step)
           if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out

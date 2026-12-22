@@ -79,6 +79,7 @@ namespace Twilight.Core
         public CfgCaravan caravan;
         public CfgPlough plough;
         public CfgLongshade longshade;
+        public CfgRick rick;
         public CfgMisfire misfire;
         public CfgStarfall starfall;
         public CfgCaptive captive;
@@ -1245,6 +1246,30 @@ namespace Twilight.Core
         public double turn = double.NaN;
         public double hold = double.NaN;
         public double gap = double.NaN;
+    }
+
+    public sealed partial class CfgRick
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double r = double.NaN;
+        public double squash = double.NaN;
+        public double rise = double.NaN;
+        public double slow = double.NaN;
+        public double life = double.NaN;
+        public double hits = double.NaN;
+        public double rest = double.NaN;
+        public double burn = double.NaN;
+        public double R = double.NaN;
+        public double tick = double.NaN;
+        public double @catch = double.NaN;
+        public double fire = double.NaN;
+        public double ember = double.NaN;
+        public double emberR = double.NaN;
+        public double fly = double.NaN;
+        public double land = double.NaN;
+        public double fade = double.NaN;
     }
 
     public sealed partial class CfgMisfire
@@ -3109,6 +3134,7 @@ namespace Twilight.Core
         public bool carrion;
         public bool plough;
         public bool longshade;
+        public bool rick;
     }
 
     public sealed partial class MapDefLook

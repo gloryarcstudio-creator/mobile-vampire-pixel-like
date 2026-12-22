@@ -282,6 +282,97 @@ namespace Twilight.Core
           double half = (S.w0 + (S.w1 - S.w0) * along / Or(S.L, 1)) / 2 + pad;
           return Abs(vx * S.uy - vy * S.ux) < half;
         }
+        // Скирда (maps with `rick`): a hay rick stands up out of the rye near the hero. Walkers wading through its hay are slowed;
+        // the hero's blows (it lies in the grid beside the lanterns) or a burning foe wading in set it alight, and while it burns
+        // it sets alight every foe round it and flings burning tufts at those further off. Placed by a hash of the run's seed
+        internal static bool rickIn(Foe k, double x, double y, double pad)
+        {
+          var C = CONFIG.rick;
+          return Hypot(x - k.x, (y - k.y) / C.squash) < C.r + pad;
+        }
+        internal static bool rickSlows(Game s, Foe e, EnemyDef def)
+        {   // a walker wading through the loose hay of a rick not yet alight
+          var k = s.rick;
+          return !k.lit && !T(k.end) && k.t >= CONFIG.rick.rise && !e.boss && !T(def.@float) && !T(def.ghost) && !T(def.wobble) && rickIn(k, e.x, e.y + e.r * 0.6, e.r * 0.6);
+        }
+        internal static bool rickCatch(Game s, Foe o, Foe k)
+        {   // a foe catches fire from the rick
+          var C = CONFIG.rick;
+          if (o.dead || o.prop || o.under || o.sleep || o.boss) return false;
+          if (!(o.burnT > 0)) { o.burnT = 0; o.burnAcc = 0; o.burnDmg = 0; o.burnSrc = null; }
+          o.burnT = Max(o.burnT, C.@catch); o.burnDmg = Max(o.burnDmg, C.fire * enemyHpMul(s));
+          if (o.rickN != k.n) { o.rickN = k.n; k.@set++; s.rickSet++; }
+          return true;
+        }
+        internal static void rickLight(Game s, Foe k, string how)
+        {
+          var C = CONFIG.rick;
+          k.lit = true; k.litT = 0; k.tick = C.tick; k.emberT = C.ember * 0.5;
+          s.rickLit++; if (how == "foe") s.rickByFoe++;
+          addFx(s, new Fx { type = "ricklit", x = k.x, y = k.y, t = 0, life = 0.6 });
+          s.events.Add("ricklit");
+        }
+        internal static void rickHit(Game s, Foe k)
+        {   // a weapon's blow on the rick (damageEnemy): straw flies; the `hits`-th sets it alight
+          var C = CONFIG.rick;
+          if (k.lit || T(k.end) || k.t < C.rise || s.t - k.restAt < C.rest) return;
+          k.restAt = s.t; k.hits++;
+          addFx(s, new Fx { type = "rickhit", x = k.x, y = k.y, seed = (k.seed + k.hits * 0.29) % 1, t = 0, life = 0.4 });
+          if (k.hits >= C.hits) rickLight(s, k, "hit"); else s.events.Add("rickhit");
+        }
+        internal static void rickSystem(Game s, double dt)
+        {
+          var C = CONFIG.rick; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (s.rick == null && s.t >= s.rickT) {
+            s.rickT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var n = ++s.rickN; double u(double j) => bogHash(s.bogSeed, 4100 + n, j);
+            var a = h.moving ? Atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * PI * 2; var d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+            s.rick = new Foe { id = s.nextId++, prop = true, rick = true, n = n, x = h.x + Cos(a) * d, y = h.y + foot + Sin(a) * d * 0.8, r = C.r, t = 0, hits = 0, restAt = -1e9,
+              lit = false, litT = 0, tick = 0, emberT = 0, embers = new List<Ember>(), flung = 0, @set = 0, end = null, endT = 0, dead = false, hid = true, seed = u(3) };
+            addFx(s, new Fx { type = "rickup", x = s.rick.x, y = s.rick.y, seed = s.rick.seed, t = 0, life = C.rise + 0.4 });
+            s.events.Add("rickup");
+          }
+          var k = s.rick;
+          if (k == null) return;
+          k.t += dt; k.hid = k.t < C.rise * 0.5 || T(k.end);   // not in the grid till it stands half up
+          foreach (var m in k.embers) m.t += dt;
+          while (k.embers.Count > 0 && k.embers[0].t >= C.fly) {   // a burning tuft falls: all round where it lands catch fire
+            var m = k.embers[0]; k.embers.RemoveAt(0);
+            forEnemiesNear(s, m.tx, m.ty, C.land, o => { if (Hypot(o.x - m.tx, o.y - m.ty) < C.land + Or(o.r, 0)) rickCatch(s, o, k); });
+            addFx(s, new Fx { type = "rickland", x = m.tx, y = m.ty, t = 0, life = 0.4 });
+          }
+          if (T(k.end)) { if ((k.endT += dt) >= C.fade && k.embers.Count == 0) s.rick = null; return; }
+          if (!k.lit) {
+            if (k.t >= C.life) { k.end = "gone"; k.dead = true; s.rickGone++; addFx(s, new Fx { type = "rickgone", x = k.x, y = k.y, seed = k.seed, t = 0, life = C.fade }); s.events.Add("rickgone"); return; }
+            if (k.t < C.rise) return;
+            var lit = false;   // a foe alight wading into the hay
+            forEnemiesNear(s, k.x, k.y, C.r + 8, e => { if (!lit && !e.prop && !e.dead && e.burnT > 0 && rickIn(k, e.x, e.y + e.r * 0.6, e.r * 0.6)) lit = true; });
+            if (lit) rickLight(s, k, "foe");
+            return;
+          }
+          k.litT += dt;
+          if (k.litT >= C.burn) {   // it falls in
+            k.end = "out"; k.dead = true; s.rickBest = Max(s.rickBest, k.@set);
+            addFx(s, new Fx { type = "rickout", x = k.x, y = k.y, seed = k.seed, t = 0, life = C.fade });
+            s.events.Add("rickout");
+            return;
+          }
+          if ((k.tick += dt) >= C.tick) {   // the flames take all round it
+            k.tick -= C.tick;
+            forEnemiesNear(s, k.x, k.y, C.R + 6, o => { if (!o.prop && rickIn(k, o.x, o.y + o.r * 0.6, C.R - C.r + o.r * 0.6)) rickCatch(s, o, k); });
+          }
+          if ((k.emberT -= dt) <= 0) {   // a burning tuft flies off to a foe further out, not yet alight
+            k.emberT += C.ember;
+            var far = new List<Foe>();
+            forEnemiesNear(s, k.x, k.y, C.emberR, o => { if (!o.prop && !o.dead && !o.under && !o.sleep && !o.boss && !(o.burnT > 0) && !rickIn(k, o.x, o.y + o.r * 0.6, C.R - C.r + o.r * 0.6) && Hypot(o.x - k.x, o.y - k.y) < C.emberR) far.Add(o); });
+            if (far.Count > 0) {
+              var o = far[(int)Floor(bogHash(s.bogSeed, 4200 + k.n * 131 + k.flung, 0) * far.Count)];
+              k.flung++; s.rickEmbers++;
+              k.embers.Add(new Ember { x = k.x, y = k.y - 10, tx = o.x, ty = o.y, t = 0 });
+            }
+          }
+        }
         internal static void longshadeSystem(Game s, double dt)
         {
           var C = CONFIG.longshade; var h = s.hero;

@@ -467,6 +467,9 @@ namespace Twilight.Core
         public double bankShots = double.NaN, bankSndT = double.NaN;   // Сугробы: foes' shots buried in the snow, when the last one was heard
         public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
         public LShade lshade;
+        public double rickT = double.NaN;   // Скирда (C262): the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
+        public Foe rick;
+        public double rickN = double.NaN, rickLit = double.NaN, rickByFoe = double.NaN, rickGone = double.NaN, rickSet = double.NaN, rickKills = double.NaN, rickEmbers = double.NaN, rickBest = double.NaN;
         public double lshadeN = double.NaN, lshadeHeld = double.NaN, lshadeBest = double.NaN, lshadeSndT = double.NaN;
         public List<IceHole> ice;   // Тонкий лёд (C251): sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
         public double iceN = double.NaN, iceBreaks = double.NaN, iceDunks = double.NaN, iceKills = double.NaN, iceSndT = double.NaN;
@@ -1050,6 +1053,10 @@ namespace Twilight.Core
         public Thrall thrall;                              // Колдовская свирель: under the spell, going for its own kind
         public double dazeT = double.NaN;                  // and dazed where it came down
         public double catN = double.NaN, jinxT = double.NaN;   // Чёрная кошка: which cat it tripped on, how long its bad luck lasts
+        public bool rick, lit;   // Скирда: the rick itself (a prop): alight; its next flame tick, next tuft, tufts flung, foes it set alight, tufts in the air
+        public double tick = double.NaN, emberT = double.NaN, flung = double.NaN, @set = double.NaN;
+        public List<Ember> embers;
+        public double rickN = double.NaN;   // a foe the rick set alight: which rick
         public double wx = double.NaN;
         public double wy = double.NaN;
         public double legLeft = double.NaN;
@@ -1614,6 +1621,12 @@ namespace Twilight.Core
     }
 
     // s.fx[]
+    // a burning tuft a hay rick flung, on its way to where it falls
+    public sealed partial class Ember
+    {
+        public double x = double.NaN, y = double.NaN, tx = double.NaN, ty = double.NaN, t = double.NaN;
+    }
+
     public sealed partial class Fx
     {
         public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)

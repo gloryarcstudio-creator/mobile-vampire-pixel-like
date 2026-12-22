@@ -5766,6 +5766,34 @@ function mkPlough(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Скирда: a hay rick, a tall rounded stack with a pole through its top and two ropes thrown over it, weighted with stones,
+// loose hay round its foot. Frame 1 leans and sheds (a blow in it); frame 2 is the charred heap it falls into
+const HAY = ['#3e2c0c', '#73581c', '#a8862e', '#d2b04e', '#f0d888'];
+function mkRick(f) {
+  const p = PF.create(46, 44), rope = '#4a3418', S = 1.3, x = v => 23 + (v - 18) * S, y = v => 36 + (v - 30) * S;   // drawn on a 36-px plan, 1.3× up
+  if (f === 2) {   // burnt out: a low black heap, embers glowing in it, the pole snapped
+    PF.ellipse(p, x(18), y(29), 14 * S, 5 * S, ['#140e0c', '#2a1e18', '#3e2e24', '#584232'], { bias: 0.4 });
+    PF.ellipse(p, x(18), y(26), 9 * S, 5 * S, ['#100a08', '#241a14', '#382a20'], { bias: 0.4 });
+    PF.line(p, x(16), y(19), x(18), y(27), '#2a1a10'); PF.line(p, x(17), y(19), x(19), y(27), '#3a2616');
+    for (const [a, b, c] of [[12, 28, '#ff7a24'], [20, 25, '#ffb040'], [24, 29, '#e8501a'], [15, 25, '#ff9a30'], [22, 30, '#c83a14'], [9, 30, '#e8501a'], [18, 27, '#ff7a24']]) PF.px(p, x(a), y(b), c);
+    return PF.outline(p, { color: '#0c0a12' });
+  }
+  const L = f === 1 ? 1 : 0;   // a blow makes it lean
+  PF.line(p, x(18 + L * 2), y(0), x(18 + L), y(8), R.wood[2]); PF.line(p, x(19 + L * 2), y(0), x(19 + L), y(8), R.wood[1]);   // the pole through its top
+  PF.ellipse(p, x(18), y(30), 15 * S, 4.5 * S, HAY.slice(0, 4), { bias: 0.5 });   // loose hay round its foot
+  PF.poly(p, [[6, 30], [5.5, 22], [7.5 + L, 13], [12 + L, 7.5], [18 + L * 1.5, 5.5], [24 + L, 7.5], [28.5 + L, 13], [30.5, 22], [30, 30]].map(([a, b]) => [x(a), y(b)]), HAY, { vShade: 0.45, bias: 0.4 });
+  for (let i = 0; i < 12; i++) {   // strands of hay down its sides
+    const a = 8 + i * 1.85, b = 10 + Math.abs(i - 5.5) * 1.3;
+    PF.line(p, x(a + L), y(b), x(a - 1 + (i % 3) * 0.7), y(b + 5 + (i % 2) * 3), i % 2 ? HAY[4] : HAY[1]);
+  }
+  PF.line(p, x(8 + L), y(15), x(28 + L), y(12), rope); PF.line(p, x(7), y(22), x(29), y(19), rope);   // two ropes over it
+  PF.line(p, x(7.5 + L), y(15), x(6), y(24), rope); PF.line(p, x(28.5 + L), y(12), x(30.5), y(20), rope);
+  PF.ellipse(p, x(5.8), y(25.5), 2.2, 1.9, R.stone.slice(1, 4)); PF.ellipse(p, x(30.6), y(21.5), 2.2, 1.9, R.stone.slice(1, 4));   // the stones on them
+  for (const [a, b] of [[3, 31], [33, 30], [10, 33], [26, 33], [4, 28]]) PF.line(p, x(a), y(b), x(a + (a < 18 ? -1 : 1)), y(b - 2), HAY[3]);   // stray wisps on the ground
+  if (f === 1) for (const [a, b] of [[4, 12], [32, 10], [8, 6], [29, 4]]) PF.line(p, x(a), y(b), x(a + 1), y(b + 2), HAY[4]);   // shed straws in the air
+  return PF.outline(p, { color: '#141626' });
+}
+
 // Долгая тень (the codex card): the low sun half down behind the rim of the rye, its rays fanning up
 function mkLowSun(f) {
   const p = PF.create(30, 20), SUN = ['#c2452a', '#ff7a2c', '#ffa63c', '#ffd25e', '#fff0b0'];
@@ -7265,6 +7293,7 @@ const SPRITES = {
   cornflower: { n: 1, make: () => mkFlower(['#1a2a7a', '#3a5ad6', '#8ab0ff']) },
   poppy:     { n: 1, make: mkPoppy },
   sheaf:     { n: 1, make: mkSheaf },
+  rick:      { n: 3, make: mkRick },
   fence:     { n: 1, make: mkFence },
   furrow:    { n: 2, make: mkFurrow },
   ripple:    { n: 2, make: mkRipple },

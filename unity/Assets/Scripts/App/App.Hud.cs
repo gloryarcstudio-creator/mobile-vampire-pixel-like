@@ -202,7 +202,7 @@ namespace Twilight.App
         // the colours of the event bars (#evbar.tide … in the CSS: --ev)
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
-            ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860",
+            ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
@@ -224,6 +224,7 @@ namespace Twilight.App
                 : g.vein != null && g.vein.end == null ? new EvRow("vein", "Жила " + JsNum.ToString(g.vein.left) + "/" + JsNum.ToString(C.vein.n), g.t - g.vein.t + C.vein.life, C.vein.life)
                 : g.shaft != null && !g.shaft.end ? new EvRow("shaft", "Штольня " + JsNum.ToString(C.shaft.trips - g.shaft.trips) + "/" + JsNum.ToString(C.shaft.trips), g.t - g.shaft.t + C.shaft.life, C.shaft.life)   // Старая штольня: runs left, how long before it falls in
                 : g.caravan != null && !g.caravan.end ? new EvRow("caravan", "Караван " + JsNum.ToString(g.caravan.total - g.caravan.knocked) + "/" + JsNum.ToString(g.caravan.total), g.t - g.caravan.t + g.caravan.D / C.caravan.speed, g.caravan.D / C.caravan.speed)   // Призрачный караван: bundles still on, how long before it is gone
+                : g.rick != null && !T(g.rick.end) ? (g.rick.lit ? new EvRow("rick", "Скирда горит · " + JsNum.ToString(g.rick.@set), g.t - g.rick.litT + C.rick.burn, C.rick.burn) : new EvRow("rick", "Скирда", g.t - g.rick.t + C.rick.life, C.rick.life))   // Скирда: how long it stands, or how long it burns and how many it set alight
                 : g.lshade != null && !g.lshade.end ? new EvRow("longshade", "Долгая тень · " + JsNum.ToString(g.lshade.held), g.t - g.lshade.t + C.longshade.dur, C.longshade.dur)   // Долгая тень: how long the sun stays on the rim, walkers held
                 : g.plough != null && g.plough.end == null ? (g.plough.held ? new EvRow("plough", "Соха · колец " + JsNum.ToString(g.plough.rings), g.t - g.plough.ht + C.plough.dur, C.plough.dur) : new EvRow("plough", "Соха ждёт", g.t - g.plough.t + C.plough.wait, C.plough.wait))   // Обережная борозда: how long it waits, how long it ploughs yet
                 : g.sail != null && g.sail.end == null ? (g.sail.ride ? new EvRow("sail", "Ладья", g.t - g.sail.rt + C.sail.ride, C.sail.ride) : new EvRow("sail", "Ладья ждёт", g.t - g.sail.t + C.sail.wait, C.sail.wait))

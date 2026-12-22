@@ -2080,6 +2080,57 @@ function createRenderer(canvas) {
     for (const [x, y] of pts) { l.fillStyle = '#1a1226'; l.fillRect(x - 1, y, 2, 1); l.fillRect(x - 1, y - 1, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillStyle = '#b496f0'; l.fillRect(x, y - 1, 1, 1); }
     l.globalAlpha = 1;
   }
+  // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
+  // the scorch fades with the smoke
+  function rickGround(s, X, Y) {
+    const k = s.rick, C = CONFIG.rick, cx = X(k.x), cy = Y(k.y), R = C.R * PPU;
+    if (!k.lit) return;
+    const fd = k.end ? Math.max(0, 1 - k.endT / C.fade) : 1, grow = Math.min(1, k.litT / 0.6);
+    pxEllipse(l, cx, cy, R * grow, R * C.squash * grow, `rgba(26,14,6,${(0.42 * fd).toFixed(3)})`);
+    if (k.end) return;
+    l.strokeStyle = `rgba(255,${130 + Math.round(40 * Math.sin(s.t * 9))},40,${(0.5 + 0.15 * Math.sin(s.t * 7)).toFixed(3)})`; l.lineWidth = 1;
+    l.beginPath(); l.ellipse(cx, cy, R * grow, R * C.squash * grow, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < 14; i++) {   // small flames running in the stubble along the rim
+      const b = i / 14 * Math.PI * 2 + k.seed * 6, q = (s.t * 2.4 + i * 0.41) % 1, x = Math.round(cx + Math.cos(b) * R * grow), y = Math.round(cy + Math.sin(b) * R * C.squash * grow);
+      l.fillStyle = q < 0.5 ? '#ff7a24' : '#ffc04a'; l.fillRect(x, y - 1 - Math.round(q * 3), 1, 2);
+    }
+  }
+  // the flames licking up a rick alight, lower as it burns down; sparks and smoke going up from it
+  function rickFlames(s, k, sx, sy, burnt) {
+    const top = 31 * (1 - burnt * 0.7), n = 13;
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, sy - top * 0.6, 30 + 6 * (1 - burnt), 'rgba(255,130,40,A)', 0.32 + 0.06 * Math.sin(s.t * 13));
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < n; i++) {
+      const dx = -17 + i * 2.85, w = dx / 18, surf = top * Math.sqrt(Math.max(0, 1 - w * w)), q = Math.sin(s.t * (9 + i % 3) + i * 1.7 + k.seed * 20);
+      const hgt = Math.round((6 + 8 * (1 - Math.abs(dx) / 18)) * (0.75 + 0.25 * q) * (1 - burnt * 0.5)), x = Math.round(sx + dx + Math.sin(s.t * 5 + i) * 0.8), y0 = Math.round(sy - 2 - surf * 0.55);
+      l.fillStyle = '#c83a14'; l.fillRect(x, y0 - Math.round(hgt * 0.4), 2, Math.round(hgt * 0.4) + 1);
+      l.fillStyle = '#ff7a24'; l.fillRect(x, y0 - Math.round(hgt * 0.75), 2, Math.round(hgt * 0.35));
+      l.fillStyle = '#ffc04a'; l.fillRect(x + (i % 2), y0 - hgt, 1, Math.round(hgt * 0.25) + 1);
+    }
+    for (let i = 0; i < 8; i++) {   // sparks
+      const q = (s.t * 0.9 + i / 8 + k.seed) % 1, x = Math.round(sx + Math.sin(s.t * 3 + i * 2.1) * (4 + q * 10)), y = Math.round(sy - top - 4 - q * 36);
+      l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#ffd27a' : '#ff9a30'; l.fillRect(x, y, 1, 1);
+    }
+    for (let i = 0; i < 4; i++) {   // smoke
+      const q = (s.t * 0.35 + i / 4 + k.seed) % 1, z = Math.round(3 + q * 6), x = Math.round(sx + 3 + q * 10 + Math.sin(s.t + i) * 2), y = Math.round(sy - top - 10 - q * 40);
+      l.globalAlpha = 0.35 * (1 - q) * Math.min(1, q * 4); l.fillStyle = '#4a4440'; l.fillRect(x - z, y - z, z * 2, z * 2 - 1);
+    }
+    l.globalAlpha = 1;
+  }
+  // the burning tufts it flings, each on its arc to where it falls
+  function drawRickEmbers(s, X, Y) {
+    const C = CONFIG.rick;
+    for (const m of s.rick.embers) {
+      const q = Math.min(1, m.t / C.fly);
+      for (let j = 3; j >= 0; j--) {   // a trail behind it
+        const p = Math.max(0, q - j * 0.06), x = Math.round(X(m.x + (m.tx - m.x) * p)), y = Math.round(Y(m.y + (m.ty - m.y) * p) - Math.sin(Math.PI * p) * 22);
+        l.globalAlpha = j ? 0.5 - j * 0.12 : 1; l.fillStyle = j ? '#ff7a24' : '#ffd27a'; l.fillRect(x - (j ? 0 : 1), y - (j ? 0 : 1), j ? 1 : 3, j ? 1 : 2);
+        if (!j) { l.fillStyle = HAY[3]; l.fillRect(x - 2, y + 1, 1, 1); l.fillRect(x + 2, y, 1, 1); }
+      }
+    }
+    l.globalAlpha = 1;
+  }
   // the cat herself, over the crowd and the night: a soft violet halo, her shadow, the running cat, her yellow eyes glinting
   function drawCat(s, X, Y) {
     const c = s.cat;
@@ -4520,6 +4571,7 @@ function createRenderer(canvas) {
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.plough) ploughGround(s, X, Y);   // Обережная борозда: the furrow, and where the plough waits
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
+    if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
@@ -4686,6 +4738,7 @@ function createRenderer(canvas) {
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
+    if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
@@ -4981,6 +5034,20 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(sx + (flip ? 1 : -1) * (8 + i * 6 + q * 6)), Math.round(sy - 1 - q * 10), 1, 1);
         }
         l.globalAlpha = 1;
+        continue;
+      }
+      if (a.rickS) {   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
+        const k = a.rickS, C = CONFIG.rick, sx = X(k.x), sy = Y(k.y);
+        if (sx < -40 || sy < -70 || sx > W + 40 || sy > H + 30) continue;
+        pxEllipse(l, sx, sy, 26, 7, 'rgba(20,12,4,0.4)');
+        if (k.end === 'out') { spr('rick', 2, sx, sy - 14, false, false, Math.max(0, 1 - k.endT / C.fade)); continue; }
+        const up = Math.min(1, k.t / C.rise), hit = s.t - k.restAt < 0.15, burnt = k.lit ? Math.min(1, k.litT / C.burn) : 0;
+        const late = !k.lit && k.t > C.life - 4 && Math.floor(s.t * 8) % 4 === 0, sh = hit || late ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0;
+        if (up < 1) { l.save(); l.beginPath(); l.rect(sx - 26, sy - 48, 52, 50); l.clip(); }
+        spr('rick', hit ? 1 : 0, sx + sh, sy - 14 + Math.round((1 - up) * 30), false, false, 1 - burnt * 0.85);
+        if (up < 1) l.restore();
+        if (burnt > 0) spr('rick', 2, sx, sy - 14, false, false, Math.min(1, burnt * 1.4));
+        if (k.lit) rickFlames(s, k, sx, sy, burnt);
         continue;
       }
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -5772,7 +5839,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -6192,6 +6259,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
+        if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
         if (s.caravan) { const v = s.caravan, fd = v.end ? Math.max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; for (const c of v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly
         if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
@@ -6324,6 +6392,7 @@ function createRenderer(canvas) {
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
+    if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.thralls) drawThralls(s, X, Y);
     if (s.murkN) drawMurkMarks(s, X, Y);
@@ -7306,6 +7375,48 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(24,28,24,${(0.6 * a).toFixed(3)})`; l.fillRect(px, py + 1, 2, 2);
           l.fillStyle = `rgba(160,190,160,${a.toFixed(3)})`; l.fillRect(px, py, 1, 2);
         }
+      } else if (f.type === 'rickup' || f.type === 'rickhit' || f.type === 'rickgone') {   // Скирда: chaff puffs up as it stands up out of the
+        // rye; a blow sends straws flying off it; the wind takes it, straws streaming off one way and fading
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), gone = f.type === 'rickgone', n = gone ? 40 : f.type === 'rickhit' ? 12 : 16;
+        if (f.type === 'rickup') {
+          l.fillStyle = `rgba(214,190,120,${(0.45 * a).toFixed(3)})`;
+          for (let i = 0; i < 20; i++) { const b = i / 20 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(b) * (10 + k * 18)) - 1, Math.round(cy + Math.sin(b) * (10 + k * 18) * 0.6), 2, 2); }
+        }
+        if (gone) { spr('rick', 0, cx + k * 30, cy - 14 - k * 6, false, false, Math.max(0, 0.9 - k * 1.6)); }
+        for (let i = 0; i < n; i++) {
+          const b = gone ? -0.4 + hash(i, f.seed) * 0.8 : hash(i, f.seed) * Math.PI * 2, d = (gone ? 20 + 70 * hash(i + 40, f.seed) : 8 + 18 * hash(i + 40, f.seed)) * Math.min(1, k * (gone ? 1 : 2));
+          const x = Math.round(cx + (gone ? (hash(i + 60, f.seed) - 0.5) * 26 : 0) + Math.cos(b) * d), y = Math.round(cy - 4 - (gone ? hash(i + 80, f.seed) * 26 : 14) + Math.sin(b) * d * 0.6 + (gone ? 0 : k * k * 12));
+          l.globalAlpha = a; l.fillStyle = HAY[2 + i % 3];
+          if (i % 2) l.fillRect(x, y, 3, 1); else l.fillRect(x, y, 1, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'ricklit') {   // it goes up: a white-hot flash at its heart and a ring of fire running out over the stubble
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), R = CONFIG.rick.R * PPU * Math.min(1, k * 1.6);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 12, 40, 'rgba(255,200,90,A)', 0.6 * a);
+        l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(255,150,40,${(0.8 * a).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, R, R * CONFIG.rick.squash, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 18; i++) { const b = i / 18 * Math.PI * 2; l.fillStyle = i % 2 ? '#ffd27a' : '#ff7a24'; l.globalAlpha = a; l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R * CONFIG.rick.squash) - 3, 1, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'rickland') {   // a burning tuft falls: a little burst of fire where it lands
+        const k = f.t / f.life, a = 1 - k, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
+        l.globalAlpha = a;
+        for (let i = 0; i < 6; i++) { const b = i / 6 * Math.PI * 2 + 0.3, d = 2 + k * 7; l.fillStyle = i % 2 ? '#ffc04a' : '#ff7a24'; l.fillRect(Math.round(cx + Math.cos(b) * d), Math.round(cy - 3 + Math.sin(b) * d * 0.6 - k * 3), 1, 2); }
+        l.fillStyle = '#fff0b0'; if (k < 0.4) l.fillRect(cx - 1, cy - 4, 2, 2);
+        l.globalAlpha = 1;
+      } else if (f.type === 'rickout') {   // it falls in: a burst of sparks, then smoke rolling up off the heap
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 16; i++) {
+          const b = -Math.PI * (0.15 + 0.7 * hash(i, f.seed)), d = (10 + 26 * hash(i + 20, f.seed)) * Math.min(1, k * 2.5);
+          l.globalAlpha = Math.max(0, 1 - k * 2); l.fillStyle = i % 2 ? '#ffd27a' : '#ff7a24';
+          l.fillRect(Math.round(cx + Math.cos(b) * d), Math.round(cy - 8 + Math.sin(b) * d + k * k * 30), 1, 1);
+        }
+        for (let i = 0; i < 6; i++) {
+          const q = Math.min(1, k * 1.2 + i * 0.05), z = Math.round(3 + q * 7), x = Math.round(cx - 8 + i * 3.5 + q * 6), y = Math.round(cy - 6 - q * (20 + i * 5));
+          l.globalAlpha = 0.4 * a; l.fillStyle = i % 2 ? '#3a3430' : '#5a524c'; l.fillRect(x - z, y - z, z * 2, z * 2 - 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'tumbleburst') {   // Перекати-поле falls apart: a puff of dust and chaff, a ring of dust running out over the
         // ground, and stems and thorns flying out to its reach and dropping
         const k = f.t / f.life, a = 1 - k, R = f.r * PPU, cx = X(f.x), cy = Y(f.y), n = 14 + Math.min(26, f.n * 3), C = f.gold ? TUMBLE_PALE : TUMBLE_C;

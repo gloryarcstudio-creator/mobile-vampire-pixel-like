@@ -82,6 +82,18 @@ jobs:
           key: Library-Android-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
           restore-keys: Library-Android-
 
+      # Gradle fetches the Android plugin and its libraries from Google's Maven on every fresh runner, and now and then
+      # the fetch fails («Plugin com.android.application 9.1.1 was not found»: cycles 259 and 261). Kept here, they come
+      # from the cache instead once one build has got them
+      - name: Restore the Gradle downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-6000.7.0f1-${{ hashFiles('unity/ProjectSettings/ProjectSettings.asset') }}
+          restore-keys: gradle-6000.7.0f1-
+
       - name: Signing key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -107,15 +119,24 @@ jobs:
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           ANDROID_KEYALIAS_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
           ANDROID_KEYALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+        # a build that failed only because Gradle couldn't download something is tried again (up to 3 times, a minute
+        # apart); any other failure stops the job at once
         run: |
-          "$UNITY_EDITOR_PATH" -batchmode -nographics -quit -logFile - \
-            -projectPath unity -buildTarget Android \
-            -executeMethod Twilight.EditorTools.ProjectSetup.BuildCi \
-            -customBuildTarget Android \
-            -customBuildPath "$GITHUB_WORKSPACE/build/Android/Twilight.apk" \
-            -buildVersion "0.1.${{ github.run_number }}" \
-            -androidVersionCode "${{ github.run_number }}" \
-            -androidExportType androidPackage
+          for try in 1 2 3; do
+            status=0
+            "$UNITY_EDITOR_PATH" -batchmode -nographics -quit -logFile - \
+              -projectPath unity -buildTarget Android \
+              -executeMethod Twilight.EditorTools.ProjectSetup.BuildCi \
+              -customBuildTarget Android \
+              -customBuildPath "$GITHUB_WORKSPACE/build/Android/Twilight.apk" \
+              -buildVersion "0.1.${{ github.run_number }}" \
+              -androidVersionCode "${{ github.run_number }}" \
+              -androidExportType androidPackage 2>&1 | tee unity-build.log || status=$?
+            [ "$status" = 0 ] && break
+            if [ "$try" = 3 ] || ! grep -qE "could not resolve plugin artifact|Could not resolve all|Could not GET|Could not HEAD|Read timed out|Connection reset" unity-build.log; then exit "$status"; fi
+            echo "::warning::Gradle could not download what the build needs (try $try of 3); trying again in 60 s."
+            sleep 60
+          done
           ls -la build/Android
 
       # what the launcher gets: the adaptive icon's layers (a mostly clear foreground PNG is the small one) and its XML

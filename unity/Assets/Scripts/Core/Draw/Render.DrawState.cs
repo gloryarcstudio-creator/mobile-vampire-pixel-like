@@ -12,7 +12,7 @@ namespace Twilight.Core
     // what render.js lays on the actors it sorts with the foes: the hero, props and the things drawn among them
     public sealed partial class Foe
     {
-        internal Foe charmS, veinS, gyreS;
+        internal Foe charmS, veinS, gyreS, rickS;
         internal Camel camelS;   // Призрачный караван
         internal Mound mound;
         internal Stake stakeK, stakeRope, next;   // Частокол: a stake, and the rope from it to the next one

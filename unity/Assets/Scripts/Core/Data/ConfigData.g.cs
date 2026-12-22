@@ -832,6 +832,29 @@ namespace Twilight.Core
                     hold = 0.5,
                     gap = 0.3,
                 },
+                rick = new CfgRick
+                {
+                    first = 155.0,
+                    every = 150.0,
+                    dist = new double[] { 44.0, 64.0 },
+                    r = 13.0,
+                    squash = 0.62,
+                    rise = 0.5,
+                    slow = 0.4,
+                    life = 40.0,
+                    hits = 2.0,
+                    rest = 0.2,
+                    burn = 8.0,
+                    R = 26.0,
+                    tick = 0.5,
+                    @catch = 3.0,
+                    fire = 6.0,
+                    ember = 0.5,
+                    emberR = 80.0,
+                    fly = 0.45,
+                    land = 9.0,
+                    fade = 1.6,
+                },
                 misfire = new CfgMisfire { r = 20.0, share = 0.7, kb = 50.0, gap = 0.15 },
                 starfall = new CfgStarfall { first = 150.0, every = 210.0, beyond = 40.0, fall = 1.1, r = 28.0, dmg = 30.0, pct = 0.5, life = 30.0, heal = 15.0 },
                 captive = new CfgCaptive
@@ -4221,6 +4244,7 @@ namespace Twilight.Core
                 "caravan",
                 "plough",
                 "longshade",
+                "rick",
             };
         }
 
@@ -4713,7 +4737,7 @@ namespace Twilight.Core
                     name = "Закатная нива",
                     dawn = "над нивой светает",
                     difficulty = 3.0,
-                    desc = "Ржаное поле в последнем свете. Полёвки бегут выводками, над ними кружат грачи. Снопники бредут плотно, но горят вдвое сильнее. Пугала крадутся со спины. Соха пашет борозду: замкни кольцо вокруг врагов. На закате твоя долгая тень держит врагов.",
+                    desc = "Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.",
                     cost = 650.0,
                     unlockAt = 960.0,
                     roster = new string[] { "vole", "rook", "skeleton", "wraith", "sheafman", "troll", "shaman", "boar", "hedgehog", "tick", "scarecrow" },
@@ -4722,6 +4746,7 @@ namespace Twilight.Core
                     boss = "strawgolem",
                     plough = true,
                     longshade = true,
+                    rick = true,
                     look = new MapDefLook
                     {
                         ambient = "chaff",
@@ -5810,6 +5835,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе",
                 } },
+                { "rick", new TipDef
+                {
+                    run = true,
+                    text = "Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше",
+                } },
                 { "plough", new TipDef
                 {
                     run = true,
@@ -6229,7 +6259,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 41.0,
+                    goal = 42.0,
                     gold = 200.0,
                 } },
             };

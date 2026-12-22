@@ -664,6 +664,7 @@ namespace Twilight.Core
             var straw = ENEMIES[e.type].straw;   // Снопник, Соломенный страж: dry straw burns `burn` × as hard
             damageEnemy(s, e, straw != null ? e.burnDmg * straw.burn : e.burnDmg, 0, 0, 0);
             if (straw != null) s.strawBurn = Or(s.strawBurn, 0) + 1;
+            if (e.dead && T(e.rickN)) s.rickKills++;   // Скирда: burnt to death after it set it alight
           }
           s.dmgSrc = null; s.softHit = false;
         }

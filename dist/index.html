@@ -158,7 +158,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1231,6 +1231,16 @@ const CONFIG = {
   // stands there and `hold` s after (it still bites and casts); a guardian only wades (slowed). Fliers and spirits have
   // no feet on the ground. Not in the finale
   longshade: { first: 275, every: 150, dur: 16, grow: 2, fade: 1.5, len: [60, 110], w: [8, 13], bear: 0.45, turn: 0.03, hold: 0.5, gap: 0.3 },
+  // Закатная нива: Скирда. Every `every` s (from `first`) a hay rick stands up out of the rye `dist` from the hero (ahead of
+  // him if he walks), `r` round at its foot (an ellipse `squash` as deep as wide), over `rise` s. Walkers wading through its
+  // loose hay go at `slow` of their pace (not guardians, fliers or spirits). It lies in the grid beside the lanterns: the
+  // `hits`-th blow of the hero's weapons (one counts every `rest` s) sets it alight, and so does a burning foe wading in.
+  // It burns `burn` s: every `tick` s each foe within `R` of it (the same ellipse) catches fire for `catch` s, `fire` a
+  // tick (× the foes' health growth; Снопники burn double as ever), and every `ember` s a burning tuft flies `fly` s to a
+  // foe within `emberR` not yet alight and sets alight all within `land` of where it falls. Then it falls in and smokes
+  // away over `fade` s. Not lit in `life` s, the wind takes it. Placed by a hash of the run's seed. Not in the finale
+  rick: { first: 155, every: 150, dist: [44, 64], r: 13, squash: 0.62, rise: 0.5, slow: 0.4, life: 40, hits: 2, rest: 0.2, burn: 8, R: 26,
+          tick: 0.5, catch: 3, fire: 6, ember: 0.5, emberR: 80, fly: 0.45, land: 9, fade: 1.6 },
   // Осечка: a caster (a foe with `ranged` that isn't a bow) struck while the spell glows in his hand loses it: it bursts
   // in his hand, `r` round, and every foe it reaches (he too) takes `share` of the caster's full health, knocked `kb`
   // away. He casts again only after his full `every`. A burst that strikes another glowing caster sets his off too
@@ -2554,7 +2564,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
@@ -2613,10 +2623,10 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, над ними кружат грачи. Снопники бредут плотно, но горят вдвое сильнее. Пугала крадутся со спины. Соха пашет борозду: замкни кольцо вокруг врагов. На закате твоя долгая тень держит врагов.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
     cost: 650, unlockAt: 960,
     roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow'], from: { wraith: 160, troll: 240 },
-    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true,
+    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
               ['sheaf', 0], ['stone', 0], ['fence', 0], ['bones', 0], ['stump', 0], ['ryeTuft', 1]], preview: ['vole', 'rook', 'sheafman'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -2918,6 +2928,7 @@ const TIPS = {
   rookpeck: { run: true, text: 'Грач клюнул огонёк в руке шамана, и заклятье рвануло! Грачи кидаются на огоньки: води стаю мимо колдунов.' },
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
+  rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
@@ -8994,6 +9005,34 @@ function mkPlough(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Скирда: a hay rick, a tall rounded stack with a pole through its top and two ropes thrown over it, weighted with stones,
+// loose hay round its foot. Frame 1 leans and sheds (a blow in it); frame 2 is the charred heap it falls into
+const HAY = ['#3e2c0c', '#73581c', '#a8862e', '#d2b04e', '#f0d888'];
+function mkRick(f) {
+  const p = PF.create(46, 44), rope = '#4a3418', S = 1.3, x = v => 23 + (v - 18) * S, y = v => 36 + (v - 30) * S;   // drawn on a 36-px plan, 1.3× up
+  if (f === 2) {   // burnt out: a low black heap, embers glowing in it, the pole snapped
+    PF.ellipse(p, x(18), y(29), 14 * S, 5 * S, ['#140e0c', '#2a1e18', '#3e2e24', '#584232'], { bias: 0.4 });
+    PF.ellipse(p, x(18), y(26), 9 * S, 5 * S, ['#100a08', '#241a14', '#382a20'], { bias: 0.4 });
+    PF.line(p, x(16), y(19), x(18), y(27), '#2a1a10'); PF.line(p, x(17), y(19), x(19), y(27), '#3a2616');
+    for (const [a, b, c] of [[12, 28, '#ff7a24'], [20, 25, '#ffb040'], [24, 29, '#e8501a'], [15, 25, '#ff9a30'], [22, 30, '#c83a14'], [9, 30, '#e8501a'], [18, 27, '#ff7a24']]) PF.px(p, x(a), y(b), c);
+    return PF.outline(p, { color: '#0c0a12' });
+  }
+  const L = f === 1 ? 1 : 0;   // a blow makes it lean
+  PF.line(p, x(18 + L * 2), y(0), x(18 + L), y(8), R.wood[2]); PF.line(p, x(19 + L * 2), y(0), x(19 + L), y(8), R.wood[1]);   // the pole through its top
+  PF.ellipse(p, x(18), y(30), 15 * S, 4.5 * S, HAY.slice(0, 4), { bias: 0.5 });   // loose hay round its foot
+  PF.poly(p, [[6, 30], [5.5, 22], [7.5 + L, 13], [12 + L, 7.5], [18 + L * 1.5, 5.5], [24 + L, 7.5], [28.5 + L, 13], [30.5, 22], [30, 30]].map(([a, b]) => [x(a), y(b)]), HAY, { vShade: 0.45, bias: 0.4 });
+  for (let i = 0; i < 12; i++) {   // strands of hay down its sides
+    const a = 8 + i * 1.85, b = 10 + Math.abs(i - 5.5) * 1.3;
+    PF.line(p, x(a + L), y(b), x(a - 1 + (i % 3) * 0.7), y(b + 5 + (i % 2) * 3), i % 2 ? HAY[4] : HAY[1]);
+  }
+  PF.line(p, x(8 + L), y(15), x(28 + L), y(12), rope); PF.line(p, x(7), y(22), x(29), y(19), rope);   // two ropes over it
+  PF.line(p, x(7.5 + L), y(15), x(6), y(24), rope); PF.line(p, x(28.5 + L), y(12), x(30.5), y(20), rope);
+  PF.ellipse(p, x(5.8), y(25.5), 2.2, 1.9, R.stone.slice(1, 4)); PF.ellipse(p, x(30.6), y(21.5), 2.2, 1.9, R.stone.slice(1, 4));   // the stones on them
+  for (const [a, b] of [[3, 31], [33, 30], [10, 33], [26, 33], [4, 28]]) PF.line(p, x(a), y(b), x(a + (a < 18 ? -1 : 1)), y(b - 2), HAY[3]);   // stray wisps on the ground
+  if (f === 1) for (const [a, b] of [[4, 12], [32, 10], [8, 6], [29, 4]]) PF.line(p, x(a), y(b), x(a + 1), y(b + 2), HAY[4]);   // shed straws in the air
+  return PF.outline(p, { color: '#141626' });
+}
+
 // Долгая тень (the codex card): the low sun half down behind the rim of the rye, its rays fanning up
 function mkLowSun(f) {
   const p = PF.create(30, 20), SUN = ['#c2452a', '#ff7a2c', '#ffa63c', '#ffd25e', '#fff0b0'];
@@ -10493,6 +10532,7 @@ const SPRITES = {
   cornflower: { n: 1, make: () => mkFlower(['#1a2a7a', '#3a5ad6', '#8ab0ff']) },
   poppy:     { n: 1, make: mkPoppy },
   sheaf:     { n: 1, make: mkSheaf },
+  rick:      { n: 3, make: mkRick },
   fence:     { n: 1, make: mkFence },
   furrow:    { n: 2, make: mkFurrow },
   ripple:    { n: 2, make: mkRipple },
@@ -10799,6 +10839,7 @@ function createGame(seed, opts = {}) {
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    rickT: 1e9, rick: null, rickN: 0, rickLit: 0, rickByFoe: 0, rickGone: 0, rickSet: 0, rickKills: 0, rickEmbers: 0, rickBest: 0,   // Скирда: the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
@@ -10868,6 +10909,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
   if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
   if (MAPS[s.mapId].longshade) s.lshadeT = CONFIG.longshade.first;
+  if (MAPS[s.mapId].rick) s.rickT = CONFIG.rick.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
@@ -11214,6 +11256,7 @@ function stepGame(s, dt, input) {
   if (s.caravan || s.t >= s.caravanT) caravanSystem(s, dt);
   if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
   if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
+  if (s.rick || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
   if (s.carrion.length) carrionSystem(s, dt);   // Падаль
   fairySystem(s, dt);
@@ -12118,7 +12161,7 @@ function buildGrid(s) {
     a.push(e);
   }
   // lanterns share the grid, so every weapon that hits enemies can break them too (and chip a charm stone)
-  for (const p of s.charms.length || s.gyres.length || s.vein ? s.props.concat(s.charms, s.gyres, s.vein ? [s.vein] : []) : s.props) {
+  for (const p of s.charms.length || s.gyres.length || s.vein || s.rick ? s.props.concat(s.charms, s.gyres, s.vein ? [s.vein] : [], s.rick ? [s.rick] : []) : s.props) {
     if (p.dead || p.hid) continue;
     const k = gkey(Math.floor(p.x / GRID_CELL), Math.floor(p.y / GRID_CELL));
     let a = g.get(k);
@@ -12296,7 +12339,8 @@ function enemySystem(s, dt) {
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
-      * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1);   // «Кровавая луна»: under the moon they run
+      * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
+      * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1);   // Скирда: wading through the hay
     if (e.slowT > 0) e.slowT -= dt;
     if (e.trapT > 0) e.trapT -= dt;
     if (e.lshadeT > 0) e.lshadeT -= dt;
@@ -13765,6 +13809,88 @@ function ploughSystem(s, dt) {
     p.end = 'dust'; p.held = false;
     addFx(s, { type: 'ploughdust', x: p.x, y: p.y, a: p.a, t: 0, life: 0.9 });
     s.events.push('ploughend');
+  }
+}
+// Скирда (maps with `rick`): a hay rick stands up out of the rye near the hero. Walkers wading through its hay are slowed;
+// the hero's blows (it lies in the grid beside the lanterns) or a burning foe wading in set it alight, and while it burns
+// it sets alight every foe round it and flings burning tufts at those further off. Placed by a hash of the run's seed
+function rickIn(k, x, y, pad) { const C = CONFIG.rick; return Math.hypot(x - k.x, (y - k.y) / C.squash) < C.r + pad; }
+function rickSlows(s, e, def) {   // a walker wading through the loose hay of a rick not yet alight
+  const k = s.rick;
+  return !k.lit && !k.end && k.t >= CONFIG.rick.rise && !e.boss && !def.float && !def.ghost && !def.wobble && rickIn(k, e.x, e.y + e.r * 0.6, e.r * 0.6);
+}
+function rickCatch(s, o, k) {   // a foe catches fire from the rick
+  const C = CONFIG.rick;
+  if (o.dead || o.prop || o.under || o.sleep || o.boss) return false;
+  if (!(o.burnT > 0)) { o.burnT = 0; o.burnAcc = 0; o.burnDmg = 0; o.burnSrc = null; }
+  o.burnT = Math.max(o.burnT, C.catch); o.burnDmg = Math.max(o.burnDmg, C.fire * enemyHpMul(s));
+  if (o.rickN !== k.n) { o.rickN = k.n; k.set++; s.rickSet++; }
+  return true;
+}
+function rickLight(s, k, how) {
+  const C = CONFIG.rick;
+  k.lit = true; k.litT = 0; k.tick = C.tick; k.emberT = C.ember * 0.5;
+  s.rickLit++; if (how === 'foe') s.rickByFoe++;
+  addFx(s, { type: 'ricklit', x: k.x, y: k.y, t: 0, life: 0.6 });
+  s.events.push('ricklit');
+}
+function rickHit(s, k) {   // a weapon's blow on the rick (damageEnemy): straw flies; the `hits`-th sets it alight
+  const C = CONFIG.rick;
+  if (k.lit || k.end || k.t < C.rise || s.t - k.restAt < C.rest) return;
+  k.restAt = s.t; k.hits++;
+  addFx(s, { type: 'rickhit', x: k.x, y: k.y, seed: (k.seed + k.hits * 0.29) % 1, t: 0, life: 0.4 });
+  if (k.hits >= C.hits) rickLight(s, k, 'hit'); else s.events.push('rickhit');
+}
+function rickSystem(s, dt) {
+  const C = CONFIG.rick, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.rick && s.t >= s.rickT) {
+    s.rickT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.rickN, u = j => bogHash(s.bogSeed, 4100 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.rick = { id: s.nextId++, prop: true, rick: true, n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, r: C.r, t: 0, hits: 0, restAt: -1e9,
+      lit: false, litT: 0, tick: 0, emberT: 0, embers: [], flung: 0, set: 0, end: null, endT: 0, dead: false, hid: true, seed: u(3) };
+    addFx(s, { type: 'rickup', x: s.rick.x, y: s.rick.y, seed: s.rick.seed, t: 0, life: C.rise + 0.4 });
+    s.events.push('rickup');
+  }
+  const k = s.rick;
+  if (!k) return;
+  k.t += dt; k.hid = k.t < C.rise * 0.5 || !!k.end;   // not in the grid till it stands half up
+  for (const m of k.embers) m.t += dt;
+  while (k.embers.length && k.embers[0].t >= C.fly) {   // a burning tuft falls: all round where it lands catch fire
+    const m = k.embers.shift();
+    forEnemiesNear(s, m.tx, m.ty, C.land, o => { if (Math.hypot(o.x - m.tx, o.y - m.ty) < C.land + (o.r || 0)) rickCatch(s, o, k); });
+    addFx(s, { type: 'rickland', x: m.tx, y: m.ty, t: 0, life: 0.4 });
+  }
+  if (k.end) { if ((k.endT += dt) >= C.fade && !k.embers.length) s.rick = null; return; }
+  if (!k.lit) {
+    if (k.t >= C.life) { k.end = 'gone'; k.dead = true; s.rickGone++; addFx(s, { type: 'rickgone', x: k.x, y: k.y, seed: k.seed, t: 0, life: C.fade }); s.events.push('rickgone'); return; }
+    if (k.t < C.rise) return;
+    let lit = false;   // a foe alight wading into the hay
+    forEnemiesNear(s, k.x, k.y, C.r + 8, e => { if (!lit && !e.prop && !e.dead && e.burnT > 0 && rickIn(k, e.x, e.y + e.r * 0.6, e.r * 0.6)) lit = true; });
+    if (lit) rickLight(s, k, 'foe');
+    return;
+  }
+  k.litT += dt;
+  if (k.litT >= C.burn) {   // it falls in
+    k.end = 'out'; k.dead = true; s.rickBest = Math.max(s.rickBest, k.set);
+    addFx(s, { type: 'rickout', x: k.x, y: k.y, seed: k.seed, t: 0, life: C.fade });
+    s.events.push('rickout');
+    return;
+  }
+  if ((k.tick += dt) >= C.tick) {   // the flames take all round it
+    k.tick -= C.tick;
+    forEnemiesNear(s, k.x, k.y, C.R + 6, o => { if (!o.prop && rickIn(k, o.x, o.y + o.r * 0.6, C.R - C.r + o.r * 0.6)) rickCatch(s, o, k); });
+  }
+  if ((k.emberT -= dt) <= 0) {   // a burning tuft flies off to a foe further out, not yet alight
+    k.emberT += C.ember;
+    const far = [];
+    forEnemiesNear(s, k.x, k.y, C.emberR, o => { if (!o.prop && !o.dead && !o.under && !o.sleep && !o.boss && !(o.burnT > 0) && !rickIn(k, o.x, o.y + o.r * 0.6, C.R - C.r + o.r * 0.6) && Math.hypot(o.x - k.x, o.y - k.y) < C.emberR) far.push(o); });
+    if (far.length) {
+      const o = far[Math.floor(bogHash(s.bogSeed, 4200 + k.n * 131 + k.flung, 0) * far.length)];
+      k.flung++; s.rickEmbers++;
+      k.embers.push({ x: k.x, y: k.y - 10, tx: o.x, ty: o.y, t: 0 });
+    }
   }
 }
 // Долгая тень (maps with `longshade`): the sun sinks to the rim of the field and the hero's shadow stretches away east
@@ -16215,7 +16341,7 @@ function clearHazards(s, x, y, r) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
-  if (e.prop) { if (e.vein) veinChip(s, e, 'hit'); else if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
+  if (e.prop) { if (e.vein) veinChip(s, e, 'hit'); else if (e.rick) rickHit(s, e); else if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.bub && !s.bubSelf) e.bub.ht = Math.max(e.bub.ht, e.bub.hold);   // Зачарованные пузыри: a blow on the bubble bursts it (in the foe's next step)
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
@@ -18538,6 +18664,7 @@ function burnSystem(s, dt) {
     const straw = ENEMIES[e.type].straw;   // Снопник, Соломенный страж: dry straw burns `burn` × as hard
     damageEnemy(s, e, straw ? e.burnDmg * straw.burn : e.burnDmg, 0, 0, 0);
     if (straw) s.strawBurn = (s.strawBurn || 0) + 1;
+    if (e.dead && e.rickN) s.rickKills++;   // Скирда: burnt to death after it set it alight
   }
   s.dmgSrc = null; s.softHit = false;
 }
@@ -20193,6 +20320,7 @@ function loadRun(json) {
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;
@@ -22544,6 +22672,57 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'source-over';
     l.globalAlpha = 0.85 * fade;
     for (const [x, y] of pts) { l.fillStyle = '#1a1226'; l.fillRect(x - 1, y, 2, 1); l.fillRect(x - 1, y - 1, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillStyle = '#b496f0'; l.fillRect(x, y - 1, 1, 1); }
+    l.globalAlpha = 1;
+  }
+  // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
+  // the scorch fades with the smoke
+  function rickGround(s, X, Y) {
+    const k = s.rick, C = CONFIG.rick, cx = X(k.x), cy = Y(k.y), R = C.R * PPU;
+    if (!k.lit) return;
+    const fd = k.end ? Math.max(0, 1 - k.endT / C.fade) : 1, grow = Math.min(1, k.litT / 0.6);
+    pxEllipse(l, cx, cy, R * grow, R * C.squash * grow, `rgba(26,14,6,${(0.42 * fd).toFixed(3)})`);
+    if (k.end) return;
+    l.strokeStyle = `rgba(255,${130 + Math.round(40 * Math.sin(s.t * 9))},40,${(0.5 + 0.15 * Math.sin(s.t * 7)).toFixed(3)})`; l.lineWidth = 1;
+    l.beginPath(); l.ellipse(cx, cy, R * grow, R * C.squash * grow, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < 14; i++) {   // small flames running in the stubble along the rim
+      const b = i / 14 * Math.PI * 2 + k.seed * 6, q = (s.t * 2.4 + i * 0.41) % 1, x = Math.round(cx + Math.cos(b) * R * grow), y = Math.round(cy + Math.sin(b) * R * C.squash * grow);
+      l.fillStyle = q < 0.5 ? '#ff7a24' : '#ffc04a'; l.fillRect(x, y - 1 - Math.round(q * 3), 1, 2);
+    }
+  }
+  // the flames licking up a rick alight, lower as it burns down; sparks and smoke going up from it
+  function rickFlames(s, k, sx, sy, burnt) {
+    const top = 31 * (1 - burnt * 0.7), n = 13;
+    l.globalCompositeOperation = 'lighter';
+    glow(sx, sy - top * 0.6, 30 + 6 * (1 - burnt), 'rgba(255,130,40,A)', 0.32 + 0.06 * Math.sin(s.t * 13));
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < n; i++) {
+      const dx = -17 + i * 2.85, w = dx / 18, surf = top * Math.sqrt(Math.max(0, 1 - w * w)), q = Math.sin(s.t * (9 + i % 3) + i * 1.7 + k.seed * 20);
+      const hgt = Math.round((6 + 8 * (1 - Math.abs(dx) / 18)) * (0.75 + 0.25 * q) * (1 - burnt * 0.5)), x = Math.round(sx + dx + Math.sin(s.t * 5 + i) * 0.8), y0 = Math.round(sy - 2 - surf * 0.55);
+      l.fillStyle = '#c83a14'; l.fillRect(x, y0 - Math.round(hgt * 0.4), 2, Math.round(hgt * 0.4) + 1);
+      l.fillStyle = '#ff7a24'; l.fillRect(x, y0 - Math.round(hgt * 0.75), 2, Math.round(hgt * 0.35));
+      l.fillStyle = '#ffc04a'; l.fillRect(x + (i % 2), y0 - hgt, 1, Math.round(hgt * 0.25) + 1);
+    }
+    for (let i = 0; i < 8; i++) {   // sparks
+      const q = (s.t * 0.9 + i / 8 + k.seed) % 1, x = Math.round(sx + Math.sin(s.t * 3 + i * 2.1) * (4 + q * 10)), y = Math.round(sy - top - 4 - q * 36);
+      l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#ffd27a' : '#ff9a30'; l.fillRect(x, y, 1, 1);
+    }
+    for (let i = 0; i < 4; i++) {   // smoke
+      const q = (s.t * 0.35 + i / 4 + k.seed) % 1, z = Math.round(3 + q * 6), x = Math.round(sx + 3 + q * 10 + Math.sin(s.t + i) * 2), y = Math.round(sy - top - 10 - q * 40);
+      l.globalAlpha = 0.35 * (1 - q) * Math.min(1, q * 4); l.fillStyle = '#4a4440'; l.fillRect(x - z, y - z, z * 2, z * 2 - 1);
+    }
+    l.globalAlpha = 1;
+  }
+  // the burning tufts it flings, each on its arc to where it falls
+  function drawRickEmbers(s, X, Y) {
+    const C = CONFIG.rick;
+    for (const m of s.rick.embers) {
+      const q = Math.min(1, m.t / C.fly);
+      for (let j = 3; j >= 0; j--) {   // a trail behind it
+        const p = Math.max(0, q - j * 0.06), x = Math.round(X(m.x + (m.tx - m.x) * p)), y = Math.round(Y(m.y + (m.ty - m.y) * p) - Math.sin(Math.PI * p) * 22);
+        l.globalAlpha = j ? 0.5 - j * 0.12 : 1; l.fillStyle = j ? '#ff7a24' : '#ffd27a'; l.fillRect(x - (j ? 0 : 1), y - (j ? 0 : 1), j ? 1 : 3, j ? 1 : 2);
+        if (!j) { l.fillStyle = HAY[3]; l.fillRect(x - 2, y + 1, 1, 1); l.fillRect(x + 2, y, 1, 1); }
+      }
+    }
     l.globalAlpha = 1;
   }
   // the cat herself, over the crowd and the night: a soft violet halo, her shadow, the running cat, her yellow eyes glinting
@@ -24986,6 +25165,7 @@ function createRenderer(canvas) {
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.plough) ploughGround(s, X, Y);   // Обережная борозда: the furrow, and where the plough waits
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
+    if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
@@ -25152,6 +25332,7 @@ function createRenderer(canvas) {
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
+    if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
@@ -25447,6 +25628,20 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(sx + (flip ? 1 : -1) * (8 + i * 6 + q * 6)), Math.round(sy - 1 - q * 10), 1, 1);
         }
         l.globalAlpha = 1;
+        continue;
+      }
+      if (a.rickS) {   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
+        const k = a.rickS, C = CONFIG.rick, sx = X(k.x), sy = Y(k.y);
+        if (sx < -40 || sy < -70 || sx > W + 40 || sy > H + 30) continue;
+        pxEllipse(l, sx, sy, 26, 7, 'rgba(20,12,4,0.4)');
+        if (k.end === 'out') { spr('rick', 2, sx, sy - 14, false, false, Math.max(0, 1 - k.endT / C.fade)); continue; }
+        const up = Math.min(1, k.t / C.rise), hit = s.t - k.restAt < 0.15, burnt = k.lit ? Math.min(1, k.litT / C.burn) : 0;
+        const late = !k.lit && k.t > C.life - 4 && Math.floor(s.t * 8) % 4 === 0, sh = hit || late ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0;
+        if (up < 1) { l.save(); l.beginPath(); l.rect(sx - 26, sy - 48, 52, 50); l.clip(); }
+        spr('rick', hit ? 1 : 0, sx + sh, sy - 14 + Math.round((1 - up) * 30), false, false, 1 - burnt * 0.85);
+        if (up < 1) l.restore();
+        if (burnt > 0) spr('rick', 2, sx, sy - 14, false, false, Math.min(1, burnt * 1.4));
+        if (k.lit) rickFlames(s, k, sx, sy, burnt);
         continue;
       }
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -26238,7 +26433,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -26658,6 +26853,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
+        if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
         if (s.caravan) { const v = s.caravan, fd = v.end ? Math.max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; for (const c of v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly
         if (s.spring) { const w = springWarm(s.spring); if (w > 0) light(X(s.spring.x), Y(s.spring.y), CONFIG.hotspring.r * PPU + 6, 0.45 * w); }   // Горячий источник: the warm water glows in the dark
@@ -26790,6 +26986,7 @@ function createRenderer(canvas) {
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
+    if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.thralls) drawThralls(s, X, Y);
     if (s.murkN) drawMurkMarks(s, X, Y);
@@ -27772,6 +27969,48 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(24,28,24,${(0.6 * a).toFixed(3)})`; l.fillRect(px, py + 1, 2, 2);
           l.fillStyle = `rgba(160,190,160,${a.toFixed(3)})`; l.fillRect(px, py, 1, 2);
         }
+      } else if (f.type === 'rickup' || f.type === 'rickhit' || f.type === 'rickgone') {   // Скирда: chaff puffs up as it stands up out of the
+        // rye; a blow sends straws flying off it; the wind takes it, straws streaming off one way and fading
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), gone = f.type === 'rickgone', n = gone ? 40 : f.type === 'rickhit' ? 12 : 16;
+        if (f.type === 'rickup') {
+          l.fillStyle = `rgba(214,190,120,${(0.45 * a).toFixed(3)})`;
+          for (let i = 0; i < 20; i++) { const b = i / 20 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(b) * (10 + k * 18)) - 1, Math.round(cy + Math.sin(b) * (10 + k * 18) * 0.6), 2, 2); }
+        }
+        if (gone) { spr('rick', 0, cx + k * 30, cy - 14 - k * 6, false, false, Math.max(0, 0.9 - k * 1.6)); }
+        for (let i = 0; i < n; i++) {
+          const b = gone ? -0.4 + hash(i, f.seed) * 0.8 : hash(i, f.seed) * Math.PI * 2, d = (gone ? 20 + 70 * hash(i + 40, f.seed) : 8 + 18 * hash(i + 40, f.seed)) * Math.min(1, k * (gone ? 1 : 2));
+          const x = Math.round(cx + (gone ? (hash(i + 60, f.seed) - 0.5) * 26 : 0) + Math.cos(b) * d), y = Math.round(cy - 4 - (gone ? hash(i + 80, f.seed) * 26 : 14) + Math.sin(b) * d * 0.6 + (gone ? 0 : k * k * 12));
+          l.globalAlpha = a; l.fillStyle = HAY[2 + i % 3];
+          if (i % 2) l.fillRect(x, y, 3, 1); else l.fillRect(x, y, 1, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'ricklit') {   // it goes up: a white-hot flash at its heart and a ring of fire running out over the stubble
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), R = CONFIG.rick.R * PPU * Math.min(1, k * 1.6);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 12, 40, 'rgba(255,200,90,A)', 0.6 * a);
+        l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(255,150,40,${(0.8 * a).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, R, R * CONFIG.rick.squash, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 18; i++) { const b = i / 18 * Math.PI * 2; l.fillStyle = i % 2 ? '#ffd27a' : '#ff7a24'; l.globalAlpha = a; l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R * CONFIG.rick.squash) - 3, 1, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'rickland') {   // a burning tuft falls: a little burst of fire where it lands
+        const k = f.t / f.life, a = 1 - k, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
+        l.globalAlpha = a;
+        for (let i = 0; i < 6; i++) { const b = i / 6 * Math.PI * 2 + 0.3, d = 2 + k * 7; l.fillStyle = i % 2 ? '#ffc04a' : '#ff7a24'; l.fillRect(Math.round(cx + Math.cos(b) * d), Math.round(cy - 3 + Math.sin(b) * d * 0.6 - k * 3), 1, 2); }
+        l.fillStyle = '#fff0b0'; if (k < 0.4) l.fillRect(cx - 1, cy - 4, 2, 2);
+        l.globalAlpha = 1;
+      } else if (f.type === 'rickout') {   // it falls in: a burst of sparks, then smoke rolling up off the heap
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 16; i++) {
+          const b = -Math.PI * (0.15 + 0.7 * hash(i, f.seed)), d = (10 + 26 * hash(i + 20, f.seed)) * Math.min(1, k * 2.5);
+          l.globalAlpha = Math.max(0, 1 - k * 2); l.fillStyle = i % 2 ? '#ffd27a' : '#ff7a24';
+          l.fillRect(Math.round(cx + Math.cos(b) * d), Math.round(cy - 8 + Math.sin(b) * d + k * k * 30), 1, 1);
+        }
+        for (let i = 0; i < 6; i++) {
+          const q = Math.min(1, k * 1.2 + i * 0.05), z = Math.round(3 + q * 7), x = Math.round(cx - 8 + i * 3.5 + q * 6), y = Math.round(cy - 6 - q * (20 + i * 5));
+          l.globalAlpha = 0.4 * a; l.fillStyle = i % 2 ? '#3a3430' : '#5a524c'; l.fillRect(x - z, y - z, z * 2, z * 2 - 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'tumbleburst') {   // Перекати-поле falls apart: a puff of dust and chaff, a ring of dust running out over the
         // ground, and stems and thorns flying out to its reach and dropping
         const k = f.t / f.life, a = 1 - k, R = f.r * PPU, cx = X(f.x), cy = Y(f.y), n = 14 + Math.min(26, f.n * 3), C = f.gold ? TUMBLE_PALE : TUMBLE_C;
@@ -30179,6 +30418,11 @@ function createAudio() {
     misfire:       [130, () => { tone(900, 1700, 0.05, 'triangle', 0.012); tone(320, 60, 0.16, 'square', 0.022, 0.03); puff(0.09, 0.012); tone(2400, 900, 0.07, 'sine', 0.005, 0.06); }],   // Осечка: the spell squeals and pops in the caster's hand
     lshadehold:    [150, () => { tone(140, 90, 0.12, 'sine', 0.035); tone(70, 55, 0.1, 'square', 0.006, 0.01); }],
     lshadeend:     [600, () => { [392, 262].forEach((f, i) => tone(f, f * 0.99, 0.6, 'triangle', 0.009, i * 0.2)); }],
+    rickup:        [800, () => { scrape(0.45, 0.025); puff(0.3, 0.02); [392, 523].forEach((f, i) => tone(f, f, 0.4, 'triangle', 0.01, 0.15 + i * 0.12)); }],   // Скирда: hay rustles up out of the rye
+    rickhit:       [150, () => { scrape(0.14, 0.03); tone(150, 110, 0.08, 'sine', 0.03); }],   // a blow in the hay: a soft thump and a rustle
+    ricklit:       [400, () => { roar(0.8, 0.07, 0.15); tone(90, 50, 0.4, 'sine', 0.05); for (let i = 0; i < 5; i++) tone(1800 - i * 200, 900, 0.03, 'square', 0.006, 0.08 + i * 0.07); }],   // it goes up with a whoosh and a crackle
+    rickout:       [500, () => { tone(120, 40, 0.5, 'sine', 0.05); roar(0.6, 0.04, 0.6); scrape(0.5, 0.02); }],   // it falls in
+    rickgone:      [600, () => { scrape(0.7, 0.015); [659, 523].forEach((f, i) => tone(f, f * 0.98, 0.4, 'triangle', 0.008, i * 0.15)); }],   // the wind takes it
     ploughgone:    [600, () => { [880, 659].forEach((f, i) => tone(f, f * 0.98, 0.45, 'triangle', 0.008, i * 0.16)); }],
     // Жернов: a stone drops on its edge with a deep thump and a creak; a push grinds it off; it crunches the dead it rolls
     // over (a heavy thud on an elite or a guardian); in the end it splits with a crack and the pieces knock down
@@ -31503,6 +31747,9 @@ const MAP_EVENTS = {
   plough:   { name: 'Обережная борозда', map: 'field', sprite: 'plough', ev: 'ploughup',
               text: 'В ржи встаёт призрачная соха и ждёт 20 секунд. Возьмись за неё, и 12 секунд она тащится за тобой, чуть замедляя шаг, а её лемех пашет светлую борозду. Где лемех пересечёт свою же борозду, замкнутое кольцо вспыхнет: все враги внутри него сгорят, элите и стражу достанется меньше. Чем дальше в ночь, тем жарче огонь.',
               tip: 'Обходи толпу по кругу: враги срезают путь внутрь, и кольцо накроет их всех. Маленькие петли не считаются' },
+  rick:     { name: 'Скирда', map: 'field', sprite: 'rick', ev: 'rickup',
+              text: 'Раз в две с половиной минуты в ржи встаёт скирда сена. Пешие враги вязнут в её сене и идут вдвое медленнее. Второй удар твоего оружия поджигает её, как и горящий враг, забредший в сено. 8 секунд она горит: все вокруг загораются, а горящие пучки летят в тех, кто подальше. Не подожжённую за 40 секунд разносит ветер.',
+              tip: 'Заведи толпу в сено и только тогда бей по скирде: увязшие сгорят разом. Снопники и пугала горят вдвое' },
   longshade: { name: 'Долгая тень', map: 'field', sprite: 'lowSun', ev: 'lshadeup',
               text: 'Раз в две с половиной минуты солнце садится на край нивы, и на 16 секунд твоя тень ложится далеко на восток по ржи, всё длиннее. Пеший враг, ступивший на неё, прирастает к земле, пока стоит на тени, и ещё полсекунды после: кусаться и колдовать он может, шагать нет. Стража тень только замедляет, летучих и духов не держит.',
               tip: 'Беги на запад, к солнцу: тень ляжет за тобой поперёк погони и остановит всех, кто бежит следом' },
@@ -32946,6 +33193,7 @@ function updateHud() {
     : g.vein && !g.vein.end ? ['vein', `Жила ${g.vein.left}/${CONFIG.vein.n}`, g.t - g.vein.t + CONFIG.vein.life, CONFIG.vein.life]   // Самоцветная жила: crystals left, how long before it sinks
     : g.shaft && !g.shaft.end ? ['shaft', `Штольня ${CONFIG.shaft.trips - g.shaft.trips}/${CONFIG.shaft.trips}`, g.t - g.shaft.t + CONFIG.shaft.life, CONFIG.shaft.life]   // Старая штольня: runs left, how long before it falls in
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
+    : g.rick && !g.rick.end ? (g.rick.lit ? ['rick', `Скирда горит · ${g.rick.set}`, g.t - g.rick.litT + CONFIG.rick.burn, CONFIG.rick.burn] : ['rick', 'Скирда', g.t - g.rick.t + CONFIG.rick.life, CONFIG.rick.life])   // Скирда: how long before the wind takes it; how long it burns yet, foes set alight
     : g.lshade && !g.lshade.end ? ['longshade', `Долгая тень · ${g.lshade.held}`, g.t - g.lshade.t + CONFIG.longshade.dur, CONFIG.longshade.dur]   // Долгая тень: how long the sun stays on the rim, walkers held
     : g.plough && !g.plough.end ? (g.plough.held ? ['plough', `Соха · колец ${g.plough.rings}`, g.t - g.plough.ht + CONFIG.plough.dur, CONFIG.plough.dur] : ['plough', 'Соха ждёт', g.t - g.plough.t + CONFIG.plough.wait, CONFIG.plough.wait])   // Обережная борозда: how long it waits, how long it ploughs yet
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
@@ -33117,6 +33365,9 @@ const BANNERS = {
   veingone: ['Жила ушла под землю', ''],
   springgone: ['Источник затянуло льдом', ''],
   sailgone: ['Ветер унёс ладью', ''],
+  rickup: ['В ржи встала скирда: заведи врагов в сено и подожги', 'good'],
+  ricklit: ['Скирда вспыхнула!', 'good'],
+  rickgone: ['Ветер разнёс скирду', ''],
   ploughup: ['В ржи встала призрачная соха: возьмись за неё', 'good'],
   ploughgone: ['Соха растаяла в ржи', ''],
   lshadeup: ['Солнце садится: твоя долгая тень держит врагов', 'good'],
@@ -33258,6 +33509,7 @@ function handleEvents() {
     else if ((ev === 'gasboom' || ev === 'gasboomfar') && game.gasEv >= CONFIG.gas.banner) showBanner(`Газ рванул: врагов ${game.gasEv}`, 'good');
     else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
     else if (ev === 'lshadeend') { const v = game.lshade; showBanner(v && v.held ? `Солнце село. Тень удержала врагов: ${v.held}` : 'Солнце село', v && v.held ? 'good' : ''); }
+    else if (ev === 'rickout') { const k = game.rick; showBanner(k && k.set ? `Скирда сгорела. Огонь перекинулся на врагов: ${k.set}` : 'Скирда сгорела', k && k.set ? 'good' : ''); }
     else if (ev === 'ploughend') { const p = game.plough; showBanner(p && p.rings ? `Соха рассыпалась. Колец: ${p.rings}, сожжено врагов: ${p.kills}` : 'Соха рассыпалась', p && p.rings ? 'good' : ''); }
     else if (ev === 'sailend') { const b = game.sail; showBanner(b && b.rams ? `Ладья рассыпалась. Протаранено врагов: ${b.rams}` : 'Ладья рассыпалась', b && b.rams ? 'good' : ''); }
     else if (ev === 'blizzard') showBanner(`Метель! Ветер дует ${game.windDir > 0 ? 'вправо' : 'влево'}`, 'boss');
@@ -33292,6 +33544,7 @@ function handleEvents() {
     else if (ev === 'watchup') wantTip('watch', 0.6);
     else if (ev === 'sailup') wantTip('sail', 0.6);
     else if (ev === 'ploughup') wantTip('plough', 0.6);
+    else if (ev === 'rickup') wantTip('rick', 0.6);
     else if (ev === 'lshadeup') wantTip('longshade', 0.6);
     else if (ev === 'bankshot') wantTip('banks', 0.3);
     else if (ev === 'misfire') wantTip('misfire', 0.3);

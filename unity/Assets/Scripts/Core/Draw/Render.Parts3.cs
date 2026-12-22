@@ -714,5 +714,122 @@ namespace Twilight.Core
         }
         // Гремучий газ. gasBlob: an oval of dithered haze, thicker to the middle, cached per size and colour (the cloud's body
         // on the ground, its drifting wisps over the crowd). gasLook: how grown and how thick a cloud is now, and its size on screen
+            // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
+        // the scorch fades with the smoke
+        static readonly string[] HAY = { "#3e2c0c", "#73581c", "#a8862e", "#d2b04e", "#f0d888" };
+        static void rickGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var k = s.rick; var C = CONFIG.rick; var cx = X(k.x); var cy = Y(k.y); var R = C.R * PPU;
+          if (!k.lit) return;
+          var fd = T(k.end) ? Max(0, 1 - k.endT / C.fade) : 1; var grow = Min(1, k.litT / 0.6);
+          pxEllipse(l, cx, cy, R * grow, R * C.squash * grow, "rgba(26,14,6," + (0.42 * fd).toFixed(3) + ")");
+          if (T(k.end)) return;
+          l.strokeStyle = "rgba(255," + JsNum.ToString(130 + Round(40 * Sin(s.t * 9))) + ",40," + (0.5 + 0.15 * Sin(s.t * 7)).toFixed(3) + ")"; l.lineWidth = 1;
+          l.beginPath(); l.ellipse(cx, cy, R * grow, R * C.squash * grow, 0, 0, PI * 2); l.stroke();
+          for (int i = 0; i < 14; i++) {   // small flames running in the stubble along the rim
+            var b = (double)i / 14 * PI * 2 + k.seed * 6; var q = (s.t * 2.4 + i * 0.41) % 1; var x = Round(cx + Cos(b) * R * grow); var y = Round(cy + Sin(b) * R * C.squash * grow);
+            l.fillStyle = q < 0.5 ? "#ff7a24" : "#ffc04a"; l.fillRect(x, y - 1 - Round(q * 3), 1, 2);
+          }
+        }
+        // the flames licking up a rick alight, lower as it burns down; sparks and smoke going up from it
+        static void rickFlames(Game s, Foe k, double sx, double sy, double burnt)
+        {
+          double top = 31 * (1 - burnt * 0.7); int n = 13;
+          l.globalCompositeOperation = "lighter";
+          glow(sx, sy - top * 0.6, 30 + 6 * (1 - burnt), "rgba(255,130,40,A)", 0.32 + 0.06 * Sin(s.t * 13));
+          l.globalCompositeOperation = "source-over";
+          for (int i = 0; i < n; i++) {
+            double dx = -17 + i * 2.85, w = dx / 18, surf = top * Sqrt(Max(0, 1 - w * w)), q = Sin(s.t * (9 + i % 3) + i * 1.7 + k.seed * 20);
+            double hgt = Round((6 + 8 * (1 - Abs(dx) / 18)) * (0.75 + 0.25 * q) * (1 - burnt * 0.5)), x = Round(sx + dx + Sin(s.t * 5 + i) * 0.8), y0 = Round(sy - 2 - surf * 0.55);
+            l.fillStyle = "#c83a14"; l.fillRect(x, y0 - Round(hgt * 0.4), 2, Round(hgt * 0.4) + 1);
+            l.fillStyle = "#ff7a24"; l.fillRect(x, y0 - Round(hgt * 0.75), 2, Round(hgt * 0.35));
+            l.fillStyle = "#ffc04a"; l.fillRect(x + (i % 2), y0 - hgt, 1, Round(hgt * 0.25) + 1);
+          }
+          for (int i = 0; i < 8; i++) {   // sparks
+            double q = (s.t * 0.9 + (double)i / 8 + k.seed) % 1, x = Round(sx + Sin(s.t * 3 + i * 2.1) * (4 + q * 10)), y = Round(sy - top - 4 - q * 36);
+            l.globalAlpha = 1 - q; l.fillStyle = i % 2 != 0 ? "#ffd27a" : "#ff9a30"; l.fillRect(x, y, 1, 1);
+          }
+          for (int i = 0; i < 4; i++) {   // smoke
+            double q = (s.t * 0.35 + (double)i / 4 + k.seed) % 1, z = Round(3 + q * 6), x = Round(sx + 3 + q * 10 + Sin(s.t + i) * 2), y = Round(sy - top - 10 - q * 40);
+            l.globalAlpha = 0.35 * (1 - q) * Min(1, q * 4); l.fillStyle = "#4a4440"; l.fillRect(x - z, y - z, z * 2, z * 2 - 1);
+          }
+          l.globalAlpha = 1;
+        }
+        // the burning tufts it flings, each on its arc to where it falls
+        static void drawRickEmbers(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.rick;
+          foreach (var m in s.rick.embers) {
+            var q = Min(1, m.t / C.fly);
+            for (int j = 3; j >= 0; j--) {   // a trail behind it
+              double p = Max(0, q - j * 0.06), x = Round(X(m.x + (m.tx - m.x) * p)), y = Round(Y(m.y + (m.ty - m.y) * p) - Sin(PI * p) * 22);
+              l.globalAlpha = j != 0 ? 0.5 - j * 0.12 : 1; l.fillStyle = j != 0 ? "#ff7a24" : "#ffd27a"; l.fillRect(x - (j != 0 ? 0 : 1), y - (j != 0 ? 0 : 1), j != 0 ? 1 : 3, j != 0 ? 1 : 2);
+              if (j == 0) { l.fillStyle = HAY[3]; l.fillRect(x - 2, y + 1, 1, 1); l.fillRect(x + 2, y, 1, 1); }
+            }
+          }
+          l.globalAlpha = 1;
+        }
+        // Скирда among the actors: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
+        static void drawRick(Game s, Foe k, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.rick; var sx = X(k.x); var sy = Y(k.y);
+          if (sx < -40 || sy < -70 || sx > W + 40 || sy > H + 30) return;
+          pxEllipse(l, sx, sy, 26, 7, "rgba(20,12,4,0.4)");
+          if (k.end == "out") { spr("rick", 2, sx, sy - 14, false, false, Max(0, 1 - k.endT / C.fade)); return; }
+          var up = Min(1, k.t / C.rise); var hit = s.t - k.restAt < 0.15; var burnt = k.lit ? Min(1, k.litT / C.burn) : 0;
+          var late = !k.lit && k.t > C.life - 4 && Floor(s.t * 8) % 4 == 0; double sh = hit || late ? (Floor(s.t * 40) % 2 != 0 ? 1 : -1) : 0;
+          if (up < 1) { l.save(); l.beginPath(); l.rect(sx - 26, sy - 48, 52, 50); l.clip(); }
+          spr("rick", hit ? 1 : 0, sx + sh, sy - 14 + Round((1 - up) * 30), false, false, 1 - burnt * 0.85);
+          if (up < 1) l.restore();
+          if (burnt > 0) spr("rick", 2, sx, sy - 14, false, false, Min(1, burnt * 1.4));
+          if (k.lit) rickFlames(s, k, sx, sy, burnt);
+        }
+        // its effects: chaff puffs up as it stands; a blow sends straws flying off it; the wind takes it, straws streaming off one
+        // way; it goes up in a flash and a ring of fire; a tuft lands in a little burst of fire; it falls in, sparks and smoke
+        static void rickFx(Fx f, Func<double, double> X, Func<double, double> Y)
+        {
+          if (f.type == "rickup" || f.type == "rickhit" || f.type == "rickgone") {
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var gone = f.type == "rickgone"; int n = gone ? 40 : f.type == "rickhit" ? 12 : 16;
+            if (f.type == "rickup") {
+              l.fillStyle = "rgba(214,190,120," + (0.45 * a).toFixed(3) + ")";
+              for (int i = 0; i < 20; i++) { var b = (double)i / 20 * PI * 2; l.fillRect(Round(cx + Cos(b) * (10 + k * 18)) - 1, Round(cy + Sin(b) * (10 + k * 18) * 0.6), 2, 2); }
+            }
+            if (gone) spr("rick", 0, cx + k * 30, cy - 14 - k * 6, false, false, Max(0, 0.9 - k * 1.6));
+            for (int i = 0; i < n; i++) {
+              double b = gone ? -0.4 + hash(i, f.seed) * 0.8 : hash(i, f.seed) * PI * 2, d = (gone ? 20 + 70 * hash(i + 40, f.seed) : 8 + 18 * hash(i + 40, f.seed)) * Min(1, k * (gone ? 1 : 2));
+              double x = Round(cx + (gone ? (hash(i + 60, f.seed) - 0.5) * 26 : 0) + Cos(b) * d), y = Round(cy - 4 - (gone ? hash(i + 80, f.seed) * 26 : 14) + Sin(b) * d * 0.6 + (gone ? 0 : k * k * 12));
+              l.globalAlpha = a; l.fillStyle = HAY[2 + i % 3];
+              if (i % 2 != 0) l.fillRect(x, y, 3, 1); else l.fillRect(x, y, 1, 2);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "ricklit") {
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var R = CONFIG.rick.R * PPU * Min(1, k * 1.6);
+            l.globalCompositeOperation = "lighter";
+            glow(cx, cy - 12, 40, "rgba(255,200,90,A)", 0.6 * a);
+            l.globalCompositeOperation = "source-over";
+            l.strokeStyle = "rgba(255,150,40," + (0.8 * a).toFixed(3) + ")"; l.lineWidth = 2;
+            l.beginPath(); l.ellipse(cx, cy, R, R * CONFIG.rick.squash, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 18; i++) { var b = (double)i / 18 * PI * 2; l.fillStyle = i % 2 != 0 ? "#ffd27a" : "#ff7a24"; l.globalAlpha = a; l.fillRect(Round(cx + Cos(b) * R), Round(cy + Sin(b) * R * CONFIG.rick.squash) - 3, 1, 3); }
+            l.globalAlpha = 1;
+          } else if (f.type == "rickland") {
+            var k = f.t / f.life; var a = 1 - k; var cx = Round(X(f.x)); var cy = Round(Y(f.y));
+            l.globalAlpha = a;
+            for (int i = 0; i < 6; i++) { var b = (double)i / 6 * PI * 2 + 0.3; var d = 2 + k * 7; l.fillStyle = i % 2 != 0 ? "#ffc04a" : "#ff7a24"; l.fillRect(Round(cx + Cos(b) * d), Round(cy - 3 + Sin(b) * d * 0.6 - k * 3), 1, 2); }
+            l.fillStyle = "#fff0b0"; if (k < 0.4) l.fillRect(cx - 1, cy - 4, 2, 2);
+            l.globalAlpha = 1;
+          } else if (f.type == "rickout") {
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y);
+            for (int i = 0; i < 16; i++) {
+              double b = -PI * (0.15 + 0.7 * hash(i, f.seed)), d = (10 + 26 * hash(i + 20, f.seed)) * Min(1, k * 2.5);
+              l.globalAlpha = Max(0, 1 - k * 2); l.fillStyle = i % 2 != 0 ? "#ffd27a" : "#ff7a24";
+              l.fillRect(Round(cx + Cos(b) * d), Round(cy - 8 + Sin(b) * d + k * k * 30), 1, 1);
+            }
+            for (int i = 0; i < 6; i++) {
+              double q = Min(1, k * 1.2 + i * 0.05), z = Round(3 + q * 7), x = Round(cx - 8 + i * 3.5 + q * 6), y = Round(cy - 6 - q * (20 + i * 5));
+              l.globalAlpha = 0.4 * a; l.fillStyle = i % 2 != 0 ? "#3a3430" : "#5a524c"; l.fillRect(x - z, y - z, z * 2, z * 2 - 1);
+            }
+            l.globalAlpha = 1;
+          }
+        }
     }
 }

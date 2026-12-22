@@ -80,6 +80,7 @@ function createGame(seed, opts = {}) {
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    rickT: 1e9, rick: null, rickN: 0, rickLit: 0, rickByFoe: 0, rickGone: 0, rickSet: 0, rickKills: 0, rickEmbers: 0, rickBest: 0,   // Скирда: the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
     herdT: 1e9, herdLeft: 0, herdNext: 0, herd: null, herdN: 0, herds: 0, herdEv: 0, herdBest: 0, trampled: 0,   // Сумеречное стадо
@@ -149,6 +150,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
   if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
   if (MAPS[s.mapId].longshade) s.lshadeT = CONFIG.longshade.first;
+  if (MAPS[s.mapId].rick) s.rickT = CONFIG.rick.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
@@ -495,6 +497,7 @@ function stepGame(s, dt, input) {
   if (s.caravan || s.t >= s.caravanT) caravanSystem(s, dt);
   if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
   if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
+  if (s.rick || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
   if (s.carrion.length) carrionSystem(s, dt);   // Падаль
   fairySystem(s, dt);
@@ -1399,7 +1402,7 @@ function buildGrid(s) {
     a.push(e);
   }
   // lanterns share the grid, so every weapon that hits enemies can break them too (and chip a charm stone)
-  for (const p of s.charms.length || s.gyres.length || s.vein ? s.props.concat(s.charms, s.gyres, s.vein ? [s.vein] : []) : s.props) {
+  for (const p of s.charms.length || s.gyres.length || s.vein || s.rick ? s.props.concat(s.charms, s.gyres, s.vein ? [s.vein] : [], s.rick ? [s.rick] : []) : s.props) {
     if (p.dead || p.hid) continue;
     const k = gkey(Math.floor(p.x / GRID_CELL), Math.floor(p.y / GRID_CELL));
     let a = g.get(k);
@@ -1577,7 +1580,8 @@ function enemySystem(s, dt) {
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
-      * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1);   // «Кровавая луна»: under the moon they run
+      * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
+      * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1);   // Скирда: wading through the hay
     if (e.slowT > 0) e.slowT -= dt;
     if (e.trapT > 0) e.trapT -= dt;
     if (e.lshadeT > 0) e.lshadeT -= dt;
@@ -3046,6 +3050,88 @@ function ploughSystem(s, dt) {
     p.end = 'dust'; p.held = false;
     addFx(s, { type: 'ploughdust', x: p.x, y: p.y, a: p.a, t: 0, life: 0.9 });
     s.events.push('ploughend');
+  }
+}
+// Скирда (maps with `rick`): a hay rick stands up out of the rye near the hero. Walkers wading through its hay are slowed;
+// the hero's blows (it lies in the grid beside the lanterns) or a burning foe wading in set it alight, and while it burns
+// it sets alight every foe round it and flings burning tufts at those further off. Placed by a hash of the run's seed
+function rickIn(k, x, y, pad) { const C = CONFIG.rick; return Math.hypot(x - k.x, (y - k.y) / C.squash) < C.r + pad; }
+function rickSlows(s, e, def) {   // a walker wading through the loose hay of a rick not yet alight
+  const k = s.rick;
+  return !k.lit && !k.end && k.t >= CONFIG.rick.rise && !e.boss && !def.float && !def.ghost && !def.wobble && rickIn(k, e.x, e.y + e.r * 0.6, e.r * 0.6);
+}
+function rickCatch(s, o, k) {   // a foe catches fire from the rick
+  const C = CONFIG.rick;
+  if (o.dead || o.prop || o.under || o.sleep || o.boss) return false;
+  if (!(o.burnT > 0)) { o.burnT = 0; o.burnAcc = 0; o.burnDmg = 0; o.burnSrc = null; }
+  o.burnT = Math.max(o.burnT, C.catch); o.burnDmg = Math.max(o.burnDmg, C.fire * enemyHpMul(s));
+  if (o.rickN !== k.n) { o.rickN = k.n; k.set++; s.rickSet++; }
+  return true;
+}
+function rickLight(s, k, how) {
+  const C = CONFIG.rick;
+  k.lit = true; k.litT = 0; k.tick = C.tick; k.emberT = C.ember * 0.5;
+  s.rickLit++; if (how === 'foe') s.rickByFoe++;
+  addFx(s, { type: 'ricklit', x: k.x, y: k.y, t: 0, life: 0.6 });
+  s.events.push('ricklit');
+}
+function rickHit(s, k) {   // a weapon's blow on the rick (damageEnemy): straw flies; the `hits`-th sets it alight
+  const C = CONFIG.rick;
+  if (k.lit || k.end || k.t < C.rise || s.t - k.restAt < C.rest) return;
+  k.restAt = s.t; k.hits++;
+  addFx(s, { type: 'rickhit', x: k.x, y: k.y, seed: (k.seed + k.hits * 0.29) % 1, t: 0, life: 0.4 });
+  if (k.hits >= C.hits) rickLight(s, k, 'hit'); else s.events.push('rickhit');
+}
+function rickSystem(s, dt) {
+  const C = CONFIG.rick, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.rick && s.t >= s.rickT) {
+    s.rickT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.rickN, u = j => bogHash(s.bogSeed, 4100 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.rick = { id: s.nextId++, prop: true, rick: true, n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, r: C.r, t: 0, hits: 0, restAt: -1e9,
+      lit: false, litT: 0, tick: 0, emberT: 0, embers: [], flung: 0, set: 0, end: null, endT: 0, dead: false, hid: true, seed: u(3) };
+    addFx(s, { type: 'rickup', x: s.rick.x, y: s.rick.y, seed: s.rick.seed, t: 0, life: C.rise + 0.4 });
+    s.events.push('rickup');
+  }
+  const k = s.rick;
+  if (!k) return;
+  k.t += dt; k.hid = k.t < C.rise * 0.5 || !!k.end;   // not in the grid till it stands half up
+  for (const m of k.embers) m.t += dt;
+  while (k.embers.length && k.embers[0].t >= C.fly) {   // a burning tuft falls: all round where it lands catch fire
+    const m = k.embers.shift();
+    forEnemiesNear(s, m.tx, m.ty, C.land, o => { if (Math.hypot(o.x - m.tx, o.y - m.ty) < C.land + (o.r || 0)) rickCatch(s, o, k); });
+    addFx(s, { type: 'rickland', x: m.tx, y: m.ty, t: 0, life: 0.4 });
+  }
+  if (k.end) { if ((k.endT += dt) >= C.fade && !k.embers.length) s.rick = null; return; }
+  if (!k.lit) {
+    if (k.t >= C.life) { k.end = 'gone'; k.dead = true; s.rickGone++; addFx(s, { type: 'rickgone', x: k.x, y: k.y, seed: k.seed, t: 0, life: C.fade }); s.events.push('rickgone'); return; }
+    if (k.t < C.rise) return;
+    let lit = false;   // a foe alight wading into the hay
+    forEnemiesNear(s, k.x, k.y, C.r + 8, e => { if (!lit && !e.prop && !e.dead && e.burnT > 0 && rickIn(k, e.x, e.y + e.r * 0.6, e.r * 0.6)) lit = true; });
+    if (lit) rickLight(s, k, 'foe');
+    return;
+  }
+  k.litT += dt;
+  if (k.litT >= C.burn) {   // it falls in
+    k.end = 'out'; k.dead = true; s.rickBest = Math.max(s.rickBest, k.set);
+    addFx(s, { type: 'rickout', x: k.x, y: k.y, seed: k.seed, t: 0, life: C.fade });
+    s.events.push('rickout');
+    return;
+  }
+  if ((k.tick += dt) >= C.tick) {   // the flames take all round it
+    k.tick -= C.tick;
+    forEnemiesNear(s, k.x, k.y, C.R + 6, o => { if (!o.prop && rickIn(k, o.x, o.y + o.r * 0.6, C.R - C.r + o.r * 0.6)) rickCatch(s, o, k); });
+  }
+  if ((k.emberT -= dt) <= 0) {   // a burning tuft flies off to a foe further out, not yet alight
+    k.emberT += C.ember;
+    const far = [];
+    forEnemiesNear(s, k.x, k.y, C.emberR, o => { if (!o.prop && !o.dead && !o.under && !o.sleep && !o.boss && !(o.burnT > 0) && !rickIn(k, o.x, o.y + o.r * 0.6, C.R - C.r + o.r * 0.6) && Math.hypot(o.x - k.x, o.y - k.y) < C.emberR) far.push(o); });
+    if (far.length) {
+      const o = far[Math.floor(bogHash(s.bogSeed, 4200 + k.n * 131 + k.flung, 0) * far.length)];
+      k.flung++; s.rickEmbers++;
+      k.embers.push({ x: k.x, y: k.y - 10, tx: o.x, ty: o.y, t: 0 });
+    }
   }
 }
 // Долгая тень (maps with `longshade`): the sun sinks to the rim of the field and the hero's shadow stretches away east
@@ -5496,7 +5582,7 @@ function clearHazards(s, x, y, r) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
-  if (e.prop) { if (e.vein) veinChip(s, e, 'hit'); else if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
+  if (e.prop) { if (e.vein) veinChip(s, e, 'hit'); else if (e.rick) rickHit(s, e); else if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.bub && !s.bubSelf) e.bub.ht = Math.max(e.bub.ht, e.bub.hold);   // Зачарованные пузыри: a blow on the bubble bursts it (in the foe's next step)
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
@@ -7819,6 +7905,7 @@ function burnSystem(s, dt) {
     const straw = ENEMIES[e.type].straw;   // Снопник, Соломенный страж: dry straw burns `burn` × as hard
     damageEnemy(s, e, straw ? e.burnDmg * straw.burn : e.burnDmg, 0, 0, 0);
     if (straw) s.strawBurn = (s.strawBurn || 0) + 1;
+    if (e.dead && e.rickN) s.rickKills++;   // Скирда: burnt to death after it set it alight
   }
   s.dmgSrc = null; s.softHit = false;
 }
@@ -9474,6 +9561,7 @@ function loadRun(json) {
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
   s.alarmT = s.alarmT ?? (MAPS[s.mapId].alarm ? s.t + 30 : 1e9); s.alarmOn = !!s.alarmOn; s.alarmEnd = s.alarmEnd || 0; s.alarm = s.alarm || 0; s.tollT = s.tollT || 0;
   s.alarms = s.alarms || 0; s.alarmEv = s.alarmEv || 0; s.alarmBest = s.alarmBest || 0;

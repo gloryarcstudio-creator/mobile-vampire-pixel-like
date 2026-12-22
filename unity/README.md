@@ -79,6 +79,11 @@ GitHub.
 `ANDROID_KEYSTORE_BASE64` (файл keystore в base64), `ANDROID_KEYSTORE_PASS`, `ANDROID_KEYALIAS_NAME`,
 `ANDROID_KEYALIAS_PASS`. Тот же ключ потом пойдёт и для Google Play.
 
+Gradle берёт плагин Android и его библиотеки из Maven Google, и изредка эта загрузка на машине GitHub срывается
+(«Plugin com.android.application 9.1.1 was not found», так упали сборки циклов 259 и 261, хотя код собрался). Поэтому
+загрузки Gradle хранятся в кэше между сборками, а сборку, упавшую только на загрузке, Actions сам повторяет до трёх раз
+с минутной паузой; любая другая ошибка останавливает сборку сразу.
+
 iOS на GitHub пока не собирается: для установки на iPhone нужна машина с macOS и платный аккаунт Apple Developer.
 
 ## Что уже работает (шаг 5)

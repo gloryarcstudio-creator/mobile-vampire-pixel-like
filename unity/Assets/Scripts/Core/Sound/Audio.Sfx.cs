@@ -521,6 +521,11 @@ namespace Twilight.Core.Sound
                 ["misfire"] = (130, () => { tone(900, 1700, 0.05, "triangle", 0.012); tone(320, 60, 0.16, "square", 0.022, 0.03); puff(0.09, 0.012); tone(2400, 900, 0.07, "sine", 0.005, 0.06); }),   // Осечка: the spell squeals and pops in the caster's hand
                 ["lshadehold"] = (150, () => { tone(140, 90, 0.12, "sine", 0.035); tone(70, 55, 0.1, "square", 0.006, 0.01); }),
                 ["lshadeend"] = (600, () => { Each(new double[] { 392, 262 }, (f, i) => tone(f, f * 0.99, 0.6, "triangle", 0.009, i * 0.2)); }),
+                ["rickup"] = (800, () => { scrape(0.45, 0.025); puff(0.3, 0.02); Each(new double[] { 392, 523 }, (f, i) => tone(f, f, 0.4, "triangle", 0.01, 0.15 + i * 0.12)); }),   // Скирда: hay rustles up out of the rye
+                ["rickhit"] = (150, () => { scrape(0.14, 0.03); tone(150, 110, 0.08, "sine", 0.03); }),   // a blow in the hay: a soft thump and a rustle
+                ["ricklit"] = (400, () => { roar(0.8, 0.07, 0.15); tone(90, 50, 0.4, "sine", 0.05); for (int i = 0; i < 5; i++) tone(1800 - i * 200, 900, 0.03, "square", 0.006, 0.08 + i * 0.07); }),   // it goes up with a whoosh and a crackle
+                ["rickout"] = (500, () => { tone(120, 40, 0.5, "sine", 0.05); roar(0.6, 0.04, 0.6); scrape(0.5, 0.02); }),   // it falls in
+                ["rickgone"] = (600, () => { scrape(0.7, 0.015); Each(new double[] { 659, 523 }, (f, i) => tone(f, f * 0.98, 0.4, "triangle", 0.008, i * 0.15)); }),   // the wind takes it
                 ["ploughgone"] = (600, () => { Each(new double[] { 880, 659 }, (f, i) => tone(f, f * 0.98, 0.45, "triangle", 0.008, i * 0.16)); }),
                 // Жернов: a stone drops on its edge with a deep thump and a creak; a push grinds it off; it crunches the dead it rolls
                 // over (a heavy thud on an elite or a guardian); in the end it splits with a crack and the pieces knock down

@@ -62,7 +62,8 @@ namespace Twilight.Core
                 double spd = e.speed * slow * (T(s.alarm) && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
-                    * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1);   // «Кровавая луна»: under the moon they run
+                    * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
+                    * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1);   // Скирда: wading through the hay
                 if (e.slowT > 0) e.slowT -= dt;
                 if (e.trapT > 0) e.trapT -= dt;
                 if (e.lshadeT > 0) e.lshadeT -= dt;

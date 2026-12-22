@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 41' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 42' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 25,Дары элиты · 1 из 16' && evCodex.cards === 25 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 26,Дары элиты · 1 из 16' && evCodex.cards === 26 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -4951,6 +4951,44 @@ const META = {
     lshT.first === 275 && lshT.up && lshT.east && lshT.len0 >= 55 && lshT.len0 <= 75 && lshT.grow > lshT.len0 && lshT.held <= 1 && lshT.bat > 5 && lshT.off > 5 && lshT.heldN === 1 && lshT.hold
       && lshT.still === 0 && lshT.free > 5 && lshT.boss > 0 && lshT.bossSlow === 'slow' && lshT.end && lshT.gone && lshT.next === 150
       && lshT.finale === null && lshT.forest === 1e9 && lshT.pic > 20, JSON.stringify(lshT));
+  // Скирда (Закатная нива, C262): from 2:35 a hay rick stands up near the hero; a skeleton wading through its hay goes at
+  // 0.4 of its pace, one beside it and a bat over it at full; the first blow only shakes it and a second within 0.2 s is not
+  // counted, the next sets it alight; every foe round it catches fire (a sheafman burns double); a burning tuft flies to a
+  // still skeleton further off and sets it alight; after 8 s it falls in. Unlit, the wind takes it after 40 s; a burning foe
+  // wading in lights it; none in the finale or the forest
+  const rickT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.rick, r = {};
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'rickT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y, hp) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.hp = e.maxHp = hp || 1e5; return e; };
+    const g = mk('field'), h = g.hero, ev = [];
+    r.first = g.rickT;
+    const t0 = g.t; g.rickT = g.t; step(g, 1, ev); r.up = ev.includes('rickup');
+    const k = g.rick; k.x = h.x + 70; k.y = h.y; step(g, 40);
+    const inn = foe(g, 'skeleton', k.x + 4, k.y), out = foe(g, 'skeleton', k.x + 4, k.y - 40), bat = foe(g, 'bat', k.x + 4, k.y + 2), bat2 = foe(g, 'bat', k.x + 4, k.y + 40);
+    const p = [inn.x, out.x, bat.x, bat2.x]; step(g, 30);
+    r.slow = +((p[0] - inn.x) / (p[1] - out.x)).toFixed(2); r.bat = +((p[2] - bat.x) / (p[3] - bat2.x)).toFixed(2);
+    for (const e of [out, bat, bat2]) { e.x = h.x - 300; e.speed = 0; }
+    inn.x = k.x + 2; inn.y = k.y - inn.r * 0.6; inn.speed = 0;
+    const sh = foe(g, 'sheafman', k.x - 3, k.y + 2), far = foe(g, 'skeleton', k.x + 50, k.y - 20, 30); sh.speed = 0; far.speed = 0;
+    S.damageEnemy(g, k, 5, 0, 0, 0); r.hit1 = k.hits + ':' + k.lit; S.damageEnemy(g, k, 5, 0, 0, 0); r.rest = k.hits;
+    step(g, 15); g.events.length = 0; S.damageEnemy(g, k, 5, 0, 0, 0); r.lit = k.lit + ':' + g.rickLit; r.litEv = g.events.includes('ricklit');
+    const hp0 = [inn.hp, sh.hp]; step(g, 1, ev); r.caught = [inn.burnT.toFixed(1), sh.burnT.toFixed(1), far.burnT > 0].join();
+    step(g, 59, ev); r.burnt = +((hp0[1] - sh.hp) / (hp0[0] - inn.hp)).toFixed(2); r.far = far.burnT > 0 || far.dead; r.flung = g.rickEmbers > 0; r.set = k.set;
+    step(g, 60 * C.burn, ev); r.out = ev.includes('rickout') && k.end === 'out'; r.kills = g.rickKills;
+    step(g, 60 * C.fade + 2); r.gone = g.rick === null; r.next = Math.round(g.rickT - t0);
+    const g2 = mk('field'); g2.rickT = g2.t; const ev2 = []; step(g2, 60 * (C.life + 0.2), ev2); r.wind = ev2.includes('rickgone') && g2.rickGone === 1 && g2.rickLit === 0;
+    const g4 = mk('field'); g4.rickT = g4.t; step(g4, 40); const k4 = g4.rick, fire = foe(g4, 'skeleton', k4.x, k4.y); fire.speed = 0; fire.burnT = 2; fire.burnDmg = 1; fire.burnAcc = 0;
+    step(g4, 2); r.byFoe = k4.lit + ':' + g4.rickByFoe;
+    const g3 = mk('field'); g3.finale = true; g3.rickT = g3.t; step(g3, 2); r.finale = g3.rick;
+    r.forest = mk('forest').rickT; r.pic = S.renderer.sprite('rick', 0).width;
+    return r;
+  });
+  check('Скирда: встаёт у героя; в её сене пеший враг идёт медленнее, летучий и враг рядом нет; второй удар поджигает; огонь берёт всех вокруг, снопника вдвое, пучок летит к дальнему; через 8 с оседает; без огня её уносит ветер; горящий враг поджигает её; в финале и в лесу её нет',
+    rickT.first === 155 && rickT.up && rickT.slow >= 0.3 && rickT.slow <= 0.5 && rickT.bat > 0.8 && rickT.hit1 === '1:false' && rickT.rest === 1 && rickT.lit === 'true:1' && rickT.litEv
+      && rickT.caught === '3.0,3.0,false' && rickT.burnt >= 1.5 && rickT.burnt <= 2.6 && rickT.far && rickT.flung && rickT.set >= 3 && rickT.out && rickT.kills >= 1 && rickT.gone && rickT.next === 150
+      && rickT.wind && rickT.byFoe === 'true:1' && rickT.finale === null && rickT.forest === 1e9 && rickT.pic > 30, JSON.stringify(rickT));
 
   // Осечка: a shaman struck while the spell glows in his hand loses it: it bursts at his hand, every foe by it (he too)
   // takes 70% of his full health, and he casts again only after his full `every`; a caster by the burst that is glowing

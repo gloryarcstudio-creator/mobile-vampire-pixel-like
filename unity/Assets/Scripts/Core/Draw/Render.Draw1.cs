@@ -1330,6 +1330,7 @@ namespace Twilight.Core
         if (T(s.sail)) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
         if (s.plough != null) ploughGround(s, X, Y);   // Обережная борозда: the furrow, and where the plough waits
         if (s.lshade != null) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
+        if (T(s.rick)) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
         if (s.omens.Contains("thick") && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
         if (T(s.mirage)) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
         if (s.omens.Contains("umbra") && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
