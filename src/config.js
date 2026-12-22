@@ -1387,6 +1387,15 @@ const ENEMIES = {
   squirrel: { name: 'Белка-шишкомёт',   sprite: 'squirrel', hp: 18,  speed: 36, dmg: 5,  r: 5,  xp: 3, from: 150, weight: 1.5,
               lob: { keep: 70, first: 1.5, every: 3.8, windup: 0.55, near: 30, range: 140, reach: 150, fly: 0.9, lead: 0.55, r: 10, dmg: 7,
                      hop: 50, bounce: 0.4, r2: 8, rest: 0.35, gap: 0.9, max: 3 } },
+  // Сохатый (forest, C258): a big elk that walks across the wood minding nobody: it passes the hero `pass` to one side,
+  // bites no one, aimed weapons let it be (e.calm), and `leave` from the hero it is gone back into the trees. A blow from
+  // anything else (a ring, an aura, a blast) angers it: it lowers its antlers for `tell` s (the lane is shown, turning
+  // after the hero until the last `lock` s), charges along it at `speed` for `run` s, goring every foe and lantern it meets once a charge (`gore` + `part` of its health,
+  // `elite` / `boss` shares of theirs for the big ones; thrown aside `kb`) and the hero for its `dmg`, snorts `snort` s
+  // and charges again, `charges` times in all; then it calms down and walks off. No more than `max` about at once, and
+  // the next one comes into the wood no sooner than `gap` s after the last
+  elk:      { name: 'Сохатый',          sprite: 'elk',      hp: 400, speed: 14, dmg: 14, r: 9,  xp: 20, from: 300, weight: 0.5,
+              elk: { max: 1, gap: 60, pass: [30, 70], leave: 260, tell: 0.8, lock: 0.3, speed: 150, run: 1.1, snort: 1.2, charges: 3, gore: 30, part: 0.6, elite: 0.3, boss: 0.08, kb: 110 } },
   // Snow pass
   frostling:{ name: 'Ледяной комок',    sprite: 'frostling', hp: 9,  speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 1, from: 35,  weight: 2.5, pack: 3 },
@@ -1716,6 +1725,7 @@ const LORE = {
   hedgehog: 'Лесной ёж ростом с барсука, иглы у него как вязальные спицы. Сам по себе неспешен, но стоит его задеть, сворачивается в колючий клубок, иглы встают дыбом, и через миг он выстреливает ими во все стороны. Пока он клубок, держись подальше.',
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   squirrel: 'Рыжая белка с хвостом больше её самой. Сумерки сделали её злой и меткой: держится поодаль, садится столбиком и швыряет шишки. Упав, шишка скачет дальше по полёту, так что уходи от неё вбок, а не назад.',
+  elk: 'Старый лось с рогами как лопаты. Сумерки его не тронули: он бредёт через лес по своим делам и никого не замечает. Но задень его, и он опустит рога и бросится на тебя по прямой, раскидывая всех, кто окажется на пути. Трижды, потом остынет и уйдёт.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
   trapper: 'Охотники с перевала, что не вернулись с последней облавы. Ходят всегда вдвоём и держат между собой верёвку изо льда: заходят с двух сторон, и верёвка сама находит того, кто между ними. Кто в неё попал, тот спотыкается, а пока выпутывается, подоспевают остальные.',
@@ -1784,8 +1794,8 @@ const LORE = {
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
 const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade'];
 const MAPS = {
-  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву.', cost: 0, herd: true,
-    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
+  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
+    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -2078,6 +2088,7 @@ const TIPS = {
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
   squirrel: { run: true, text: 'Белка швыряет шишку: где сжимается круг, туда она упадёт и отскочит дальше. Уходи вбок, а не назад' },
+  elk: { run: true, text: 'Сохатый разозлился: его задело твоё оружие. Сейчас он трижды бросится по прямой и раскидает всех на пути. Поставь между вами врагов, а в последний миг уйди вбок' },
   closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
   seasoned: { run: true, text: 'Матёрые: враг, что прожил двадцать секунд, крепнет. Красные шевроны над головой: чем их больше, тем он крепче, быстрее и больнее бьёт, зато и опыта с него больше. Не води толпу за собой подолгу: бей её' },
   restless: { run: true, text: 'Неупокоенные: почти каждый третий павший враг встаёт из земли бледной тенью. Тень быстрее прежнего, кристалла не оставляет, а второй раз не встанет.' },

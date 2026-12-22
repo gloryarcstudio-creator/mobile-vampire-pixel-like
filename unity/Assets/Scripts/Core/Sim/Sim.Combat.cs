@@ -183,6 +183,7 @@ namespace Twilight.Core
           if (T(e.illusion)) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
           if (e.bub != null && !s.bubSelf) e.bub.ht = Max(e.bub.ht, e.bub.hold);   // Зачарованные пузыри: a blow on the bubble bursts it (in the foe's next step)
           if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
+          if (e.calm) elkAnger(s, e);   // Сохатый: struck, it turns on the hero
           var pure = s.pureHit; s.pureHit = false;   // Искра в склянке: the spark carries a blow already counted with might and crits
           var crit = !pure && s.rng() < CONFIG.critChance + s.stats.crit; var raw = dmg;
           dmg = pure ? Max(1, Round(dmg)) : Round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (T(s.stats.bigMight) && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game

@@ -49,7 +49,7 @@ namespace Twilight.Core
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
                 // enemies left far behind wrap around to the front
-                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && (Abs(dx) > farX || Abs(dy) > farY))
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && (Abs(dx) > farX || Abs(dy) > farY))
                 {   // (a statue head stays put)
                     e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
                     dx = h.x - e.x; dy = h.y - e.y;
@@ -101,6 +101,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null) && T(def.hear) && T(e.state)) e.state = null;   // a blind digger forgets what it heard
                 if ((e.fearT > 0 || e.lost != null) && T(def.gaze) && T(e.state)) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jab) && T(e.state)) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.elk) && T(e.state)) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
                 if (T(def.peck) && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
                 if (e.thrall != null)
                 {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
@@ -176,6 +177,11 @@ namespace Twilight.Core
                 else if (T(def.hear)) (vx, vy) = moleAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.gaze)) (vx, vy) = crowAct(s, e, dt, dx, dy, d, slow);
                 else if (T(def.jab)) (vx, vy) = heronAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.elk))
+                {
+                    (vx, vy) = elkAct(s, e, dt, dx, dy, d, spd);
+                    if (e.dead) continue;   // gone back into the trees
+                }
                 else if (T(def.hook)) (vx, vy) = anglerAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.sting)) (vx, vy) = stingAct(s, e, dt, dx, dy, d, spd, vx, vy);
                 else if (T(def.snare)) (vx, vy) = rootAct(s, e, dt, dx, dy, d, spd);
@@ -327,7 +333,7 @@ namespace Twilight.Core
                         if (dd < rr * rr && dd > 0.0001)
                         {
                             double dl = Sqrt(dd), push = (rr - dl) * 0.5;
-                            double wE = o.boss || T(ENEMIES[o.type].song) || heronHeld(o) ? 1 : (e.boss || T(def.song) || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head and a heron in her pool stand their ground
+                            double wE = o.boss || T(ENEMIES[o.type].song) || T(ENEMIES[o.type].elk) || heronHeld(o) ? 1 : (e.boss || T(def.song) || T(def.elk) || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
                             e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
                         }
                     }
@@ -348,7 +354,7 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run

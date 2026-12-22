@@ -72,6 +72,7 @@ function createGame(seed, opts = {}) {
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
+    elkNext: 0, elkRages: 0, elkCharges: 0, elkGored: 0, elkKills: 0, elkHits: 0, elkLeft: 0, elkCalmed: 0,   // Сохатый: angered, charges, foes gored, felled by it, hero hit, gone off, calmed down
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
@@ -636,6 +637,10 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
     if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
     if (ENEMIES[type].moth && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].moth.max) continue;   // so many fire moths about at once
+    if (ENEMIES[type].elk) {   // so many elks in the wood at once, and one comes only so often
+      if (s.t < s.elkNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].elk.max) continue;
+      s.elkNext = s.t + ENEMIES[type].elk.gap;
+    }
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -695,7 +700,9 @@ function spawnSystem(s, dt) {
   }
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
-    makeElite(s, spawnEnemy(s, pickEnemyType(s)));
+    let et = pickEnemyType(s);
+    while (ENEMIES[et].elk) et = pickEnemyType(s);   // Сохатый is no one's champion
+    makeElite(s, spawnEnemy(s, et));
     s.events.push('elite');
   }
   if (s.t >= s.nextBoss && s.boss && ENEMIES[s.boss.type].final) s.nextBoss = s.t + 20;   // the guardian waits for the Lord
@@ -1235,6 +1242,7 @@ function spawnEnemy(s, type, x, y) {
   if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
   if (d.shield) e.shield = d.shield.hits;   // Ледяной щитоносец: shots left before the slab bursts
   if (d.egg) e.hatchT = d.egg.hatch;   // Жаркое яйцо: seconds until it hatches
+  if (d.elk) e.calm = true;   // Сохатый: minding nobody until something strikes it
   s.enemies.push(e);
   return e;
 }
@@ -1556,7 +1564,7 @@ function enemySystem(s, dt) {
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put)
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -1603,6 +1611,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.hear && e.state) e.state = null;   // a blind digger forgets what it heard
     if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
     if ((e.fearT > 0 || e.lost || e.thrall) && def.jab && e.state) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
+    if ((e.fearT > 0 || e.lost || e.thrall) && def.elk && e.state) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
@@ -1682,6 +1691,9 @@ function enemySystem(s, dt) {
       [vx, vy] = crowAct(s, e, dt, dx, dy, d, slow);
     } else if (def.jab) {
       [vx, vy] = heronAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.elk) {
+      [vx, vy] = elkAct(s, e, dt, dx, dy, d, spd);
+      if (e.dead) continue;   // gone back into the trees
     } else if (def.hook) {
       [vx, vy] = anglerAct(s, e, dt, dx, dy, d, spd);
     } else if (def.sting) {
@@ -1798,7 +1810,7 @@ function enemySystem(s, dt) {
       const dd = ox * ox + oy * oy;
       if (dd < rr * rr && dd > 0.0001) {
         const dl = Math.sqrt(dd), push = (rr - dl) * 0.5;
-        const wE = o.boss || ENEMIES[o.type].song || heronHeld(o) ? 1 : (e.boss || def.song || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head and a heron in her pool stand their ground
+        const wE = o.boss || ENEMIES[o.type].song || ENEMIES[o.type].elk || heronHeld(o) ? 1 : (e.boss || def.song || def.elk || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
@@ -1816,7 +1828,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
@@ -4953,6 +4965,75 @@ function heronJab(s, e, J, onScreen) {
   }
   if (heroOn && h.iframes <= 0 && hurtHero(s, J.dmg, e.type, e.x, e.y) !== false) s.heronHits++;
 }
+// Сохатый (ENEMIES.*.elk): while calm it walks a straight way across the wood, passing the hero to one side, and once far
+// from him it is gone back into the trees. Struck (elkAnger), it lowers its antlers (`tell`, the lane locked on the hero),
+// charges down the lane (`run`, goring all it meets: elkGore), snorts and charges again, `charges` times; then calm again
+function elkAct(s, e, dt, dx, dy, d, spd) {
+  const K = ENEMIES[e.type].elk;
+  if (d > K.leave * 1.5) { e.dead = true; s.elkLeft++; return [0, 0]; }   // left far behind
+  if (e.state === 'tell') {
+    e.stateT -= dt;
+    if (e.stateT > K.lock) { e.cdx = dx / d; e.cdy = dy / d; }   // the antlers follow the hero until the last moment
+    if (e.stateT <= 0) { e.state = 'charge'; e.stateT = K.run; e.goreN = ++s.elkCharges; if (inSight(s, e)) s.events.push('elkcharge'); }
+    return [0, 0];
+  }
+  if (e.state === 'charge') {
+    e.stateT -= dt;
+    if (Math.floor(e.stateT * 12) !== Math.floor((e.stateT + dt) * 12)) addFx(s, { type: 'puff', x: e.x - e.cdx * 6, y: e.y + e.r * 0.7, r: 4, t: 0, life: 0.4 });   // hooves kick up the earth
+    elkGore(s, e, K);
+    if (e.stateT <= 0) {
+      e.state = 'snort'; e.stateT = K.snort;
+      addFx(s, { type: 'puff', x: e.x + e.cdx * 9, y: e.y - 4, r: 3, t: 0, life: 0.5 });   // a snort of steam
+    }
+    return [e.cdx * K.speed, e.cdy * K.speed];
+  }
+  if (e.state === 'snort') {
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      e.state = null;
+      if (--e.fury > 0) elkLower(s, e, dx, dy, d);
+      else { e.calm = true; e.cdx = -dx / d; e.cdy = -dy / d; s.elkCalmed++; }   // its anger spent, it turns its back and walks off
+    }
+    return [0, 0];
+  }
+  if (e.fury > 0) { elkLower(s, e, dx, dy, d); return [0, 0]; }   // still angry after being scared off or charmed
+  if (!e.walk) {   // its way: past a point off to one side of the hero
+    e.walk = true;
+    const side = s.rng() < 0.5 ? -1 : 1, off = K.pass[0] + s.rng() * (K.pass[1] - K.pass[0]);
+    const wx = dx - dy / d * side * off, wy = dy + dx / d * side * off, wl = Math.hypot(wx, wy) || 1;
+    e.cdx = wx / wl; e.cdy = wy / wl;
+  }
+  if (d > K.leave && dx * e.cdx + dy * e.cdy < 0) { e.dead = true; s.elkLeft++; return [0, 0]; }   // walked off: gone back into the trees
+  return [e.cdx * spd, e.cdy * spd];
+}
+function elkLower(s, e, dx, dy, d) {
+  e.state = 'tell'; e.stateT = ENEMIES[e.type].elk.tell; e.cdx = dx / d; e.cdy = dy / d;
+}
+function elkAnger(s, e) {
+  const h = s.hero, dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+  e.calm = false; e.fury = ENEMIES[e.type].elk.charges; s.elkRages++;
+  elkLower(s, e, dx, dy, d);
+  if (inSight(s, e)) s.events.push('elkrage');
+}
+// on the charge: every foe and lantern it runs into, once a charge, gored and thrown aside off the lane; the hero hurt
+function elkGore(s, e, K) {
+  const h = s.hero, src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, e.x, e.y, e.r + 8, o => {
+    if (o === e || o.dead || o.goreN === e.goreN || (!o.prop && ENEMIES[o.type].thief)) return;
+    if (Math.hypot(o.x - e.x, o.y - e.y) >= e.r + (o.r || 4) + 1) return;
+    o.goreN = e.goreN;
+    const side = (o.y - e.y) * e.cdx - (o.x - e.x) * e.cdy >= 0 ? 1 : -1, nx = e.cdx * 0.5 - e.cdy * side, ny = e.cdy * 0.5 + e.cdx * side, nl = Math.hypot(nx, ny);
+    const k0 = s.kills;
+    damageEnemy(s, o, o.prop ? 1 : o.boss ? o.maxHp * K.boss : o.elite ? o.maxHp * K.elite : K.gore + o.maxHp * K.part, nx / nl, ny / nl, K.kb);
+    if (o.prop) return;
+    s.elkGored++;
+    if (s.kills > k0) s.elkKills++;
+    if (inSight(s, e)) s.events.push('elkgore');
+  });
+  s.dmgSrc = src;
+  if (h.iframes <= 0 && h.hp > 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r && hurtHero(s, e.dmg, e.type, e.x, e.y) !== false) { s.elkHits++; s.events.push('elkhit'); }
+}
 // Каторжник: the ball trails at the end of its chain; near the hero he swings it up (`wind`), whirls it round himself on an
 // oval (`spin`), striking the hero it passes over and smashing other foes in its way, then reels (`dizzy`)
 function convictAct(s, e, dt, dx, dy, d, spd) {
@@ -5417,6 +5498,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.bub && !s.bubSelf) e.bub.ht = Math.max(e.bub.ht, e.bub.hold);   // Зачарованные пузыри: a blow on the bubble bursts it (in the foe's next step)
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
+  if (e.calm) elkAnger(s, e);   // Сохатый: struck, it turns on the hero
   const pure = s.pureHit; s.pureHit = false;   // Искра в склянке: the spark carries a blow already counted with might and crits
   const crit = !pure && s.rng() < CONFIG.critChance + s.stats.crit, raw = dmg;
   dmg = pure ? Math.max(1, Math.round(dmg)) : Math.round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (s.stats.bigMight && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
@@ -5981,7 +6063,7 @@ function inSight(s, e) { return Math.abs(e.x - s.hero.x) <= s.view.w / 2 + AIM_E
 function nearestEnemies(s, n) {
   const h = s.hero, list = [];
   for (const e of s.enemies) {
-    if (e.dead || e.under || e.sleep || e.thrall || !inSight(s, e)) continue;   // a worm under the ash, a false lantern asleep, one under the pipe's spell (it fights for the hero)
+    if (e.dead || e.under || e.sleep || e.thrall || e.calm || !inSight(s, e)) continue;   // a worm under the ash, a false lantern asleep, one under the pipe's spell (it fights for the hero), a calm elk
     list.push([Math.hypot(e.x - h.x, e.y - h.y), e]);
   }
   list.sort((a, b) => a[0] - b[0]);
@@ -6858,7 +6940,7 @@ function thrallPass(s, e, o) {
 function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
-    if (e.prop || e.sleep || e.thrall || (skip && skip.has(e.id)) || (seen && !inSight(s, e))) return;
+    if (e.prop || e.sleep || e.thrall || e.calm || (skip && skip.has(e.id)) || (seen && !inSight(s, e))) return;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < bd) { bd = d; best = e; }
   });
@@ -9252,6 +9334,7 @@ function loadRun(json) {
   for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
+  for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)

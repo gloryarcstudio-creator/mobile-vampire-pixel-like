@@ -2136,6 +2136,7 @@ namespace Twilight.Core
         public EnemyDefQuills quills;
         public EnemyDefSnare snare;
         public EnemyDefLob lob;
+        public EnemyDefElk elk;
         public double pack = double.NaN;
         public bool @float;
         public EnemyDefFrost frost;
@@ -2282,6 +2283,25 @@ namespace Twilight.Core
         public double rest = double.NaN;
         public double gap = double.NaN;
         public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefElk
+    {
+        public double max = double.NaN;
+        public double gap = double.NaN;
+        public double[] pass;
+        public double leave = double.NaN;
+        public double tell = double.NaN;
+        public double @lock = double.NaN;
+        public double speed = double.NaN;
+        public double run = double.NaN;
+        public double snort = double.NaN;
+        public double charges = double.NaN;
+        public double gore = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
     }
 
     public sealed partial class EnemyDefFrost

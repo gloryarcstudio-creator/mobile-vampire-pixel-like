@@ -4705,6 +4705,52 @@ const META = {
   check('Жабий язык: жаба между прыжками ловит колдовской сгусток у рта, и герой за ней цел; потом переваривает, и следующий пролетает; в прыжке и стрелу не ловит',
     toadT.snap.join() === 'true,1,0,true,true,true' && toadT.cool.join() === '1,true' && toadT.leap.join() === '0,true' && toadT.arrow.join() === '0,false' && toadT.ev && toadT.who === 'toad',
     JSON.stringify(toadT));
+  // Сохатый (C258): a calm elk walks past the hero, bites no one and aimed bolts leave it be; struck, it lowers its
+  // antlers at the hero and charges, goring the foes on its lane and throwing them aside, three times, then calms down;
+  // a calm one far off walking away is gone, no kill
+  const elkT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.elk.elk, r = {}, ev = new Set();
+    const mk = () => {
+      const g = createGame(8, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      g.herdT = 1e9; g.herd = null; g.stats.shell = 0; g.stats.veil = 0;
+      return g;
+    };
+    const run = (g, n) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const k of g.events) ev.add(k); } };
+    const foe = (g, dx, dy, hp) => { const h = g.hero, e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+    { // calm: right on top of the hero it does not bite; a bolt in hand shoots the skeleton across from it, not the elk
+      const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'elk', h.x + 4, h.y), hp0 = h.hp;
+      run(g, 60);
+      const g2 = mk(), h2 = g2.hero, e2 = S.spawnEnemy(g2, 'elk', h2.x + 40, h2.y + 30), sk = foe(g2, -40, 0, 1e6);
+      g2.weapons.push({ id: 'bolt', level: 1, cd: 0 }); S.applyUpgrade(g2, { kind: 'weapon', id: 'bolt', level: 1 });
+      run(g2, 150);
+      r.calm = [e.calm, +(hp0 - h.hp).toFixed(2), e2.calm, e2.hp === e2.maxHp, sk.hp < sk.maxHp, Math.abs(e2.cdy) > 0.1 || Math.abs(e2.cdx) < 0.99, g.elkRages + g2.elkRages];
+    }
+    { // struck: antlers down at the hero, then three charges along the lane; the skeletons on it gored and thrown aside
+      const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'elk', h.x + 70, h.y), a = foe(g, 40, 3, 60), b = foe(g, 25, -3, 1e6), hp0 = h.hp;
+      e.speed = 0; e.hp = e.maxHp = 1e6;
+      S.damageEnemy(g, e, 1, 0, 0, 0); for (const k of g.events) ev.add(k);
+      r.anger = [e.calm, e.state, e.fury, +(e.cdx).toFixed(2), +(e.cdy).toFixed(2)];
+      run(g, Math.round(K.tell * 60) + 30);
+      r.gore = [a.dead, b.hp < b.maxHp, Math.sign(b.y - h.y), g.elkGored, g.elkKills, +(hp0 - h.hp).toFixed(2) === +e.dmg.toFixed(2), g.elkHits];
+      run(g, Math.round(((K.tell + K.run + K.snort) * 3) * 60));
+      r.done = [g.elkCharges, e.calm, e.state, g.elkCalmed, g.kills];   // the big skeleton too, by the second charge
+    }
+    { // calm, far off, walking away: gone back into the wood, not killed
+      const g = mk(), h = g.hero, e = S.spawnEnemy(g, 'elk', h.x + K.leave + 10, h.y);
+      e.walk = true; e.cdx = 1; e.cdy = 0;
+      run(g, 2);
+      r.leave = [e.dead, g.elkLeft, g.kills, g.enemies.includes(e)];
+    }
+    r.ev = ['elkrage', 'elkcharge', 'elkgore'].filter(k => ev.has(k)).join();
+    r.roster = S.MAPS.forest.roster.includes('elk');
+    return r;
+  });
+  check('Сохатый: мирный не кусает и не попадает под прицельный выстрел; задетый опускает рога на героя, трижды бросается по прямой, раскидывая врагов на пути, и успокаивается; ушедший далеко исчезает без добычи',
+    elkT.calm.join() === 'true,0,true,true,true,true,0' && elkT.anger.join() === 'false,tell,3,-1,0' && elkT.gore.join() === 'true,true,-1,2,1,true,1'
+      && elkT.done[0] === 3 && elkT.done[1] === true && elkT.done[2] === null && elkT.done[3] === 1 && elkT.done[4] === 2
+      && elkT.leave.join() === 'true,1,0,false' && elkT.ev === 'elkrage,elkcharge,elkgore' && elkT.roster, JSON.stringify(elkT));
   // Мёртвый стрелок (C245): his arrow sticks in the first foe on its line and wounds it `stick.mul` × as hard; the hero
   // behind is spared. A ghost on the line lets it through; with nobody between, it hits the hero
   const arrowT = await game(() => {

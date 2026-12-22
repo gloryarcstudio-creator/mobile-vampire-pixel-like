@@ -56,6 +56,9 @@ namespace Twilight.Core
           if (e.state == "windup" && T(d.charge) && !d.charge.hop) {
             var k = 1 - e.stateT / d.charge.windup; var len = d.charge.speed * d.charge.dash * PPU; var ex = X(e.x); var ey = Y(e.y) + 5;
             if (T(onScreen(ex, ey, len))) edges(ex, ey, e.cdx, e.cdy, 8, len, 0, "255,70,90", 0.3 + 0.5 * k, new double[] { 3, 2 }, 0);
+          } else if (e.state == "tell" && T(d.elk)) {   // Сохатый: its lane, dashed while the antlers follow the hero, solid once they are set
+            var K = d.elk; var k = 1 - e.stateT / K.tell; var len = K.speed * K.run * PPU; var ex = X(e.x); var ey = Y(e.y) + 5; var set = e.stateT <= K.@lock;
+            if (T(onScreen(ex, ey, len))) edges(ex, ey, e.cdx, e.cdy, 12, len, e.r * PPU * 0.8, set && Floor(s.t * 16) % 2 != 0 ? "255,236,190" : "255,70,90", set ? 0.9 : 0.3 + 0.5 * k, set ? new double[] { } : new double[] { 3, 3 }, 0);
           } else if (e.state == "heave" && T(d.roll)) {
             var k = 1 - e.stateT / d.roll.windup; var len = d.roll.lane * PPU; var ex = X(e.x); var ey = Y(e.y) + 5;
             if (T(onScreen(ex, ey, len))) edges(ex, ey, e.cdx, e.cdy, 10, len, d.roll.r[1] * PPU * 0.8, "255,70,90", 0.3 + 0.5 * k, new double[] { 3, 3 }, 0);

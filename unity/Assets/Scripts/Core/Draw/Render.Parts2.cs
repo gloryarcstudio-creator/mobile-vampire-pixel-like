@@ -669,6 +669,12 @@ namespace Twilight.Core
           if (ice) return a.state == "fly" ? 3 : a.state == "aim" ? 1 : 0;
           return a.state == "fly" ? 3 + Floor(t * 7 + a.phase) % 2 : a.state == "aim" ? 1 : a.state == "jab" ? 2 : a.state == "gulp" ? 5 : 0;
         }
+        // Сохатый (ENEMIES.*.elk): 0–1 walking, 2 antlers lowered, 3–4 at the gallop, 5 snorting
+        static double elkFrame(Foe a, bool ice, double t, double fr)
+        {
+          if (ice) return a.state == "tell" || a.state == "charge" ? 2 : 0;
+          return a.state == "tell" ? 2 : a.state == "charge" ? 3 + Floor(t * 10 + a.phase) % 2 : a.state == "snort" ? 5 : ((fr % 2) + 2) % 2;
+        }
         static double heronLift(Foe a, EnemyDefJab J) { return Round(J.lift * Max(0, Min(1, Min((a.flyD0 - a.flyD) / 20, a.flyD / 20)))); }
         static double flyLift(Foe a, EnemyDefDive V)
         {

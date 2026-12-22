@@ -79,6 +79,11 @@ namespace Twilight.Core
                 if (T(D.gaze) && countAlive(s, type) >= D.gaze.max) continue;   // so many scarecrows about at once
                 if (T(D.jab) && countAlive(s, type) >= D.jab.max) continue;   // so many herons about at once
                 if (T(D.moth) && countAlive(s, type) >= D.moth.max) continue;   // so many fire moths about at once
+                if (T(D.elk))   // so many elks in the wood at once, and one comes only so often
+                {
+                    if (s.t < s.elkNext || countAlive(s, type) >= D.elk.max) continue;
+                    s.elkNext = s.t + D.elk.gap;
+                }
                 if (T(D.song))
                 {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
                     if (countAlive(s, type) < D.song.max) faceSpawn(s, type);
@@ -150,7 +155,9 @@ namespace Twilight.Core
             if (s.t >= s.nextElite)
             {
                 s.nextElite += CONFIG.elite.every * (hasOmen(s, "hunt") ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
-                makeElite(s, spawnEnemy(s, pickEnemyType(s)));
+                var et = pickEnemyType(s);
+                while (T(ENEMIES[et].elk)) et = pickEnemyType(s);   // Сохатый is no one's champion
+                makeElite(s, spawnEnemy(s, et));
                 s.events.Add("elite");
             }
             if (s.t >= s.nextBoss && s.boss != null && ENEMIES[s.boss.type].final) s.nextBoss = s.t + 20;   // the guardian waits for the Lord

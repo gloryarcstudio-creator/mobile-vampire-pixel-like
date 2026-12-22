@@ -1460,6 +1460,19 @@ namespace Twilight.Core
           }
         }
 
+        // Сохатый: while it lowers its antlers, the lane it will charge down, as wide as it is
+        for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+          if (e.state != "tell" || !T(ENEMIES[e.type].elk)) continue;
+          var K = ENEMIES[e.type].elk; var k = 1 - e.stateT / K.tell; var len = K.speed * K.run * PPU; var ex = X(e.x); var ey = Y(e.y) + 5;
+          if (ex < -len || ey < -len || ex > W + len || ey > H + len) continue;
+          var half = e.r * PPU * 0.8; var nx = -e.cdy; var ny = e.cdx;
+          l.fillStyle = ("rgba(255,70,90," + JsNum.ToString((0.16 + 0.4 * k)) + ")");
+          for (int d = 12; d < len; d += 6) {
+            var sz = d < len * k + 12 ? 3 : 2;
+            foreach (var o in new[] { -half, half }) l.fillRect(Round(ex + e.cdx * d + nx * o) - 1, Round(ey + e.cdy * d + ny * o) - 1, sz, sz);
+          }
+        }
+
         // hook lines: while an angler's lure blazes, the line his hook will fly down
         for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
           if (e.state != "lure") continue;

@@ -473,6 +473,7 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double elkNext = double.NaN, elkRages = double.NaN, elkCharges = double.NaN, elkGored = double.NaN, elkKills = double.NaN, elkHits = double.NaN, elkLeft = double.NaN, elkCalmed = double.NaN;   // Сохатый
         public double toadSnaps = double.NaN, toadSndT = double.NaN;   // Жабий язык
         public double heronFlights = double.NaN, heronJabs = double.NaN, heronHits = double.NaN, heronFoes = double.NaN, heronKills = double.NaN, heronGulps = double.NaN;   // Цапля
         public double pipeN = double.NaN, thralls = double.NaN, thrallBites = double.NaN, thrallKills = double.NaN, thrallPassed = double.NaN, pipeFed = double.NaN;   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
@@ -1064,6 +1065,8 @@ namespace Twilight.Core
         public double hopP = double.NaN;   // Пугало: 0..1 through a hop and the rest after it
         public double tongueCd = double.NaN, bellyT = double.NaN;   // Жабий язык: till the toad can snap again, its belly glowing
         public double px = double.NaN, py = double.NaN, flyD = double.NaN, flyD0 = double.NaN, jabId = double.NaN;   // Цапля: her pool, how far still to fly of how far, what she aims at
+        public bool calm, walk;   // Сохатый: minding nobody, its way across the wood picked
+        public double fury = double.NaN, goreN = double.NaN;   // ...charges left in its anger; the charge that last gored this one
         public double caravanHeld = double.NaN;
         public double aimA = double.NaN;
         public bool aimLock;

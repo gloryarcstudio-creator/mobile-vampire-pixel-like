@@ -3805,6 +3805,65 @@ function mkLeopard(f) {
   return PF.outline(p);
 }
 
+// Сохатый: a tall dark-brown elk on long pale legs, a hump over the shoulders, a long heavy muzzle with a beard-like bell
+// under the throat and broad palmate antlers. 0–1 walking, 2 antlers lowered (a forefoot pawing, the eye red), 3–4 at the
+// gallop (head low, legs stretched and gathered), 5 snorting (head up)
+const ELK = ['#140c08', '#2c1c12', '#4a3020', '#6a4630', '#8a6244'];
+const ELKLEG = ['#24201c', '#4e463e', '#7e7466', '#aaa192'];
+const ELKPALM = ['#463d33', '#6a5e4a', '#9a8e74', '#c4b89a'];
+function mkElk(f) {
+  const p = PF.create(36, 32), dark = ELK.slice(0, 4), T = { bias: 0.35 }, N = { bias: 0.4, rim: false };
+  const angry = f >= 2 && f <= 4;
+  const leg = (x0, y0, x1, y1, ramp) => {   // a long leg, dark at the top, pale below, a small dark hoof
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    PF.capsule(p, x0, y0, mx, my, 1.3, 1.0, ELK.slice(0, 3));
+    PF.capsule(p, mx, my, x1, y1, 1.0, 0.8, ramp, { rim: false });
+    PF.box(p, Math.round(x1) - 1, Math.round(y1), 2.2, 1.2, ['#0e0a08', '#2a2420'], { r: 0.3 });
+  };
+  const palm = (x, y, s, ramp) => {   // a broad flat palm of antler swept back and up off the head, tines along its top
+    PF.poly(p, [[x, y], [x - 1.5 * s, y - 3.5], [x - 6 * s, y - 5.5], [x - 9 * s, y - 4.6], [x - 8 * s, y - 2.6], [x - 3 * s, y - 1.2]], ramp, { rim: false });
+    for (let i = 0; i < 5; i++) { const tx = x - (2 + i * 1.6) * s, ty = y - 4.2 - (i < 3 ? i * 0.5 : (4 - i) * 0.5); PF.line(p, tx, ty, tx - 0.4 * s, ty - 1.6, ramp[ramp.length - 1]); }
+    PF.line(p, x + 0.5 * s, y - 0.6, x + 2.2 * s, y - 2.4, ramp[1]);   // the brow tine, forward
+  };
+  const head = (hx, hy, tilt) => {   // tilt: 0 level, 1 lowered (muzzle down, palms forward), -1 raised
+    const mx = hx + 5.2 - tilt * 1.4, my = hy + 2 + tilt * 3.4;
+    PF.capsule(p, hx, hy, mx, my, 2.5, 1.9, ELK.slice(1), { bias: 0.42 });   // the long heavy muzzle
+    PF.ellipse(p, mx + 0.6, my + 0.5, 1.8, 1.5, ELK.slice(1), { bias: 0.48, rim: false });
+    PF.px(p, Math.round(mx + 1.8), Math.round(my), INK);   // nostril
+    PF.capsule(p, hx + 1, hy + 2.6, hx + 1.4 - tilt * 0.6, hy + 5.6 - tilt, 0.8, 0.6, dark);   // the bell under the throat
+    PF.poly(p, [[hx - 1.2, hy - 1.4], [hx - 3.4, hy - 2.8], [hx - 0.6, hy - 2.4]], dark);   // ear
+    const ey = Math.round(hy - 0.4 + tilt * 0.8);
+    PF.px(p, Math.round(hx + 1.6), ey, angry ? '#ff4a3a' : '#e8d8b0');
+    if (angry) PF.px(p, Math.round(hx + 2.4), ey, '#a02a18');
+  };
+  let b = 0, sw = 0, hx = 27, hy = 9, tilt = 0, by = 15;
+  if (f <= 1) { sw = f ? 1.6 : -1.6; b = f; }
+  if (f === 2) { tilt = 1; hy = 13; hx = 27.5; }
+  if (f === 5) { tilt = -1; hy = 6.5; hx = 26.5; }
+  if (f === 3 || f === 4) { tilt = 1; hy = 12.5; hx = 28.5; by = 14 + (f - 3); }
+  const pa = (sgn) => [hx - 1 + tilt * 2.2, hy - 1.6 + tilt * 1.4 + b, tilt > 0 ? -0.8 * sgn : 1 * sgn];
+  // the far palm and far legs
+  { const [x, y, sc] = pa(0.85); palm(x + 1.2, y - 0.6, sc, ELKPALM.slice(0, 3)); }
+  if (f === 3) { leg(10, by + 2, 4, by + 11, ELKLEG.slice(0, 3)); leg(22, by + 2, 29, by + 11, ELKLEG.slice(0, 3)); }
+  else if (f === 4) { leg(10, by + 2, 13, by + 12, ELKLEG.slice(0, 3)); leg(22, by + 2, 19, by + 12, ELKLEG.slice(0, 3)); }
+  else { leg(10.5, by + 3, 11 + sw, 28, ELKLEG.slice(0, 3)); leg(21.5, by + 3, 22 - sw, 28, ELKLEG.slice(0, 3)); }
+  // the stubby tail, the long body, the hump over the shoulders, a paler belly, the thick neck
+  PF.px(p, 4, by - 2 + b, ELK[2]); PF.px(p, 4, by - 1 + b, ELK[1]);
+  PF.ellipse(p, 14, by + b, 10.5, 5, ELK, T);
+  PF.ellipse(p, 20.5, by - 3 + b, 5.5, 4.2, ELK.slice(1), N);
+  PF.ellipse(p, 14.5, by + 3.4 + b, 7, 1.3, ELK.slice(2), { rim: false, dither: 0.5 });
+  PF.capsule(p, 22, by - 2.5 + b, hx - 1, hy + 1 + b, 3.4, 2.7, ELK.slice(1), N);
+  PF.line(p, 18, by - 6.6 + b, 23, by - 6 + b, ELK[3]);   // a lighter mane along the hump
+  head(hx, hy + b, tilt);
+  { const [x, y, sc] = pa(1); palm(x, y, sc, ELKPALM.slice(1)); }   // the near palm
+  // near legs
+  if (f === 2) { leg(9.5, by + 3, 9, 28, ELKLEG.slice(1)); leg(21, by + 3, 24.5, 25.5, ELKLEG.slice(1)); }   // a forefoot pawing the earth
+  else if (f === 3) { leg(9.5, by + 3, 2.5, by + 10, ELKLEG.slice(1)); leg(21, by + 3, 30.5, by + 9, ELKLEG.slice(1)); }
+  else if (f === 4) { leg(9.5, by + 3, 14.5, by + 11.5, ELKLEG.slice(1)); leg(21, by + 3, 17.5, by + 11.5, ELKLEG.slice(1)); }
+  else { leg(9.5, by + 3, 9 - sw, 28, ELKLEG.slice(1)); leg(21, by + 3, 21 + sw, 28, ELKLEG.slice(1)); }
+  return PF.outline(p);
+}
+
 // Снежный йети: a hunched shaggy giant in pale fur with a hump of a back, a slate face with icy eyes and tusks
 // under a heavy brow, long arms with big slate fists. `heave`: both arms up, the snowball (drawn by the renderer) on its palms.
 const YETI = ['#262e4e', '#4a5680', '#8090ba', '#c2cee6', '#eef4ff'];
@@ -6930,7 +6989,8 @@ const SPRITES = {
   sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },
   cone: { n: 4, make: mkCone },
   tick:     { n: 4, make: mkTick },
-  leopard:  { n: 4, make: mkLeopard },          // Снежный барс: 0–1 slinking, 2 crouched, 3 in the air
+  leopard:  { n: 4, make: mkLeopard },
+  elk:      { n: 6, make: mkElk },              // Сохатый: 0–1 walking, 2 antlers lowered, 3–4 at the gallop, 5 snorting          // Снежный барс: 0–1 slinking, 2 crouched, 3 in the air
   strider:  { n: 3, make: mkStrider },          // Водомерка: 0 glide, 1 reach, 2 push
   vulture:  { n: 4, make: mkVulture },
   vultureDive: { n: 1, make: mkVultureDive },

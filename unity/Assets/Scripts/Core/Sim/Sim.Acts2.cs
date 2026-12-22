@@ -1132,6 +1132,85 @@ namespace Twilight.Core
           return !(o.sleep || o.riseT > 0 || o.under || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || od.@float || od.ghost || od.wobble || T(od.dive) || T(od.jab) || o.state == "hide" || o.state == "sky");
         }
         // the strike: along the locked line, `reach` far; the first on it takes it (a foe before the hero shields him)
+        // Сохатый (ENEMIES.*.elk): while calm it walks a straight way across the wood, passing the hero to one side, and once far
+        // from him it is gone back into the trees. Struck (elkAnger), it lowers its antlers (`tell`, the lane following the hero
+        // until `lock`), charges down the lane (`run`, goring all it meets: elkGore), snorts and charges again, `charges` times
+        internal static (double, double) elkAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var K = ENEMIES[e.type].elk;
+          if (d > K.leave * 1.5) { e.dead = true; s.elkLeft++; return (0, 0); }   // left far behind
+          if (e.state == "tell")
+          {
+            e.stateT -= dt;
+            if (e.stateT > K.@lock) { e.cdx = dx / d; e.cdy = dy / d; }   // the antlers follow the hero until the last moment
+            if (e.stateT <= 0) { e.state = "charge"; e.stateT = K.run; e.goreN = ++s.elkCharges; if (inSight(s, e)) s.events.Add("elkcharge"); }
+            return (0, 0);
+          }
+          if (e.state == "charge")
+          {
+            e.stateT -= dt;
+            if (Floor(e.stateT * 12) != Floor((e.stateT + dt) * 12)) addFx(s, new Fx { type = "puff", x = e.x - e.cdx * 6, y = e.y + e.r * 0.7, r = 4, t = 0, life = 0.4 });   // hooves kick up the earth
+            elkGore(s, e, K);
+            if (e.stateT <= 0)
+            {
+              e.state = "snort"; e.stateT = K.snort;
+              addFx(s, new Fx { type = "puff", x = e.x + e.cdx * 9, y = e.y - 4, r = 3, t = 0, life = 0.5 });   // a snort of steam
+            }
+            return (e.cdx * K.speed, e.cdy * K.speed);
+          }
+          if (e.state == "snort")
+          {
+            e.stateT -= dt;
+            if (e.stateT <= 0)
+            {
+              e.state = null;
+              if (--e.fury > 0) elkLower(s, e, dx, dy, d);
+              else { e.calm = true; e.cdx = -dx / d; e.cdy = -dy / d; s.elkCalmed++; }   // its anger spent, it turns its back and walks off
+            }
+            return (0, 0);
+          }
+          if (e.fury > 0) { elkLower(s, e, dx, dy, d); return (0, 0); }   // still angry after being scared off or charmed
+          if (!e.walk)   // its way: past a point off to one side of the hero
+          {
+            e.walk = true;
+            double side = s.rng() < 0.5 ? -1 : 1, off = K.pass[0] + s.rng() * (K.pass[1] - K.pass[0]);
+            double wx = dx - dy / d * side * off, wy = dy + dx / d * side * off, wl = Or(Hypot(wx, wy), 1);
+            e.cdx = wx / wl; e.cdy = wy / wl;
+          }
+          if (d > K.leave && dx * e.cdx + dy * e.cdy < 0) { e.dead = true; s.elkLeft++; return (0, 0); }   // walked off: gone back into the trees
+          return (e.cdx * spd, e.cdy * spd);
+        }
+        static void elkLower(Game s, Foe e, double dx, double dy, double d)
+        {
+          e.state = "tell"; e.stateT = ENEMIES[e.type].elk.tell; e.cdx = dx / d; e.cdy = dy / d;
+        }
+        internal static void elkAnger(Game s, Foe e)
+        {
+          var h = s.hero; double dx = h.x - e.x, dy = h.y - e.y, d = Or(Hypot(dx, dy), 1);
+          e.calm = false; e.fury = ENEMIES[e.type].elk.charges; s.elkRages++;
+          elkLower(s, e, dx, dy, d);
+          if (inSight(s, e)) s.events.Add("elkrage");
+        }
+        // on the charge: every foe and lantern it runs into, once a charge, gored and thrown aside off the lane; the hero hurt
+        static void elkGore(Game s, Foe e, EnemyDefElk K)
+        {
+          var h = s.hero; var src = s.dmgSrc;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          forEnemiesNear(s, e.x, e.y, e.r + 8, o => {
+            if (o == e || o.dead || o.goreN == e.goreN || (!o.prop && T(ENEMIES[o.type].thief))) return;
+            if (Hypot(o.x - e.x, o.y - e.y) >= e.r + Or(o.r, 4) + 1) return;
+            o.goreN = e.goreN;
+            double side = (o.y - e.y) * e.cdx - (o.x - e.x) * e.cdy >= 0 ? 1 : -1, nx = e.cdx * 0.5 - e.cdy * side, ny = e.cdy * 0.5 + e.cdx * side, nl = Hypot(nx, ny);
+            var k0 = s.kills;
+            damageEnemy(s, o, o.prop ? 1 : o.boss ? o.maxHp * K.boss : o.elite ? o.maxHp * K.elite : K.gore + o.maxHp * K.part, nx / nl, ny / nl, K.kb);
+            if (o.prop) return;
+            s.elkGored++;
+            if (s.kills > k0) s.elkKills++;
+            if (inSight(s, e)) s.events.Add("elkgore");
+          });
+          s.dmgSrc = src;
+          if (h.iframes <= 0 && h.hp > 0 && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r && hurtHero(s, e.dmg, e.type, e.x, e.y) != false) { s.elkHits++; s.events.Add("elkhit"); }
+        }
         static void heronJab(Game s, Foe e, EnemyDefJab J, bool onScreen)
         {
           var h = s.hero; double nx = e.cdx, ny = e.cdy, bx = e.x + nx * J.reach, by = e.y + ny * J.reach;
