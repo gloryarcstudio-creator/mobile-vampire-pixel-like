@@ -156,7 +156,7 @@ namespace Twilight.Core
 
         static void enthrall(Game s, Foe e, string src, double dmg, double rate, double seek, double rush, double big, double spread, double cap, double t)
         {
-            e.thrall = new Thrall { src = src, t = t, dmg = dmg, rate = rate, seek = seek, rush = rush, big = big, spread = spread, cap = cap, cd = 0, scan = 0, tid = 0 };
+            e.thrall = new Thrall { src = src, t = t, dmg = dmg, rate = rate, seek = seek, rush = rush, big = big, spread = spread, cap = cap, cd = 0, scan = 0, tid = 0, full = t };
             e.kbx = e.kby = 0; s.thralls++;
         }
 
@@ -201,6 +201,7 @@ namespace Twilight.Core
                     if (s.kills > k0)
                     {
                         s.thrallKills++;
+                        if (s.stats.pipeFeed > 0 && Th.t < Th.full) { Th.t = Min(Th.full, Th.t + s.stats.pipeFeed); s.pipeFed++; }   // Дударь: the kill feeds the spell
                         if (T(Th.spread)) thrallPass(s, e, f);
                     }
                 }

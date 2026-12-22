@@ -2042,7 +2042,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2705,6 +2705,11 @@ const HEROES = {
   princess:  { name: 'Княжна',        sprite: 'princess',  weapon: 'crown', cost: 450, alt: 150,
                perks: [['+', 'Пустой венец сам выпускает осколок раз в секунду'], ['+', 'Осколок, сразивший врага, раскалывается на два'], ['-', 'Здоровья на 15 меньше']],
                mods: { crownSelf: 1, crownSplit: 2, maxHp: -15 } },
+  // Дударь (C255): a young piper from the reed beds who plays Колдовская свирель. His tune takes `pipeMore` more foes each
+  // time, and a foe under his spell that bites another to death stays under it `pipeFeed` s longer (up to its full spell)
+  piper:     { name: 'Дударь',        sprite: 'piper',     weapon: 'pipe', cost: 400, alt: 200,
+               perks: [['+', 'Зачаровывает на 1 врага больше'], ['+', 'Загрызший врага остаётся под чарами на секунду дольше'], ['-', 'Здоровья на 15 меньше']],
+               mods: { pipeMore: 1, pipeFeed: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -4537,6 +4542,55 @@ function mkPrincess(f) {
   // the little crystal turning over her palm
   const T = [R.blue, R.green, R.red][f % 3], gy = hy - 3 - (f % 2) * 0.5;
   PF.px(q, hx, gy - 1, T[3]); PF.px(q, hx - 1, gy, T[2]); PF.px(q, hx, gy, T[4]); PF.px(q, hx + 1, gy, T[1]); PF.px(q, hx, gy + 1, T[1]);
+  return q;
+}
+
+// Дударь: a lanky young piper from the reed beds. Shaggy tow hair with a wreath of yellow marsh marigolds, a reed-green
+// sleeveless coat open over a long linen shirt, a bast belt with a fox tail hanging at the hip, linen leg wraps crossed
+// with cord and bast shoes. Both hands hold a long wooden pipe at his lips, pointing down ahead, and green notes rise off it
+const REEDCOAT = ['#14240e', '#25401a', '#3a6028', '#56843a', '#82ac58'];
+const TOWHAIR = ['#4a3a1c', '#86703c', '#c0a468', '#e8d49a'];
+const FOXRUFF = ['#5a2408', '#a8480e', '#e07020', '#ff9a3a'];
+const PIPER_NOTES = [[18.6, 5.4], [19.6, 3.6], [18.8, 1.8], [19.8, 4.4], [19, 4.8], [19.8, 3]];
+function mkPiper(f) {
+  const p = PF.create(22, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the far arm behind, bent up to the pipe
+  PF.capsule(p, 8.8, 12.2 + b, 11.6, 14.4 + b, 1.2, 1.1, LINEN.slice(0, 3));
+  // legs in linen wraps crossed with cord, bast shoes
+  const legs = [[9.6, 9.6 - sw, 23.2], [12, 12 + sw, 23.2 - (walk && sw > 1 ? 0.6 : 0)]];
+  PF.capsule(p, 9.6, 18.6 + b, legs[0][1], legs[0][2], 1.3, 1.2, LINEN.slice(0, 4));
+  PF.capsule(p, 12, 18.6 + b, legs[1][1], legs[1][2], 1.4, 1.3, LINEN.slice(0, 4));
+  for (const [x0, x1, y1] of legs) for (const t of [0.35, 0.7]) PF.px(p, x0 + (x1 - x0) * t, 18.6 + b + (y1 - 18.6 - b) * t, R.wood[1]);
+  PF.ellipse(p, 10.2 - sw, 24.8, 2, 1.1, TOWHAIR.slice(0, 3));
+  PF.ellipse(p, 12.8 + sw, 24.8 - (walk && sw > 1 ? 0.6 : 0), 2.1, 1.2, TOWHAIR.slice(0, 3));
+  // the long linen shirt to the knee, seen down the front where the coat hangs open
+  PF.poly(p, [[8, 11 + b], [13.8, 11 + b], [14.4, 16 + b], [15 + flow * 0.4, 20.4 + b], [7 - flow * 0.4, 20.4 + b], [7.6, 16 + b]], LINEN.slice(0, 4), { vShade: 0.5, bias: 0.45 });
+  // the reed-green sleeveless coat over it, its skirt swinging
+  PF.poly(p, [[7.8, 10.6 + b], [12.6, 10.6 + b], [12.2, 15 + b], [13 + flow * 0.3, 19.8 + b], [6.6 - flow * 0.5, 19.8 + b], [7.2, 15 + b]], REEDCOAT, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 12.4, 11 + b, 12.8 + flow * 0.2, 19.4 + b, REEDCOAT[4]);
+  // the bast belt, a fox tail hanging from it at the hip
+  PF.line(p, 7.2, 15.2 + b, 14.4, 15.2 + b, TOWHAIR[1]);
+  PF.capsule(p, 7.6, 15.8 + b, 6.6 - flow * 0.6, 19.4 + b, 1.2, 0.8, FOXRUFF);
+  PF.px(p, 6.4 - flow * 0.6, 20.2 + b, '#f0eef6');
+  // head: shaggy tow hair, a young face, the wreath of marigolds
+  PF.ellipse(p, 10.4, 6.8 + b, 3.4, 3.6, TOWHAIR, { bias: 0.5 });
+  PF.ellipse(p, 12.4, 7.9 + b, 2.5, 2.8, R.skin, { bias: 0.4, rim: false });
+  PF.poly(p, [[9.6, 4.4 + b], [14.2, 4.2 + b], [14.6, 5.8 + b], [12.8, 5.4 + b], [11.2, 6.4 + b], [9.4, 7.4 + b]], TOWHAIR.slice(1), { rim: false });   // the fringe
+  PF.px(p, 13.4, 7.2 + b, ink); PF.px(p, 14.4, 8.6 + b, R.skin[3]);   // an eye, the cheek puffed out
+  for (const [x, y, c] of [[8.2, 4.8, R.green[2]], [9.2, 3.8, R.gold[3]], [10.6, 3.2, R.green[2]], [12, 3.2, R.gold[3]], [13.4, 3.6, R.green[2]], [14.4, 4.2, R.gold[3]]]) PF.px(p, x, y + b, c);
+  // the long pipe from his lips down ahead, two finger holes
+  PF.line(p, 14.6, 9.2 + b, 19.8, 12.6 + b, R.wood[3]); PF.line(p, 14.6, 10 + b, 19.4, 13.2 + b, R.wood[2]);
+  PF.px(p, 16.6, 10.4 + b, R.wood[0]); PF.px(p, 18.2, 11.4 + b, R.wood[0]);
+  // the near arm up to the pipe, both hands on it
+  PF.capsule(p, 13.6, 12.2 + b, 17.2, 12.4 + b, 1.2, 1.1, LINEN.slice(1, 4));
+  PF.ellipse(p, 17.4, 11.8 + b, 1, 0.9, R.skin.slice(1));
+  PF.ellipse(p, 15.4, 10.8 + b, 0.9, 0.8, R.skin.slice(1));
+  const q = PF.outline(p, { ink });
+  // a note rising off the pipe, a little higher each frame
+  const [nx, ny] = PIPER_NOTES[f % 6];
+  for (const [i, j] of [[1, 0], [1, 1], [1, 2], [0, 2], [0, 3], [1, 3]]) PF.px(q, nx + i, ny + j + b * 0.5, '#9cf7b4');
+  PF.px(q, nx + 2, ny + 0.4 + b * 0.5, '#0c2014'); PF.px(q, nx - 1, ny + 3.4 + b * 0.5, '#0c2014');
   return q;
 }
 
@@ -9890,6 +9944,7 @@ const SPRITES = {
   soaper: { n: 6, make: mkSoaper },
   herder: { n: 6, make: mkHerder },
   princess: { n: 6, make: mkPrincess },
+  piper: { n: 6, make: mkPiper },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -10339,7 +10394,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -10432,7 +10487,7 @@ function createGame(seed, opts = {}) {
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
-    pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
+    pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
@@ -10654,7 +10709,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -17006,7 +17061,7 @@ function pipeAct(s, w, ws, dt) {
   s.events.push('pipe');
 }
 function enthrall(s, e, src, ws, t) {
-  e.thrall = { src, t, dmg: ws.dmg, rate: ws.rate, seek: ws.seek, rush: ws.rush, big: ws.big, spread: ws.spread || 0, cap: ws.cap || 0, cd: 0, scan: 0, tid: 0 };
+  e.thrall = { src, t, dmg: ws.dmg, rate: ws.rate, seek: ws.seek, rush: ws.rush, big: ws.big, spread: ws.spread || 0, cap: ws.cap || 0, cd: 0, scan: 0, tid: 0, full: t };
   e.kbx = e.kby = 0; s.thralls++;
 }
 // under the spell: the nearest free foe within `seek` (looked for every PIPE.scan s) is its prey; it closes in and bites it
@@ -17042,6 +17097,7 @@ function thrallAct(s, e, dt, spd) {
       addFx(s, { type: 'thrallbite', x: (e.x + o.x) / 2, y: (e.y + o.y) / 2 - 4, t: 0, life: 0.25 });
       if (s.kills > k0) {
         s.thrallKills++;
+        if (s.stats.pipeFeed > 0 && T.t < T.full) { T.t = Math.min(T.full, T.t + s.stats.pipeFeed); s.pipeFed++; }   // Дударь: the kill feeds the spell
         if (T.spread) thrallPass(s, e, o);
       }
     }
@@ -19460,7 +19516,7 @@ function loadRun(json) {
   s.ice = s.ice || []; s.iceSndT = s.iceSndT ?? -9; for (const k of ['iceN', 'iceBreaks', 'iceDunks', 'iceKills']) s[k] = s[k] || 0;   // and before the thin ice (C251)
   s.carrion = s.carrion || []; s.carrionSndT = s.carrionSndT ?? -9; for (const k of ['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled']) s[k] = s[k] || 0;   // and before the carrion (C252)
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
-  for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed']) s[k] = s[k] || 0;   // and before the pipe (C254)
+  for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
@@ -31745,6 +31801,8 @@ function heroStats() {
     ...(st.stakeMore ? [['iStakes', 'Колья в ряду', '+' + st.stakeMore, st.stakeMore]] : []),
     ...(st.crownSelf ? [['iCrown', 'Осколок сам', 'раз в ' + String(st.crownSelf).replace('.', ',') + ' с', st.crownSelf]] : []),
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
+    ...(st.pipeMore ? [['iPipe', 'Зачарует', '+' + st.pipeMore, st.pipeMore]] : []),
+    ...(st.pipeFeed ? [['iFoxpipe', 'Чары от добычи', '+' + String(st.pipeFeed).replace('.', ',') + ' с', st.pipeFeed]] : []),
     ...(st.lassoMore ? [['iLasso', 'Арканы', '+' + st.lassoMore, st.lassoMore]] : []),
     ...(st.lassoSpin ? [['iNoose', 'Раскрутка', 'да', st.lassoSpin]] : []),
     ...(st.bubbleMore ? [['iBubble', 'Пузыри', '+' + st.bubbleMore, st.bubbleMore]] : []),

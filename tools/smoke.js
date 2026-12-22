@@ -1232,6 +1232,7 @@ const META = {
     const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number')), hx = h.x, hy = h.y;   // the clock goes back after
     const gems = g.gems.splice(0), finds = g.pickups.splice(0);   // nothing to pick up on the walk: no level-up or chest waits after the check
     for (const e of g.enemies) e.dead = true;
+    const herd = g.herd; g.herd = null; g.herdLeft = 0; g.herdT = 1e9;   // a passing Сумеречное стадо would trample the pinned troll (thousands of damage)
     g.spawnAcc = -1e9; g.stats.crit = -1;
     const run = id => {
       g.weapons.length = 0; g.projectiles.length = 0; S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
@@ -1257,7 +1258,7 @@ const META = {
     g.stats.amount = 1; const d = run('stride'); g.stats.amount = am;   // the mirror: two rows side by side
     g.stats.dur = 1.3; const e2 = run('stride'); g.stats.dur = dur;   // Янтарная слеза at 2: the trail burns 30% longer
     g.weapons.length = 0; g.weapons.push(...keep); g.stats.crit = crit;
-    Object.assign(g, nums); g.spawnAcc = acc; h.x = hx; h.y = hy; g.events.length = 0;
+    Object.assign(g, nums); g.spawnAcc = acc; h.x = hx; h.y = hy; g.events.length = 0; g.herd = herd;
     g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds);
     return { a, b, c: c.life, d: { walked: d.walked, ys: d.ys }, amber: e2.life };
   });
@@ -1584,6 +1585,7 @@ const META = {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, amount = g.stats.amount;
     g.stats.amount = 0;   // a mirror taken earlier in this run would add a beam
     const nx = [g.nextSwarm, g.nextElite, g.nextBoss]; g.nextSwarm = g.nextElite = g.nextBoss = 1e9;
+    const hd = [g.herd, g.herdLeft, g.herdT]; g.herd = null; g.herdLeft = 0; g.herdT = 1e9;   // a passing Сумеречное стадо would trample the trolls
     for (const e of g.enemies) e.dead = true;
     g.spawnAcc = -1e9;
     const run = id => {
@@ -1605,6 +1607,7 @@ const META = {
     };
     const a = run('prism'), b = run('rainbow');
     g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc; [g.nextSwarm, g.nextElite, g.nextBoss] = nx; g.stats.amount = amount;
+    [g.herd, g.herdLeft, g.herdT] = hd;
     return { a, b };
   });
   check('Кристальная призма бьёт лучом по ряду врагов по разу, «Радужная призма» обходит весь круг и замедляет',
@@ -2813,6 +2816,30 @@ const META = {
     herderT.start === 'lasso/85' && herderT.h.count === 2 && herderT.h.ph === 'pull>spin>air' && herderT.h.mid === 26 && herderT.h.hit >= 21 && herderT.h.hit <= 27 && herderT.h.pushed
       && herderT.h.land === 76 && herderT.h.spins === 1 && herderT.h.swept === 1
       && herderT.w.count === 1 && herderT.w.ph === 'pull>air' && herderT.w.hit === 0 && herderT.w.spins === 0 && herderT.frames > 15 && herderT.alt > 15 && herderT.card === 3, JSON.stringify(herderT));
+  // Дударь: he starts with Колдовская свирель (2 foes a tune, not 1) and 85 health. Of two skeletons 30 and 40 off, his tune
+  // takes both, the wanderer's only the nearer; that one bites a frail skeleton 60 off to death, and his stays under the
+  // spell a second longer (as long as it has been under it, up to the full 4 s); the wanderer's does not
+  const piperT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9;
+      if (hero !== 'piper') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'pipe', level: 1 }); }
+      g.stats.crit = -1; const w = g.weapons[0]; w.cd = 0;
+      const foe = (x, y, hp, still) => { const e = S.spawnEnemy(g, 'skeleton', h.x + x, h.y + y); e.hp = e.maxHp = hp; e.dmg = 0; if (still) e.speed = 0; e.riseT = 0; return e; };
+      const a = foe(30, 0, 1e4), b = foe(-40, 0, 1e4), c = foe(60, 0, 20, true); foe(75, 4, 1e4, true);
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); const t0 = g.t, took = [!!a.thrall, !!b.thrall].join();
+      let gain = '-', el = 0;
+      for (let i = 0; i < 120 && !c.dead; i++) { const t1 = a.thrall ? a.thrall.t : 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (c.dead && a.thrall) { el = g.t - t0; gain = +(a.thrall.t - (t1 - 1 / 60)).toFixed(2); } }
+      return { count: w.st.count, took, dead: c.dead, gain, el: +el.toFixed(2), fed: g.pipeFed };
+    };
+    const g0 = createGame(4, { hero: 'piper' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, p: run('piper'), w: run('wanderer'),
+      frames: S.renderer.sprite('piper', 5).width, alt: S.renderer.sprite('piperAlt', 0).width, card: S.HEROES.piper.perks.length };
+  });
+  check('Дударь: с Колдовской свирелью, зачаровывает двоих вместо одного; загрызший врага остаётся под чарами на секунду дольше; у Странника один и без продления',
+    piperT.start === 'pipe/85' && piperT.p.count === 2 && piperT.p.took === 'true,true' && piperT.p.dead && piperT.p.gain > 0.3 && Math.abs(piperT.p.gain - Math.min(1, piperT.p.el)) < 0.03 && piperT.p.fed === 1
+      && piperT.w.count === 1 && piperT.w.took === 'true,false' && piperT.w.dead && piperT.w.gain === 0 && piperT.w.el > 0.3 && piperT.w.fed === 0 && piperT.frames > 15 && piperT.alt > 15 && piperT.card === 3, JSON.stringify(piperT));
   // Свисток ласки: no weasel without the whistle. With it (first level) the weasel trots at the hero's heels; a gem 30 off
   // (inside the magnet's reach) is no errand, a red gem 150 off and a blue one 12 from it are: after 6 s it runs off, both
   // fly to him; a gem 300 off (beyond its reach) stays. At the fifth level it goes every 3.6 s and scoops 48 wide
