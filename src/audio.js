@@ -1024,6 +1024,8 @@ function createAudio() {
     lassothrow: [250, () => { puff(0.2, 0.012); tone(380, 160, 0.2, 'sine', 0.005); }],   // swung up and thrown: a whoosh
     pipe:       [300, () => { tone(660, 667, 0.1, 'triangle', 0.007); tone(880, 889, 0.1, 'triangle', 0.007, 0.07); tone(990, 1000, 0.1, 'triangle', 0.007, 0.14); tone(1320, 1333, 0.1, 'triangle', 0.007, 0.21); puff(0.08, 0.003); }],   // Колдовская свирель: four quick rising notes, breathy
     thrallbite: [140, () => { tone(520, 260, 0.05, 'square', 0.008); puff(0.05, 0.01); }],   // a spellbound foe bites its own: a short snap
+    tumble:     [260, () => { puff(0.3, 0.008); tone(150, 110, 0.12, 'triangle', 0.006); tone(190, 140, 0.1, 'triangle', 0.005, 0.12); }],   // Перекати-поле: a rustle of dry stems and two soft bumps as it sets off
+    tumbleburst: [120, () => { puff(0.1, 0.01); tone(900, 500, 0.04, 'square', 0.004); tone(700, 380, 0.04, 'square', 0.004, 0.04); tone(1100, 600, 0.03, 'square', 0.003, 0.08); }],   // it falls apart: a crackle of snapping twigs
     lassoland:  [160, () => { tone(110, 50, 0.14, 'square', 0.02); puff(0.12, 0.014); }],   // it comes down in the crowd: a thud and dust
     bubble:   [220, () => { tone(360, 640, 0.09, 'sine', 0.012); tone(720, 980, 0.05, 'sine', 0.004, 0.03); }],   // Зачарованные пузыри: a soft bloop as they float out
     bubcatch: [150, () => { tone(280, 820, 0.13, 'sine', 0.014); tone(560, 1240, 0.07, 'triangle', 0.004, 0.06); }],   // a foe caught: a wobbling rising plop

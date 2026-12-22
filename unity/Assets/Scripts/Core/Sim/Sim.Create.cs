@@ -453,6 +453,7 @@ namespace Twilight.Core
                 elkNext = 0, elkRages = 0, elkCharges = 0, elkGored = 0, elkKills = 0, elkHits = 0, elkLeft = 0, elkCalmed = 0,
                 toadSnaps = 0, toadSndT = -9,
                 heronFlights = 0, heronJabs = 0, heronHits = 0, heronFoes = 0, heronKills = 0, heronGulps = 0,
+                tumbleN = 0, tumbleHits = 0, tumbleKills = 0, tumbleBursts = 0, tumbleBurstKills = 0, tumbleBest = 0, tumbleYoung = 0,
                 pipeN = 0, thralls = 0, thrallBites = 0, thrallKills = 0, thrallPassed = 0, pipeFed = 0,
                 rookDives = 0, rookPecks = 0, rookSndT = -9,
                 mfQ = new List<MfBurst>(), mfN = 0, mfHits = 0, mfKills = 0, mfSndT = -9,

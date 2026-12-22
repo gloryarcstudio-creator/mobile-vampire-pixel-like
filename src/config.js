@@ -1059,6 +1059,24 @@ const WEAPONS = {
       { text: '+6 урона, +1 зачарованный', mod: { dmg: 6, count: 1 } },
     ],
   },
+  // Перекати-поле: every `cd` s `count` dry bushes roll out from the hero, one at each of the nearest foes (the rest a little
+  // aside); each rolls on at `speed` for `life` s, bending toward the nearest foe ahead within `seek` (`turn` rad a second
+  // at most). Every foe it rolls over takes its blow once and keeps a burr: the bush grows `grow` wider and `gain` harder
+  // for each, up to `cap`, and rolls `drag` of its pace slower for each. Its time out, it falls apart into thorns:
+  // `burst` + `burstPer` for each foe it took, on everyone within its size × `spray`. So it does at the edge of the screen,
+  // and on a shieldman's slab
+  tumble: {
+    name: 'Перекати-поле', icon: 'iTumble', kind: 'tumble', max: 6,
+    desc: 'Сухой куст катится к врагам и с каждым сбитым растёт: становится шире и бьёт сильнее. Под конец рассыпается колючками.',
+    base: { dmg: 14, cd: 2.2, count: 1, speed: 64, life: 2.6, r: 5, grow: 0.45, gain: 2, cap: 14, drag: 0.025, seek: 70, turn: 2, burst: 10, burstPer: 2, spray: 2.2, kb: 30 },
+    levels: [
+      { text: '+1 перекати-поле', mod: { count: 1 } },
+      { text: '+6 урона', mod: { dmg: 6 } },
+      { text: 'Катится дольше', mod: { life: 0.8 } },
+      { text: 'Растёт быстрее: +1 урона за каждого сбитого', mod: { gain: 1, grow: 0.1 } },
+      { text: '+1 перекати-поле, +8 урона', mod: { count: 1, dmg: 8 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1250,6 +1268,14 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Лисья свирель', icon: 'iFoxpipe', kind: 'pipe', from: 'pipe', needs: 'foxtail', evolved: true, max: 1,
     desc: 'Свирель зачаровывает пятерых, чары держатся дольше, а кого зачарованные загрызут, его чары переходят на соседа.',
     base: { dmg: 44, cd: 2.5, count: 5, range: 120, spell: 5, rate: 0.35, big: 10, seek: 100, rush: 1.4, spread: 1, cap: 12 },
+  },
+  // `split`: falling apart after it took at least `splitMin` foes, it lets go of that many young bushes, `splitA` rad to
+  // either side of its way: `splitR` its first size, they roll `splitLife` s and split no more. `drag` 0: it never slows
+  dryrush: {
+    name: 'Суховей', icon: 'iDryrush', kind: 'tumble', from: 'tumble', needs: 'haste', evolved: true, max: 1,
+    desc: 'Сухой ветер гонит три больших куста: они катятся быстрее и не вязнут, набрав врагов, а рассыпаясь, отпускают по два молодых кустика.',
+    base: { dmg: 26, cd: 1.9, count: 3, speed: 90, life: 3.2, r: 6, grow: 0.55, gain: 3, cap: 18, drag: 0, seek: 80, turn: 2.4, burst: 18, burstPer: 3, spray: 2.4, kb: 36,
+      split: 2, splitMin: 3, splitA: 0.9, splitR: 0.7, splitLife: 1.6 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

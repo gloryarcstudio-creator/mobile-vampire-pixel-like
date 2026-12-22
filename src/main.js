@@ -1848,6 +1848,8 @@ const W_NUM_BY = {
   lasso: { count: 'Арканы', cd: 'Бросок раз в', toss: 'Бросает на', r: 'Круг', reach: '', big: '', pull: '', air: '', flat: '', spl: '', daze: '' },
   crown: { count: 'Осколков с кристалла', range: 'Летит на', gap: '', queue: '', spread: '', speed: '', home: '' },
   pipe: { count: 'Зачарует', cd: 'Играет раз в', spell: 'Чары держатся', rate: 'Кусает раз в', range: 'Слышно на', big: '', seek: '', rush: '', spread: '', cap: '' },
+  tumble: { count: 'Кусты', life: 'Катится', gain: 'За каждого сбитого', grow: '', cap: '', drag: '', seek: '', turn: '', speed: '', r: '', burst: '', burstPer: '', spray: '', kb: '',
+    split: '', splitMin: '', splitA: '', splitR: '', splitLife: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»

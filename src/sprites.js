@@ -2731,6 +2731,30 @@ function mkPebble(lucky) {
   return PF.outline(p, { ink: '#141424', amount: 0.55 });
 }
 
+// Перекати-поле: a ball of dry, twisted stems seen whole, `rad` pixels across the middle (one frame for each size); `pale`
+// the sun-bleached bush of Суховей. Each stem is a curve between two points near the rim that bows in toward the middle;
+// the later stems lie on top and are lighter, and the top left is lit; a dark checkered heart gives it body. No outline
+const TUMBLE_C = ['#3a2610', '#6e4c22', '#a27838', '#d0a458', '#f0d48c'], TUMBLE_PALE = ['#4a3c22', '#86724a', '#b8a272', '#dccaa0', '#fff0c8'];
+function mkTumble(rad, pale) {
+  const C = pale ? TUMBLE_PALE : TUMBLE_C, S = rad * 2 + 3, c = rad + 1.5, p = PF.create(S, S);
+  const hh = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7 + rad * 74.7) * 43758.5453; return x - Math.floor(x); };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++)   // the dark heart of the tangle, seen through the stems
+    if ((x + y) % 2 === 0 && Math.hypot(x + 0.5 - c, y + 0.5 - c) < rad * 0.66) PF.px(p, x, y, C[0]);
+  const K = 8 + rad * 3;
+  for (let i = 0; i < K; i++) {
+    const a0 = hh(i, 1) * Math.PI * 2, span = 1.3 + hh(i, 2) * 1.7, bow = 0.2 + hh(i, 3) * 0.5;
+    const r0 = rad * (0.72 + hh(i, 4) * 0.28), r1 = rad * (0.72 + hh(i, 5) * 0.28);
+    const x0 = c + Math.cos(a0) * r0, y0 = c + Math.sin(a0) * r0, x1 = c + Math.cos(a0 + span) * r1, y1 = c + Math.sin(a0 + span) * r1;
+    const mx = c + Math.cos(a0 + span / 2) * rad * bow, my = c + Math.sin(a0 + span / 2) * rad * bow, N = Math.ceil(rad * 2.2);
+    for (let j = 0; j <= N; j++) {
+      const t = j / N, u = 1 - t, x = u * u * x0 + 2 * u * t * mx + t * t * x1, y = u * u * y0 + 2 * u * t * my + t * t * y1;
+      const lit = -((x - c) + (y - c)) / (rad * 1.41), k = Math.max(0, Math.min(4, Math.round(1.2 + lit * 1.1 + i / K * 1.6)));
+      PF.px(p, Math.floor(x), Math.floor(y), C[k]);
+    }
+  }
+  return p;
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -3108,6 +3132,21 @@ const ICON_MAKERS = {
       for (const [i, j] of [[1, 0], [2, 0], [1, 1], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4]]) PF.px(p, x + i, y + j, NG);
       PF.px(p, x + 2, y + 1, ND);
     }
+  },
+  iTumble: p => {   // Перекати-поле: a round tangle of dry stems rolling to the right over a line of ground, two dust puffs
+    // behind it and a burr stuck on its rim
+    PF.line(p, 0, 15, 15, 15, '#6a5232');
+    const B = mkTumble(6, false);
+    for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) { const c = PF.get(B, x, y); if (c) PF.px(p, x + 1, y - 1, c); }
+    PF.px(p, 13, 6, '#2a3a14'); PF.px(p, 14, 6, '#4a6424'); PF.px(p, 13, 5, '#6a8a34');
+    for (const [x, y] of [[0, 13], [1, 12], [0, 11]]) PF.px(p, x, y, '#d8c8a0');
+  },
+  iDryrush: p => {   // Суховей: a pale sun-bleached bush with streaks of hot wind behind it and a smaller one at its heels
+    for (const [x0, y0, x1] of [[0, 3, 4], [0, 7, 3], [1, 11, 5]]) PF.line(p, x0, y0, x1, y0, '#ffd890');
+    const B = mkTumble(5, true), Y = mkTumble(2, true);
+    for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) { const c = PF.get(B, x, y); if (c) PF.px(p, x + 3, y, c); }
+    for (let y = 0; y < Y.h; y++) for (let x = 0; x < Y.w; x++) { const c = PF.get(Y, x, y); if (c) PF.px(p, x + 9, y + 9, c); }
+    PF.px(p, 15, 15, '#ff9a3a'); PF.px(p, 1, 15, '#ff9a3a');
   },
   iFoxpipe: p => {   // Лисья свирель: the same pipe darker and finer, gold bands at both ends, a fox-tail tassel hanging off its
     // middle on a red cord, white at the tip; the notes gone orange
@@ -7020,6 +7059,8 @@ const SPRITES = {
   idolGold: { n: 2, make: f => mkIdol(f, true) },
   pebble:   { n: 1, make: () => mkPebble(false) },
   pebbleLucky: { n: 1, make: () => mkPebble(true) },
+  tumble:   { n: 9, make: f => mkTumble(5 + f * 3, false) },   // Перекати-поле: by size, 5 to 29 pixels across the middle
+  tumblePale: { n: 9, make: f => mkTumble(5 + f * 3, true) },   // Суховей's
   dart:     { n: 1, make: () => mkDart(false) },
   shard:    { n: 6, make: f => mkShard(f % 3, f >= 3) },   // 3–5: Княжна's splinters
   crown:    { n: 2, make: f => mkCrown(f === 1) },

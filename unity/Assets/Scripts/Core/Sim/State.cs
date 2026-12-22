@@ -476,6 +476,7 @@ namespace Twilight.Core
         public double elkNext = double.NaN, elkRages = double.NaN, elkCharges = double.NaN, elkGored = double.NaN, elkKills = double.NaN, elkHits = double.NaN, elkLeft = double.NaN, elkCalmed = double.NaN;   // Сохатый
         public double toadSnaps = double.NaN, toadSndT = double.NaN;   // Жабий язык
         public double heronFlights = double.NaN, heronJabs = double.NaN, heronHits = double.NaN, heronFoes = double.NaN, heronKills = double.NaN, heronGulps = double.NaN;   // Цапля
+        public double tumbleN = double.NaN, tumbleHits = double.NaN, tumbleKills = double.NaN, tumbleBursts = double.NaN, tumbleBurstKills = double.NaN, tumbleBest = double.NaN, tumbleYoung = double.NaN;   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one bush took, young bushes let go (Суховей)
         public double pipeN = double.NaN, thralls = double.NaN, thrallBites = double.NaN, thrallKills = double.NaN, thrallPassed = double.NaN, pipeFed = double.NaN;   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
         public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
         public List<MfBurst> mfQ;   // Осечка (C249): bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -1589,6 +1590,11 @@ namespace Twilight.Core
         public double home = double.NaN;
         public double split = double.NaN;   // Княжна: how many splinters it bursts into when it fells a foe; whether it is one
         public double kid = double.NaN;
+        // Перекати-поле: its first size, how much wider and harder it grows a foe, up to how many, how much slower; the foes it
+        // took; how fast it turns to the foe ahead and when it looks again; its thorns; the young bushes it lets go (Суховей)
+        public double r0 = double.NaN, grow = double.NaN, gain = double.NaN, cap = double.NaN, drag = double.NaN, n = double.NaN, turn = double.NaN, scan = double.NaN;
+        public double burst = double.NaN, burstPer = double.NaN, spray = double.NaN, splitMin = double.NaN, splitA = double.NaN, splitR = double.NaN, splitLife = double.NaN;
+        public bool young;
     }
 
     // s.gems[]

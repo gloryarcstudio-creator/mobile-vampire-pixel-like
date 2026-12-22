@@ -197,6 +197,7 @@ namespace Twilight.App
             ["lasso"] = new Dictionary<string, string> { ["count"] = "Арканы", ["cd"] = "Бросок раз в", ["toss"] = "Бросает на", ["r"] = "Круг", ["reach"] = "", ["big"] = "", ["pull"] = "", ["air"] = "", ["flat"] = "", ["spl"] = "", ["daze"] = "" },
             ["crown"] = new Dictionary<string, string> { ["count"] = "Осколков с кристалла", ["range"] = "Летит на", ["gap"] = "", ["queue"] = "", ["spread"] = "", ["speed"] = "", ["home"] = "" },
             ["pipe"] = new Dictionary<string, string> { ["count"] = "Зачарует", ["cd"] = "Играет раз в", ["spell"] = "Чары держатся", ["rate"] = "Кусает раз в", ["range"] = "Слышно на", ["big"] = "", ["seek"] = "", ["rush"] = "", ["spread"] = "", ["cap"] = "" },
+            ["tumble"] = new Dictionary<string, string> { ["count"] = "Кусты", ["life"] = "Катится", ["gain"] = "За каждого сбитого", ["grow"] = "", ["cap"] = "", ["drag"] = "", ["seek"] = "", ["turn"] = "", ["speed"] = "", ["r"] = "", ["burst"] = "", ["burstPer"] = "", ["spray"] = "", ["kb"] = "", ["split"] = "", ["splitMin"] = "", ["splitA"] = "", ["splitR"] = "", ["splitLife"] = "" },
         };
         // each weapon level's changed numbers, in the order config.js lists them (W_MOD_KEYS[id][level - 2])
         public static readonly Dictionary<string, string[][]> W_MOD_KEYS = new Dictionary<string, string[][]>
@@ -232,6 +233,7 @@ namespace Twilight.App
             ["lasso"] = new[] { new[] { "dmg" }, new[] { "toss", "r" }, new[] { "count" }, new[] { "dmg", "cd" }, new[] { "count", "dmg" } },
             ["crown"] = new[] { new[] { "dmg" }, new[] { "pierce", "range" }, new[] { "dmg" }, new[] { "count" }, new[] { "dmg", "pierce" } },
             ["pipe"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "spell" }, new[] { "count", "cd" }, new[] { "dmg", "count" } },
+            ["tumble"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "life" }, new[] { "gain", "grow" }, new[] { "count", "dmg" } },
         };
     }
 }

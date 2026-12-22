@@ -3688,6 +3688,50 @@ const META = {
     /^true,false,false,1,1,true\/[45],(9[6-9]|1[0-4]\d),0,(7[0-9]|80),true\/false\/true\/2$/.test(pipeT.one) && pipeT.safe === 'true,0,true' && pipeT.which === 'false,true,false'
       && pipeT.kill === 'true,1,20' && pipeT.fox === 'true,false,false/true/1/1/true/true' && pipeT.evo === '-/foxpipe' && pipeT.icons
       && pipeT.card === 'Зачарует 1 → 2|Урон 24 → 29|Чары держатся 4 → 5 с|Зачарует 2 → 3 · Играет раз в 3 → 2,5 с|Урон 29 → 35 · Зачарует 3 → 4', JSON.stringify(pipeT));
+  // Перекати-поле: a bush rolls out at the nearest foe and strikes each foe it rolls over once, 14 and then 2 harder for
+  // each it took before, growing 0.45 wider with each; it slows 2.5% a foe; its 2.6 s out (or 6 inside the edge of the
+  // screen) it falls apart into thorns: 10 + 2 a foe it took on everyone within its size × 2.2. Суховей (with Сапоги странника): falling apart after 3 foes,
+  // it lets go of two young bushes 0.7 its first size, 0.9 rad to either side of its way
+  const tumbleT = await game(() => {
+    const S = window.__sr, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9;
+      if (id) for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; if (id) g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y, hp) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = hp || 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+    const bush = g => g.projectiles.find(p => p.kind === 'tumble');
+    const r = {};
+    { const A = mk('tumble'), g = A.g, h = A.h, a = foe(g, 'skeleton', h.x + 40, h.y), b = foe(g, 'skeleton', h.x + 62, h.y + 3);
+      step(g, 1); A.w.cd = 1e9; const p = bush(g), start = [g.tumbleN, !!p, g.events.includes('tumble'), p ? Math.round(Math.atan2(p.vy, p.vx) * 100) : '-'].join();
+      step(g, 70); r.one = [start, Math.round(1e4 - a.hp), Math.round(1e4 - b.hp), p.n, +p.r.toFixed(2), Math.round(Math.hypot(p.vx, p.vy) * 10) / 10, g.tumbleHits].join('/');
+      let lx = 0, fx = false; for (let i = 0; i < 100 && bush(g); i++) { lx = bush(g).x - h.x; step(g, 1); fx = fx || g.fx.some(f => f.type === 'tumbleburst'); }
+      r.end = [g.tumbleBursts, !bush(g), fx, Math.round(1e4 - a.hp), Math.round(1e4 - b.hp), Math.round(lx - g.view.w / 2)].join(); }
+    { const A = mk('tumble'), g = A.g, h = A.h, a = foe(g, 'skeleton', h.x + 40, h.y), c = foe(g, 'skeleton', h.x + 52, h.y + 6);
+      step(g, 1); bush(g).life = 0.55; step(g, 40); r.burst = [g.tumbleBursts, Math.round(1e4 - a.hp), Math.round(1e4 - c.hp)].join(); }
+    { const A = mk('tumble'), g = A.g, h = A.h, a = foe(g, 'skeleton', h.x + 100, h.y);
+      step(g, 1); const p = bush(g); p.n = 14; step(g, 1); r.drag = Math.round(Math.hypot(p.vx, p.vy) * 10) / 10; }
+    { const A = mk('dryrush'), g = A.g, h = A.h; A.w.st.count = 1;
+      for (const x of [30, 40, 50, 60]) foe(g, 'skeleton', h.x + x, h.y);
+      step(g, 1); const p = bush(g); step(g, 30); p.life = 0.01; step(g, 1);
+      const young = g.projectiles.filter(q => q.kind === 'tumble');
+      r.dry = [p.n, g.tumbleYoung, young.length, young.map(q => [q.young, +q.r.toFixed(2), +q.life.toFixed(2), q.split].join(':')).join(' ')].join('/'); }
+    { const A = mk('tumble', 6), g = A.g;
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'haste', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'tumble', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = !!S.renderer.iconURL('iTumble', 3) && !!S.renderer.iconURL('iDryrush', 3) && S.renderer.sprite('tumble', 8).width === 61 && S.renderer.sprite('tumblePale', 0).width === 13;
+    r.ok = /^1,true,true,-[1-5]\/1[3-5]\/1[5-7]\/2\/5\.9\/60\.8\/2$/.test(r.one) && /^1,true,true,1[3-5],1[5-7],-[67]$/.test(r.end) && /^1,2[5-8],1[1-3]$/.test(r.burst)
+      && r.drag === 41.6 && /^4\/2\/2\/true:[\d.]+:1\.58:0 true:[\d.]+:1\.58:0$/.test(r.dry) && r.evo === '-/dryrush' && r.icons
+      && r.card === 'Кусты 1 → 2|Урон 14 → 20|Катится 2,6 → 3,4 с|+За каждого сбитого 2 → 3|Кусты 2 → 3 · Урон 20 → 28';
+    return r;
+  });
+  check('Перекати-поле: куст катится к ближнему врагу, бьёт каждого, кого переедет, один раз (14, затем на 2 сильнее за каждого сбитого прежде), растёт на 0,45 за каждого и вязнет на 2,5%; через 2,6 с или у края экрана рассыпается колючками: 10 + 2 за сбитого всем в его размере × 2,2; «Суховей» (с Сапогами странника), набрав троих, отпускает два молодых куста в 0,7 размера',
+    tumbleT.ok, JSON.stringify(tumbleT));
   // Княжна: she starts with Гранёный венец and 85 health. A crystal at her feet sends a shard out: it fells a frail
   // skeleton 40 ahead, and there it bursts into two splinters, 0.45 rad either side of its way, that fly half as far and
   // strike the two skeletons 30 on and 14 to each side for 0.6 of its blow (~7). The wanderer's shard fells the frail one

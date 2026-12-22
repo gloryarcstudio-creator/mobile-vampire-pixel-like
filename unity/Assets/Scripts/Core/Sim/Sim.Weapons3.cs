@@ -360,6 +360,107 @@ namespace Twilight.Core
           s.events.Add("ricochet");
         }
 
+        // Перекати-поле: a bush at each of the nearest foes in sight, each foe at least `apart` rad off the ways already taken (so
+        // two bushes don't roll one after the other); with more bushes than such foes the rest roll `aside` rad off the first
+        // one's way, by turns right and left. `scan`: how often a rolling bush looks again for the foe ahead it bends to
+        internal sealed class TumbleK { public readonly double apart = 0.5; public readonly double aside = 0.5; public readonly double scan = 0.15; public readonly double edge = -6; }
+        internal static readonly TumbleK TUMBLE = new TumbleK();
+        static double tumbleOff(double p, double q) => Abs(((p - q + PI * 3) % (PI * 2)) - PI);
+        internal static void tumbleAct(Game s, Weapon w, WNums ws, double dt)
+        {
+          var h = s.hero;
+          if ((w.cd -= dt) > 0) return;
+          var pool = nearestEnemies(s, ws.count * 4);
+          if (pool.Count == 0) { w.cd = 0.1; return; }
+          w.cd = ws.cd * s.stats.cd;
+          var aims = new List<double>();
+          foreach (var t in pool) {
+            if (aims.Count >= ws.count) break;
+            double a = Atan2(t.y - h.y, t.x - h.x);
+            bool far = true;
+            foreach (var b in aims) if (!(tumbleOff(a, b) > TUMBLE.apart)) { far = false; break; }
+            if (far) aims.Add(a);
+          }
+          for (int j = 0; aims.Count < ws.count; j++) aims.Add(aims[0] + TUMBLE.aside * (j / 2 + 1) * (j % 2 != 0 ? -1 : 1));
+          bool gold = !!WEAPONS[w.id].evolved;
+          double A = s.stats.area;
+          foreach (var a in aims)
+            s.projectiles.Add(new Shot { kind = "tumble", x = h.x, y = h.y + 2, vx = Cos(a) * ws.speed, vy = Sin(a) * ws.speed, speed = ws.speed,
+              r = ws.r * A, r0 = ws.r * A, grow = ws.grow * A, dmg = ws.dmg, gain = ws.gain, cap = ws.cap, drag = ws.drag, n = 0,
+              seek = ws.seek, turn = ws.turn, scan = 0, burst = ws.burst, burstPer = ws.burstPer, spray = ws.spray, kb = ws.kb,
+              split = Or(ws.split, 0), splitMin = Or(ws.splitMin, 0), splitA = Or(ws.splitA, 0), splitR = Or(ws.splitR, 0), splitLife = Or(ws.splitLife, 0),
+              life = ws.life, maxLife = ws.life, age = 0, rot = 0, hit = new HashSet<double>(), pierce = 1e9, gold = gold, young = false, seed = s.rng(), src = w.id });
+          s.tumbleN += ws.count;
+          s.events.Add("tumble");
+        }
+        // it rolls on, bending toward the nearest foe ahead it has not taken yet; whoever it rolls over takes its blow (harder for
+        // each one it took before) and makes it bigger and slower. Its time out, at the edge of the screen or on a shieldman's
+        // slab, it falls apart into thorns
+        internal static void tumbleStep(Game s, Shot p, double dt)
+        {
+          var h = s.hero;
+          p.life -= dt; p.age += dt;
+          if ((p.scan -= dt) <= 0) {
+            p.scan = TUMBLE.scan;
+            var t = nearestTo(s, p.x, p.y, p.seek, p.hit);
+            bool ahead = t != null && (t.x - p.x) * p.vx + (t.y - p.y) * p.vy > 0;
+            p.tx = ahead ? t.x : double.NaN; p.ty = ahead ? t.y : double.NaN;
+          }
+          double sp = p.speed * Max(0.3, 1 - p.drag * p.n);
+          double a = Atan2(p.vy, p.vx);
+          if (!double.IsNaN(p.tx)) {
+            double da = Atan2(p.ty - p.y, p.tx - p.x) - a;
+            while (da > PI) da -= PI * 2;
+            while (da < -PI) da += PI * 2;
+            a += Max(-p.turn * dt, Min(p.turn * dt, da));
+          }
+          p.vx = Cos(a) * sp; p.vy = Sin(a) * sp;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.rot += sp * dt / Max(2, p.r) * (p.vx < 0 ? -1 : 1);   // it turns over as far as it rolls
+          if (Abs(p.x - h.x) > s.view.w / 2 + TUMBLE.edge || Abs(p.y - h.y) > s.view.h / 2 + TUMBLE.edge) p.life = 0;
+          else forEnemiesNear(s, p.x, p.y, p.r, e => {
+            if (e.sleep || p.hit.Contains(e.id)) return true;
+            p.hit.Add(e.id);
+            if (shieldBlocks(s, e, p.vx, p.vy)) { p.life = 0; return false; }
+            damageEnemy(s, e, p.dmg + p.gain * p.n, p.vx / sp, p.vy / sp, p.kb);
+            if (!e.prop) { s.tumbleHits++; if (e.dead) s.tumbleKills++; }
+            if (!e.prop && p.n < p.cap) { p.n++; p.r += p.grow; if (p.n > s.tumbleBest) s.tumbleBest = p.n; }
+            return true;
+          });
+          if (p.life <= 0) tumbleBurst(s, p);
+        }
+        // the bush falls apart: thorns fly out on everyone within its size × `spray`, harder for each foe it took. Суховей's lets
+        // go of young bushes to either side of its way; one that fell apart at the edge of the screen sends them back in, as if
+        // they glanced off it (from just inside the edge, or they would fall apart there at once)
+        internal static void tumbleBurst(Game s, Shot p)
+        {
+          double R = p.r * p.spray, dmg = p.burst + p.burstPer * p.n;
+          forEnemiesNear(s, p.x, p.y, R, e => {
+            if (e.sleep) return true;
+            double dx = e.x - p.x, dy = e.y - p.y, d = Or(Hypot(dx, dy), 1);
+            damageEnemy(s, e, dmg, dx / d, dy / d, p.kb * 0.5);
+            if (e.dead && !e.prop) s.tumbleBurstKills++;
+            return true;
+          });
+          s.tumbleBursts++;
+          addFx(s, new Fx { type = "tumbleburst", x = p.x, y = p.y, r = R, n = p.n, gold = p.gold, t = 0, life = 0.45, seed = Floor(p.seed * 1e6) });
+          s.events.Add("tumbleburst");
+          if (p.split > 0 && p.n >= p.splitMin) {
+            var h = s.hero; double W = s.view.w / 2 + TUMBLE.edge, H = s.view.h / 2 + TUMBLE.edge, dx = p.x - h.x, dy = p.y - h.y;
+            double a0 = Atan2(Abs(dy) > H ? -p.vy : p.vy, Abs(dx) > W ? -p.vx : p.vx);
+            double x = h.x + Max(-W + 2, Min(W - 2, dx)), y = h.y + Max(-H + 2, Min(H - 2, dy));
+            for (int i = 0; i < p.split; i++) {
+              double a = a0 + p.splitA * (i % 2 != 0 ? -1 : 1) * (i / 2 + 1), r = p.r0 * p.splitR;
+              s.projectiles.Add(new Shot { kind = "tumble", x = x, y = y, vx = Cos(a) * p.speed, vy = Sin(a) * p.speed, speed = p.speed,
+                r = r, r0 = r, grow = p.grow * p.splitR, dmg = p.dmg, gain = p.gain, cap = p.cap, drag = p.drag, n = 0,
+                seek = p.seek, turn = p.turn, scan = 0, burst = p.burst, burstPer = p.burstPer, spray = p.spray, kb = p.kb,
+                split = 0, splitMin = Or(p.splitMin, 0), splitA = Or(p.splitA, 0), splitR = Or(p.splitR, 0), splitLife = Or(p.splitLife, 0),
+                life = p.splitLife, maxLife = p.splitLife, age = 0, rot = 0, hit = new HashSet<double>(), pierce = 1e9, gold = p.gold, young = true, seed = s.rng(), src = p.src });
+            }
+            s.tumbleYoung += p.split;
+          }
+        }
+
         // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
         // takes the puff and a layer of poison (poisonSystem eats `tox` a layer a second). Грибница (`arc` past half a turn)
         // puffs all round, and its poison leaves a foe `frail` a layer weaker against every blow (damageEnemy)
@@ -766,6 +867,7 @@ namespace Twilight.Core
             if (p.kind == "idol") { idolStep(s, p, dt); continue; }
             if (p.kind == "star") { starStep(s, p, dt); continue; }
             if (p.kind == "stone") { stoneStep(s, p, dt); continue; }
+            if (p.kind == "tumble") { tumbleStep(s, p, dt); continue; }
             if (p.kind == "whirl") {
               // spiral out and back around the hero
               p.age += dt;

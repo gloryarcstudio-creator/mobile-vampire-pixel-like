@@ -490,6 +490,24 @@ namespace Twilight.Core
             l.globalAlpha = 1;
             l.drawImage(sp.n, Round(sx - (double)sp.w / 2), Round(sy - (double)sp.h / 2));
           }
+          else if (p.kind == "tumble") {   // Перекати-поле: the bush hops along over its shadow, turning over in sixteenth turns as it
+            // rolls (a frame for each size), a burr on its rim for each foe it took; dust kicks up behind where it lands
+            var sp = SP[p.gold ? "tumblePale" : "tumble"]; double R = p.r * PPU; var fr = sp[(int)Max(0, Min(8, Round((R - 5) / 3)))];
+            var v = Or(Hypot(p.vx, p.vy), 1); var ux = p.vx / v; var uy = p.vy / v; double hop = Round(Abs(Sin(p.age * 9 + p.seed * 6)) * (1.5 + R * 0.15));
+            double sx = Round(X(p.x)); double gy = Round(Y(p.y) + R * 0.55); double cy = Round(Y(p.y) - R * 0.35) - hop;
+            shadow(sx, gy, Max(4, Round(R * 1.5) - hop));
+            for (int k = 1; k <= 3; k++) {   // the dust it raised
+              var q = (p.age * 3 + k * 0.33) % 1;
+              l.fillStyle = p.gold ? "rgba(255,226,160," + (0.45 * (1 - q)).toFixed(3) + ")" : "rgba(196,176,140," + (0.4 * (1 - q)).toFixed(3) + ")";
+              l.fillRect(Round(sx - ux * (R * 0.8 + q * 10) - uy * (k - 2) * 3), Round(gy - 1 - uy * (R * 0.5 + q * 8) - q * 3), 2, 2);
+            }
+            double a = Round(p.rot / (PI / 8)) * (PI / 8);
+            l.save(); l.translate(sx, cy); l.rotate(a); l.drawImage(fr.n, -Floor((double)fr.w / 2), -Floor((double)fr.h / 2)); l.restore();
+            for (int k = 0; k < Min(p.n, 12); k++) {   // the burrs turn with it
+              var b = a + hash(k, Floor(p.seed * 1e4)) * PI * 2; double bx = Round(sx + Cos(b) * R * 0.8); double by = Round(cy + Sin(b) * R * 0.8);
+              l.fillStyle = "#22300e"; l.fillRect(bx - 1, by, 2, 1); l.fillStyle = "#6a8a2e"; l.fillRect(bx - 1, by - 1, 1, 1);
+            }
+          }
           else if (p.kind == "disc") {   // Зеркальный диск: the glint turns an eighth a frame as it spins, two fading copies behind it,
             // a white flash as it glances off an edge, and it dims away at the end of its flight
             var sp = SP[p.pearl ? "discPearl" : p.big ? "discBig" : "disc"]; var fr = sp[((Floor(p.rot / (PI / 4)) % 4) + 4) % 4];

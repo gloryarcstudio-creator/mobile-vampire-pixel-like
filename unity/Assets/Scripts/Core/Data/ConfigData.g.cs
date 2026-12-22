@@ -1519,6 +1519,41 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+6 урона, +1 зачарованный", mod = new WNums { dmg = 6.0, count = 1.0 } },
                     },
                 } },
+                { "tumble", new WeaponDef
+                {
+                    name = "Перекати-поле",
+                    icon = "iTumble",
+                    kind = "tumble",
+                    max = 6.0,
+                    desc = "Сухой куст катится к врагам и с каждым сбитым растёт: становится шире и бьёт сильнее. Под конец рассыпается колючками.",
+                    @base = new WNums
+                    {
+                        dmg = 14.0,
+                        cd = 2.2,
+                        count = 1.0,
+                        speed = 64.0,
+                        life = 2.6,
+                        r = 5.0,
+                        grow = 0.45,
+                        gain = 2.0,
+                        cap = 14.0,
+                        drag = 0.025,
+                        seek = 70.0,
+                        turn = 2.0,
+                        burst = 10.0,
+                        burstPer = 2.0,
+                        spray = 2.2,
+                        kb = 30.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+1 перекати-поле", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "+6 урона", mod = new WNums { dmg = 6.0 } },
+                        new WeaponDefLevel { text = "Катится дольше", mod = new WNums { life = 0.8 } },
+                        new WeaponDefLevel { text = "Растёт быстрее: +1 урона за каждого сбитого", mod = new WNums { gain = 1.0, grow = 0.1 } },
+                        new WeaponDefLevel { text = "+1 перекати-поле, +8 урона", mod = new WNums { count = 1.0, dmg = 8.0 } },
+                    },
+                } },
             };
             foreach (var kv in WEAPONS_EVOLVED) m[kv.Key] = kv.Value;
             return m;
@@ -2013,6 +2048,41 @@ namespace Twilight.Core
                         rush = 1.4,
                         spread = 1.0,
                         cap = 12.0,
+                    },
+                } },
+                { "dryrush", new WeaponDef
+                {
+                    name = "Суховей",
+                    icon = "iDryrush",
+                    kind = "tumble",
+                    from = "tumble",
+                    needs = "haste",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Сухой ветер гонит три больших куста: они катятся быстрее и не вязнут, набрав врагов, а рассыпаясь, отпускают по два молодых кустика.",
+                    @base = new WNums
+                    {
+                        dmg = 26.0,
+                        cd = 1.9,
+                        count = 3.0,
+                        speed = 90.0,
+                        life = 3.2,
+                        r = 6.0,
+                        grow = 0.55,
+                        gain = 3.0,
+                        cap = 18.0,
+                        drag = 0.0,
+                        seek = 80.0,
+                        turn = 2.4,
+                        burst = 18.0,
+                        burstPer = 3.0,
+                        spray = 2.4,
+                        kb = 36.0,
+                        split = 2.0,
+                        splitMin = 3.0,
+                        splitA = 0.9,
+                        splitR = 0.7,
+                        splitLife = 1.6,
                     },
                 } },
             };

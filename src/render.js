@@ -6021,6 +6021,24 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
         l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - sp.h / 2));
       }
+      else if (p.kind === 'tumble') {   // Перекати-поле: the bush hops along over its shadow, turning over in sixteenth turns as it
+        // rolls (a frame for each size), a burr on its rim for each foe it took; dust kicks up behind where it lands
+        const sp = SP[p.gold ? 'tumblePale' : 'tumble'], R = p.r * PPU, fr = sp[Math.max(0, Math.min(8, Math.round((R - 5) / 3)))];
+        const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, hop = Math.round(Math.abs(Math.sin(p.age * 9 + p.seed * 6)) * (1.5 + R * 0.15));
+        const sx = Math.round(X(p.x)), gy = Math.round(Y(p.y) + R * 0.55), cy = Math.round(Y(p.y) - R * 0.35) - hop;
+        shadow(sx, gy, Math.max(4, Math.round(R * 1.5) - hop));
+        for (let k = 1; k <= 3; k++) {   // the dust it raised
+          const q = (p.age * 3 + k * 0.33) % 1;
+          l.fillStyle = p.gold ? `rgba(255,226,160,${(0.45 * (1 - q)).toFixed(3)})` : `rgba(196,176,140,${(0.4 * (1 - q)).toFixed(3)})`;
+          l.fillRect(Math.round(sx - ux * (R * 0.8 + q * 10) - uy * (k - 2) * 3), Math.round(gy - 1 - uy * (R * 0.5 + q * 8) - q * 3), 2, 2);
+        }
+        const a = Math.round(p.rot / (Math.PI / 8)) * (Math.PI / 8);
+        l.save(); l.translate(sx, cy); l.rotate(a); l.drawImage(fr.n, -Math.floor(fr.w / 2), -Math.floor(fr.h / 2)); l.restore();
+        for (let k = 0; k < Math.min(p.n, 12); k++) {   // the burrs turn with it
+          const b = a + hash(k, Math.floor(p.seed * 1e4)) * Math.PI * 2, bx = Math.round(sx + Math.cos(b) * R * 0.8), by = Math.round(cy + Math.sin(b) * R * 0.8);
+          l.fillStyle = '#22300e'; l.fillRect(bx - 1, by, 2, 1); l.fillStyle = '#6a8a2e'; l.fillRect(bx - 1, by - 1, 1, 1);
+        }
+      }
       else if (p.kind === 'disc') {   // Зеркальный диск: the glint turns an eighth a frame as it spins, two fading copies behind it,
         // a white flash as it glances off an edge, and it dims away at the end of its flight
         const sp = SP[p.pearl ? 'discPearl' : p.big ? 'discBig' : 'disc'], fr = sp[((Math.floor(p.rot / (Math.PI / 4)) % 4) + 4) % 4];
@@ -7239,6 +7257,25 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(24,28,24,${(0.6 * a).toFixed(3)})`; l.fillRect(px, py + 1, 2, 2);
           l.fillStyle = `rgba(160,190,160,${a.toFixed(3)})`; l.fillRect(px, py, 1, 2);
         }
+      } else if (f.type === 'tumbleburst') {   // Перекати-поле falls apart: a puff of dust and chaff, a ring of dust running out over the
+        // ground, and stems and thorns flying out to its reach and dropping
+        const k = f.t / f.life, a = 1 - k, R = f.r * PPU, cx = X(f.x), cy = Y(f.y), n = 14 + Math.min(26, f.n * 3), C = f.gold ? TUMBLE_PALE : TUMBLE_C;
+        const dust = f.gold ? '255,226,160' : '196,176,140';
+        for (let i = 0; i < 7; i++) {
+          const b = hash(i + 80, f.seed) * Math.PI * 2, d = R * 0.45 * Math.min(1, k * 2.5), z = Math.round(2 + R * 0.1 * (1 - k * 0.5));
+          l.fillStyle = `rgba(${dust},${(0.4 * a).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(b) * d) - z, Math.round(cy - R * 0.25 + Math.sin(b) * d * 0.7) - z, z * 2, z * 2 - 1);
+        }
+        l.fillStyle = `rgba(${dust},${(0.55 * a).toFixed(3)})`;
+        for (let i = 0; i < 24; i++) { const b = i / 24 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(b) * R * k) - 1, Math.round(cy + Math.sin(b) * R * k * 0.7), 2, 2); }
+        for (let i = 0; i < n; i++) {
+          const b = hash(i, f.seed) * Math.PI * 2, d = R * (0.3 + 0.9 * hash(i + 40, f.seed)) * Math.min(1, k * 1.8);
+          const x = Math.round(cx + Math.cos(b) * d), y = Math.round(cy - R * 0.35 + Math.sin(b) * d * 0.8 + k * k * 10);
+          l.globalAlpha = a; l.fillStyle = C[0];
+          if (i % 2) { l.fillRect(x, y + 1, 3, 1); l.fillStyle = C[2 + i % 3 % 2]; l.fillRect(x, y, 3, 1); }
+          else { l.fillRect(x + 1, y, 1, 3); l.fillStyle = C[2 + i % 3 % 2]; l.fillRect(x, y, 1, 3); }
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'mothlight') {   // Огнёвка catches fire: a puff of flame where it touched, sparks jumping up
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter'; glow(cx, cy, 5 + 8 * k, 'rgba(255,200,90,A)', 0.9 * a); l.globalCompositeOperation = 'source-over';

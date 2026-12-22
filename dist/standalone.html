@@ -1789,6 +1789,24 @@ const WEAPONS = {
       { text: '+6 урона, +1 зачарованный', mod: { dmg: 6, count: 1 } },
     ],
   },
+  // Перекати-поле: every `cd` s `count` dry bushes roll out from the hero, one at each of the nearest foes (the rest a little
+  // aside); each rolls on at `speed` for `life` s, bending toward the nearest foe ahead within `seek` (`turn` rad a second
+  // at most). Every foe it rolls over takes its blow once and keeps a burr: the bush grows `grow` wider and `gain` harder
+  // for each, up to `cap`, and rolls `drag` of its pace slower for each. Its time out, it falls apart into thorns:
+  // `burst` + `burstPer` for each foe it took, on everyone within its size × `spray`. So it does at the edge of the screen,
+  // and on a shieldman's slab
+  tumble: {
+    name: 'Перекати-поле', icon: 'iTumble', kind: 'tumble', max: 6,
+    desc: 'Сухой куст катится к врагам и с каждым сбитым растёт: становится шире и бьёт сильнее. Под конец рассыпается колючками.',
+    base: { dmg: 14, cd: 2.2, count: 1, speed: 64, life: 2.6, r: 5, grow: 0.45, gain: 2, cap: 14, drag: 0.025, seek: 70, turn: 2, burst: 10, burstPer: 2, spray: 2.2, kb: 30 },
+    levels: [
+      { text: '+1 перекати-поле', mod: { count: 1 } },
+      { text: '+6 урона', mod: { dmg: 6 } },
+      { text: 'Катится дольше', mod: { life: 0.8 } },
+      { text: 'Растёт быстрее: +1 урона за каждого сбитого', mod: { gain: 1, grow: 0.1 } },
+      { text: '+1 перекати-поле, +8 урона', mod: { count: 1, dmg: 8 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1980,6 +1998,14 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Лисья свирель', icon: 'iFoxpipe', kind: 'pipe', from: 'pipe', needs: 'foxtail', evolved: true, max: 1,
     desc: 'Свирель зачаровывает пятерых, чары держатся дольше, а кого зачарованные загрызут, его чары переходят на соседа.',
     base: { dmg: 44, cd: 2.5, count: 5, range: 120, spell: 5, rate: 0.35, big: 10, seek: 100, rush: 1.4, spread: 1, cap: 12 },
+  },
+  // `split`: falling apart after it took at least `splitMin` foes, it lets go of that many young bushes, `splitA` rad to
+  // either side of its way: `splitR` its first size, they roll `splitLife` s and split no more. `drag` 0: it never slows
+  dryrush: {
+    name: 'Суховей', icon: 'iDryrush', kind: 'tumble', from: 'tumble', needs: 'haste', evolved: true, max: 1,
+    desc: 'Сухой ветер гонит три больших куста: они катятся быстрее и не вязнут, набрав врагов, а рассыпаясь, отпускают по два молодых кустика.',
+    base: { dmg: 26, cd: 1.9, count: 3, speed: 90, life: 3.2, r: 6, grow: 0.55, gain: 3, cap: 18, drag: 0, seek: 80, turn: 2.4, burst: 18, burstPer: 3, spray: 2.4, kb: 36,
+      split: 2, splitMin: 3, splitA: 0.9, splitR: 0.7, splitLife: 1.6 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -5920,6 +5946,30 @@ function mkPebble(lucky) {
   return PF.outline(p, { ink: '#141424', amount: 0.55 });
 }
 
+// Перекати-поле: a ball of dry, twisted stems seen whole, `rad` pixels across the middle (one frame for each size); `pale`
+// the sun-bleached bush of Суховей. Each stem is a curve between two points near the rim that bows in toward the middle;
+// the later stems lie on top and are lighter, and the top left is lit; a dark checkered heart gives it body. No outline
+const TUMBLE_C = ['#3a2610', '#6e4c22', '#a27838', '#d0a458', '#f0d48c'], TUMBLE_PALE = ['#4a3c22', '#86724a', '#b8a272', '#dccaa0', '#fff0c8'];
+function mkTumble(rad, pale) {
+  const C = pale ? TUMBLE_PALE : TUMBLE_C, S = rad * 2 + 3, c = rad + 1.5, p = PF.create(S, S);
+  const hh = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7 + rad * 74.7) * 43758.5453; return x - Math.floor(x); };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++)   // the dark heart of the tangle, seen through the stems
+    if ((x + y) % 2 === 0 && Math.hypot(x + 0.5 - c, y + 0.5 - c) < rad * 0.66) PF.px(p, x, y, C[0]);
+  const K = 8 + rad * 3;
+  for (let i = 0; i < K; i++) {
+    const a0 = hh(i, 1) * Math.PI * 2, span = 1.3 + hh(i, 2) * 1.7, bow = 0.2 + hh(i, 3) * 0.5;
+    const r0 = rad * (0.72 + hh(i, 4) * 0.28), r1 = rad * (0.72 + hh(i, 5) * 0.28);
+    const x0 = c + Math.cos(a0) * r0, y0 = c + Math.sin(a0) * r0, x1 = c + Math.cos(a0 + span) * r1, y1 = c + Math.sin(a0 + span) * r1;
+    const mx = c + Math.cos(a0 + span / 2) * rad * bow, my = c + Math.sin(a0 + span / 2) * rad * bow, N = Math.ceil(rad * 2.2);
+    for (let j = 0; j <= N; j++) {
+      const t = j / N, u = 1 - t, x = u * u * x0 + 2 * u * t * mx + t * t * x1, y = u * u * y0 + 2 * u * t * my + t * t * y1;
+      const lit = -((x - c) + (y - c)) / (rad * 1.41), k = Math.max(0, Math.min(4, Math.round(1.2 + lit * 1.1 + i / K * 1.6)));
+      PF.px(p, Math.floor(x), Math.floor(y), C[k]);
+    }
+  }
+  return p;
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -6297,6 +6347,21 @@ const ICON_MAKERS = {
       for (const [i, j] of [[1, 0], [2, 0], [1, 1], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4]]) PF.px(p, x + i, y + j, NG);
       PF.px(p, x + 2, y + 1, ND);
     }
+  },
+  iTumble: p => {   // Перекати-поле: a round tangle of dry stems rolling to the right over a line of ground, two dust puffs
+    // behind it and a burr stuck on its rim
+    PF.line(p, 0, 15, 15, 15, '#6a5232');
+    const B = mkTumble(6, false);
+    for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) { const c = PF.get(B, x, y); if (c) PF.px(p, x + 1, y - 1, c); }
+    PF.px(p, 13, 6, '#2a3a14'); PF.px(p, 14, 6, '#4a6424'); PF.px(p, 13, 5, '#6a8a34');
+    for (const [x, y] of [[0, 13], [1, 12], [0, 11]]) PF.px(p, x, y, '#d8c8a0');
+  },
+  iDryrush: p => {   // Суховей: a pale sun-bleached bush with streaks of hot wind behind it and a smaller one at its heels
+    for (const [x0, y0, x1] of [[0, 3, 4], [0, 7, 3], [1, 11, 5]]) PF.line(p, x0, y0, x1, y0, '#ffd890');
+    const B = mkTumble(5, true), Y = mkTumble(2, true);
+    for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) { const c = PF.get(B, x, y); if (c) PF.px(p, x + 3, y, c); }
+    for (let y = 0; y < Y.h; y++) for (let x = 0; x < Y.w; x++) { const c = PF.get(Y, x, y); if (c) PF.px(p, x + 9, y + 9, c); }
+    PF.px(p, 15, 15, '#ff9a3a'); PF.px(p, 1, 15, '#ff9a3a');
   },
   iFoxpipe: p => {   // Лисья свирель: the same pipe darker and finer, gold bands at both ends, a fox-tail tassel hanging off its
     // middle on a red cord, white at the tip; the notes gone orange
@@ -10209,6 +10274,8 @@ const SPRITES = {
   idolGold: { n: 2, make: f => mkIdol(f, true) },
   pebble:   { n: 1, make: () => mkPebble(false) },
   pebbleLucky: { n: 1, make: () => mkPebble(true) },
+  tumble:   { n: 9, make: f => mkTumble(5 + f * 3, false) },   // Перекати-поле: by size, 5 to 29 pixels across the middle
+  tumblePale: { n: 9, make: f => mkTumble(5 + f * 3, true) },   // Суховей's
   dart:     { n: 1, make: () => mkDart(false) },
   shard:    { n: 6, make: f => mkShard(f % 3, f >= 3) },   // 3–5: Княжна's splinters
   crown:    { n: 2, make: f => mkCrown(f === 1) },
@@ -10645,6 +10712,7 @@ function createGame(seed, opts = {}) {
     elkNext: 0, elkRages: 0, elkCharges: 0, elkGored: 0, elkKills: 0, elkHits: 0, elkLeft: 0, elkCalmed: 0,   // Сохатый: angered, charges, foes gored, felled by it, hero hit, gone off, calmed down
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
+    tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -17762,6 +17830,7 @@ function weaponSystem(s, dt) {
       case 'lasso': lassoAct(s, w, ws, dt); break;
       case 'crown': crownAct(s, w, ws, dt); break;
       case 'pipe': pipeAct(s, w, ws, dt); break;
+      case 'tumble': tumbleAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -18105,6 +18174,95 @@ function stoneStep(s, p, dt) {
   p.bounces--; p.target = next; p.dmg *= 1 + p.ramp; p.life = 2;
   addFx(s, { type: 'ring', x: p.x, y: p.y, r: 6, c: p.lucky ? '#9cf07a' : '#e8e0d0', t: 0, life: 0.18 });
   s.events.push('ricochet');
+}
+
+// Перекати-поле: a bush at each of the nearest foes in sight, each foe at least `apart` rad off the ways already taken (so
+// two bushes don't roll one after the other); with more bushes than such foes the rest roll `aside` rad off the first
+// one's way, by turns right and left. `scan`: how often a rolling bush looks again for the foe ahead it bends to; `edge`:
+// how far from the edge of the screen it falls apart when it gets there (inside it, so its thorns are seen)
+const TUMBLE = { apart: 0.5, aside: 0.5, scan: 0.15, edge: -6 };
+function tumbleAct(s, w, ws, dt) {
+  const h = s.hero;
+  if ((w.cd -= dt) > 0) return;
+  const pool = nearestEnemies(s, ws.count * 4);
+  if (!pool.length) { w.cd = 0.1; return; }
+  w.cd = ws.cd * s.stats.cd;
+  const aims = [], off = (p, q) => Math.abs(((p - q + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+  for (const t of pool) {
+    if (aims.length >= ws.count) break;
+    const a = Math.atan2(t.y - h.y, t.x - h.x);
+    if (aims.every(b => off(a, b) > TUMBLE.apart)) aims.push(a);
+  }
+  for (let j = 0; aims.length < ws.count; j++) aims.push(aims[0] + TUMBLE.aside * (Math.floor(j / 2) + 1) * (j % 2 ? -1 : 1));
+  const gold = !!WEAPONS[w.id].evolved;
+  for (const a of aims) tumbleRoll(s, h.x, h.y + 2, a, ws, ws.r * s.stats.area, ws.grow * s.stats.area, ws.life, ws.split || 0, false, gold, w.id);
+  s.tumbleN += ws.count;
+  s.events.push('tumble');
+}
+// one bush set rolling along `a`, `r` wide, growing `grow` a foe, for `life` s; `q` (the weapon's numbers, or the bush a
+// young one comes of) gives the rest. `split` young ones when it falls apart (Суховей); a young one splits no more
+function tumbleRoll(s, x, y, a, q, r, grow, life, split, young, gold, src) {
+  s.projectiles.push({ kind: 'tumble', x, y, vx: Math.cos(a) * q.speed, vy: Math.sin(a) * q.speed, speed: q.speed,
+    r, r0: r, grow, dmg: q.dmg, gain: q.gain, cap: q.cap, drag: q.drag, n: 0,
+    seek: q.seek, turn: q.turn, scan: 0, tx: null, ty: null, burst: q.burst, burstPer: q.burstPer, spray: q.spray, kb: q.kb,
+    split, splitMin: q.splitMin || 0, splitA: q.splitA || 0, splitR: q.splitR || 0, splitLife: q.splitLife || 0,
+    life, maxLife: life, age: 0, rot: 0, hit: new Set(), pierce: 1e9, gold, young, seed: s.rng(), src });
+}
+// it rolls on, bending toward the nearest foe ahead it has not taken yet; whoever it rolls over takes its blow (harder for
+// each one it took before) and makes it bigger and slower. Its time out, at the edge of the screen or on a shieldman's
+// slab, it falls apart into thorns
+function tumbleStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt; p.age += dt;
+  if ((p.scan -= dt) <= 0) {
+    p.scan = TUMBLE.scan;
+    const t = nearestTo(s, p.x, p.y, p.seek, p.hit);
+    const ahead = t && (t.x - p.x) * p.vx + (t.y - p.y) * p.vy > 0;
+    p.tx = ahead ? t.x : null; p.ty = ahead ? t.y : null;
+  }
+  const sp = p.speed * Math.max(0.3, 1 - p.drag * p.n);
+  let a = Math.atan2(p.vy, p.vx);
+  if (p.tx !== null) {
+    let da = Math.atan2(p.ty - p.y, p.tx - p.x) - a;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    a += Math.max(-p.turn * dt, Math.min(p.turn * dt, da));
+  }
+  p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp;
+  p.x += p.vx * dt; p.y += p.vy * dt;
+  p.rot += sp * dt / Math.max(2, p.r) * (p.vx < 0 ? -1 : 1);   // it turns over as far as it rolls
+  if (Math.abs(p.x - h.x) > s.view.w / 2 + TUMBLE.edge || Math.abs(p.y - h.y) > s.view.h / 2 + TUMBLE.edge) p.life = 0;
+  else forEnemiesNear(s, p.x, p.y, p.r, e => {
+    if (e.sleep || p.hit.has(e.id)) return;
+    p.hit.add(e.id);
+    if (shieldBlocks(s, e, p.vx, p.vy)) { p.life = 0; return false; }
+    damageEnemy(s, e, p.dmg + p.gain * p.n, p.vx / sp, p.vy / sp, p.kb);
+    if (!e.prop) { s.tumbleHits++; if (e.dead) s.tumbleKills++; }
+    if (!e.prop && p.n < p.cap) { p.n++; p.r += p.grow; if (p.n > s.tumbleBest) s.tumbleBest = p.n; }
+  });
+  if (p.life <= 0) tumbleBurst(s, p);
+}
+// the bush falls apart: thorns fly out on everyone within its size × `spray`, harder for each foe it took. Суховей's lets
+// go of young bushes to either side of its way; one that fell apart at the edge of the screen sends them back in, as if
+// they glanced off it (from just inside the edge, or they would fall apart there at once)
+function tumbleBurst(s, p) {
+  const R = p.r * p.spray, dmg = p.burst + p.burstPer * p.n;
+  forEnemiesNear(s, p.x, p.y, R, e => {
+    if (e.sleep) return;
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg, dx / d, dy / d, p.kb * 0.5);
+    if (e.dead && !e.prop) s.tumbleBurstKills++;
+  });
+  s.tumbleBursts++;
+  addFx(s, { type: 'tumbleburst', x: p.x, y: p.y, r: R, n: p.n, gold: p.gold, t: 0, life: 0.45, seed: Math.floor(p.seed * 1e6) });
+  s.events.push('tumbleburst');
+  if (p.split > 0 && p.n >= p.splitMin) {
+    const h = s.hero, W = s.view.w / 2 + TUMBLE.edge, H = s.view.h / 2 + TUMBLE.edge, dx = p.x - h.x, dy = p.y - h.y;
+    const a = Math.atan2(Math.abs(dy) > H ? -p.vy : p.vy, Math.abs(dx) > W ? -p.vx : p.vx);
+    const x = h.x + Math.max(-W + 2, Math.min(W - 2, dx)), y = h.y + Math.max(-H + 2, Math.min(H - 2, dy));
+    for (let i = 0; i < p.split; i++) tumbleRoll(s, x, y, a + p.splitA * (i % 2 ? -1 : 1) * (Math.floor(i / 2) + 1), p, p.r0 * p.splitR, p.grow * p.splitR, p.splitLife, 0, true, p.gold, p.src);
+    s.tumbleYoung += p.split;
+  }
 }
 
 // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
@@ -18486,6 +18644,7 @@ function projectileSystem(s, dt) {
     if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
     if (p.kind === 'star') { starStep(s, p, dt); continue; }
     if (p.kind === 'stone') { stoneStep(s, p, dt); continue; }
+    if (p.kind === 'tumble') { tumbleStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -19902,6 +20061,7 @@ function loadRun(json) {
   s.carrion = s.carrion || []; s.carrionSndT = s.carrionSndT ?? -9; for (const k of ['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled']) s[k] = s[k] || 0;   // and before the carrion (C252)
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
+  for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
@@ -26202,6 +26362,24 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
         l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - sp.h / 2));
       }
+      else if (p.kind === 'tumble') {   // Перекати-поле: the bush hops along over its shadow, turning over in sixteenth turns as it
+        // rolls (a frame for each size), a burr on its rim for each foe it took; dust kicks up behind where it lands
+        const sp = SP[p.gold ? 'tumblePale' : 'tumble'], R = p.r * PPU, fr = sp[Math.max(0, Math.min(8, Math.round((R - 5) / 3)))];
+        const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, hop = Math.round(Math.abs(Math.sin(p.age * 9 + p.seed * 6)) * (1.5 + R * 0.15));
+        const sx = Math.round(X(p.x)), gy = Math.round(Y(p.y) + R * 0.55), cy = Math.round(Y(p.y) - R * 0.35) - hop;
+        shadow(sx, gy, Math.max(4, Math.round(R * 1.5) - hop));
+        for (let k = 1; k <= 3; k++) {   // the dust it raised
+          const q = (p.age * 3 + k * 0.33) % 1;
+          l.fillStyle = p.gold ? `rgba(255,226,160,${(0.45 * (1 - q)).toFixed(3)})` : `rgba(196,176,140,${(0.4 * (1 - q)).toFixed(3)})`;
+          l.fillRect(Math.round(sx - ux * (R * 0.8 + q * 10) - uy * (k - 2) * 3), Math.round(gy - 1 - uy * (R * 0.5 + q * 8) - q * 3), 2, 2);
+        }
+        const a = Math.round(p.rot / (Math.PI / 8)) * (Math.PI / 8);
+        l.save(); l.translate(sx, cy); l.rotate(a); l.drawImage(fr.n, -Math.floor(fr.w / 2), -Math.floor(fr.h / 2)); l.restore();
+        for (let k = 0; k < Math.min(p.n, 12); k++) {   // the burrs turn with it
+          const b = a + hash(k, Math.floor(p.seed * 1e4)) * Math.PI * 2, bx = Math.round(sx + Math.cos(b) * R * 0.8), by = Math.round(cy + Math.sin(b) * R * 0.8);
+          l.fillStyle = '#22300e'; l.fillRect(bx - 1, by, 2, 1); l.fillStyle = '#6a8a2e'; l.fillRect(bx - 1, by - 1, 1, 1);
+        }
+      }
       else if (p.kind === 'disc') {   // Зеркальный диск: the glint turns an eighth a frame as it spins, two fading copies behind it,
         // a white flash as it glances off an edge, and it dims away at the end of its flight
         const sp = SP[p.pearl ? 'discPearl' : p.big ? 'discBig' : 'disc'], fr = sp[((Math.floor(p.rot / (Math.PI / 4)) % 4) + 4) % 4];
@@ -27420,6 +27598,25 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(24,28,24,${(0.6 * a).toFixed(3)})`; l.fillRect(px, py + 1, 2, 2);
           l.fillStyle = `rgba(160,190,160,${a.toFixed(3)})`; l.fillRect(px, py, 1, 2);
         }
+      } else if (f.type === 'tumbleburst') {   // Перекати-поле falls apart: a puff of dust and chaff, a ring of dust running out over the
+        // ground, and stems and thorns flying out to its reach and dropping
+        const k = f.t / f.life, a = 1 - k, R = f.r * PPU, cx = X(f.x), cy = Y(f.y), n = 14 + Math.min(26, f.n * 3), C = f.gold ? TUMBLE_PALE : TUMBLE_C;
+        const dust = f.gold ? '255,226,160' : '196,176,140';
+        for (let i = 0; i < 7; i++) {
+          const b = hash(i + 80, f.seed) * Math.PI * 2, d = R * 0.45 * Math.min(1, k * 2.5), z = Math.round(2 + R * 0.1 * (1 - k * 0.5));
+          l.fillStyle = `rgba(${dust},${(0.4 * a).toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(b) * d) - z, Math.round(cy - R * 0.25 + Math.sin(b) * d * 0.7) - z, z * 2, z * 2 - 1);
+        }
+        l.fillStyle = `rgba(${dust},${(0.55 * a).toFixed(3)})`;
+        for (let i = 0; i < 24; i++) { const b = i / 24 * Math.PI * 2; l.fillRect(Math.round(cx + Math.cos(b) * R * k) - 1, Math.round(cy + Math.sin(b) * R * k * 0.7), 2, 2); }
+        for (let i = 0; i < n; i++) {
+          const b = hash(i, f.seed) * Math.PI * 2, d = R * (0.3 + 0.9 * hash(i + 40, f.seed)) * Math.min(1, k * 1.8);
+          const x = Math.round(cx + Math.cos(b) * d), y = Math.round(cy - R * 0.35 + Math.sin(b) * d * 0.8 + k * k * 10);
+          l.globalAlpha = a; l.fillStyle = C[0];
+          if (i % 2) { l.fillRect(x, y + 1, 3, 1); l.fillStyle = C[2 + i % 3 % 2]; l.fillRect(x, y, 3, 1); }
+          else { l.fillRect(x + 1, y, 1, 3); l.fillStyle = C[2 + i % 3 % 2]; l.fillRect(x, y, 1, 3); }
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'mothlight') {   // Огнёвка catches fire: a puff of flame where it touched, sparks jumping up
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter'; glow(cx, cy, 5 + 8 * k, 'rgba(255,200,90,A)', 0.9 * a); l.globalCompositeOperation = 'source-over';
@@ -29894,6 +30091,8 @@ function createAudio() {
     lassothrow: [250, () => { puff(0.2, 0.012); tone(380, 160, 0.2, 'sine', 0.005); }],   // swung up and thrown: a whoosh
     pipe:       [300, () => { tone(660, 667, 0.1, 'triangle', 0.007); tone(880, 889, 0.1, 'triangle', 0.007, 0.07); tone(990, 1000, 0.1, 'triangle', 0.007, 0.14); tone(1320, 1333, 0.1, 'triangle', 0.007, 0.21); puff(0.08, 0.003); }],   // Колдовская свирель: four quick rising notes, breathy
     thrallbite: [140, () => { tone(520, 260, 0.05, 'square', 0.008); puff(0.05, 0.01); }],   // a spellbound foe bites its own: a short snap
+    tumble:     [260, () => { puff(0.3, 0.008); tone(150, 110, 0.12, 'triangle', 0.006); tone(190, 140, 0.1, 'triangle', 0.005, 0.12); }],   // Перекати-поле: a rustle of dry stems and two soft bumps as it sets off
+    tumbleburst: [120, () => { puff(0.1, 0.01); tone(900, 500, 0.04, 'square', 0.004); tone(700, 380, 0.04, 'square', 0.004, 0.04); tone(1100, 600, 0.03, 'square', 0.003, 0.08); }],   // it falls apart: a crackle of snapping twigs
     lassoland:  [160, () => { tone(110, 50, 0.14, 'square', 0.02); puff(0.12, 0.014); }],   // it comes down in the crowd: a thud and dust
     bubble:   [220, () => { tone(360, 640, 0.09, 'sine', 0.012); tone(720, 980, 0.05, 'sine', 0.004, 0.03); }],   // Зачарованные пузыри: a soft bloop as they float out
     bubcatch: [150, () => { tone(280, 820, 0.13, 'sine', 0.014); tone(560, 1240, 0.07, 'triangle', 0.004, 0.06); }],   // a foe caught: a wobbling rising plop
@@ -32188,6 +32387,8 @@ const W_NUM_BY = {
   lasso: { count: 'Арканы', cd: 'Бросок раз в', toss: 'Бросает на', r: 'Круг', reach: '', big: '', pull: '', air: '', flat: '', spl: '', daze: '' },
   crown: { count: 'Осколков с кристалла', range: 'Летит на', gap: '', queue: '', spread: '', speed: '', home: '' },
   pipe: { count: 'Зачарует', cd: 'Играет раз в', spell: 'Чары держатся', rate: 'Кусает раз в', range: 'Слышно на', big: '', seek: '', rush: '', spread: '', cap: '' },
+  tumble: { count: 'Кусты', life: 'Катится', gain: 'За каждого сбитого', grow: '', cap: '', drag: '', seek: '', turn: '', speed: '', r: '', burst: '', burstPer: '', spray: '', kb: '',
+    split: '', splitMin: '', splitA: '', splitR: '', splitLife: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»

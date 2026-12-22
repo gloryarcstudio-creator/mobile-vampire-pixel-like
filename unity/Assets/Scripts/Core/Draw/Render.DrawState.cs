@@ -57,6 +57,8 @@ namespace Twilight.Core
         // sprites.js: Фонарь душ flame colours (Негасимый фонарь burns a deeper blue)
         static readonly string[] SOUL_FL = { "#2c6fb0", "#5fb4f0", "#a8e6ff", "#ffffff" };
         static readonly string[] SOUL_FIRE = { "#2a3cc8", "#4f7dff", "#9cc4ff", "#f4f8ff" };
+        // Перекати-поле: the dry stems (sprites.js TUMBLE_C) and Суховей's sun-bleached ones, for the thorns it falls apart into
+        static readonly string[] TUMBLE_C = { "#3a2610", "#6e4c22", "#a27838", "#d0a458", "#f0d48c" }, TUMBLE_PALE = { "#4a3c22", "#86724a", "#b8a272", "#dccaa0", "#fff0c8" };
         // sprites.js: where a mimic's eyes open on each lamp sprite (only the eyes are read here)
         static readonly JsMap<double[][]> MIMIC_FACE = new JsMap<double[][]> {
             { "lantern", new[] { new[] { 4.5, 6 }, new[] { 8.5, 6.0 } } },

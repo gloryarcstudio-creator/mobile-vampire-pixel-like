@@ -75,6 +75,7 @@ function createGame(seed, opts = {}) {
     elkNext: 0, elkRages: 0, elkCharges: 0, elkGored: 0, elkKills: 0, elkHits: 0, elkLeft: 0, elkCalmed: 0,   // Сохатый: angered, charges, foes gored, felled by it, hero hit, gone off, calmed down
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
+    tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -7192,6 +7193,7 @@ function weaponSystem(s, dt) {
       case 'lasso': lassoAct(s, w, ws, dt); break;
       case 'crown': crownAct(s, w, ws, dt); break;
       case 'pipe': pipeAct(s, w, ws, dt); break;
+      case 'tumble': tumbleAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -7535,6 +7537,95 @@ function stoneStep(s, p, dt) {
   p.bounces--; p.target = next; p.dmg *= 1 + p.ramp; p.life = 2;
   addFx(s, { type: 'ring', x: p.x, y: p.y, r: 6, c: p.lucky ? '#9cf07a' : '#e8e0d0', t: 0, life: 0.18 });
   s.events.push('ricochet');
+}
+
+// Перекати-поле: a bush at each of the nearest foes in sight, each foe at least `apart` rad off the ways already taken (so
+// two bushes don't roll one after the other); with more bushes than such foes the rest roll `aside` rad off the first
+// one's way, by turns right and left. `scan`: how often a rolling bush looks again for the foe ahead it bends to; `edge`:
+// how far from the edge of the screen it falls apart when it gets there (inside it, so its thorns are seen)
+const TUMBLE = { apart: 0.5, aside: 0.5, scan: 0.15, edge: -6 };
+function tumbleAct(s, w, ws, dt) {
+  const h = s.hero;
+  if ((w.cd -= dt) > 0) return;
+  const pool = nearestEnemies(s, ws.count * 4);
+  if (!pool.length) { w.cd = 0.1; return; }
+  w.cd = ws.cd * s.stats.cd;
+  const aims = [], off = (p, q) => Math.abs(((p - q + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+  for (const t of pool) {
+    if (aims.length >= ws.count) break;
+    const a = Math.atan2(t.y - h.y, t.x - h.x);
+    if (aims.every(b => off(a, b) > TUMBLE.apart)) aims.push(a);
+  }
+  for (let j = 0; aims.length < ws.count; j++) aims.push(aims[0] + TUMBLE.aside * (Math.floor(j / 2) + 1) * (j % 2 ? -1 : 1));
+  const gold = !!WEAPONS[w.id].evolved;
+  for (const a of aims) tumbleRoll(s, h.x, h.y + 2, a, ws, ws.r * s.stats.area, ws.grow * s.stats.area, ws.life, ws.split || 0, false, gold, w.id);
+  s.tumbleN += ws.count;
+  s.events.push('tumble');
+}
+// one bush set rolling along `a`, `r` wide, growing `grow` a foe, for `life` s; `q` (the weapon's numbers, or the bush a
+// young one comes of) gives the rest. `split` young ones when it falls apart (Суховей); a young one splits no more
+function tumbleRoll(s, x, y, a, q, r, grow, life, split, young, gold, src) {
+  s.projectiles.push({ kind: 'tumble', x, y, vx: Math.cos(a) * q.speed, vy: Math.sin(a) * q.speed, speed: q.speed,
+    r, r0: r, grow, dmg: q.dmg, gain: q.gain, cap: q.cap, drag: q.drag, n: 0,
+    seek: q.seek, turn: q.turn, scan: 0, tx: null, ty: null, burst: q.burst, burstPer: q.burstPer, spray: q.spray, kb: q.kb,
+    split, splitMin: q.splitMin || 0, splitA: q.splitA || 0, splitR: q.splitR || 0, splitLife: q.splitLife || 0,
+    life, maxLife: life, age: 0, rot: 0, hit: new Set(), pierce: 1e9, gold, young, seed: s.rng(), src });
+}
+// it rolls on, bending toward the nearest foe ahead it has not taken yet; whoever it rolls over takes its blow (harder for
+// each one it took before) and makes it bigger and slower. Its time out, at the edge of the screen or on a shieldman's
+// slab, it falls apart into thorns
+function tumbleStep(s, p, dt) {
+  const h = s.hero;
+  p.life -= dt; p.age += dt;
+  if ((p.scan -= dt) <= 0) {
+    p.scan = TUMBLE.scan;
+    const t = nearestTo(s, p.x, p.y, p.seek, p.hit);
+    const ahead = t && (t.x - p.x) * p.vx + (t.y - p.y) * p.vy > 0;
+    p.tx = ahead ? t.x : null; p.ty = ahead ? t.y : null;
+  }
+  const sp = p.speed * Math.max(0.3, 1 - p.drag * p.n);
+  let a = Math.atan2(p.vy, p.vx);
+  if (p.tx !== null) {
+    let da = Math.atan2(p.ty - p.y, p.tx - p.x) - a;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    a += Math.max(-p.turn * dt, Math.min(p.turn * dt, da));
+  }
+  p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp;
+  p.x += p.vx * dt; p.y += p.vy * dt;
+  p.rot += sp * dt / Math.max(2, p.r) * (p.vx < 0 ? -1 : 1);   // it turns over as far as it rolls
+  if (Math.abs(p.x - h.x) > s.view.w / 2 + TUMBLE.edge || Math.abs(p.y - h.y) > s.view.h / 2 + TUMBLE.edge) p.life = 0;
+  else forEnemiesNear(s, p.x, p.y, p.r, e => {
+    if (e.sleep || p.hit.has(e.id)) return;
+    p.hit.add(e.id);
+    if (shieldBlocks(s, e, p.vx, p.vy)) { p.life = 0; return false; }
+    damageEnemy(s, e, p.dmg + p.gain * p.n, p.vx / sp, p.vy / sp, p.kb);
+    if (!e.prop) { s.tumbleHits++; if (e.dead) s.tumbleKills++; }
+    if (!e.prop && p.n < p.cap) { p.n++; p.r += p.grow; if (p.n > s.tumbleBest) s.tumbleBest = p.n; }
+  });
+  if (p.life <= 0) tumbleBurst(s, p);
+}
+// the bush falls apart: thorns fly out on everyone within its size × `spray`, harder for each foe it took. Суховей's lets
+// go of young bushes to either side of its way; one that fell apart at the edge of the screen sends them back in, as if
+// they glanced off it (from just inside the edge, or they would fall apart there at once)
+function tumbleBurst(s, p) {
+  const R = p.r * p.spray, dmg = p.burst + p.burstPer * p.n;
+  forEnemiesNear(s, p.x, p.y, R, e => {
+    if (e.sleep) return;
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg, dx / d, dy / d, p.kb * 0.5);
+    if (e.dead && !e.prop) s.tumbleBurstKills++;
+  });
+  s.tumbleBursts++;
+  addFx(s, { type: 'tumbleburst', x: p.x, y: p.y, r: R, n: p.n, gold: p.gold, t: 0, life: 0.45, seed: Math.floor(p.seed * 1e6) });
+  s.events.push('tumbleburst');
+  if (p.split > 0 && p.n >= p.splitMin) {
+    const h = s.hero, W = s.view.w / 2 + TUMBLE.edge, H = s.view.h / 2 + TUMBLE.edge, dx = p.x - h.x, dy = p.y - h.y;
+    const a = Math.atan2(Math.abs(dy) > H ? -p.vy : p.vy, Math.abs(dx) > W ? -p.vx : p.vx);
+    const x = h.x + Math.max(-W + 2, Math.min(W - 2, dx)), y = h.y + Math.max(-H + 2, Math.min(H - 2, dy));
+    for (let i = 0; i < p.split; i++) tumbleRoll(s, x, y, a + p.splitA * (i % 2 ? -1 : 1) * (Math.floor(i / 2) + 1), p, p.r0 * p.splitR, p.grow * p.splitR, p.splitLife, 0, true, p.gold, p.src);
+    s.tumbleYoung += p.split;
+  }
 }
 
 // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
@@ -7916,6 +8007,7 @@ function projectileSystem(s, dt) {
     if (p.kind === 'idol') { idolStep(s, p, dt); continue; }
     if (p.kind === 'star') { starStep(s, p, dt); continue; }
     if (p.kind === 'stone') { stoneStep(s, p, dt); continue; }
+    if (p.kind === 'tumble') { tumbleStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -9332,6 +9424,7 @@ function loadRun(json) {
   s.carrion = s.carrion || []; s.carrionSndT = s.carrionSndT ?? -9; for (const k of ['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled']) s[k] = s[k] || 0;   // and before the carrion (C252)
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
+  for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)

@@ -1037,6 +1037,25 @@ namespace Twilight.Core
               l.fillStyle = "rgba(24,28,24," + (0.6 * a).toFixed(3) + ")"; l.fillRect(px, py + 1, 2, 2);
               l.fillStyle = "rgba(160,190,160," + a.toFixed(3) + ")"; l.fillRect(px, py, 1, 2);
             }
+          } else if (f.type == "tumbleburst") {   // Перекати-поле falls apart: a puff of dust and chaff, a ring of dust running out over the
+            // ground, and stems and thorns flying out to its reach and dropping
+            var k = f.t / f.life; var a = 1 - k; double R = f.r * PPU; var cx = X(f.x); var cy = Y(f.y); double n = 14 + Min(26, f.n * 3); var C = f.gold ? TUMBLE_PALE : TUMBLE_C;
+            var dust = f.gold ? "255,226,160" : "196,176,140";
+            for (int i = 0; i < 7; i++) {
+              var b = hash(i + 80, f.seed) * PI * 2; var d = R * 0.45 * Min(1, k * 2.5); double z = Round(2 + R * 0.1 * (1 - k * 0.5));
+              l.fillStyle = "rgba(" + dust + "," + (0.4 * a).toFixed(3) + ")";
+              l.fillRect(Round(cx + Cos(b) * d) - z, Round(cy - R * 0.25 + Sin(b) * d * 0.7) - z, z * 2, z * 2 - 1);
+            }
+            l.fillStyle = "rgba(" + dust + "," + (0.55 * a).toFixed(3) + ")";
+            for (int i = 0; i < 24; i++) { var b = (double)i / 24 * PI * 2; l.fillRect(Round(cx + Cos(b) * R * k) - 1, Round(cy + Sin(b) * R * k * 0.7), 2, 2); }
+            for (int i = 0; i < n; i++) {
+              var b = hash(i, f.seed) * PI * 2; var d = R * (0.3 + 0.9 * hash(i + 40, f.seed)) * Min(1, k * 1.8);
+              double x = Round(cx + Cos(b) * d); double y = Round(cy - R * 0.35 + Sin(b) * d * 0.8 + k * k * 10);
+              l.globalAlpha = a; l.fillStyle = C[0];
+              if (i % 2 != 0) { l.fillRect(x, y + 1, 3, 1); l.fillStyle = C[2 + i % 3 % 2]; l.fillRect(x, y, 3, 1); }
+              else { l.fillRect(x + 1, y, 1, 3); l.fillStyle = C[2 + i % 3 % 2]; l.fillRect(x, y, 1, 3); }
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "mothlight") {   // Огнёвка catches fire: a puff of flame where it touched, sparks jumping up
             var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y);
             l.globalCompositeOperation = "lighter"; glow(cx, cy, 5 + 8 * k, "rgba(255,200,90,A)", 0.9 * a); l.globalCompositeOperation = "source-over";
