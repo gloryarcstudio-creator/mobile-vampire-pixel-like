@@ -1502,6 +1502,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+8 урона, пробивает ещё одного", mod = new WNums { dmg = 8.0, pierce = 1.0 } },
                     },
                 } },
+                { "pipe", new WeaponDef
+                {
+                    name = "Колдовская свирель",
+                    icon = "iPipe",
+                    kind = "pipe",
+                    max = 6.0,
+                    desc = "Свирель зачаровывает ближнего врага, и он бросается на своих: кусает соседей, а тебя не трогает. Чары проходят через несколько секунд.",
+                    @base = new WNums { dmg = 24.0, cd = 3.0, count = 1.0, range = 100.0, spell = 4.0, rate = 0.4, big = 9.0, seek = 90.0, rush = 1.3 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+1 зачарованный", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "+5 урона", mod = new WNums { dmg = 5.0 } },
+                        new WeaponDefLevel { text = "Чары держатся на секунду дольше", mod = new WNums { spell = 1.0 } },
+                        new WeaponDefLevel { text = "+1 зачарованный, играет чаще", mod = new WNums { count = 1.0, cd = -0.5 } },
+                        new WeaponDefLevel { text = "+6 урона, +1 зачарованный", mod = new WNums { dmg = 6.0, count = 1.0 } },
+                    },
+                } },
             };
             foreach (var kv in WEAPONS_EVOLVED) m[kv.Key] = kv.Value;
             return m;
@@ -1971,6 +1988,31 @@ namespace Twilight.Core
                         queue = 36.0,
                         spread = 0.2,
                         home = 1.0,
+                    },
+                } },
+                { "foxpipe", new WeaponDef
+                {
+                    name = "Лисья свирель",
+                    icon = "iFoxpipe",
+                    kind = "pipe",
+                    from = "pipe",
+                    needs = "foxtail",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Свирель зачаровывает пятерых, чары держатся дольше, а кого зачарованные загрызут, его чары переходят на соседа.",
+                    @base = new WNums
+                    {
+                        dmg = 44.0,
+                        cd = 2.5,
+                        count = 5.0,
+                        range = 120.0,
+                        spell = 5.0,
+                        rate = 0.35,
+                        big = 10.0,
+                        seek = 100.0,
+                        rush = 1.4,
+                        spread = 1.0,
+                        cap = 12.0,
                     },
                 } },
             };

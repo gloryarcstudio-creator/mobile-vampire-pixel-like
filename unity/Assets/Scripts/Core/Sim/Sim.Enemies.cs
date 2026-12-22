@@ -99,8 +99,12 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null) && T(def.prowl) && T(e.state)) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
                 if ((e.fearT > 0 || e.lost != null) && T(def.hear) && T(e.state)) e.state = null;   // a blind digger forgets what it heard
                 if ((e.fearT > 0 || e.lost != null) && T(def.gaze) && T(e.state)) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
-                if (T(def.peck) && !(e.fearT > 0) && e.lost == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
-                if (e.fearT > 0)
+                if (T(def.peck) && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
+                if (e.thrall != null)
+                {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
+                    (vx, vy) = thrallAct(s, e, dt, spd);
+                }
+                else if (e.fearT > 0)
                 {   // Страшная личина: scared, it runs from the hero and does nothing else
                     e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
                 }
@@ -341,7 +345,7 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead
+                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run

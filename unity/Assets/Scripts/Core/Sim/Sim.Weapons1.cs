@@ -188,7 +188,7 @@ namespace Twilight.Core
         {
           var h = s.hero; var list = new List<(double d, Foe e)>();
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
-            if (e.dead || e.under || e.sleep || !inSight(s, e)) continue;   // a worm under the ash, a false lantern asleep
+            if (e.dead || e.under || e.sleep || e.thrall != null || !inSight(s, e)) continue;   // a worm under the ash, a false lantern asleep, one under the pipe's spell (it fights for the hero)
             list.Add((Hypot(e.x - h.x, e.y - h.y), e));
           }
           StableSort(list, (a, b) => Cmp(a.d - b.d));
@@ -569,7 +569,7 @@ namespace Twilight.Core
         {
           Foe best = null; var bd = r;
           forEnemiesNear(s, x, y, r, e => {
-            if (e.prop || e.sleep || (T(skip) && skip.Contains(e.id)) || (T(seen) && !inSight(s, e))) return;
+            if (e.prop || e.sleep || e.thrall != null || (T(skip) && skip.Contains(e.id)) || (T(seen) && !inSight(s, e))) return;
             double d = Hypot(e.x - x, e.y - y);
             if (d < bd) { bd = d; best = e; }
           });

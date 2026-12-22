@@ -1717,6 +1717,37 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
   }
+  // Колдовская свирель: a spellbound foe has two green notes going round over its head and a ring of green motes round its
+  // feet; both fade as the spell runs out
+  const NOTE_ROWS = ['.11', '.1.', '.1.', '11.', '11.'];
+  function pipeNote(x, y, col) {
+    l.fillStyle = '#0c2014';
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (NOTE_ROWS[j][i] === '1') l.fillRect(x + i, y + j + 1, 1, 1);
+    l.fillStyle = col;
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (NOTE_ROWS[j][i] === '1') l.fillRect(x + i, y + j, 1, 1);
+  }
+  function drawThralls(s, X, Y) {
+    for (const e of s.enemies) {
+      if (!e.thrall || e.dead) continue;
+      const sx = X(e.x), sy = Y(e.y);
+      if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
+      const d = ENEMIES[e.type], sp = SP[e.spr || d.sprite], hh = sp ? sp[0].h : 12, a = Math.min(1, e.thrall.t / 0.6);
+      const rx = Math.max(5, e.r * PPU + 2), ry = rx * 0.45, fy = sy + hh / 2 - 1;
+      l.globalCompositeOperation = 'lighter'; glow(sx, fy, rx + 4, 'rgba(90,255,140,A)', 0.3 * a); l.globalCompositeOperation = 'source-over';   // a green glow it stands in
+      l.globalAlpha = a;
+      for (let i = 0; i < 10; i++) {   // motes round its feet
+        const an = s.t * 3 + i / 10 * Math.PI * 2;
+        l.fillStyle = i % 2 ? '#7cf0a0' : '#d8ffd0';
+        l.fillRect(Math.round(sx + Math.cos(an) * rx), Math.round(fy + Math.sin(an) * ry), 1, 1);
+      }
+      const top = sy - hh / 2 - 9 - (e.vet ? e.vet * 3 + 2 : 0);
+      for (let i = 0; i < 2; i++) {   // notes round its head
+        const an = s.t * 2.5 + i * Math.PI + e.id;
+        pipeNote(Math.round(sx - 1 + Math.cos(an) * 6), Math.round(top + Math.sin(an) * 2), i ? '#9cf7b4' : '#e4ffd8');
+      }
+      l.globalAlpha = 1;
+    }
+  }
   function drawRanks(s, X, Y) {
     for (const e of s.enemies) {
       if (!e.vet || e.dead || e.under || e.blink) continue;
@@ -6179,6 +6210,7 @@ function createRenderer(canvas) {
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
+    if (s.thralls) drawThralls(s, X, Y);
     if (s.murkN) drawMurkMarks(s, X, Y);
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
@@ -7121,6 +7153,22 @@ function createRenderer(canvas) {
           const an = i / 10 * Math.PI * 2 + 0.3, v = R * (0.9 + (i % 3) * 0.25), px = Math.round(cx + Math.cos(an) * v * Math.sqrt(k)), py = Math.round(cy + Math.sin(an) * v * 0.6 * Math.sqrt(k) + 18 * k * k);
           l.fillStyle = `rgba(20,8,24,${(0.6 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, 4, 4);
           l.fillStyle = i % 3 ? `rgba(${col},${a.toFixed(3)})` : `rgba(${hot},${a.toFixed(3)})`; l.fillRect(px, py, 2, 2);
+        }
+      } else if (f.type === 'pipenote') {   // Колдовская свирель: a note flies from the pipe in an arc to the foe it takes
+        const k = f.t / f.life, a = 1 - k * k, px = f.x + (f.tx - f.x) * k, py = f.y + (f.ty - f.y) * k - Math.sin(k * Math.PI) * (10 + f.seed * 2);
+        l.globalCompositeOperation = 'lighter'; glow(X(px), Y(py) + 2, 6, 'rgba(120,255,160,A)', 0.5 * a); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = a; pipeNote(Math.round(X(px)) - 1, Math.round(Y(py)) - 2, '#e4ffd8'); l.globalAlpha = 1;
+      } else if (f.type === 'thrallbite') {   // a spellbound foe bites its own: two green fangs snap shut
+        const k = f.t / f.life, a = 1 - k, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)), g = Math.round(4 * (1 - k));
+        l.fillStyle = `rgba(12,32,20,${(0.7 * a).toFixed(3)})`; l.fillRect(cx - 3, cy - g - 3, 7, 3); l.fillRect(cx - 3, cy + g + 1, 7, 3);
+        l.fillStyle = `rgba(200,255,200,${a.toFixed(3)})`;
+        for (const x of [-2, 0, 2]) { l.fillRect(cx + x, cy - g - 2, 1, 2); l.fillRect(cx + x, cy + g + 1, 1, 2); }
+      } else if (f.type === 'thrallend') {   // the spell breaks: the notes fall off it as grey flakes
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 4; i++) {
+          const px = Math.round(cx + (i - 1.5) * 4 + Math.sin(k * 6 + i) * 1.5), py = Math.round(cy + k * 10 + (i % 2) * 2);
+          l.fillStyle = `rgba(24,28,24,${(0.6 * a).toFixed(3)})`; l.fillRect(px, py + 1, 2, 2);
+          l.fillStyle = `rgba(160,190,160,${a.toFixed(3)})`; l.fillRect(px, py, 1, 2);
         }
       } else if (f.type === 'mothlight') {   // Огнёвка catches fire: a puff of flame where it touched, sparks jumping up
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);

@@ -1841,8 +1841,9 @@ const W_NUM_BY = {
   bubble: { count: 'Пузыри', cd: 'Пузыри раз в', hold: 'Держит', splash: 'Брызги шириной' },
   lasso: { count: 'Арканы', cd: 'Бросок раз в', toss: 'Бросает на', r: 'Круг', reach: '', big: '', pull: '', air: '', flat: '', spl: '', daze: '' },
   crown: { count: 'Осколков с кристалла', range: 'Летит на', gap: '', queue: '', spread: '', speed: '', home: '' },
+  pipe: { count: 'Зачарует', cd: 'Играет раз в', spell: 'Чары держатся', rate: 'Кусает раз в', range: 'Слышно на', big: '', seek: '', rush: '', spread: '', cap: '' },
 };
-const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold']);
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : unit && W_PCT.has(k) ? '%' : '');   // «1 → 0,8 с»
 const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };

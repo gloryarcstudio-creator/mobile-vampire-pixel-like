@@ -3623,6 +3623,50 @@ const META = {
     /^true,240:0,1,(1[0-4]),(1[0-4]),0,0,2$/.test(crownT.one) && crownT.cone === '0.4,0' && crownT.tiers === '2,5,5,true' && /^2:[45]:[78]:(10|11),1$/.test(crownT.gap) && crownT.queue === '24,6'
       && crownT.evo === '-/diadem' && /^1,1,true,2,[4-9]$/.test(crownT.home) && crownT.icons
       && crownT.card === 'Урон 12 → 17|Пробивает 2 → 3 · Летит на 140 → 160|Урон 17 → 23|Осколков с кристалла 1 → 2|Урон 23 → 31 · Пробивает 3 → 4', JSON.stringify(crownT));
+  // Колдовская свирель: the tune takes the nearest plain foe in reach (a troll too, never an elite); spellbound, it goes
+  // for the nearest foe of its own, bites it every 0.4 s for 24 and never bites the hero; after 4 s the spell breaks and it
+  // stands dazed. Лисья свирель: a foe a spellbound one bites to death passes its spell on to the nearest plain foe by it
+  const pipeT = await game(() => {
+    const S = window.__sr, mk = (id, lv, god) => {
+      const g = createGame(4, { map: 'forest', god: god !== false }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9;
+      if (id) for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; if (id) g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y, hp, still) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = hp || 1e4; e.dmg = 0; if (still) e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+    const r = {};
+    { const A = mk('pipe'), g = A.g, h = A.h, a = foe(g, 'skeleton', h.x + 40, h.y), b = foe(g, 'skeleton', h.x + 75, h.y, 1e4, true), c = foe(g, 'skeleton', h.x - 90, h.y, 1e4, true);
+      step(g, 1);
+      const took = [!!a.thrall, !!b.thrall, !!c.thrall, g.pipeN, g.fx.filter(f => f.type === 'pipenote').length, g.events.includes('pipe')].join();
+      step(g, 150); const bit = [g.thrallBites, Math.round(1e4 - b.hp), Math.round(1e4 - c.hp), Math.round(a.x - h.x), !!a.thrall];
+      step(g, 100); r.one = [took, bit.join(), !!a.thrall, a.dazeT > 0, g.thralls].join('/'); }
+    { const A = mk('pipe', 1, false), g = A.g, h = A.h, a = foe(g, 'skeleton', h.x + 6, h.y, 1e4, true);
+      step(g, 1); a.dmg = 10; step(g, 60); const spelled = [!!a.thrall, Math.round(h.maxHp - h.hp)].join();
+      const B = mk(null, 1, false), e = foe(B.g, 'skeleton', B.h.x + 6, B.h.y, 1e4, true); step(B.g, 1); e.dmg = 10; step(B.g, 60);
+      r.safe = [spelled, Math.round(B.h.maxHp - B.h.hp) > 0].join(); }
+    { const A = mk('pipe'), g = A.g, h = A.h, a = foe(g, 'skeleton', h.x + 30, h.y), b = foe(g, 'troll', h.x + 40, h.y - 20), c = foe(g, 'skeleton', h.x + 50, h.y + 10);
+      a.elite = true; step(g, 1); r.which = [!!a.thrall, !!b.thrall, !!c.thrall].join(); }
+    { const A = mk('pipe'), g = A.g, h = A.h, a = foe(g, 'skeleton', h.x + 40, h.y), b = foe(g, 'skeleton', h.x + 70, h.y, 20, true);
+      step(g, 120); r.kill = [b.dead, g.thrallKills, Math.round(g.dmgBy.pipe || 0)].join(); }
+    { const A = mk('foxpipe'), g = A.g, h = A.h; A.w.st.count = 1;
+      const a = foe(g, 'skeleton', h.x + 40, h.y), b = foe(g, 'skeleton', h.x + 70, h.y, 20, true), c = foe(g, 'skeleton', h.x + 90, h.y + 10, 1e4, true);
+      step(g, 1); const one = [!!a.thrall, !!b.thrall, !!c.thrall].join();
+      step(g, 100); r.fox = [one, b.dead, g.thrallKills, g.thrallPassed, !!c.thrall, c.thrall ? c.thrall.t >= 1 : '-'].join('/'); }
+    { const A = mk('pipe', 6), g = A.g;
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'foxtail', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'pipe', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = !!S.renderer.iconURL('iPipe', 3) && !!S.renderer.iconURL('iFoxpipe', 3);
+    return r;
+  });
+  check('Колдовская свирель: свирель зачаровывает ближнего простого врага (и тролля, но не элиту), тот идёт на своих, кусает раз в 0,4 с на 24 и не трогает героя; через 4 с чары спадают и он стоит оглушённый; у «Лисьей свирели» чары переходят с загрызенного на соседа',
+    /^true,false,false,1,1,true\/[45],(9[6-9]|1[0-4]\d),0,(7[0-9]|80),true\/false\/true\/2$/.test(pipeT.one) && pipeT.safe === 'true,0,true' && pipeT.which === 'false,true,false'
+      && pipeT.kill === 'true,1,20' && pipeT.fox === 'true,false,false/true/1/1/true/true' && pipeT.evo === '-/foxpipe' && pipeT.icons
+      && pipeT.card === 'Зачарует 1 → 2|Урон 24 → 29|Чары держатся 4 → 5 с|Зачарует 2 → 3 · Играет раз в 3 → 2,5 с|Урон 29 → 35 · Зачарует 3 → 4', JSON.stringify(pipeT));
   // Княжна: she starts with Гранёный венец and 85 health. A crystal at her feet sends a shard out: it fells a frail
   // skeleton 40 ahead, and there it bursts into two splinters, 0.45 rad either side of its way, that fly half as far and
   // strike the two skeletons 30 on and 14 to each side for 0.6 of its blow (~7). The wanderer's shard fells the frail one

@@ -194,6 +194,7 @@ namespace Twilight.App
             ["bubble"] = new Dictionary<string, string> { ["count"] = "Пузыри", ["cd"] = "Пузыри раз в", ["hold"] = "Держит", ["splash"] = "Брызги шириной" },
             ["lasso"] = new Dictionary<string, string> { ["count"] = "Арканы", ["cd"] = "Бросок раз в", ["toss"] = "Бросает на", ["r"] = "Круг", ["reach"] = "", ["big"] = "", ["pull"] = "", ["air"] = "", ["flat"] = "", ["spl"] = "", ["daze"] = "" },
             ["crown"] = new Dictionary<string, string> { ["count"] = "Осколков с кристалла", ["range"] = "Летит на", ["gap"] = "", ["queue"] = "", ["spread"] = "", ["speed"] = "", ["home"] = "" },
+            ["pipe"] = new Dictionary<string, string> { ["count"] = "Зачарует", ["cd"] = "Играет раз в", ["spell"] = "Чары держатся", ["rate"] = "Кусает раз в", ["range"] = "Слышно на", ["big"] = "", ["seek"] = "", ["rush"] = "", ["spread"] = "", ["cap"] = "" },
         };
         // each weapon level's changed numbers, in the order config.js lists them (W_MOD_KEYS[id][level - 2])
         public static readonly Dictionary<string, string[][]> W_MOD_KEYS = new Dictionary<string, string[][]>
@@ -228,6 +229,7 @@ namespace Twilight.App
             ["bubble"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "hold", "splash" }, new[] { "count", "dmg" }, new[] { "cd", "dmg" } },
             ["lasso"] = new[] { new[] { "dmg" }, new[] { "toss", "r" }, new[] { "count" }, new[] { "dmg", "cd" }, new[] { "count", "dmg" } },
             ["crown"] = new[] { new[] { "dmg" }, new[] { "pierce", "range" }, new[] { "dmg" }, new[] { "count" }, new[] { "dmg", "pierce" } },
+            ["pipe"] = new[] { new[] { "count" }, new[] { "dmg" }, new[] { "spell" }, new[] { "count", "cd" }, new[] { "dmg", "count" } },
         };
     }
 }

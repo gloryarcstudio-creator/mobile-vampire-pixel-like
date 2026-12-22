@@ -473,6 +473,7 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double pipeN = double.NaN, thralls = double.NaN, thrallBites = double.NaN, thrallKills = double.NaN, thrallPassed = double.NaN;   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
         public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
         public List<MfBurst> mfQ;   // Осечка (C249): bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
         public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
@@ -1040,6 +1041,7 @@ namespace Twilight.Core
         public List<RewindNote> past;                      // where it was and how hurt, a note every `tick` s; the first is its echo
         public Bubble bub;                                 // Зачарованные пузыри: hanging in a bubble
         public Lasso lasso;                                // Аркан: caught in the noose, or flying back into the crowd
+        public Thrall thrall;                              // Колдовская свирель: under the spell, going for its own kind
         public double dazeT = double.NaN;                  // and dazed where it came down
         public double wx = double.NaN;
         public double wy = double.NaN;
@@ -1916,6 +1918,25 @@ namespace Twilight.Core
         public double y1 = double.NaN;
         public double dmg = double.NaN;
         public string type;
+    }
+
+    // foe.thrall (Колдовская свирель): the weapon, time left, the bite, how often, how far it looks, how fast it goes, how big a
+    // foe the spell may pass to, whether it passes (Лисья свирель) and how many may be under it at once, the bite and look
+    // timers, the prey's id
+    public sealed partial class Thrall
+    {
+        public string src;
+        public double t = double.NaN;
+        public double dmg = double.NaN;
+        public double rate = double.NaN;
+        public double seek = double.NaN;
+        public double rush = double.NaN;
+        public double big = double.NaN;
+        public double spread = double.NaN;
+        public double cap = double.NaN;
+        public double cd = double.NaN;
+        public double scan = double.NaN;
+        public double tid = double.NaN;
     }
 
     // foe.lasso (Аркан): the weapon, 'pull' / 'air', how long in it, from where to where, the blow, the ring, the daze,

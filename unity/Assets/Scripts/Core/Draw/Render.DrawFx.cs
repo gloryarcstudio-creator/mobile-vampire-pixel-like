@@ -1000,6 +1000,22 @@ namespace Twilight.Core
               l.fillStyle = "rgba(20,8,24," + (0.6 * a).toFixed(3) + ")"; l.fillRect(px - 1, py - 1, 4, 4);
               l.fillStyle = i % 3 != 0 ? "rgba(" + col + "," + a.toFixed(3) + ")" : "rgba(" + hot + "," + a.toFixed(3) + ")"; l.fillRect(px, py, 2, 2);
             }
+          } else if (f.type == "pipenote") {   // Колдовская свирель: a note flies from the pipe in an arc to the foe it takes
+            var k = f.t / f.life; var a = 1 - k * k; var px = f.x + (f.tx - f.x) * k; var py = f.y + (f.ty - f.y) * k - Sin(k * PI) * (10 + f.seed * 2);
+            l.globalCompositeOperation = "lighter"; glow(X(px), Y(py) + 2, 6, "rgba(120,255,160,A)", 0.5 * a); l.globalCompositeOperation = "source-over";
+            l.globalAlpha = a; pipeNote(Round(X(px)) - 1, Round(Y(py)) - 2, "#e4ffd8"); l.globalAlpha = 1;
+          } else if (f.type == "thrallbite") {   // a spellbound foe bites its own: two green fangs snap shut
+            var k = f.t / f.life; var a = 1 - k; var cx = Round(X(f.x)); var cy = Round(Y(f.y)); var g = Round(4 * (1 - k));
+            l.fillStyle = "rgba(12,32,20," + (0.7 * a).toFixed(3) + ")"; l.fillRect(cx - 3, cy - g - 3, 7, 3); l.fillRect(cx - 3, cy + g + 1, 7, 3);
+            l.fillStyle = "rgba(200,255,200," + a.toFixed(3) + ")";
+            foreach (var x in new double[] { -2, 0, 2 }) { l.fillRect(cx + x, cy - g - 2, 1, 2); l.fillRect(cx + x, cy + g + 1, 1, 2); }
+          } else if (f.type == "thrallend") {   // the spell breaks: the notes fall off it as grey flakes
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y);
+            for (int i = 0; i < 4; i++) {
+              var px = Round(cx + (i - 1.5) * 4 + Sin(k * 6 + i) * 1.5); var py = Round(cy + k * 10 + (i % 2) * 2);
+              l.fillStyle = "rgba(24,28,24," + (0.6 * a).toFixed(3) + ")"; l.fillRect(px, py + 1, 2, 2);
+              l.fillStyle = "rgba(160,190,160," + a.toFixed(3) + ")"; l.fillRect(px, py, 1, 2);
+            }
           } else if (f.type == "mothlight") {   // Огнёвка catches fire: a puff of flame where it touched, sparks jumping up
             var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y);
             l.globalCompositeOperation = "lighter"; glow(cx, cy, 5 + 8 * k, "rgba(255,200,90,A)", 0.9 * a); l.globalCompositeOperation = "source-over";

@@ -72,6 +72,7 @@ function createGame(seed, opts = {}) {
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
+    pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
@@ -1576,8 +1577,10 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.prowl && e.state) { e.state = null; e.actCd = def.prowl.cd; }   // and a snow leopard its spring
     if ((e.fearT > 0 || e.lost) && def.hear && e.state) e.state = null;   // a blind digger forgets what it heard
     if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
-    if (def.peck && !(e.fearT > 0) && !e.lost) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
-    if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
+    if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
+    if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
+      [vx, vy] = thrallAct(s, e, dt, spd);
+    } else if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
       [vx, vy] = murkWander(s, e, dt, spd);
@@ -1785,7 +1788,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
@@ -5830,7 +5833,7 @@ function inSight(s, e) { return Math.abs(e.x - s.hero.x) <= s.view.w / 2 + AIM_E
 function nearestEnemies(s, n) {
   const h = s.hero, list = [];
   for (const e of s.enemies) {
-    if (e.dead || e.under || e.sleep || !inSight(s, e)) continue;   // a worm under the ash, a false lantern asleep
+    if (e.dead || e.under || e.sleep || e.thrall || !inSight(s, e)) continue;   // a worm under the ash, a false lantern asleep, one under the pipe's spell (it fights for the hero)
     list.push([Math.hypot(e.x - h.x, e.y - h.y), e]);
   }
   list.sort((a, b) => a[0] - b[0]);
@@ -6619,10 +6622,94 @@ function lassoLand(s, o) {
   s.events.push('lassoland');
 }
 
+// Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
+// for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
+const thrallable = (o, big) => lassoable(o, big) && !o.thrall;
+const thrallFree = o => !o.dead && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.blink;
+const PIPE = { min: 26, scan: 0.25, daze: 0.5, kb: 25, reach: 1 };   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
+function pipeAct(s, w, ws, dt) {
+  const h = s.hero, st = s.stats;
+  if ((w.cd -= dt) > 0) return;
+  const R = ws.range * st.area, near = [];
+  forEnemiesNear(s, h.x, h.y, R, e => {
+    if (!thrallable(e, ws.big) || !inSight(s, e)) return;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (d < R) near.push([d, e]);
+  });
+  if (!near.length) { w.cd = 0.15; return; }
+  near.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+  w.cd = ws.cd * st.cd; s.pipeN++;
+  for (const [, e] of near.slice(0, ws.count)) {
+    enthrall(s, e, w.id, ws, ws.spell * st.dur);
+    addFx(s, { type: 'pipenote', x: h.x, y: h.y - 8, tx: e.x, ty: e.y - 8, t: 0, life: 0.4, seed: e.id % 7 });
+  }
+  s.events.push('pipe');
+}
+function enthrall(s, e, src, ws, t) {
+  e.thrall = { src, t, dmg: ws.dmg, rate: ws.rate, seek: ws.seek, rush: ws.rush, big: ws.big, spread: ws.spread || 0, cap: ws.cap || 0, cd: 0, scan: 0, tid: 0 };
+  e.kbx = e.kby = 0; s.thralls++;
+}
+// under the spell: the nearest free foe within `seek` (looked for every PIPE.scan s) is its prey; it closes in and bites it
+// every `rate` s; with no prey it stands. Its time out, it stands dazed
+function thrallAct(s, e, dt, spd) {
+  const T = e.thrall;
+  if ((T.t -= dt) <= 0) {
+    e.thrall = null; e.dazeT = Math.max(e.dazeT || 0, PIPE.daze);
+    addFx(s, { type: 'thrallend', x: e.x, y: e.y - e.r - 4, t: 0, life: 0.5 });
+    return [0, 0];
+  }
+  if (T.cd > 0) T.cd -= dt;
+  if ((T.scan -= dt) <= 0) {
+    T.scan = PIPE.scan;
+    let best = T.seek, id = 0;
+    forEnemiesNear(s, e.x, e.y, T.seek, o => {
+      if (o === e || !thrallFree(o)) return;
+      const q = Math.hypot(o.x - e.x, o.y - e.y) - o.r;
+      if (q < best || q === best && o.id < id) { best = q; id = o.id; }
+    });
+    T.tid = id;
+  }
+  const o = T.tid ? s.enemies.find(m => m.id === T.tid) : null;
+  if (!o || !thrallFree(o)) { T.tid = 0; return [0, 0]; }
+  const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy) || 1;
+  e.cdx = dx / d; e.cdy = dy / d;
+  if (d < e.r + o.r + PIPE.reach) {
+    if (T.cd <= 0) {
+      T.cd = T.rate;
+      const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = T.src;
+      damageEnemy(s, o, T.dmg, dx / d, dy / d, PIPE.kb); s.thrallBites++; s.events.push('thrallbite');
+      s.dmgSrc = src;
+      addFx(s, { type: 'thrallbite', x: (e.x + o.x) / 2, y: (e.y + o.y) / 2 - 4, t: 0, life: 0.25 });
+      if (s.kills > k0) {
+        s.thrallKills++;
+        if (T.spread) thrallPass(s, e, o);
+      }
+    }
+    return [0, 0];
+  }
+  const v = spd > 0 ? Math.max(spd * T.rush, PIPE.min) : 0;
+  return [dx / d * v, dy / d * v];
+}
+// Лисья свирель: the spell passes from the biter to the nearest plain foe by the one it bit to death
+function thrallPass(s, e, o) {
+  const T = e.thrall;
+  if (s.enemies.filter(m => !m.dead && m.thrall).length >= T.cap) return;
+  let best = null, bd = T.seek;
+  forEnemiesNear(s, o.x, o.y, T.seek, m => {
+    if (m === e || !thrallable(m, T.big)) return;
+    const q = Math.hypot(m.x - o.x, m.y - o.y);
+    if (q < bd || q === bd && best && m.id < best.id) { bd = q; best = m; }
+  });
+  if (!best) return;
+  enthrall(s, best, T.src, T, Math.max(1, T.t));
+  s.thrallPassed++;
+  addFx(s, { type: 'pipenote', x: o.x, y: o.y - 8, tx: best.x, ty: best.y - 8, t: 0, life: 0.35, seed: best.id % 7 });
+}
+
 function nearestTo(s, x, y, r, skip, seen) {
   let best = null, bd = r;
   forEnemiesNear(s, x, y, r, e => {
-    if (e.prop || e.sleep || (skip && skip.has(e.id)) || (seen && !inSight(s, e))) return;
+    if (e.prop || e.sleep || e.thrall || (skip && skip.has(e.id)) || (seen && !inSight(s, e))) return;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < bd) { bd = d; best = e; }
   });
@@ -6873,6 +6960,7 @@ function weaponSystem(s, dt) {
       case 'bubble': bubbleAct(s, w, ws, dt); break;
       case 'lasso': lassoAct(s, w, ws, dt); break;
       case 'crown': crownAct(s, w, ws, dt); break;
+      case 'pipe': pipeAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -9012,6 +9100,7 @@ function loadRun(json) {
   s.ice = s.ice || []; s.iceSndT = s.iceSndT ?? -9; for (const k of ['iceN', 'iceBreaks', 'iceDunks', 'iceKills']) s[k] = s[k] || 0;   // and before the thin ice (C251)
   s.carrion = s.carrion || []; s.carrionSndT = s.carrionSndT ?? -9; for (const k of ['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled']) s[k] = s[k] || 0;   // and before the carrion (C252)
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
+  for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed']) s[k] = s[k] || 0;   // and before the pipe (C254)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)

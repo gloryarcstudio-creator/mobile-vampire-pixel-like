@@ -1042,6 +1042,23 @@ const WEAPONS = {
       { text: '+8 урона, пробивает ещё одного', mod: { dmg: 8, pierce: 1 } },
     ],
   },
+  // Колдовская свирель: every `cd` s the hero plays, and the `count` nearest plain foes within `range` (no bigger than `big`,
+  // no elite or guardian, none busy at a deed of its own) fall under the spell for `spell` s: such a foe turns on its own
+  // kind. It goes for the nearest foe not under the spell within `seek` (at `rush` × its pace, at least PIPE.min) and bites
+  // it every `rate` s for `dmg` (the pipe's blow, with might and crits); it bites the hero nobody. Its spell over, it stands
+  // dazed a moment. Every weapon still strikes it: it is a foe all the same
+  pipe: {
+    name: 'Колдовская свирель', icon: 'iPipe', kind: 'pipe', max: 6,
+    desc: 'Свирель зачаровывает ближнего врага, и он бросается на своих: кусает соседей, а тебя не трогает. Чары проходят через несколько секунд.',
+    base: { dmg: 24, cd: 3, count: 1, range: 100, spell: 4, rate: 0.4, big: 9, seek: 90, rush: 1.3 },
+    levels: [
+      { text: '+1 зачарованный', mod: { count: 1 } },
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Чары держатся на секунду дольше', mod: { spell: 1 } },
+      { text: '+1 зачарованный, играет чаще', mod: { count: 1, cd: -0.5 } },
+      { text: '+6 урона, +1 зачарованный', mod: { dmg: 6, count: 1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1226,6 +1243,13 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Самоцветная диадема', icon: 'iDiadem', kind: 'crown', from: 'crown', needs: 'weasel', evolved: true, max: 1,
     desc: 'Два осколка с каждого кристалла, бьют сильнее и пробивают больше. Враг, сражённый осколком, отдаёт кристалл прямо в диадему, и тот вылетает новыми осколками.',
     base: { dmg: 40, count: 2, pierce: 4, speed: 260, range: 170, gap: 0.035, queue: 36, spread: 0.2, home: 1 },
+  },
+  // `spread`: a foe the spell-bound bite to death passes the spell on: the nearest plain foe within `seek` of it falls under
+  // it for the time the biter had left (at least 1 s); at most `cap` under the spell at once
+  foxpipe: {
+    name: 'Лисья свирель', icon: 'iFoxpipe', kind: 'pipe', from: 'pipe', needs: 'foxtail', evolved: true, max: 1,
+    desc: 'Свирель зачаровывает пятерых, чары держатся дольше, а кого зачарованные загрызут, его чары переходят на соседа.',
+    base: { dmg: 44, cd: 2.5, count: 5, range: 120, spell: 5, rate: 0.35, big: 10, seek: 100, rush: 1.4, spread: 1, cap: 12 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

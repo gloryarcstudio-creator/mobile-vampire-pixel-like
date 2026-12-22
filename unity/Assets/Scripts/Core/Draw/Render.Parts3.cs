@@ -240,6 +240,39 @@ namespace Twilight.Core
             l.globalAlpha = 1;
           }
         }
+        // Колдовская свирель: a spellbound foe has two green notes going round over its head and a ring of green motes round its
+        // feet; both fade as the spell runs out
+        static readonly string[] NOTE_ROWS = new[] { ".11", ".1.", ".1.", "11.", "11." };
+        static void pipeNote(double x, double y, string col)
+        {
+          l.fillStyle = "#0c2014";
+          for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (NOTE_ROWS[j][i] == '1') l.fillRect(x + i, y + j + 1, 1, 1);
+          l.fillStyle = col;
+          for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (NOTE_ROWS[j][i] == '1') l.fillRect(x + i, y + j, 1, 1);
+        }
+        static void drawThralls(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+            if (e.thrall == null || e.dead) continue;
+            var sx = X(e.x); var sy = Y(e.y);
+            if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
+            var d = ENEMIES[e.type]; var sp = SP[Or(e.spr, d.sprite)]; var hh = T(sp) ? sp[0].h : 12; var a = Min(1, e.thrall.t / 0.6);
+            var rx = Max(5, e.r * PPU + 2); var ry = rx * 0.45; var fy = sy + (double)hh / 2 - 1;
+            l.globalCompositeOperation = "lighter"; glow(sx, fy, rx + 4, "rgba(90,255,140,A)", 0.3 * a); l.globalCompositeOperation = "source-over";   // a green glow it stands in
+            l.globalAlpha = a;
+            for (int i = 0; i < 10; i++) {   // motes round its feet
+              var an = s.t * 3 + (double)i / 10 * PI * 2;
+              l.fillStyle = i % 2 != 0 ? "#7cf0a0" : "#d8ffd0";
+              l.fillRect(Round(sx + Cos(an) * rx), Round(fy + Sin(an) * ry), 1, 1);
+            }
+            var top = sy - (double)hh / 2 - 9 - (T(e.vet) ? e.vet * 3 + 2 : 0);
+            for (int i = 0; i < 2; i++) {   // notes round its head
+              var an = s.t * 2.5 + i * PI + e.id;
+              pipeNote(Round(sx - 1 + Cos(an) * 6), Round(top + Sin(an) * 2), i != 0 ? "#9cf7b4" : "#e4ffd8");
+            }
+            l.globalAlpha = 1;
+          }
+        }
         static void drawRanks(Game s, Func<double, double> X, Func<double, double> Y)
         {
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];

@@ -241,6 +241,7 @@ namespace Twilight.Core
               case "bubble": bubbleAct(s, w, ws, dt); break;
               case "lasso": lassoAct(s, w, ws, dt); break;
               case "crown": crownAct(s, w, ws, dt); break;
+              case "pipe": pipeAct(s, w, ws, dt); break;
               case "vine": vineAct(s, w, ws, dt); break;
               case "axewhirl": {
                 w.cd -= dt;

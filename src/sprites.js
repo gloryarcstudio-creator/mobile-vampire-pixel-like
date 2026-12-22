@@ -2985,6 +2985,33 @@ const ICON_MAKERS = {
     PF.line(p, 9.6, 7.6, 15.4, 7.6, RP[2]); PF.line(p, 9.6, 8.6, 15.4, 8.6, RP[1]);   // the noose drawn tight round it
     for (const x of [11, 12.5, 14]) { PF.px(p, x, 7, RP[3]); PF.px(p, x, 9, RP[0]); }   // turns of the knot
     PF.line(p, 9.8, 9.6, 9, 11, RP[2]); },
+  iPipe: p => {   // Колдовская свирель: a reed pipe of pale wood lying corner to corner, three finger holes, a bone mouthpiece
+    // at the top right and a green cord round its foot; two green notes rise off it at the top left
+    const W = R.wood, NG = '#9cf7b4', ND = '#0c2014';
+    PF.capsule(p, 2.6, 13.4, 12.4, 3.6, 1.7, 1.4, W.slice(1, 5), { bias: 0.45 });
+    PF.capsule(p, 12.2, 3.8, 13.8, 2.2, 1.5, 1.4, R.bone.slice(1, 4), { bias: 0.45 });   // the mouthpiece
+    for (const q of [0.38, 0.52, 0.66]) PF.px(p, Math.round(2.6 + 9.8 * q), Math.round(13.4 - 9.8 * q), W[0]);   // finger holes
+    PF.px(p, 4, 11, R.moss[3]); PF.px(p, 5, 12, R.moss[2]); PF.px(p, 3, 12, R.moss[1]);   // the cord
+    for (const [x, y] of [[1, 1], [5, 4]]) {   // the notes
+      for (const [i, j] of [[1, 0], [2, 0], [1, 1], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4]]) PF.px(p, x + i, y + j, NG);
+      PF.px(p, x + 2, y + 1, ND);
+    }
+  },
+  iFoxpipe: p => {   // Лисья свирель: the same pipe darker and finer, gold bands at both ends, a fox-tail tassel hanging off its
+    // middle on a red cord, white at the tip; the notes gone orange
+    const W = R.wood, FOX = ['#5a2408', '#a8480e', '#e07020', '#ff9a3a', '#ffc078'], NG = '#ffb060', ND = '#2a1006';
+    PF.capsule(p, 2.6, 12.4, 12.4, 2.6, 1.7, 1.4, W.slice(0, 4), { bias: 0.45 });
+    PF.capsule(p, 12.2, 2.8, 13.8, 1.2, 1.5, 1.4, R.gold.slice(1, 4), { bias: 0.45 });
+    PF.px(p, 3, 12, R.gold[2]); PF.px(p, 4, 11, R.gold[3]);
+    for (const q of [0.36, 0.64]) PF.px(p, Math.round(2.6 + 9.8 * q), Math.round(12.4 - 9.8 * q), W[0]);
+    PF.line(p, 7.5, 8, 8.5, 10, R.red[2]);   // the cord
+    PF.ellipse(p, 9, 12.4, 1.9, 2.6, FOX.slice(1, 5), { rim: false });   // the tassel
+    PF.px(p, 9, 15, '#f0eef6'); PF.px(p, 10, 14, '#ffffff'); PF.px(p, 8, 14, '#c8c6d4');
+    for (const [x, y] of [[1, 1], [4, 4]]) {
+      for (const [i, j] of [[1, 0], [2, 0], [1, 1], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4]]) PF.px(p, x + i, y + j, NG);
+      PF.px(p, x + 2, y + 1, ND);
+    }
+  },
   iTrap: p => {   // Волчий капкан: an iron jaw trap seen from above and a little to the side, jaws open, teeth in, the pan in
     const I = ['#141218', '#2e2a30', '#524a4c', '#7e7470', '#b8aca2', '#e6ded4'];   // the middle, springs out to the sides, a chain
     PF.ellipse(p, 8, 13, 7.4, 1.6, ['#1e1a10', '#3a3220', '#5a4c2e'], { flat: 0.4 });   // its shadow on the earth

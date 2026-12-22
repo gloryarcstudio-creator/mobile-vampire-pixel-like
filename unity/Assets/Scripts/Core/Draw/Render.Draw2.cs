@@ -731,6 +731,7 @@ namespace Twilight.Core
         drawCharms(s, X, Y);
         drawRanks(s, X, Y);
         drawFrights(s, X, Y);
+        if (T(s.thralls)) drawThralls(s, X, Y);
         if (T(s.murkN)) drawMurkMarks(s, X, Y);
         drawRings(s, X, Y);
         drawBlasts(s, X, Y);

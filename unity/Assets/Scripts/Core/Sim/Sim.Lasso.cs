@@ -1,4 +1,5 @@
-// core.js: Аркан (C231): lassoKind, lassoable, lassoAct, lassoFly, lassoSpin (Табунщик, C232), lassoLand
+// core.js: Аркан (C231): lassoKind, lassoable, lassoAct, lassoFly, lassoSpin (Табунщик, C232), lassoLand;
+// Колдовская свирель (C254): thrallable, thrallFree, pipeAct, enthrall, thrallAct, thrallPass
 using System;
 using System.Collections.Generic;
 using static Twilight.Core.Config;
@@ -121,6 +122,111 @@ namespace Twilight.Core
             for (int i = n0; i < s.gems.Count; i++) { var g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.lassoGems++; } }   // the loot of the fallen comes back along the rope
             addFx(s, new Fx { type = "lassoland", x = fx, y = fy, r = L.r, flat = L.flat, t = 0, life = 0.45, seed = L.seed });
             s.events.Add("lassoland");
+        }
+
+        // Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
+        // for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
+        static bool thrallable(Foe o, double big) => lassoable(o, big) && o.thrall == null;
+        static bool thrallFree(Foe o) => !o.dead && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && o.thrall == null && !(o.riseT > 0) && o.hurl == null && o.lasso == null && o.bub == null && !T(o.blink);
+        static class PIPE { public const double min = 26, scan = 0.25, daze = 0.5, kb = 25, reach = 1; }   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
+
+        internal static void pipeAct(Game s, Weapon w, WNums ws, double dt)
+        {
+            var h = s.hero; var st = s.stats;
+            if ((w.cd -= dt) > 0) return;
+            double R = ws.range * st.area;
+            var near = new List<(double d, Foe e)>();
+            forEnemiesNear(s, h.x, h.y, R, e =>
+            {
+                if (!thrallable(e, ws.big) || !inSight(s, e)) return;
+                double d = Hypot(e.x - h.x, e.y - h.y);
+                if (d < R) near.Add((d, e));
+            });
+            if (near.Count == 0) { w.cd = 0.15; return; }
+            near.Sort((p, q) => { double c = p.d - q.d; if (c == 0) c = p.e.id - q.e.id; return c < 0 ? -1 : c > 0 ? 1 : 0; });
+            w.cd = ws.cd * st.cd; s.pipeN++;
+            for (int i = 0; i < near.Count && i < ws.count; i++)
+            {
+                var e = near[i].e;
+                enthrall(s, e, w.id, ws.dmg, ws.rate, ws.seek, ws.rush, ws.big, Or(ws.spread, 0), Or(ws.cap, 0), ws.spell * st.dur);
+                addFx(s, new Fx { type = "pipenote", x = h.x, y = h.y - 8, tx = e.x, ty = e.y - 8, t = 0, life = 0.4, seed = e.id % 7 });
+            }
+            s.events.Add("pipe");
+        }
+
+        static void enthrall(Game s, Foe e, string src, double dmg, double rate, double seek, double rush, double big, double spread, double cap, double t)
+        {
+            e.thrall = new Thrall { src = src, t = t, dmg = dmg, rate = rate, seek = seek, rush = rush, big = big, spread = spread, cap = cap, cd = 0, scan = 0, tid = 0 };
+            e.kbx = e.kby = 0; s.thralls++;
+        }
+
+        // under the spell: the nearest free foe within `seek` (looked for every PIPE.scan s) is its prey; it closes in and bites it
+        // every `rate` s; with no prey it stands. Its time out, it stands dazed
+        internal static (double, double) thrallAct(Game s, Foe e, double dt, double spd)
+        {
+            var Th = e.thrall;
+            if ((Th.t -= dt) <= 0)
+            {
+                e.thrall = null; e.dazeT = Max(Or(e.dazeT, 0), PIPE.daze);
+                addFx(s, new Fx { type = "thrallend", x = e.x, y = e.y - e.r - 4, t = 0, life = 0.5 });
+                return (0, 0);
+            }
+            if (Th.cd > 0) Th.cd -= dt;
+            if ((Th.scan -= dt) <= 0)
+            {
+                Th.scan = PIPE.scan;
+                double best = Th.seek, id = 0;
+                forEnemiesNear(s, e.x, e.y, Th.seek, o =>
+                {
+                    if (o == e || !thrallFree(o)) return;
+                    double q = Hypot(o.x - e.x, o.y - e.y) - o.r;
+                    if (q < best || q == best && o.id < id) { best = q; id = o.id; }
+                });
+                Th.tid = id;
+            }
+            Foe f = null;
+            if (T(Th.tid)) foreach (var m in s.enemies) if (m.id == Th.tid) { f = m; break; }
+            if (f == null || !thrallFree(f)) { Th.tid = 0; return (0, 0); }
+            double dx = f.x - e.x, dy = f.y - e.y, d = Or(Hypot(dx, dy), 1);
+            e.cdx = dx / d; e.cdy = dy / d;
+            if (d < e.r + f.r + PIPE.reach)
+            {
+                if (Th.cd <= 0)
+                {
+                    Th.cd = Th.rate;
+                    var src = s.dmgSrc; double k0 = s.kills; s.dmgSrc = Th.src;
+                    damageEnemy(s, f, Th.dmg, dx / d, dy / d, PIPE.kb); s.thrallBites++; s.events.Add("thrallbite");
+                    s.dmgSrc = src;
+                    addFx(s, new Fx { type = "thrallbite", x = (e.x + f.x) / 2, y = (e.y + f.y) / 2 - 4, t = 0, life = 0.25 });
+                    if (s.kills > k0)
+                    {
+                        s.thrallKills++;
+                        if (T(Th.spread)) thrallPass(s, e, f);
+                    }
+                }
+                return (0, 0);
+            }
+            double v = spd > 0 ? Max(spd * Th.rush, PIPE.min) : 0;
+            return (dx / d * v, dy / d * v);
+        }
+
+        // Лисья свирель: the spell passes from the biter to the nearest plain foe by the one it bit to death
+        static void thrallPass(Game s, Foe e, Foe o)
+        {
+            var Th = e.thrall;
+            int n = 0; foreach (var m in s.enemies) if (!m.dead && m.thrall != null) n++;
+            if (n >= Th.cap) return;
+            Foe best = null; double bd = Th.seek;
+            forEnemiesNear(s, o.x, o.y, Th.seek, m =>
+            {
+                if (m == e || !thrallable(m, Th.big)) return;
+                double q = Hypot(m.x - o.x, m.y - o.y);
+                if (q < bd || q == bd && best != null && m.id < best.id) { bd = q; best = m; }
+            });
+            if (best == null) return;
+            enthrall(s, best, Th.src, Th.dmg, Th.rate, Th.seek, Th.rush, Th.big, Or(Th.spread, 0), Or(Th.cap, 0), Max(1, Th.t));
+            s.thrallPassed++;
+            addFx(s, new Fx { type = "pipenote", x = o.x, y = o.y - 8, tx = best.x, ty = best.y - 8, t = 0, life = 0.35, seed = best.id % 7 });
         }
     }
 }
