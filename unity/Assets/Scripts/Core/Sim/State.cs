@@ -469,6 +469,7 @@ namespace Twilight.Core
         public LShade lshade;
         public double rickT = double.NaN;   // Скирда (C262): the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
         public Foe rick;
+        public double hornN = double.NaN, hornAt = double.NaN, hornBlows = double.NaN, hornFoes = double.NaN, hornFrights = double.NaN, hornBest = double.NaN;   // Охотничий рог (C271): foes of this streak since the horn last sounded, when it last sounded, calls, foes thrown back, scared off, most in one call
         public double dwT = double.NaN;   // Сухостой (C270): the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
         public Foe dw;
         public double dwN = double.NaN, dwHits = double.NaN, dwFelled = double.NaN, dwCrushed = double.NaN, dwKills = double.NaN, dwHero = double.NaN, dwGone = double.NaN, dwBest = double.NaN;

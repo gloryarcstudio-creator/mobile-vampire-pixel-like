@@ -81,6 +81,7 @@ function createGame(seed, opts = {}) {
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
     rickT: 1e9, rick: null, rickN: 0, rickLit: 0, rickByFoe: 0, rickGone: 0, rickSet: 0, rickKills: 0, rickEmbers: 0, rickBest: 0,   // Скирда: the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
@@ -6061,6 +6062,7 @@ function streakKill(s) {
   if (s.t - s.streakAt > K.gap) streakEnd(s);
   s.streak++; s.streakAt = s.t;
   if (s.streak > s.streakBest) s.streakBest = s.streak;
+  if (s.stats.horn > 0 && ++s.hornN >= hornNeed(s) && s.t - s.hornAt >= hornRest(s)) hornBlow(s);   // Охотничий рог
   if (s.streak === K.marks[s.streakMark]) {
     s.streakMark++; s.streakMarks++;
     addFx(s, { type: 'streak', n: s.streak, tier: s.streakMark, x: s.hero.x, y: s.hero.y, t: 0, life: 1.4 });
@@ -6069,7 +6071,30 @@ function streakKill(s) {
 }
 function streakEnd(s, hurt) {
   if (s.streak >= CONFIG.streak.show) { s.streaks++; s.streakCut = hurt ? 'hurt' : 'gap'; s.events.push(hurt ? 'streakcut' : 'streakend'); }
-  s.streak = 0; s.streakMark = 0;
+  s.streak = 0; s.streakMark = 0; s.hornN = 0;
+}
+// Охотничий рог: how many foes of one streak sound the horn at the hero's level, and how long it rests after a call
+const hornNeed = s => { const H = CONFIG.hero.horn; return Math.max(1, H.need + H.needPer * (s.stats.horn - 1)); };
+const hornRest = s => { const H = CONFIG.hero.horn; return Math.max(0, H.rest + H.restPer * (s.stats.horn - 1)); };
+// the horn sounds: every foe in reach is thrown back from the hero (not a blow: no damage, no number, no flash; elites
+// a third as far, guardians not at all) and a plain one runs off scared for `fear` s, as from Страшная личина. It comes
+// out of killEnemy, so it only touches what the foes keep (kb, fear) and draws no rng
+function hornBlow(s) {
+  const h = s.hero, H = CONFIG.hero.horn, R = (H.r + H.rPer * s.stats.horn) * s.stats.area;
+  s.hornN = 0; s.hornAt = s.t; s.hornBlows++;
+  let n = 0;
+  forEnemiesNear(s, h.x, h.y, R, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.illusion || e.boss) return;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy);
+    if (d >= R + e.r) return;
+    const nx = d > 1e-6 ? dx / d : 1, ny = d > 1e-6 ? dy / d : 0, k = H.kb * (e.elite ? 0.3 : 1) * (1 - 0.5 * Math.min(1, d / R));
+    e.kbx += nx * k; e.kby += ny * k; e.kbSrc = null; e.kbHit = 0; e.bowl = 0;
+    n++;
+    if (!(e.fearT > 0) && dreadable(e, ENEMIES[e.type])) { e.fearT = H.fear; e.dreadAt = s.t + H.fear + CONFIG.hero.dread.rest; s.hornFrights++; }
+  });
+  s.hornFoes += n; if (n > s.hornBest) s.hornBest = n;
+  addFx(s, { type: 'hornblow', x: h.x, y: h.y, r: R, n, flip: h.facing < 0, t: 0, life: 0.8 });
+  s.events.push('hornblow');
 }
 
 function killEnemy(s, e) {
@@ -9957,6 +9982,7 @@ function loadRun(json) {
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
   for (const k of ['leafPool', 'leafCalm', 'leafIn', 'leafMended', 'leafMends']) s[k] = s[k] || 0; s.leafOn = !!s.leafOn;   // and before Подорожник (C263)

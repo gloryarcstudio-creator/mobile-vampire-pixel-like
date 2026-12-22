@@ -756,6 +756,11 @@ const CONFIG = {
           // and never more than he is missing); once he has gone `wait` s unhurt, it mends back at `rate` health a second.
           // Another wound stops the mending and starts the wait again; any other healing fills the same gap first
           plantain: { share: 0.25, sharePer: 0.07, wait: 1, rate: 8, cap: 0.3 },
+          // Охотничий рог: every need + needPer × (level − 1) foes felled in one streak (Серия: no wound, no pause over
+          // CONFIG.streak.gap) the horn sounds, though never again within rest + restPer × (level − 1) s of the last call
+          // (the count runs on meanwhile): every foe within (r + rPer × level) × area is thrown back kb (elites a third of
+          // it, as any blow; guardians stand) and a plain one (as Страшная личина would scare) runs off for `fear` s
+          horn: { need: 30, needPer: -4, rest: 6, restPer: -0.5, r: 54, rPer: 6, kb: 150, fear: 4 },
           // Медвежья лапа: every blow throws foes back kb × level harder; a foe flying faster than `min` that crashes into
           // another (ahead of it, touching) knocks it over: share + sharePer × level of the blow that threw it (at least
           // dmg + dmgPer × level; × might), times its speed over `ref` (at most `cap`), and sends it on at `pass` of that
@@ -2139,10 +2144,13 @@ const PASSIVES = {
   // Искра в склянке: what a felling blow has left over jumps to a neighbour (CONFIG.hero.spill, spillSpark in core.js)
   spill:   { name: 'Искра в склянке', icon: 'iSpill', max: 5, stat: 'spill', per: 0.25, text: 'Удар, сразивший врага с избытком, перебрасывает остаток урона искрой на соседа: 25% остатка за уровень' },
   flint:   { name: 'Огниво', icon: 'iFlint', max: 5, stat: 'ignite', per: 0.04, text: 'Удар поджигает врага с шансом 4% за уровень: он горит 3 секунды, а сгорев, поджигает соседей' },
+  // Охотничий рог: a long enough streak of felled foes sounds the horn, and the crowd round the hero scatters
+  // (CONFIG.hero.horn, streakKill → hornBlow in core.js)
+  horn:    { name: 'Охотничий рог', icon: 'iHorn', max: 5, stat: 'horn', per: 1, text: 'Каждые 30 врагов, сражённых одной серией (без раны и без передышки), ты трубишь в рог, но не чаще раза в 6 секунд: враги вокруг отлетают и в страхе разбегаются. С уровнем трубишь чаще' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -6996,6 +7004,35 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iHorn: p => {   // Охотничий рог: a curved cow-horn hunting horn, from its small mouthpiece low on the left up to the wide bell on
+    // the right, two brass bands round it and a leather strap slung under it; the bell's dark mouth faces right
+    const HN = ['#3a2210', '#8a5a2a', '#c89452', '#ecc888', '#fff2d0'], BR = ['#4a2e08', '#a06a1a', '#e8b040', '#fff4a8'];
+    const pt = u => [(1 - u) * (1 - u) * 2 + 2 * u * (1 - u) * 2.2 + u * u * 12.2, (1 - u) * (1 - u) * 14 + 2 * u * (1 - u) * 3.6 + u * u * 5];
+    const wid = u => 0.9 + 2.5 * Math.pow(u, 1.3), N = 80, C = [];
+    for (let i = 0; i <= N; i++) C.push(pt(i / N));
+    const near = (x, y) => {   // the nearest point of the middle line: its u, how far, and which side of it (x, y) lies
+      let best = 1e9, bi = 0;
+      for (let i = 0; i <= N; i++) { const d = (x - C[i][0]) ** 2 + (y - C[i][1]) ** 2; if (d < best) { best = d; bi = i; } }
+      const j = Math.max(1, bi), tx = C[j][0] - C[j - 1][0], ty = C[j][1] - C[j - 1][1];
+      return [bi / N, Math.sqrt(best), Math.sign(tx * (y - C[bi][1]) - ty * (x - C[bi][0]))];
+    };
+    const inn = (x, y) => { const [u, d] = near(x, y); return d < wid(u) && (u < 1 || x < 12.2); };
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const cx = x + 0.5, cy = y + 0.5;
+      if (!inn(cx, cy)) continue;
+      const [u, d, sd] = near(cx, cy), r = d / wid(u) * sd;
+      const edge = !inn(cx + 1, cy) || !inn(cx - 1, cy) || !inn(cx, cy + 1) || !inn(cx, cy - 1);
+      const band = Math.abs(u - 0.34) < 0.04 || Math.abs(u - 0.72) < 0.035;
+      const k = r < -0.3 ? 3 : r < 0.4 ? 2 : 1;   // the upper side catches the light
+      let col = band ? BR[k] : HN[k + (r < -0.65 && !band ? 1 : 0)];
+      if (edge) col = band ? BR[0] : HN[0];
+      PF.px(p, x, y, col);
+    }
+    PF.ellipse(p, 13.2, 5, 2.1, 4, [HN[0], HN[2], HN[3], HN[4]], { rim: true });   // the bell's rim, seen a little from the side
+    PF.ellipse(p, 13.6, 5.2, 1.1, 2.8, ['#140a04', '#2a1608'], { rim: false });   // its dark mouth
+    for (const [x, y] of [[4, 10], [4, 11], [5, 12], [6, 13], [7, 13], [8, 12], [9, 11], [9, 10], [10, 9]]) PF.px(p, x, y, x % 2 ? '#5a3218' : '#7a4a24');   // the strap
+    PF.px(p, 1, 14, BR[2]); PF.px(p, 1, 15, BR[1]); PF.px(p, 2, 15, BR[0]);   // the mouthpiece's brass tip
+  },
   iFlint: p => {   // Огниво: a grey-tan flint, a steel striker slanting up against it, and a star of sparks where they meet
     const ST = ['#22243a', '#4c5270', '#8890b0', '#d4daee'], FL = ['#3a2e2a', '#6e5c50', '#a08a76', '#d2c0a4'];
     PF.poly(p, [[0.8, 5], [4.5, 1.8], [8.6, 3], [9.2, 8], [5.5, 10.2], [1.2, 9]], FL, { bias: 0.35, sideShade: -0.5 });   // the flint
@@ -11166,6 +11203,7 @@ function createGame(seed, opts = {}) {
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
     rickT: 1e9, rick: null, rickN: 0, rickLit: 0, rickByFoe: 0, rickGone: 0, rickSet: 0, rickKills: 0, rickEmbers: 0, rickBest: 0,   // Скирда: the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
@@ -17146,6 +17184,7 @@ function streakKill(s) {
   if (s.t - s.streakAt > K.gap) streakEnd(s);
   s.streak++; s.streakAt = s.t;
   if (s.streak > s.streakBest) s.streakBest = s.streak;
+  if (s.stats.horn > 0 && ++s.hornN >= hornNeed(s) && s.t - s.hornAt >= hornRest(s)) hornBlow(s);   // Охотничий рог
   if (s.streak === K.marks[s.streakMark]) {
     s.streakMark++; s.streakMarks++;
     addFx(s, { type: 'streak', n: s.streak, tier: s.streakMark, x: s.hero.x, y: s.hero.y, t: 0, life: 1.4 });
@@ -17154,7 +17193,30 @@ function streakKill(s) {
 }
 function streakEnd(s, hurt) {
   if (s.streak >= CONFIG.streak.show) { s.streaks++; s.streakCut = hurt ? 'hurt' : 'gap'; s.events.push(hurt ? 'streakcut' : 'streakend'); }
-  s.streak = 0; s.streakMark = 0;
+  s.streak = 0; s.streakMark = 0; s.hornN = 0;
+}
+// Охотничий рог: how many foes of one streak sound the horn at the hero's level, and how long it rests after a call
+const hornNeed = s => { const H = CONFIG.hero.horn; return Math.max(1, H.need + H.needPer * (s.stats.horn - 1)); };
+const hornRest = s => { const H = CONFIG.hero.horn; return Math.max(0, H.rest + H.restPer * (s.stats.horn - 1)); };
+// the horn sounds: every foe in reach is thrown back from the hero (not a blow: no damage, no number, no flash; elites
+// a third as far, guardians not at all) and a plain one runs off scared for `fear` s, as from Страшная личина. It comes
+// out of killEnemy, so it only touches what the foes keep (kb, fear) and draws no rng
+function hornBlow(s) {
+  const h = s.hero, H = CONFIG.hero.horn, R = (H.r + H.rPer * s.stats.horn) * s.stats.area;
+  s.hornN = 0; s.hornAt = s.t; s.hornBlows++;
+  let n = 0;
+  forEnemiesNear(s, h.x, h.y, R, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.illusion || e.boss) return;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy);
+    if (d >= R + e.r) return;
+    const nx = d > 1e-6 ? dx / d : 1, ny = d > 1e-6 ? dy / d : 0, k = H.kb * (e.elite ? 0.3 : 1) * (1 - 0.5 * Math.min(1, d / R));
+    e.kbx += nx * k; e.kby += ny * k; e.kbSrc = null; e.kbHit = 0; e.bowl = 0;
+    n++;
+    if (!(e.fearT > 0) && dreadable(e, ENEMIES[e.type])) { e.fearT = H.fear; e.dreadAt = s.t + H.fear + CONFIG.hero.dread.rest; s.hornFrights++; }
+  });
+  s.hornFoes += n; if (n > s.hornBest) s.hornBest = n;
+  addFx(s, { type: 'hornblow', x: h.x, y: h.y, r: R, n, flip: h.facing < 0, t: 0, life: 0.8 });
+  s.events.push('hornblow');
 }
 
 function killEnemy(s, e) {
@@ -21042,6 +21104,7 @@ function loadRun(json) {
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
   for (const k of ['leafPool', 'leafCalm', 'leafIn', 'leafMended', 'leafMends']) s[k] = s[k] || 0; s.leafOn = !!s.leafOn;   // and before Подорожник (C263)
@@ -21505,6 +21568,12 @@ function createRenderer(canvas) {
     const throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
     l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
     l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+    if (s && s.stats.horn > 0 && s.hornN > 0) {   // Охотничий рог: how far this streak has got toward the next call, a brass line over the bar
+      const w = Math.min(bw, Math.round(bw * s.hornN / hornNeed(s)));
+      l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 3, bw + 2, 2);
+      l.fillStyle = '#4a3414'; l.fillRect(bx, by - 2, bw, 1);
+      l.fillStyle = '#ffd060'; l.fillRect(bx, by - 2, w, 1);
+    }
     if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
       const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / h.maxHp)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
       if (x1 > x0) { l.fillStyle = on ? '#8ee07a' : '#4e8a46'; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? '#d8ffc8' : '#7cb86a'; l.fillRect(bx + x0, by, x1 - x0, 1); }
@@ -27951,6 +28020,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
+          else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
@@ -29446,6 +29516,28 @@ function createRenderer(canvas) {
           const a = i / 10 * 6.283 + f.seed * 7, d = 3 + 15 * Math.sqrt(k) * (0.7 + 0.3 * hash(i, 5));
           l.fillStyle = i % 2 ? '#e8ffff' : '#7fe0f0'; l.globalAlpha = 1 - k;
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 - 9 * k), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'hornblow') {   // Охотничий рог: he lifts the horn to his lips, its bell toward where he faces, and three
+        // brass rings of sound roll out to its reach, broken like a call carried on the wind
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), sd = f.flip ? -1 : 1;
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.35) glow(cx + sd * 10, cy - 16, 14 + 8 * k, 'rgba(255,200,90,A)', 0.6 * (1 - k / 0.35));
+        l.globalCompositeOperation = 'source-over';
+        for (let j = 0; j < 3; j++) {
+          const q = (k - j * 0.14) / 0.58; if (q <= 0 || q >= 1) continue;
+          const R = f.r * PPU * (0.25 + 0.75 * Math.sqrt(q)), a = (1 - q) * (j ? 0.75 : 1), segs = 14 + j * 2;
+          for (const [w, c] of [[3, '#5a3a10'], [1, j === 0 ? '#fff0a8' : '#ffc850']]) {
+            l.globalAlpha = a; l.strokeStyle = c; l.lineWidth = w;
+            for (let i = 0; i < segs; i++) {   // a broken ring: each piece a little longer than its gap
+              const a0 = (i + 0.2 + j * 0.33) / segs * Math.PI * 2, a1 = a0 + 0.62 / segs * Math.PI * 2;
+              l.beginPath(); l.ellipse(cx, cy + 2, R, R * 0.7, 0, a0, a1); l.stroke();
+            }
+          }
+        }
+        if (k < 0.75) {   // the horn at his lips, raised in a blink and lowered at the end
+          const up = Math.min(1, k / 0.08), dn = k > 0.6 ? (k - 0.6) / 0.15 : 0;
+          spr('iHorn', 0, cx + sd * 9, cy - 14 - Math.round(5 * up) + Math.round(6 * dn), f.flip, false, 1 - dn);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'revenge') {   // Медальон возмездия: a wound strikes back, a bronze-red ring with spikes flies out to its reach
@@ -31115,6 +31207,7 @@ function createAudio() {
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
     leafmend: [900, () => { puff(0.18, 0.025); tone(523, 659, 0.22, 'triangle', 0.02, 0.03); tone(784, 880, 0.3, 'sine', 0.016, 0.12); }],   // Подорожник: a leafy rustle and a soft rising chime as the wound mends
+    hornblow: [700, () => { tone(196, 198, 0.2, 'sawtooth', 0.02); tone(392, 394, 0.18, 'triangle', 0.012); tone(262, 264, 0.6, 'sawtooth', 0.024, 0.17); tone(523, 527, 0.5, 'triangle', 0.014, 0.17); tone(131, 132, 0.65, 'sine', 0.03, 0.17); puff(0.25, 0.018); }],   // Охотничий рог: a short call and a long one, «ту-туу»
     foxdodge: [160, () => { puff(0.12, 0.03); tone(1400, 520, 0.1, 'sine', 0.008); tone(260, 300, 0.03, 'triangle', 0.006, 0.06); tone(280, 320, 0.03, 'triangle', 0.005, 0.11); }],
     // Калёный наконечник: the shot punches through: a bright metal tick and a short hot hiss going on past
     jolt: [90, () => { tone(3400, 5600, 0.028, 'square', 0.005); tone(1900, 2900, 0.04, 'sawtooth', 0.0035, 0.014); scrape(0.045, 0.005); }],   // Искра в склянке: a spark leaps on, a dry crackle
@@ -33900,7 +33993,8 @@ const CARD_STAT = {
   grace: ['Передышка', st => (CONFIG.hero.iframes + st.grace).toFixed(1).replace('.', ',') + ' с'],   // Медный колокольчик: unhurtable after a wound
   revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
   shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
-  plantain: ['Заживает', st => leafText(st), 'swap'],   // Подорожник: the share of each wound that mends back
+  plantain: ['Заживает', st => leafText(st), 'swap'],
+  horn: ['Рог', st => hornText(st), 'swap'],   // Охотничий рог: how many foes of one streak sound it   // Подорожник: the share of each wound that mends back
   veil: ['Туман', st => veilText(st), 'swap'],   // Туманная вуаль: how much slower shots fly in the mist
   shove: ['Толчок', st => statPct(CONFIG.hero.paw.kb * st.shove), 'swap'],   // Медвежья лапа: how much harder blows throw foes
   mark: ['Метка', st => markText(st), 'swap'],   // Знак ловчего: how much harder the marked foe is struck
@@ -33914,6 +34008,7 @@ const CARD_STAT = {
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
+function hornText(st) { const H = CONFIG.hero.horn; return st.horn ? 'за ' + Math.max(1, H.need + H.needPer * (st.horn - 1)) + ' подряд' : '0'; }   // Охотничий рог
 function leafText(st) { const C = CONFIG.hero.plantain; return st.plantain ? Math.round((C.share + C.sharePer * (st.plantain - 1)) * 100) + '%' : '0'; }   // Подорожник
 function veilText(st) { const V = CONFIG.hero.veil; return st.veil ? '−' + Math.round((V.slow + V.slowPer * st.veil) * 100) + '%' : '0'; }   // Туманная вуаль
 function shellText(st) { const S = CONFIG.hero.shell; return st.shell ? Math.round((S.chance + S.chancePer * st.shell) * 100) + '%' : '0'; }
@@ -34001,6 +34096,7 @@ function heroStats() {
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.plantain ? [['iPlantain', 'Заживает', leafText(st), st.plantain]] : []),
+    ...(st.horn ? [['iHorn', 'Рог трубит', hornText(st), st.horn]] : []),
     ...(st.veil ? [['iVeil', 'Туман', veilText(st), st.veil]] : []),
     ...(st.shove ? [['iPaw', 'Толчок', '+' + Math.round(CONFIG.hero.paw.kb * st.shove * 100) + '%', st.shove]] : []),
     ...(st.dashMore ? [['iDash2', 'Рывки', `${1 + st.dashMore} подряд`, st.dashMore]] : []),

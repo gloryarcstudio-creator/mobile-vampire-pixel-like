@@ -3677,6 +3677,35 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iHorn: p => {   // Охотничий рог: a curved cow-horn hunting horn, from its small mouthpiece low on the left up to the wide bell on
+    // the right, two brass bands round it and a leather strap slung under it; the bell's dark mouth faces right
+    const HN = ['#3a2210', '#8a5a2a', '#c89452', '#ecc888', '#fff2d0'], BR = ['#4a2e08', '#a06a1a', '#e8b040', '#fff4a8'];
+    const pt = u => [(1 - u) * (1 - u) * 2 + 2 * u * (1 - u) * 2.2 + u * u * 12.2, (1 - u) * (1 - u) * 14 + 2 * u * (1 - u) * 3.6 + u * u * 5];
+    const wid = u => 0.9 + 2.5 * Math.pow(u, 1.3), N = 80, C = [];
+    for (let i = 0; i <= N; i++) C.push(pt(i / N));
+    const near = (x, y) => {   // the nearest point of the middle line: its u, how far, and which side of it (x, y) lies
+      let best = 1e9, bi = 0;
+      for (let i = 0; i <= N; i++) { const d = (x - C[i][0]) ** 2 + (y - C[i][1]) ** 2; if (d < best) { best = d; bi = i; } }
+      const j = Math.max(1, bi), tx = C[j][0] - C[j - 1][0], ty = C[j][1] - C[j - 1][1];
+      return [bi / N, Math.sqrt(best), Math.sign(tx * (y - C[bi][1]) - ty * (x - C[bi][0]))];
+    };
+    const inn = (x, y) => { const [u, d] = near(x, y); return d < wid(u) && (u < 1 || x < 12.2); };
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const cx = x + 0.5, cy = y + 0.5;
+      if (!inn(cx, cy)) continue;
+      const [u, d, sd] = near(cx, cy), r = d / wid(u) * sd;
+      const edge = !inn(cx + 1, cy) || !inn(cx - 1, cy) || !inn(cx, cy + 1) || !inn(cx, cy - 1);
+      const band = Math.abs(u - 0.34) < 0.04 || Math.abs(u - 0.72) < 0.035;
+      const k = r < -0.3 ? 3 : r < 0.4 ? 2 : 1;   // the upper side catches the light
+      let col = band ? BR[k] : HN[k + (r < -0.65 && !band ? 1 : 0)];
+      if (edge) col = band ? BR[0] : HN[0];
+      PF.px(p, x, y, col);
+    }
+    PF.ellipse(p, 13.2, 5, 2.1, 4, [HN[0], HN[2], HN[3], HN[4]], { rim: true });   // the bell's rim, seen a little from the side
+    PF.ellipse(p, 13.6, 5.2, 1.1, 2.8, ['#140a04', '#2a1608'], { rim: false });   // its dark mouth
+    for (const [x, y] of [[4, 10], [4, 11], [5, 12], [6, 13], [7, 13], [8, 12], [9, 11], [9, 10], [10, 9]]) PF.px(p, x, y, x % 2 ? '#5a3218' : '#7a4a24');   // the strap
+    PF.px(p, 1, 14, BR[2]); PF.px(p, 1, 15, BR[1]); PF.px(p, 2, 15, BR[0]);   // the mouthpiece's brass tip
+  },
   iFlint: p => {   // Огниво: a grey-tan flint, a steel striker slanting up against it, and a star of sparks where they meet
     const ST = ['#22243a', '#4c5270', '#8890b0', '#d4daee'], FL = ['#3a2e2a', '#6e5c50', '#a08a76', '#d2c0a4'];
     PF.poly(p, [[0.8, 5], [4.5, 1.8], [8.6, 3], [9.2, 8], [5.5, 10.2], [1.2, 9]], FL, { bias: 0.35, sideShade: -0.5 });   // the flint

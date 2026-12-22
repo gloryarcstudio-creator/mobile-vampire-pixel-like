@@ -1468,6 +1468,28 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.7 - 9 * k), T(i % 3) ? 1 : 2, T(i % 3) ? 1 : 2);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "hornblow") {   // Охотничий рог: he lifts the horn to his lips, its bell toward where he faces, and three
+            // brass rings of sound roll out to its reach, broken like a call carried on the wind
+            var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var sd = f.flip ? -1 : 1;
+            l.globalCompositeOperation = "lighter";
+            if (k < 0.35) glow(cx + sd * 10, cy - 16, 14 + 8 * k, "rgba(255,200,90,A)", 0.6 * (1 - k / 0.35));
+            l.globalCompositeOperation = "source-over";
+            for (int j = 0; j < 3; j++) {
+              var q = (k - j * 0.14) / 0.58; if (q <= 0 || q >= 1) continue;
+              var R = f.r * PPU * (0.25 + 0.75 * Sqrt(q)); var a = (1 - q) * (T(j) ? 0.75 : 1); var segs = 14 + j * 2;
+              for (int pass = 0; pass < 2; pass++) {
+                l.globalAlpha = a; l.strokeStyle = pass == 0 ? "#5a3a10" : j == 0 ? "#fff0a8" : "#ffc850"; l.lineWidth = pass == 0 ? 3 : 1;
+                for (int i = 0; i < segs; i++) {   // a broken ring: each piece a little longer than its gap
+                  var a0 = (i + 0.2 + j * 0.33) / segs * PI * 2; var a1 = a0 + 0.62 / segs * PI * 2;
+                  l.beginPath(); l.ellipse(cx, cy + 2, R, R * 0.7, 0, a0, a1); l.stroke();
+                }
+              }
+            }
+            if (k < 0.75) {   // the horn at his lips, raised in a blink and lowered at the end
+              var up = Min(1, k / 0.08); var dn = k > 0.6 ? (k - 0.6) / 0.15 : 0;
+              spr("iHorn", 0, cx + sd * 9, cy - 14 - Round(5 * up) + Round(6 * dn), f.flip, false, 1 - dn);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "revenge") {   // Медальон возмездия: a wound strikes back, a bronze-red ring with spikes flies out to its reach
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 2; var R = f.r * PPU * (0.35 + 0.65 * Sqrt(k)); var e = 1 - k;
             l.globalCompositeOperation = "lighter";

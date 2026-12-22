@@ -171,6 +171,12 @@ namespace Twilight.Core
           var throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
           l.fillStyle = throb ? "#ff6a5a" : "#e0433f"; l.fillRect(bx, by, Round(bw * frac), 2);
           l.fillStyle = throb ? "#ffd0c4" : "#ff8a7a"; l.fillRect(bx, by, Round(bw * frac), 1);
+          if (s != null && s.stats.horn > 0 && s.hornN > 0) {   // Охотничий рог: how far this streak has got toward the next call, a brass line over the bar
+            var w = Min(bw, Round(bw * s.hornN / hornNeed(s)));
+            l.fillStyle = "#120a1c"; l.fillRect(bx - 1, by - 3, bw + 2, 2);
+            l.fillStyle = "#4a3414"; l.fillRect(bx, by - 2, bw, 1);
+            l.fillStyle = "#ffd060"; l.fillRect(bx, by - 2, w, 1);
+          }
           if (s != null && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
             double x0 = Round(bw * frac), x1 = Min(bw, Round(bw * (h.hp + s.leafPool) / h.maxHp)); var on = s.leafOn && Floor(s.t * 6) % 2 == 0;
             if (x1 > x0) { l.fillStyle = on ? "#8ee07a" : "#4e8a46"; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? "#d8ffc8" : "#7cb86a"; l.fillRect(bx + x0, by, x1 - x0, 1); }

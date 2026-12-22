@@ -377,6 +377,7 @@ namespace Twilight.Core
           if (s.t - s.streakAt > K.gap) streakEnd(s);
           s.streak++; s.streakAt = s.t;
           if (s.streak > s.streakBest) s.streakBest = s.streak;
+          if (s.stats.horn > 0 && ++s.hornN >= hornNeed(s) && s.t - s.hornAt >= hornRest(s)) hornBlow(s);   // Охотничий рог
           if (s.streak == At(K.marks, s.streakMark)) {
             s.streakMark++; s.streakMarks++;
             addFx(s, new Fx { type = "streak", n = s.streak, tier = s.streakMark, x = s.hero.x, y = s.hero.y, t = 0, life = 1.4 });
@@ -386,7 +387,31 @@ namespace Twilight.Core
         internal static void streakEnd(Game s, bool hurt = false)
         {
           if (s.streak >= CONFIG.streak.show) { s.streaks++; s.streakCut = T(hurt) ? "hurt" : "gap"; s.events.Add(T(hurt) ? "streakcut" : "streakend"); }
-          s.streak = 0; s.streakMark = 0;
+          s.streak = 0; s.streakMark = 0; s.hornN = 0;
+        }
+        // Охотничий рог: how many foes of one streak sound the horn at the hero's level, and how long it rests after a call
+        internal static double hornNeed(Game s) { var H = CONFIG.hero.horn; return Max(1, H.need + H.needPer * (s.stats.horn - 1)); }
+        internal static double hornRest(Game s) { var H = CONFIG.hero.horn; return Max(0, H.rest + H.restPer * (s.stats.horn - 1)); }
+        // the horn sounds: every foe in reach is thrown back from the hero (not a blow: no damage, no number, no flash; elites
+        // a third as far, guardians not at all) and a plain one runs off scared for `fear` s, as from Страшная личина. It comes
+        // out of killEnemy, so it only touches what the foes keep (kb, fear) and draws no rng
+        internal static void hornBlow(Game s)
+        {
+          var h = s.hero; var H = CONFIG.hero.horn; var R = (H.r + H.rPer * s.stats.horn) * s.stats.area;
+          s.hornN = 0; s.hornAt = s.t; s.hornBlows++;
+          double n = 0;
+          forEnemiesNear(s, h.x, h.y, R, e => {
+            if (e.dead || e.prop || e.sleep || T(e.under) || T(e.illusion) || e.boss) return;
+            var dx = e.x - h.x; var dy = e.y - h.y; var d = Hypot(dx, dy);
+            if (d >= R + e.r) return;
+            var nx = d > 1e-6 ? dx / d : 1; var ny = d > 1e-6 ? dy / d : 0; var k = H.kb * (e.elite ? 0.3 : 1) * (1 - 0.5 * Min(1, d / R));
+            e.kbx += nx * k; e.kby += ny * k; e.kbSrc = null; e.kbHit = 0; e.bowl = 0;
+            n++;
+            if (!(e.fearT > 0) && dreadable(e, ENEMIES[e.type])) { e.fearT = H.fear; e.dreadAt = s.t + H.fear + CONFIG.hero.dread.rest; s.hornFrights++; }
+          });
+          s.hornFoes += n; if (n > s.hornBest) s.hornBest = n;
+          addFx(s, new Fx { type = "hornblow", x = h.x, y = h.y, r = R, n = n, flip = h.facing < 0, t = 0, life = 0.8 });
+          s.events.Add("hornblow");
         }
 
         internal static void killEnemy(Game s, Foe e)

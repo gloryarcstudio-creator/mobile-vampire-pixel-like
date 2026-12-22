@@ -187,6 +187,12 @@ function createRenderer(canvas) {
     const throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
     l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
     l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
+    if (s && s.stats.horn > 0 && s.hornN > 0) {   // Охотничий рог: how far this streak has got toward the next call, a brass line over the bar
+      const w = Math.min(bw, Math.round(bw * s.hornN / hornNeed(s)));
+      l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 3, bw + 2, 2);
+      l.fillStyle = '#4a3414'; l.fillRect(bx, by - 2, bw, 1);
+      l.fillStyle = '#ffd060'; l.fillRect(bx, by - 2, w, 1);
+    }
     if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
       const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / h.maxHp)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
       if (x1 > x0) { l.fillStyle = on ? '#8ee07a' : '#4e8a46'; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? '#d8ffc8' : '#7cb86a'; l.fillRect(bx + x0, by, x1 - x0, 1); }
@@ -6633,6 +6639,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
+          else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
           else if (f.type === 'quake' && f.big) light(X(f.x), Y(f.y) + 4, f.r * PPU, 0.7 * (1 - f.t / f.life));
@@ -8128,6 +8135,28 @@ function createRenderer(canvas) {
           const a = i / 10 * 6.283 + f.seed * 7, d = 3 + 15 * Math.sqrt(k) * (0.7 + 0.3 * hash(i, 5));
           l.fillStyle = i % 2 ? '#e8ffff' : '#7fe0f0'; l.globalAlpha = 1 - k;
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 - 9 * k), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'hornblow') {   // Охотничий рог: he lifts the horn to his lips, its bell toward where he faces, and three
+        // brass rings of sound roll out to its reach, broken like a call carried on the wind
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), sd = f.flip ? -1 : 1;
+        l.globalCompositeOperation = 'lighter';
+        if (k < 0.35) glow(cx + sd * 10, cy - 16, 14 + 8 * k, 'rgba(255,200,90,A)', 0.6 * (1 - k / 0.35));
+        l.globalCompositeOperation = 'source-over';
+        for (let j = 0; j < 3; j++) {
+          const q = (k - j * 0.14) / 0.58; if (q <= 0 || q >= 1) continue;
+          const R = f.r * PPU * (0.25 + 0.75 * Math.sqrt(q)), a = (1 - q) * (j ? 0.75 : 1), segs = 14 + j * 2;
+          for (const [w, c] of [[3, '#5a3a10'], [1, j === 0 ? '#fff0a8' : '#ffc850']]) {
+            l.globalAlpha = a; l.strokeStyle = c; l.lineWidth = w;
+            for (let i = 0; i < segs; i++) {   // a broken ring: each piece a little longer than its gap
+              const a0 = (i + 0.2 + j * 0.33) / segs * Math.PI * 2, a1 = a0 + 0.62 / segs * Math.PI * 2;
+              l.beginPath(); l.ellipse(cx, cy + 2, R, R * 0.7, 0, a0, a1); l.stroke();
+            }
+          }
+        }
+        if (k < 0.75) {   // the horn at his lips, raised in a blink and lowered at the end
+          const up = Math.min(1, k / 0.08), dn = k > 0.6 ? (k - 0.6) / 0.15 : 0;
+          spr('iHorn', 0, cx + sd * 9, cy - 14 - Math.round(5 * up) + Math.round(6 * dn), f.flip, false, 1 - dn);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'revenge') {   // Медальон возмездия: a wound strikes back, a bronze-red ring with spikes flies out to its reach

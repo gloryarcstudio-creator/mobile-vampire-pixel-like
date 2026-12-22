@@ -3013,6 +3013,45 @@ const META = {
     leafCk.none[0] === 80 && leafCk.none[1] === 0 && leafCk.pool === 5 && leafCk.wait[0] === 80 && leafCk.wait[1] === 5 && leafCk.wait[2] === false && leafCk.mending[0] && leafCk.mending[1]
       && leafCk.one[0] === 85 && leafCk.one[1] === 0 && leafCk.one[2] === 5 && leafCk.one[3] === 1 && leafCk.again[0] === 60 && leafCk.again[1] === 10 && leafCk.againEnd[0] === 70 && leafCk.againEnd[1] === 10
       && leafCk.capped === 30 && leafCk.five === 50 && leafCk.pool5 === 15.9 && leafCk.potion[0] === 100 && leafCk.potion[1] === 5 && leafCk.ev === 4 && leafCk.card === '25%|53%' && leafCk.icon, JSON.stringify(leafCk));
+  // Охотничий рог: every 30 foes of one streak (14 at level 5) the horn sounds: plain foes in reach are thrown back (less
+  // the farther they stood) and run off scared 4 s, an elite is pushed a third as far and not scared, a far foe is left be;
+  // a wound or a pause over 2 s starts the count again; after a call it rests 6 s (4 at level 5), the count running on;
+  // without the horn nothing is counted
+  const hornCk = await game(() => {
+    const S = window.__sr, ev = {}, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'horn', level: L });
+      g.stats.armor = 0; g.stats.evade = 0; g.stats.area = 1;
+      return { g, h };
+    };
+    const kill = (g, n) => { for (let i = 0; i < n; i++) { const e = S.spawnEnemy(g, 'skeleton', g.hero.x + 400, g.hero.y + 400); S.killEnemy(g, e); } for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; };
+    const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+    const r = {};
+    { const { g } = mk(0); kill(g, 40); r.none = [g.hornN, g.hornBlows, g.streak]; }
+    { const { g, h } = mk(1);
+      kill(g, 29); r.before = [g.hornN, g.hornBlows];
+      const near = S.spawnEnemy(g, 'skeleton', h.x + 20, h.y), mid = S.spawnEnemy(g, 'skeleton', h.x, h.y - 45), el = S.spawnEnemy(g, 'troll', h.x - 30, h.y), far = S.spawnEnemy(g, 'skeleton', h.x + 200, h.y);
+      el.elite = true; buildGrid(g);
+      kill(g, 1);
+      r.blow = [g.hornN, g.hornBlows, g.hornFoes, g.hornFrights, g.hornBest];
+      r.near = [Math.round(near.kbx), Math.round(near.kby), near.fearT]; r.mid = [Math.round(mid.kbx), Math.round(mid.kby), mid.fearT];
+      r.elite = [Math.round(el.kbx), el.fearT || 0]; r.far = [far.kbx, far.kby, far.fearT || 0];
+      r.fx = g.fx.filter(f => f.type === 'hornblow').map(f => Math.round(f.r) + ':' + f.n).join(',');
+      kill(g, 10); hurtHero(g, 5, 'skeleton'); r.cut = [g.hornN, g.streak];
+      kill(g, 10); step(g, 130); r.gap = [g.hornN, g.streak];
+      kill(g, 31); r.rest = [g.hornN, g.hornBlows]; g.hornAt -= 3.7; kill(g, 1); r.rest.push(g.hornN, g.hornBlows); g.hornAt -= 0.2; kill(g, 1); r.again = [g.hornN, g.hornBlows]; }
+    { const { g } = mk(5); kill(g, 13); r.five = [g.hornN, g.hornBlows]; kill(g, 1); r.five.push(g.hornBlows, g.fx.filter(f => f.type === 'hornblow').map(f => Math.round(f.r)).join(), S.CONFIG.hero.horn.rest + S.CONFIG.hero.horn.restPer * (g.stats.horn - 1)); }
+    r.ev = ev.hornblow || 0;
+    { const live = (S.game || {}).stats; r.card = live ? hornText({ ...live, horn: 1 }) + '|' + hornText({ ...live, horn: 5 }) : '-'; }
+    r.icon = !!S.renderer.iconURL('iHorn', 3);
+    return r;
+  });
+  check('Охотничий рог: каждые 30 врагов одной серии (14 на пятом уровне) трубит, не чаще раза в 6 с (4 с): ближние враги отлетают и 4 с разбегаются, элита отлетает слабее и не пугается, дальний не тронут; рана или передышка обнуляют счёт',
+    hornCk.none.join() === '0,0,40' && hornCk.before.join() === '29,0' && hornCk.blow.join() === '0,1,3,2,3' && hornCk.near.join() === '125,0,4' && hornCk.mid[0] === 0 && hornCk.mid[1] < -75 && hornCk.mid[1] > -110 && hornCk.mid[2] === 4
+      && hornCk.elite.join() === '-34,0' && hornCk.far.join() === '0,0,0' && hornCk.fx === '60:3' && hornCk.cut.join() === '0,0' && hornCk.gap.join() === '0,0' && hornCk.rest.join() === '31,1,32,1' && hornCk.again.join() === '0,2'
+      && hornCk.five.join() === '13,0,1,84,4' && hornCk.ev === 3 && hornCk.card === 'за 30 подряд|за 14 подряд' && hornCk.icon, JSON.stringify(hornCk));
   const stasisCk = await game(() => {
     const S = window.__sr, mk = lv => {
       const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
