@@ -2452,6 +2452,8 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                augerMore = 0.0,
+                augerSpin = 0.0,
                 plantain = 0.0,
                 tumbleMore = 0.0,
                 tumbleHead = 0.0,
@@ -5440,6 +5442,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { tumbleMore = 1.0, tumbleHead = 2.0, maxHp = -15.0 },
                 } },
+                { "prospector", new HeroDef
+                {
+                    name = "Рудознатец",
+                    sprite = "prospector",
+                    weapon = "auger",
+                    cost = 400.0,
+                    alt = 150.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Пускает на 1 бурав больше" },
+                        new string[] { "+", "Буравы вылетают уже раскрученными" },
+                        new string[] { "-", "Ходит чуть медленнее" },
+                    },
+                    mods = new Stats { augerMore = 1.0, augerSpin = 1.0, speed = -0.06 },
+                } },
             };
         }
 
@@ -6221,7 +6238,7 @@ namespace Twilight.Core
                 { "winPass", new AchDef { name = "Хозяин перевала", text = "Победи Владыку на Снежном перевале", stat = "wonPass", goal = 1.0, gold = 200.0 } },
                 { "winAsh", new AchDef { name = "Хозяин пустоши", text = "Победи Владыку на Пепельной пустоши", stat = "wonAsh", goal = 1.0, gold = 250.0 } },
                 { "winMarsh", new AchDef { name = "Хозяин топи", text = "Победи Владыку в Туманной топи", stat = "wonMarsh", goal = 1.0, gold = 300.0 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 34.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 35.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef { name = "Хозяин заставы", text = "Победи Владыку на Павшей заставе", stat = "wonRuins", goal = 1.0, gold = 350.0 } },
                 { "winMines", new AchDef { name = "Хозяин копей", text = "Победи Владыку в Хрустальных копях", stat = "wonMines", goal = 1.0, gold = 400.0 } },

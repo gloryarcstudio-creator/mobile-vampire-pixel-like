@@ -2891,6 +2891,28 @@ const META = {
   check('Дед Ковыль: с Перекати-полем, выкатывает два куста, и каждый уже подрос, будто сбил двоих: шире и бьёт сильнее; у Странника один куст с нуля',
     kovylT.start === 'tumble/85' && kovylT.k.count === 2 && kovylT.k.n === '2,2' && Math.abs(kovylT.k.grown - 2 * kovylT.k.grow) < 0.01 && kovylT.k.first >= 16 && kovylT.k.first <= 20 && kovylT.k.might === 1
       && kovylT.w.count === 1 && kovylT.w.n === '0' && kovylT.w.grown === 0 && kovylT.w.first >= 12 && kovylT.w.first <= 15 && kovylT.frames > 15 && kovylT.alt > 15 && kovylT.card === 3, JSON.stringify(kovylT));
+  // Рудознатец: starts with Гномий бурав, sends two augers at once (one each at two tough foes laid along y), and each sets
+  // off already spun as if it had bored a second, so its first bite is about twice the Странник's; he walks 6% slower
+  const prospT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9;
+      if (hero !== 'prospector') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'auger', level: 1 }); }
+      g.stats.crit = -1; const w = g.weapons[0]; w.cd = 0;
+      const foes = [60, 100].map(dy => { const e = S.spawnEnemy(g, 'skeleton', h.x, h.y + dy); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; });
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      const as = g.projectiles.filter(p => p.kind === 'auger'), spun = as.map(p => +p.spun.toFixed(2)).join(), tids = new Set(as.map(p => p.tid)).size;
+      let first = 0; for (let i = 0; i < 180 && !first; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); first = Math.round(Math.max(...foes.map(e => 1e4 - e.hp))); }
+      return { count: as.length, tids, spun, first, speed: +g.stats.speed.toFixed(2) };
+    };
+    const g0 = createGame(4, { hero: 'prospector' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, p: run('prospector'), w: run('wanderer'),
+      frames: S.renderer.sprite('prospector', 5).width, alt: S.renderer.sprite('prospectorAlt', 0).width, card: S.HEROES.prospector.perks.length };
+  });
+  check('Рудознатец: с Гномьим буравом, пускает два бурава в двух разных врагов, и каждый вылетает уже раскрученным: первый укус вдвое сильнее, чем у Странника; ходит на 6% медленнее',
+    prospT.start === 'auger/100' && prospT.p.count === 2 && prospT.p.tids === 2 && /^1(\.02)?,1(\.02)?$/.test(prospT.p.spun) && prospT.p.first >= 10 && prospT.p.first <= 13 && prospT.p.speed === 0.94
+      && prospT.w.count === 1 && /^0(\.02)?$/.test(prospT.w.spun) && prospT.w.first >= 5 && prospT.w.first <= 7 && prospT.w.speed === 1 && prospT.frames > 15 && prospT.alt > 15 && prospT.card === 3, JSON.stringify(prospT));
   // Свисток ласки: no weasel without the whistle. With it (first level) the weasel trots at the hero's heels; a gem 30 off
   // (inside the magnet's reach) is no errand, a red gem 150 off and a blue one 12 from it are: after 6 s it runs off, both
   // fly to him; a gem 300 off (beyond its reach) stays. At the fifth level it goes every 3.6 s and scoops 48 wide

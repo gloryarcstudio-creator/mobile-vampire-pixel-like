@@ -499,7 +499,7 @@ namespace Twilight.Core
             double a = Atan2(t.y - h.y, t.x - h.x);
             s.projectiles.Add(new Shot { kind = "auger", x = h.x, y = h.y - 3, vx = Cos(a) * ws.speed, vy = Sin(a) * ws.speed, st = "fly", tid = t.id,
               dmg = ws.dmg, speed = ws.speed, seek = ws.seek * s.stats.area, tick = ws.tick, ramp = ws.ramp, top = ws.top, hold = ws.hold, through = ws.through * s.stats.area,
-              burst = ws.burst, thru = ws.thru, carry = ws.carry, stay = Or(ws.stay, 0) != 0, r = ws.r, time = ws.life * s.stats.dur, spun = 0, held = 0, tk = 0, ox = 0, oy = 0, ux = Cos(a), uy = Sin(a),
+              burst = ws.burst, thru = ws.thru, carry = ws.carry, stay = Or(ws.stay, 0) != 0, r = ws.r, time = ws.life * s.stats.dur, spun = Or(s.stats.augerSpin, 0), held = 0, tk = 0, ox = 0, oy = 0, ux = Cos(a), uy = Sin(a),
               left = 0, felled = 0, life = 1, pierce = 1e9, hit = new HashSet<double>(), age = 0, rot = 0, gold = !!WEAPONS[w.id].evolved });
           }
           if (n == 0) { w.cd = 0.1; return; }

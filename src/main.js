@@ -1947,6 +1947,8 @@ function heroStats() {
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
     ...(st.tumbleMore ? [['iTumble', 'Кусты', '+' + st.tumbleMore, st.tumbleMore]] : []),
     ...(st.tumbleHead ? [['iDryrush', 'Куст подрос', 'как после ' + st.tumbleHead, st.tumbleHead]] : []),
+    ...(st.augerMore ? [['iAuger', 'Буравы', '+' + st.augerMore, st.augerMore]] : []),
+    ...(st.augerSpin ? [['iEverauger', 'Бурав раскручен', 'как за ' + String(st.augerSpin).replace('.', ',') + ' с', st.augerSpin]] : []),
     ...(st.pipeMore ? [['iPipe', 'Зачарует', '+' + st.pipeMore, st.pipeMore]] : []),
     ...(st.pipeFeed ? [['iFoxpipe', 'Чары от добычи', '+' + String(st.pipeFeed).replace('.', ',') + ' с', st.pipeFeed]] : []),
     ...(st.lassoMore ? [['iLasso', 'Арканы', '+' + st.lassoMore, st.lassoMore]] : []),

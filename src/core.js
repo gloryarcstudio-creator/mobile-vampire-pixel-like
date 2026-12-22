@@ -301,7 +301,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0) + (k === 'tumble' ? st.tumbleMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune, Дед Ковыль's bush
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0) + (k === 'tumble' ? st.tumbleMore || 0 : 0) + (k === 'auger' ? st.augerMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune, Дед Ковыль's bush, Рудознатец's auger
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -7929,7 +7929,7 @@ function augerAct(s, w, ws, dt) {
     const a = Math.atan2(t.y - h.y, t.x - h.x);
     s.projectiles.push({ kind: 'auger', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, st: 'fly', tid: t.id,
       dmg: ws.dmg, speed: ws.speed, seek: ws.seek * s.stats.area, tick: ws.tick, ramp: ws.ramp, top: ws.top, hold: ws.hold, through: ws.through * s.stats.area,
-      burst: ws.burst, thru: ws.thru, carry: ws.carry, stay: !!ws.stay, r: ws.r, time: ws.life * s.stats.dur, spun: 0, held: 0, tk: 0, ox: 0, oy: 0, ux: Math.cos(a), uy: Math.sin(a),
+      burst: ws.burst, thru: ws.thru, carry: ws.carry, stay: !!ws.stay, r: ws.r, time: ws.life * s.stats.dur, spun: s.stats.augerSpin || 0, held: 0, tk: 0, ox: 0, oy: 0, ux: Math.cos(a), uy: Math.sin(a),
       left: 0, felled: 0, life: 1, pierce: 1e9, hit: new Set(), age: 0, rot: 0, gold: !!WEAPONS[w.id].evolved });
   }
   if (!n) { w.cd = 0.1; return; }

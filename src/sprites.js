@@ -1478,6 +1478,52 @@ function mkKovyl(f) {
   return PF.outline(p, { ink });
 }
 
+// Рудознатец: an ore-seeker in a slate-grey shirt and a leather apron, a round felt cap with a turned-up brim, a short
+// square rusty beard; a bulging hemp sack of ore on his back (bits of gold and blue stone at its mouth), a small auger's
+// T-handle at his belt; the near hand holds a forked hazel rod out ahead, its tip dipping as he walks and twitching down
+// when he stands, as if it smells ore
+const RUDOBEARD = ['#3e160c', '#6e2c14', '#a04a22', '#cc7038'];
+const RUDOSHIRT = ['#1e2430', '#3a4456', '#5c687e', '#8492a8'];
+const RUDOCAP = ['#1a120c', '#382618', '#5a3e26', '#7e5a38'];
+const RUDOSACK = ['#3a2c14', '#66502a', '#927644', '#bea068', '#e2cc96'];
+function mkProspector(f) {
+  const p = PF.create(22, 28);
+  const { walk, sw, b, flow } = heroGait(f), ink = '#0c0a12';
+  // the sack of ore on his back, a rope over the shoulder, bits of ore at its mouth
+  PF.ellipse(p, 6.2, 13.4 + b, 3.6, 4.4, RUDOSACK, { bias: 0.4 });
+  PF.line(p, 4.4, 9.6 + b, 8, 9.2 + b, RUDOSACK[0]);
+  PF.px(p, 5, 9 + b, R.gold[2]); PF.px(p, 6.4, 8.6 + b, R.blue[3]); PF.px(p, 7.4, 9 + b, R.stone[3]);
+  PF.line(p, 8.4, 10.6 + b, 10.6, 14.4 + b, RUDOSACK[1]);
+  // the far arm low behind
+  PF.capsule(p, 8.8, 12.2 + b, 8 - flow * 0.3, 16 + b, 1.2, 1.1, RUDOSHIRT.slice(0, 3));
+  PF.ellipse(p, 7.8 - flow * 0.3, 16.6 + b, 1, 1, R.skin);
+  // legs in dark trousers, heavy boots
+  PF.capsule(p, 9.6, 19.4 + b, 9.6 - sw, 23.3, 1.3, 1.2, R.pants);
+  PF.capsule(p, 12, 19.4 + b, 12 + sw, 23.3, 1.4, 1.3, R.pants);
+  PF.ellipse(p, 9.8 - sw, 24.6, 2.2, 1.3, R.leather);
+  PF.ellipse(p, 12.6 + sw, 24.6 - (walk && sw > 1 ? 0.6 : 0), 2.3, 1.4, R.leather);
+  // a stocky body: the slate shirt, the leather apron over it to the knee, a belt with the auger's T-handle
+  PF.poly(p, [[8.4, 10.6 + b], [14, 10.6 + b], [14.8, 15.6 + b], [14.6, 19.8 + b], [8, 19.8 + b], [7.8, 15.6 + b]], RUDOSHIRT, { vShade: 0.5, bias: 0.4 });
+  PF.poly(p, [[10, 13 + b], [14.6, 13 + b], [15 + flow * 0.4, 20.8 + b], [9.6 - flow * 0.2, 20.8 + b]], R.leather, { vShade: 0.4, bias: 0.45 });
+  PF.line(p, 7.8, 15.6 + b, 14.8, 15.6 + b, R.leather[0]);
+  PF.line(p, 9, 14.4 + b, 9, 17.6 + b, R.steel[2]); PF.line(p, 8, 14.4 + b, 10, 14.4 + b, R.wood[3]); PF.px(p, 9, 18.2 + b, R.steel[3]);
+  // head: the face, a short square rusty beard, the felt cap with its brim turned up
+  PF.ellipse(p, 12, 7.8 + b, 2.6, 2.7, R.skin, { bias: 0.4, rim: false });
+  PF.poly(p, [[10, 8.6 + b], [14.4, 8.6 + b], [14.4, 11 + b], [13.4, 12 + b], [10.6, 12 + b], [10 - flow * 0.2, 10.6 + b]], RUDOBEARD, { bias: 0.55, rim: false });
+  PF.px(p, 13, 7.4 + b, ink); PF.line(p, 12.4, 6.6 + b, 13.8, 6.6 + b, RUDOBEARD[1]); PF.px(p, 14.4, 8.2 + b, R.skin[3]);
+  PF.ellipse(p, 11.6, 4.6 + b, 3.4, 2.2, RUDOCAP, { bias: 0.45 });
+  PF.line(p, 8.4, 5.8 + b, 14.8, 5.8 + b, RUDOCAP[3]); PF.line(p, 8.6, 6.4 + b, 14.6, 6.4 + b, RUDOCAP[1]);
+  // the near arm forward, the forked hazel rod held out ahead: two prongs into the fist, the tip dipping
+  const dip = walk ? (f % 2 ? 0.8 : 0) : (f === 5 ? 2.2 : 1);
+  PF.capsule(p, 13.2, 11.6 + b, 16, 13.4 + b, 1.2, 1.1, RUDOSHIRT.slice(1, 4));
+  PF.line(p, 16.2, 12.6 + b, 19.4, 15.2 + dip + b, R.wood[3]);
+  PF.line(p, 16.4, 15 + b, 19.4, 15.6 + dip + b, R.wood[2]);
+  PF.line(p, 19.4, 15.4 + dip + b, 20.8, 17.4 + dip * 1.3 + b, R.wood[3]);
+  PF.px(p, 21, 18 + dip * 1.3 + b, R.green[2]);
+  PF.ellipse(p, 16.4, 13.8 + b, 1.1, 1, R.skin.slice(1));
+  return PF.outline(p, { ink });
+}
+
 // Пастушка: a highland shepherd girl in a russet dress and a fleecy sheepskin vest, a green kerchief with little yellow
 // flowers over her hair, a long dark braid down her back, a horn at her belt; the near hand whirls a sling over her head,
 // and the pouch goes once round as she takes a step and back and forth when she stands
@@ -7181,6 +7227,7 @@ const SPRITES = {
   princess: { n: 6, make: mkPrincess },
   piper: { n: 6, make: mkPiper },
   kovyl: { n: 6, make: mkKovyl },
+  prospector: { n: 6, make: mkProspector },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -7656,7 +7703,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
