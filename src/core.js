@@ -72,6 +72,7 @@ function createGame(seed, opts = {}) {
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
+    toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
@@ -1346,6 +1347,27 @@ function iceSystem(s, dt) {
   }
 }
 // a foe's shot flew into a bank: it is buried in the snow with a puff
+// Жабий язык (ENEMIES.*.tongue): the nearest toad sitting between leaps, ready, with the shot within reach of its mouth
+// (a little ahead of it on the shot's side) snaps it up
+let TONGUE_R = -1;
+function toadSnap(s, z) {
+  if (TONGUE_R < 0) { TONGUE_R = 0; for (const d of Object.values(ENEMIES)) if (d.tongue) TONGUE_R = Math.max(TONGUE_R, d.tongue.reach); }
+  let best = null, bd = 1e9;
+  forEnemiesNear(s, z.x, z.y, TONGUE_R + 4, e => {
+    if (e.prop || e.dead) return;
+    const T = ENEMIES[e.type].tongue;
+    if (!T || e.state || e.tongueCd > 0 || e.riseT > 0 || e.fearT > 0 || e.lost || e.thrall || e.under || e.sleep || e.hurl || e.lasso || e.bub || e.swimT > 0) return;
+    const q = Math.hypot(z.x - (e.x + (z.x > e.x ? 3 : -3)), z.y - (e.y - 2));
+    if (q < T.reach && q < bd) { bd = q; best = e; }
+  });
+  if (!best) return false;
+  const T = ENEMIES[best.type].tongue, h = s.hero, mx = best.x + (z.x > best.x ? 3 : -3), my = best.y - 2;
+  z.dead = true; s.toadSnaps++;
+  best.tongueCd = T.cd; best.bellyT = T.glow; best.actCd = Math.max(best.actCd, T.sit); best.cdx = z.x > best.x ? 1 : -1; best.cdy = 0;
+  addFx(s, { type: 'toadtongue', x: mx, y: my, tx: z.x, ty: z.y, t: 0, life: 0.2 });
+  if (Math.abs(best.x - h.x) < s.view.w / 2 + 10 && Math.abs(best.y - h.y) < s.view.h / 2 + 10 && s.t - s.toadSndT >= T.gap) { s.toadSndT = s.t; s.events.push('toadsnap'); }
+  return true;
+}
 function buryShot(s, z) {
   const C = CONFIG.snowbank, h = s.hero, fy = z.y + CONFIG.bog.foot;
   z.dead = true; s.bankShots++;
@@ -1573,6 +1595,7 @@ function enemySystem(s, dt) {
       vx += -dy / d * w; vy += dx / d * w;
     }
     if (e.actCd > 0) e.actCd -= dt;
+    if (def.tongue) { if (e.tongueCd > 0) e.tongueCd -= dt; if (e.bellyT > 0) e.bellyT -= dt; }   // Жабий язык
     if ((e.fearT > 0 || e.lost) && def.siege && e.state) { e.state = null; e.spr = null; e.siegeCd = def.siege.every; }   // a crossbowman scared off (or lost) leaves his stand
     if ((e.fearT > 0 || e.lost) && def.lens && e.state) { e.state = null; e.spr = null; e.lensCd = def.lens.every; }   // a lens-bearer scared off (or lost) drops the light
     if ((e.fearT > 0 || e.lost) && def.jet && e.state) { e.state = null; e.spr = null; e.jetCd = def.jet.every; }   // so does a smith his nozzle
@@ -5273,7 +5296,7 @@ function revengeBurst(s) {
 // ---------- enemy projectiles ----------
 
 function hazardSystem(s, dt) {
-  const h = s.hero, banks = !!MAPS[s.mapId].banks;
+  const h = s.hero, banks = !!MAPS[s.mapId].banks, tongues = MAPS[s.mapId].roster.some(t => ENEMIES[t].tongue);
   for (const z of s.hazards) {
     if (z.dead) continue;
     const k = s.stats.veil > 0 && !z.kind ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
@@ -5296,6 +5319,7 @@ function hazardSystem(s, dt) {
     if (z.t >= z.life) { z.dead = true; continue; }
     if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
+    if (tongues && !z.kind && !z.arrow && !z.quill && !z.drop && (z.vx || z.vy) && toadSnap(s, z)) continue;   // Жабий язык: a toad snapped it up
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'muck') continue;   // a puddle of mire: the hero wades in it (muckAt)
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -9227,6 +9251,7 @@ function loadRun(json) {
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
+  s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)

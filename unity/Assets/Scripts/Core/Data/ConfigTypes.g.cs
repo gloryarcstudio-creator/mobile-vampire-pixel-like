@@ -2152,6 +2152,7 @@ namespace Twilight.Core
         public EnemyDefBlast blast;
         public EnemyDefJet jet;
         public EnemyDefMoth moth;
+        public EnemyDefTongue tongue;
         public EnemyDefHook hook;
         public EnemyDefMuck muck;
         public EnemyDefDam dam;
@@ -2466,6 +2467,15 @@ namespace Twilight.Core
         public double max = double.NaN;
         public double gap = double.NaN;
         public bool spare;
+    }
+
+    public sealed partial class EnemyDefTongue
+    {
+        public double reach = double.NaN;
+        public double cd = double.NaN;
+        public double sit = double.NaN;
+        public double glow = double.NaN;
+        public double gap = double.NaN;
     }
 
     public sealed partial class EnemyDefHook

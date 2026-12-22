@@ -972,6 +972,16 @@ namespace Twilight.Core
               l.fillStyle = i % 2 != 0 ? "rgba(236,248,255," + a.toFixed(3) + ")" : "rgba(80,130,180," + a.toFixed(3) + ")";
               l.fillRect(Round(cx + Cos(an) * v * t), Round(cy - 2 + Sin(an) * v * t + 120 * t * t), 2, 2);
             }
+          } else if (f.type == "toadtongue") {   // Жабий язык: the tongue flicks out to the spell and back, a pink glow at its tip
+            var k = f.t / f.life; var @out = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55; var cx = X(f.x); var cy = Y(f.y);
+            var ex = cx + (X(f.tx) - cx) * @out; var ey = cy + (Y(f.ty) - cy) * @out; var n = Max(1, Round(Hypot(ex - cx, ey - cy)));
+            for (double i = 0; i <= n; i++) {
+              var q = i / n; var x = Round(cx + (ex - cx) * q); var y = Round(cy + (ey - cy) * q);
+              l.fillStyle = "#3a0e1c"; l.fillRect(x, y + 1, 1, 1);
+              l.fillStyle = "#e8708e"; l.fillRect(x, y, 1, 1);
+            }
+            l.fillStyle = "#ff9ab8"; l.fillRect(Round(ex) - 1, Round(ey) - 1, 3, 2);
+            if (k < 0.5) glow(ex, ey, 7, "rgba(255,110,200,A)", 0.5 * (1 - k * 2));
           } else if (f.type == "heronjab") {   // Цапля: the beak darts out along its line, a pale streak fading back from the tip
             var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y) - 4; var ux = Cos(f.a); var uy = Sin(f.a); var L = f.len * PPU;
             var @out = L * Min(1, k / 0.25);   // the tip runs out in the first quarter

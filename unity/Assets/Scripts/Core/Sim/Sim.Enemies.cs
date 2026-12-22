@@ -93,6 +93,7 @@ namespace Twilight.Core
                     vx += -dy / d * w; vy += dx / d * w;
                 }
                 if (e.actCd > 0) e.actCd -= dt;
+                if (T(def.tongue)) { if (e.tongueCd > 0) e.tongueCd -= dt; if (e.bellyT > 0) e.bellyT -= dt; }   // Жабий язык
                 if ((e.fearT > 0 || e.lost != null) && T(def.siege) && T(e.state)) { e.state = null; e.spr = null; e.siegeCd = def.siege.every; }   // a crossbowman scared off (or lost) leaves his stand
                 if ((e.fearT > 0 || e.lost != null) && T(def.lens) && T(e.state)) { e.state = null; e.spr = null; e.lensCd = def.lens.every; }   // a lens-bearer scared off (or lost) drops the light
                 if ((e.fearT > 0 || e.lost != null) && T(def.jet) && T(e.state)) { e.state = null; e.spr = null; e.jetCd = def.jet.every; }   // so does a smith his nozzle

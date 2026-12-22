@@ -4669,6 +4669,42 @@ const META = {
       && heronT.shield[0] === 0 && heronT.shield[2] === 0 && heronT.shield[3] === 1 && heronT.shield[4] >= 30 && heronT.shield[4] < 40
       && heronT.prey.join() === 'true,1,1,0' && heronT.leave.join() === 'fly,1'
       && heronT.cap[0] === heronT.cap[1] && heronT.ev === 'heronup,heronaim,heronjab' && heronT.where === 'marsh' && /^(\d+x\d+,){5}\d+x\d+$/.test(heronT.spr), JSON.stringify(heronT));
+  // Жабий язык (C257): a toad sitting between leaps snaps up a spell flying by its mouth (the hero behind it is spared),
+  // then cools down; a toad in mid-leap, an arrow, a toad cooling down let it by
+  const toadT = await game(() => {
+    const S = window.__sr, T = S.ENEMIES.toad.tongue, r = {}, ev = new Set();
+    const mk = () => {
+      const g = createGame(8, { map: 'marsh' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      g.stats.shell = 0; g.stats.veil = 0; g.tide = 0;
+      return g;
+    };
+    const toad = (g, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, 'toad', h.x + dx, h.y + dy); e.riseT = 0; e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1e6; e.actCd = 1e9; return e; };
+    const orb = (g, dx, dy, ex) => { const h = g.hero, ox = h.x + dx, oy = h.y + dy, ax = h.x - ox, ay = h.y - oy, al = Math.hypot(ax, ay); const z = { x: ox, y: oy, vx: ax / al * 58, vy: ay / al * 58, r: 3, dmg: 7, t: 0, life: 4, dead: false, arrow: false, by: 'shaman', ...(ex || {}) }; g.hazards.push(z); return z; };
+    const run = (g, n) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const k of g.events) ev.add(k); } };
+    { // a spell from the right, a toad sitting on its way: snapped up, the hero unhurt; the toad cools down, its belly lit
+      const g = mk(), h = g.hero, e = toad(g, 30, 0), hp0 = h.hp, z = orb(g, 90, 0);
+      run(g, 70);
+      r.snap = [z.dead, g.toadSnaps, +(hp0 - h.hp).toFixed(2), e.tongueCd > 0 && e.tongueCd < T.cd, e.bellyT > 0, e.state === null];
+      // a second spell at once: the toad still digests the first, so it flies by and hits him
+      h.iframes = 0; const hp1 = h.hp; orb(g, 90, 0); run(g, 120);
+      r.cool = [g.toadSnaps, +(hp1 - h.hp).toFixed(2) > 0];
+    }
+    { // a toad in mid-leap lets it by; so does a ready toad an arrow
+      const g = mk(), h = g.hero, e = toad(g, 30, 0); e.state = 'dash'; e.stateT = 1e9; e.cdx = 0; e.cdy = 0;
+      const hp0 = h.hp; orb(g, 90, 0); run(g, 120);
+      r.leap = [g.toadSnaps, +(hp0 - h.hp).toFixed(2) > 0];
+      const g2 = mk(), h2 = g2.hero; toad(g2, 30, 0); const a = orb(g2, 90, 0, { arrow: true }); run(g2, 10);
+      r.arrow = [g2.toadSnaps, a.dead];
+    }
+    r.ev = ev.has('toadsnap');
+    r.who = Object.entries(S.ENEMIES).filter(([, d]) => d.tongue).map(([id]) => id).join();
+    return r;
+  });
+  check('Жабий язык: жаба между прыжками ловит колдовской сгусток у рта, и герой за ней цел; потом переваривает, и следующий пролетает; в прыжке и стрелу не ловит',
+    toadT.snap.join() === 'true,1,0,true,true,true' && toadT.cool.join() === '1,true' && toadT.leap.join() === '0,true' && toadT.arrow.join() === '0,false' && toadT.ev && toadT.who === 'toad',
+    JSON.stringify(toadT));
   // Мёртвый стрелок (C245): his arrow sticks in the first foe on its line and wounds it `stick.mul` × as hard; the hero
   // behind is spared. A ghost on the line lets it through; with nobody between, it hits the hero
   const arrowT = await game(() => {
@@ -6404,10 +6440,9 @@ const META = {
   // Перо буревестника: offered only after three dashes; with three of it the dash is back 45% sooner and cuts each foe on
   // its way once, throwing it aside. A foe off its line is not touched, and without the feather the dash cuts no one
   const feather = await game(() => {
-    const S = window.__sr, g = S.game, h = g.hero, D = S.CONFIG.dash;
-    const keep = g.weapons.slice(), acc = g.spawnAcc, god = g.god, crit = g.stats.crit;
-    for (const e of g.enemies) e.dead = true;
-    g.weapons.length = 0; g.spawnAcc = -1e9; g.god = true; g.hazards.length = 0; g.funnel = null; g.funnelT = 1e9;
+    // its own game: in the live run something (a passing herd?) once hit all three pinned skeletons for ~5000 (C257)
+    const S = window.__sr, g = createGame(8, { map: 'forest' }), h = g.hero, D = S.CONFIG.dash;
+    g.weapons.length = 0; g.spawnAcc = -1e9; g.god = true; g.herdT = 1e9; g.propT = 1e9; g.starT = 1e9; g.nextBoss = 1e9;
     const run = () => {
       g.dashCd = 0; h.dashT = 0; g.stats.crit = -1;
       const foe = (dx, dy) => { const e = S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.dmg = 0; return e; };
@@ -6425,8 +6460,7 @@ const META = {
     g.passives = pas; g.dashes = d0;
     S.applyUpgrade(g, { kind: 'passive', id: 'feather', level: 3 });
     const three = run();
-    S.applyUpgrade(g, { kind: 'passive', id: 'feather', level: 0 }); delete g.passives.feather;   // back as it was
-    g.weapons.push(...keep); g.spawnAcc = acc; g.god = god; g.stats.crit = crit; g.dashCd = 0; g.dashMax = 0;
+    S.applyUpgrade(g, { kind: 'passive', id: 'feather', level: 0 }); delete g.passives.feather;
     return { plain, three, early, later, full, room, gone: !g.passives.feather };
   });
   check('Перо буревестника выпадает после трёх рывков и не занимает места, рывок с ним быстрее перезаряжается и рассекает врагов на пути, кроме стоящих в стороне', !feather.early && feather.later && feather.full && feather.room && feather.plain.cd === 6 && feather.plain.on === 0

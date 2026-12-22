@@ -5286,6 +5286,7 @@ function createRenderer(canvas) {
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
+      if (d.tongue && a.bellyT > 0 && !ice) glow(sx, sy + bob + 2, 10, 'rgba(255,110,200,A)', 0.45 * Math.min(1, a.bellyT / 0.5) * (0.8 + 0.2 * Math.sin(s.t * 12)));   // Жабий язык: the swallowed spell glows in its belly
       if (d.hear && a.state === 'listen' && !ice) {   // Слепыш: it listens, ears spread; faint rings of hearing ripple out from them
         for (const sg of [-1, 1]) for (let i = 0; i < 2; i++) {
           const q = (s.t * 1.6 + i / 2 + a.phase) % 1, R = 3 + q * 6, ex = sx + sg * 5 + (flip ? -1 : 1), ey = sy + bob - 5;
@@ -7152,6 +7153,16 @@ function createRenderer(canvas) {
           l.fillStyle = i % 2 ? `rgba(236,248,255,${a.toFixed(3)})` : `rgba(80,130,180,${a.toFixed(3)})`;
           l.fillRect(Math.round(cx + Math.cos(an) * v * t), Math.round(cy - 2 + Math.sin(an) * v * t + 120 * t * t), 2, 2);
         }
+      } else if (f.type === 'toadtongue') {   // Жабий язык: the tongue flicks out to the spell and back, a pink glow at its tip
+        const k = f.t / f.life, out = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55, cx = X(f.x), cy = Y(f.y);
+        const ex = cx + (X(f.tx) - cx) * out, ey = cy + (Y(f.ty) - cy) * out, n = Math.max(1, Math.round(Math.hypot(ex - cx, ey - cy)));
+        for (let i = 0; i <= n; i++) {
+          const q = i / n, x = Math.round(cx + (ex - cx) * q), y = Math.round(cy + (ey - cy) * q);
+          l.fillStyle = '#3a0e1c'; l.fillRect(x, y + 1, 1, 1);
+          l.fillStyle = '#e8708e'; l.fillRect(x, y, 1, 1);
+        }
+        l.fillStyle = '#ff9ab8'; l.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 3, 2);
+        if (k < 0.5) glow(ex, ey, 7, 'rgba(255,110,200,A)', 0.5 * (1 - k * 2));
       } else if (f.type === 'heronjab') {   // Цапля: the beak darts out along its line, a pale streak fading back from the tip
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y) - 4, ux = Math.cos(f.a), uy = Math.sin(f.a), L = f.len * PPU;
         const out = L * Math.min(1, k / 0.25);   // the tip runs out in the first quarter

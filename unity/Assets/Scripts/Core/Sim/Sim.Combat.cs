@@ -81,7 +81,8 @@ namespace Twilight.Core
 
         internal static void hazardSystem(Game s, double dt)
         {
-          var h = s.hero; var banks = MAPS[s.mapId].banks;
+          var h = s.hero; var banks = MAPS[s.mapId].banks; bool tongues = false;
+          foreach (var t in MAPS[s.mapId].roster) if (T(ENEMIES[t].tongue)) { tongues = true; break; }
           for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
             if (z.dead) continue;
             var k = s.stats.veil > 0 && !T(z.kind) ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
@@ -104,6 +105,7 @@ namespace Twilight.Core
             if (z.t >= z.life) { z.dead = true; continue; }
             if (banks && !T(z.kind) && (T(z.vx) || T(z.vy)) && bankAt(s, z.x, z.y + CONFIG.bog.foot) != null) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
             if (z.stick != null && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
+            if (tongues && !T(z.kind) && !z.arrow && !z.quill && !z.drop && (T(z.vx) || T(z.vy)) && toadSnap(s, z)) continue;   // Жабий язык: a toad snapped it up
             var dx = z.x - h.x; var dy = z.y - h.y; var rr = z.r + h.r;
             if (z.kind == "muck") continue;   // a puddle of mire: the hero wades in it (muckAt)
             if (z.kind == "frost") {   // ice slick: no damage, slows while the hero stands on it

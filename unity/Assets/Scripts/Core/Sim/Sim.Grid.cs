@@ -138,6 +138,28 @@ namespace Twilight.Core
             }
         }
         // a foe's shot flew into a bank: it is buried in the snow with a puff
+        // Жабий язык (ENEMIES.*.tongue): the nearest toad sitting between leaps, ready, with the shot within reach of its mouth
+        // (a little ahead of it on the shot's side) snaps it up
+        static double TONGUE_R = -1;
+        internal static bool toadSnap(Game s, Hazard z)
+        {
+          if (TONGUE_R < 0) { TONGUE_R = 0; foreach (var d in ENEMIES.Values) if (T(d.tongue)) TONGUE_R = Max(TONGUE_R, d.tongue.reach); }
+          Foe best = null; double bd = 1e9;
+          forEnemiesNear(s, z.x, z.y, TONGUE_R + 4, e => {
+            if (e.prop || e.dead) return;
+            var Tg = ENEMIES[e.type].tongue;
+            if (!T(Tg) || T(e.state) || e.tongueCd > 0 || e.riseT > 0 || e.fearT > 0 || T(e.lost) || e.thrall != null || e.under || e.sleep || e.hurl != null || e.lasso != null || e.bub != null || e.swimT > 0) return;
+            double q = Hypot(z.x - (e.x + (z.x > e.x ? 3 : -3)), z.y - (e.y - 2));
+            if (q < Tg.reach && q < bd) { bd = q; best = e; }
+          });
+          if (best == null) return false;
+          var T0 = ENEMIES[best.type].tongue; var h = s.hero; double mx = best.x + (z.x > best.x ? 3 : -3), my = best.y - 2;
+          z.dead = true; s.toadSnaps++;
+          best.tongueCd = T0.cd; best.bellyT = T0.glow; best.actCd = Max(best.actCd, T0.sit); best.cdx = z.x > best.x ? 1 : -1; best.cdy = 0;
+          addFx(s, new Fx { type = "toadtongue", x = mx, y = my, tx = z.x, ty = z.y, t = 0, life = 0.2 });
+          if (Abs(best.x - h.x) < s.view.w / 2 + 10 && Abs(best.y - h.y) < s.view.h / 2 + 10 && s.t - s.toadSndT >= T0.gap) { s.toadSndT = s.t; s.events.Add("toadsnap"); }
+          return true;
+        }
         internal static void buryShot(Game s, Hazard z)
         {
             var C = CONFIG.snowbank; var h = s.hero; double fy = z.y + CONFIG.bog.foot;

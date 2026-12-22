@@ -2207,8 +2207,12 @@ const ENEMIES = {
   // Misty marsh
   mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
+  // Жабий язык (C257): a toad sitting between leaps snaps up a glowing shot (an orb or a hex, not an arrow, a quill or a
+  // drop) that flies within `reach` of its mouth, as if it were a moth: the shot is gone. Then it sits `sit` s more, its
+  // belly glowing `glow` s, and can snap again after `cd` s. The sound no oftener than `gap` s
   toad:     { name: 'Жаба-прыгунья',    sprite: 'toad',     hp: 15,  speed: 10, dmg: 6,  r: 5,  xp: 2, from: 55,  weight: 5,
-              charge: { range: 999, windup: 0.32, dash: 0.3, speed: 150, rest: 0.2, cd: 0.8, hop: true } },   // moves in leaps
+              charge: { range: 999, windup: 0.32, dash: 0.3, speed: 150, rest: 0.2, cd: 0.8, hop: true },   // moves in leaps
+              tongue: { reach: 30, cd: 2.5, sit: 0.4, glow: 1.5, gap: 0.2 } },
   angler:   { name: 'Болотный удильщик', sprite: 'angler',  hp: 30,  speed: 20, dmg: 7,  r: 6,  xp: 5, from: 300, weight: 0.9,
               hook: { keep: 62, range: 105, near: 26, first: 2, every: 8, gap: 3, windup: 0.9, speed: 160, len: 115, r: 3, back: 240,
                       pull: 210, to: 16, hit: 0.6, lure: [5, -6] } },   // casts a hook down the line he shows; on the hero it drags him in.
@@ -2463,7 +2467,7 @@ const LORE = {
   ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
   gnat: 'Тучка мошкары. Кусает слабо, зато налетает тучами и вьётся зигзагом.',
-  toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь.',
+  toad: 'Ползает еле-еле, зато прыгает. Присела — сейчас прыгнет туда, где ты стоишь. Колдовской сгусток, что пролетает мимо, она ловит языком, как мотылька, и потом сидит, светясь брюхом.',
   beaver: 'Старый бобр с проседью на загривке и обгрызенным хвостом. Топь он считает своей запрудой, а героя щепкой, которую надо остановить. Шлёпнет хвостом по воде, и поперёк пути, куда ты бежишь, из тины встают брёвна. Запруда стоит недолго, но держит всех, кто ходит: и тебя, и тех, кто гонится за тобой. Рывок её перескакивает.',
   kikimora: 'Болотная хозяйка в космах тины. Держится поодаль, набирает над головой ком грязи и швыряет туда, куда ты идёшь: на земле заранее темнеет метка. Ком бьёт, а растёкшаяся лужа держит, как трясина. Сверни, пока ком летит.',
   angler: 'Сидит в тине, над пастью качается светящаяся приманка. Закидывает крючок по прямой: зацепит героя, подтянет к самой пасти. Перед броском приманка разгорается, а красная линия показывает, куда полетит крючок. Рывок срывает с крючка.',
@@ -2859,6 +2863,7 @@ const TIPS = {
   banks:  { run: true, text: 'Сугроб погасил выстрел! Встань в сугроб или за него, и сгустки шаманов и чары ворожей увязнут в снегу' },
   thinice: { run: true, text: 'Тонкий лёд проломился под тяжёлым врагом! Веди троллей, йети и щитоносцев по ледяным пятнам: кто тяжёл, провалится и застрянет в воде. Сам по открытой воде бредёшь медленно.' },
   carrion: { run: true, text: 'Грифы слетелись к падали! Убитый тролль, вепрь или скорпион лежит на песке, и гриф после первого броска садится клевать его, забыв о тебе. На земле его бьёт оружие.' },
+  toadsnap: { run: true, text: 'Жаба поймала языком колдовской сгусток! Жабы ловят огоньки шамана: держи их между собой и колдуном' },
   rookpeck: { run: true, text: 'Грач клюнул огонёк в руке шамана, и заклятье рвануло! Грачи кидаются на огоньки: води стаю мимо колдунов.' },
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
@@ -10565,6 +10570,7 @@ function createGame(seed, opts = {}) {
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
+    toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
@@ -11839,6 +11845,27 @@ function iceSystem(s, dt) {
   }
 }
 // a foe's shot flew into a bank: it is buried in the snow with a puff
+// Жабий язык (ENEMIES.*.tongue): the nearest toad sitting between leaps, ready, with the shot within reach of its mouth
+// (a little ahead of it on the shot's side) snaps it up
+let TONGUE_R = -1;
+function toadSnap(s, z) {
+  if (TONGUE_R < 0) { TONGUE_R = 0; for (const d of Object.values(ENEMIES)) if (d.tongue) TONGUE_R = Math.max(TONGUE_R, d.tongue.reach); }
+  let best = null, bd = 1e9;
+  forEnemiesNear(s, z.x, z.y, TONGUE_R + 4, e => {
+    if (e.prop || e.dead) return;
+    const T = ENEMIES[e.type].tongue;
+    if (!T || e.state || e.tongueCd > 0 || e.riseT > 0 || e.fearT > 0 || e.lost || e.thrall || e.under || e.sleep || e.hurl || e.lasso || e.bub || e.swimT > 0) return;
+    const q = Math.hypot(z.x - (e.x + (z.x > e.x ? 3 : -3)), z.y - (e.y - 2));
+    if (q < T.reach && q < bd) { bd = q; best = e; }
+  });
+  if (!best) return false;
+  const T = ENEMIES[best.type].tongue, h = s.hero, mx = best.x + (z.x > best.x ? 3 : -3), my = best.y - 2;
+  z.dead = true; s.toadSnaps++;
+  best.tongueCd = T.cd; best.bellyT = T.glow; best.actCd = Math.max(best.actCd, T.sit); best.cdx = z.x > best.x ? 1 : -1; best.cdy = 0;
+  addFx(s, { type: 'toadtongue', x: mx, y: my, tx: z.x, ty: z.y, t: 0, life: 0.2 });
+  if (Math.abs(best.x - h.x) < s.view.w / 2 + 10 && Math.abs(best.y - h.y) < s.view.h / 2 + 10 && s.t - s.toadSndT >= T.gap) { s.toadSndT = s.t; s.events.push('toadsnap'); }
+  return true;
+}
 function buryShot(s, z) {
   const C = CONFIG.snowbank, h = s.hero, fy = z.y + CONFIG.bog.foot;
   z.dead = true; s.bankShots++;
@@ -12066,6 +12093,7 @@ function enemySystem(s, dt) {
       vx += -dy / d * w; vy += dx / d * w;
     }
     if (e.actCd > 0) e.actCd -= dt;
+    if (def.tongue) { if (e.tongueCd > 0) e.tongueCd -= dt; if (e.bellyT > 0) e.bellyT -= dt; }   // Жабий язык
     if ((e.fearT > 0 || e.lost) && def.siege && e.state) { e.state = null; e.spr = null; e.siegeCd = def.siege.every; }   // a crossbowman scared off (or lost) leaves his stand
     if ((e.fearT > 0 || e.lost) && def.lens && e.state) { e.state = null; e.spr = null; e.lensCd = def.lens.every; }   // a lens-bearer scared off (or lost) drops the light
     if ((e.fearT > 0 || e.lost) && def.jet && e.state) { e.state = null; e.spr = null; e.jetCd = def.jet.every; }   // so does a smith his nozzle
@@ -15766,7 +15794,7 @@ function revengeBurst(s) {
 // ---------- enemy projectiles ----------
 
 function hazardSystem(s, dt) {
-  const h = s.hero, banks = !!MAPS[s.mapId].banks;
+  const h = s.hero, banks = !!MAPS[s.mapId].banks, tongues = MAPS[s.mapId].roster.some(t => ENEMIES[t].tongue);
   for (const z of s.hazards) {
     if (z.dead) continue;
     const k = s.stats.veil > 0 && !z.kind ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
@@ -15789,6 +15817,7 @@ function hazardSystem(s, dt) {
     if (z.t >= z.life) { z.dead = true; continue; }
     if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
+    if (tongues && !z.kind && !z.arrow && !z.quill && !z.drop && (z.vx || z.vy) && toadSnap(s, z)) continue;   // Жабий язык: a toad snapped it up
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
     if (z.kind === 'muck') continue;   // a puddle of mire: the hero wades in it (muckAt)
     if (z.kind === 'frost') {   // ice slick: no damage, slows while the hero stands on it
@@ -19720,6 +19749,7 @@ function loadRun(json) {
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
+  s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
@@ -25282,6 +25312,7 @@ function createRenderer(canvas) {
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
+      if (d.tongue && a.bellyT > 0 && !ice) glow(sx, sy + bob + 2, 10, 'rgba(255,110,200,A)', 0.45 * Math.min(1, a.bellyT / 0.5) * (0.8 + 0.2 * Math.sin(s.t * 12)));   // Жабий язык: the swallowed spell glows in its belly
       if (d.hear && a.state === 'listen' && !ice) {   // Слепыш: it listens, ears spread; faint rings of hearing ripple out from them
         for (const sg of [-1, 1]) for (let i = 0; i < 2; i++) {
           const q = (s.t * 1.6 + i / 2 + a.phase) % 1, R = 3 + q * 6, ex = sx + sg * 5 + (flip ? -1 : 1), ey = sy + bob - 5;
@@ -27148,6 +27179,16 @@ function createRenderer(canvas) {
           l.fillStyle = i % 2 ? `rgba(236,248,255,${a.toFixed(3)})` : `rgba(80,130,180,${a.toFixed(3)})`;
           l.fillRect(Math.round(cx + Math.cos(an) * v * t), Math.round(cy - 2 + Math.sin(an) * v * t + 120 * t * t), 2, 2);
         }
+      } else if (f.type === 'toadtongue') {   // Жабий язык: the tongue flicks out to the spell and back, a pink glow at its tip
+        const k = f.t / f.life, out = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55, cx = X(f.x), cy = Y(f.y);
+        const ex = cx + (X(f.tx) - cx) * out, ey = cy + (Y(f.ty) - cy) * out, n = Math.max(1, Math.round(Math.hypot(ex - cx, ey - cy)));
+        for (let i = 0; i <= n; i++) {
+          const q = i / n, x = Math.round(cx + (ex - cx) * q), y = Math.round(cy + (ey - cy) * q);
+          l.fillStyle = '#3a0e1c'; l.fillRect(x, y + 1, 1, 1);
+          l.fillStyle = '#e8708e'; l.fillRect(x, y, 1, 1);
+        }
+        l.fillStyle = '#ff9ab8'; l.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 3, 2);
+        if (k < 0.5) glow(ex, ey, 7, 'rgba(255,110,200,A)', 0.5 * (1 - k * 2));
       } else if (f.type === 'heronjab') {   // Цапля: the beak darts out along its line, a pale streak fading back from the tip
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y) - 4, ux = Math.cos(f.a), uy = Math.sin(f.a), L = f.len * PPU;
         const out = L * Math.min(1, k / 0.25);   // the tip runs out in the first quarter
@@ -29271,6 +29312,7 @@ function createAudio() {
     molerun:  [600, () => { tone(1500, 2300, 0.07, 'square', 0.006); tone(1900, 2700, 0.06, 'square', 0.005, 0.09); for (let i = 0; i < 4; i++) hiss(0.12 + i * 0.06, 0.05, 'bandpass', 2600 + i * 300, 0.03 - i * 0.004, 1.2); }],   // Слепыш: a thin squeak as it hears him, and claws scrabbling off
     arrowfoe: [120, () => { tone(260, 150, 0.05, 'square', 0.009); puff(0.04, 0.008); tone(1300, 900, 0.03, 'triangle', 0.004, 0.01); }],   // Мёртвый стрелок: the dull thunk of an arrow going into one of his own
     crowhop:  [180, () => { hiss(0, 0.08, 'bandpass', 1700, 0.02, 0.8); tone(150, 110, 0.05, 'triangle', 0.007, 0.03); }],   // Пугало: a rustle of straw as it hops, the pole thuds down
+    toadsnap: [200, () => { tone(900, 300, 0.05, 'triangle', 0.009); hiss(0.02, 0.04, 'bandpass', 1800, 0.01, 1.4); tone(140, 90, 0.09, 'sine', 0.014, 0.07); }],   // Жабий язык: a wet flick of the tongue, then a gulp
     heronup:  [400, () => { hiss(0, 0.07, 'lowpass', 700, 0.02, 0.7); hiss(0.11, 0.07, 'lowpass', 650, 0.018, 0.7); hiss(0.22, 0.06, 'lowpass', 600, 0.012, 0.7); }],   // Цапля: heavy slow wingbeats as she takes off
     heronaim: [300, () => { tone(260, 190, 0.13, 'sawtooth', 0.008); tone(268, 196, 0.13, 'square', 0.004, 0.01); hiss(0, 0.1, 'bandpass', 900, 0.006, 1.5); }],   // ...a harsh croak as she draws her neck back
     heronjab: [150, () => { hiss(0, 0.06, 'bandpass', 2600, 0.016, 1.2); tone(1100, 1500, 0.025, 'square', 0.004, 0.045); }],   // ...and the swish of the beak, a click at its end
@@ -30794,6 +30836,7 @@ function showBeast(id, back) {
     ...(d.skate ? [['Брызги', `носится по прямой и у края экрана разворачивается на героя; проскочив мимо, брызжет назад: ${d.skate.spray.n} капли по ${d.skate.spray.dmg}`]] : []),
     ...(d.prowl ? [['Прыжок', `заходит со спины, припадает к земле и прыгает туда, куда ты идёшь: бьёт на ${Math.round(d.dmg * d.prowl.bite)}`]] : []),
     ...(d.gaze ? [['Взгляд', `стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в ${Math.round(d.gaze.far)} шагах и ближе скачет к тебе`]] : []),
+    ...(d.tongue ? [['Язык', `сидя между прыжками, ловит колдовской сгусток в ${d.tongue.reach} шагах от себя; потом ${String(d.tongue.cd).replace('.', ',')} с переваривает`]] : []),
     ...(d.jab ? [['Клюв', `ждёт в луже у тебя на пути; подойдёшь на ${d.jab.reach} шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на ${d.jab.dmg}. Кто первый на линии, тому и удар: врагу ${d.jab.foe}, мелочь глотает целиком`]] : []),
     ...(d.straw ? [['Солома', `подожжённый горит в ${d.straw.burn === 2 ? 'два' : d.straw.burn} раза сильнее`]] : []),
     ...(d.hear ? [['Слух', `слышит шаги за ${d.hear.r} шагов (крадущегося ближе), рывок в ${String(d.hear.loud).replace('.', ',')} раза дальше; на бегу бьёт на ${Math.round(d.dmg * d.hear.bite)}. Замри на ${String(d.hear.still).replace('.', ',')} с, и он тебя потеряет`]] : []),
@@ -32725,6 +32768,7 @@ function handleEvents() {
     else if (ev === 'molerun') wantTip('mole', 0.2);
     else if (ev === 'crowhop') wantTip('scarecrow', 0.3);
     else if (ev === 'heronaim') wantTip('heron', 0.1);
+    else if (ev === 'toadsnap') wantTip('toadsnap', 0.3);
     else if (ev === 'lay') wantTip('brooder', 0.6);
     else if (ev === 'swellup') wantTip('bloater', 0.1);
     else if (ev === 'conethrow') wantTip('squirrel', 0.1);
