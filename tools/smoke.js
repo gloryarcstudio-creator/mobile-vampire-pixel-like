@@ -3817,6 +3817,57 @@ const META = {
   });
   check('Перекати-поле: куст катится к ближнему врагу, бьёт каждого, кого переедет, один раз (14, затем на 2 сильнее за каждого сбитого прежде), растёт на 0,45 за каждого и вязнет на 2,5%; через 2,6 с или у края экрана рассыпается колючками: 10 + 2 за сбитого всем в его размере × 2,2; «Суховей» (с Сапогами странника), набрав троих, отпускает два молодых куста в 0,7 размера',
     tumbleT.ok, JSON.stringify(tumbleT));
+  // Гномий бурав: the auger flies at the toughest foe in sight within 140 (not the nearest), bores in and strikes every 0.2 s
+  // for 5 × its spin (±10%, as every blow; a scorch: the foe washes pale, not white) (1 + 1 a second bored, at most 4); after 3 s in a foe that won't fall it pulls out and flies home. A
+  // felled foe it bursts out through, 60 on along its way, striking whoever is on that line (5 × spin), and with 0.6 of its
+  // spin bores into the toughest within 70. Two augers go at two foes; a calm elk is let be. Вечный бур (with Застывший
+  // миг) never pulls out and keeps all its spin
+  const augerT = await game(() => {
+    const S = window.__sr, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9;
+      if (id) for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; if (id) g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y, hp) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = hp || 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n) => { for (let i = 0; i < n; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); };
+    const aug = g => g.projectiles.filter(p => p.kind === 'auger');
+    const r = {};
+    { const A = mk('auger'), g = A.g, h = A.h, near = foe(g, 'skeleton', h.x + 30, h.y, 300), tough = foe(g, 'skeleton', h.x - 40, h.y + 50, 900);
+      step(g, 1); const p = aug(g)[0]; r.start = [g.augerN, !!p, g.events.includes('auger'), p && p.tid === tough.id].join();
+      let n = 0; while (p.st === 'fly' && n++ < 120) step(g, 1);
+      const bites = []; let last = tough.hp;
+      for (let i = 0; i < 70; i++) { step(g, 1); if (tough.hp < last) { bites.push(Math.round((last - tough.hp) * 10) / 10); last = tough.hp; } }
+      r.bore = [p.st, g.augerBores, bites.slice(0, 5).join(':'), Math.round(near.maxHp - near.hp), !!tough.soft].join('/');
+      for (let i = 0; i < 200 && p.st === 'bore'; i++) step(g, 1);
+      const held = +p.held.toFixed(2), st = p.st; for (let i = 0; i < 120 && p.life > 0; i++) step(g, 1);
+      r.pull = [st, held, g.augerPulls, tough.dead, p.life, Math.round(tough.maxHp - tough.hp)].join('/'); }
+    { const A = mk('auger'), g = A.g, h = A.h, frail = foe(g, 'skeleton', h.x, h.y + 100, 20), back = foe(g, 'skeleton', h.x, h.y + 150);
+      step(g, 1); const p = aug(g)[0], tid = p.tid; let fx = false, hit = 0, ev = false;
+      for (let i = 0; i < 120 && !frail.dead; i++) step(g, 1);
+      for (let i = 0; i < 60 && p.st !== 'bore'; i++) { step(g, 1); fx = fx || g.fx.some(f => f.type === 'augerburst'); ev = ev || g.events.includes('augerburst'); if (!hit && back.hp < back.maxHp) hit = Math.round((back.maxHp - back.hp) * 10) / 10; }
+      r.thru = [tid === frail.id, frail.dead, g.augerKills, fx, ev, hit, g.augerLine, p.tid === back.id, p.st, g.augerBores, +p.spun.toFixed(2)].join('/'); }
+    { const A = mk('auger', 4), g = A.g, h = A.h, a = foe(g, 'skeleton', h.x + 30, h.y + 20, 500), b = foe(g, 'skeleton', h.x - 30, h.y + 30, 400), c = foe(g, 'skeleton', h.x, h.y - 40, 50);
+      const elk = foe(g, 'elk', h.x + 10, h.y - 30, 1e5);
+      step(g, 1); r.two = [aug(g).length, aug(g).map(p => [a, b, c, elk].findIndex(e => e.id === p.tid)).join(), elk.calm].join('/'); }
+    { const A = mk('auger', 6), g = A.g;
+      const before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'stasis', level: L });
+      r.evo = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const A = mk('everauger'), g = A.g, h = A.h; A.w.st.count = 1; const t = foe(g, 'skeleton', h.x + 40, h.y, 1e5);
+      step(g, 1); const p = aug(g)[0]; step(g, 60 * 5); r.ever = [p.st, p.held > 4, p.gold, Math.min(p.top, 1 + p.ramp * p.spun), p.carry].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'auger', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = [!!S.renderer.iconURL('iAuger', 3), !!S.renderer.iconURL('iEverauger', 3), S.renderer.sprite('auger', 0).width, S.renderer.sprite('augerEver', 3).height].join();
+    r.ok = r.start === '1,true,true,true' && /^bore\/1\/[5-7]:[6-8]:[7-9]:([89]|10):(9|1[01])\/0\/true$/.test(r.bore) && /^home\/3(\.0\d)?\/1\/false\/0\/(1[5-9]\d|2[0-2]\d)$/.test(r.pull)
+      && /^true\/true\/1\/true\/true\/[7-9]\/1\/true\/bore\/2\/0\.3[67]$/.test(r.thru) && r.two === '2/0,1/true' && r.evo === '-/everauger'
+      && /^bore\/true\/true\/6\/1$/.test(r.ever) && r.icons === 'true,true,17,7'
+      && r.card === 'Урон 5 → 8|Раскрутка за секунду 1 → 1,5 · Раскрутка до 4 → 5|Буравы 1 → 2|Летает 6 → 8 с · Прошивает на 60 → 90|Буравы 2 → 3 · Урон 8 → 11';
+    return r;
+  });
+  check('Гномий бурав: летит в самого крепкого врага на виде (не в ближнего), вгрызается и бьёт раз в 0,2 с на 5 × раскрутку (6, 7, 8, 9, 10…), через 3 с выходит из непадающего и летит домой; сквозь сваленного прошивает на 60 и с 0,6 раскрутки вгрызается в следующего; два бурава летят в двух разных, спокойного лося не трогают; «Вечный бур» (с Застывшим мигом) не выходит и не остывает',
+    augerT.ok, JSON.stringify(augerT));
   // Княжна: she starts with Гранёный венец and 85 health. A crystal at her feet sends a shard out: it fells a frail
   // skeleton 40 ahead, and there it bursts into two splinters, 0.45 rad either side of its way, that fly half as far and
   // strike the two skeletons 30 on and 14 to each side for 0.6 of its blow (~7). The wanderer's shard fells the frail one

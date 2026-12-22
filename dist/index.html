@@ -1842,6 +1842,25 @@ const WEAPONS = {
       { text: '+1 перекати-поле, +8 урона', mod: { count: 1, dmg: 8 } },
     ],
   },
+  // Гномий бурав: an iron auger that hunts the toughest foe. When the weapon is ready and fewer than `count` of its augers
+  // are out, the rest fly (at `speed`) each at its own foe: the ones in sight within `range` of the hero with the most life
+  // left. One that gets there bores in: a blow every `tick` s of `dmg` × its spin, the spin 1 + `ramp` for each second it
+  // has bored, at most `top`. After `hold` s in one foe it pulls out and flies home. When the foe falls, the auger bursts
+  // out through him and on `through` along its way, `burst` × as fast, striking each foe on that line once (dmg × spin ×
+  // `thru`); it keeps `carry` of its spin and bores into the toughest foe within `seek` of it. With none, or after `life`
+  // s out, it flies home. Вечный бур (`stay`): never pulls out, and keeps all its spin
+  auger: {
+    name: 'Гномий бурав', icon: 'iAuger', kind: 'auger', max: 6,
+    desc: 'Бурав летит в самого крепкого врага рядом и вгрызается в него: чем дольше сверлит, тем сильнее бьёт. Свалив врага, прошивает его насквозь и ищет следующего.',
+    base: { dmg: 5, cd: 2.6, count: 1, speed: 170, range: 140, seek: 70, tick: 0.2, ramp: 1, top: 4, hold: 3, life: 6, through: 60, burst: 1.5, thru: 1, carry: 0.6, r: 3 },
+    levels: [
+      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: 'Раскручивается быстрее и сильнее', mod: { ramp: 0.5, top: 1 } },
+      { text: '+1 бурав', mod: { count: 1 } },
+      { text: 'Летает дольше, прошивает дальше', mod: { life: 2, through: 30 } },
+      { text: '+1 бурав, +3 урона', mod: { count: 1, dmg: 3 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -2041,6 +2060,11 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Сухой ветер гонит три больших куста: они катятся быстрее и не вязнут, набрав врагов, а рассыпаясь, отпускают по два молодых кустика.',
     base: { dmg: 26, cd: 1.9, count: 3, speed: 90, life: 3.2, r: 6, grow: 0.55, gain: 3, cap: 18, drag: 0, seek: 80, turn: 2.4, burst: 18, burstPer: 3, spray: 2.4, kb: 36,
       split: 2, splitMin: 3, splitA: 0.9, splitR: 0.7, splitLife: 1.6 },
+  },
+  everauger: {
+    name: 'Вечный бур', icon: 'iEverauger', kind: 'auger', from: 'auger', needs: 'stasis', evolved: true, max: 1,
+    desc: 'Бур не остывает: не выходит из врага, пока тот не падёт, и несёт всю раскрутку от врага к врагу.',
+    base: { dmg: 10, cd: 2, count: 3, speed: 190, range: 160, seek: 90, tick: 0.2, ramp: 1.5, top: 6, hold: 3, life: 10, through: 100, burst: 1.5, thru: 1, carry: 1, r: 3, stay: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -6074,6 +6098,33 @@ function mkTumble(rad, pale) {
   return p;
 }
 
+// Гномий бурав: an iron auger seen side-on, its point to the right: a wooden T-handle at the back (end-on, a short upright
+// bar), a brass collar, then the screw: a dark core with a thread winding round it, drawn as bright ridges that climb
+// from the bottom edge to the top every 4 pixels; frame `f` shifts them one pixel back, so it seems to turn as it flies.
+// The last 3 pixels taper to the point. Вечный бур (`ever`): pale steel gone frost-blue, a gold handle
+const AUGER_IRON = ['#14161c', '#343843', '#5e6573', '#98a1b2', '#dfe6f2'];
+const AUGER_EVER = ['#121a30', '#2c4a74', '#5288c0', '#9ccdf4', '#f0fbff'];
+function mkAuger(f, ever) {
+  const C = ever ? AUGER_EVER : AUGER_IRON, Wd = ever ? R.gold : R.wood, p = PF.create(17, 7);
+  for (let y = 0; y < 7; y++) PF.px(p, 1, y, Wd[y === 0 || y === 6 ? 1 : y < 3 ? 3 : 2]);   // the handle, end-on
+  for (let y = 1; y < 6; y++) PF.px(p, 0, y, Wd[1]), PF.px(p, 2, y, Wd[y < 3 ? 2 : 1]);
+  PF.px(p, 3, 2, R.gold[3]); PF.px(p, 3, 3, R.gold[2]); PF.px(p, 3, 4, R.gold[1]);   // the collar
+  for (let x = 4; x <= 16; x++) {
+    const half = x <= 13 ? 1 : x === 14 ? 1 : x === 15 ? 0.5 : 0;   // half-height of the screw at x
+    const top = x === 15 ? 3 : 3 - Math.ceil(half), bot = x === 15 ? 3 : 3 + Math.ceil(half);
+    for (let y = top; y <= bot; y++) PF.px(p, x, y, C[y === 2 ? 2 : y === 3 ? 1 : 1]);
+    if (x === 16) { PF.px(p, x, 3, C[3]); continue; }
+    const ph = (x + f) % 4;   // the thread: a ridge that climbs from under the screw over its top
+    if (x <= 14) {
+      if (ph === 0) { PF.px(p, x, bot + (x <= 13 ? 1 : 0), C[1]); PF.px(p, x, bot, C[2]); }
+      else if (ph === 1) PF.px(p, x, 3, C[3]);
+      else if (ph === 2) { PF.px(p, x, top, C[4]); if (x <= 13) PF.px(p, x, top - 1, C[2]); }
+      else PF.px(p, x, top, C[2]);
+    } else PF.px(p, x, 3, ph === 1 || ph === 2 ? C[4] : C[2]);
+  }
+  return PF.outline(p, { ink: ever ? '#0a1222' : '#0c0d10', amount: 0.55 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -6459,6 +6510,34 @@ const ICON_MAKERS = {
     for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) { const c = PF.get(B, x, y); if (c) PF.px(p, x + 1, y - 1, c); }
     PF.px(p, 13, 6, '#2a3a14'); PF.px(p, 14, 6, '#4a6424'); PF.px(p, 13, 5, '#6a8a34');
     for (const [x, y] of [[0, 13], [1, 12], [0, 11]]) PF.px(p, x, y, '#d8c8a0');
+  },
+  iAuger: p => {   // Гномий бурав: the auger aslant, its point up to the right: a wooden T-handle across its foot, the
+    // thread drawn as light and dark ticks across the shaft, a few wood chips flying off the point
+    const C = AUGER_IRON;
+    PF.capsule(p, 0.8, 11.2, 4.8, 15.2, 1.3, 1.3, R.wood.slice(1, 5), { bias: 0.4 });
+    PF.px(p, 4, 11, R.gold[2]); PF.px(p, 5, 11, R.gold[3]); PF.px(p, 4, 12, R.gold[1]);
+    for (let i = 0; i <= 8; i++) {
+      const x = 5 + i, y = 10 - i;
+      PF.px(p, x, y, C[2]); PF.px(p, x + 1, y + 1, C[1]); PF.px(p, x, y + 1, C[1]);
+      if (i % 2 === 0 && i < 8) { PF.px(p, x - 1, y, C[4]); PF.px(p, x + 1, y + 2, C[0]); }
+      else PF.px(p, x - 1, y, C[3]);
+    }
+    PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, C[4]);
+    for (const [x, y, c] of [[12, 0, R.wood[4]], [15, 3, R.wood[3]], [11, 2, R.wood[3]], [14, 5, R.wood[4]]]) PF.px(p, x, y, c);
+  },
+  iEverauger: p => {   // Вечный бур: the same auger in frost-blue steel with a gold handle, a ring of still blue sparks round its
+    // point, as if its turning froze the moment
+    const C = AUGER_EVER;
+    PF.capsule(p, 0.8, 11.2, 4.8, 15.2, 1.3, 1.3, R.gold, { bias: 0.4 });
+    PF.px(p, 4, 11, R.gold[3]); PF.px(p, 5, 11, '#ffffff'); PF.px(p, 4, 12, R.gold[1]);
+    for (let i = 0; i <= 8; i++) {
+      const x = 5 + i, y = 10 - i;
+      PF.px(p, x, y, C[2]); PF.px(p, x + 1, y + 1, C[1]); PF.px(p, x, y + 1, C[1]);
+      if (i % 2 === 0 && i < 8) { PF.px(p, x - 1, y, C[4]); PF.px(p, x + 1, y + 2, C[0]); }
+      else PF.px(p, x - 1, y, C[3]);
+    }
+    PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
   },
   iDryrush: p => {   // Суховей: a pale sun-bleached bush with streaks of hot wind behind it and a smaller one at its heels
     for (const [x0, y0, x1] of [[0, 3, 4], [0, 7, 3], [1, 11, 5]]) PF.line(p, x0, y0, x1, y0, '#ffd890');
@@ -10517,6 +10596,8 @@ const SPRITES = {
   pebbleLucky: { n: 1, make: () => mkPebble(true) },
   tumble:   { n: 9, make: f => mkTumble(5 + f * 3, false) },   // Перекати-поле: by size, 5 to 29 pixels across the middle
   tumblePale: { n: 9, make: f => mkTumble(5 + f * 3, true) },   // Суховей's
+  auger:    { n: 4, make: f => mkAuger(f, false) },   // Гномий бурав: four turns of its thread
+  augerEver: { n: 4, make: f => mkAuger(f, true) },   // Вечный бур
   dart:     { n: 1, make: () => mkDart(false) },
   shard:    { n: 6, make: f => mkShard(f % 3, f >= 3) },   // 3–5: Княжна's splinters
   crown:    { n: 2, make: f => mkCrown(f === 1) },
@@ -10972,7 +11053,8 @@ function createGame(seed, opts = {}) {
     elkNext: 0, elkRages: 0, elkCharges: 0, elkGored: 0, elkKills: 0, elkHits: 0, elkLeft: 0, elkCalmed: 0,   // Сохатый: angered, charges, foes gored, felled by it, hero hit, gone off, calmed down
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
-    tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
+    tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -18357,6 +18439,7 @@ function weaponSystem(s, dt) {
       case 'crown': crownAct(s, w, ws, dt); break;
       case 'pipe': pipeAct(s, w, ws, dt); break;
       case 'tumble': tumbleAct(s, w, ws, dt); break;
+      case 'auger': augerAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -18795,6 +18878,119 @@ function tumbleBurst(s, p) {
   }
 }
 
+// Гномий бурав: augers go out only while fewer than `count` are out (they come home and go again), each at its own foe:
+// the toughest in sight within `range` (most life left; of two as tough, the nearer). `home`: how close to the hero one
+// that flies home is put away, and how much faster than out it flies there
+const AUGER = { home: 6, back: 1.3 };
+const augerable = e => !(e.dead || e.prop || e.under || e.sleep || e.thrall || e.calm);
+function augerPick(s, x, y, r, taken) {
+  let best = null, bh = -1, bd = 0;
+  forEnemiesNear(s, x, y, r, e => {
+    if (!augerable(e) || !inSight(s, e) || (taken && taken.has(e.id))) return;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d > r) return;
+    if (e.hp > bh || (e.hp === bh && d < bd)) { best = e; bh = e.hp; bd = d; }
+  });
+  return best;
+}
+function augerAct(s, w, ws, dt) {
+  const h = s.hero;
+  if ((w.cd -= dt) > 0) return;
+  const mine = s.projectiles.filter(p => p.kind === 'auger' && p.src === w.id && p.life > 0);
+  if (mine.length >= ws.count) { w.cd = 0.1; return; }
+  const taken = new Set(mine.filter(p => p.st !== 'home').map(p => p.tid));
+  let n = 0;
+  for (let i = mine.length; i < ws.count; i++) {
+    const t = augerPick(s, h.x, h.y, ws.range * s.stats.area, taken);
+    if (!t) break;
+    taken.add(t.id); n++;
+    const a = Math.atan2(t.y - h.y, t.x - h.x);
+    s.projectiles.push({ kind: 'auger', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, st: 'fly', tid: t.id,
+      dmg: ws.dmg, speed: ws.speed, seek: ws.seek * s.stats.area, tick: ws.tick, ramp: ws.ramp, top: ws.top, hold: ws.hold, through: ws.through * s.stats.area,
+      burst: ws.burst, thru: ws.thru, carry: ws.carry, stay: !!ws.stay, r: ws.r, time: ws.life * s.stats.dur, spun: 0, held: 0, tk: 0, ox: 0, oy: 0, ux: Math.cos(a), uy: Math.sin(a),
+      left: 0, felled: 0, life: 1, pierce: 1e9, hit: new Set(), age: 0, rot: 0, gold: !!WEAPONS[w.id].evolved });
+  }
+  if (!n) { w.cd = 0.1; return; }
+  w.cd = ws.cd * s.stats.cd;
+  s.augerN += n;
+  s.events.push('auger');
+}
+const augerSpin = p => Math.min(p.top, 1 + p.ramp * p.spun);
+function augerHome(s, p) { p.st = 'home'; p.tid = null; }
+// fly at the foe (or, if it is gone, at the toughest within `seek`), bore in (spinning faster), burst out through the
+// felled one along the line, find the next; home at the end
+function augerStep(s, p, dt) {
+  const h = s.hero;
+  p.age += dt; p.time -= dt;
+  p.rot += dt * (p.st === 'bore' ? 10 + 6 * augerSpin(p) : 14);
+  if (p.st !== 'home' && p.st !== 'bore' && p.time <= 0) augerHome(s, p);
+  if (p.st === 'fly') {
+    let t = s.enemies.find(e => e.id === p.tid);
+    if (!t || !augerable(t)) {
+      t = augerPick(s, p.x, p.y, p.seek, null);
+      if (!t) { augerHome(s, p); return; }
+      p.tid = t.id;
+    }
+    const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1;
+    p.ux = dx / d; p.uy = dy / d;
+    p.vx = p.ux * p.speed; p.vy = p.uy * p.speed;
+    if (d > t.r + p.r + p.speed * dt) { p.x += p.vx * dt; p.y += p.vy * dt; return; }
+    if (shieldBlocks(s, t, p.vx, p.vy)) { augerHome(s, p); return; }
+    p.st = 'bore'; p.held = 0; p.tk = p.tick;
+    p.ox = -p.ux * Math.max(1, t.r - 1); p.oy = -p.uy * Math.max(1, t.r - 1);
+    p.x = t.x + p.ox; p.y = t.y + p.oy;
+    s.augerBores++;
+    addFx(s, { type: 'augerbite', x: p.x, y: p.y, dx: -p.ux, dy: -p.uy, gold: p.gold, t: 0, life: 0.3, seed: (t.id * 13 + s.augerBores) % 97 });
+    s.events.push('augerbite');
+  } else if (p.st === 'bore') {
+    const t = s.enemies.find(e => e.id === p.tid);
+    if (!t || t.dead) { augerOut(s, p, t || { id: p.tid, x: p.x - p.ox, y: p.y - p.oy }); return; }   // felled by another blow (and maybe swept away)
+    if (!augerable(t)) { augerHome(s, p); return; }
+    p.x = t.x + p.ox; p.y = t.y + p.oy;
+    p.spun += dt; p.held += dt;
+    if ((p.tk -= dt) <= 0) {
+      p.tk += p.tick;
+      s.softHit = true;   // boring grinds on: the foe washes pale rather than flashing white five times a second, its number grows in place
+      damageEnemy(s, t, p.dmg * augerSpin(p), p.ux, p.uy, 0);
+      s.softHit = false;
+      if (t.dead) { s.augerKills++; p.felled++; augerOut(s, p, t); return; }
+    }
+    if (!p.stay && (p.held >= p.hold || p.time <= 0)) { s.augerPulls++; augerHome(s, p); }
+  } else if (p.st === 'thru') {
+    const q = p.speed * p.burst * dt;
+    p.x += p.ux * q; p.y += p.uy * q; p.left -= q;
+    p.vx = p.ux * p.speed * p.burst; p.vy = p.uy * p.speed * p.burst;
+    const out = Math.abs(p.x - h.x) > s.view.w / 2 || Math.abs(p.y - h.y) > s.view.h / 2;
+    if (!out) forEnemiesNear(s, p.x, p.y, p.r, e => {
+      if (e.sleep || p.hit.has(e.id)) return;
+      p.hit.add(e.id);
+      if (shieldBlocks(s, e, p.vx, p.vy)) { p.left = 0; return false; }
+      damageEnemy(s, e, p.dmg * augerSpin(p) * p.thru, p.ux, p.uy, 20);
+      if (!e.prop) { s.augerLine++; if (e.dead) { s.augerLineKills++; p.felled++; } }
+    });
+    if (p.felled > s.augerBest) s.augerBest = p.felled;
+    if (p.left > 0 && !out) return;
+    const t = p.time > 0 ? augerPick(s, p.x, p.y, p.seek, null) : null;
+    if (!t) { augerHome(s, p); return; }
+    p.st = 'fly'; p.tid = t.id;
+    p.spun *= p.carry;
+  } else {   // home
+    const dx = h.x - p.x, dy = h.y - 3 - p.y, d = Math.hypot(dx, dy) || 1, v = p.speed * AUGER.back;
+    p.ux = dx / d; p.uy = dy / d; p.vx = p.ux * v; p.vy = p.uy * v;
+    if (d <= AUGER.home + v * dt || p.time < -6) { p.life = 0; return; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+}
+// the bored foe fell: the auger bursts out of his far side and runs on along its way
+function augerOut(s, p, t) {
+  if (p.felled > s.augerBest) s.augerBest = p.felled;
+  p.st = 'thru'; p.left = p.through; p.tid = null;
+  p.hit = new Set([t.id]);
+  p.x = t.x - p.ox; p.y = t.y - p.oy;
+  addFx(s, { type: 'augerburst', x: p.x, y: p.y, dx: p.ux, dy: p.uy, k: (augerSpin(p) - 1) / Math.max(1, p.top - 1), gold: p.gold, t: 0, life: 0.4, seed: (t.id * 7) % 89 });
+  s.events.push('augerburst');
+}
+
 // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
 // takes the puff and a layer of poison (poisonSystem eats `tox` a layer a second). Грибница (`arc` past half a turn)
 // puffs all round, and its poison leaves a foe `frail` a layer weaker against every blow (damageEnemy)
@@ -19176,6 +19372,7 @@ function projectileSystem(s, dt) {
     if (p.kind === 'star') { starStep(s, p, dt); continue; }
     if (p.kind === 'stone') { stoneStep(s, p, dt); continue; }
     if (p.kind === 'tumble') { tumbleStep(s, p, dt); continue; }
+    if (p.kind === 'auger') { augerStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -20653,6 +20850,7 @@ function loadRun(json) {
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
+  for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
@@ -27132,6 +27330,10 @@ function createRenderer(canvas) {
       l.globalCompositeOperation = 'lighter';
     }
     for (const p of s.projectiles) if (p.kind === 'sickle') glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? 'rgba(170,140,255,A)' : 'rgba(205,220,255,A)', 0.4);
+    for (const p of s.projectiles) if (p.kind === 'auger' && p.st === 'bore') {   // Гномий бурав: the hole it bores glows hotter as it spins up
+      const k = (Math.min(p.top, 1 + p.ramp * p.spun) - 1) / Math.max(1, p.top - 1);
+      if (k > 0.02) glow(X(p.x), Y(p.y), 5 + k * 7, p.gold ? 'rgba(140,210,255,A)' : 'rgba(255,140,60,A)', 0.2 + 0.45 * k);
+    }
     for (const p of s.projectiles) if (p.kind === 'stone' && p.lucky) glow(X(p.x), Y(p.y), 9, 'rgba(150,240,120,A)', 0.45);   // Счастливый камень
     for (const p of s.projectiles) if (p.kind === 'disc')   // Зеркальный диск: a warm gleam round it, brighter as it glances off an edge
       glow(X(p.x), Y(p.y), (p.pearl ? 14 : p.big ? 12 : 10) + (p.edge > 0 ? Math.min(6, p.glances) : 0), p.edge > 0 && p.glances >= 3 ? 'rgba(255,170,90,A)' : p.pearl ? 'rgba(255,215,245,A)' : 'rgba(255,236,190,A)', (0.3 + (p.flash > 0 ? 0.25 : 0)) * Math.min(1, p.life / DISC.fade));
@@ -27258,6 +27460,36 @@ function createRenderer(canvas) {
         for (let k = 1; k <= 3; k++) { l.globalAlpha = 0.5 - k * 0.13; l.fillRect(Math.round(sx - p.vx / v * k * 3) - 1, Math.round(sy - p.vy / v * k * 3) - 1, 2, 2); }
         l.globalAlpha = 1;
         l.drawImage(sp.n, Math.round(sx - sp.w / 2), Math.round(sy - sp.h / 2));
+      }
+      else if (p.kind === 'auger') {   // Гномий бурав: point first, its thread turning as it flies (four frames), over a small
+        // shadow, a few fading specks behind; flying home it turns its point to the hero. In a foe it sinks in to the collar
+        // from where it went in, and chips and then sparks spray back out of the hole, more and hotter as it spins up, a
+        // ring round the hole filling as it nears its top spin
+        const bore = p.st === 'bore', fr = SP[p.gold ? 'augerEver' : 'auger'][Math.floor(p.rot) & 3];
+        const k = (Math.min(p.top, 1 + p.ramp * p.spun) - 1) / Math.max(1, p.top - 1);
+        const a = Math.round(Math.atan2(p.uy, p.ux) / (Math.PI / 8)) * (Math.PI / 8), ca = Math.cos(a), sa = Math.sin(a);
+        const ex = X(p.x), ey = Y(p.y), cx = Math.round(bore ? ex - ca * 3.5 : ex), cy = Math.round(bore ? ey - sa * 3.5 : ey);
+        if (!bore) {
+          shadow(cx, cy + 6, 6);
+          for (let j = 1; j <= (p.st === 'thru' ? 5 : 3); j++) {
+            l.fillStyle = p.gold ? `rgba(180,225,255,${(0.6 - j * 0.1).toFixed(2)})` : `rgba(200,205,215,${(0.55 - j * 0.1).toFixed(2)})`;
+            l.fillRect(Math.round(cx - ca * (6 + j * 3)), Math.round(cy - sa * (6 + j * 3)), 1, 1);
+          }
+        }
+        l.save(); l.translate(cx, cy); l.rotate(a); l.drawImage(fr.n, -8, -3); l.restore();
+        if (bore) {
+          const n = 2 + Math.round(k * 5), nx = -sa, ny = ca;
+          for (let i = 0; i < n; i++) {
+            const q = (s.t * 5 + i * 0.29 + (p.tid % 7) * 0.13) % 1, side = (hash(i, Math.floor(s.t * 5 + i * 0.29 + (p.tid % 7) * 0.13)) - 0.5) * 2;
+            const hot = i % 2 === 1 || k > 0.6, c = !hot ? '200,170,120' : p.gold ? '190,235,255' : k > 0.5 ? '255,236,150' : '255,160,70';
+            l.fillStyle = `rgba(${c},${(0.95 * (1 - q)).toFixed(2)})`;
+            l.fillRect(Math.round(ex - ca * (2 + q * 9) + nx * side * q * 7), Math.round(ey - sa * (2 + q * 9) + ny * side * q * 7 + q * q * 3), 1, 1);
+          }
+          if (k > 0.02) {
+            l.strokeStyle = p.gold ? 'rgba(170,225,255,0.85)' : 'rgba(255,150,70,0.85)'; l.lineWidth = 1;
+            l.beginPath(); l.arc(Math.round(ex) + 0.5, Math.round(ey) + 0.5, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); l.stroke();
+          }
+        }
       }
       else if (p.kind === 'tumble') {   // Перекати-поле: the bush hops along over its shadow, turning over in sixteenth turns as it
         // rolls (a frame for each size), a burr on its rim for each foe it took; dust kicks up behind where it lands
@@ -28595,6 +28827,26 @@ function createRenderer(canvas) {
           l.globalAlpha = 0.4 * a; l.fillStyle = i % 2 ? '#3a3430' : '#5a524c'; l.fillRect(x - z, y - z, z * 2, z * 2 - 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'augerbite') {   // Гномий бурав bites in: grey chips kicked back out the way it came, and a dull ring
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), nx = -f.dy, ny = f.dx;
+        l.strokeStyle = `rgba(${f.gold ? '190,230,255' : '220,215,200'},${(0.7 * a).toFixed(3)})`; l.lineWidth = 1;
+        l.beginPath(); l.arc(Math.round(cx) + 0.5, Math.round(cy) + 0.5, 2 + k * 5, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 5; i++) {
+          const side = (hash(i, f.seed) - 0.5) * 1.6, d = (3 + 9 * hash(i + 20, f.seed)) * Math.min(1, k * 2.2);
+          l.fillStyle = i % 2 ? `rgba(150,140,125,${a.toFixed(3)})` : `rgba(215,200,170,${a.toFixed(3)})`;
+          l.fillRect(Math.round(cx + (f.dx + nx * side) * d), Math.round(cy + (f.dy + ny * side) * d + k * k * 5), 1, 1);
+        }
+      } else if (f.type === 'augerburst') {   // the auger bursts out through a felled foe: a flash, and a fan of sparks and chips
+        // thrown on along its way, hotter for the spin it had
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), nx = -f.dy, ny = f.dx;
+        const hot = f.gold ? '190,235,255' : f.k > 0.5 ? '255,236,150' : '255,170,80';
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 6 + 6 * f.k + 4 * k, `rgba(${hot},A)`, 0.8 * a); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 8; i++) {
+          const side = (hash(i, f.seed) - 0.5) * 1.3, d = (4 + 14 * hash(i + 30, f.seed)) * Math.min(1, k * 1.8);
+          l.fillStyle = `rgba(${i % 3 === 2 ? '200,190,170' : hot},${a.toFixed(3)})`;
+          const x = Math.round(cx + (f.dx + nx * side) * d), y = Math.round(cy + (f.dy + ny * side) * d + k * k * 4);
+          l.fillRect(x, y, i % 3 === 2 ? 1 : 2, 1);
+        }
       } else if (f.type === 'tumbleburst') {   // Перекати-поле falls apart: a puff of dust and chaff, a ring of dust running out over the
         // ground, and stems and thorns flying out to its reach and dropping
         const k = f.t / f.life, a = 1 - k, R = f.r * PPU, cx = X(f.x), cy = Y(f.y), n = 14 + Math.min(26, f.n * 3), C = f.gold ? TUMBLE_PALE : TUMBLE_C;
@@ -31125,6 +31377,9 @@ function createAudio() {
     thrallbite: [140, () => { tone(520, 260, 0.05, 'square', 0.008); puff(0.05, 0.01); }],   // a spellbound foe bites its own: a short snap
     tumble:     [260, () => { puff(0.3, 0.008); tone(150, 110, 0.12, 'triangle', 0.006); tone(190, 140, 0.1, 'triangle', 0.005, 0.12); }],   // Перекати-поле: a rustle of dry stems and two soft bumps as it sets off
     tumbleburst: [120, () => { puff(0.1, 0.01); tone(900, 500, 0.04, 'square', 0.004); tone(700, 380, 0.04, 'square', 0.004, 0.04); tone(1100, 600, 0.03, 'square', 0.003, 0.08); }],   // it falls apart: a crackle of snapping twigs
+    auger:      [220, () => { tone(200, 520, 0.16, 'sawtooth', 0.0035); tone(300, 760, 0.14, 'triangle', 0.004, 0.03); puff(0.1, 0.004); }],   // Гномий бурав: a whirr that winds up as it is thrown
+    augerbite:  [140, () => { tone(118, 92, 0.13, 'square', 0.0045); tone(170, 128, 0.1, 'sawtooth', 0.0035, 0.03); puff(0.07, 0.008); }],   // it bites in: a short grinding growl
+    augerburst: [120, () => { puff(0.07, 0.012); tone(1300, 880, 0.06, 'square', 0.0035); tone(640, 300, 0.11, 'triangle', 0.006, 0.02); }],   // it bursts out through a felled foe: a crack and a dull ring
     lassoland:  [160, () => { tone(110, 50, 0.14, 'square', 0.02); puff(0.12, 0.014); }],   // it comes down in the crowd: a thud and dust
     bubble:   [220, () => { tone(360, 640, 0.09, 'sine', 0.012); tone(720, 980, 0.05, 'sine', 0.004, 0.03); }],   // Зачарованные пузыри: a soft bloop as they float out
     bubcatch: [150, () => { tone(280, 820, 0.13, 'sine', 0.014); tone(560, 1240, 0.07, 'triangle', 0.004, 0.06); }],   // a foe caught: a wobbling rising plop
@@ -31207,7 +31462,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['veil', 'harvcut', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -33438,6 +33693,8 @@ const W_NUM_BY = {
   pipe: { count: 'Зачарует', cd: 'Играет раз в', spell: 'Чары держатся', rate: 'Кусает раз в', range: 'Слышно на', big: '', seek: '', rush: '', spread: '', cap: '' },
   tumble: { count: 'Кусты', life: 'Катится', gain: 'За каждого сбитого', grow: '', cap: '', drag: '', seek: '', turn: '', speed: '', r: '', burst: '', burstPer: '', spray: '', kb: '',
     split: '', splitMin: '', splitA: '', splitR: '', splitLife: '' },
+  auger: { count: 'Буравы', ramp: 'Раскрутка за секунду', top: 'Раскрутка до', life: 'Летает', through: 'Прошивает на', speed: '', range: '', seek: '', tick: '', hold: '',
+    burst: '', thru: '', carry: '', r: '', stay: '' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»

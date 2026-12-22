@@ -2797,6 +2797,33 @@ function mkTumble(rad, pale) {
   return p;
 }
 
+// Гномий бурав: an iron auger seen side-on, its point to the right: a wooden T-handle at the back (end-on, a short upright
+// bar), a brass collar, then the screw: a dark core with a thread winding round it, drawn as bright ridges that climb
+// from the bottom edge to the top every 4 pixels; frame `f` shifts them one pixel back, so it seems to turn as it flies.
+// The last 3 pixels taper to the point. Вечный бур (`ever`): pale steel gone frost-blue, a gold handle
+const AUGER_IRON = ['#14161c', '#343843', '#5e6573', '#98a1b2', '#dfe6f2'];
+const AUGER_EVER = ['#121a30', '#2c4a74', '#5288c0', '#9ccdf4', '#f0fbff'];
+function mkAuger(f, ever) {
+  const C = ever ? AUGER_EVER : AUGER_IRON, Wd = ever ? R.gold : R.wood, p = PF.create(17, 7);
+  for (let y = 0; y < 7; y++) PF.px(p, 1, y, Wd[y === 0 || y === 6 ? 1 : y < 3 ? 3 : 2]);   // the handle, end-on
+  for (let y = 1; y < 6; y++) PF.px(p, 0, y, Wd[1]), PF.px(p, 2, y, Wd[y < 3 ? 2 : 1]);
+  PF.px(p, 3, 2, R.gold[3]); PF.px(p, 3, 3, R.gold[2]); PF.px(p, 3, 4, R.gold[1]);   // the collar
+  for (let x = 4; x <= 16; x++) {
+    const half = x <= 13 ? 1 : x === 14 ? 1 : x === 15 ? 0.5 : 0;   // half-height of the screw at x
+    const top = x === 15 ? 3 : 3 - Math.ceil(half), bot = x === 15 ? 3 : 3 + Math.ceil(half);
+    for (let y = top; y <= bot; y++) PF.px(p, x, y, C[y === 2 ? 2 : y === 3 ? 1 : 1]);
+    if (x === 16) { PF.px(p, x, 3, C[3]); continue; }
+    const ph = (x + f) % 4;   // the thread: a ridge that climbs from under the screw over its top
+    if (x <= 14) {
+      if (ph === 0) { PF.px(p, x, bot + (x <= 13 ? 1 : 0), C[1]); PF.px(p, x, bot, C[2]); }
+      else if (ph === 1) PF.px(p, x, 3, C[3]);
+      else if (ph === 2) { PF.px(p, x, top, C[4]); if (x <= 13) PF.px(p, x, top - 1, C[2]); }
+      else PF.px(p, x, top, C[2]);
+    } else PF.px(p, x, 3, ph === 1 || ph === 2 ? C[4] : C[2]);
+  }
+  return PF.outline(p, { ink: ever ? '#0a1222' : '#0c0d10', amount: 0.55 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -3182,6 +3209,34 @@ const ICON_MAKERS = {
     for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) { const c = PF.get(B, x, y); if (c) PF.px(p, x + 1, y - 1, c); }
     PF.px(p, 13, 6, '#2a3a14'); PF.px(p, 14, 6, '#4a6424'); PF.px(p, 13, 5, '#6a8a34');
     for (const [x, y] of [[0, 13], [1, 12], [0, 11]]) PF.px(p, x, y, '#d8c8a0');
+  },
+  iAuger: p => {   // Гномий бурав: the auger aslant, its point up to the right: a wooden T-handle across its foot, the
+    // thread drawn as light and dark ticks across the shaft, a few wood chips flying off the point
+    const C = AUGER_IRON;
+    PF.capsule(p, 0.8, 11.2, 4.8, 15.2, 1.3, 1.3, R.wood.slice(1, 5), { bias: 0.4 });
+    PF.px(p, 4, 11, R.gold[2]); PF.px(p, 5, 11, R.gold[3]); PF.px(p, 4, 12, R.gold[1]);
+    for (let i = 0; i <= 8; i++) {
+      const x = 5 + i, y = 10 - i;
+      PF.px(p, x, y, C[2]); PF.px(p, x + 1, y + 1, C[1]); PF.px(p, x, y + 1, C[1]);
+      if (i % 2 === 0 && i < 8) { PF.px(p, x - 1, y, C[4]); PF.px(p, x + 1, y + 2, C[0]); }
+      else PF.px(p, x - 1, y, C[3]);
+    }
+    PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, C[4]);
+    for (const [x, y, c] of [[12, 0, R.wood[4]], [15, 3, R.wood[3]], [11, 2, R.wood[3]], [14, 5, R.wood[4]]]) PF.px(p, x, y, c);
+  },
+  iEverauger: p => {   // Вечный бур: the same auger in frost-blue steel with a gold handle, a ring of still blue sparks round its
+    // point, as if its turning froze the moment
+    const C = AUGER_EVER;
+    PF.capsule(p, 0.8, 11.2, 4.8, 15.2, 1.3, 1.3, R.gold, { bias: 0.4 });
+    PF.px(p, 4, 11, R.gold[3]); PF.px(p, 5, 11, '#ffffff'); PF.px(p, 4, 12, R.gold[1]);
+    for (let i = 0; i <= 8; i++) {
+      const x = 5 + i, y = 10 - i;
+      PF.px(p, x, y, C[2]); PF.px(p, x + 1, y + 1, C[1]); PF.px(p, x, y + 1, C[1]);
+      if (i % 2 === 0 && i < 8) { PF.px(p, x - 1, y, C[4]); PF.px(p, x + 1, y + 2, C[0]); }
+      else PF.px(p, x - 1, y, C[3]);
+    }
+    PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
   },
   iDryrush: p => {   // Суховей: a pale sun-bleached bush with streaks of hot wind behind it and a smaller one at its heels
     for (const [x0, y0, x1] of [[0, 3, 4], [0, 7, 3], [1, 11, 5]]) PF.line(p, x0, y0, x1, y0, '#ffd890');
@@ -7240,6 +7295,8 @@ const SPRITES = {
   pebbleLucky: { n: 1, make: () => mkPebble(true) },
   tumble:   { n: 9, make: f => mkTumble(5 + f * 3, false) },   // Перекати-поле: by size, 5 to 29 pixels across the middle
   tumblePale: { n: 9, make: f => mkTumble(5 + f * 3, true) },   // Суховей's
+  auger:    { n: 4, make: f => mkAuger(f, false) },   // Гномий бурав: four turns of its thread
+  augerEver: { n: 4, make: f => mkAuger(f, true) },   // Вечный бур
   dart:     { n: 1, make: () => mkDart(false) },
   shard:    { n: 6, make: f => mkShard(f % 3, f >= 3) },   // 3–5: Княжна's splinters
   crown:    { n: 2, make: f => mkCrown(f === 1) },

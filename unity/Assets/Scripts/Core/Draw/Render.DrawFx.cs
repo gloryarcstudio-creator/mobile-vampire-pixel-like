@@ -1110,6 +1110,26 @@ namespace Twilight.Core
             }
           } else if (f.type == "rickup" || f.type == "rickhit" || f.type == "rickgone" || f.type == "ricklit" || f.type == "rickland" || f.type == "rickout") {   // Скирда
             rickFx(f, X, Y);
+          } else if (f.type == "augerbite") {   // Гномий бурав bites in: grey chips kicked back out the way it came, and a dull ring
+            double k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), nx = -f.dy, ny = f.dx;
+            l.strokeStyle = "rgba(" + (f.gold ? "190,230,255" : "220,215,200") + "," + (0.7 * a).toFixed(3) + ")"; l.lineWidth = 1;
+            l.beginPath(); l.arc(Round(cx) + 0.5, Round(cy) + 0.5, 2 + k * 5, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 5; i++) {
+              double side = (hash(i, f.seed) - 0.5) * 1.6, d = (3 + 9 * hash(i + 20, f.seed)) * Min(1, k * 2.2);
+              l.fillStyle = i % 2 != 0 ? "rgba(150,140,125," + a.toFixed(3) + ")" : "rgba(215,200,170," + a.toFixed(3) + ")";
+              l.fillRect(Round(cx + (f.dx + nx * side) * d), Round(cy + (f.dy + ny * side) * d + k * k * 5), 1, 1);
+            }
+          } else if (f.type == "augerburst") {   // the auger bursts out through a felled foe: a flash, and a fan of sparks and chips
+            // thrown on along its way, hotter for the spin it had
+            double k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), nx = -f.dy, ny = f.dx;
+            var hot = f.gold ? "190,235,255" : f.k > 0.5 ? "255,236,150" : "255,170,80";
+            l.globalCompositeOperation = "lighter"; glow(cx, cy, 6 + 6 * f.k + 4 * k, "rgba(" + hot + ",A)", 0.8 * a); l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 8; i++) {
+              double side = (hash(i, f.seed) - 0.5) * 1.3, d = (4 + 14 * hash(i + 30, f.seed)) * Min(1, k * 1.8);
+              l.fillStyle = "rgba(" + (i % 3 == 2 ? "200,190,170" : hot) + "," + a.toFixed(3) + ")";
+              double x = Round(cx + (f.dx + nx * side) * d), y = Round(cy + (f.dy + ny * side) * d + k * k * 4);
+              l.fillRect(x, y, i % 3 == 2 ? 1 : 2, 1);
+            }
           } else if (f.type == "tumbleburst") {   // Перекати-поле falls apart: a puff of dust and chaff, a ring of dust running out over the
             // ground, and stems and thorns flying out to its reach and dropping
             var k = f.t / f.life; var a = 1 - k; double R = f.r * PPU; var cx = X(f.x); var cy = Y(f.y); double n = 14 + Min(26, f.n * 3); var C = f.gold ? TUMBLE_PALE : TUMBLE_C;

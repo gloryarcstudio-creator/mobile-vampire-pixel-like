@@ -479,7 +479,8 @@ namespace Twilight.Core
         public double elkNext = double.NaN, elkRages = double.NaN, elkCharges = double.NaN, elkGored = double.NaN, elkKills = double.NaN, elkHits = double.NaN, elkLeft = double.NaN, elkCalmed = double.NaN;   // Сохатый
         public double toadSnaps = double.NaN, toadSndT = double.NaN;   // Жабий язык
         public double heronFlights = double.NaN, heronJabs = double.NaN, heronHits = double.NaN, heronFoes = double.NaN, heronKills = double.NaN, heronGulps = double.NaN;   // Цапля
-        public double tumbleN = double.NaN, tumbleHits = double.NaN, tumbleKills = double.NaN, tumbleBursts = double.NaN, tumbleBurstKills = double.NaN, tumbleBest = double.NaN, tumbleYoung = double.NaN;   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one bush took, young bushes let go (Суховей)
+        public double tumbleN = double.NaN, tumbleHits = double.NaN, tumbleKills = double.NaN, tumbleBursts = double.NaN, tumbleBurstKills = double.NaN, tumbleBest = double.NaN, tumbleYoung = double.NaN;
+        public double augerN = double.NaN, augerBores = double.NaN, augerKills = double.NaN, augerLine = double.NaN, augerLineKills = double.NaN, augerPulls = double.NaN, augerBest = double.NaN;   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one bush took, young bushes let go (Суховей)
         public double pipeN = double.NaN, thralls = double.NaN, thrallBites = double.NaN, thrallKills = double.NaN, thrallPassed = double.NaN, pipeFed = double.NaN;   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
         public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
         public List<MfBurst> mfQ;   // Осечка (C249): bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -1624,6 +1625,13 @@ namespace Twilight.Core
         public double r0 = double.NaN, grow = double.NaN, gain = double.NaN, cap = double.NaN, drag = double.NaN, n = double.NaN, turn = double.NaN, scan = double.NaN;
         public double burst = double.NaN, burstPer = double.NaN, spray = double.NaN, splitMin = double.NaN, splitA = double.NaN, splitR = double.NaN, splitLife = double.NaN;
         public bool young;
+        // Гномий бурав: what it is doing ("fly", "bore", "thru", "home") and at whom; its spin (at most `top`, seconds bored),
+        // how long in this foe (and at most), its blow timer; its way; how far on it bursts out (and how hard); the spin it
+        // keeps; whether it never pulls out; its time out; the foes it felled
+        public string st;
+        public double tid = double.NaN, top = double.NaN, spun = double.NaN, held = double.NaN, hold = double.NaN, tk = double.NaN, ux = double.NaN, uy = double.NaN;
+        public double through = double.NaN, thru = double.NaN, left = double.NaN, carry = double.NaN, time = double.NaN, felled = double.NaN;
+        public bool stay;
     }
 
     // s.gems[]

@@ -1678,9 +1678,14 @@ namespace Twilight.Core
         public double splitA = double.NaN;
         public double splitR = double.NaN;
         public double splitLife = double.NaN;
+        public double top = double.NaN;
+        public double through = double.NaN;
+        public double thru = double.NaN;
+        public double carry = double.NaN;
+        public double stay = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife" };
+        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -1792,6 +1797,11 @@ namespace Twilight.Core
                     case "splitA": return splitA;
                     case "splitR": return splitR;
                     case "splitLife": return splitLife;
+                    case "top": return top;
+                    case "through": return through;
+                    case "thru": return thru;
+                    case "carry": return carry;
+                    case "stay": return stay;
                     default: return double.NaN;
                 }
             }
@@ -1902,6 +1912,11 @@ namespace Twilight.Core
                     case "splitA": splitA = value; return;
                     case "splitR": splitR = value; return;
                     case "splitLife": splitLife = value; return;
+                    case "top": top = value; return;
+                    case "through": through = value; return;
+                    case "thru": thru = value; return;
+                    case "carry": carry = value; return;
+                    case "stay": stay = value; return;
                     default: throw new System.ArgumentException("WNums has no field " + key);
                 }
             }

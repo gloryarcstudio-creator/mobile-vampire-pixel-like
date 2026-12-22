@@ -388,6 +388,10 @@ namespace Twilight.Core
           l.globalCompositeOperation = "lighter";
         } }
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "sickle") glow(X(p.x), Y(p.y), p.big ? 15 : 10, p.big ? "rgba(170,140,255,A)" : "rgba(205,220,255,A)", 0.4); }
+        for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "auger" && p.st == "bore") {   // Гномий бурав: the hole it bores glows hotter as it spins up
+            var k = (Min(p.top, 1 + p.ramp * p.spun) - 1) / Max(1, p.top - 1);
+            if (k > 0.02) glow(X(p.x), Y(p.y), 5 + k * 7, p.gold ? "rgba(140,210,255,A)" : "rgba(255,140,60,A)", 0.2 + 0.45 * k);
+          } }
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "stone" && p.lucky) glow(X(p.x), Y(p.y), 9, "rgba(150,240,120,A)", 0.45); }   // Счастливый камень
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "disc")   // Зеркальный диск: a warm gleam round it, brighter as it glances off an edge
           glow(X(p.x), Y(p.y), (p.pearl ? 14 : p.big ? 12 : 10) + (p.edge > 0 ? Min(6, p.glances) : 0), p.edge > 0 && p.glances >= 3 ? "rgba(255,170,90,A)" : p.pearl ? "rgba(255,215,245,A)" : "rgba(255,236,190,A)", (0.3 + (p.flash > 0 ? 0.25 : 0)) * Min(1, p.life / DISC.fade)); }
@@ -514,6 +518,36 @@ namespace Twilight.Core
             for (int k = 1; k <= 3; k++) { l.globalAlpha = 0.5 - k * 0.13; l.fillRect(Round(sx - p.vx / v * k * 3) - 1, Round(sy - p.vy / v * k * 3) - 1, 2, 2); }
             l.globalAlpha = 1;
             l.drawImage(sp.n, Round(sx - (double)sp.w / 2), Round(sy - (double)sp.h / 2));
+          }
+          else if (p.kind == "auger") {   // Гномий бурав: point first, its thread turning as it flies (four frames), over a small
+            // shadow, a few fading specks behind; flying home it turns its point to the hero. In a foe it sinks in to the collar
+            // from where it went in, and chips and then sparks spray back out of the hole, more and hotter as it spins up, a
+            // ring round the hole filling as it nears its top spin
+            bool bore = p.st == "bore"; var fr = SP[p.gold ? "augerEver" : "auger"][(int)Floor(p.rot) & 3];
+            var k = (Min(p.top, 1 + p.ramp * p.spun) - 1) / Max(1, p.top - 1);
+            double a = Round(Atan2(p.uy, p.ux) / (PI / 8)) * (PI / 8), ca = Cos(a), sa = Sin(a);
+            double ex = X(p.x), ey = Y(p.y), cx = Round(bore ? ex - ca * 3.5 : ex), cy = Round(bore ? ey - sa * 3.5 : ey);
+            if (!bore) {
+              shadow(cx, cy + 6, 6);
+              for (int j = 1; j <= (p.st == "thru" ? 5 : 3); j++) {
+                l.fillStyle = p.gold ? "rgba(180,225,255," + (0.6 - j * 0.1).toFixed(2) + ")" : "rgba(200,205,215," + (0.55 - j * 0.1).toFixed(2) + ")";
+                l.fillRect(Round(cx - ca * (6 + j * 3)), Round(cy - sa * (6 + j * 3)), 1, 1);
+              }
+            }
+            l.save(); l.translate(cx, cy); l.rotate(a); l.drawImage(fr.n, -8, -3); l.restore();
+            if (bore) {
+              double n = 2 + Round(k * 5), nx = -sa, ny = ca;
+              for (int i = 0; i < n; i++) {
+                var q = (s.t * 5 + i * 0.29 + (p.tid % 7) * 0.13) % 1; var side = (hash(i, Floor(s.t * 5 + i * 0.29 + (p.tid % 7) * 0.13)) - 0.5) * 2;
+                bool hot = i % 2 == 1 || k > 0.6; var c = !hot ? "200,170,120" : p.gold ? "190,235,255" : k > 0.5 ? "255,236,150" : "255,160,70";
+                l.fillStyle = "rgba(" + c + "," + (0.95 * (1 - q)).toFixed(2) + ")";
+                l.fillRect(Round(ex - ca * (2 + q * 9) + nx * side * q * 7), Round(ey - sa * (2 + q * 9) + ny * side * q * 7 + q * q * 3), 1, 1);
+              }
+              if (k > 0.02) {
+                l.strokeStyle = p.gold ? "rgba(170,225,255,0.85)" : "rgba(255,150,70,0.85)"; l.lineWidth = 1;
+                l.beginPath(); l.arc(Round(ex) + 0.5, Round(ey) + 0.5, 5, -PI / 2, -PI / 2 + PI * 2 * k); l.stroke();
+              }
+            }
           }
           else if (p.kind == "tumble") {   // Перекати-поле: the bush hops along over its shadow, turning over in sixteenth turns as it
             // rolls (a frame for each size), a burr on its rim for each foe it took; dust kicks up behind where it lands

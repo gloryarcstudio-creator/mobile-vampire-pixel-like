@@ -1113,6 +1113,25 @@ const WEAPONS = {
       { text: '+1 перекати-поле, +8 урона', mod: { count: 1, dmg: 8 } },
     ],
   },
+  // Гномий бурав: an iron auger that hunts the toughest foe. When the weapon is ready and fewer than `count` of its augers
+  // are out, the rest fly (at `speed`) each at its own foe: the ones in sight within `range` of the hero with the most life
+  // left. One that gets there bores in: a blow every `tick` s of `dmg` × its spin, the spin 1 + `ramp` for each second it
+  // has bored, at most `top`. After `hold` s in one foe it pulls out and flies home. When the foe falls, the auger bursts
+  // out through him and on `through` along its way, `burst` × as fast, striking each foe on that line once (dmg × spin ×
+  // `thru`); it keeps `carry` of its spin and bores into the toughest foe within `seek` of it. With none, or after `life`
+  // s out, it flies home. Вечный бур (`stay`): never pulls out, and keeps all its spin
+  auger: {
+    name: 'Гномий бурав', icon: 'iAuger', kind: 'auger', max: 6,
+    desc: 'Бурав летит в самого крепкого врага рядом и вгрызается в него: чем дольше сверлит, тем сильнее бьёт. Свалив врага, прошивает его насквозь и ищет следующего.',
+    base: { dmg: 5, cd: 2.6, count: 1, speed: 170, range: 140, seek: 70, tick: 0.2, ramp: 1, top: 4, hold: 3, life: 6, through: 60, burst: 1.5, thru: 1, carry: 0.6, r: 3 },
+    levels: [
+      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: 'Раскручивается быстрее и сильнее', mod: { ramp: 0.5, top: 1 } },
+      { text: '+1 бурав', mod: { count: 1 } },
+      { text: 'Летает дольше, прошивает дальше', mod: { life: 2, through: 30 } },
+      { text: '+1 бурав, +3 урона', mod: { count: 1, dmg: 3 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1312,6 +1331,11 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Сухой ветер гонит три больших куста: они катятся быстрее и не вязнут, набрав врагов, а рассыпаясь, отпускают по два молодых кустика.',
     base: { dmg: 26, cd: 1.9, count: 3, speed: 90, life: 3.2, r: 6, grow: 0.55, gain: 3, cap: 18, drag: 0, seek: 80, turn: 2.4, burst: 18, burstPer: 3, spray: 2.4, kb: 36,
       split: 2, splitMin: 3, splitA: 0.9, splitR: 0.7, splitLife: 1.6 },
+  },
+  everauger: {
+    name: 'Вечный бур', icon: 'iEverauger', kind: 'auger', from: 'auger', needs: 'stasis', evolved: true, max: 1,
+    desc: 'Бур не остывает: не выходит из врага, пока тот не падёт, и несёт всю раскрутку от врага к врагу.',
+    base: { dmg: 10, cd: 2, count: 3, speed: 190, range: 160, seek: 90, tick: 0.2, ramp: 1.5, top: 6, hold: 3, life: 10, through: 100, burst: 1.5, thru: 1, carry: 1, r: 3, stay: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

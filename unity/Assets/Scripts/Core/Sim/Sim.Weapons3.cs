@@ -464,6 +464,128 @@ namespace Twilight.Core
           }
         }
 
+        // Гномий бурав: augers go out only while fewer than `count` are out (they come home and go again), each at its own foe:
+        // the toughest in sight within `range` (most life left; of two as tough, the nearer). `home`: how close to the hero one
+        // that flies home is put away, and how much faster than out it flies there
+        internal sealed class AugerK { public readonly double home = 6; public readonly double back = 1.3; }
+        internal static readonly AugerK AUGER = new AugerK();
+        static bool augerable(Foe e) => !(e.dead || e.prop || e.under || e.sleep || e.thrall != null || e.calm);
+        static Foe augerPick(Game s, double x, double y, double r, HashSet<double> taken)
+        {
+          Foe best = null; double bh = -1, bd = 0;
+          forEnemiesNear(s, x, y, r, e => {
+            if (!augerable(e) || !inSight(s, e) || (taken != null && taken.Contains(e.id))) return true;
+            double d = Hypot(e.x - x, e.y - y);
+            if (d > r) return true;
+            if (e.hp > bh || (e.hp == bh && d < bd)) { best = e; bh = e.hp; bd = d; }
+            return true;
+          });
+          return best;
+        }
+        internal static void augerAct(Game s, Weapon w, WNums ws, double dt)
+        {
+          var h = s.hero;
+          if ((w.cd -= dt) > 0) return;
+          var mine = new List<Shot>();
+          for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "auger" && p.src == w.id && p.life > 0) mine.Add(p); }
+          if (mine.Count >= ws.count) { w.cd = 0.1; return; }
+          var taken = new HashSet<double>();
+          foreach (var p in mine) if (p.st != "home") taken.Add(p.tid);
+          int n = 0;
+          for (double i = mine.Count; i < ws.count; i++) {
+            var t = augerPick(s, h.x, h.y, ws.range * s.stats.area, taken);
+            if (t == null) break;
+            taken.Add(t.id); n++;
+            double a = Atan2(t.y - h.y, t.x - h.x);
+            s.projectiles.Add(new Shot { kind = "auger", x = h.x, y = h.y - 3, vx = Cos(a) * ws.speed, vy = Sin(a) * ws.speed, st = "fly", tid = t.id,
+              dmg = ws.dmg, speed = ws.speed, seek = ws.seek * s.stats.area, tick = ws.tick, ramp = ws.ramp, top = ws.top, hold = ws.hold, through = ws.through * s.stats.area,
+              burst = ws.burst, thru = ws.thru, carry = ws.carry, stay = Or(ws.stay, 0) != 0, r = ws.r, time = ws.life * s.stats.dur, spun = 0, held = 0, tk = 0, ox = 0, oy = 0, ux = Cos(a), uy = Sin(a),
+              left = 0, felled = 0, life = 1, pierce = 1e9, hit = new HashSet<double>(), age = 0, rot = 0, gold = !!WEAPONS[w.id].evolved });
+          }
+          if (n == 0) { w.cd = 0.1; return; }
+          w.cd = ws.cd * s.stats.cd;
+          s.augerN += n;
+          s.events.Add("auger");
+        }
+        static double augerSpin(Shot p) => Min(p.top, 1 + p.ramp * p.spun);
+        static void augerHome(Game s, Shot p) { p.st = "home"; p.tid = double.NaN; }
+        // fly at the foe (or, if it is gone, at the toughest within `seek`), bore in (spinning faster), burst out through the
+        // felled one along the line, find the next; home at the end
+        internal static void augerStep(Game s, Shot p, double dt)
+        {
+          var h = s.hero;
+          p.age += dt; p.time -= dt;
+          p.rot += dt * (p.st == "bore" ? 10 + 6 * augerSpin(p) : 14);
+          if (p.st != "home" && p.st != "bore" && p.time <= 0) augerHome(s, p);
+          if (p.st == "fly") {
+            var t = s.enemies.Find(e => e.id == p.tid);
+            if (t == null || !augerable(t)) {
+              t = augerPick(s, p.x, p.y, p.seek, null);
+              if (t == null) { augerHome(s, p); return; }
+              p.tid = t.id;
+            }
+            double dx = t.x - p.x, dy = t.y - p.y, d = Or(Hypot(dx, dy), 1);
+            p.ux = dx / d; p.uy = dy / d;
+            p.vx = p.ux * p.speed; p.vy = p.uy * p.speed;
+            if (d > t.r + p.r + p.speed * dt) { p.x += p.vx * dt; p.y += p.vy * dt; return; }
+            if (shieldBlocks(s, t, p.vx, p.vy)) { augerHome(s, p); return; }
+            p.st = "bore"; p.held = 0; p.tk = p.tick;
+            p.ox = -p.ux * Max(1, t.r - 1); p.oy = -p.uy * Max(1, t.r - 1);
+            p.x = t.x + p.ox; p.y = t.y + p.oy;
+            s.augerBores++;
+            addFx(s, new Fx { type = "augerbite", x = p.x, y = p.y, dx = -p.ux, dy = -p.uy, gold = p.gold, t = 0, life = 0.3, seed = (t.id * 13 + s.augerBores) % 97 });
+            s.events.Add("augerbite");
+          } else if (p.st == "bore") {
+            var t = s.enemies.Find(e => e.id == p.tid);
+            if (t == null || t.dead) { augerOut(s, p, t != null ? t.id : p.tid, t != null ? t.x : p.x - p.ox, t != null ? t.y : p.y - p.oy); return; }   // felled by another blow (and maybe swept away)
+            if (!augerable(t)) { augerHome(s, p); return; }
+            p.x = t.x + p.ox; p.y = t.y + p.oy;
+            p.spun += dt; p.held += dt;
+            if ((p.tk -= dt) <= 0) {
+              p.tk += p.tick;
+              s.softHit = true;   // boring grinds on: the foe washes pale rather than flashing white five times a second, its number grows in place
+              damageEnemy(s, t, p.dmg * augerSpin(p), p.ux, p.uy, 0);
+              s.softHit = false;
+              if (t.dead) { s.augerKills++; p.felled++; augerOut(s, p, t.id, t.x, t.y); return; }
+            }
+            if (!p.stay && (p.held >= p.hold || p.time <= 0)) { s.augerPulls++; augerHome(s, p); }
+          } else if (p.st == "thru") {
+            double q = p.speed * p.burst * dt;
+            p.x += p.ux * q; p.y += p.uy * q; p.left -= q;
+            p.vx = p.ux * p.speed * p.burst; p.vy = p.uy * p.speed * p.burst;
+            bool outside = Abs(p.x - h.x) > s.view.w / 2 || Abs(p.y - h.y) > s.view.h / 2;
+            if (!outside) forEnemiesNear(s, p.x, p.y, p.r, e => {
+              if (e.sleep || p.hit.Contains(e.id)) return true;
+              p.hit.Add(e.id);
+              if (shieldBlocks(s, e, p.vx, p.vy)) { p.left = 0; return false; }
+              damageEnemy(s, e, p.dmg * augerSpin(p) * p.thru, p.ux, p.uy, 20);
+              if (!e.prop) { s.augerLine++; if (e.dead) { s.augerLineKills++; p.felled++; } }
+              return true;
+            });
+            if (p.felled > s.augerBest) s.augerBest = p.felled;
+            if (p.left > 0 && !outside) return;
+            var t = p.time > 0 ? augerPick(s, p.x, p.y, p.seek, null) : null;
+            if (t == null) { augerHome(s, p); return; }
+            p.st = "fly"; p.tid = t.id;
+            p.spun *= p.carry;
+          } else {   // home
+            double dx = h.x - p.x, dy = h.y - 3 - p.y, d = Or(Hypot(dx, dy), 1), v = p.speed * AUGER.back;
+            p.ux = dx / d; p.uy = dy / d; p.vx = p.ux * v; p.vy = p.uy * v;
+            if (d <= AUGER.home + v * dt || p.time < -6) { p.life = 0; return; }
+            p.x += p.vx * dt; p.y += p.vy * dt;
+          }
+        }
+        // the bored foe fell: the auger bursts out of his far side and runs on along its way
+        static void augerOut(Game s, Shot p, double id, double tx, double ty)
+        {
+          if (p.felled > s.augerBest) s.augerBest = p.felled;
+          p.st = "thru"; p.left = p.through; p.tid = double.NaN;
+          p.hit = new HashSet<double> { id };
+          p.x = tx - p.ox; p.y = ty - p.oy;
+          addFx(s, new Fx { type = "augerburst", x = p.x, y = p.y, dx = p.ux, dy = p.uy, k = (augerSpin(p) - 1) / Max(1, p.top - 1), gold = p.gold, t = 0, life = 0.4, seed = (id * 7) % 89 });
+          s.events.Add("augerburst");
+        }
+
         // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
         // takes the puff and a layer of poison (poisonSystem eats `tox` a layer a second). Грибница (`arc` past half a turn)
         // puffs all round, and its poison leaves a foe `frail` a layer weaker against every blow (damageEnemy)
@@ -872,6 +994,7 @@ namespace Twilight.Core
             if (p.kind == "star") { starStep(s, p, dt); continue; }
             if (p.kind == "stone") { stoneStep(s, p, dt); continue; }
             if (p.kind == "tumble") { tumbleStep(s, p, dt); continue; }
+            if (p.kind == "auger") { augerStep(s, p, dt); continue; }
             if (p.kind == "whirl") {
               // spiral out and back around the hero
               p.age += dt;

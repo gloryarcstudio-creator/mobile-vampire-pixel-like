@@ -75,7 +75,8 @@ function createGame(seed, opts = {}) {
     elkNext: 0, elkRages: 0, elkCharges: 0, elkGored: 0, elkKills: 0, elkHits: 0, elkLeft: 0, elkCalmed: 0,   // Сохатый: angered, charges, foes gored, felled by it, hero hit, gone off, calmed down
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
-    tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
+    tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -7460,6 +7461,7 @@ function weaponSystem(s, dt) {
       case 'crown': crownAct(s, w, ws, dt); break;
       case 'pipe': pipeAct(s, w, ws, dt); break;
       case 'tumble': tumbleAct(s, w, ws, dt); break;
+      case 'auger': augerAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -7898,6 +7900,119 @@ function tumbleBurst(s, p) {
   }
 }
 
+// Гномий бурав: augers go out only while fewer than `count` are out (they come home and go again), each at its own foe:
+// the toughest in sight within `range` (most life left; of two as tough, the nearer). `home`: how close to the hero one
+// that flies home is put away, and how much faster than out it flies there
+const AUGER = { home: 6, back: 1.3 };
+const augerable = e => !(e.dead || e.prop || e.under || e.sleep || e.thrall || e.calm);
+function augerPick(s, x, y, r, taken) {
+  let best = null, bh = -1, bd = 0;
+  forEnemiesNear(s, x, y, r, e => {
+    if (!augerable(e) || !inSight(s, e) || (taken && taken.has(e.id))) return;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d > r) return;
+    if (e.hp > bh || (e.hp === bh && d < bd)) { best = e; bh = e.hp; bd = d; }
+  });
+  return best;
+}
+function augerAct(s, w, ws, dt) {
+  const h = s.hero;
+  if ((w.cd -= dt) > 0) return;
+  const mine = s.projectiles.filter(p => p.kind === 'auger' && p.src === w.id && p.life > 0);
+  if (mine.length >= ws.count) { w.cd = 0.1; return; }
+  const taken = new Set(mine.filter(p => p.st !== 'home').map(p => p.tid));
+  let n = 0;
+  for (let i = mine.length; i < ws.count; i++) {
+    const t = augerPick(s, h.x, h.y, ws.range * s.stats.area, taken);
+    if (!t) break;
+    taken.add(t.id); n++;
+    const a = Math.atan2(t.y - h.y, t.x - h.x);
+    s.projectiles.push({ kind: 'auger', x: h.x, y: h.y - 3, vx: Math.cos(a) * ws.speed, vy: Math.sin(a) * ws.speed, st: 'fly', tid: t.id,
+      dmg: ws.dmg, speed: ws.speed, seek: ws.seek * s.stats.area, tick: ws.tick, ramp: ws.ramp, top: ws.top, hold: ws.hold, through: ws.through * s.stats.area,
+      burst: ws.burst, thru: ws.thru, carry: ws.carry, stay: !!ws.stay, r: ws.r, time: ws.life * s.stats.dur, spun: 0, held: 0, tk: 0, ox: 0, oy: 0, ux: Math.cos(a), uy: Math.sin(a),
+      left: 0, felled: 0, life: 1, pierce: 1e9, hit: new Set(), age: 0, rot: 0, gold: !!WEAPONS[w.id].evolved });
+  }
+  if (!n) { w.cd = 0.1; return; }
+  w.cd = ws.cd * s.stats.cd;
+  s.augerN += n;
+  s.events.push('auger');
+}
+const augerSpin = p => Math.min(p.top, 1 + p.ramp * p.spun);
+function augerHome(s, p) { p.st = 'home'; p.tid = null; }
+// fly at the foe (or, if it is gone, at the toughest within `seek`), bore in (spinning faster), burst out through the
+// felled one along the line, find the next; home at the end
+function augerStep(s, p, dt) {
+  const h = s.hero;
+  p.age += dt; p.time -= dt;
+  p.rot += dt * (p.st === 'bore' ? 10 + 6 * augerSpin(p) : 14);
+  if (p.st !== 'home' && p.st !== 'bore' && p.time <= 0) augerHome(s, p);
+  if (p.st === 'fly') {
+    let t = s.enemies.find(e => e.id === p.tid);
+    if (!t || !augerable(t)) {
+      t = augerPick(s, p.x, p.y, p.seek, null);
+      if (!t) { augerHome(s, p); return; }
+      p.tid = t.id;
+    }
+    const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1;
+    p.ux = dx / d; p.uy = dy / d;
+    p.vx = p.ux * p.speed; p.vy = p.uy * p.speed;
+    if (d > t.r + p.r + p.speed * dt) { p.x += p.vx * dt; p.y += p.vy * dt; return; }
+    if (shieldBlocks(s, t, p.vx, p.vy)) { augerHome(s, p); return; }
+    p.st = 'bore'; p.held = 0; p.tk = p.tick;
+    p.ox = -p.ux * Math.max(1, t.r - 1); p.oy = -p.uy * Math.max(1, t.r - 1);
+    p.x = t.x + p.ox; p.y = t.y + p.oy;
+    s.augerBores++;
+    addFx(s, { type: 'augerbite', x: p.x, y: p.y, dx: -p.ux, dy: -p.uy, gold: p.gold, t: 0, life: 0.3, seed: (t.id * 13 + s.augerBores) % 97 });
+    s.events.push('augerbite');
+  } else if (p.st === 'bore') {
+    const t = s.enemies.find(e => e.id === p.tid);
+    if (!t || t.dead) { augerOut(s, p, t || { id: p.tid, x: p.x - p.ox, y: p.y - p.oy }); return; }   // felled by another blow (and maybe swept away)
+    if (!augerable(t)) { augerHome(s, p); return; }
+    p.x = t.x + p.ox; p.y = t.y + p.oy;
+    p.spun += dt; p.held += dt;
+    if ((p.tk -= dt) <= 0) {
+      p.tk += p.tick;
+      s.softHit = true;   // boring grinds on: the foe washes pale rather than flashing white five times a second, its number grows in place
+      damageEnemy(s, t, p.dmg * augerSpin(p), p.ux, p.uy, 0);
+      s.softHit = false;
+      if (t.dead) { s.augerKills++; p.felled++; augerOut(s, p, t); return; }
+    }
+    if (!p.stay && (p.held >= p.hold || p.time <= 0)) { s.augerPulls++; augerHome(s, p); }
+  } else if (p.st === 'thru') {
+    const q = p.speed * p.burst * dt;
+    p.x += p.ux * q; p.y += p.uy * q; p.left -= q;
+    p.vx = p.ux * p.speed * p.burst; p.vy = p.uy * p.speed * p.burst;
+    const out = Math.abs(p.x - h.x) > s.view.w / 2 || Math.abs(p.y - h.y) > s.view.h / 2;
+    if (!out) forEnemiesNear(s, p.x, p.y, p.r, e => {
+      if (e.sleep || p.hit.has(e.id)) return;
+      p.hit.add(e.id);
+      if (shieldBlocks(s, e, p.vx, p.vy)) { p.left = 0; return false; }
+      damageEnemy(s, e, p.dmg * augerSpin(p) * p.thru, p.ux, p.uy, 20);
+      if (!e.prop) { s.augerLine++; if (e.dead) { s.augerLineKills++; p.felled++; } }
+    });
+    if (p.felled > s.augerBest) s.augerBest = p.felled;
+    if (p.left > 0 && !out) return;
+    const t = p.time > 0 ? augerPick(s, p.x, p.y, p.seek, null) : null;
+    if (!t) { augerHome(s, p); return; }
+    p.st = 'fly'; p.tid = t.id;
+    p.spun *= p.carry;
+  } else {   // home
+    const dx = h.x - p.x, dy = h.y - 3 - p.y, d = Math.hypot(dx, dy) || 1, v = p.speed * AUGER.back;
+    p.ux = dx / d; p.uy = dy / d; p.vx = p.ux * v; p.vy = p.uy * v;
+    if (d <= AUGER.home + v * dt || p.time < -6) { p.life = 0; return; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+}
+// the bored foe fell: the auger bursts out of his far side and runs on along its way
+function augerOut(s, p, t) {
+  if (p.felled > s.augerBest) s.augerBest = p.felled;
+  p.st = 'thru'; p.left = p.through; p.tid = null;
+  p.hit = new Set([t.id]);
+  p.x = t.x - p.ox; p.y = t.y - p.oy;
+  addFx(s, { type: 'augerburst', x: p.x, y: p.y, dx: p.ux, dy: p.uy, k: (augerSpin(p) - 1) / Math.max(1, p.top - 1), gold: p.gold, t: 0, life: 0.4, seed: (t.id * 7) % 89 });
+  s.events.push('augerburst');
+}
+
 // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
 // takes the puff and a layer of poison (poisonSystem eats `tox` a layer a second). Грибница (`arc` past half a turn)
 // puffs all round, and its poison leaves a foe `frail` a layer weaker against every blow (damageEnemy)
@@ -8279,6 +8394,7 @@ function projectileSystem(s, dt) {
     if (p.kind === 'star') { starStep(s, p, dt); continue; }
     if (p.kind === 'stone') { stoneStep(s, p, dt); continue; }
     if (p.kind === 'tumble') { tumbleStep(s, p, dt); continue; }
+    if (p.kind === 'auger') { augerStep(s, p, dt); continue; }
     if (p.kind === 'whirl') {
       // spiral out and back around the hero
       p.age += dt;
@@ -9756,6 +9872,7 @@ function loadRun(json) {
   s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   for (const k of ['pipeN', 'thralls', 'thrallBites', 'thrallKills', 'thrallPassed', 'pipeFed']) s[k] = s[k] || 0;   // and before the pipe (C254)
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
+  for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)

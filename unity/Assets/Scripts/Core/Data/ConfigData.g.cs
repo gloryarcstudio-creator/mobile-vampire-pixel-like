@@ -1613,6 +1613,41 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+1 перекати-поле, +8 урона", mod = new WNums { count = 1.0, dmg = 8.0 } },
                     },
                 } },
+                { "auger", new WeaponDef
+                {
+                    name = "Гномий бурав",
+                    icon = "iAuger",
+                    kind = "auger",
+                    max = 6.0,
+                    desc = "Бурав летит в самого крепкого врага рядом и вгрызается в него: чем дольше сверлит, тем сильнее бьёт. Свалив врага, прошивает его насквозь и ищет следующего.",
+                    @base = new WNums
+                    {
+                        dmg = 5.0,
+                        cd = 2.6,
+                        count = 1.0,
+                        speed = 170.0,
+                        range = 140.0,
+                        seek = 70.0,
+                        tick = 0.2,
+                        ramp = 1.0,
+                        top = 4.0,
+                        hold = 3.0,
+                        life = 6.0,
+                        through = 60.0,
+                        burst = 1.5,
+                        thru = 1.0,
+                        carry = 0.6,
+                        r = 3.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+3 урона", mod = new WNums { dmg = 3.0 } },
+                        new WeaponDefLevel { text = "Раскручивается быстрее и сильнее", mod = new WNums { ramp = 0.5, top = 1.0 } },
+                        new WeaponDefLevel { text = "+1 бурав", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "Летает дольше, прошивает дальше", mod = new WNums { life = 2.0, through = 30.0 } },
+                        new WeaponDefLevel { text = "+1 бурав, +3 урона", mod = new WNums { count = 1.0, dmg = 3.0 } },
+                    },
+                } },
             };
             foreach (var kv in WEAPONS_EVOLVED) m[kv.Key] = kv.Value;
             return m;
@@ -2142,6 +2177,37 @@ namespace Twilight.Core
                         splitA = 0.9,
                         splitR = 0.7,
                         splitLife = 1.6,
+                    },
+                } },
+                { "everauger", new WeaponDef
+                {
+                    name = "Вечный бур",
+                    icon = "iEverauger",
+                    kind = "auger",
+                    from = "auger",
+                    needs = "stasis",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Бур не остывает: не выходит из врага, пока тот не падёт, и несёт всю раскрутку от врага к врагу.",
+                    @base = new WNums
+                    {
+                        dmg = 10.0,
+                        cd = 2.0,
+                        count = 3.0,
+                        speed = 190.0,
+                        range = 160.0,
+                        seek = 90.0,
+                        tick = 0.2,
+                        ramp = 1.5,
+                        top = 6.0,
+                        hold = 3.0,
+                        life = 10.0,
+                        through = 100.0,
+                        burst = 1.5,
+                        thru = 1.0,
+                        carry = 1.0,
+                        r = 3.0,
+                        stay = 1.0,
                     },
                 } },
             };

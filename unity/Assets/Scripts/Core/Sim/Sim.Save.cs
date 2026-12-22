@@ -104,6 +104,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.mothSndT)) s.mothSndT = -9; if (double.IsNaN(s.mothLit)) { s.mothLit = 0; s.mothBursts = 0; s.mothHits = 0; s.mothKills = 0; s.mothCaught = 0; }   // and before the fire moths (C253)
             if (double.IsNaN(s.pipeN)) { s.pipeN = 0; s.thralls = 0; s.thrallBites = 0; s.thrallKills = 0; s.thrallPassed = 0; }   // and before the pipe (C254)
             if (double.IsNaN(s.tumbleN)) { s.tumbleN = 0; s.tumbleHits = 0; s.tumbleKills = 0; s.tumbleBursts = 0; s.tumbleBurstKills = 0; s.tumbleBest = 0; s.tumbleYoung = 0; }   // and before the tumbleweed (C259)
+            if (double.IsNaN(s.augerN)) { s.augerN = 0; s.augerBores = 0; s.augerKills = 0; s.augerLine = 0; s.augerLineKills = 0; s.augerPulls = 0; s.augerBest = 0; }   // and before the auger (C268)
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
