@@ -131,7 +131,8 @@ namespace Twilight.App
             if (game.omens != null) foreach (var id in game.omens)
                 {
                     double n = id == "hunt" ? game.trophies : id == "poise" ? game.poise : id == "thick" ? game.thick : id == "rush" ? game.rush : 0;
-                    pas.Add(Div("pi omen", Pic(icon(OMENS[id].icon)), T(n) ? Text("n", "×" + JsNum.ToString(n)) : null));
+                    bool season = id == "year" && game.yearSeason >= 0;   // Колесо года: the season's name
+                    pas.Add(Div("pi omen", Pic(icon(OMENS[id].icon)), season ? Text("n", YEAR_NAMES[(int)game.yearSeason]) : T(n) ? Text("n", "×" + JsNum.ToString(n)) : null));
                 }
             if (pas.childCount > 0) box.Add(pas);
             return box;
@@ -447,6 +448,7 @@ namespace Twilight.App
             if (omen("lamps")) row("iOmenLamps", "Находки из фонарей", JsNum.ToString(Or(g.lampFinds, 0)), Or(g.lampFinds, 0));
             if (omen("strew")) row("iOmenStrew", "Вспышки россыпи", JsNum.ToString(Or(g.strewN, 0)), Or(g.strewN, 0));
             if (omen("cat")) row("iOmenCat", "Споткнулись о кошку", JsNum.ToString(Or(g.catTrips, 0)), Or(g.catTrips, 0));
+            if (omen("year") && g.yearSeason >= 0) row("iOmenYear", "Время года", YEAR_NAMES[(int)g.yearSeason], 1);
             if (omen("rush")) row("iOmenRush", "Разбег", "+" + rnd(Or(g.rush, 0) * CONFIG.omen.rush.step * 100) + "%", Or(g.rush, 0));
             opt(st.luck, "iClover", "Удача", () => Math.Min(100, rnd(st.luck * 100)) + "%");
             row("iBook", "Опыт", pctOrDash(st.growth - 1), st.growth - 1);

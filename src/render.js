@@ -153,6 +153,33 @@ function createRenderer(canvas) {
       l.fillStyle = tw ? '#ffffff' : '#7ad4ff'; l.fillRect(Math.round(x), y - 1, 1, 1);
     }
   }
+  // Колесо года: the season drifts round the hero: spring petals and autumn leaves fall swaying, summer sparks rise, winter
+  // snow falls straight; each mote fades in and out at the ends of its way
+  const YEAR_C = [['#ffb0cc', '#ffe4ee', '#c0607e'], ['#ffd860', '#fff4b8', '#c08a20'], ['#e0702c', '#f4a848', '#8a3a14'], ['#ffffff', '#c8e4ff', '#6a8ab0']];
+  function yearMotes(s, sx, sy) {
+    const n = s.yearSeason, C = YEAR_C[n], up = n === 1;
+    for (let i = 0; i < 8; i++) {
+      const q = (s.t * (up ? 0.5 : 0.34) + i / 8) % 1, sway = n === 3 ? 0 : Math.sin(s.t * 2.2 + i * 1.9) * (n === 1 ? 1 : 3);
+      const x = Math.round(sx + (i * 5 % 8) * 4.6 - 16 + sway), y = Math.round(up ? sy + 10 - q * 32 : sy - 22 + q * 34);
+      l.globalAlpha = Math.min(1, Math.sin(q * Math.PI) * 1.8);
+      if (n === 0) { l.fillStyle = C[2]; l.fillRect(x, y + 1, 2, 1); l.fillStyle = C[0]; l.fillRect(x, y, 2, 1); l.fillStyle = C[1]; l.fillRect(x, y, 1, 1); }   // a petal
+      else if (n === 1) { l.fillStyle = C[0]; l.fillRect(x, y, 2, 2); l.fillStyle = C[1]; l.fillRect(x, y, 1, 1); }   // a spark
+      else if (n === 2) { l.fillStyle = C[2]; l.fillRect(x + 1, y + 1, 2, 1); l.fillStyle = i % 2 ? C[0] : C[1]; l.fillRect(x, y, 3, 1); l.fillRect(x + 1, y - 1, 1, 1); }   // a leaf
+      else { l.fillStyle = C[i % 2]; l.fillRect(x, y - 1, 1, 3); l.fillRect(x - 1, y, 3, 1); }   // a snowflake
+    }
+    l.globalAlpha = 1;
+  }
+  // …and the wheel itself turns at his feet: four arcs of the seasons' colours, the season now bright, the rest dim; it
+  // makes one turn in a year
+  function yearWheel(s, sx, sy) {
+    const Y = CONFIG.omen.year, rot = -(s.yearT / (Y.span * 4)) * Math.PI * 2, cy = sy + 8;
+    for (let i = 0; i < 28; i++) {
+      const q = Math.floor(i / 7), a = (i + 0.5) / 28 * Math.PI * 2 + rot, on = q === s.yearSeason;
+      l.globalAlpha = on ? 0.95 : 0.3; l.fillStyle = YEAR_C[q][on ? 1 : 0];
+      l.fillRect(Math.round(sx + Math.cos(a) * 13), Math.round(cy + Math.sin(a) * 5), on ? 2 : 1, 1);
+    }
+    l.globalAlpha = 1;
+  }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
@@ -4925,6 +4952,7 @@ function createRenderer(canvas) {
         if (!sail) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
+        if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
         heroCrown(s, sx, sy);
@@ -5047,6 +5075,7 @@ function createRenderer(canvas) {
         if (s.burrs.length && !blink) heroBurrs(s, sx, sy, h.facing < 0);   // Репейная элита: burrs stuck on him
         heroBar(h, sx, sy, s);
         if (s.leafOn) leafRise(s, sx, sy);   // Подорожник: leaves drift up round him while the wound mends
+        if (s.yearSeason >= 0 && !s.over) yearMotes(s, sx, sy);   // Колесо года
         seenHero = { fr, sx, sy, blink };
         continue;
       }
@@ -7116,6 +7145,14 @@ function createRenderer(canvas) {
           const a = Math.PI * (0.05 + 0.9 * i / Math.max(1, m - 1)), d = 4 + k * 10;
           l.globalAlpha = 0.75 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d * (i % 2 ? 1 : -1), cy - Math.sin(a) * d * 0.3 - k * 4, 2 + k * 3, 1.5 + k * 2, '#b8aca0');
           l.globalAlpha = 0.8 * (1 - k); l.fillStyle = '#a8c4f0'; l.fillRect(Math.round(cx + (i - m / 2) * 3), Math.round(cy - 10 + k * 8 + (i % 3)), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'yearturn') {   // Колесо года turns: a ring of the new season's motes bursts out round the hero
+        const k = f.t / f.life, C = YEAR_C[f.n], cx = X(f.x), cy = Y(f.y) - 2, R = 5 + k * 28;
+        for (let i = 0; i < 14; i++) {
+          const b = i / 14 * Math.PI * 2 + k * 0.8;
+          l.globalAlpha = 1 - k; l.fillStyle = C[i % 2];
+          l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R * 0.7), 2, i % 3 ? 1 : 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'pouchlight') {   // «Тяжёлая сума» emptied at a new level: its crystals fly up out of it and melt into light

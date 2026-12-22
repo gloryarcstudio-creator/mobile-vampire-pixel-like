@@ -1554,7 +1554,7 @@ function damageList() {
   }).join('');
   const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
     Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('') +   // Сверх предела
-    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : id === 'poise' && game.poise ? `<b>×${game.poise}</b>` : id === 'thick' && game.thick ? `<b>×${game.thick}</b>` : id === 'rush' && game.rush ? `<b>×${game.rush}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies, Без царапины its sparks, В гуще the foes round him, Разбег its seconds)
+    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : id === 'poise' && game.poise ? `<b>×${game.poise}</b>` : id === 'thick' && game.thick ? `<b>×${game.thick}</b>` : id === 'rush' && game.rush ? `<b>×${game.rush}</b>` : id === 'year' && game.yearSeason >= 0 ? `<b>${YEAR_NAMES[game.yearSeason]}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies, Без царапины its sparks, В гуще the foes round him, Разбег its seconds)
   return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
     <ul class="dmg">${rows}</ul>
     ${pas ? `<div class="pas">${pas}</div>` : ''}`;
@@ -1962,6 +1962,7 @@ function heroStats() {
     ...((g.omens || []).includes('lamps') ? [['iOmenLamps', 'Находки из фонарей', String(g.lampFinds || 0), g.lampFinds || 0]] : []),
     ...((g.omens || []).includes('strew') ? [['iOmenStrew', 'Вспышки россыпи', String(g.strewN || 0), g.strewN || 0]] : []),
     ...((g.omens || []).includes('cat') ? [['iOmenCat', 'Споткнулись о кошку', String(g.catTrips || 0), g.catTrips || 0]] : []),
+    ...((g.omens || []).includes('year') && g.yearSeason >= 0 ? [['iOmenYear', 'Время года', YEAR_NAMES[g.yearSeason], 1]] : []),
     ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
@@ -2499,6 +2500,9 @@ function lordClock(g) {
   if (beat !== clockBeat) { clockBeat = beat; if (beat) { el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); } }
 }
 
+// Колесо года: the seasons by name, and what each gives (the banner as it turns)
+const YEAR_NAMES = ['Весна', 'Лето', 'Осень', 'Зима'];
+const YEAR_GIFTS = ['здоровье +1 в секунду', 'урон +25%', 'опыта +30%', 'враги на 15% медленнее'];
 function showBanner(text, cls) {
   const b = $('banner'), now = performance.now(), rank = BANNER_RANK[cls] || 0;
   if (!b.hidden && now < bannerHold && rank < bannerRank) {
@@ -2592,6 +2596,7 @@ function handleEvents() {
     else if (ev === 'carrion') wantTip('carrion', 0.3);
     else if (ev === 'caravanup') wantTip('caravan', 0.6);
     else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
+    else if (ev === 'yearturn' && game.yearSeason >= 0) showBanner(`${YEAR_NAMES[game.yearSeason]}: ${YEAR_GIFTS[game.yearSeason]}`, 'good');   // Колесо года
     else if (ev === 'millup') wantTip('mill', 0.6);
     else if (ev === 'pendup') wantTip('pendulum', 0.6);
     else if (ev === 'riftcrack') wantTip('rift', 0.3);

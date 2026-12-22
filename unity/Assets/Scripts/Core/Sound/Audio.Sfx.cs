@@ -635,6 +635,7 @@ namespace Twilight.Core.Sound
                 ["burrup"] = (400, () => { scrape(0.22, 0.012); for (int i = 0; i < 3; i++) tone(1800 + i * 300, 1500 + i * 300, 0.025, "square", 0.0025, i * 0.07); }),   // Репейная элита bristles: a dry crackle of spines
                 ["burrthrow"] = (300, () => { puff(0.14, 0.016); tone(700, 260, 0.16, "triangle", 0.006); tone(900, 340, 0.14, "triangle", 0.004, 0.05); }),   // the fan of burrs flies: a soft whoosh
                 ["burrstick"] = (200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, "square", 0.004); tone(180, 120, 0.06, "sine", 0.01); }),   // a burr catches on the hero: a scratchy snag
+                ["yearturn"] = (600, () => { Each(new double[] { 784, 988, 1175, 1568 }, (f, i) => tone(f, f, 0.22, "triangle", 0.008, i * 0.06)); puff(0.2, 0.006); }),   // Колесо года turns: a rising chime and a breath of wind
                 ["pouchheavy"] = (800, () => { tone(110, 70, 0.14, "sine", 0.02); puff(0.12, 0.012); tone(1900, 1700, 0.05, "triangle", 0.004, 0.06); tone(2300, 2100, 0.05, "triangle", 0.003, 0.11); }),   // «Тяжёлая сума» grows heavy: a dull sack thump and a clink of crystals
                 ["burrshed"] = (500, () => { puff(0.3, 0.02); for (int i = 0; i < 3; i++) tone(500 - i * 90, 300 - i * 60, 0.09, "triangle", 0.006, i * 0.08); }),   // its elite fell: the burrs drop off him, patter
                 ["hurlland"] = (250, () => { tone(90, 40, 0.18, "square", 0.03); puff(0.16, 0.02); tone(300, 120, 0.06, "triangle", 0.01, 0.01); }),   // it comes down: a thud and a puff of dust

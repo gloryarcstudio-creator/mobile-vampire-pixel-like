@@ -97,6 +97,7 @@ namespace Twilight.Core
             if (!T(sail)) rushWind(s, sx, sy, h);
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
+            if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
             if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
             if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
             heroCrown(s, sx, sy);
@@ -219,6 +220,7 @@ namespace Twilight.Core
             if (s.burrs.Count > 0 && !blink) heroBurrs(s, sx, sy, h.facing < 0);   // Репейная элита: burrs stuck on him
             heroBar(h, sx, sy, s);
             if (s.leafOn) leafRise(s, sx, sy);   // Подорожник: leaves drift up round him while the wound mends
+            if (s.yearSeason >= 0 && !s.over) yearMotes(s, sx, sy);   // Колесо года
             seenHero = new SeenHero { fr = fr, sx = sx, sy = sy, blink = blink };
             return;
           }

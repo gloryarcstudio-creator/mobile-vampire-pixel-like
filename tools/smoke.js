@@ -5952,6 +5952,32 @@ const META = {
       && /^30,1,true,0$/.test(catT.on.line) && catT.on.ahead === 'false,0' && catT.on.trip === 'true,true,1,true,true' && catT.on.boss === 'false,1' && catT.on.once === 1
       && /^(9|10|11),(1[89]|2[0-2]),1$/.test(catT.on.dmg) && catT.on.trail === 4 && /^false,(9|10|11)$/.test(catT.on.after) && catT.on.next === 17
       && /^cat@2\.0 cattrip@\d+\.\d cat@17\.0$/.test(catT.on.ev) && catT.icon, JSON.stringify(catT));
+  // Колесо года: taken, it is spring (health +1 a second), and every 40 s the season turns: summer damage +25%, autumn
+  // experience +30%, winter the foes (not a guardian) at 0.85 pace, then spring again; each turn a burst round the hero and
+  // its event; without it nothing turns and nothing changes
+  const yearT = await game(() => {
+    const S = window.__sr, Y = S.CONFIG.omen.year, r = {};
+    const mk = () => { const g = createGame(4, { map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = g.thunderT = 1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; S.CONFIG.omen.at = []; return g; };
+    const g = mk(), h = g.hero, ev = [], step = n => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const e of g.events) if (e === 'yearturn') ev.push(g.yearSeason + '@' + Math.round(g.yearT)); } };
+    const base = [g.stats.regen, g.stats.might, g.stats.growth];
+    g.omenOffer = ['year']; g.events.length = 0; takeOmen(g, 0); if (g.events.includes('yearturn')) ev.push('0@0');
+    const at = () => [g.yearSeason, +(g.stats.regen - base[0]).toFixed(2), +(g.stats.might - base[1]).toFixed(2), +(g.stats.growth - base[2]).toFixed(2)].join();
+    r.spring = at(); r.burst = g.fx.some(f => f.type === 'yearturn' && f.n === 0);
+    h.hp = h.maxHp - 30; g.god = false; const hp0 = h.hp, want = Math.round(g.stats.regen * 10); step(60 * 10); r.heal = Math.round(h.hp - hp0) - want; g.god = true;
+    step(60 * 30 + 1); r.summer = at();
+    step(60 * 40); r.autumn = at();
+    const pace = boss => { const e = S.spawnEnemy(g, 'skeleton', h.x + 70, h.y); e.dmg = 0; e.speed = 30; e.boss = boss; const x0 = e.x; step(30); const d = x0 - e.x; e.dead = true; return d; };
+    const fa = pace(false), ba = pace(true);
+    step(60 * 40 - 60); r.winter = at(); const fw = pace(false), bw = pace(true);
+    r.chill = [+(fw / fa).toFixed(2), +(bw / ba).toFixed(2)].join();
+    step(60 * 40 - 60); r.again = at(); r.turns = g.yearTurns; r.ev = ev.join(' ');
+    const n = mk(); for (let i = 0; i < 60 * 45; i++) S.stepGame(n, 1 / 60, { x: 0, y: 0 }); r.none = [n.yearSeason, n.yearTurns].join();
+    r.icon = /^data:image/.test(S.renderer.iconURL('iOmenYear', 2));
+    return r;
+  });
+  check('Колесо года: взято, и стоит весна (здоровье +1 в секунду); каждые 40 с время года сменяется: лето урон +25%, осень опыта +30%, зима враги (не страж) на 15% медленнее, потом снова весна; без знамения ничего не меняется',
+    yearT.spring === '0,1,0,0' && yearT.burst && yearT.heal === 0 && yearT.summer === '1,0,0.25,0' && yearT.autumn === '2,0,0,0.3' && yearT.winter === '3,0,0,0'
+      && /^0\.8[4-6],1$/.test(yearT.chill) && yearT.again === '0,1,0,0' && yearT.turns === 5 && yearT.ev === '0@0 1@40 2@80 3@120 0@160' && yearT.none === '-1,0' && yearT.icon, JSON.stringify(yearT));
   // Разбег, the sixteenth omen: every second run without a stop is +2% damage, up to +30% at 15 s; a pause shorter than 0.4 s
   // keeps it (and adds nothing), a longer stand loses it all with a scuff of dust; held by roots he keeps it; a dash counts
   // as running; full, it whooshes once; without the omen nothing
@@ -7310,6 +7336,18 @@ const META = {
     return { off, light, heavy };
   });
   check('Тяжёлая сума видна на спине героя и растёт с полоской опыта; без испытания её нет', pouchPic.light - pouchPic.off > 8 && pouchPic.heavy > pouchPic.light + 20, JSON.stringify(pouchPic));
+  // Колесо года: the season's motes drift round the hero (spring petals), and none without the omen
+  const yearPic = await game(async () => {
+    const S = window.__sr, g = S.game, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
+    const pink = () => { const w = 120, x0 = Math.round(c.width / 2 - w / 2), y0 = Math.round(c.height / 2 - w / 2), d = c.getContext('2d').getImageData(x0, y0, w, w).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 255) < 10 && Math.abs(d[i + 1] - 176) < 14 && Math.abs(d[i + 2] - 204) < 14 || Math.abs(d[i] - 255) < 6 && Math.abs(d[i + 1] - 228) < 8 && Math.abs(d[i + 2] - 238) < 8) n++; return n; };
+    const om = g.omens.slice(), was = g.yearSeason;
+    await sleep(250); const off = pink();
+    g.omens.push('year'); g.yearSeason = 0; let on = 0; for (let i = 0; i < 4; i++) { await sleep(120); on = Math.max(on, pink()); }
+    g.omens = om; g.yearSeason = was;
+    return { off, on };
+  });
+  check('Колесо года: весной вокруг героя летят лепестки; без знамения их нет', yearPic.on - yearPic.off >= 6, JSON.stringify(yearPic));
   // a crowd standing in the holy flame: its ticks and burns wash the foes pale instead of flashing them white, so the
   // ring round the hero doesn't pulse into a white cloud (before: about half the box went white every quarter second)
   const flame = await game(async () => {

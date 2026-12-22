@@ -594,6 +594,9 @@ const CONFIG = {
           // Место силы: `first` s after it is taken and then every `every` s a golden circle (radius `r`, squashed `flat`) lights
           // up `dist` from the hero, ahead of him while he runs (± `spread`); it stands `life` s (blinks the last `warn` s). His
           // feet inside: damage +`might`
+          // Колесо года: from the moment it is taken the seasons turn every `span` s: spring (health back `regen` a second), summer
+          // (damage +`might`), autumn (experience +`growth`), winter (the foes, not the guardians nor the Lord, × `chill` pace)
+          year: { span: 40, regen: 1, might: 0.25, growth: 0.3, chill: 0.85 },
           place: { first: 4, every: 24, life: 14, warn: 3, dist: [40, 70], spread: 0.8, r: 22, flat: 0.62, might: 0.4, linger: 5 },
           // Россыпь: a crystal that has lain `ripe` s on the ground (and is not yet flying to the hero) glints; the first foe to
           // step on it (within `trip` + its own r) sets off a flash that strikes every foe within `r` (× area) for `dmg` (× might,
@@ -2102,6 +2105,7 @@ const OMENS = {
   umbra: { name: 'Тень-спутница', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
   place: { name: 'Место силы', icon: 'iOmenPlace', text: 'Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%' },
   strew: { name: 'Россыпь', icon: 'iOmenStrew', text: 'Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется' },
+  year:  { name: 'Колесо года', icon: 'iOmenYear', text: 'Каждые 40 секунд меняется время года: весной здоровье +1 в секунду, летом урон +25%, осенью опыта +30%, зимой враги на 15% медленнее' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 

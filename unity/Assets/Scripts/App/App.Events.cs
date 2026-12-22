@@ -14,6 +14,9 @@ namespace Twilight.App
     public sealed partial class App
     {
         readonly Sfx sfx = new Sfx();
+        // Колесо года: the seasons by name, and what each gives (the banner as it turns)
+        static readonly string[] YEAR_NAMES = { "Весна", "Лето", "Осень", "Зима" };
+        static readonly string[] YEAR_GIFTS = { "здоровье +1 в секунду", "урон +25%", "опыта +30%", "враги на 15% медленнее" };
 
         static readonly Dictionary<string, string[]> BANNERS = new Dictionary<string, string[]>
         {
@@ -252,6 +255,7 @@ namespace Twilight.App
                 else if (ev == "vow" && game.vow != null) showBanner("Обет: победи " + JsNum.ToString(game.vow.need) + " врагов за " + JsNum.ToString(CONFIG.altar.time) + " с", "boss");
                 if (ev == "veinheart") showBanner("Жила выработана до сердца", "good");
                 if (ev == "caravanfull") showBanner("Караван опустел: все тюки твои", "good");
+                else if (ev == "yearturn" && game.yearSeason >= 0) showBanner(YEAR_NAMES[(int)game.yearSeason] + ": " + YEAR_GIFTS[(int)game.yearSeason], "good");   // Колесо года
                 else if (ev == "elite") wantTip(tipSeen("elite") ? "gifts" : "elite", 2.8);
                 else if (EV_TIP.TryGetValue(ev, out var tp)) wantTip(tp.id, tp.delay);
                 if (ev == "gem") xpGlintAt = Now();

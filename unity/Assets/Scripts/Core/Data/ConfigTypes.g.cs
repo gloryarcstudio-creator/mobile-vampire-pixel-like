@@ -1378,6 +1378,7 @@ namespace Twilight.Core
         public CfgOmenUmbra umbra;
         public CfgOmenLamps lamps;
         public CfgOmenCat cat;
+        public CfgOmenYear year;
         public CfgOmenPlace place;
         public CfgOmenStrew strew;
     }
@@ -1503,6 +1504,15 @@ namespace Twilight.Core
         public double trip = double.NaN;
         public double jinx = double.NaN;
         public double snd = double.NaN;
+    }
+
+    public sealed partial class CfgOmenYear
+    {
+        public double span = double.NaN;
+        public double regen = double.NaN;
+        public double might = double.NaN;
+        public double growth = double.NaN;
+        public double chill = double.NaN;
     }
 
     public sealed partial class CfgOmenPlace

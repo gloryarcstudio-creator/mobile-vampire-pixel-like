@@ -7475,6 +7475,15 @@ Object.assign(ICON_MAKERS, {
     PF.poly(p, [[5.8, 6.4], [6.2, 3.6], [7.6, 5.4]], [K]); PF.poly(p, [[8.4, 5.4], [9.8, 3.6], [10.2, 6.4]], [K]);
     for (const [x, y] of [[11, 13], [12, 12], [12, 11], [11, 10]]) PF.px(p, x, y, K);
     PF.px(p, 7, 7, '#ffe040'); PF.px(p, 9, 7, '#ffe040'); },
+  iOmenYear: p => { omenSky(p);   // Колесо года: a wheel in four quarters (spring green, summer gold, autumn rust, winter frost), spokes and a pale hub
+    const Q = [['#5ec85a', '#9ae878'], ['#f0c040', '#ffe880'], ['#d8702a', '#f4a050'], ['#a8d8f8', '#f0faff']];
+    for (let y = 2; y <= 14; y++) for (let x = 2; x <= 14; x++) {
+      const dx = x - 8, dy = y - 8, d = Math.hypot(dx, dy); if (d > 5.3 || d < 1.4) continue;
+      const q = Math.floor(((Math.atan2(dy, dx) + Math.PI * 2.5) % (Math.PI * 2)) / (Math.PI / 2));   // from the top, clockwise
+      PF.px(p, x, y, d > 4.4 ? '#3a2a18' : Q[q][d < 3 ? 1 : 0]);
+    }
+    for (let d = 2; d <= 4; d++) { PF.px(p, 8, 8 - d, '#3a2a18'); PF.px(p, 8 + d, 8, '#3a2a18'); PF.px(p, 8, 8 + d, '#3a2a18'); PF.px(p, 8 - d, 8, '#3a2a18'); }
+    PF.ellipse(p, 8, 8, 1.4, 1.4, ['#c8b080', '#fff4cc'], { rim: false }); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });

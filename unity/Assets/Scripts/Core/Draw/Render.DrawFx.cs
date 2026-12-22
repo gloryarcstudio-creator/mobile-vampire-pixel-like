@@ -646,6 +646,14 @@ namespace Twilight.Core
               l.globalAlpha = 0.8 * (1 - k); l.fillStyle = "#a8c4f0"; l.fillRect(Round(cx + (i - m / 2) * 3), Round(cy - 10 + k * 8 + (i % 3)), 2, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "yearturn") {   // Колесо года turns: a ring of the new season's motes bursts out round the hero
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 2, R = 5 + k * 28; var C = YEAR_C[(int)f.n];
+            for (int i = 0; i < 14; i++) {
+              double b = (double)i / 14 * PI * 2 + k * 0.8;
+              l.globalAlpha = 1 - k; l.fillStyle = C[i % 2];
+              l.fillRect(Round(cx + Cos(b) * R), Round(cy + Sin(b) * R * 0.7), 2, i % 3 != 0 ? 1 : 2);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "pouchlight") {   // «Тяжёлая сума» emptied at a new level: its crystals fly up out of it and melt into light
             double k = f.t / f.life, cx = X(f.x) - (f.flip ? -1 : 1) * 8, cy = Y(f.y) - 5;
             for (int i = 0; i < 8; i++) {

@@ -585,6 +585,8 @@ namespace Twilight.Core
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
         public double pouchSlow = double.NaN, pouchDrops = double.NaN;   // Тяжёлая сума (C265): pace lost (in seconds of running), pouches emptied;
         public bool pouchWarned;                                          // and whether this pouch has warned yet
+        public double yearT = double.NaN, yearSeason = double.NaN, yearTurns = double.NaN, yearSpring = double.NaN;   // Колесо года (C266): time since taken, the season
+                                                                          // (0 spring … 3 winter, −1 without the omen), seasons turned, health spring could mend
         public double soulsCaught = double.NaN;
         public double soulVolleys = double.NaN;
         public double soulFlames = double.NaN;

@@ -115,6 +115,35 @@ namespace Twilight.Core
           }
           burrPx(cx, cy - lift, z.t * 14 + z.seed * 6, 0, false, true);
         }
+        // Колесо года: the season drifts round the hero: spring petals and autumn leaves fall swaying, summer sparks rise, winter
+        // snow falls straight; each mote fades in and out at the ends of its way
+        static readonly string[][] YEAR_C = { new[] { "#ffb0cc", "#ffe4ee", "#c0607e" }, new[] { "#ffd860", "#fff4b8", "#c08a20" }, new[] { "#e0702c", "#f4a848", "#8a3a14" }, new[] { "#ffffff", "#c8e4ff", "#6a8ab0" } };
+        static void yearMotes(Game s, double sx, double sy)
+        {
+          int n = (int)s.yearSeason; var C = YEAR_C[n]; bool up = n == 1;
+          for (int i = 0; i < 8; i++) {
+            double q = (s.t * (up ? 0.5 : 0.34) + i / 8.0) % 1, sway = n == 3 ? 0 : Sin(s.t * 2.2 + i * 1.9) * (n == 1 ? 1 : 3);
+            double x = Round(sx + (i * 5 % 8) * 4.6 - 16 + sway), y = Round(up ? sy + 10 - q * 32 : sy - 22 + q * 34);
+            l.globalAlpha = Min(1, Sin(q * PI) * 1.8);
+            if (n == 0) { l.fillStyle = C[2]; l.fillRect(x, y + 1, 2, 1); l.fillStyle = C[0]; l.fillRect(x, y, 2, 1); l.fillStyle = C[1]; l.fillRect(x, y, 1, 1); }   // a petal
+            else if (n == 1) { l.fillStyle = C[0]; l.fillRect(x, y, 2, 2); l.fillStyle = C[1]; l.fillRect(x, y, 1, 1); }   // a spark
+            else if (n == 2) { l.fillStyle = C[2]; l.fillRect(x + 1, y + 1, 2, 1); l.fillStyle = i % 2 != 0 ? C[0] : C[1]; l.fillRect(x, y, 3, 1); l.fillRect(x + 1, y - 1, 1, 1); }   // a leaf
+            else { l.fillStyle = C[i % 2]; l.fillRect(x, y - 1, 1, 3); l.fillRect(x - 1, y, 3, 1); }   // a snowflake
+          }
+          l.globalAlpha = 1;
+        }
+        // …and the wheel itself turns at his feet: four arcs of the seasons' colours, the season now bright, the rest dim; it
+        // makes one turn in a year
+        static void yearWheel(Game s, double sx, double sy)
+        {
+          var Y = CONFIG.omen.year; double rot = -(s.yearT / (Y.span * 4)) * PI * 2, cy = sy + 8;
+          for (int i = 0; i < 28; i++) {
+            int q = i / 7; double a = (i + 0.5) / 28 * PI * 2 + rot; bool on = q == s.yearSeason;
+            l.globalAlpha = on ? 0.95 : 0.3; l.fillStyle = YEAR_C[q][on ? 1 : 0];
+            l.fillRect(Round(sx + Cos(a) * 13), Round(cy + Sin(a) * 5), on ? 2 : 1, 1);
+          }
+          l.globalAlpha = 1;
+        }
         // «Тяжёлая сума»: a burlap pouch on the hero's back, on a strap over his shoulder, swelling as the experience bar fills;
         // crystals peep out of its neck, more of them the fuller it is, and it bobs with his step
         static void heroPouch(Game s, double sx, double sy, bool flip, double fr)

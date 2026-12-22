@@ -63,7 +63,8 @@ namespace Twilight.Core
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
-                    * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1);   // Скирда: wading through the hay
+                    * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
+                    * (s.yearSeason == 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
                 if (e.slowT > 0) e.slowT -= dt;
                 if (e.trapT > 0) e.trapT -= dt;
                 if (e.lshadeT > 0) e.lshadeT -= dt;

@@ -971,6 +971,7 @@ namespace Twilight.Core
                         jinx = 6.0,
                         snd = 0.12,
                     },
+                    year = new CfgOmenYear { span = 40.0, regen = 1.0, might = 0.25, growth = 0.3, chill = 0.85 },
                     place = new CfgOmenPlace
                     {
                         first = 4.0,
@@ -5434,6 +5435,12 @@ namespace Twilight.Core
                     name = "Россыпь",
                     icon = "iOmenStrew",
                     text = "Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется",
+                } },
+                { "year", new OmenDef
+                {
+                    name = "Колесо года",
+                    icon = "iOmenYear",
+                    text = "Каждые 40 секунд меняется время года: весной здоровье +1 в секунду, летом урон +25%, осенью опыта +30%, зимой враги на 15% медленнее",
                 } },
                 { "cat", new OmenDef
                 {

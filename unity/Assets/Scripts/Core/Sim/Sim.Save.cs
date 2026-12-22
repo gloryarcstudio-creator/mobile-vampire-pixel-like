@@ -95,6 +95,7 @@ namespace Twilight.Core
             s.burrs = s.burrs ?? new List<BurrOn>();   // and before Репейная элита (C264)
             if (double.IsNaN(s.burrSpot)) { s.burrSpot = 0; s.burrThrown = 0; s.burrStuck = 0; s.burrPeak = 0; s.burrExtra = 0; s.burrShed = 0; }
             if (double.IsNaN(s.pouchSlow)) { s.pouchSlow = 0; s.pouchDrops = 0; }   // and before Тяжёлая сума (C265)
+            if (double.IsNaN(s.yearT)) { s.yearT = 0; s.yearSeason = -1; s.yearTurns = 0; s.yearSpring = 0; }   // and before Колесо года (C266)
             s.ice = s.ice ?? new List<IceHole>(); if (double.IsNaN(s.iceSndT)) s.iceSndT = -9;   // and before the thin ice (C251)
             if (double.IsNaN(s.iceN)) { s.iceN = 0; s.iceBreaks = 0; s.iceDunks = 0; s.iceKills = 0; }
             s.carrion = s.carrion ?? new List<Carrion>(); if (double.IsNaN(s.carrionSndT)) s.carrionSndT = -9;   // and before the carrion (C252)

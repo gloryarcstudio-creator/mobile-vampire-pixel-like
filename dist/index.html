@@ -1323,6 +1323,9 @@ const CONFIG = {
           // Место силы: `first` s after it is taken and then every `every` s a golden circle (radius `r`, squashed `flat`) lights
           // up `dist` from the hero, ahead of him while he runs (± `spread`); it stands `life` s (blinks the last `warn` s). His
           // feet inside: damage +`might`
+          // Колесо года: from the moment it is taken the seasons turn every `span` s: spring (health back `regen` a second), summer
+          // (damage +`might`), autumn (experience +`growth`), winter (the foes, not the guardians nor the Lord, × `chill` pace)
+          year: { span: 40, regen: 1, might: 0.25, growth: 0.3, chill: 0.85 },
           place: { first: 4, every: 24, life: 14, warn: 3, dist: [40, 70], spread: 0.8, r: 22, flat: 0.62, might: 0.4, linger: 5 },
           // Россыпь: a crystal that has lain `ripe` s on the ground (and is not yet flying to the hero) glints; the first foe to
           // step on it (within `trip` + its own r) sets off a flash that strikes every foe within `r` (× area) for `dmg` (× might,
@@ -2831,6 +2834,7 @@ const OMENS = {
   umbra: { name: 'Тень-спутница', icon: 'iOmenUmbra', text: 'Твоя тень идёт за тобой след в след и ранит врагов, через которых проходит. С ночью она крепнет, как и враги' },
   place: { name: 'Место силы', icon: 'iOmenPlace', text: 'Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%' },
   strew: { name: 'Россыпь', icon: 'iOmenStrew', text: 'Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется' },
+  year:  { name: 'Колесо года', icon: 'iOmenYear', text: 'Каждые 40 секунд меняется время года: весной здоровье +1 в секунду, летом урон +25%, осенью опыта +30%, зимой враги на 15% медленнее' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 
@@ -10738,6 +10742,15 @@ Object.assign(ICON_MAKERS, {
     PF.poly(p, [[5.8, 6.4], [6.2, 3.6], [7.6, 5.4]], [K]); PF.poly(p, [[8.4, 5.4], [9.8, 3.6], [10.2, 6.4]], [K]);
     for (const [x, y] of [[11, 13], [12, 12], [12, 11], [11, 10]]) PF.px(p, x, y, K);
     PF.px(p, 7, 7, '#ffe040'); PF.px(p, 9, 7, '#ffe040'); },
+  iOmenYear: p => { omenSky(p);   // Колесо года: a wheel in four quarters (spring green, summer gold, autumn rust, winter frost), spokes and a pale hub
+    const Q = [['#5ec85a', '#9ae878'], ['#f0c040', '#ffe880'], ['#d8702a', '#f4a050'], ['#a8d8f8', '#f0faff']];
+    for (let y = 2; y <= 14; y++) for (let x = 2; x <= 14; x++) {
+      const dx = x - 8, dy = y - 8, d = Math.hypot(dx, dy); if (d > 5.3 || d < 1.4) continue;
+      const q = Math.floor(((Math.atan2(dy, dx) + Math.PI * 2.5) % (Math.PI * 2)) / (Math.PI / 2));   // from the top, clockwise
+      PF.px(p, x, y, d > 4.4 ? '#3a2a18' : Q[q][d < 3 ? 1 : 0]);
+    }
+    for (let d = 2; d <= 4; d++) { PF.px(p, 8, 8 - d, '#3a2a18'); PF.px(p, 8 + d, 8, '#3a2a18'); PF.px(p, 8, 8 + d, '#3a2a18'); PF.px(p, 8 - d, 8, '#3a2a18'); }
+    PF.ellipse(p, 8, 8, 1.4, 1.4, ['#c8b080', '#fff4cc'], { rim: false }); },
   iOmenStar: p => { omenSky(p);   // the Stargazer's row in the pause: one bright gold star on the night sky
     PF.poly(p, starPts(8, 8, 3.6, 1.4, 4, Math.PI / 4), R.gold.slice(0, 3), { bias: 0.35, rim: false });
     PF.poly(p, starPts(8, 8, 6.2, 1.5, 4, 0), R.gold.slice(1), { bias: 0.35, rim: false });
@@ -10894,7 +10907,7 @@ function createGame(seed, opts = {}) {
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, arrowStuck: 0, arrowKills: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0, cat: null, catAt: 0, catRuns: 0, catTrips: 0, catCrits: 0, catKills: 0, catSndT: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
-    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
+    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, yearT: 0, yearSeason: -1, yearTurns: 0, yearSpring: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
@@ -11128,6 +11141,8 @@ function recalcStats(s) {
   if (hasOmen(s, 'thick')) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
   if (hasOmen(s, 'rush')) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
   if (hasOmen(s, 'place') && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
+  if (hasOmen(s, 'year')) { const Y = CONFIG.omen.year, n = s.yearSeason;   // Колесо года: what the season gives
+    if (n === 0) st.regen += Y.regen; else if (n === 1) st.might += Y.might; else if (n === 2) st.growth += Y.growth; }
   if (hasOmen(s, 'poise')) st.might += s.poise * CONFIG.omen.poise.step;   // Без царапины: the steps grown since the last wound   // Охотничий азарт: the elites felled since
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
@@ -12454,7 +12469,8 @@ function enemySystem(s, dt) {
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
-      * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1);   // Скирда: wading through the hay
+      * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
+      * (s.yearSeason === 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
     if (e.slowT > 0) e.slowT -= dt;
     if (e.trapT > 0) e.trapT -= dt;
     if (e.lshadeT > 0) e.lshadeT -= dt;
@@ -20004,6 +20020,7 @@ function omenSystem(s, dt) {
     }
   }
   if (hasOmen(s, 'rime') && !s.over && (s.rimeT += dt) >= (s.rimes ? O.rime.every : O.rime.first)) rimeBurst(s);
+  if (hasOmen(s, 'year') && !s.over) yearTurn(s, dt);   // Колесо года
   if (hasOmen(s, 'rush') && !s.over) {   // Разбег: a step for every `every` s run without a stop; a stop past `grace` s loses them all
     const R = O.rush, h = s.hero;
     if (s.stillT > R.grace && !(s.t < (s.rushHoldTo || 0))) { s.rushT = 0; if (s.rush) rushDrop(s); }   // (rushHoldTo: main.js, after a panel)
@@ -20124,6 +20141,20 @@ function huntTrophy(s, e) {
   addFx(s, { type: 'trophy', x: e.x, y: e.y - e.r, n: s.trophies, full: s.trophies >= H.cap, t: 0, life: H.fly + 0.5 });
   s.events.push(s.trophies <= H.cap ? 'trophy' : 'trophyfull');
 }
+// Колесо года: the seasons turn every `span` s from the moment the omen was taken; a new one shows in a burst round
+// the hero and a banner, and its gift goes into the stats (recalcStats)
+function yearTurn(s, dt) {
+  const Y = CONFIG.omen.year;
+  s.yearT += dt;
+  const n = Math.floor(s.yearT / Y.span) % 4;
+  if (s.yearSeason === 0) s.yearSpring += Math.min(Y.regen * dt, Math.max(0, s.hero.maxHp - s.hero.hp));   // what spring could still mend
+  if (n === s.yearSeason) return;
+  s.yearSeason = n; s.yearTurns++;
+  recalcStats(s);
+  s.events.push('yearturn');
+  addFx(s, { type: 'yearturn', x: s.hero.x, y: s.hero.y, n, t: 0, life: 0.8 });
+}
+
 function takeOmen(s, i) {
   const id = s.omenOffer && s.omenOffer[i];
   if (!id) return false;
@@ -20131,6 +20162,7 @@ function takeOmen(s, i) {
   if (id === 'storm') s.stormT = 1;
   if (id === 'place') s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
   if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
+  if (id === 'year') { s.yearT = 0; s.yearSeason = 0; s.yearTurns++; s.events.push('yearturn'); addFx(s, { type: 'yearturn', x: s.hero.x, y: s.hero.y, n: 0, t: 0, life: 0.8 }); }   // Колесо года: spring first
   if (id === 'lamps') s.propT = Math.min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
   if (id === 'hunt') s.nextElite = s.t + Math.max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
   recalcStats(s);
@@ -20420,6 +20452,8 @@ function loadRun(json) {
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
   for (const k of ['pouchSlow', 'pouchDrops']) s[k] = s[k] || 0;   // «Тяжёлая сума»: pace lost (in seconds of running), pouches emptied
   s.pouchWarned = !!s.pouchWarned;
+  for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
+  if (s.yearSeason === undefined) s.yearSeason = -1;
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
@@ -20894,6 +20928,33 @@ function createRenderer(canvas) {
       l.fillStyle = '#1e5a8a'; l.fillRect(Math.round(x), y - 1, 2, 2);
       l.fillStyle = tw ? '#ffffff' : '#7ad4ff'; l.fillRect(Math.round(x), y - 1, 1, 1);
     }
+  }
+  // Колесо года: the season drifts round the hero: spring petals and autumn leaves fall swaying, summer sparks rise, winter
+  // snow falls straight; each mote fades in and out at the ends of its way
+  const YEAR_C = [['#ffb0cc', '#ffe4ee', '#c0607e'], ['#ffd860', '#fff4b8', '#c08a20'], ['#e0702c', '#f4a848', '#8a3a14'], ['#ffffff', '#c8e4ff', '#6a8ab0']];
+  function yearMotes(s, sx, sy) {
+    const n = s.yearSeason, C = YEAR_C[n], up = n === 1;
+    for (let i = 0; i < 8; i++) {
+      const q = (s.t * (up ? 0.5 : 0.34) + i / 8) % 1, sway = n === 3 ? 0 : Math.sin(s.t * 2.2 + i * 1.9) * (n === 1 ? 1 : 3);
+      const x = Math.round(sx + (i * 5 % 8) * 4.6 - 16 + sway), y = Math.round(up ? sy + 10 - q * 32 : sy - 22 + q * 34);
+      l.globalAlpha = Math.min(1, Math.sin(q * Math.PI) * 1.8);
+      if (n === 0) { l.fillStyle = C[2]; l.fillRect(x, y + 1, 2, 1); l.fillStyle = C[0]; l.fillRect(x, y, 2, 1); l.fillStyle = C[1]; l.fillRect(x, y, 1, 1); }   // a petal
+      else if (n === 1) { l.fillStyle = C[0]; l.fillRect(x, y, 2, 2); l.fillStyle = C[1]; l.fillRect(x, y, 1, 1); }   // a spark
+      else if (n === 2) { l.fillStyle = C[2]; l.fillRect(x + 1, y + 1, 2, 1); l.fillStyle = i % 2 ? C[0] : C[1]; l.fillRect(x, y, 3, 1); l.fillRect(x + 1, y - 1, 1, 1); }   // a leaf
+      else { l.fillStyle = C[i % 2]; l.fillRect(x, y - 1, 1, 3); l.fillRect(x - 1, y, 3, 1); }   // a snowflake
+    }
+    l.globalAlpha = 1;
+  }
+  // …and the wheel itself turns at his feet: four arcs of the seasons' colours, the season now bright, the rest dim; it
+  // makes one turn in a year
+  function yearWheel(s, sx, sy) {
+    const Y = CONFIG.omen.year, rot = -(s.yearT / (Y.span * 4)) * Math.PI * 2, cy = sy + 8;
+    for (let i = 0; i < 28; i++) {
+      const q = Math.floor(i / 7), a = (i + 0.5) / 28 * Math.PI * 2 + rot, on = q === s.yearSeason;
+      l.globalAlpha = on ? 0.95 : 0.3; l.fillStyle = YEAR_C[q][on ? 1 : 0];
+      l.fillRect(Math.round(sx + Math.cos(a) * 13), Math.round(cy + Math.sin(a) * 5), on ? 2 : 1, 1);
+    }
+    l.globalAlpha = 1;
   }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
@@ -25667,6 +25728,7 @@ function createRenderer(canvas) {
         if (!sail) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
+        if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
         heroCrown(s, sx, sy);
@@ -25789,6 +25851,7 @@ function createRenderer(canvas) {
         if (s.burrs.length && !blink) heroBurrs(s, sx, sy, h.facing < 0);   // Репейная элита: burrs stuck on him
         heroBar(h, sx, sy, s);
         if (s.leafOn) leafRise(s, sx, sy);   // Подорожник: leaves drift up round him while the wound mends
+        if (s.yearSeason >= 0 && !s.over) yearMotes(s, sx, sy);   // Колесо года
         seenHero = { fr, sx, sy, blink };
         continue;
       }
@@ -27858,6 +27921,14 @@ function createRenderer(canvas) {
           const a = Math.PI * (0.05 + 0.9 * i / Math.max(1, m - 1)), d = 4 + k * 10;
           l.globalAlpha = 0.75 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d * (i % 2 ? 1 : -1), cy - Math.sin(a) * d * 0.3 - k * 4, 2 + k * 3, 1.5 + k * 2, '#b8aca0');
           l.globalAlpha = 0.8 * (1 - k); l.fillStyle = '#a8c4f0'; l.fillRect(Math.round(cx + (i - m / 2) * 3), Math.round(cy - 10 + k * 8 + (i % 3)), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'yearturn') {   // Колесо года turns: a ring of the new season's motes bursts out round the hero
+        const k = f.t / f.life, C = YEAR_C[f.n], cx = X(f.x), cy = Y(f.y) - 2, R = 5 + k * 28;
+        for (let i = 0; i < 14; i++) {
+          const b = i / 14 * Math.PI * 2 + k * 0.8;
+          l.globalAlpha = 1 - k; l.fillStyle = C[i % 2];
+          l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R * 0.7), 2, i % 3 ? 1 : 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'pouchlight') {   // «Тяжёлая сума» emptied at a new level: its crystals fly up out of it and melt into light
@@ -30845,6 +30916,7 @@ function createAudio() {
     burrup:   [400, () => { scrape(0.22, 0.012); for (let i = 0; i < 3; i++) tone(1800 + i * 300, 1500 + i * 300, 0.025, 'square', 0.0025, i * 0.07); }],   // Репейная элита bristles: a dry crackle of spines
     burrthrow: [300, () => { puff(0.14, 0.016); tone(700, 260, 0.16, 'triangle', 0.006); tone(900, 340, 0.14, 'triangle', 0.004, 0.05); }],   // the fan of burrs flies: a soft whoosh
     burrstick: [200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, 'square', 0.004); tone(180, 120, 0.06, 'sine', 0.01); }],   // a burr catches on the hero: a scratchy snag
+    yearturn: [600, () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.008, i * 0.06)); puff(0.2, 0.006); }],   // Колесо года turns: a rising chime and a breath of wind
     pouchheavy: [800, () => { tone(110, 70, 0.14, 'sine', 0.02); puff(0.12, 0.012); tone(1900, 1700, 0.05, 'triangle', 0.004, 0.06); tone(2300, 2100, 0.05, 'triangle', 0.003, 0.11); }],   // «Тяжёлая сума» grows heavy: a dull sack thump and a clink of crystals
     burrshed: [500, () => { puff(0.3, 0.02); for (let i = 0; i < 3; i++) tone(500 - i * 90, 300 - i * 60, 0.09, 'triangle', 0.006, i * 0.08); }],   // its elite fell: the burrs drop off him, patter
     hurlland: [250, () => { tone(90, 40, 0.18, 'square', 0.03); puff(0.16, 0.02); tone(300, 120, 0.06, 'triangle', 0.01, 0.01); }],   // it comes down: a thud and a puff of dust
@@ -32840,7 +32912,7 @@ function damageList() {
   }).join('');
   const pas = Object.entries(game.passives).map(([id, lv]) => `<span title="${PASSIVES[id].name}"><img src="${icon(PASSIVES[id].icon)}" alt="${PASSIVES[id].name}"><b>${lv}</b></span>`).join('') +
     Object.entries(game.boons || {}).map(([id, n]) => `<span class="boon" title="${BOONS[id].name}"><img src="${icon(BOONS[id].icon)}" alt="${BOONS[id].name}"><b>×${n}</b></span>`).join('') +   // Сверх предела
-    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : id === 'poise' && game.poise ? `<b>×${game.poise}</b>` : id === 'thick' && game.thick ? `<b>×${game.thick}</b>` : id === 'rush' && game.rush ? `<b>×${game.rush}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies, Без царапины its sparks, В гуще the foes round him, Разбег its seconds)
+    (game.omens || []).map(id => `<span class="omen" title="${OMENS[id].name}"><img src="${icon(OMENS[id].icon)}" alt="${OMENS[id].name}">${id === 'hunt' && game.trophies ? `<b>×${game.trophies}</b>` : id === 'poise' && game.poise ? `<b>×${game.poise}</b>` : id === 'thick' && game.thick ? `<b>×${game.thick}</b>` : id === 'rush' && game.rush ? `<b>×${game.rush}</b>` : id === 'year' && game.yearSeason >= 0 ? `<b>${YEAR_NAMES[game.yearSeason]}</b>` : ''}</span>`).join('');   // Знамения (Охотничий азарт counts its trophies, Без царапины its sparks, В гуще the foes round him, Разбег its seconds)
   return `<p class="lbl">Урон · ${fmtNum(r.total)} · ${fmtNum(r.dps)} в секунду</p>
     <ul class="dmg">${rows}</ul>
     ${pas ? `<div class="pas">${pas}</div>` : ''}`;
@@ -33248,6 +33320,7 @@ function heroStats() {
     ...((g.omens || []).includes('lamps') ? [['iOmenLamps', 'Находки из фонарей', String(g.lampFinds || 0), g.lampFinds || 0]] : []),
     ...((g.omens || []).includes('strew') ? [['iOmenStrew', 'Вспышки россыпи', String(g.strewN || 0), g.strewN || 0]] : []),
     ...((g.omens || []).includes('cat') ? [['iOmenCat', 'Споткнулись о кошку', String(g.catTrips || 0), g.catTrips || 0]] : []),
+    ...((g.omens || []).includes('year') && g.yearSeason >= 0 ? [['iOmenYear', 'Время года', YEAR_NAMES[g.yearSeason], 1]] : []),
     ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),
     ...(st.luck ? [['iClover', 'Удача', Math.min(100, Math.round(st.luck * 100)) + '%', st.luck]] : []),
     ['iBook', 'Опыт', pct(st.growth - 1), st.growth - 1],
@@ -33785,6 +33858,9 @@ function lordClock(g) {
   if (beat !== clockBeat) { clockBeat = beat; if (beat) { el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); } }
 }
 
+// Колесо года: the seasons by name, and what each gives (the banner as it turns)
+const YEAR_NAMES = ['Весна', 'Лето', 'Осень', 'Зима'];
+const YEAR_GIFTS = ['здоровье +1 в секунду', 'урон +25%', 'опыта +30%', 'враги на 15% медленнее'];
 function showBanner(text, cls) {
   const b = $('banner'), now = performance.now(), rank = BANNER_RANK[cls] || 0;
   if (!b.hidden && now < bannerHold && rank < bannerRank) {
@@ -33878,6 +33954,7 @@ function handleEvents() {
     else if (ev === 'carrion') wantTip('carrion', 0.3);
     else if (ev === 'caravanup') wantTip('caravan', 0.6);
     else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
+    else if (ev === 'yearturn' && game.yearSeason >= 0) showBanner(`${YEAR_NAMES[game.yearSeason]}: ${YEAR_GIFTS[game.yearSeason]}`, 'good');   // Колесо года
     else if (ev === 'millup') wantTip('mill', 0.6);
     else if (ev === 'pendup') wantTip('pendulum', 0.6);
     else if (ev === 'riftcrack') wantTip('rift', 0.3);

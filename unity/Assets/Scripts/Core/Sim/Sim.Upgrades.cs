@@ -132,6 +132,7 @@ namespace Twilight.Core
             }
           }
           if (hasOmen(s, "rime") && !s.over && (s.rimeT += dt) >= (T(s.rimes) ? O.rime.every : O.rime.first)) rimeBurst(s);
+          if (hasOmen(s, "year") && !s.over) yearTurn(s, dt);   // Колесо года
           if (hasOmen(s, "rush") && !s.over) {   // Разбег: a step for every `every` s run without a stop; a stop past `grace` s loses them all
             var R = O.rush; var h = s.hero;
             if (s.stillT > R.grace && !(s.t < Or(s.rushHoldTo, 0))) { s.rushT = 0; if (T(s.rush)) rushDrop(s); }   // (rushHoldTo: main.js, after a panel)
@@ -259,6 +260,20 @@ namespace Twilight.Core
           addFx(s, new Fx { type = "trophy", x = e.x, y = e.y - e.r, n = s.trophies, full = s.trophies >= H.cap, t = 0, life = H.fly + 0.5 });
           s.events.Add(s.trophies <= H.cap ? "trophy" : "trophyfull");
         }
+        // Колесо года: the seasons turn every `span` s from the moment the omen was taken; a new one shows in a burst round
+        // the hero and a banner, and its gift goes into the stats (recalcStats)
+        internal static void yearTurn(Game s, double dt)
+        {
+          var Y = CONFIG.omen.year;
+          s.yearT += dt;
+          var n = Floor(s.yearT / Y.span) % 4;
+          if (s.yearSeason == 0) s.yearSpring += Min(Y.regen * dt, Max(0, s.hero.maxHp - s.hero.hp));   // what spring could still mend
+          if (n == s.yearSeason) return;
+          s.yearSeason = n; s.yearTurns++;
+          recalcStats(s);
+          s.events.Add("yearturn");
+          addFx(s, new Fx { type = "yearturn", x = s.hero.x, y = s.hero.y, n = n, t = 0, life = 0.8 });
+        }
         public static bool takeOmen(Game s, int i)
         {
           var id = s.omenOffer != null && i >= 0 && i < s.omenOffer.Count ? s.omenOffer[i] : null;
@@ -267,6 +282,7 @@ namespace Twilight.Core
           if (id == "storm") s.stormT = 1;
           if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
           if (id == "cat") s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
+          if (id == "year") { s.yearT = 0; s.yearSeason = 0; s.yearTurns++; s.events.Add("yearturn"); addFx(s, new Fx { type = "yearturn", x = s.hero.x, y = s.hero.y, n = 0, t = 0, life = 0.8 }); }   // Колесо года: spring first
           if (id == "lamps") s.propT = Min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
           if (id == "hunt") s.nextElite = s.t + Max(0, s.nextElite - s.t) * CONFIG.omen.hunt.every;   // the next elite comes sooner too
           recalcStats(s);
