@@ -92,6 +92,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.iceN)) { s.iceN = 0; s.iceBreaks = 0; s.iceDunks = 0; s.iceKills = 0; }
             s.carrion = s.carrion ?? new List<Carrion>(); if (double.IsNaN(s.carrionSndT)) s.carrionSndT = -9;   // and before the carrion (C252)
             if (double.IsNaN(s.carrionN)) { s.carrionN = 0; s.carrionGlides = 0; s.carrionFeeds = 0; s.carrionFelled = 0; }
+            if (double.IsNaN(s.mothSndT)) s.mothSndT = -9; if (double.IsNaN(s.mothLit)) { s.mothLit = 0; s.mothBursts = 0; s.mothHits = 0; s.mothKills = 0; s.mothCaught = 0; }   // and before the fire moths (C253)
             if (double.IsNaN(s.rookDives)) { s.rookDives = 0; s.rookPecks = 0; }
             if (double.IsNaN(s.rookSndT)) s.rookSndT = -9;   // and before the rooks at the glow (C250)
             s.mfQ = new List<MfBurst>(); if (double.IsNaN(s.mfSndT)) s.mfSndT = -9;   // and before the misfire (C249): bursts due are not kept

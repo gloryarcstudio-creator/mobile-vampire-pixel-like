@@ -178,6 +178,7 @@ namespace Twilight.App
             ["siegeaim"] = ("arbalist", 0.1),
             ["sunlit"] = ("lensman", 0.1),
             ["jetup"] = ("bellows", 0.1),
+            ["mothlit"] = ("firemoth", 0.2),
             ["striderin"] = ("strider", 0.6),
             ["leopardcrouch"] = ("leopard", 0.1),
             ["molerun"] = ("mole", 0.2),

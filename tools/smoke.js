@@ -4807,6 +4807,64 @@ const META = {
       && carrT.hit && carrT.bite === 0 && carrT.feed === 2 && carrT.felled === 1 && carrT.rise && carrT.leave
       && carrT.gone >= 11.9 && carrT.gone <= 12.2 && carrT.glides >= 2 && carrT.feeds >= 2 && carrT.forest === 0, JSON.stringify(carrT));
 
+  // Огнёвки (Пепельная пустошь): a moth flies at a smouldering patch it sees within 70 (one farther off it leaves: it goes at
+  // the hero) and catches fire touching it; alight, it rushes at the hero, setting alight a skeleton on its way and catching
+  // another moth, and bursts on him (its bite × hurt; a skeleton by him struck and set alight; no gem); one left alone burns
+  // out in 4 s and bursts where it is; one felled alight by the hero bursts and burns him; so many at once; only on the ash
+  const mothT = await game(() => {
+    const S = window.__sr, M = S.ENEMIES.firemoth.moth, r = {};
+    const mk = () => { const g = createGame(7, { map: 'ash' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; g.stats.regen = 0; g.xpNext = 1e9; return g; };
+    const ember = (g, x, y) => g.hazards.push({ kind: 'ember', x, y, vx: 0, vy: 0, r: 10, dmg: 0, t: 0, life: 30, seed: 0.5, by: 'beetle' });
+    const ev = [];
+    const step = (g, n) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); } };
+    { // a patch seen: it flies at it and catches; one too far: it comes at the hero
+      const g = mk(), h = g.hero;
+      ember(g, h.x + 80, h.y - 50);
+      const m = S.spawnEnemy(g, 'firemoth', h.x + 80, h.y); m.hp = m.maxHp = 1e5;
+      step(g, 20); r.toFire = m.y < h.y - 5 && Math.abs(m.x - (h.x + 80)) < 12;
+      for (let i = 0; i < 180 && !(m.litT > 0); i++) step(g, 1);
+      r.lit = m.litT > 0 && g.mothLit === 1;
+      const g2 = mk(), h2 = g2.hero;
+      ember(g2, h2.x + 80, h2.y - 100);
+      const m2 = S.spawnEnemy(g2, 'firemoth', h2.x + 80, h2.y); m2.hp = m2.maxHp = 1e5;
+      step(g2, 40); r.ignored = m2.x < h2.x + 72 && !(m2.litT > 0) && !(m2.fireR > 0);
+    }
+    { // alight: through a skeleton and another moth to the hero, and it bursts on him
+      const g = mk(), h = g.hero; g.god = false; h.hp = h.maxHp = 1000; h.iframes = 0;
+      const a = S.spawnEnemy(g, 'firemoth', h.x + 60, h.y); a.hp = a.maxHp = 1e5; a.litT = M.lit;
+      const sk = S.spawnEnemy(g, 'skeleton', h.x + 42, h.y); sk.hp = sk.maxHp = 1e5; sk.speed = 0;
+      const b = S.spawnEnemy(g, 'firemoth', h.x + 34, h.y + 1); b.hp = b.maxHp = 1e5; b.speed = 0;
+      const sk2 = S.spawnEnemy(g, 'skeleton', h.x - 16, h.y); sk2.hp = sk2.maxHp = 1e5; sk2.speed = 0; sk.dmg = sk2.dmg = 0;
+      const gems = g.gems.length, hp0 = h.hp; let bLit = -1;
+      for (let i = 0; i < 300 && !a.dead; i++) { step(g, 1); if (bLit < 0 && b.litT > 0) bLit = g.t; }
+      step(g, 2);
+      r.burst = a.dead && a.burst; r.caught = g.mothCaught; r.chain = bLit > 0;
+      r.hurt = +(hp0 - h.hp).toFixed(2); r.want = +(a.dmg * M.hurt).toFixed(2); r.hit = g.mothHits;
+      r.struck = sk2.hp < sk2.maxHp; r.alight = sk2.burnT > 0; r.gem = g.gems.length - gems;
+      sk.x = sk2.x = h.x + 150; sk.y = sk2.y = h.y + 150; h.x -= 60;   // out of the way of b's fire
+      for (let i = 0; i < 400 && !b.dead; i++) step(g, 1);
+      r.fuse = +(g.t - bLit).toFixed(2); r.bursts = g.mothBursts;
+    }
+    { // felled alight next to the hero: it bursts and burns him
+      const g = mk(), h = g.hero; g.god = false; h.hp = h.maxHp = 1000; h.iframes = 0;
+      const c = S.spawnEnemy(g, 'firemoth', h.x + 14, h.y); c.litT = M.lit; c.speed = 0;
+      S.killEnemy(g, c); step(g, 2);
+      r.felled = +(1000 - h.hp).toFixed(2);
+    }
+    { const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.firemoth; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 600; i++) S.stepGame(g3, 1 / 60, { x: 0, y: 0 });
+      D.weight = w; r.cap = g3.enemies.filter(o => !o.dead && o.type === 'firemoth').length; }
+    r.ev = ['mothlit', 'mothfire', 'mothhit'].filter(k => ev.includes(k)).join();
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('firemoth')).map(([id]) => id).join();
+    r.spr = ['firemoth', 'firemothLit'].map(n => S.renderer.sprite(n, 0).width + 'x' + S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Огнёвки: летит на тлеющее пятно в 70 шагах (дальнее не видит) и загорается; горящая мчится к герою, поджигает скелета и вторую огнёвку по пути и вспыхивает на нём (укус × 3,5; скелет рядом обожжён, без кристалла); оставшись одна, сгорает за 4 с; сбитая рядом обжигает; не больше 12; только в пустоши',
+    mothT.toFire && mothT.lit && mothT.ignored && mothT.burst && mothT.caught >= 1 && mothT.chain && Math.abs(mothT.hurt - mothT.want) < 0.05 && mothT.want > 9
+      && mothT.hit === 1 && mothT.struck && mothT.alight && mothT.gem === 0 && mothT.fuse >= 3.95 && mothT.fuse <= 4.1 && mothT.bursts === 2 && mothT.felled > 9
+      && mothT.cap >= 12 && mothT.cap <= 15 && mothT.ev === 'mothlit,mothfire,mothhit' && mothT.where === 'ash' && mothT.spr === '19x16,19x16', JSON.stringify(mothT));
+
   // Призрачный караван: comes at 4:30, then every 2:30, on a level lane 30–46 from the hero's feet, from beyond one edge
   // of the view; walks at 15; lets the hero through but holds a skeleton beyond the lane; the hero walking into a camel
   // knocks a bundle off every 0.45 s (a gem, a coin or a potion); weapons don't; past the far edge it fades with the rest

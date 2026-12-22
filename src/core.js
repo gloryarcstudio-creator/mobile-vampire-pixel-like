@@ -71,6 +71,7 @@ function createGame(seed, opts = {}) {
     bankShots: 0, bankSndT: -9,
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
+    mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
@@ -630,6 +631,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].prowl && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].prowl.max) continue;   // so many snow leopards about at once
     if (ENEMIES[type].hear && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].hear.max) continue;   // so many blind diggers about at once
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
+    if (ENEMIES[type].moth && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].moth.max) continue;   // so many fire moths about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -1579,6 +1581,9 @@ function enemySystem(s, dt) {
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
       [vx, vy] = murkWander(s, e, dt, spd);
+    } else if (def.moth) {
+      [vx, vy] = mothAct(s, e, dt, dx, dy, d, spd);
+      if (e.dead) continue;
     } else if (def.ranged) {
       // keep at range, strafe, stop to cast an orb aimed where the hero stands
       const R = def.ranged;
@@ -1780,7 +1785,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
@@ -4251,6 +4256,93 @@ function blastAt(s, z) {
   addFx(s, { type: 'blast', x: z.x, y: z.y, r: B.r, t: 0, life: 0.55, safe: z.safe });
   s.events.push('blast');
 }
+// Огнёвка: unlit, it flies at the nearest fire it sees (looked for every `scan` s), else at the hero, fluttering side to
+// side; touching the fire, it catches. Alight, it rushes at the hero, setting alight every foe it brushes, and bursts on
+// him, or where its fire runs out
+function mothAct(s, e, dt, dx, dy, d, spd) {
+  const M = ENEMIES[e.type].moth, h = s.hero;
+  const fl = Math.sin(s.t * 9 + e.phase) * M.flut;   // the flutter, across its way
+  if (e.litT > 0) {
+    if ((e.litT -= dt) <= 0 || d < e.r + h.r) { mothBurst(s, e, false); return [0, 0]; }
+    mothCatch(s, e, M);
+    const v = spd * M.rush;
+    e.cdx = dx / d;
+    return [dx / d * v - dy / d * fl, dy / d * v + dx / d * fl];
+  }
+  if ((e.scanT = (e.scanT || 0) - dt) <= 0) { e.scanT = M.scan; mothLook(s, e, M); }
+  if (e.fireR > 0) {
+    const fx = e.fireX - e.x, fy = e.fireY - e.y, fd = Math.hypot(fx, fy) || 1;
+    if (fd < e.fireR + e.r) {   // there: is the fire still burning where it was?
+      mothLook(s, e, M);
+      if (e.fireR > 0 && Math.hypot(e.fireX - e.x, e.fireY - e.y) < e.fireR + e.r) { mothLight(s, e, M); return [0, 0]; }
+    }
+    if (e.fireR > 0) {
+      const v = spd * M.seek;
+      e.cdx = fx / fd;
+      return [fx / fd * v - fy / fd * fl, fy / fd * v + fx / fd * fl];
+    }
+  }
+  e.cdx = dx / d;
+  return [dx / d * spd - dy / d * fl, dy / d * spd + dx / d * fl];
+}
+// the nearest fire within `see` (by its edge): a smouldering patch, a burning foe, a moth alight; none: fireR 0
+function mothLook(s, e, M) {
+  let best = M.see, bx = 0, by = 0, br = 0;
+  for (const z of s.hazards) {
+    if (z.kind !== 'ember' || z.dead || z.t >= z.life) continue;
+    const q = Math.hypot(z.x - e.x, z.y - e.y) - z.r;
+    if (q < best) { best = q; bx = z.x; by = z.y; br = z.r; }
+  }
+  forEnemiesNear(s, e.x, e.y, M.see, o => {
+    if (o === e || o.prop || o.sleep || !(o.burnT > 0 || o.litT > 0)) return;
+    const q = Math.hypot(o.x - e.x, o.y - e.y) - o.r;
+    if (q < best) { best = q; bx = o.x; by = o.y; br = o.r; }
+  });
+  e.fireX = bx; e.fireY = by; e.fireR = br;
+}
+function mothLight(s, e, M) {
+  e.litT = M.lit; e.fireR = 0; s.mothLit++;
+  addFx(s, { type: 'mothlight', x: e.x, y: e.y, t: 0, life: 0.35 });
+  if (Math.abs(e.x - s.hero.x) < s.view.w / 2 && Math.abs(e.y - s.hero.y) < s.view.h / 2 && s.t - s.mothSndT > M.gap) { s.mothSndT = s.t; s.events.push('mothlit'); }
+}
+// a moth alight sets alight whatever it brushes: a foe smoulders `catch` s, another moth catches
+function mothCatch(s, e, M) {
+  forEnemiesNear(s, e.x, e.y, e.r, o => {
+    if (o === e || o.prop || o.sleep || o.boss) return;
+    if (ENEMIES[o.type].moth) { if (!(o.litT > 0)) mothLight(s, o, M); return; }
+    if (o.burnT > M.catch * 0.5) return;
+    o.burnT = M.catch; o.burnDmg = M.burn * enemyHpMul(s); o.burnSrc = null; o.burnAcc = 0; s.mothCaught++;
+    addFx(s, { type: 'spark', x: o.x, y: o.y - 4, vx: (o.x - e.x) * 3, vy: -40, c: '#ffc54a', t: 0, life: 0.3 });
+  });
+}
+// it bursts (a 'mothfire' left in the hazards, dealt in hazardSystem): flown into the hero or its fire spent (it goes with
+// it: no gem, no kill), or felled (`safe`: the hero is spared)
+function mothBurst(s, e, safe) {
+  const M = ENEMIES[e.type].moth;
+  if (e.burst) return;
+  e.burst = true; e.litT = 0; s.mothBursts++;
+  if (!e.dead) e.dead = true;
+  s.hazards.push({ kind: 'mothfire', x: e.x, y: e.y, vx: 0, vy: 0, r: M.r, dmg: 0, t: 0, life: 0, safe, hurt: e.dmg * M.hurt, foe: M.foe * enemyHpMul(s), burn: M.burn * enemyHpMul(s) });
+}
+function mothFire(s, z) {
+  const M = ENEMIES.firemoth.moth, h = s.hero;
+  if (!z.safe && h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - z.x, h.y - z.y) < z.r + h.r) {
+    if (hurtHero(s, z.hurt, 'firemoth', z.x, z.y) !== false) { s.mothHits++; s.events.push('mothhit'); }
+  }
+  const k0 = s.kills, src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const o of s.enemies.slice()) {
+    if (o.dead || o.under || o.sleep || o.prop) continue;
+    const ox = o.x - z.x, oy = o.y - z.y, q = Math.hypot(ox, oy);
+    if (q >= z.r + o.r) continue;
+    if (ENEMIES[o.type].moth) { if (!(o.litT > 0)) mothLight(s, o, M); continue; }   // a moth in the flare catches fire instead
+    damageEnemy(s, o, o.boss ? z.foe * M.boss : z.foe, ox / (q || 1), oy / (q || 1), M.kb);
+    if (!o.dead && !(o.burnT > M.catch * 0.5)) { o.burnT = M.catch; o.burnDmg = z.burn; o.burnSrc = null; o.burnAcc = 0; }
+  }
+  s.dmgSrc = src; s.mothKills += s.kills - k0;
+  addFx(s, { type: 'mothfire', x: z.x, y: z.y, r: z.r, t: 0, life: 0.45, safe: z.safe });
+  if (Math.abs(z.x - h.x) < s.view.w / 2 + 10 && Math.abs(z.y - h.y) < s.view.h / 2 + 10) s.events.push('mothfire');
+}
 // Пепельная наседка: waddles on; when due and near the hero (and fewer than `max` of her eggs lie about), she squats
 // and lays a Жаркое яйцо behind her, on the side away from him
 function brooderAct(s, e, dt, dx, dy, d, spd) {
@@ -5069,6 +5161,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.sap && !z.lit) sapWait(s, z); else if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.kind === 'blast') { if (z.t >= z.life) { z.dead = true; blastAt(s, z); } continue; }   // Жаробрюх bursting
+    if (z.kind === 'mothfire') { if (z.t >= z.life) { z.dead = true; mothFire(s, z); } continue; }   // an Огнёвка flaring up
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
     if (z.kind === 'boulder') { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
     if (z.kind === 'cone') { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
@@ -5160,7 +5253,7 @@ function powderBurst(s, z) {
 
 function clearHazards(s, x, y, r) {
   for (const z of s.hazards) {
-    if (z.dead || z.kind === 'meteor' || z.kind === 'blast' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone (or a bursting belly) cannot be stopped
+    if (z.dead || z.kind === 'meteor' || z.kind === 'blast' || z.kind === 'mothfire' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone (or a bursting belly, or a moth's flare) cannot be stopped
     z.dead = true;
     if (z.kind === 'hook' && z.mode === 'pull') s.hero.pullT = 0;   // the line snaps
     addFx(s, { type: 'puff', x: z.x, y: z.y, r: 3, t: 0, life: 0.3 });
@@ -5423,6 +5516,7 @@ function killEnemy(s, e) {
   }
   if (e.vet) s.seasonFelled++;   // «Матёрые»: a ranked foe felled
   streakKill(s);
+  if (ENEMIES[e.type].moth && e.litT > 0) mothBurst(s, e, ENEMIES[e.type].moth.spare);   // Огнёвка felled alight: it flares all the same (sparing the hero if `spare`)
   if (ENEMIES[e.type].blast && !e.burst) {   // Жаробрюх felled: it bursts all the same, a moment later, but spares the hero
     e.burst = true; s.blastsFelled++;
     s.hazards.push({ kind: 'blast', x: e.x, y: e.y, vx: 0, vy: 0, r: ENEMIES[e.type].blast.r, dmg: 0, t: 0, life: ENEMIES[e.type].blast.late, safe: true });
@@ -8917,6 +9011,7 @@ function loadRun(json) {
   s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
   s.ice = s.ice || []; s.iceSndT = s.iceSndT ?? -9; for (const k of ['iceN', 'iceBreaks', 'iceDunks', 'iceKills']) s[k] = s[k] || 0;   // and before the thin ice (C251)
   s.carrion = s.carrion || []; s.carrionSndT = s.carrionSndT ?? -9; for (const k of ['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled']) s[k] = s[k] || 0;   // and before the carrion (C252)
+  s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)

@@ -1000,6 +1000,33 @@ namespace Twilight.Core
               l.fillStyle = "rgba(20,8,24," + (0.6 * a).toFixed(3) + ")"; l.fillRect(px - 1, py - 1, 4, 4);
               l.fillStyle = i % 3 != 0 ? "rgba(" + col + "," + a.toFixed(3) + ")" : "rgba(" + hot + "," + a.toFixed(3) + ")"; l.fillRect(px, py, 2, 2);
             }
+          } else if (f.type == "mothlight") {   // Огнёвка catches fire: a puff of flame where it touched, sparks jumping up
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y);
+            l.globalCompositeOperation = "lighter"; glow(cx, cy, 5 + 8 * k, "rgba(255,200,90,A)", 0.9 * a); l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 6; i++) {
+              var an = -PI / 2 + (i - 2.5) * 0.45; var v = 6 + 10 * k + (i % 2) * 3;
+              l.fillStyle = i % 2 != 0 ? "rgba(255,243,184," + a.toFixed(3) + ")" : "rgba(255,140,40," + a.toFixed(3) + ")";
+              l.fillRect(Round(cx + Cos(an) * v), Round(cy + Sin(an) * v), 1, 2);
+            }
+          } else if (f.type == "mothfire") {   // Огнёвка bursts: a white flash, a ring of fire running out to its reach, burning
+            // scraps of wing fluttering off and down, a wisp of smoke (felled first, the same: only the hero is spared)
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y) + 2; var R = f.r * PPU; var rr = R * (0.3 + 0.7 * Sqrt(k)); double sd = Floor((f.x * 7 + f.y * 13) % 997);
+            l.globalCompositeOperation = "lighter";
+            glow(cx, cy - 3, R * (0.5 + 0.4 * k), "rgba(255,130,40,A)", 0.75 * a);
+            if (k < 0.3) glow(cx, cy - 3, R * 0.45, "rgba(255,246,210,A)", 1 - k / 0.3);
+            l.globalCompositeOperation = "source-over";
+            l.globalAlpha = 0.4 * a; pxEllipse(l, cx, cy, rr, rr * 0.6, "#2a0e08"); l.globalAlpha = 1;   // the scorch under it
+            l.lineWidth = 3; l.strokeStyle = "rgba(42,12,6," + (0.5 * a).toFixed(3) + ")";
+            l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.6, 0, 0, PI * 2); l.stroke();
+            l.lineWidth = k < 0.3 ? 2 : 1; l.strokeStyle = k < 0.3 ? "rgba(255,240,176," + a.toFixed(3) + ")" : "rgba(255,138,58," + a.toFixed(3) + ")";
+            l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.6, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 8; i++) {   // burning scraps of wing, flung out, then fluttering down
+              var an = (double)i / 8 * PI * 2 + hash(i, sd) * 0.6; var v = R * (0.5 + 0.6 * hash(i + 10, sd));
+              var px = Round(cx + Cos(an) * v * Sqrt(k) + Sin(s.t * 12 + i) * 1.5); var py = Round(cy - 4 + Sin(an) * v * 0.6 * Sqrt(k) + 14 * k * k);
+              l.fillStyle = "rgba(42,12,6," + (0.6 * a).toFixed(3) + ")"; l.fillRect(px - 1, py - 1, 3, 3);
+              l.fillStyle = k < 0.5 ? (i % 2 != 0 ? "#ffc54a" : "#ff7a24") : (i % 2 != 0 ? "#c03a18" : "#6a4c40"); l.globalAlpha = a; l.fillRect(px, py, 2, 1); l.globalAlpha = 1;
+            }
+            if (k > 0.3) { l.fillStyle = "rgba(60,44,48," + (0.5 * a).toFixed(3) + ")"; l.beginPath(); l.ellipse(cx, cy - 6 - k * 8, 2 + k * 4, 1.5 + k * 3, 0, 0, PI * 2); l.fill(); }
           } else if (f.type == "shadehold") {   // Долгая тень: the shadow takes hold of a walker's feet, a dark ring closing on them
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 2; var r = 10 * (1 - k) + 3;
             l.strokeStyle = "rgba(150,100,230," + (0.8 * (1 - k)).toFixed(3) + ")"; l.lineWidth = 1;

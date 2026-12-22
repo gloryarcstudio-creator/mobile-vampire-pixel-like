@@ -386,6 +386,99 @@ namespace Twilight.Core
           addFx(s, new Fx { type = "blast", x = z.x, y = z.y, r = B.r, t = 0, life = 0.55, safe = z.safe });
           s.events.Add("blast");
         }
+        // Огнёвка: unlit, it flies at the nearest fire it sees (looked for every `scan` s), else at the hero, fluttering side to
+        // side; touching the fire, it catches. Alight, it rushes at the hero, setting alight every foe it brushes, and bursts on
+        // him, or where its fire runs out
+        internal static (double, double) mothAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var M = ENEMIES[e.type].moth; var h = s.hero;
+          double fl = Sin(s.t * 9 + e.phase) * M.flut;   // the flutter, across its way
+          if (e.litT > 0) {
+            if ((e.litT -= dt) <= 0 || d < e.r + h.r) { mothBurst(s, e, false); return (0, 0); }
+            mothCatch(s, e, M);
+            double v = spd * M.rush;
+            e.cdx = dx / d;
+            return (dx / d * v - dy / d * fl, dy / d * v + dx / d * fl);
+          }
+          if ((e.scanT = Or(e.scanT, 0) - dt) <= 0) { e.scanT = M.scan; mothLook(s, e, M); }
+          if (e.fireR > 0) {
+            double fx = e.fireX - e.x, fy = e.fireY - e.y, fd = Or(Hypot(fx, fy), 1);
+            if (fd < e.fireR + e.r) {   // there: is the fire still burning where it was?
+              mothLook(s, e, M);
+              if (e.fireR > 0 && Hypot(e.fireX - e.x, e.fireY - e.y) < e.fireR + e.r) { mothLight(s, e, M); return (0, 0); }
+            }
+            if (e.fireR > 0) {
+              double v = spd * M.seek;
+              e.cdx = fx / fd;
+              return (fx / fd * v - fy / fd * fl, fy / fd * v + fx / fd * fl);
+            }
+          }
+          e.cdx = dx / d;
+          return (dx / d * spd - dy / d * fl, dy / d * spd + dx / d * fl);
+        }
+        // the nearest fire within `see` (by its edge): a smouldering patch, a burning foe, a moth alight; none: fireR 0
+        internal static void mothLook(Game s, Foe e, EnemyDefMoth M)
+        {
+          double best = M.see, bx = 0, by = 0, br = 0;
+          foreach (var z in s.hazards) {
+            if (z.kind != "ember" || z.dead || z.t >= z.life) continue;
+            double q = Hypot(z.x - e.x, z.y - e.y) - z.r;
+            if (q < best) { best = q; bx = z.x; by = z.y; br = z.r; }
+          }
+          forEnemiesNear(s, e.x, e.y, M.see, (Foe o) => {
+            if (o == e || o.prop || o.sleep || !(o.burnT > 0 || o.litT > 0)) return;
+            double q = Hypot(o.x - e.x, o.y - e.y) - o.r;
+            if (q < best) { best = q; bx = o.x; by = o.y; br = o.r; }
+          });
+          e.fireX = bx; e.fireY = by; e.fireR = br;
+        }
+        internal static void mothLight(Game s, Foe e, EnemyDefMoth M)
+        {
+          e.litT = M.lit; e.fireR = 0; s.mothLit++;
+          addFx(s, new Fx { type = "mothlight", x = e.x, y = e.y, t = 0, life = 0.35 });
+          if (Abs(e.x - s.hero.x) < s.view.w / 2 && Abs(e.y - s.hero.y) < s.view.h / 2 && s.t - s.mothSndT > M.gap) { s.mothSndT = s.t; s.events.Add("mothlit"); }
+        }
+        // a moth alight sets alight whatever it brushes: a foe smoulders `catch` s, another moth catches
+        internal static void mothCatch(Game s, Foe e, EnemyDefMoth M)
+        {
+          forEnemiesNear(s, e.x, e.y, e.r, (Foe o) => {
+            if (o == e || o.prop || o.sleep || o.boss) return;
+            if (T(ENEMIES[o.type].moth)) { if (!(o.litT > 0)) mothLight(s, o, M); return; }
+            if (o.burnT > M.@catch * 0.5) return;
+            o.burnT = M.@catch; o.burnDmg = M.burn * enemyHpMul(s); o.burnSrc = null; o.burnAcc = 0; s.mothCaught++;
+            addFx(s, new Fx { type = "spark", x = o.x, y = o.y - 4, vx = (o.x - e.x) * 3, vy = -40, c = "#ffc54a", t = 0, life = 0.3 });
+          });
+        }
+        // it bursts (a 'mothfire' left in the hazards, dealt in hazardSystem): flown into the hero or its fire spent (it goes with
+        // it: no gem, no kill), or felled (`safe`: the hero is spared)
+        internal static void mothBurst(Game s, Foe e, bool safe)
+        {
+          var M = ENEMIES[e.type].moth;
+          if (e.burst) return;
+          e.burst = true; e.litT = 0; s.mothBursts++;
+          if (!e.dead) e.dead = true;
+          s.hazards.Add(new Hazard { kind = "mothfire", x = e.x, y = e.y, vx = 0, vy = 0, r = M.r, dmg = 0, t = 0, life = 0, safe = safe, hurt = e.dmg * M.hurt, foe = M.foe * enemyHpMul(s), burn = M.burn * enemyHpMul(s) });
+        }
+        internal static void mothFire(Game s, Hazard z)
+        {
+          var M = ENEMIES["firemoth"].moth; var h = s.hero;
+          if (!z.safe && h.iframes <= 0 && !(h.dashT > 0) && Hypot(h.x - z.x, h.y - z.y) < z.r + h.r) {
+            if (hurtHero(s, z.hurt, "firemoth", z.x, z.y) != false) { s.mothHits++; s.events.Add("mothhit"); }
+          }
+          var k0 = s.kills; var src = s.dmgSrc;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          for (var (l_o, i_o) = (new List<Foe>(s.enemies), 0); i_o < l_o.Count; i_o++) { var o = l_o[i_o];
+            if (o.dead || o.under || o.sleep || o.prop) continue;
+            var ox = o.x - z.x; var oy = o.y - z.y; double q = Hypot(ox, oy);
+            if (q >= z.r + o.r) continue;
+            if (T(ENEMIES[o.type].moth)) { if (!(o.litT > 0)) mothLight(s, o, M); continue; }   // a moth in the flare catches fire instead
+            damageEnemy(s, o, o.boss ? z.foe * M.boss : z.foe, ox / (Or(q, 1)), oy / (Or(q, 1)), M.kb);
+            if (!o.dead && !(o.burnT > M.@catch * 0.5)) { o.burnT = M.@catch; o.burnDmg = z.burn; o.burnSrc = null; o.burnAcc = 0; }
+          }
+          s.dmgSrc = src; s.mothKills += s.kills - k0;
+          addFx(s, new Fx { type = "mothfire", x = z.x, y = z.y, r = z.r, t = 0, life = 0.45, safe = z.safe });
+          if (Abs(z.x - h.x) < s.view.w / 2 + 10 && Abs(z.y - h.y) < s.view.h / 2 + 10) s.events.Add("mothfire");
+        }
         // Пепельная наседка: waddles on; when due and near the hero (and fewer than `max` of her eggs lie about), she squats
         // and lays a Жаркое яйцо behind her, on the side away from him
         internal static (double, double) brooderAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)

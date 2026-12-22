@@ -5515,6 +5515,38 @@ function mkGnat(f) {
   return p;
 }
 
+// Огнёвка: a grey ash moth seen from above, a furry body, feathered feelers, ember eyes, the wings beating: 0 raised,
+// 1 spread, 2 lowered. Alight: the same moth, its wings aflame (edges burning yellow), the body a glowing coal, flames
+// licking up off the wing tips
+const MOTH = ['#2a2224', '#5e504c', '#938478', '#c2b6a6', '#e8dece'];
+const MOTH_BODY = ['#1a1214', '#3a2e2e', '#62544e', '#8e7e72'];
+const MOTH_LIT = ['#5a1408', '#b83a14', '#f07a2a', '#ffc54a', '#fff3b8'];
+function mkFiremoth(f, lit) {
+  const p = PF.create(19, 16), cx = 9.5, W = lit ? MOTH_LIT : MOTH;
+  const up = f === 0 ? -2.4 : f === 2 ? 1.8 : 0, span = f === 1 ? 8.4 : 6.8;
+  for (const sx of [-1, 1]) {   // the hind wings, smaller and lower, then the fore wings over them
+    PF.poly(p, [[cx + sx * 0.6, 9], [cx + sx * (span - 1.6), 9.8 + up * 0.4], [cx + sx * (span - 2.8), 12.8 + up * 0.2], [cx + sx * 1.2, 12]], W, { vShade: 0.7, sideShade: 0 });
+    PF.poly(p, [[cx + sx * 0.6, 7], [cx + sx * span, 4.4 + up], [cx + sx * (span + 0.5), 7.6 + up * 0.6], [cx + sx * (span - 2), 10 + up * 0.3], [cx + sx * 0.8, 9.6]], W, { vShade: 0.55, sideShade: 0 });
+    PF.line(p, cx + sx * 2, 7.6 + up * 0.3, cx + sx * (span - 0.8), 6 + up * 0.8, W[1]);   // a dark band across the fore wing
+    PF.px(p, cx + sx * (span - 2.4), 7.4 + up * 0.7, lit ? W[4] : W[0]);   // and its eye spot
+    PF.px(p, cx + sx * (span - 0.4), 4.8 + up, W[4]);   // the tip catching the light
+  }
+  PF.capsule(p, cx, 6, cx, 12.4, 1.5, 1.1, lit ? MOTH_LIT.slice(0, 4) : MOTH_BODY);   // the furry body
+  for (let y = 7; y < 12; y += 2) PF.px(p, cx, y, lit ? MOTH_LIT[4] : MOTH_BODY[3]);   // its rings
+  PF.ellipse(p, cx, 5, 1.5, 1.2, lit ? MOTH_LIT.slice(0, 4) : MOTH_BODY);   // the head
+  PF.px(p, cx - 1, 5, '#ff7a24'); PF.px(p, cx + 1, 5, '#ff7a24');   // ember eyes
+  for (const sx of [-1, 1]) {   // feathered feelers
+    PF.line(p, cx + sx * 0.6, 4, cx + sx * 3, 1.2, W[1]);
+    PF.px(p, cx + sx * 2, 1.6, W[2]); PF.px(p, cx + sx * 3.4, 1.8, W[2]);
+  }
+  if (lit) for (const sx of [-1, 1]) {   // flames licking up off the wing tips and the edges
+    const tx = cx + sx * span, ty = 4.4 + up;
+    PF.px(p, tx, ty - 1, '#ffc54a'); PF.px(p, tx, ty - 2, '#fff3b8'); PF.px(p, tx - sx, ty - 1, '#f07a2a');
+    PF.px(p, cx + sx * (span - 2.8), 12.8 + up * 0.2 + 1, '#f07a2a');
+  }
+  return PF.outline(p, { color: lit ? '#3a0c04' : '#120c0e' });
+}
+
 // Жаба-прыгунья: 0 sits, 1 crouches to leap, 2 in the air, 3 lands
 function mkToad(f) {
   const p = PF.create(22, 18);
@@ -6874,6 +6906,8 @@ const SPRITES = {
   lowSun:   { n: 2, make: mkLowSun },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
+  firemoth: { n: 3, make: f => mkFiremoth(f) },   // Огнёвка
+  firemothLit: { n: 3, make: f => mkFiremoth(f, true) },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
   kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
   beaver: { n: 4, make: f => mkBeaver(f, false) },

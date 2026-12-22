@@ -632,6 +632,7 @@ namespace Twilight.Core
             for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; if (!T(m.dam)) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Min(1, (m.life - m.t) / 1.5)); }   // the crystals in a fresh heap glimmer
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (!e.dead && T(ENEMIES[e.type].mimic)) light(X(e.x), Y(e.y) - 12, 34 + (Floor(now * 6 + e.phase * 5) % 3) * 2, 0.95); }   // and so do the false ones
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5); }   // foes set alight glow
+            for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (!e.dead && e.litT > 0) light(X(e.x), Y(e.y) - 6, 24, 0.75); }   // so does a moth alight, brighter
             if (T(s.altar)) light(X(s.altar.x), Y(s.altar.y) - 14, T(s.vow) ? 46 : 34, 0.8);
             if (T(s.trader)) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
             if (T(s.captive)) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
@@ -690,6 +691,8 @@ namespace Twilight.Core
               else if (f.type == "wispcatch") light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
               else if (f.type == "gasboom") light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
               else if (f.type == "blast") light(X(f.x), Y(f.y), f.r * PPU * 1.6, 1 - f.t / f.life);
+              else if (f.type == "mothfire") light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+              else if (f.type == "mothlight") light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
               else if (f.type == "misfire") light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
               else if (f.type == "mirageburst") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "revenge") light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));

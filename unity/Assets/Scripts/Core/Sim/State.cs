@@ -472,6 +472,7 @@ namespace Twilight.Core
         public double iceN = double.NaN, iceBreaks = double.NaN, iceDunks = double.NaN, iceKills = double.NaN, iceSndT = double.NaN;
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
+        public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
         public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
         public List<MfBurst> mfQ;   // Осечка (C249): bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
         public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
@@ -1023,6 +1024,7 @@ namespace Twilight.Core
         public double stakeAt = double.NaN;                // and when the stakes may wound it again
         public double trapT = double.NaN;                  // Волчий капкан: held fast in a trap's jaws while it lasts
         public double swimT = double.NaN, iceN = double.NaN;   // Тонкий лёд: in the water while this lasts; the hole it last fell into
+        public double litT = double.NaN, scanT = double.NaN, fireX = double.NaN, fireY = double.NaN, fireR = double.NaN;   // Огнёвка: alight while this lasts; the next look for fire; the fire it flies at (fireR 0: none)
         public double carrionN = double.NaN, carrionSide = double.NaN, glideD = double.NaN;   // Падаль: the carcass a vulture goes down to, its side of it, how far it still has to glide
         public double peckId = double.NaN, peckCd = double.NaN;   // Грач на огонёк: the caster whose glow it flies at; when it looks again
         public double lshadeT = double.NaN, lshadeN = double.NaN;   // Долгая тень: held on the hero's long shadow while this lasts; the sunset that last took it
@@ -1773,6 +1775,7 @@ namespace Twilight.Core
         public double ftick = double.NaN;
         public double scorch = double.NaN;
         public double @out = double.NaN;
+        public double hurt = double.NaN, foe = double.NaN, burn = double.NaN;   // Огнёвка's flare: to the hero, to foes, their smoulder a tick
     }
 
     // s.thunder.bolts[]

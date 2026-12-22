@@ -5033,7 +5033,7 @@ function createRenderer(canvas) {
         for (const [oy, len] of [[-6, 4], [-2, 6], [2, 3]]) l.fillRect(bx > 0 ? x0 + Math.round(k * 3) : x0 - len - Math.round(k * 3), fy + oy - Math.round(sz.h * 0.25), len, 1);
       }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
-      const fr = ice ? Math.floor(a.phase) : Math.floor(aT * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const fr = ice ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
@@ -5296,7 +5296,7 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pose = d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
@@ -5309,6 +5309,14 @@ function createRenderer(canvas) {
             l.fillRect(Math.round(cx - ux * i - uy * o * sz.h), Math.round(cy - uy * i + ux * o * sz.h), 1, 1);
           }
           l.globalAlpha = 1;
+        }
+      }
+      if (d.moth && a.litT > 0 && !ice) {   // Огнёвка alight: a halo of fire round it (throbbing faster as its fire runs out), sparks trailing
+        const end = a.litT < 1, k = end ? 0.75 + 0.25 * Math.sin(s.t * 40) : 0.8 + 0.2 * Math.sin(s.t * 14 + a.phase);
+        l.globalCompositeOperation = 'lighter'; glow(sx + jit, py, (end ? 13 : 10) * k, 'rgba(255,140,40,A)', 0.55 * k); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 4; i++) {
+          const q = (s.t * 3 + i / 4 + a.phase) % 1, ox = Math.round(-a.cdx * q * 12 + Math.sin(i * 2.3 + a.phase) * 2), oy = Math.round(q * 8 - 3);
+          l.fillStyle = q < 0.35 ? '#fff3b8' : q < 0.7 ? '#ffb040' : '#a8401a'; l.fillRect(Math.round(sx + jit) + ox, Math.round(py) + oy, 1, 1);
         }
       }
       if (d.chainBall) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
@@ -6075,6 +6083,7 @@ function createRenderer(canvas) {
         for (const m of s.mounds) if (!m.dam) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
         for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
+        for (const e of s.enemies) if (!e.dead && e.litT > 0) light(X(e.x), Y(e.y) - 6, 24, 0.75);   // so does a moth alight, brighter
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
@@ -6133,6 +6142,8 @@ function createRenderer(canvas) {
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'gasboom') light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
           else if (f.type === 'blast') light(X(f.x), Y(f.y), f.r * PPU * 1.6, 1 - f.t / f.life);
+          else if (f.type === 'mothfire') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
@@ -7111,6 +7122,33 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(20,8,24,${(0.6 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, 4, 4);
           l.fillStyle = i % 3 ? `rgba(${col},${a.toFixed(3)})` : `rgba(${hot},${a.toFixed(3)})`; l.fillRect(px, py, 2, 2);
         }
+      } else if (f.type === 'mothlight') {   // Огнёвка catches fire: a puff of flame where it touched, sparks jumping up
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 5 + 8 * k, 'rgba(255,200,90,A)', 0.9 * a); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 6; i++) {
+          const an = -Math.PI / 2 + (i - 2.5) * 0.45, v = 6 + 10 * k + (i % 2) * 3;
+          l.fillStyle = i % 2 ? `rgba(255,243,184,${a.toFixed(3)})` : `rgba(255,140,40,${a.toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(an) * v), Math.round(cy + Math.sin(an) * v), 1, 2);
+        }
+      } else if (f.type === 'mothfire') {   // Огнёвка bursts: a white flash, a ring of fire running out to its reach, burning
+        // scraps of wing fluttering off and down, a wisp of smoke (felled first, the same: only the hero is spared)
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y) + 2, R = f.r * PPU, rr = R * (0.3 + 0.7 * Math.sqrt(k)), sd = Math.floor((f.x * 7 + f.y * 13) % 997);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 3, R * (0.5 + 0.4 * k), 'rgba(255,130,40,A)', 0.75 * a);
+        if (k < 0.3) glow(cx, cy - 3, R * 0.45, 'rgba(255,246,210,A)', 1 - k / 0.3);
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 0.4 * a; pxEllipse(l, cx, cy, rr, rr * 0.6, '#2a0e08'); l.globalAlpha = 1;   // the scorch under it
+        l.lineWidth = 3; l.strokeStyle = `rgba(42,12,6,${(0.5 * a).toFixed(3)})`;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        l.lineWidth = k < 0.3 ? 2 : 1; l.strokeStyle = k < 0.3 ? `rgba(255,240,176,${a.toFixed(3)})` : `rgba(255,138,58,${a.toFixed(3)})`;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 8; i++) {   // burning scraps of wing, flung out, then fluttering down
+          const an = i / 8 * Math.PI * 2 + hash(i, sd) * 0.6, v = R * (0.5 + 0.6 * hash(i + 10, sd));
+          const px = Math.round(cx + Math.cos(an) * v * Math.sqrt(k) + Math.sin(s.t * 12 + i) * 1.5), py = Math.round(cy - 4 + Math.sin(an) * v * 0.6 * Math.sqrt(k) + 14 * k * k);
+          l.fillStyle = `rgba(42,12,6,${(0.6 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, 3, 3);
+          l.fillStyle = k < 0.5 ? (i % 2 ? '#ffc54a' : '#ff7a24') : (i % 2 ? '#c03a18' : '#6a4c40'); l.globalAlpha = a; l.fillRect(px, py, 2, 1); l.globalAlpha = 1;
+        }
+        if (k > 0.3) { l.fillStyle = `rgba(60,44,48,${(0.5 * a).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy - 6 - k * 8, 2 + k * 4, 1.5 + k * 3, 0, 0, Math.PI * 2); l.fill(); }
       } else if (f.type === 'shadehold') {   // Долгая тень: the shadow takes hold of a walker's feet, a dark ring closing on them
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, r = 10 * (1 - k) + 3;
         l.strokeStyle = `rgba(150,100,230,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;

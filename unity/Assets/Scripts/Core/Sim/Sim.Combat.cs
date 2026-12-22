@@ -96,6 +96,7 @@ namespace Twilight.Core
             if (z.kind == "rootline") { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
             if (z.kind == "powder") { if (z.sap && !z.lit) sapWait(s, z); else if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
             if (z.kind == "blast") { if (z.t >= z.life) { z.dead = true; blastAt(s, z); } continue; }   // Жаробрюх bursting
+            if (z.kind == "mothfire") { if (z.t >= z.life) { z.dead = true; mothFire(s, z); } continue; }   // an Огнёвка flaring up
             if (z.kind == "muckball") { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
             if (z.kind == "boulder") { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
             if (z.kind == "cone") { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
@@ -166,7 +167,7 @@ namespace Twilight.Core
         internal static void clearHazards(Game s, double x, double y, double r)
         {
           for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
-            if (z.dead || z.kind == "meteor" || z.kind == "blast" || Hypot(z.x - x, z.y - y) > r) continue;   // a falling stone (or a bursting belly) cannot be stopped
+            if (z.dead || z.kind == "meteor" || z.kind == "blast" || z.kind == "mothfire" || Hypot(z.x - x, z.y - y) > r) continue;   // a falling stone (or a bursting belly) cannot be stopped
             z.dead = true;
             if (z.kind == "hook" && z.mode == "pull") s.hero.pullT = 0;   // the line snaps
             addFx(s, new Fx { type = "puff", x = z.x, y = z.y, r = 3, t = 0, life = 0.3 });
@@ -380,6 +381,7 @@ namespace Twilight.Core
           }
           if (T(e.vet)) s.seasonFelled++;   // «Матёрые»: a ranked foe felled
           streakKill(s);
+          if (T(ENEMIES[e.type].moth) && e.litT > 0) mothBurst(s, e, ENEMIES[e.type].moth.spare);   // Огнёвка felled alight: it flares all the same (sparing the hero if `spare`)
           if (T(ENEMIES[e.type].blast) && !e.burst) {   // Жаробрюх felled: it bursts all the same, a moment later, but spares the hero
             e.burst = true; s.blastsFelled++;
             s.hazards.Add(new Hazard { kind = "blast", x = e.x, y = e.y, vx = 0, vy = 0, r = ENEMIES[e.type].blast.r, dmg = 0, t = 0, life = ENEMIES[e.type].blast.late, safe = true });

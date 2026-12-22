@@ -449,6 +449,7 @@ namespace Twilight.Core
                 lshadeT = 1e9, lshade = null, lshadeN = 0, lshadeHeld = 0, lshadeBest = 0, lshadeSndT = -9,
                 ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
+                mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
                 rookDives = 0, rookPecks = 0, rookSndT = -9,
                 mfQ = new List<MfBurst>(), mfN = 0, mfHits = 0, mfKills = 0, mfSndT = -9,
                 pace = 0,

@@ -2136,6 +2136,7 @@ namespace Twilight.Core
         public EnemyDefEgg egg;
         public EnemyDefBlast blast;
         public EnemyDefJet jet;
+        public EnemyDefMoth moth;
         public EnemyDefHook hook;
         public EnemyDefMuck muck;
         public EnemyDefDam dam;
@@ -2429,6 +2430,26 @@ namespace Twilight.Core
         public double dmg = double.NaN;
         public double foe = double.NaN;
         public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefMoth
+    {
+        public double see = double.NaN;
+        public double scan = double.NaN;
+        public double seek = double.NaN;
+        public double flut = double.NaN;
+        public double lit = double.NaN;
+        public double rush = double.NaN;
+        public double @catch = double.NaN;
+        public double burn = double.NaN;
+        public double r = double.NaN;
+        public double hurt = double.NaN;
+        public double foe = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double max = double.NaN;
+        public double gap = double.NaN;
+        public bool spare;
     }
 
     public sealed partial class EnemyDefHook

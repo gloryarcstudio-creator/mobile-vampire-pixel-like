@@ -108,6 +108,11 @@ namespace Twilight.Core
                 {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
                     (vx, vy) = murkWander(s, e, dt, spd);
                 }
+                else if (T(def.moth))
+                {
+                    (vx, vy) = mothAct(s, e, dt, dx, dy, d, spd);
+                    if (e.dead) continue;
+                }
                 else if (T(def.ranged))
                 {
                     // keep at range, strafe, stop to cast an orb aimed where the hero stands
@@ -336,7 +341,7 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody
+                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run

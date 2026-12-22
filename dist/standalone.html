@@ -2173,6 +2173,14 @@ const ENEMIES = {
   // foe in its way once (`foe`). No more than `max` of them alive
   bellows:  { name: 'Горнодув', sprite: 'bellows', hp: 56, speed: 22, dmg: 6, r: 6, xp: 6, from: 320, weight: 1.1,
               jet: { near: 84, first: 2.5, every: 6.5, gap: 2.5, set: 0.9, sweep: 1.2, cool: 0.8, arc: 1.3, start: 6, len: 80, w: 4, dmg: 10, foe: 16, max: 2 } },
+  // Огнёвка: a grey ash moth, come in flocks (`pack`), fluttering side to side (`flut`). Every `scan` s an unlit one looks
+  // for fire within `see` (a smouldering patch, a burning foe, a moth alight) and flies at it (× `seek`); touching it,
+  // it catches fire. Alight, for `lit` s it rushes at the hero (× `rush`), setting alight every foe it brushes (`catch` s,
+  // `burn` a tick), then bursts: on the hero, where its fire runs out, or where it is felled (sparing the hero if `spare`),
+  // burning whoever is within `r`: the hero × `hurt` of its bite, foes `foe` × their toughness (a guardian × `boss`).
+  // So many on the map at once (`max`)
+  firemoth: { name: 'Огнёвка', sprite: 'firemoth', hp: 6, speed: 30, dmg: 3, r: 4, xp: 1, from: 150, weight: 2, float: true, pack: 4,
+              moth: { see: 70, scan: 0.25, seek: 1.4, flut: 16, lit: 4, rush: 2.1, catch: 1.6, burn: 3, r: 20, hurt: 3.5, foe: 14, boss: 0.25, kb: 50, max: 12, gap: 0.25, spare: false } },
   // Misty marsh
   mudling:  { name: 'Тинник',           sprite: 'mudling',  hp: 9,   speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   gnat:     { name: 'Гнус',             sprite: 'gnat',     hp: 4,   speed: 42, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true },
@@ -2415,6 +2423,7 @@ const LORE = {
   brooder: 'Чешуйчатая тварь пустоши с горячим зобом. Ходит медленно и вразвалку, а время от времени присаживается и оставляет позади жаркое яйцо.',
   bloater: 'Раздутая тварь пустоши: в брюхе у неё, как в горне, тлеют угли, и шкура на нём потрескалась от жара. Подобравшись, замирает, раздувается и лопается огнём, обжигая всех вокруг, и своих тоже. Срази его раньше, и огонь достанется только тем, кто стоит рядом с ним.',
   bellows: 'Коренастый кузнец пустоши, чёрный от сажи. За спиной у него кузнечные мехи, в руках железное сопло. Говорят, он раздувал горн, в котором ковали ворота заставы, и с тех пор не может остановиться. Подойдя, упирается ногами в пепел и качает мехи, а потом ведёт огненную струю веером. Где она пройдёт, видно на земле заранее. Враги в веере горят тоже.',
+  firemoth: 'Серая ночная бабочка пустоши, мохнатая, как хлопок золы. Летает стайками и летит на любой огонь: на тлеющий пепел, на горящего врага, на загоревшуюся подругу. Загоревшись, мчится к герою, поджигая всех, мимо кого пролетает, и вспыхивает. Сбитая на лету, вспыхивает там, где упала: лучше бы среди врагов, а не рядом с тобой.',
   emberEgg: 'Кладка пепельной наседки. Пока цело, просто греется, но с каждой секундой горячее, а под конец трескается. Не разбил вовремя, и из него выкатятся три уголька.',
   ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
   mudling: 'Ком тины с глазами. Медленный, но в топи их всегда много.',
@@ -2478,9 +2487,9 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Горнодув ведёт огненную струю веером: выйди из веера, пока он качает мехи. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Горнодув ведёт огненную струю веером: выйди из веера, пока он качает мехи. Огнёвки летят на огонь и, загоревшись, несут его к тебе. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу.',
     cost: 400, unlockAt: 720,
-    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater', 'bellows'], from: { wraith: 160, troll: 230 },
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater', 'bellows', 'firemoth'], from: { wraith: 160, troll: 230 },
     swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
@@ -2763,6 +2772,7 @@ const TIPS = {
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   brooder: { run: true, text: 'Пепельная наседка кладёт жаркие яйца. Разбей яйцо, пока не треснуло, иначе из него выкатятся три уголька' },
   bellows: { run: true, text: 'Горнодув качает мехи: на пепле видно, где пройдёт огненная струя. Выйди из веера или отойди дальше струи, а рывок проносит сквозь огонь' },
+  firemoth: { run: true, text: 'Огнёвки летят на огонь и загораются. Горящая мчится к тебе и вспыхивает: сбей её издали, лучше в толпе, тогда огонь достанется врагам, а не тебе' },
   bloater: { run: true, text: 'Жаробрюх раздувается и лопается огнём: выйди из красного круга. Убитый раньше, он взорвётся среди врагов, а тебя не тронет' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
@@ -8635,6 +8645,38 @@ function mkGnat(f) {
   return p;
 }
 
+// Огнёвка: a grey ash moth seen from above, a furry body, feathered feelers, ember eyes, the wings beating: 0 raised,
+// 1 spread, 2 lowered. Alight: the same moth, its wings aflame (edges burning yellow), the body a glowing coal, flames
+// licking up off the wing tips
+const MOTH = ['#2a2224', '#5e504c', '#938478', '#c2b6a6', '#e8dece'];
+const MOTH_BODY = ['#1a1214', '#3a2e2e', '#62544e', '#8e7e72'];
+const MOTH_LIT = ['#5a1408', '#b83a14', '#f07a2a', '#ffc54a', '#fff3b8'];
+function mkFiremoth(f, lit) {
+  const p = PF.create(19, 16), cx = 9.5, W = lit ? MOTH_LIT : MOTH;
+  const up = f === 0 ? -2.4 : f === 2 ? 1.8 : 0, span = f === 1 ? 8.4 : 6.8;
+  for (const sx of [-1, 1]) {   // the hind wings, smaller and lower, then the fore wings over them
+    PF.poly(p, [[cx + sx * 0.6, 9], [cx + sx * (span - 1.6), 9.8 + up * 0.4], [cx + sx * (span - 2.8), 12.8 + up * 0.2], [cx + sx * 1.2, 12]], W, { vShade: 0.7, sideShade: 0 });
+    PF.poly(p, [[cx + sx * 0.6, 7], [cx + sx * span, 4.4 + up], [cx + sx * (span + 0.5), 7.6 + up * 0.6], [cx + sx * (span - 2), 10 + up * 0.3], [cx + sx * 0.8, 9.6]], W, { vShade: 0.55, sideShade: 0 });
+    PF.line(p, cx + sx * 2, 7.6 + up * 0.3, cx + sx * (span - 0.8), 6 + up * 0.8, W[1]);   // a dark band across the fore wing
+    PF.px(p, cx + sx * (span - 2.4), 7.4 + up * 0.7, lit ? W[4] : W[0]);   // and its eye spot
+    PF.px(p, cx + sx * (span - 0.4), 4.8 + up, W[4]);   // the tip catching the light
+  }
+  PF.capsule(p, cx, 6, cx, 12.4, 1.5, 1.1, lit ? MOTH_LIT.slice(0, 4) : MOTH_BODY);   // the furry body
+  for (let y = 7; y < 12; y += 2) PF.px(p, cx, y, lit ? MOTH_LIT[4] : MOTH_BODY[3]);   // its rings
+  PF.ellipse(p, cx, 5, 1.5, 1.2, lit ? MOTH_LIT.slice(0, 4) : MOTH_BODY);   // the head
+  PF.px(p, cx - 1, 5, '#ff7a24'); PF.px(p, cx + 1, 5, '#ff7a24');   // ember eyes
+  for (const sx of [-1, 1]) {   // feathered feelers
+    PF.line(p, cx + sx * 0.6, 4, cx + sx * 3, 1.2, W[1]);
+    PF.px(p, cx + sx * 2, 1.6, W[2]); PF.px(p, cx + sx * 3.4, 1.8, W[2]);
+  }
+  if (lit) for (const sx of [-1, 1]) {   // flames licking up off the wing tips and the edges
+    const tx = cx + sx * span, ty = 4.4 + up;
+    PF.px(p, tx, ty - 1, '#ffc54a'); PF.px(p, tx, ty - 2, '#fff3b8'); PF.px(p, tx - sx, ty - 1, '#f07a2a');
+    PF.px(p, cx + sx * (span - 2.8), 12.8 + up * 0.2 + 1, '#f07a2a');
+  }
+  return PF.outline(p, { color: lit ? '#3a0c04' : '#120c0e' });
+}
+
 // Жаба-прыгунья: 0 sits, 1 crouches to leap, 2 in the air, 3 lands
 function mkToad(f) {
   const p = PF.create(22, 18);
@@ -9994,6 +10036,8 @@ const SPRITES = {
   lowSun:   { n: 2, make: mkLowSun },
   mudling:  { n: 4, make: mkMudling },
   gnat:     { n: 4, make: mkGnat },
+  firemoth: { n: 3, make: f => mkFiremoth(f) },   // Огнёвка
+  firemothLit: { n: 3, make: f => mkFiremoth(f, true) },
   kikimora: { n: 4, make: f => mkKikimora(f, false) },
   kikimoraHeave: { n: 1, make: () => mkKikimora(0, true) },
   beaver: { n: 4, make: f => mkBeaver(f, false) },
@@ -10337,6 +10381,7 @@ function createGame(seed, opts = {}) {
     bankShots: 0, bankSndT: -9,
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
+    mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
@@ -10896,6 +10941,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].prowl && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].prowl.max) continue;   // so many snow leopards about at once
     if (ENEMIES[type].hear && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].hear.max) continue;   // so many blind diggers about at once
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
+    if (ENEMIES[type].moth && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].moth.max) continue;   // so many fire moths about at once
     if (ENEMIES[type].song) {   // Поющий лик: a head sunk in the sand on the hero's way, so many at once
       if (s.enemies.filter(o => !o.dead && o.type === type).length < ENEMIES[type].song.max) faceSpawn(s, type);
       continue;
@@ -11845,6 +11891,9 @@ function enemySystem(s, dt) {
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
       [vx, vy] = murkWander(s, e, dt, spd);
+    } else if (def.moth) {
+      [vx, vy] = mothAct(s, e, dt, dx, dy, d, spd);
+      if (e.dead) continue;
     } else if (def.ranged) {
       // keep at range, strafe, stop to cast an orb aimed where the hero stands
       const R = def.ranged;
@@ -12046,7 +12095,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
@@ -14517,6 +14566,93 @@ function blastAt(s, z) {
   addFx(s, { type: 'blast', x: z.x, y: z.y, r: B.r, t: 0, life: 0.55, safe: z.safe });
   s.events.push('blast');
 }
+// Огнёвка: unlit, it flies at the nearest fire it sees (looked for every `scan` s), else at the hero, fluttering side to
+// side; touching the fire, it catches. Alight, it rushes at the hero, setting alight every foe it brushes, and bursts on
+// him, or where its fire runs out
+function mothAct(s, e, dt, dx, dy, d, spd) {
+  const M = ENEMIES[e.type].moth, h = s.hero;
+  const fl = Math.sin(s.t * 9 + e.phase) * M.flut;   // the flutter, across its way
+  if (e.litT > 0) {
+    if ((e.litT -= dt) <= 0 || d < e.r + h.r) { mothBurst(s, e, false); return [0, 0]; }
+    mothCatch(s, e, M);
+    const v = spd * M.rush;
+    e.cdx = dx / d;
+    return [dx / d * v - dy / d * fl, dy / d * v + dx / d * fl];
+  }
+  if ((e.scanT = (e.scanT || 0) - dt) <= 0) { e.scanT = M.scan; mothLook(s, e, M); }
+  if (e.fireR > 0) {
+    const fx = e.fireX - e.x, fy = e.fireY - e.y, fd = Math.hypot(fx, fy) || 1;
+    if (fd < e.fireR + e.r) {   // there: is the fire still burning where it was?
+      mothLook(s, e, M);
+      if (e.fireR > 0 && Math.hypot(e.fireX - e.x, e.fireY - e.y) < e.fireR + e.r) { mothLight(s, e, M); return [0, 0]; }
+    }
+    if (e.fireR > 0) {
+      const v = spd * M.seek;
+      e.cdx = fx / fd;
+      return [fx / fd * v - fy / fd * fl, fy / fd * v + fx / fd * fl];
+    }
+  }
+  e.cdx = dx / d;
+  return [dx / d * spd - dy / d * fl, dy / d * spd + dx / d * fl];
+}
+// the nearest fire within `see` (by its edge): a smouldering patch, a burning foe, a moth alight; none: fireR 0
+function mothLook(s, e, M) {
+  let best = M.see, bx = 0, by = 0, br = 0;
+  for (const z of s.hazards) {
+    if (z.kind !== 'ember' || z.dead || z.t >= z.life) continue;
+    const q = Math.hypot(z.x - e.x, z.y - e.y) - z.r;
+    if (q < best) { best = q; bx = z.x; by = z.y; br = z.r; }
+  }
+  forEnemiesNear(s, e.x, e.y, M.see, o => {
+    if (o === e || o.prop || o.sleep || !(o.burnT > 0 || o.litT > 0)) return;
+    const q = Math.hypot(o.x - e.x, o.y - e.y) - o.r;
+    if (q < best) { best = q; bx = o.x; by = o.y; br = o.r; }
+  });
+  e.fireX = bx; e.fireY = by; e.fireR = br;
+}
+function mothLight(s, e, M) {
+  e.litT = M.lit; e.fireR = 0; s.mothLit++;
+  addFx(s, { type: 'mothlight', x: e.x, y: e.y, t: 0, life: 0.35 });
+  if (Math.abs(e.x - s.hero.x) < s.view.w / 2 && Math.abs(e.y - s.hero.y) < s.view.h / 2 && s.t - s.mothSndT > M.gap) { s.mothSndT = s.t; s.events.push('mothlit'); }
+}
+// a moth alight sets alight whatever it brushes: a foe smoulders `catch` s, another moth catches
+function mothCatch(s, e, M) {
+  forEnemiesNear(s, e.x, e.y, e.r, o => {
+    if (o === e || o.prop || o.sleep || o.boss) return;
+    if (ENEMIES[o.type].moth) { if (!(o.litT > 0)) mothLight(s, o, M); return; }
+    if (o.burnT > M.catch * 0.5) return;
+    o.burnT = M.catch; o.burnDmg = M.burn * enemyHpMul(s); o.burnSrc = null; o.burnAcc = 0; s.mothCaught++;
+    addFx(s, { type: 'spark', x: o.x, y: o.y - 4, vx: (o.x - e.x) * 3, vy: -40, c: '#ffc54a', t: 0, life: 0.3 });
+  });
+}
+// it bursts (a 'mothfire' left in the hazards, dealt in hazardSystem): flown into the hero or its fire spent (it goes with
+// it: no gem, no kill), or felled (`safe`: the hero is spared)
+function mothBurst(s, e, safe) {
+  const M = ENEMIES[e.type].moth;
+  if (e.burst) return;
+  e.burst = true; e.litT = 0; s.mothBursts++;
+  if (!e.dead) e.dead = true;
+  s.hazards.push({ kind: 'mothfire', x: e.x, y: e.y, vx: 0, vy: 0, r: M.r, dmg: 0, t: 0, life: 0, safe, hurt: e.dmg * M.hurt, foe: M.foe * enemyHpMul(s), burn: M.burn * enemyHpMul(s) });
+}
+function mothFire(s, z) {
+  const M = ENEMIES.firemoth.moth, h = s.hero;
+  if (!z.safe && h.iframes <= 0 && !(h.dashT > 0) && Math.hypot(h.x - z.x, h.y - z.y) < z.r + h.r) {
+    if (hurtHero(s, z.hurt, 'firemoth', z.x, z.y) !== false) { s.mothHits++; s.events.push('mothhit'); }
+  }
+  const k0 = s.kills, src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const o of s.enemies.slice()) {
+    if (o.dead || o.under || o.sleep || o.prop) continue;
+    const ox = o.x - z.x, oy = o.y - z.y, q = Math.hypot(ox, oy);
+    if (q >= z.r + o.r) continue;
+    if (ENEMIES[o.type].moth) { if (!(o.litT > 0)) mothLight(s, o, M); continue; }   // a moth in the flare catches fire instead
+    damageEnemy(s, o, o.boss ? z.foe * M.boss : z.foe, ox / (q || 1), oy / (q || 1), M.kb);
+    if (!o.dead && !(o.burnT > M.catch * 0.5)) { o.burnT = M.catch; o.burnDmg = z.burn; o.burnSrc = null; o.burnAcc = 0; }
+  }
+  s.dmgSrc = src; s.mothKills += s.kills - k0;
+  addFx(s, { type: 'mothfire', x: z.x, y: z.y, r: z.r, t: 0, life: 0.45, safe: z.safe });
+  if (Math.abs(z.x - h.x) < s.view.w / 2 + 10 && Math.abs(z.y - h.y) < s.view.h / 2 + 10) s.events.push('mothfire');
+}
 // Пепельная наседка: waddles on; when due and near the hero (and fewer than `max` of her eggs lie about), she squats
 // and lays a Жаркое яйцо behind her, on the side away from him
 function brooderAct(s, e, dt, dx, dy, d, spd) {
@@ -15335,6 +15471,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'rootline') { rootlineStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
     if (z.kind === 'powder') { if (z.sap && !z.lit) sapWait(s, z); else if (z.t >= z.life) { z.dead = true; powderBurst(s, z); } continue; }   // the fuse still burns
     if (z.kind === 'blast') { if (z.t >= z.life) { z.dead = true; blastAt(s, z); } continue; }   // Жаробрюх bursting
+    if (z.kind === 'mothfire') { if (z.t >= z.life) { z.dead = true; mothFire(s, z); } continue; }   // an Огнёвка flaring up
     if (z.kind === 'muckball') { if (z.t >= z.life) { z.dead = true; muckLand(s, z); } continue; }   // a clump of mire in flight
     if (z.kind === 'boulder') { if (z.t >= z.life) { z.dead = true; boulderLand(s, z); } continue; }   // Глыба стража in flight
     if (z.kind === 'cone') { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
@@ -15426,7 +15563,7 @@ function powderBurst(s, z) {
 
 function clearHazards(s, x, y, r) {
   for (const z of s.hazards) {
-    if (z.dead || z.kind === 'meteor' || z.kind === 'blast' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone (or a bursting belly) cannot be stopped
+    if (z.dead || z.kind === 'meteor' || z.kind === 'blast' || z.kind === 'mothfire' || Math.hypot(z.x - x, z.y - y) > r) continue;   // a falling stone (or a bursting belly, or a moth's flare) cannot be stopped
     z.dead = true;
     if (z.kind === 'hook' && z.mode === 'pull') s.hero.pullT = 0;   // the line snaps
     addFx(s, { type: 'puff', x: z.x, y: z.y, r: 3, t: 0, life: 0.3 });
@@ -15689,6 +15826,7 @@ function killEnemy(s, e) {
   }
   if (e.vet) s.seasonFelled++;   // «Матёрые»: a ranked foe felled
   streakKill(s);
+  if (ENEMIES[e.type].moth && e.litT > 0) mothBurst(s, e, ENEMIES[e.type].moth.spare);   // Огнёвка felled alight: it flares all the same (sparing the hero if `spare`)
   if (ENEMIES[e.type].blast && !e.burst) {   // Жаробрюх felled: it bursts all the same, a moment later, but spares the hero
     e.burst = true; s.blastsFelled++;
     s.hazards.push({ kind: 'blast', x: e.x, y: e.y, vx: 0, vy: 0, r: ENEMIES[e.type].blast.r, dmg: 0, t: 0, life: ENEMIES[e.type].blast.late, safe: true });
@@ -19183,6 +19321,7 @@ function loadRun(json) {
   s.bankShots = s.bankShots || 0; s.bankSndT = s.bankSndT ?? -9;   // and before the snowbanks (C247)
   s.ice = s.ice || []; s.iceSndT = s.iceSndT ?? -9; for (const k of ['iceN', 'iceBreaks', 'iceDunks', 'iceKills']) s[k] = s[k] || 0;   // and before the thin ice (C251)
   s.carrion = s.carrion || []; s.carrionSndT = s.carrionSndT ?? -9; for (const k of ['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled']) s[k] = s[k] || 0;   // and before the carrion (C252)
+  s.mothSndT = s.mothSndT ?? -9; for (const k of ['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught']) s[k] = s[k] || 0;   // and before the fire moths (C253)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
@@ -24492,7 +24631,7 @@ function createRenderer(canvas) {
         for (const [oy, len] of [[-6, 4], [-2, 6], [2, 3]]) l.fillRect(bx > 0 ? x0 + Math.round(k * 3) : x0 - len - Math.round(k * 3), fy + oy - Math.round(sz.h * 0.25), len, 1);
       }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
-      const fr = ice ? Math.floor(a.phase) : Math.floor(aT * (d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const fr = ice ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
@@ -24755,7 +24894,7 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pose = d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
@@ -24768,6 +24907,14 @@ function createRenderer(canvas) {
             l.fillRect(Math.round(cx - ux * i - uy * o * sz.h), Math.round(cy - uy * i + ux * o * sz.h), 1, 1);
           }
           l.globalAlpha = 1;
+        }
+      }
+      if (d.moth && a.litT > 0 && !ice) {   // Огнёвка alight: a halo of fire round it (throbbing faster as its fire runs out), sparks trailing
+        const end = a.litT < 1, k = end ? 0.75 + 0.25 * Math.sin(s.t * 40) : 0.8 + 0.2 * Math.sin(s.t * 14 + a.phase);
+        l.globalCompositeOperation = 'lighter'; glow(sx + jit, py, (end ? 13 : 10) * k, 'rgba(255,140,40,A)', 0.55 * k); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 4; i++) {
+          const q = (s.t * 3 + i / 4 + a.phase) % 1, ox = Math.round(-a.cdx * q * 12 + Math.sin(i * 2.3 + a.phase) * 2), oy = Math.round(q * 8 - 3);
+          l.fillStyle = q < 0.35 ? '#fff3b8' : q < 0.7 ? '#ffb040' : '#a8401a'; l.fillRect(Math.round(sx + jit) + ox, Math.round(py) + oy, 1, 1);
         }
       }
       if (d.chainBall) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
@@ -25534,6 +25681,7 @@ function createRenderer(canvas) {
         for (const m of s.mounds) if (!m.dam) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
         for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
+        for (const e of s.enemies) if (!e.dead && e.litT > 0) light(X(e.x), Y(e.y) - 6, 24, 0.75);   // so does a moth alight, brighter
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
@@ -25592,6 +25740,8 @@ function createRenderer(canvas) {
           else if (f.type === 'wispcatch') light(X(f.x), Y(f.y), 36, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'gasboom') light(X(f.x), Y(f.y), f.r * PPU * 1.8, 1 - f.t / f.life);
           else if (f.type === 'blast') light(X(f.x), Y(f.y), f.r * PPU * 1.6, 1 - f.t / f.life);
+          else if (f.type === 'mothfire') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
@@ -26570,6 +26720,33 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(20,8,24,${(0.6 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, 4, 4);
           l.fillStyle = i % 3 ? `rgba(${col},${a.toFixed(3)})` : `rgba(${hot},${a.toFixed(3)})`; l.fillRect(px, py, 2, 2);
         }
+      } else if (f.type === 'mothlight') {   // Огнёвка catches fire: a puff of flame where it touched, sparks jumping up
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 5 + 8 * k, 'rgba(255,200,90,A)', 0.9 * a); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 6; i++) {
+          const an = -Math.PI / 2 + (i - 2.5) * 0.45, v = 6 + 10 * k + (i % 2) * 3;
+          l.fillStyle = i % 2 ? `rgba(255,243,184,${a.toFixed(3)})` : `rgba(255,140,40,${a.toFixed(3)})`;
+          l.fillRect(Math.round(cx + Math.cos(an) * v), Math.round(cy + Math.sin(an) * v), 1, 2);
+        }
+      } else if (f.type === 'mothfire') {   // Огнёвка bursts: a white flash, a ring of fire running out to its reach, burning
+        // scraps of wing fluttering off and down, a wisp of smoke (felled first, the same: only the hero is spared)
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y) + 2, R = f.r * PPU, rr = R * (0.3 + 0.7 * Math.sqrt(k)), sd = Math.floor((f.x * 7 + f.y * 13) % 997);
+        l.globalCompositeOperation = 'lighter';
+        glow(cx, cy - 3, R * (0.5 + 0.4 * k), 'rgba(255,130,40,A)', 0.75 * a);
+        if (k < 0.3) glow(cx, cy - 3, R * 0.45, 'rgba(255,246,210,A)', 1 - k / 0.3);
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 0.4 * a; pxEllipse(l, cx, cy, rr, rr * 0.6, '#2a0e08'); l.globalAlpha = 1;   // the scorch under it
+        l.lineWidth = 3; l.strokeStyle = `rgba(42,12,6,${(0.5 * a).toFixed(3)})`;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        l.lineWidth = k < 0.3 ? 2 : 1; l.strokeStyle = k < 0.3 ? `rgba(255,240,176,${a.toFixed(3)})` : `rgba(255,138,58,${a.toFixed(3)})`;
+        l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 8; i++) {   // burning scraps of wing, flung out, then fluttering down
+          const an = i / 8 * Math.PI * 2 + hash(i, sd) * 0.6, v = R * (0.5 + 0.6 * hash(i + 10, sd));
+          const px = Math.round(cx + Math.cos(an) * v * Math.sqrt(k) + Math.sin(s.t * 12 + i) * 1.5), py = Math.round(cy - 4 + Math.sin(an) * v * 0.6 * Math.sqrt(k) + 14 * k * k);
+          l.fillStyle = `rgba(42,12,6,${(0.6 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, 3, 3);
+          l.fillStyle = k < 0.5 ? (i % 2 ? '#ffc54a' : '#ff7a24') : (i % 2 ? '#c03a18' : '#6a4c40'); l.globalAlpha = a; l.fillRect(px, py, 2, 1); l.globalAlpha = 1;
+        }
+        if (k > 0.3) { l.fillStyle = `rgba(60,44,48,${(0.5 * a).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy - 6 - k * 8, 2 + k * 4, 1.5 + k * 3, 0, 0, Math.PI * 2); l.fill(); }
       } else if (f.type === 'shadehold') {   // Долгая тень: the shadow takes hold of a walker's feet, a dark ring closing on them
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, r = 10 * (1 - k) + 3;
         l.strokeStyle = `rgba(150,100,230,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 1;
@@ -28910,6 +29087,8 @@ function createAudio() {
     rookdive:      [250, () => { tone(620, 380, 0.09, 'sawtooth', 0.01); tone(560, 340, 0.08, 'square', 0.006, 0.12); }],   // Грач на огонёк: a hoarse caw as it goes for the glow
     carrion:       [300, () => { tone(520, 300, 0.16, 'sawtooth', 0.016); tone(440, 260, 0.12, 'square', 0.01, 0.14); }],   // Падаль: a low croak as a vulture goes down to a carcass
     carrionland:   [200, () => { puff(0.1, 0.014); tone(160, 110, 0.07, 'triangle', 0.02); }],   // wings beating as it lands on the sand
+    mothlit:       [220, () => { puff(0.12, 0.012); tone(500, 1300, 0.1, 'triangle', 0.007); tone(1800, 2600, 0.06, 'sine', 0.004, 0.05); }],   // Огнёвка catches fire: a soft whoosh and a crackle
+    mothfire:      [110, () => { tone(220, 70, 0.2, 'sine', 0.04); puff(0.22, 0.03); tone(1300, 400, 0.08, 'sawtooth', 0.006, 0.02); }],   // and bursts: a dull pop and a rush of flame
     rookpeck:      [120, () => { tone(2600, 1800, 0.03, 'square', 0.01); puff(0.12, 0.01); }],   // the beak's tick, a flurry of feathers
     misfire:       [130, () => { tone(900, 1700, 0.05, 'triangle', 0.012); tone(320, 60, 0.16, 'square', 0.022, 0.03); puff(0.09, 0.012); tone(2400, 900, 0.07, 'sine', 0.005, 0.06); }],   // Осечка: the spell squeals and pops in the caster's hand
     lshadehold:    [150, () => { tone(140, 90, 0.12, 'sine', 0.035); tone(70, 55, 0.1, 'square', 0.006, 0.01); }],
@@ -30120,6 +30299,7 @@ function showBeast(id, back) {
     ...(d.peck ? [['На огонёк', `кидается на огонёк в руке колдуна в ${d.peck.reach} шагах и срывает заклятье`]] : []),
     ...(d.ranged && !d.ranged.arrow ? [['Осечка', `удар, пока горит огонёк, взрывает заклятье: ему и соседям по ${Math.round(CONFIG.misfire.share * 100)}% его здоровья`]] : []),
     ...(d.blast ? [['Взрыв', `через ${String(d.blast.fuse).replace('.', ',')} с, тебе ${d.blast.hurt}, врагам рядом ${d.blast.foe}; убитый раньше, тебя не тронет`]] : []),
+    ...(d.moth ? [['На огонь', `летит на огонь в ${d.moth.see} шагах и загорается; горящая ${d.moth.lit} с мчится к тебе, поджигая врагов по пути, и вспыхивает: тебе ${Math.round(d.dmg * d.moth.hurt)}, врагам рядом от ${d.moth.foe}; сбитая вспыхивает там, где упала${d.moth.spare ? ', но тебя не тронет' : ''}`]] : []),
     ...(d.lob ? [['Шишка', `бьёт на ${d.lob.dmg}, отскакивает на ${d.lob.hop} шагов дальше; бросок раз в ${String(d.lob.every).replace('.', ',')} с`]] : []),
     ...(d.lens ? [['Солнце', `пятно жжёт на ${d.lens.dmg} каждые ${String(d.lens.tick).replace('.', ',')} с, врагов в нём на ${d.lens.foe}; ползёт медленнее тебя`]] : []),
     ...(d.jet ? [['Струя', `обжигает на ${d.jet.dmg}, врагов в веере на ${d.jet.foe}; длиной ${d.jet.len} шагов`]] : []),
@@ -31073,6 +31253,7 @@ const HURT_TIP = {
   scarecrow: 'Пугало подбирается, пока ты к нему спиной. Не беги от него по прямой: уходи вбок, чтобы оно оставалось на виду, и оно замрёт',
   mole: 'Слепыш бежит на звук твоих шагов, и он быстрее тебя: убегать бесполезно. Замри на миг, и он потеряет тебя. Уходи крадучись, едва наклонив стик: тихие шаги он слышит только вблизи',
   bellows: 'Пока Горнодув качает мехи, на пепле видно, где пройдёт струя: выйди за край веера или дальше струи. Рывок проносит сквозь огонь',
+  firemoth: 'Огнёвка загорается от огня и вспыхивает рядом с тобой. Сбивай горящую издали, лучше в толпе: сбитая вспыхивает там, где упала',
   arbalist: 'Самострельщик бьёт болтом по красной линии: когда она замрёт, шагни вбок, а не назад. Убегая по линии, ты так и останешься под болтом',
   convict: 'Каторжник раскручивает ядро по красному кругу: отойди за круг или прижмись к нему вплотную, а когда он зашатается, бей',
   dusklord: 'Владыка замирает перед броском напролом: отойди вбок с его пути',
@@ -32045,6 +32226,7 @@ function handleEvents() {
     else if (ev === 'siegeaim') wantTip('arbalist', 0.1);
     else if (ev === 'sunlit') wantTip('lensman', 0.1);
     else if (ev === 'jetup') wantTip('bellows', 0.1);
+    else if (ev === 'mothlit') wantTip('firemoth', 0.2);
     else if (ev === 'striderin') wantTip('strider', 0.6);
     else if (ev === 'leopardcrouch') wantTip('leopard', 0.1);
     else if (ev === 'molerun') wantTip('mole', 0.2);

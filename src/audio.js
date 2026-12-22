@@ -917,6 +917,8 @@ function createAudio() {
     rookdive:      [250, () => { tone(620, 380, 0.09, 'sawtooth', 0.01); tone(560, 340, 0.08, 'square', 0.006, 0.12); }],   // Грач на огонёк: a hoarse caw as it goes for the glow
     carrion:       [300, () => { tone(520, 300, 0.16, 'sawtooth', 0.016); tone(440, 260, 0.12, 'square', 0.01, 0.14); }],   // Падаль: a low croak as a vulture goes down to a carcass
     carrionland:   [200, () => { puff(0.1, 0.014); tone(160, 110, 0.07, 'triangle', 0.02); }],   // wings beating as it lands on the sand
+    mothlit:       [220, () => { puff(0.12, 0.012); tone(500, 1300, 0.1, 'triangle', 0.007); tone(1800, 2600, 0.06, 'sine', 0.004, 0.05); }],   // Огнёвка catches fire: a soft whoosh and a crackle
+    mothfire:      [110, () => { tone(220, 70, 0.2, 'sine', 0.04); puff(0.22, 0.03); tone(1300, 400, 0.08, 'sawtooth', 0.006, 0.02); }],   // and bursts: a dull pop and a rush of flame
     rookpeck:      [120, () => { tone(2600, 1800, 0.03, 'square', 0.01); puff(0.12, 0.01); }],   // the beak's tick, a flurry of feathers
     misfire:       [130, () => { tone(900, 1700, 0.05, 'triangle', 0.012); tone(320, 60, 0.16, 'square', 0.022, 0.03); puff(0.09, 0.012); tone(2400, 900, 0.07, 'sine', 0.005, 0.06); }],   // Осечка: the spell squeals and pops in the caster's hand
     lshadehold:    [150, () => { tone(140, 90, 0.12, 'sine', 0.035); tone(70, 55, 0.1, 'square', 0.006, 0.01); }],

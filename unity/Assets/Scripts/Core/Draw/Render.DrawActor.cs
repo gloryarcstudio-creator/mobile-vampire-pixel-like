@@ -494,7 +494,7 @@ namespace Twilight.Core
             foreach (var (oy, len) in new (double, double)[] { (-6, 4), (-2, 6), (2, 3) }) l.fillRect(bx > 0 ? x0 + Round(k * 3) : x0 - len - Round(k * 3), fy + oy - Round(sz.h * 0.25), len, 1);
           }
           var slowed = a.slowT > 0 && !ice && !a.boss; var aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
-          var fr = ice ? Floor(a.phase) : Floor(aT * (d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
+          var fr = ice ? Floor(a.phase) : Floor(aT * (T(d.moth) ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
           double bob = ice ? 0 : d.ghost || d.@float ? Round(Sin(s.t * 3 + a.phase) * 2)
             : a.leapT > 0 ? -Round(Sin(PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
           if (T(d.latch) && a.state == "hide") {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
@@ -757,7 +757,7 @@ namespace Twilight.Core
               }
             }
           }
-          var pose = heave ? "yetiHeave" : rooting ? "rootlingCast" : rearing ? "scorpionSting" : swelling ? "bloaterSwell" : curled ? "hedgehogCurl" : T(d.dive) && a.state == "dive" && !ice ? "vultureDive" : T(d.dive) && a.state == "feed" ? "vultureFeed" : T(d.watch) && a.state == "horn" && !ice ? "sentryHorn" : body;
+          var pose = T(d.moth) && a.litT > 0 && !ice ? "firemothLit" : heave ? "yetiHeave" : rooting ? "rootlingCast" : rearing ? "scorpionSting" : swelling ? "bloaterSwell" : curled ? "hedgehogCurl" : T(d.dive) && a.state == "dive" && !ice ? "vultureDive" : T(d.dive) && a.state == "feed" ? "vultureFeed" : T(d.watch) && a.state == "horn" && !ice ? "sentryHorn" : body;
           var pfr = T(d.dive) && a.state == "feed" ? (ice || Floor(s.t * 2.5 + a.phase * 3) % 3 == 0 ? 1 : 0) : a.state == "slam" ? 0 : swelling ? Min(2, Floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Floor(s.t * 6) : rooting ? Floor(s.t * 10) : rearing ? Floor(s.t * 8) : d.whirl && (a.state == "whirl" || a.state == "wind") && !ice ? Floor(s.t * (a.state == "whirl" ? 10 : 5)) : afr; var py = sy + bob - lift - raise - rear;
           var hard = a.flash > 0 && !a.soft; var alpha = !double.IsNaN(fade) ? fade : d.ghost ? 0.85 : T(d.prowl) && !T(a.state) && !ice && Hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : double.NaN;
           if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
@@ -770,6 +770,14 @@ namespace Twilight.Core
                 l.fillRect(Round(cx - ux * i - uy * o * sz.h), Round(cy - uy * i + ux * o * sz.h), 1, 1);
               }
               l.globalAlpha = 1;
+            }
+          }
+          if (T(d.moth) && a.litT > 0 && !ice) {   // Огнёвка alight: a halo of fire round it (throbbing faster as its fire runs out), sparks trailing
+            var mend = a.litT < 1; var mk = mend ? 0.75 + 0.25 * Sin(s.t * 40) : 0.8 + 0.2 * Sin(s.t * 14 + a.phase);
+            l.globalCompositeOperation = "lighter"; glow(sx + jit, py, (mend ? 13 : 10) * mk, "rgba(255,140,40,A)", 0.55 * mk); l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 4; i++) {
+              var q = (s.t * 3 + (double)i / 4 + a.phase) % 1; var ox = Round(-a.cdx * q * 12 + Sin(i * 2.3 + a.phase) * 2); var oy = Round(q * 8 - 3);
+              l.fillStyle = q < 0.35 ? "#fff3b8" : q < 0.7 ? "#ffb040" : "#a8401a"; l.fillRect(Round(sx + jit) + ox, Round(py) + oy, 1, 1);
             }
           }
           if (T(d.chainBall)) convictBall(a, X, Y, sx + jit, py, (double)sz.h / 2, flip, false);
