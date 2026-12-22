@@ -1211,6 +1211,86 @@ namespace Twilight.Core
           s.dmgSrc = src;
           if (h.iframes <= 0 && h.hp > 0 && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r && hurtHero(s, e.dmg, e.type, e.x, e.y) != false) { s.elkHits++; s.events.Add("elkhit"); }
         }
+        // ---------- Жница (ENEMIES.harvester.toss) ----------
+        // `e.state` null (walks in), "wind" (stands with her sickle up; the loop's tip e.aimX/aimY follows the hero till `lock`),
+        // "toss" (the sickle flies its loop while she walks on slowly; once it is back she walks in and waits `every` s)
+        // A point on the loop at u (0..1): out by one side, through the tip (ax, ay) at u = 0.5, back by the other into her hand (ex, ey)
+        public static (double, double) serpAt(double ox, double oy, double ax, double ay, double side, double wide, double ex, double ey, double u)
+        {
+          double lx = ax - ox, ly = ay - oy, L = Or(Hypot(lx, ly), 1), a = Sin(PI * u), b = Sin(2 * PI * u) * side * wide / L, q = u * u;
+          return (ox + lx * a - ly * b + (ex - ox) * q, oy + ly * a + lx * b + (ey - oy) * q);
+        }
+        // the loop's tip: where he will be (`ahead` along his way), `min`..`reach` from her hand
+        static void harvAim(Game s, Foe e, EnemyDefToss T)
+        {
+          var h = s.hero; double tx = h.x + (h.moving ? h.dirX * T.ahead : 0) - e.x, ty = h.y + (h.moving ? h.dirY * T.ahead : 0) - (e.y - 4);
+          double td = Or(Hypot(tx, ty), 1), L = Max(T.min, Min(T.reach, td));
+          e.aimX = e.x + tx / td * L; e.aimY = e.y - 4 + ty / td * L; e.cdx = tx / td; e.cdy = ty / td;
+        }
+        internal static (double, double) harvAct(Game s, Foe e, double dt, double dx, double dy, double d, double spd)
+        {
+          var T = ENEMIES[e.type].toss;
+          if (e.state == "wind")
+          {
+            if (e.stateT > T.@lock) harvAim(s, e, T);   // the loop follows him till the last moment
+            if ((e.stateT -= dt) <= 0) harvThrow(s, e, T);
+            return (0, 0);
+          }
+          if (e.state == "toss")
+          {
+            if ((e.stateT -= dt) <= 0) { e.state = null; e.actCd = T.every; }   // (it never came back: she gives it up)
+            return (dx / d * spd * T.slow, dy / d * spd * T.slow);
+          }
+          if (e.actCd <= 0 && d <= T.near && Abs(dx) < s.view.w / 2 - 6 && Abs(dy) < s.view.h / 2 - 6 && !s.over)
+          {
+            e.state = "wind"; e.stateT = T.windup; e.side = e.side == 1 ? -1 : 1;   // the loop turns the other way each throw
+            harvAim(s, e, T); s.harvUps++;
+            s.events.Add("harvup");
+            return (0, 0);
+          }
+          return (dx / d * spd, dy / d * spd);
+        }
+        static void harvThrow(Game s, Foe e, EnemyDefToss T)
+        {
+          e.state = "toss"; e.stateT = T.fly + 1; s.harvThrows++;
+          s.hazards.Add(new Hazard { kind = "serp", x = e.x, y = e.y - 4, vx = 0, vy = 0, r = T.r, dmg = e.shotDmg, t = 0, life = T.fly, by = e.type, from = e.id,
+            ox = e.x, oy = e.y - 4, ax = e.aimX, ay = e.aimY, side = e.side, ex = e.x, ey = e.y - 4, hit = new List<double>(), struck = false });
+          s.events.Add("harvthrow");
+        }
+        // the sickle on its loop: it cuts the hero once a throw, and every other foe it passes once; back in her hand it is gone
+        internal static void serpStep(Game s, Hazard z)
+        {
+          var o = s.enemies.Find(f => f.id == z.from && !f.dead);
+          if (o == null || Hypot(o.x - z.ex, o.y - 4 - z.ey) > 40) { serpFall(s, z); return; }   // she is gone, or carried off
+          z.ex = o.x; z.ey = o.y - 4;
+          var T = ENEMIES[z.by].toss; var h = s.hero; double u = Min(1, z.t / z.life), px = z.x, py = z.y;
+          (z.x, z.y) = serpAt(z.ox, z.oy, z.ax, z.ay, z.side, T.wide, z.ex, z.ey, u);
+          double nx = z.x - px, ny = z.y - py, nl = Or(Hypot(nx, ny), 1);
+          if (!z.struck && h.iframes <= 0 && !(h.dashT > 0) && h.fly == null && h.hp > 0 && !s.over && segDist(h.x, h.y, px, py, z.x, z.y) < z.r + h.r)
+          {
+            z.struck = true;
+            if (hurtHero(s, z.dmg, z.by, px, py) != false) { s.harvHits++; s.events.Add("harvhit"); }
+            addFx(s, new Fx { type = "harvcut", x = h.x, y = h.y, a = Atan2(ny, nx), t = 0, life = 0.3 });
+          }
+          var src = s.dmgSrc; var k0 = s.kills;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          forEnemiesNear(s, (px + z.x) / 2, (py + z.y) / 2, nl / 2 + z.r, e => {
+            if (e.prop || e.id == z.from || e.boss || e.sleep || z.hit.Contains(e.id)) return;
+            if (segDist(e.x, e.y, px, py, z.x, z.y) >= z.r + e.r) return;
+            z.hit.Add(e.id); s.harvCuts++;
+            damageEnemy(s, e, T.cut, nx / nl, ny / nl, T.kb);
+            addFx(s, new Fx { type = "harvcut", x = e.x, y = e.y, a = Atan2(ny, nx), foeHit = true, t = 0, life = 0.3 });
+            s.events.Add("harvcut");
+          });
+          s.dmgSrc = src; s.harvKills += s.kills - k0;
+          if (u >= 1) { z.dead = true; if (o.state == "toss") { o.state = null; o.actCd = T.every; } }   // back in her hand
+        }
+        static void serpFall(Game s, Hazard z)
+        {
+          z.dead = true; s.harvDrops++;
+          addFx(s, new Fx { type = "serpfall", x = z.x, y = z.y, t = 0, life = 1.2 });
+        }
+        internal static void serpDrop(Game s, Foe e) { foreach (var z in s.hazards) if (z.kind == "serp" && z.from == e.id && !z.dead) serpFall(s, z); }
         static void heronJab(Game s, Foe e, EnemyDefJab J, bool onScreen)
         {
           var h = s.hero; double nx = e.cdx, ny = e.cdy, bx = e.x + nx * J.reach, by = e.y + ny * J.reach;

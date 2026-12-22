@@ -2294,6 +2294,7 @@ namespace Twilight.Core
         public EnemyDefPeck peck;
         public EnemyDefStraw straw;
         public EnemyDefGaze gaze;
+        public EnemyDefToss toss;
         public EnemyDefMimic mimic;
         public bool thief;
         public bool boss;
@@ -3017,6 +3018,25 @@ namespace Twilight.Core
         public double run = double.NaN;
         public double hop = double.NaN;
         public double rest = double.NaN;
+        public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefToss
+    {
+        public double near = double.NaN;
+        public double windup = double.NaN;
+        public double @lock = double.NaN;
+        public double ahead = double.NaN;
+        public double min = double.NaN;
+        public double reach = double.NaN;
+        public double wide = double.NaN;
+        public double fly = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double cut = double.NaN;
+        public double kb = double.NaN;
+        public double slow = double.NaN;
+        public double every = double.NaN;
         public double max = double.NaN;
     }
 

@@ -46,6 +46,17 @@ namespace Twilight.Core
           l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
           l.setLineDash(new double[] {  });
         }
+        void path(List<double> pts, string col, double a, double[] dash, double off)
+        {   // a line through the points [x0, y0, x1, y1, ...] (Жница's loop)
+          l.setLineDash(dash); l.lineDashOffset = off;
+          foreach (var (c, w) in new[] { ("rgba(10,4,14," + ((0.5 * a).toFixed(3)) + ")", 4.0), ("rgba(" + (col) + "," + (a.toFixed(3)) + ")", 2.0) }) {
+            l.strokeStyle = c; l.lineWidth = w;
+            l.beginPath(); l.moveTo(pts[0], pts[1]);
+            for (int i = 2; i < pts.Count; i += 2) l.lineTo(pts[i], pts[i + 1]);
+            l.stroke();
+          }
+          l.setLineDash(new double[] {  });
+        }
         void edges(double ox, double oy, double ux, double uy, double from, double len, double half, string col, double a, double[] dash, double off)
         {   // both sides of a lane running from (ox, oy) along (ux, uy)
           foreach (var o in T(half) ? new[] { -half, half } : new[] { 0.0 }) lane(ox + ux * from - uy * o, oy + uy * from + ux * o, ox + ux * len - uy * o, oy + uy * len + ux * o, col, a, dash, off);
@@ -59,6 +70,13 @@ namespace Twilight.Core
           } else if (e.state == "tell" && T(d.elk)) {   // Сохатый: its lane, dashed while the antlers follow the hero, solid once they are set
             var K = d.elk; var k = 1 - e.stateT / K.tell; var len = K.speed * K.run * PPU; var ex = X(e.x); var ey = Y(e.y) + 5; var set = e.stateT <= K.@lock;
             if (T(onScreen(ex, ey, len))) edges(ex, ey, e.cdx, e.cdy, 12, len, e.r * PPU * 0.8, set && Floor(s.t * 16) % 2 != 0 ? "255,236,190" : "255,70,90", set ? 0.9 : 0.3 + 0.5 * k, set ? new double[] { } : new double[] { 3, 3 }, 0);
+          } else if (e.state == "wind" && T(d.toss)) {   // Жница: the loop her sickle will fly, dashed while it follows the hero, solid and blinking once set
+            var Tt = d.toss; bool set = e.stateT <= Tt.@lock; double k = 1 - e.stateT / Tt.windup, ox = e.x, oy = e.y - 4;
+            if (T(onScreen(X(ox), Y(oy), Tt.reach * PPU + 20))) {
+              var pts = new List<double>();
+              for (int i = 0; i <= 32; i++) { var (px, py) = serpAt(ox, oy, e.aimX, e.aimY, e.side, Tt.wide, ox, oy, (double)i / 32); pts.Add(X(px)); pts.Add(Y(py) + 5); }
+              path(pts, set && T(Floor(s.t * 16) % 2) ? "255,236,190" : "255,80,50", set ? 0.85 : 0.3 + 0.45 * k, set ? new double[] {  } : new double[] { 4, 3 }, set ? 0 : -s.t * 30);
+            }
           } else if (e.state == "heave" && T(d.roll)) {
             var k = 1 - e.stateT / d.roll.windup; var len = d.roll.lane * PPU; var ex = X(e.x); var ey = Y(e.y) + 5;
             if (T(onScreen(ex, ey, len))) edges(ex, ey, e.cdx, e.cdy, 10, len, d.roll.r[1] * PPU * 0.8, "255,70,90", 0.3 + 0.5 * k, new double[] { 3, 3 }, 0);
@@ -114,6 +132,13 @@ namespace Twilight.Core
         }
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z];
           if (z.dead) continue;
+          if (z.kind == "serp") {   // Жница's sickle in flight: the rest of its loop, faint, so you see where it is going
+            var Tt = ENEMIES[z.by].toss; double u0 = Min(1, z.t / z.life); var pts = new List<double>();
+            if (!T(onScreen(X(z.x), Y(z.y), Tt.reach * PPU + 20))) continue;
+            for (int i = 0; i <= 24; i++) { var (px, py) = serpAt(z.ox, z.oy, z.ax, z.ay, z.side, Tt.wide, z.ex, z.ey, u0 + (1 - u0) * i / 24); pts.Add(X(px)); pts.Add(Y(py) + 5); }
+            path(pts, "255,236,190", 0.5, new double[] { 3, 4 }, 0);
+            continue;
+          }
           if (z.kind == "meteor") {
             double k = Min(1, z.t / z.life); var R = z.r * PPU; var cx = X(z.x); var cy = Y(z.y);
             if (T(onScreen(cx, cy, R))) rim(cx, cy, R, R * 0.62, ("255," + JsNum.ToString((Round(150 - 80 * k))) + ",40"), 0.4 + 0.5 * k, new double[] { 4, 3 }, s.t * 24);
@@ -808,6 +833,7 @@ namespace Twilight.Core
         foreach (var z in s.hazards) if (!z.dead && z.kind == "jet") drawJet(s, z, X, Y);
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "quarrel") drawQuarrel(s, z, X, Y); }
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "burr" && !z.lay) drawBurr(s, z, X, Y); }   // Репейная элита: burrs in flight
+        for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "serp") drawSerp(s, z, X, Y); }   // Жница: sickles on their loops
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && !T(z.kind)) {
           if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
           else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);

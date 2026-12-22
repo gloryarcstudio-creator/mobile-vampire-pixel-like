@@ -4737,6 +4737,87 @@ const META = {
     crowT.look === 'still:stood,still:stood,still:stood,hop:moved,hop:moved' && Math.abs(crowT.pace[0] - crowT.pace[1]) < 6 && crowT.turn.join() === 'still,0,0'
       && crowT.count[0] && crowT.count[1] >= 1 && crowT.far === 'hop' && crowT.fear === null && crowT.bite[0] === crowT.bite[1] && crowT.bite[2] === 1
       && crowT.cap[0] === crowT.cap[1] && crowT.ev === 'crowhop,crowfreeze' && crowT.where === 'field' && crowT.straw && /^(\d+x\d+,){3}\d+x\d+$/.test(crowT.spr), JSON.stringify(crowT));
+  // Жница (C267): near the hero she stops and raises her sickle, its loop marked (the tip where he will be, following him
+  // till the lock); then it flies the loop out and back into her hand: it cuts the hero once a throw where the loop
+  // crosses him (not inside it), every other foe once (not bosses); she walks slowly meanwhile; her fall drops it
+  const harvT = await game(() => {
+    const S = window.__sr, T = S.ENEMIES.harvester.toss, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'field' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    const ev = new Set();
+    const go = (g, n, inp, hold) => { for (let i = 0; i < n; i++) { g.events.length = 0; if (!hold) g.hero.iframes = 0; S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const k of g.events) ev.add(k); } };
+    const put = (g, dx, dy) => { const e = S.spawnEnemy(g, 'harvester', g.hero.x + dx, g.hero.y + dy); e.hp = e.maxHp = 1e9; e.dmg = 0; e.actCd = 0; return e; };
+    const serp = g => g.hazards.find(z => !z.dead && z.kind === 'serp');
+    { // standing still: the loop's tip on him; it flies out and back and cuts him once
+      const g = mk(), h = g.hero, e = put(g, 80, 0); const hp0 = h.hp;
+      go(g, 1); r.up = [e.state, +Math.hypot(e.aimX - h.x, e.aimY - h.y).toFixed(2), g.harvUps];
+      go(g, Math.ceil(T.windup * 60)); const z = serp(g);
+      r.thrown = [e.state, !!z, g.harvThrows, z ? +z.dmg.toFixed(2) : 0];
+      const x0 = e.x; go(g, 30); r.slow = [+(Math.abs(e.x - x0) / 0.5).toFixed(1), +(e.speed * T.slow).toFixed(1)];
+      go(g, Math.ceil(T.fly * 60) + 4);
+      r.hit = [+(hp0 - h.hp).toFixed(2), g.harvHits, !!serp(g), e.state, +e.actCd.toFixed(2)];
+      // the loop: from her hand out by one side, through the tip, back into her hand; the side turns the next throw
+      const [ax, ay] = serpAt(0, 0, 100, 0, 1, T.wide, 0, 0, 0.5), [bx, by] = serpAt(0, 0, 100, 0, 1, T.wide, 0, 0, 0.25), [cx, cy] = serpAt(0, 0, 100, 0, 1, T.wide, 0, 0, 0.75), [dx, dy] = serpAt(0, 0, 100, 0, 1, T.wide, 40, 0, 1);
+      r.loop = [ax, ay, +bx.toFixed(1), +by.toFixed(1), +cx.toFixed(1), +cy.toFixed(1), dx, dy].map(v => Math.round(v)).join();
+      const s1 = e.side; e.actCd = 0; go(g, 1); r.turn = [s1, e.side];
+    }
+    { // moving: the tip goes `ahead` along his way and follows him till the lock, then holds
+      const g = mk(), h = g.hero, e = put(g, 90, 0);
+      go(g, 1, { x: 0, y: 1 }); const a1 = [e.aimX, e.aimY];
+      go(g, 10, { x: 0, y: 1 }); const a2 = [e.aimX, e.aimY];
+      const L = Math.hypot(a2[0] - e.x, a2[1] - (e.y - 4)), want = Math.hypot(h.x - e.x, h.y + T.ahead - (e.y - 4));
+      r.reach = [Math.round(L), Math.round(Math.max(T.min, Math.min(T.reach, want)))];
+      go(g, Math.round((T.windup - T.lock) * 60) - 9, { x: 0, y: 1 }); const a3 = [e.aimX, e.aimY];
+      go(g, 6, { x: 0, y: 1 }); const a4 = [e.aimX, e.aimY];
+      r.follow = [a2[1] > a1[1], a3[1] > a2[1], a4[0] === a3[0] && a4[1] === a3[1], e.state];
+    }
+    { // inside the loop he is safe: he stands halfway to the tip as it flies
+      const g = mk(), h = g.hero, e = put(g, 100, 0); const hp0 = h.hp, hx = h.x;
+      go(g, 1 + Math.ceil(T.windup * 60)); const z = serp(g);
+      h.x = (z.ox + z.ax) / 2; h.y = (z.oy + z.ay) / 2;
+      go(g, Math.ceil(T.fly * 60) + 4);
+      r.inside = [+(hp0 - h.hp).toFixed(2), g.harvHits, Math.round(h.x - hx)];
+    }
+    { // foes on the loop: a vole at the tip is cut once (with the hero off the loop), a boss is not
+      const g = mk(), h = g.hero, e = put(g, 80, 0);
+      go(g, 1 + Math.ceil(T.windup * 60)); const z = serp(g);
+      h.x = z.ox; h.y = z.oy + 60;   // well off the loop, below her
+      const v = S.spawnEnemy(g, 'vole', z.ax, z.ay); v.hp = v.maxHp = 1000; v.speed = 0; v.dmg = 0;
+      const B = S.spawnEnemy(g, 'skeleton', z.ax, z.ay - 3); B.boss = true; B.hp = B.maxHp = 1000; B.speed = 0; B.dmg = 0;
+      go(g, Math.ceil(T.fly * 60) + 4);
+      r.cut = [1000 - v.hp, T.cut, g.harvCuts, 1000 - B.hp, g.harvHits];
+    }
+    { // she falls with it in the air: it drops where it is
+      const g = mk(), e = put(g, 80, 0);
+      go(g, 1 + Math.ceil(T.windup * 60) + 20); const z = serp(g), zx = z.x;
+      e.hp = 1; S.damageEnemy ? S.damageEnemy(g, e, 50, 1, 0, 0) : damageEnemy(g, e, 50, 1, 0, 0);
+      r.drop = [z.dead, g.harvDrops, g.fx.some(f => f.type === 'serpfall' && Math.abs(f.x - zx) < 6)];
+    }
+    { // a scare lowers the sickle
+      const g = mk(), e = put(g, 80, 0); go(g, 3); e.fearT = 1; go(g, 1); r.fear = [e.state, !!serp(g)];
+    }
+    { const g3 = mk(); g3.t = 600; g3.spawnAcc = 0; const D = S.ENEMIES.harvester; const w = D.weight; D.weight = 1e6;
+      for (let i = 0; i < 40; i++) { g3.spawnAcc += 1; S.stepGame(g3, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = [g3.enemies.filter(o => !o.dead && o.type === 'harvester').length, T.max]; }
+    r.ev = ['harvup', 'harvthrow', 'harvhit', 'harvcut'].filter(k => ev.has(k)).join();
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('harvester')).map(([id]) => id).join();
+    r.spr = [S.renderer.sprite('harvester', 0), S.renderer.sprite('harvester', 4), S.renderer.sprite('harvester', 8)].map(c => c.width + 'x' + c.height).join() + ';' + S.renderer.sprite('serp', 3).width;
+    r.tip = !!S.ENEMIES.harvester.toss && S.MAPS.field.desc.includes('жницы');
+    return r;
+  });
+  check('Жница: подняла серп — петля легла концом на героя; бросок, пока серп летит, идёт медленно; серп режет героя один раз и возвращается в руку; петля идёт одной стороной, через конец, назад другой, в следующий раз наоборот; конец петли следует за идущим героем до замка; внутри петли безопасно; врага на петле режет, стража нет; падёт — серп падает; испуг опускает серп; не больше двух сразу; только на ниве',
+    harvT.up[0] === 'wind' && harvT.up[1] < 0.01 && harvT.up[2] === 1 && harvT.thrown[0] === 'toss' && harvT.thrown[1] && harvT.thrown[2] === 1 && harvT.thrown[3] > 0
+      && Math.abs(harvT.slow[0] - harvT.slow[1]) < 2 && harvT.hit[0] === harvT.thrown[3] && harvT.hit[1] === 1 && !harvT.hit[2] && harvT.hit[3] === null && harvT.hit[4] > 0
+      && harvT.loop === '100,0,71,28,71,-28,40,0' && harvT.turn.join() === '1,-1'
+      && harvT.follow.join() === 'true,true,true,wind' && harvT.reach[0] === harvT.reach[1]
+      && harvT.inside[0] === 0 && harvT.inside[1] === 0
+      && harvT.cut[0] === harvT.cut[1] && harvT.cut[2] === 1 && harvT.cut[3] === 0 && harvT.cut[4] === 0
+      && harvT.drop.join() === 'true,1,true' && harvT.fear.join() === ',false' && harvT.cap[0] === harvT.cap[1]
+      && harvT.ev === 'harvup,harvthrow,harvhit,harvcut' && harvT.where === 'field' && harvT.tip && /^\d+x\d+,\d+x\d+,\d+x\d+;\d+$/.test(harvT.spr), JSON.stringify(harvT));
   // Цапля (C256): she flies to a pool ahead of the hero and stands in it, pinned; within reach she draws her neck back
   // and strikes along the line locked then: a hero who stays is hit, one who steps off it is not, a foe on the line before
   // him takes the blow; a frog in reach is her prey (speared and swallowed); once he is far she flies on

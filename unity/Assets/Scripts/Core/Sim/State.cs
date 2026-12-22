@@ -585,6 +585,7 @@ namespace Twilight.Core
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
         public double pouchSlow = double.NaN, pouchDrops = double.NaN;   // Тяжёлая сума (C265): pace lost (in seconds of running), pouches emptied;
         public bool pouchWarned;                                          // and whether this pouch has warned yet
+        public double harvUps = double.NaN, harvThrows = double.NaN, harvHits = double.NaN, harvCuts = double.NaN, harvKills = double.NaN, harvDrops = double.NaN;   // Жница (C267): sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
         public double yearT = double.NaN, yearSeason = double.NaN, yearTurns = double.NaN, yearSpring = double.NaN;   // Колесо года (C266): time since taken, the season
                                                                           // (0 spring … 3 winter, −1 without the omen), seasons turned, health spring could mend
         public double soulsCaught = double.NaN;
@@ -1090,6 +1091,7 @@ namespace Twilight.Core
         public double caravanHeld = double.NaN;
         public double aimA = double.NaN;
         public bool aimLock;
+        public double aimX = double.NaN, aimY = double.NaN;   // Жница: the tip of her sickle's loop
         public double rallyT = double.NaN;
         public double rally = double.NaN;
         public double raiseCd = double.NaN;
@@ -1827,6 +1829,7 @@ namespace Twilight.Core
         public double @out = double.NaN;
         public double src = double.NaN, fly = double.NaN; public bool lay;   // Репейная элита's burr: its elite, how long it flies, lying where it fell
         public double hurt = double.NaN, foe = double.NaN, burn = double.NaN;   // Огнёвка's flare: to the hero, to foes, their smoulder a tick
+        public double ax = double.NaN, ay = double.NaN, side = double.NaN, ex = double.NaN, ey = double.NaN;   // Жница's sickle: its loop's tip, which way it goes round, her hand
     }
 
     // s.thunder.bolts[]

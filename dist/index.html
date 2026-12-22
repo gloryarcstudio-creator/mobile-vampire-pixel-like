@@ -2462,6 +2462,14 @@ const ENEMIES = {
   // hop broken off lands at once). No more than `max` about at once
   scarecrow: { name: 'Пугало',          sprite: 'scarecrow', hp: 70, speed: 12, dmg: 10, r: 7,  xp: 6, from: 180, weight: 2, straw: { burn: 2 },
                gaze: { cos: -0.2, far: 170, run: 64, hop: 0.36, rest: 0.14, max: 4 } },
+  // Жница (C267, `toss`): within `near` of the hero, on screen, she stops and raises her sickle for `windup` s, its loop
+  // marked on the ground: the tip aims where he will be (`ahead` along his way), `min`..`reach` from her hand, and follows
+  // him till the last `lock` s. Then the sickle flies the loop in `fly` s: out along one side (`wide` off the straight
+  // line, the side turns each throw), through the tip, back along the other into her hand. It cuts the hero once a throw
+  // (`dmg`) and every other foe it passes once (`cut`, pushed `kb`; not bosses); while it flies she walks at `slow`.
+  // If she falls with it in the air it drops where it is. No more than `max` about at once
+  harvester: { name: 'Жница',         sprite: 'harvester', hp: 36, speed: 20, dmg: 7,  r: 6,  xp: 5, from: 150, weight: 1,
+               toss: { near: 120, windup: 0.7, lock: 0.25, ahead: 40, min: 50, reach: 130, wide: 28, fly: 1.5, r: 5, dmg: 7, cut: 14, kb: 30, slow: 0.4, every: 7, max: 2 } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   mimic:    { name: 'Фонарь-обманка',   sprite: 'mimic',    hp: 40,  speed: 44, dmg: 9,  r: 5,  xp: 4,
               mimic: { wake: 16, rise: 0.45, pounce: 170, coins: 6, coin: [2, 4] } },   // stands among the lanterns; wakes when the hero comes near or a weapon touches it
@@ -2564,6 +2572,7 @@ const LORE = {
   vole: 'Полевая мышь, каких в ниве тьма. По одной не страшна, но к закату выходит целыми выводками и бежит прямо по колосьям.',
   rook: 'Чёрный грач с белёсым клювом. Грачи кружат над нивой стаей, падают сверху, клюют и снова взмывают. На огонёк в руке шамана грач кидается, как на блестяшку, и заклятье рвётся.',
   scarecrow: 'Пугало с дальнего края нивы: мешковина вместо лица, пуговицы вместо глаз, старый кафтан на жерди. Пока на него смотришь, стоит как вкопанное. Отвернёшься — подскакивает ближе. Соломенное: подожжённое, горит вдвое сильнее.',
+  harvester: 'Жница в белой рубахе и красном платке, с серпом за поясом. Жнёт до темноты, а в сумерки жнёт уже не рожь. Серп она не бросает наугад: замахнётся, и по земле ляжет петля, по которой он полетит, — вперёд по одной стороне, через то место, куда ты идёшь, и назад ей в руку по другой. Кто окажется на петле, тому и достанется: тебе или тем, кто идёт за тобой. Внутри петли тихо.',
   sheafman: 'Сноп, который забыли убрать с поля, и он ушёл сам. Перевязан соломенным жгутом, под колосьями тлеют два уголька. Медленный и плотный, но подожжённый горит вдвое сильнее: вспыхивает, как сухая солома.',
   strawgolem: 'Страж Закатной нивы: солома, увязанная на каменном остове, и маковый цвет на груди. Ударом оземь поднимает из жнивья трёх полёвок. Подожжённый, горит вдвое сильнее. Приходит каждые три минуты.',
   archer: 'Стоял на стене заставы и стоит до сих пор. Держится поодаль и пускает стрелы: быстрые, но их видно на лету. Целится он плохо: стрела застревает в первом, кто окажется на пути, и своих он ранит вдвое сильнее.',
@@ -2645,9 +2654,9 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
     cost: 650, unlockAt: 960,
-    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow'], from: { wraith: 160, troll: 240 },
+    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester'], from: { wraith: 160, troll: 240 },
     swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
@@ -2927,6 +2936,7 @@ const TIPS = {
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
   sapper: { run: true, text: 'Гоблин-подрывник поставил заряд: обойди его. Подойдёшь близко, фитиль вспыхнет и через миг рванёт. Взрыв бьёт и врагов, а в облаке газа поджигает его' },
   scarecrow: { run: true, text: 'Пугало движется, только пока оно у тебя за спиной: тогда у него горят глаза и оно скачет быстрее тебя. Повернись к нему или беги вбок, и оно замрёт' },
+  harvester: { run: true, text: 'Жница подняла серп — на земле легла петля, по которой он полетит и вернётся к ней в руку. Не стой на петле и не перебегай её, пока серп летит: внутри петли или в стороне от неё безопасно. Заведи врагов на петлю — серп порежет и их.' },
   mole: { run: true, text: 'Слепыш услышал твои шаги и бежит на звук: он быстрее тебя. Замри на миг, и он потеряет тебя: встанет послушать, а потом начнёт рыскать вокруг. Крадучись, едва наклонив стик, ты слышен только вблизи, а рывок слышно в полтора раза дальше' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
@@ -10225,6 +10235,75 @@ function mkScarecrow(f) {
   PF.px(p, cx + 6, hy - 1, STRAW[3]); PF.px(p, cx - 6, hy - 1, STRAW[2]);   // straw poking out under it
   return PF.outline(p, { ink: '#0e0a06' });
 }
+// Жница: a reaping sickle (an iron hook on a short wooden grip). serpDraw draws it round the centre of its hook (ox, oy),
+// the grip pointing along `rot` (radians) out of the hook's open side; `R` is the hook's radius
+const SERP_IRON = ['#24262e', '#585c68', '#9aa0ac', '#e6eaf2'], SERP_WOOD = ['#2a180a', '#5c381c', '#8c5c30'];
+function serpDraw(p, ox, oy, rot, R) {
+  const cx = Math.cos(rot), cy = Math.sin(rot), gx = ox + cy * R, gy = oy - cx * R;   // the grip's end, where the hook starts
+  PF.capsule(p, gx - cx * R * 1.1, gy - cy * R * 1.1, gx, gy, 0.8, 0.8, SERP_WOOD, { rim: false });   // the grip
+  let lx = gx, ly = gy;
+  const a0 = rot + Math.PI / 2;
+  for (let i = 1; i <= 9; i++) {   // the hook curls on from the grip round its centre, thinning to a point
+    const a = a0 - i / 9 * Math.PI * 1.1, x = ox + Math.cos(a) * R, y = oy + Math.sin(a) * R;
+    PF.capsule(p, lx, ly, x, y, Math.max(0.3, 0.8 - i * 0.06), Math.max(0.3, 0.74 - i * 0.06), SERP_IRON, { rim: false });
+    lx = x; ly = y;
+  }
+  const ga = a0 - Math.PI * 0.45;   // a glint on the outer edge
+  PF.px(p, Math.round(ox + Math.cos(ga) * (R + 0.4)), Math.round(oy + Math.sin(ga) * (R + 0.4)), '#ffffff');
+}
+// the sickle flying its loop: a quarter turn a frame
+function mkSerp(f) {
+  const p = PF.create(15, 15);
+  serpDraw(p, 7.5, 7.5, f * Math.PI / 2 + 0.6, 5);
+  return PF.outline(p, { ink: '#0c0a10' });
+}
+// Жница: a woman of the field in a white linen shirt, a long dark-red skirt with a woven band at the hem, a red sash and
+// a red kerchief knotted under her chin; a pale face with ember eyes. Frames 0–3 walk with the sickle low at her hip,
+// 4 has it raised back over her shoulder (the throw), 5–8 walk with her hand empty, reaching (it is in the air)
+const HLINEN = ['#5e5a54', '#9c9688', '#cec8b6', '#f2eee0'], KERCH = ['#420a0c', '#801816', '#be3224', '#ec6646'], SKIRT = ['#1a0c10', '#36181c', '#562824', '#743a30'];
+function mkHarvester(f) {
+  const p = PF.create(22, 28), wind = f === 4, empty = f >= 5, k = wind ? 0 : (f % 4), ph = k / 4 * Math.PI * 2, sw = wind ? 0 : Math.sin(ph) * 1.4, b = !wind && k % 2 ? 1 : 0;
+  // bast shoes peeping out under the hem
+  PF.ellipse(p, 8 - sw, 26.6, 1.8, 0.9, ['#2a1c0c', '#5a4220', '#8a6a3a']);
+  PF.ellipse(p, 13 + sw, 26.6, 1.8, 0.9, ['#2a1c0c', '#5a4220', '#8a6a3a']);
+  // the back arm in its wide sleeve, hanging
+  PF.capsule(p, 7.4, 11.6 + b, 5.4, 17.4 + b, 1.6, 1.3, HLINEN.slice(0, 3));
+  PF.ellipse(p, 5.2, 18.4 + b, 1, 1, R.skin.slice(0, 3));
+  // the skirt, falling to the ground, swaying a little as she walks; a woven red band near the hem
+  PF.poly(p, [[7, 13.4 + b], [14.6, 13.4 + b], [17 + sw * 0.4, 26.2], [4.4 + sw * 0.4, 26.2]], SKIRT, { vShade: -0.4 });
+  for (let x = 5; x <= 16; x++) { PF.px(p, x + Math.round(sw * 0.4), 23.6, (x + f) % 3 ? KERCH[2] : KERCH[3]); PF.px(p, x + Math.round(sw * 0.4), 24.4, KERCH[1]); }
+  // the shirt
+  PF.poly(p, [[7, 8.4 + b], [14.4, 8.4 + b], [15.2, 14 + b], [6.4, 14 + b]], HLINEN, { vShade: -0.3 });
+  for (let x = 8; x <= 13; x += 2) PF.px(p, x, 9.2 + b, KERCH[2]);   // red stitching at the collar
+  // the sash, its ends hanging at her side
+  PF.line(p, 6.6, 13.6 + b, 15, 13.6 + b, KERCH[2]); PF.line(p, 6.6, 14.2 + b, 15, 14.2 + b, KERCH[1]);
+  PF.line(p, 7, 14.4 + b, 6.4 - sw * 0.3, 18 + b, KERCH[2]); PF.line(p, 8, 14.4 + b, 7.8 - sw * 0.3, 17.4 + b, KERCH[1]);
+  // the face: pale in the dusk, ember eyes
+  const hy = 5 + b;
+  PF.ellipse(p, 11.6, hy + 0.6, 2.6, 2.7, R.skin.slice(1).map((c, i) => PF.mix(c, '#c8c0d8', 0.35 + i * 0.05)));
+  PF.px(p, 12.4, hy, '#ffb040'); PF.px(p, 10.4, hy, '#e0601a');
+  PF.line(p, 11, hy + 2.2, 12.2, hy + 2.2, '#8a4a4a');
+  // the kerchief over her head and down her back, knotted under the chin
+  PF.poly(p, [[8, hy + 3], [7.6, hy - 1.4], [9.6, hy - 3.6], [13, hy - 3.8], [14.8, hy - 1.6], [14.6, hy - 0.4], [10.2, hy - 1.6], [9.4, hy + 1.6], [9.6, hy + 4]], KERCH, { vShade: -0.35 });
+  PF.poly(p, [[7.6, hy + 0.6], [5.6, hy + 5.4], [8.6, hy + 4.4]], KERCH.slice(0, 3));   // its tail over the shoulders
+  PF.px(p, 11.8, hy + 3.4, KERCH[2]); PF.px(p, 12.6, hy + 3.6, KERCH[3]);   // the knot
+  for (const [x, y] of [[10, hy - 2.4], [12.4, hy - 3], [13.6, hy - 1.6]]) PF.px(p, x, y, '#f4d8a0');   // little printed flowers
+  // the front arm
+  if (wind) {   // raised back over her shoulder, the sickle high behind her head
+    PF.capsule(p, 13.4, 9.6, 10.6, 3.4, 1.6, 1.3, HLINEN.slice(0, 4));
+    PF.ellipse(p, 9.8, 2.6, 1.1, 1.1, R.skin.slice(1));
+    serpDraw(p, 5.2, 3.6, Math.PI * 0.15, 3.2);
+  } else if (empty) {   // reaching forward, the hand open: the sickle is flying
+    PF.capsule(p, 13.6, 9.8 + b, 18.2, 12.2 + b, 1.6, 1.3, HLINEN.slice(0, 4));
+    PF.ellipse(p, 19.2, 12.6 + b, 1.1, 1, R.skin.slice(1));
+    PF.px(p, 20.2, 11.8 + b, R.skin[2]);
+  } else {   // low at her hip, the sickle's hook forward
+    PF.capsule(p, 13.6, 9.8 + b, 15.8, 15.4 + b, 1.6, 1.3, HLINEN.slice(0, 4));
+    PF.ellipse(p, 16, 16.4 + b, 1.1, 1.1, R.skin.slice(1));
+    serpDraw(p, 18.4, 17.6 + b, Math.PI * 0.75, 2.8);
+  }
+  return PF.outline(p, { ink: '#0e0a06' });
+}
 // a sheaf left standing in the stubble (decor)
 function mkSheaf() {
   const p = PF.create(15, 19);
@@ -10574,6 +10653,8 @@ const SPRITES = {
   rook:      { n: 4, make: mkRook },
   sheafman:  { n: 4, make: mkSheafman },
   scarecrow: { n: 4, make: mkScarecrow },
+  harvester: { n: 9, make: mkHarvester },
+  serp:      { n: 4, make: mkSerp },
   heron: { n: 6, make: mkHeron },
   strawgolem: { n: 4, make: mkStrawGolem },
   ryeTuft:   { n: 3, make: mkRyeTuft },
@@ -10907,7 +10988,7 @@ function createGame(seed, opts = {}) {
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, arrowStuck: 0, arrowKills: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0, cat: null, catAt: 0, catRuns: 0, catTrips: 0, catCrits: 0, catKills: 0, catSndT: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
-    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, yearT: 0, yearSeason: -1, yearTurns: 0, yearSpring: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
+    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, yearT: 0, yearSeason: -1, yearTurns: 0, yearSpring: 0, harvUps: 0, harvThrows: 0, harvHits: 0, harvCuts: 0, harvKills: 0, harvDrops: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
@@ -11466,6 +11547,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
     if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
     if (ENEMIES[type].moth && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].moth.max) continue;   // so many fire moths about at once
+    if (ENEMIES[type].toss && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].toss.max) continue;   // so many reapers in the rye at once
     if (ENEMIES[type].elk) {   // so many elks in the wood at once, and one comes only so often
       if (s.t < s.elkNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].elk.max) continue;
       s.elkNext = s.t + ENEMIES[type].elk.gap;
@@ -12127,7 +12209,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap || d.siege || d.lens || d.jet || (d.skate && d.skate.spray);
+  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap || d.siege || d.lens || d.jet || (d.skate && d.skate.spray) || d.toss;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
@@ -12507,6 +12589,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
     if ((e.fearT > 0 || e.lost || e.thrall) && def.jab && e.state) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
     if ((e.fearT > 0 || e.lost || e.thrall) && def.elk && e.state) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
+    if ((e.fearT > 0 || e.lost || e.thrall) && def.toss && e.state === 'wind') { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
@@ -12584,6 +12667,8 @@ function enemySystem(s, dt) {
       [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.gaze) {
       [vx, vy] = crowAct(s, e, dt, dx, dy, d, slow);
+    } else if (def.toss) {
+      [vx, vy] = harvAct(s, e, dt, dx, dy, d, spd);
     } else if (def.jab) {
       [vx, vy] = heronAct(s, e, dt, dx, dy, d, spd);
     } else if (def.elk) {
@@ -15917,6 +16002,76 @@ function heronSpearable(o) {
   const od = ENEMIES[o.type];
   return !(o.sleep || o.riseT > 0 || o.under || o.illusion || o.hurl || o.lasso || o.bub || od.float || od.ghost || od.wobble || od.dive || od.jab || o.state === 'hide' || o.state === 'sky');
 }
+// ---------- Жница (ENEMIES.harvester.toss) ----------
+// `e.state` null (walks in), 'wind' (stands with her sickle up; the loop's tip e.aimX/aimY follows the hero till `lock`),
+// 'toss' (the sickle flies its loop while she walks on slowly; once it is back she walks in and waits `every` s)
+// A point on the loop at u (0..1): out by one side, through the tip (ax, ay) at u = 0.5, back by the other into her hand (ex, ey)
+function serpAt(ox, oy, ax, ay, side, wide, ex, ey, u) {
+  const lx = ax - ox, ly = ay - oy, L = Math.hypot(lx, ly) || 1, a = Math.sin(Math.PI * u), b = Math.sin(2 * Math.PI * u) * side * wide / L, q = u * u;
+  return [ox + lx * a - ly * b + (ex - ox) * q, oy + ly * a + lx * b + (ey - oy) * q];
+}
+// the loop's tip: where he will be (`ahead` along his way), `min`..`reach` from her hand
+function harvAim(s, e, T) {
+  const h = s.hero, tx = h.x + (h.moving ? h.dirX * T.ahead : 0) - e.x, ty = h.y + (h.moving ? h.dirY * T.ahead : 0) - (e.y - 4);
+  const td = Math.hypot(tx, ty) || 1, L = Math.max(T.min, Math.min(T.reach, td));
+  e.aimX = e.x + tx / td * L; e.aimY = e.y - 4 + ty / td * L; e.cdx = tx / td; e.cdy = ty / td;
+}
+function harvAct(s, e, dt, dx, dy, d, spd) {
+  const T = ENEMIES[e.type].toss;
+  if (e.state === 'wind') {
+    if (e.stateT > T.lock) harvAim(s, e, T);   // the loop follows him till the last moment
+    if ((e.stateT -= dt) <= 0) harvThrow(s, e, T);
+    return [0, 0];
+  }
+  if (e.state === 'toss') {
+    if ((e.stateT -= dt) <= 0) { e.state = null; e.actCd = T.every; }   // (it never came back: she gives it up)
+    return [dx / d * spd * T.slow, dy / d * spd * T.slow];
+  }
+  if (e.actCd <= 0 && d <= T.near && Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6 && !s.over) {
+    e.state = 'wind'; e.stateT = T.windup; e.side = e.side === 1 ? -1 : 1;   // the loop turns the other way each throw
+    harvAim(s, e, T); s.harvUps++;
+    s.events.push('harvup');
+    return [0, 0];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+function harvThrow(s, e, T) {
+  e.state = 'toss'; e.stateT = T.fly + 1; s.harvThrows++;
+  s.hazards.push({ kind: 'serp', x: e.x, y: e.y - 4, vx: 0, vy: 0, r: T.r, dmg: e.shotDmg, t: 0, life: T.fly, by: e.type, from: e.id,
+    ox: e.x, oy: e.y - 4, ax: e.aimX, ay: e.aimY, side: e.side, ex: e.x, ey: e.y - 4, hit: [], struck: false });
+  s.events.push('harvthrow');
+}
+// the sickle on its loop: it cuts the hero once a throw, and every other foe it passes once; back in her hand it is gone
+function serpStep(s, z) {
+  const o = s.enemies.find(f => f.id === z.from && !f.dead);
+  if (!o || Math.hypot(o.x - z.ex, o.y - 4 - z.ey) > 40) { serpFall(s, z); return; }   // she is gone, or carried off
+  z.ex = o.x; z.ey = o.y - 4;
+  const T = ENEMIES[z.by].toss, h = s.hero, u = Math.min(1, z.t / z.life), px = z.x, py = z.y;
+  [z.x, z.y] = serpAt(z.ox, z.oy, z.ax, z.ay, z.side, T.wide, z.ex, z.ey, u);
+  const nx = z.x - px, ny = z.y - py, nl = Math.hypot(nx, ny) || 1;
+  if (!z.struck && h.iframes <= 0 && !(h.dashT > 0) && !h.fly && h.hp > 0 && !s.over && segDist(h.x, h.y, px, py, z.x, z.y) < z.r + h.r) {
+    z.struck = true;
+    if (hurtHero(s, z.dmg, z.by, px, py) !== false) { s.harvHits++; s.events.push('harvhit'); }
+    addFx(s, { type: 'harvcut', x: h.x, y: h.y, a: Math.atan2(ny, nx), t: 0, life: 0.3 });
+  }
+  const src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, (px + z.x) / 2, (py + z.y) / 2, nl / 2 + z.r, e => {
+    if (e.prop || e.id === z.from || e.boss || e.sleep || z.hit.includes(e.id)) return;
+    if (segDist(e.x, e.y, px, py, z.x, z.y) >= z.r + e.r) return;
+    z.hit.push(e.id); s.harvCuts++;
+    damageEnemy(s, e, T.cut, nx / nl, ny / nl, T.kb);
+    addFx(s, { type: 'harvcut', x: e.x, y: e.y, a: Math.atan2(ny, nx), foe: true, t: 0, life: 0.3 });
+    s.events.push('harvcut');
+  });
+  s.dmgSrc = src; s.harvKills += s.kills - k0;
+  if (u >= 1) { z.dead = true; if (o.state === 'toss') { o.state = null; o.actCd = T.every; } }   // back in her hand
+}
+function serpFall(s, z) {
+  z.dead = true; s.harvDrops++;
+  addFx(s, { type: 'serpfall', x: z.x, y: z.y, t: 0, life: 1.2 });
+}
+function serpDrop(s, e) { for (const z of s.hazards) if (z.kind === 'serp' && z.from === e.id && !z.dead) serpFall(s, z); }
 // the strike: along the locked line, `reach` far; the first on it takes it (a foe before the hero shields him)
 function heronJab(s, e, J, onScreen) {
   const h = s.hero, nx = e.cdx, ny = e.cdy, bx = e.x + nx * J.reach, by = e.y + ny * J.reach;
@@ -16401,6 +16556,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'cone') { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.kind === 'burr') { burrHaz(s, z); continue; }   // Репейная элита: a burr in flight or on the ground
+    if (z.kind === 'serp') { serpStep(s, z); continue; }   // Жница's sickle on its loop
     if (z.t >= z.life) { z.dead = true; continue; }
     if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
@@ -16780,6 +16936,7 @@ function killEnemy(s, e) {
   }
   if (ENEMIES[e.type].raise) crumbleRaised(s, e);
   if (e.trait === 'burr') burrShed(s, e);
+  if (ENEMIES[e.type].toss) serpDrop(s, e);   // Жница: her sickle in the air drops where it is
   if (e.state === 'horn') s.events.push('hornstop');   // Мёртвый дозорный cut down mid-blast: nobody comes
   if (e.chain != null && !e.split && !s.enemies.some(o => o !== e && !o.dead && o.chain === e.chain)) s.chainsClean = (s.chainsClean || 0) + 1;   // a многоног cut down from the head, never in two
   if (ENEMIES[e.type].song && (e.state === 'wake' || e.state === 'sing')) {   // Поющий лик broken before its song was done
@@ -20454,6 +20611,7 @@ function loadRun(json) {
   s.pouchWarned = !!s.pouchWarned;
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
+  for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
@@ -21089,6 +21247,21 @@ function createRenderer(canvas) {
       l.fillRect(Math.round(tx + (i - 1) * 2), Math.round(ty), 2, 2);
     }
     l.globalAlpha = 1;
+  }
+  // Жница's sickle flying its loop: a faint streak along the way it came, its shadow on the ground, the sickle spinning
+  function drawSerp(s, z, X, Y) {
+    const cx = X(z.x), cy = Y(z.y);
+    if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) return;
+    const T = ENEMIES[z.by].toss, u = Math.min(1, z.t / z.life);
+    for (let i = 1; i <= 8; i++) {   // the air it cut through
+      const [px, py] = serpAt(z.ox, z.oy, z.ax, z.ay, z.side, T.wide, z.ex, z.ey, Math.max(0, u - i * 0.014));
+      l.fillStyle = `rgba(236,240,255,${(0.5 - i * 0.055).toFixed(3)})`; l.fillRect(Math.round(X(px)) - 1, Math.round(Y(py)) - 1, 2, 2);
+    }
+    pxEllipse(l, cx, cy + 7, 3, 1, 'rgba(10,6,14,0.35)');
+    const q = Math.floor(s.t * 20) % 4, a0 = s.t * 20 * z.side;
+    l.strokeStyle = 'rgba(230,236,255,0.4)'; l.lineWidth = 1;   // the blur of its whirl
+    l.beginPath(); l.arc(cx, cy, 8, a0, a0 + Math.PI * 1.2); l.stroke();
+    spr('serp', z.side > 0 ? q : 3 - q, cx, cy, false, false);
   }
   function drawQuarrel(s, z, X, Y) {
     const x = X(z.x), y = Y(z.y), v = Math.hypot(z.vx, z.vy) || 1, dx = z.vx / v, dy = z.vy / v, back = Math.min(30, Math.hypot(z.x - z.ox, z.y - z.oy) * PPU);
@@ -22275,6 +22448,8 @@ function createRenderer(canvas) {
     if (ice) return a.state === 'fly' ? 3 : a.state === 'aim' ? 1 : 0;
     return a.state === 'fly' ? 3 + Math.floor(t * 7 + a.phase) % 2 : a.state === 'aim' ? 1 : a.state === 'jab' ? 2 : a.state === 'gulp' ? 5 : 0;
   }
+  // Жница (ENEMIES.*.toss): 0–3 walking with the sickle, 4 raised to throw, 5–8 walking with her hand empty (it is flying)
+  function harvFrame(a, fr) { return a.state === 'wind' ? 4 : a.state === 'toss' ? 5 + fr % 4 : fr % 4; }
   // Сохатый (ENEMIES.*.elk): 0–1 walking, 2 antlers lowered, 3–4 at the gallop, 5 snorting
   function elkFrame(a, ice, t, fr) {
     if (ice) return a.state === 'tell' || a.state === 'charge' ? 2 : 0;
@@ -26193,7 +26368,7 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
@@ -26339,7 +26514,7 @@ function createRenderer(canvas) {
       const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -26625,6 +26800,16 @@ function createRenderer(canvas) {
       l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
       l.setLineDash([]);
     };
+    const path = (pts, col, a, dash, off) => {   // a line through the points [x0, y0, x1, y1, ...] (Жница's loop)
+      l.setLineDash(dash); l.lineDashOffset = off;
+      for (const [c, w] of [[`rgba(10,4,14,${(0.5 * a).toFixed(3)})`, 4], [`rgba(${col},${a.toFixed(3)})`, 2]]) {
+        l.strokeStyle = c; l.lineWidth = w;
+        l.beginPath(); l.moveTo(pts[0], pts[1]);
+        for (let i = 2; i < pts.length; i += 2) l.lineTo(pts[i], pts[i + 1]);
+        l.stroke();
+      }
+      l.setLineDash([]);
+    };
     const edges = (ox, oy, ux, uy, from, len, half, col, a, dash, off) => {   // both sides of a lane running from (ox, oy) along (ux, uy)
       for (const o of half ? [-half, half] : [0]) lane(ox + ux * from - uy * o, oy + uy * from + ux * o, ox + ux * len - uy * o, oy + uy * len + ux * o, col, a, dash, off);
     };
@@ -26637,6 +26822,13 @@ function createRenderer(canvas) {
       } else if (e.state === 'tell' && d.elk) {   // Сохатый: its lane, dashed while the antlers follow the hero, solid once they are set
         const K = d.elk, k = 1 - e.stateT / K.tell, len = K.speed * K.run * PPU, ex = X(e.x), ey = Y(e.y) + 5, set = e.stateT <= K.lock;
         if (onScreen(ex, ey, len)) edges(ex, ey, e.cdx, e.cdy, 12, len, e.r * PPU * 0.8, set && Math.floor(s.t * 16) % 2 ? '255,236,190' : '255,70,90', set ? 0.9 : 0.3 + 0.5 * k, set ? [] : [3, 3], 0);
+      } else if (e.state === 'wind' && d.toss) {   // Жница: the loop her sickle will fly, dashed while it follows the hero, solid and blinking once set
+        const T = d.toss, set = e.stateT <= T.lock, k = 1 - e.stateT / T.windup, ox = e.x, oy = e.y - 4;
+        if (onScreen(X(ox), Y(oy), T.reach * PPU + 20)) {
+          const pts = [];
+          for (let i = 0; i <= 32; i++) { const [px, py] = serpAt(ox, oy, e.aimX, e.aimY, e.side, T.wide, ox, oy, i / 32); pts.push(X(px), Y(py) + 5); }
+          path(pts, set && Math.floor(s.t * 16) % 2 ? '255,236,190' : '255,80,50', set ? 0.85 : 0.3 + 0.45 * k, set ? [] : [4, 3], set ? 0 : -s.t * 30);
+        }
       } else if (e.state === 'heave' && d.roll) {
         const k = 1 - e.stateT / d.roll.windup, len = d.roll.lane * PPU, ex = X(e.x), ey = Y(e.y) + 5;
         if (onScreen(ex, ey, len)) edges(ex, ey, e.cdx, e.cdy, 10, len, d.roll.r[1] * PPU * 0.8, '255,70,90', 0.3 + 0.5 * k, [3, 3], 0);
@@ -26692,6 +26884,13 @@ function createRenderer(canvas) {
     }
     for (const z of s.hazards) {
       if (z.dead) continue;
+      if (z.kind === 'serp') {   // Жница's sickle in flight: the rest of its loop, faint, so you see where it is going
+        const T = ENEMIES[z.by].toss, u0 = Math.min(1, z.t / z.life), pts = [];
+        if (!onScreen(X(z.x), Y(z.y), T.reach * PPU + 20)) continue;
+        for (let i = 0; i <= 24; i++) { const [px, py] = serpAt(z.ox, z.oy, z.ax, z.ay, z.side, T.wide, z.ex, z.ey, u0 + (1 - u0) * i / 24); pts.push(X(px), Y(py) + 5); }
+        path(pts, '255,236,190', 0.5, [3, 4], 0);
+        continue;
+      }
       if (z.kind === 'meteor') {
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(150 - 80 * k)},40`, 0.4 + 0.5 * k, [4, 3], s.t * 24);
@@ -27371,6 +27570,7 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && z.kind === 'jet') drawJet(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'quarrel') drawQuarrel(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'burr' && !z.lay) drawBurr(s, z, X, Y);   // Репейная элита: burrs in flight
+    for (const z of s.hazards) if (!z.dead && z.kind === 'serp') drawSerp(s, z, X, Y);   // Жница: sickles on their loops
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
       else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
@@ -29369,6 +29569,24 @@ function createRenderer(canvas) {
           l.fillStyle = '#e8e0cc'; l.fillRect(Math.round(x + Math.cos(an) * (2 + q * 6)), Math.round(y + Math.sin(an) * (2 + q * 6) + q * q * 4), 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'harvcut') {   // Жница's sickle cut: a pale slash across its way, a few red (or straw) flecks flung on
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y), ca = Math.cos(f.a), sa = Math.sin(f.a);
+        l.globalAlpha = 1 - k;
+        for (let i = -4; i <= 4; i++) {   // the slash, bowed a little
+          const bow = (16 - i * i) * 0.12, px = x + ca * i * 1.2 - sa * bow, py = y + sa * i * 1.2 + ca * bow;
+          l.fillStyle = Math.abs(i) < 2 ? '#ffffff' : '#c8d2e6'; l.fillRect(Math.round(px), Math.round(py), 1, 1);
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = f.a + (i - 2) * 0.4, r = 3 + k * (8 + i * 2);
+          l.fillStyle = f.foe ? '#e8d6a8' : '#ff6a5a'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'serpfall') {   // its reaper fell: the sickle drops and lies in the stubble, then fades
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y) + Math.min(1, f.t / 0.2) * 6;
+        l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+        pxEllipse(l, x, Y(f.y) + 8, 3, 1, 'rgba(10,6,14,0.35)');
+        spr('serp', 1, x, y, false, false);
+        l.globalAlpha = 1;
       } else if (f.type === 'quarrelstuck') {   // spent, it sticks in the ground at the end of its flight, quivering, then fades
         const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)) + 4, dx = Math.cos(f.a) >= 0 ? 1 : -1, wob = f.t < 0.4 ? Math.round(Math.sin(f.t * 60) * (1 - f.t / 0.4)) : 0;
         l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
@@ -30498,6 +30716,9 @@ function createAudio() {
     heronup:  [400, () => { hiss(0, 0.07, 'lowpass', 700, 0.02, 0.7); hiss(0.11, 0.07, 'lowpass', 650, 0.018, 0.7); hiss(0.22, 0.06, 'lowpass', 600, 0.012, 0.7); }],   // Цапля: heavy slow wingbeats as she takes off
     heronaim: [300, () => { tone(260, 190, 0.13, 'sawtooth', 0.008); tone(268, 196, 0.13, 'square', 0.004, 0.01); hiss(0, 0.1, 'bandpass', 900, 0.006, 1.5); }],   // ...a harsh croak as she draws her neck back
     heronjab: [150, () => { hiss(0, 0.06, 'bandpass', 2600, 0.016, 1.2); tone(1100, 1500, 0.025, 'square', 0.004, 0.045); }],   // ...and the swish of the beak, a click at its end
+    harvup:   [400, () => { hiss(0, 0.09, 'bandpass', 3200, 0.014, 2.5); hiss(0.12, 0.09, 'bandpass', 3600, 0.014, 2.5); tone(2400, 2600, 0.03, 'square', 0.002, 0.2); }],   // Жница: the whetstone along the blade, twice, and a ring
+    harvthrow:[300, () => { [0, 0.18, 0.36, 0.54].forEach((d, i) => hiss(d, 0.09, 'bandpass', 1500 + i * 150, 0.012 - i * 0.002, 1.4)); }],   // ...the sickle whirring away on its loop
+    harvcut:  [90, () => { tone(1700, 2300, 0.03, 'square', 0.004); hiss(0, 0.04, 'highpass', 3000, 0.012, 0.7); }],   // ...and a snick as it cuts through a foe
     crowfreeze: [300, () => { tone(330, 255, 0.16, 'sawtooth', 0.007); tone(205, 178, 0.12, 'square', 0.004, 0.05); hiss(0, 0.05, 'highpass', 3000, 0.008); }],   // ...and a wooden creak as it stiffens, seen
     molebite: [250, () => { tone(220, 110, 0.07, 'square', 0.016); puff(0.08, 0.014); tone(900, 500, 0.05, 'triangle', 0.008, 0.02); }],   // ...and the snap of its bite   // ...and the rush of the spring
     jetup:   [450, () => { puff(0.4, 0.02); tone(110, 78, 0.14, 'triangle', 0.018); tone(240, 170, 0.07, 'square', 0.004, 0.32); tone(72, 60, 0.3, 'sawtooth', 0.005, 0.36); }],
@@ -30986,7 +31207,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['veil', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['veil', 'harvcut', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -32035,6 +32256,7 @@ function showBeast(id, back) {
     ...(d.gaze ? [['Взгляд', `стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в ${Math.round(d.gaze.far)} шагах и ближе скачет к тебе`]] : []),
     ...(d.tongue ? [['Язык', `сидя между прыжками, ловит колдовской сгусток в ${d.tongue.reach} шагах от себя; потом ${String(d.tongue.cd).replace('.', ',')} с переваривает`]] : []),
     ...(d.jab ? [['Клюв', `ждёт в луже у тебя на пути; подойдёшь на ${d.jab.reach} шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на ${d.jab.dmg}. Кто первый на линии, тому и удар: врагу ${d.jab.foe}, мелочь глотает целиком`]] : []),
+    ...(d.toss ? [['Серп', `в ${d.toss.near} шагах поднимает серп, и на земле ложится петля: серп летит по ней туда, куда ты идёшь, и назад ей в руку. Тебя режет на ${d.toss.dmg}, врагов на петле на ${d.toss.cut}; внутри петли безопасно`]] : []),
     ...(d.elk ? [['Нрав', 'мирный: бредёт мимо и никого не трогает, твоё оружие в него не целится. Заденешь его ударом по площади или шальным выстрелом, и он рассвирепеет'],
       ['Рога', `рассвирепев, ${d.elk.charges === 3 ? 'трижды' : d.elk.charges + ' раза'} бросается на тебя по прямой; врагов на пути бьёт на ${d.elk.gore} и ${Math.round(d.elk.part * 100)}% их здоровья и раскидывает`]] : []),
     ...(d.straw ? [['Солома', `подожжённый горит в ${d.straw.burn === 2 ? 'два' : d.straw.burn} раза сильнее`]] : []),
@@ -32989,6 +33211,7 @@ const HURT_TIP = {
   heron: 'Цапля бьёт клювом туда, куда ты идёшь: втянула шею — сверни или встань, а лучше держи между вами другого врага, он примет удар',
   elk: 'Сохатый бросается по прямой: опустил рога — уходи вбок, пока полоса не замерла. Оружие в него само не целится, злят его удары по площади и шальные выстрелы',
   scarecrow: 'Пугало подбирается, пока ты к нему спиной. Не беги от него по прямой: уходи вбок, чтобы оно оставалось на виду, и оно замрёт',
+  harvester: 'Серп Жницы летит по петле, что легла на землю: не стой на ней и не перебегай её, пока он летит. Внутри петли безопасно',
   mole: 'Слепыш бежит на звук твоих шагов, и он быстрее тебя: убегать бесполезно. Замри на миг, и он потеряет тебя. Уходи крадучись, едва наклонив стик: тихие шаги он слышит только вблизи',
   bellows: 'Пока Горнодув качает мехи, на пепле видно, где пройдёт струя: выйди за край веера или дальше струи. Рывок проносит сквозь огонь',
   firemoth: 'Огнёвка загорается от огня и вспыхивает рядом с тобой. Сбивай горящую издали, лучше в толпе: сбитая вспыхивает там, где упала',
@@ -33994,6 +34217,7 @@ function handleEvents() {
     else if (ev === 'molerun') wantTip('mole', 0.2);
     else if (ev === 'crowhop') wantTip('scarecrow', 0.3);
     else if (ev === 'heronaim') wantTip('heron', 0.1);
+    else if (ev === 'harvup') wantTip('harvester', 0.1);
     else if (ev === 'elkrage') wantTip('elk', 0.3);
     else if (ev === 'toadsnap') wantTip('toadsnap', 0.3);
     else if (ev === 'lay') wantTip('brooder', 0.6);

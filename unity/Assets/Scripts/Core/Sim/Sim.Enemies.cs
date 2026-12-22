@@ -105,6 +105,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null) && T(def.gaze) && T(e.state)) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jab) && T(e.state)) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.elk) && T(e.state)) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.toss) && e.state == "wind") { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
                 if (T(def.peck) && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
                 if (e.thrall != null)
                 {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
@@ -179,6 +180,7 @@ namespace Twilight.Core
                 else if (T(def.prowl)) (vx, vy) = leopardAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.hear)) (vx, vy) = moleAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.gaze)) (vx, vy) = crowAct(s, e, dt, dx, dy, d, slow);
+                else if (T(def.toss)) (vx, vy) = harvAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.jab)) (vx, vy) = heronAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.elk))
                 {

@@ -314,6 +314,21 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Жница's sickle flying its loop: a faint streak along the way it came, its shadow on the ground, the sickle spinning
+  function drawSerp(s, z, X, Y) {
+    const cx = X(z.x), cy = Y(z.y);
+    if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) return;
+    const T = ENEMIES[z.by].toss, u = Math.min(1, z.t / z.life);
+    for (let i = 1; i <= 8; i++) {   // the air it cut through
+      const [px, py] = serpAt(z.ox, z.oy, z.ax, z.ay, z.side, T.wide, z.ex, z.ey, Math.max(0, u - i * 0.014));
+      l.fillStyle = `rgba(236,240,255,${(0.5 - i * 0.055).toFixed(3)})`; l.fillRect(Math.round(X(px)) - 1, Math.round(Y(py)) - 1, 2, 2);
+    }
+    pxEllipse(l, cx, cy + 7, 3, 1, 'rgba(10,6,14,0.35)');
+    const q = Math.floor(s.t * 20) % 4, a0 = s.t * 20 * z.side;
+    l.strokeStyle = 'rgba(230,236,255,0.4)'; l.lineWidth = 1;   // the blur of its whirl
+    l.beginPath(); l.arc(cx, cy, 8, a0, a0 + Math.PI * 1.2); l.stroke();
+    spr('serp', z.side > 0 ? q : 3 - q, cx, cy, false, false);
+  }
   function drawQuarrel(s, z, X, Y) {
     const x = X(z.x), y = Y(z.y), v = Math.hypot(z.vx, z.vy) || 1, dx = z.vx / v, dy = z.vy / v, back = Math.min(30, Math.hypot(z.x - z.ox, z.y - z.oy) * PPU);
     if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
@@ -1499,6 +1514,8 @@ function createRenderer(canvas) {
     if (ice) return a.state === 'fly' ? 3 : a.state === 'aim' ? 1 : 0;
     return a.state === 'fly' ? 3 + Math.floor(t * 7 + a.phase) % 2 : a.state === 'aim' ? 1 : a.state === 'jab' ? 2 : a.state === 'gulp' ? 5 : 0;
   }
+  // Жница (ENEMIES.*.toss): 0–3 walking with the sickle, 4 raised to throw, 5–8 walking with her hand empty (it is flying)
+  function harvFrame(a, fr) { return a.state === 'wind' ? 4 : a.state === 'toss' ? 5 + fr % 4 : fr % 4; }
   // Сохатый (ENEMIES.*.elk): 0–1 walking, 2 antlers lowered, 3–4 at the gallop, 5 snorting
   function elkFrame(a, ice, t, fr) {
     if (ice) return a.state === 'tell' || a.state === 'charge' ? 2 : 0;
@@ -5417,7 +5434,7 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
@@ -5563,7 +5580,7 @@ function createRenderer(canvas) {
       const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -5849,6 +5866,16 @@ function createRenderer(canvas) {
       l.beginPath(); l.moveTo(x0, y0); l.lineTo(x1, y1); l.stroke();
       l.setLineDash([]);
     };
+    const path = (pts, col, a, dash, off) => {   // a line through the points [x0, y0, x1, y1, ...] (Жница's loop)
+      l.setLineDash(dash); l.lineDashOffset = off;
+      for (const [c, w] of [[`rgba(10,4,14,${(0.5 * a).toFixed(3)})`, 4], [`rgba(${col},${a.toFixed(3)})`, 2]]) {
+        l.strokeStyle = c; l.lineWidth = w;
+        l.beginPath(); l.moveTo(pts[0], pts[1]);
+        for (let i = 2; i < pts.length; i += 2) l.lineTo(pts[i], pts[i + 1]);
+        l.stroke();
+      }
+      l.setLineDash([]);
+    };
     const edges = (ox, oy, ux, uy, from, len, half, col, a, dash, off) => {   // both sides of a lane running from (ox, oy) along (ux, uy)
       for (const o of half ? [-half, half] : [0]) lane(ox + ux * from - uy * o, oy + uy * from + ux * o, ox + ux * len - uy * o, oy + uy * len + ux * o, col, a, dash, off);
     };
@@ -5861,6 +5888,13 @@ function createRenderer(canvas) {
       } else if (e.state === 'tell' && d.elk) {   // Сохатый: its lane, dashed while the antlers follow the hero, solid once they are set
         const K = d.elk, k = 1 - e.stateT / K.tell, len = K.speed * K.run * PPU, ex = X(e.x), ey = Y(e.y) + 5, set = e.stateT <= K.lock;
         if (onScreen(ex, ey, len)) edges(ex, ey, e.cdx, e.cdy, 12, len, e.r * PPU * 0.8, set && Math.floor(s.t * 16) % 2 ? '255,236,190' : '255,70,90', set ? 0.9 : 0.3 + 0.5 * k, set ? [] : [3, 3], 0);
+      } else if (e.state === 'wind' && d.toss) {   // Жница: the loop her sickle will fly, dashed while it follows the hero, solid and blinking once set
+        const T = d.toss, set = e.stateT <= T.lock, k = 1 - e.stateT / T.windup, ox = e.x, oy = e.y - 4;
+        if (onScreen(X(ox), Y(oy), T.reach * PPU + 20)) {
+          const pts = [];
+          for (let i = 0; i <= 32; i++) { const [px, py] = serpAt(ox, oy, e.aimX, e.aimY, e.side, T.wide, ox, oy, i / 32); pts.push(X(px), Y(py) + 5); }
+          path(pts, set && Math.floor(s.t * 16) % 2 ? '255,236,190' : '255,80,50', set ? 0.85 : 0.3 + 0.45 * k, set ? [] : [4, 3], set ? 0 : -s.t * 30);
+        }
       } else if (e.state === 'heave' && d.roll) {
         const k = 1 - e.stateT / d.roll.windup, len = d.roll.lane * PPU, ex = X(e.x), ey = Y(e.y) + 5;
         if (onScreen(ex, ey, len)) edges(ex, ey, e.cdx, e.cdy, 10, len, d.roll.r[1] * PPU * 0.8, '255,70,90', 0.3 + 0.5 * k, [3, 3], 0);
@@ -5916,6 +5950,13 @@ function createRenderer(canvas) {
     }
     for (const z of s.hazards) {
       if (z.dead) continue;
+      if (z.kind === 'serp') {   // Жница's sickle in flight: the rest of its loop, faint, so you see where it is going
+        const T = ENEMIES[z.by].toss, u0 = Math.min(1, z.t / z.life), pts = [];
+        if (!onScreen(X(z.x), Y(z.y), T.reach * PPU + 20)) continue;
+        for (let i = 0; i <= 24; i++) { const [px, py] = serpAt(z.ox, z.oy, z.ax, z.ay, z.side, T.wide, z.ex, z.ey, u0 + (1 - u0) * i / 24); pts.push(X(px), Y(py) + 5); }
+        path(pts, '255,236,190', 0.5, [3, 4], 0);
+        continue;
+      }
       if (z.kind === 'meteor') {
         const k = Math.min(1, z.t / z.life), R = z.r * PPU, cx = X(z.x), cy = Y(z.y);
         if (onScreen(cx, cy, R)) rim(cx, cy, R, R * 0.62, `255,${Math.round(150 - 80 * k)},40`, 0.4 + 0.5 * k, [4, 3], s.t * 24);
@@ -6595,6 +6636,7 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && z.kind === 'jet') drawJet(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'quarrel') drawQuarrel(s, z, X, Y);
     for (const z of s.hazards) if (!z.dead && z.kind === 'burr' && !z.lay) drawBurr(s, z, X, Y);   // Репейная элита: burrs in flight
+    for (const z of s.hazards) if (!z.dead && z.kind === 'serp') drawSerp(s, z, X, Y);   // Жница: sickles on their loops
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
       else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
@@ -8592,6 +8634,24 @@ function createRenderer(canvas) {
           const q = k / 0.5, an = f.a + Math.PI + (i - 1) * 0.8;
           l.fillStyle = '#e8e0cc'; l.fillRect(Math.round(x + Math.cos(an) * (2 + q * 6)), Math.round(y + Math.sin(an) * (2 + q * 6) + q * q * 4), 1, 1);
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'harvcut') {   // Жница's sickle cut: a pale slash across its way, a few red (or straw) flecks flung on
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y), ca = Math.cos(f.a), sa = Math.sin(f.a);
+        l.globalAlpha = 1 - k;
+        for (let i = -4; i <= 4; i++) {   // the slash, bowed a little
+          const bow = (16 - i * i) * 0.12, px = x + ca * i * 1.2 - sa * bow, py = y + sa * i * 1.2 + ca * bow;
+          l.fillStyle = Math.abs(i) < 2 ? '#ffffff' : '#c8d2e6'; l.fillRect(Math.round(px), Math.round(py), 1, 1);
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = f.a + (i - 2) * 0.4, r = 3 + k * (8 + i * 2);
+          l.fillStyle = f.foe ? '#e8d6a8' : '#ff6a5a'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'serpfall') {   // its reaper fell: the sickle drops and lies in the stubble, then fades
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y) + Math.min(1, f.t / 0.2) * 6;
+        l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+        pxEllipse(l, x, Y(f.y) + 8, 3, 1, 'rgba(10,6,14,0.35)');
+        spr('serp', 1, x, y, false, false);
         l.globalAlpha = 1;
       } else if (f.type === 'quarrelstuck') {   // spent, it sticks in the ground at the end of its flight, quivering, then fades
         const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)) + 4, dx = Math.cos(f.a) >= 0 ? 1 : -1, wob = f.t < 0.4 ? Math.round(Math.sin(f.t * 60) * (1 - f.t / 0.4)) : 0;

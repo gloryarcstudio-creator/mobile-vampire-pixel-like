@@ -193,6 +193,7 @@ namespace Twilight.App
             ["molerun"] = ("mole", 0.2),
             ["crowhop"] = ("scarecrow", 0.3),
             ["heronaim"] = ("heron", 0.1),
+            ["harvup"] = ("harvester", 0.1),
             ["elkrage"] = ("elk", 0.3),
             ["toadsnap"] = ("toadsnap", 0.3),
             ["lay"] = ("brooder", 0.6),

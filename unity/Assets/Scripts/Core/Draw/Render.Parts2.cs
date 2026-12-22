@@ -669,6 +669,8 @@ namespace Twilight.Core
           if (ice) return a.state == "fly" ? 3 : a.state == "aim" ? 1 : 0;
           return a.state == "fly" ? 3 + Floor(t * 7 + a.phase) % 2 : a.state == "aim" ? 1 : a.state == "jab" ? 2 : a.state == "gulp" ? 5 : 0;
         }
+        // Жница (ENEMIES.*.toss): 0–3 walking with the sickle, 4 raised to throw, 5–8 walking with her hand empty (it is flying)
+        static double harvFrame(Foe a, double fr) { return a.state == "wind" ? 4 : a.state == "toss" ? 5 + fr % 4 : fr % 4; }
         // Сохатый (ENEMIES.*.elk): 0–1 walking, 2 antlers lowered, 3–4 at the gallop, 5 snorting
         static double elkFrame(Foe a, bool ice, double t, double fr)
         {

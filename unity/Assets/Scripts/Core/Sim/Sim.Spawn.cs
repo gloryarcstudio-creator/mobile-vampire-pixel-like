@@ -79,6 +79,7 @@ namespace Twilight.Core
                 if (T(D.gaze) && countAlive(s, type) >= D.gaze.max) continue;   // so many scarecrows about at once
                 if (T(D.jab) && countAlive(s, type) >= D.jab.max) continue;   // so many herons about at once
                 if (T(D.moth) && countAlive(s, type) >= D.moth.max) continue;   // so many fire moths about at once
+                if (T(D.toss) && countAlive(s, type) >= D.toss.max) continue;   // so many reapers in the rye at once
                 if (T(D.elk))   // so many elks in the wood at once, and one comes only so often
                 {
                     if (s.t < s.elkNext || countAlive(s, type) >= D.elk.max) continue;

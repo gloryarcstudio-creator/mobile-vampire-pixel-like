@@ -6958,6 +6958,75 @@ function mkScarecrow(f) {
   PF.px(p, cx + 6, hy - 1, STRAW[3]); PF.px(p, cx - 6, hy - 1, STRAW[2]);   // straw poking out under it
   return PF.outline(p, { ink: '#0e0a06' });
 }
+// Жница: a reaping sickle (an iron hook on a short wooden grip). serpDraw draws it round the centre of its hook (ox, oy),
+// the grip pointing along `rot` (radians) out of the hook's open side; `R` is the hook's radius
+const SERP_IRON = ['#24262e', '#585c68', '#9aa0ac', '#e6eaf2'], SERP_WOOD = ['#2a180a', '#5c381c', '#8c5c30'];
+function serpDraw(p, ox, oy, rot, R) {
+  const cx = Math.cos(rot), cy = Math.sin(rot), gx = ox + cy * R, gy = oy - cx * R;   // the grip's end, where the hook starts
+  PF.capsule(p, gx - cx * R * 1.1, gy - cy * R * 1.1, gx, gy, 0.8, 0.8, SERP_WOOD, { rim: false });   // the grip
+  let lx = gx, ly = gy;
+  const a0 = rot + Math.PI / 2;
+  for (let i = 1; i <= 9; i++) {   // the hook curls on from the grip round its centre, thinning to a point
+    const a = a0 - i / 9 * Math.PI * 1.1, x = ox + Math.cos(a) * R, y = oy + Math.sin(a) * R;
+    PF.capsule(p, lx, ly, x, y, Math.max(0.3, 0.8 - i * 0.06), Math.max(0.3, 0.74 - i * 0.06), SERP_IRON, { rim: false });
+    lx = x; ly = y;
+  }
+  const ga = a0 - Math.PI * 0.45;   // a glint on the outer edge
+  PF.px(p, Math.round(ox + Math.cos(ga) * (R + 0.4)), Math.round(oy + Math.sin(ga) * (R + 0.4)), '#ffffff');
+}
+// the sickle flying its loop: a quarter turn a frame
+function mkSerp(f) {
+  const p = PF.create(15, 15);
+  serpDraw(p, 7.5, 7.5, f * Math.PI / 2 + 0.6, 5);
+  return PF.outline(p, { ink: '#0c0a10' });
+}
+// Жница: a woman of the field in a white linen shirt, a long dark-red skirt with a woven band at the hem, a red sash and
+// a red kerchief knotted under her chin; a pale face with ember eyes. Frames 0–3 walk with the sickle low at her hip,
+// 4 has it raised back over her shoulder (the throw), 5–8 walk with her hand empty, reaching (it is in the air)
+const HLINEN = ['#5e5a54', '#9c9688', '#cec8b6', '#f2eee0'], KERCH = ['#420a0c', '#801816', '#be3224', '#ec6646'], SKIRT = ['#1a0c10', '#36181c', '#562824', '#743a30'];
+function mkHarvester(f) {
+  const p = PF.create(22, 28), wind = f === 4, empty = f >= 5, k = wind ? 0 : (f % 4), ph = k / 4 * Math.PI * 2, sw = wind ? 0 : Math.sin(ph) * 1.4, b = !wind && k % 2 ? 1 : 0;
+  // bast shoes peeping out under the hem
+  PF.ellipse(p, 8 - sw, 26.6, 1.8, 0.9, ['#2a1c0c', '#5a4220', '#8a6a3a']);
+  PF.ellipse(p, 13 + sw, 26.6, 1.8, 0.9, ['#2a1c0c', '#5a4220', '#8a6a3a']);
+  // the back arm in its wide sleeve, hanging
+  PF.capsule(p, 7.4, 11.6 + b, 5.4, 17.4 + b, 1.6, 1.3, HLINEN.slice(0, 3));
+  PF.ellipse(p, 5.2, 18.4 + b, 1, 1, R.skin.slice(0, 3));
+  // the skirt, falling to the ground, swaying a little as she walks; a woven red band near the hem
+  PF.poly(p, [[7, 13.4 + b], [14.6, 13.4 + b], [17 + sw * 0.4, 26.2], [4.4 + sw * 0.4, 26.2]], SKIRT, { vShade: -0.4 });
+  for (let x = 5; x <= 16; x++) { PF.px(p, x + Math.round(sw * 0.4), 23.6, (x + f) % 3 ? KERCH[2] : KERCH[3]); PF.px(p, x + Math.round(sw * 0.4), 24.4, KERCH[1]); }
+  // the shirt
+  PF.poly(p, [[7, 8.4 + b], [14.4, 8.4 + b], [15.2, 14 + b], [6.4, 14 + b]], HLINEN, { vShade: -0.3 });
+  for (let x = 8; x <= 13; x += 2) PF.px(p, x, 9.2 + b, KERCH[2]);   // red stitching at the collar
+  // the sash, its ends hanging at her side
+  PF.line(p, 6.6, 13.6 + b, 15, 13.6 + b, KERCH[2]); PF.line(p, 6.6, 14.2 + b, 15, 14.2 + b, KERCH[1]);
+  PF.line(p, 7, 14.4 + b, 6.4 - sw * 0.3, 18 + b, KERCH[2]); PF.line(p, 8, 14.4 + b, 7.8 - sw * 0.3, 17.4 + b, KERCH[1]);
+  // the face: pale in the dusk, ember eyes
+  const hy = 5 + b;
+  PF.ellipse(p, 11.6, hy + 0.6, 2.6, 2.7, R.skin.slice(1).map((c, i) => PF.mix(c, '#c8c0d8', 0.35 + i * 0.05)));
+  PF.px(p, 12.4, hy, '#ffb040'); PF.px(p, 10.4, hy, '#e0601a');
+  PF.line(p, 11, hy + 2.2, 12.2, hy + 2.2, '#8a4a4a');
+  // the kerchief over her head and down her back, knotted under the chin
+  PF.poly(p, [[8, hy + 3], [7.6, hy - 1.4], [9.6, hy - 3.6], [13, hy - 3.8], [14.8, hy - 1.6], [14.6, hy - 0.4], [10.2, hy - 1.6], [9.4, hy + 1.6], [9.6, hy + 4]], KERCH, { vShade: -0.35 });
+  PF.poly(p, [[7.6, hy + 0.6], [5.6, hy + 5.4], [8.6, hy + 4.4]], KERCH.slice(0, 3));   // its tail over the shoulders
+  PF.px(p, 11.8, hy + 3.4, KERCH[2]); PF.px(p, 12.6, hy + 3.6, KERCH[3]);   // the knot
+  for (const [x, y] of [[10, hy - 2.4], [12.4, hy - 3], [13.6, hy - 1.6]]) PF.px(p, x, y, '#f4d8a0');   // little printed flowers
+  // the front arm
+  if (wind) {   // raised back over her shoulder, the sickle high behind her head
+    PF.capsule(p, 13.4, 9.6, 10.6, 3.4, 1.6, 1.3, HLINEN.slice(0, 4));
+    PF.ellipse(p, 9.8, 2.6, 1.1, 1.1, R.skin.slice(1));
+    serpDraw(p, 5.2, 3.6, Math.PI * 0.15, 3.2);
+  } else if (empty) {   // reaching forward, the hand open: the sickle is flying
+    PF.capsule(p, 13.6, 9.8 + b, 18.2, 12.2 + b, 1.6, 1.3, HLINEN.slice(0, 4));
+    PF.ellipse(p, 19.2, 12.6 + b, 1.1, 1, R.skin.slice(1));
+    PF.px(p, 20.2, 11.8 + b, R.skin[2]);
+  } else {   // low at her hip, the sickle's hook forward
+    PF.capsule(p, 13.6, 9.8 + b, 15.8, 15.4 + b, 1.6, 1.3, HLINEN.slice(0, 4));
+    PF.ellipse(p, 16, 16.4 + b, 1.1, 1.1, R.skin.slice(1));
+    serpDraw(p, 18.4, 17.6 + b, Math.PI * 0.75, 2.8);
+  }
+  return PF.outline(p, { ink: '#0e0a06' });
+}
 // a sheaf left standing in the stubble (decor)
 function mkSheaf() {
   const p = PF.create(15, 19);
@@ -7307,6 +7376,8 @@ const SPRITES = {
   rook:      { n: 4, make: mkRook },
   sheafman:  { n: 4, make: mkSheafman },
   scarecrow: { n: 4, make: mkScarecrow },
+  harvester: { n: 9, make: mkHarvester },
+  serp:      { n: 4, make: mkSerp },
   heron: { n: 6, make: mkHeron },
   strawgolem: { n: 4, make: mkStrawGolem },
   ryeTuft:   { n: 3, make: mkRyeTuft },

@@ -301,6 +301,22 @@ namespace Twilight.Core
           }
           l.globalAlpha = 1;
         }
+        // Жница's sickle flying its loop: a faint streak along the way it came, its shadow on the ground, the sickle spinning
+        static void drawSerp(Game s, Hazard z, Func<double, double> X, Func<double, double> Y)
+        {
+          double cx = X(z.x), cy = Y(z.y);
+          if (cx < -20 || cy < -20 || cx > W + 20 || cy > H + 20) return;
+          var Tt = ENEMIES[z.by].toss; double u = Min(1, z.t / z.life);
+          for (int i = 1; i <= 8; i++) {   // the air it cut through
+            var (px, py) = serpAt(z.ox, z.oy, z.ax, z.ay, z.side, Tt.wide, z.ex, z.ey, Max(0, u - i * 0.014));
+            l.fillStyle = ("rgba(236,240,255," + ((0.5 - i * 0.055).toFixed(3)) + ")"); l.fillRect(Round(X(px)) - 1, Round(Y(py)) - 1, 2, 2);
+          }
+          pxEllipse(l, cx, cy + 7, 3, 1, "rgba(10,6,14,0.35)");
+          double q = Floor(s.t * 20) % 4, a0 = s.t * 20 * z.side;
+          l.strokeStyle = "rgba(230,236,255,0.4)"; l.lineWidth = 1;   // the blur of its whirl
+          l.beginPath(); l.arc(cx, cy, 8, a0, a0 + PI * 1.2); l.stroke();
+          spr("serp", z.side > 0 ? q : 3 - q, cx, cy, false, false);
+        }
         // Самострельщик's quarrel: a pale rush of air behind, a thick dark shaft, red fletching, an iron head with a bright tip
         static void drawQuarrel(Game s, Hazard z, Func<double, double> X, Func<double, double> Y)
         {

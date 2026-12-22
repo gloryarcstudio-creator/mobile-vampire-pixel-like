@@ -77,6 +77,24 @@ namespace Twilight.Core
               l.fillStyle = "#e8e0cc"; l.fillRect(Round(x + Cos(an) * (2 + q * 6)), Round(y + Sin(an) * (2 + q * 6) + q * q * 4), 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "harvcut") {   // Жница's sickle cut: a pale slash across its way, a few red (or straw) flecks flung on
+            double k = f.t / f.life, x = X(f.x), y = Y(f.y), ca = Cos(f.a), sa = Sin(f.a);
+            l.globalAlpha = 1 - k;
+            for (int i = -4; i <= 4; i++) {   // the slash, bowed a little
+              double bow = (16 - i * i) * 0.12, px = x + ca * i * 1.2 - sa * bow, py = y + sa * i * 1.2 + ca * bow;
+              l.fillStyle = Abs(i) < 2 ? "#ffffff" : "#c8d2e6"; l.fillRect(Round(px), Round(py), 1, 1);
+            }
+            for (int i = 0; i < 5; i++) {
+              double a = f.a + (i - 2) * 0.4, r = 3 + k * (8 + i * 2);
+              l.fillStyle = f.foeHit ? "#e8d6a8" : "#ff6a5a"; l.fillRect(Round(x + Cos(a) * r), Round(y + Sin(a) * r), 1, 1);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "serpfall") {   // its reaper fell: the sickle drops and lies in the stubble, then fades
+            double k = f.t / f.life, x = X(f.x), y = Y(f.y) + Min(1, f.t / 0.2) * 6;
+            l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+            pxEllipse(l, x, Y(f.y) + 8, 3, 1, "rgba(10,6,14,0.35)");
+            spr("serp", 1, x, y, false, false);
+            l.globalAlpha = 1;
           } else if (f.type == "quarrelstuck") {   // spent, it sticks in the ground at the end of its flight, quivering, then fades
             var k = f.t / f.life; double x = Round(X(f.x)); double y = Round(Y(f.y)) + 4; var dx = Cos(f.a) >= 0 ? 1 : -1; var wob = f.t < 0.4 ? Round(Sin(f.t * 60) * (1 - f.t / 0.4)) : 0;
             l.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;

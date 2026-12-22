@@ -91,7 +91,7 @@ function createGame(seed, opts = {}) {
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, arrowStuck: 0, arrowKills: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0, cat: null, catAt: 0, catRuns: 0, catTrips: 0, catCrits: 0, catKills: 0, catSndT: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
-    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, yearT: 0, yearSeason: -1, yearTurns: 0, yearSpring: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
+    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, yearT: 0, yearSeason: -1, yearTurns: 0, yearSpring: 0, harvUps: 0, harvThrows: 0, harvHits: 0, harvCuts: 0, harvKills: 0, harvDrops: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
@@ -650,6 +650,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
     if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
     if (ENEMIES[type].moth && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].moth.max) continue;   // so many fire moths about at once
+    if (ENEMIES[type].toss && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].toss.max) continue;   // so many reapers in the rye at once
     if (ENEMIES[type].elk) {   // so many elks in the wood at once, and one comes only so often
       if (s.t < s.elkNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].elk.max) continue;
       s.elkNext = s.t + ENEMIES[type].elk.gap;
@@ -1311,7 +1312,7 @@ function spawnEnemy(s, type, x, y) {
     state: null, stateT: 0, cdx: 1, cdy: 0,          // ranged / charge behaviour
     actCd: 1 + s.rng() * 2,
   };
-  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap || d.siege || d.lens || d.jet || (d.skate && d.skate.spray);
+  const shot = d.ranged || d.lord || d.quills || d.lob || d.sap || d.siege || d.lens || d.jet || (d.skate && d.skate.spray) || d.toss;
   if (shot) e.shotDmg = shot.dmg * dmgMul;
   if (d.burrow) { e.state = 'under'; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
   if (d.banner) s.events.push('bannerup');   // a drum: the banner is up
@@ -1691,6 +1692,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
     if ((e.fearT > 0 || e.lost || e.thrall) && def.jab && e.state) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
     if ((e.fearT > 0 || e.lost || e.thrall) && def.elk && e.state) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
+    if ((e.fearT > 0 || e.lost || e.thrall) && def.toss && e.state === 'wind') { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
@@ -1768,6 +1770,8 @@ function enemySystem(s, dt) {
       [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.gaze) {
       [vx, vy] = crowAct(s, e, dt, dx, dy, d, slow);
+    } else if (def.toss) {
+      [vx, vy] = harvAct(s, e, dt, dx, dy, d, spd);
     } else if (def.jab) {
       [vx, vy] = heronAct(s, e, dt, dx, dy, d, spd);
     } else if (def.elk) {
@@ -5101,6 +5105,76 @@ function heronSpearable(o) {
   const od = ENEMIES[o.type];
   return !(o.sleep || o.riseT > 0 || o.under || o.illusion || o.hurl || o.lasso || o.bub || od.float || od.ghost || od.wobble || od.dive || od.jab || o.state === 'hide' || o.state === 'sky');
 }
+// ---------- Жница (ENEMIES.harvester.toss) ----------
+// `e.state` null (walks in), 'wind' (stands with her sickle up; the loop's tip e.aimX/aimY follows the hero till `lock`),
+// 'toss' (the sickle flies its loop while she walks on slowly; once it is back she walks in and waits `every` s)
+// A point on the loop at u (0..1): out by one side, through the tip (ax, ay) at u = 0.5, back by the other into her hand (ex, ey)
+function serpAt(ox, oy, ax, ay, side, wide, ex, ey, u) {
+  const lx = ax - ox, ly = ay - oy, L = Math.hypot(lx, ly) || 1, a = Math.sin(Math.PI * u), b = Math.sin(2 * Math.PI * u) * side * wide / L, q = u * u;
+  return [ox + lx * a - ly * b + (ex - ox) * q, oy + ly * a + lx * b + (ey - oy) * q];
+}
+// the loop's tip: where he will be (`ahead` along his way), `min`..`reach` from her hand
+function harvAim(s, e, T) {
+  const h = s.hero, tx = h.x + (h.moving ? h.dirX * T.ahead : 0) - e.x, ty = h.y + (h.moving ? h.dirY * T.ahead : 0) - (e.y - 4);
+  const td = Math.hypot(tx, ty) || 1, L = Math.max(T.min, Math.min(T.reach, td));
+  e.aimX = e.x + tx / td * L; e.aimY = e.y - 4 + ty / td * L; e.cdx = tx / td; e.cdy = ty / td;
+}
+function harvAct(s, e, dt, dx, dy, d, spd) {
+  const T = ENEMIES[e.type].toss;
+  if (e.state === 'wind') {
+    if (e.stateT > T.lock) harvAim(s, e, T);   // the loop follows him till the last moment
+    if ((e.stateT -= dt) <= 0) harvThrow(s, e, T);
+    return [0, 0];
+  }
+  if (e.state === 'toss') {
+    if ((e.stateT -= dt) <= 0) { e.state = null; e.actCd = T.every; }   // (it never came back: she gives it up)
+    return [dx / d * spd * T.slow, dy / d * spd * T.slow];
+  }
+  if (e.actCd <= 0 && d <= T.near && Math.abs(dx) < s.view.w / 2 - 6 && Math.abs(dy) < s.view.h / 2 - 6 && !s.over) {
+    e.state = 'wind'; e.stateT = T.windup; e.side = e.side === 1 ? -1 : 1;   // the loop turns the other way each throw
+    harvAim(s, e, T); s.harvUps++;
+    s.events.push('harvup');
+    return [0, 0];
+  }
+  return [dx / d * spd, dy / d * spd];
+}
+function harvThrow(s, e, T) {
+  e.state = 'toss'; e.stateT = T.fly + 1; s.harvThrows++;
+  s.hazards.push({ kind: 'serp', x: e.x, y: e.y - 4, vx: 0, vy: 0, r: T.r, dmg: e.shotDmg, t: 0, life: T.fly, by: e.type, from: e.id,
+    ox: e.x, oy: e.y - 4, ax: e.aimX, ay: e.aimY, side: e.side, ex: e.x, ey: e.y - 4, hit: [], struck: false });
+  s.events.push('harvthrow');
+}
+// the sickle on its loop: it cuts the hero once a throw, and every other foe it passes once; back in her hand it is gone
+function serpStep(s, z) {
+  const o = s.enemies.find(f => f.id === z.from && !f.dead);
+  if (!o || Math.hypot(o.x - z.ex, o.y - 4 - z.ey) > 40) { serpFall(s, z); return; }   // she is gone, or carried off
+  z.ex = o.x; z.ey = o.y - 4;
+  const T = ENEMIES[z.by].toss, h = s.hero, u = Math.min(1, z.t / z.life), px = z.x, py = z.y;
+  [z.x, z.y] = serpAt(z.ox, z.oy, z.ax, z.ay, z.side, T.wide, z.ex, z.ey, u);
+  const nx = z.x - px, ny = z.y - py, nl = Math.hypot(nx, ny) || 1;
+  if (!z.struck && h.iframes <= 0 && !(h.dashT > 0) && !h.fly && h.hp > 0 && !s.over && segDist(h.x, h.y, px, py, z.x, z.y) < z.r + h.r) {
+    z.struck = true;
+    if (hurtHero(s, z.dmg, z.by, px, py) !== false) { s.harvHits++; s.events.push('harvhit'); }
+    addFx(s, { type: 'harvcut', x: h.x, y: h.y, a: Math.atan2(ny, nx), t: 0, life: 0.3 });
+  }
+  const src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, (px + z.x) / 2, (py + z.y) / 2, nl / 2 + z.r, e => {
+    if (e.prop || e.id === z.from || e.boss || e.sleep || z.hit.includes(e.id)) return;
+    if (segDist(e.x, e.y, px, py, z.x, z.y) >= z.r + e.r) return;
+    z.hit.push(e.id); s.harvCuts++;
+    damageEnemy(s, e, T.cut, nx / nl, ny / nl, T.kb);
+    addFx(s, { type: 'harvcut', x: e.x, y: e.y, a: Math.atan2(ny, nx), foe: true, t: 0, life: 0.3 });
+    s.events.push('harvcut');
+  });
+  s.dmgSrc = src; s.harvKills += s.kills - k0;
+  if (u >= 1) { z.dead = true; if (o.state === 'toss') { o.state = null; o.actCd = T.every; } }   // back in her hand
+}
+function serpFall(s, z) {
+  z.dead = true; s.harvDrops++;
+  addFx(s, { type: 'serpfall', x: z.x, y: z.y, t: 0, life: 1.2 });
+}
+function serpDrop(s, e) { for (const z of s.hazards) if (z.kind === 'serp' && z.from === e.id && !z.dead) serpFall(s, z); }
 // the strike: along the locked line, `reach` far; the first on it takes it (a foe before the hero shields him)
 function heronJab(s, e, J, onScreen) {
   const h = s.hero, nx = e.cdx, ny = e.cdy, bx = e.x + nx * J.reach, by = e.y + ny * J.reach;
@@ -5585,6 +5659,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'cone') { if (z.t >= z.life) coneLand(s, z); continue; }   // Белка-шишкомёт: a pine cone in flight (or bouncing on)
     if (z.kind === 'ringwave') { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
     if (z.kind === 'burr') { burrHaz(s, z); continue; }   // Репейная элита: a burr in flight or on the ground
+    if (z.kind === 'serp') { serpStep(s, z); continue; }   // Жница's sickle on its loop
     if (z.t >= z.life) { z.dead = true; continue; }
     if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
@@ -5964,6 +6039,7 @@ function killEnemy(s, e) {
   }
   if (ENEMIES[e.type].raise) crumbleRaised(s, e);
   if (e.trait === 'burr') burrShed(s, e);
+  if (ENEMIES[e.type].toss) serpDrop(s, e);   // Жница: her sickle in the air drops where it is
   if (e.state === 'horn') s.events.push('hornstop');   // Мёртвый дозорный cut down mid-blast: nobody comes
   if (e.chain != null && !e.split && !s.enemies.some(o => o !== e && !o.dead && o.chain === e.chain)) s.chainsClean = (s.chainsClean || 0) + 1;   // a многоног cut down from the head, never in two
   if (ENEMIES[e.type].song && (e.state === 'wake' || e.state === 'sing')) {   // Поющий лик broken before its song was done
@@ -9638,6 +9714,7 @@ function loadRun(json) {
   s.pouchWarned = !!s.pouchWarned;
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
+  for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
