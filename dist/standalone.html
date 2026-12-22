@@ -1103,6 +1103,10 @@ const CONFIG = {
   // of the bar filled), and a level-up empties the pouch (what spills over the level stays in it). From `warn` of the
   // bar the tip comes up
   pouch: { slow: 0.35, warn: 0.6 },
+  // «Шрамы»: every wound leaves a scar: `share` × the wound comes off the hero's greatest health as well (never more than
+  // `cap` of it in all), and the scars stay until his next level, which heals them all (the greatest health comes back,
+  // the health itself does not)
+  scars: { share: 0.35, cap: 0.5 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -2964,6 +2968,7 @@ const TIPS = {
   moon: { run: true, text: 'Кровавая луна восходит раз в минуту с небольшим: пока она в небе, враги бегут быстрее и бьют вдвое больнее, а кристаллы падают крупнее. Держись и собирай' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
+  scars:  { run: true, text: 'Каждая рана оставляет шрам: тёмный хвост полоски здоровья не лечится ничем. Новый уровень сводит все шрамы разом, так что набирай опыт и не подставляйся' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
@@ -3097,6 +3102,7 @@ const ACHIEVEMENTS = {
   wonRestless: { name: 'Упокоитель', text: 'Победи Владыку в испытании «Неупокоенные»', stat: 'wonRestless', goal: 1, gold: 200 },
   wonSnares: { name: 'Лёгкая поступь', text: 'Победи Владыку в испытании «Забытые капканы»', stat: 'wonSnares', goal: 1, gold: 200 },
   wonPouch:  { name: 'Крепкая спина',  text: 'Победи Владыку в испытании «Тяжёлая сума»', stat: 'wonPouch', goal: 1, gold: 200 },
+  wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -3178,6 +3184,8 @@ const CHALLENGES = {
   snares: { name: 'Забытые капканы', text: 'Повсюду лежат старые капканы: смотри под ноги', gold: 0.3, mods: { snares: 1 } },
   // `pouch`: the crystals toward the next level weigh the hero down, up to CONFIG.pouch.slow of his pace at a full bar
   pouch:  { name: 'Тяжёлая сума',     text: 'Кристаллы тянут суму: ближе к уровню шаг тяжелее', gold: 0.3, mods: { pouch: 1 } },
+  // `scars`: every wound takes CONFIG.scars.share of itself off the greatest health too, until the next level
+  scars:  { name: 'Шрамы',            text: 'Раны оставляют шрамы: до нового уровня здоровья меньше', gold: 0.25, mods: { scars: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -7157,6 +7165,11 @@ const ICON_MAKERS = {
     PF.poly(p, [[5, 4], [11, 4], [8, 7]], R.gold, { flat: 0.7, rim: false }); PF.poly(p, [[5, 12.5], [11, 12.5], [8, 10]], R.gold, { flat: 0.6, rim: false }); PF.px(p, 8, 9, R.gold[3]); },
   iHeart: p => { PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
     PF.px(p, 4, 4, '#ffffff'); PF.px(p, 3, 5, R.red[4]); },
+  iScar: p => {   // Испытание «Шрамы»: a heart crossed by a pale scar, stitched across
+    PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
+    PF.line(p, 3, 4, 12, 11, '#4a1020'); PF.line(p, 3, 3, 12, 10, '#f2c4bc');
+    for (const [x, y] of [[4, 4], [7, 6], [10, 8]]) { PF.px(p, x - 1, y + 1, '#fff2ea'); PF.px(p, x + 1, y - 1, '#fff2ea'); }
+    PF.px(p, 13, 3, '#ffffff'); },
   iMagnet: p => { for (let a = 0; a <= 8; a++) { const t = Math.PI * (1 + a / 8); PF.px(p, 8 + Math.cos(t) * 6, 7 + Math.sin(t) * 6, a % 2 ? R.gold[2] : R.gold[1]); }
     PF.line(p, 2, 7, 5, 9, R.gold[1]); PF.line(p, 14, 7, 11, 9, R.gold[1]);
     PF.poly(p, [[8, 7], [12, 11], [8, 15.5], [4, 11]], R.gold, { bias: 0.5 }); PF.ellipse(p, 8, 11, 2, 2.2, R.blue); PF.px(p, 7, 10, '#ffffff'); },
@@ -11169,6 +11182,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    scar: 0, scarSum: 0, scarPeak: 0, scarHeals: 0,   // «Шрамы»: what the scars take off the greatest health now, in all, at most, levels that healed them
     leechXp: 0, leechT: 0, leechAt: -1e9, leechSpills: 0, leechBack: 0,   // Элита-пиявка: crystals drunk, seconds drunk from, the last sip, spills, crystals spilled back
     lagShots: 0,   // Вязкая элита: the hero's shots its circle caught   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
@@ -11470,7 +11484,7 @@ function recalcStats(s) {
   st.cd = Math.max(0.4, st.cd);
   s.stats = st;
   const h = s.hero;
-  h.maxHp = st.maxHp;
+  h.maxHp = st.maxHp - (s.scar || 0);   // «Шрамы»: the scars take their part off it till the next level
   h.hp = Math.min(h.hp, h.maxHp);
 }
 
@@ -16802,6 +16816,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
   h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
+  if (chMod(s, 'scars', 0, Math.max) > 0) scarWound(s, d);   // «Шрамы»
   if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
   if (s.firstHurt === null) s.firstHurt = s.t;
   if (hasOmen(s, 'poise')) poiseBreak(s);
@@ -16815,6 +16830,21 @@ function hurtHero(s, dmg, by, fx, fy) {
     if (n) s.events.push('hiveup');
   }
   return true;
+}
+// «Шрамы»: `share` × the wound comes off the greatest health as well, the scars together never more than `cap` of it;
+// the next level heals them all (gainXp)
+function scarWound(s, d) {
+  const C = CONFIG.scars, h = s.hero, x = Math.min(d * C.share, s.stats.maxHp * C.cap - s.scar);
+  if (!(x > 0) || h.hp <= 0) return;
+  s.scar += x; s.scarSum += x; s.scarPeak = Math.max(s.scarPeak, s.scar);
+  h.maxHp = s.stats.maxHp - s.scar; h.hp = Math.min(h.hp, h.maxHp);
+  s.events.push('scar');
+}
+function scarHeal(s) {
+  const h = s.hero;
+  addFx(s, { type: 'scarheal', x: h.x, y: h.y, v: s.scar / s.stats.maxHp, t: 0, life: 0.9 });
+  s.scar = 0; s.scarHeals++; h.maxHp = s.stats.maxHp;
+  s.events.push('scarheal');
 }
 // Подорожник: share + sharePer × (level − 1) of a wound goes into the pool, which never holds more than `cap` of the
 // hero's health or more than he is missing; the wound stops any mending and starts the wait again
@@ -20483,6 +20513,7 @@ function gainXp(s, v) {
     s.xpNext = CONFIG.xpForLevel(s.level);
     s.pendingLevels++;
     s.events.push('levelup');
+    if (s.scar > 0) scarHeal(s);   // «Шрамы»: a new level heals them
     if (pouchOn(s)) { s.pouchDrops++; s.pouchWarned = false; addFx(s, { type: 'pouchlight', x: s.hero.x, y: s.hero.y, flip: s.hero.facing < 0, t: 0, life: 0.6 }); }   // «Тяжёлая сума»: emptied
     levelUpWave(s);
     if (hasOmen(s, 'gleam')) gleam(s);
@@ -21086,6 +21117,7 @@ function loadRun(json) {
   s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
   for (const k of ['leechXp', 'leechT', 'leechSpills', 'leechBack']) s[k] = s[k] || 0;
+  for (const k of ['scar', 'scarSum', 'scarPeak', 'scarHeals']) s[k] = s[k] || 0;   // «Шрамы»
   if (s.leechAt == null) s.leechAt = -1e9;   // Элита-пиявка
   for (const k of ['pouchSlow', 'pouchDrops']) s[k] = s[k] || 0;   // «Тяжёлая сума»: pace lost (in seconds of running), pouches emptied
   s.pouchWarned = !!s.pouchWarned;
@@ -21179,7 +21211,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -21624,9 +21656,16 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
-    const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
+    const full = s && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
+    const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + 16;
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
     l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
+    if (full !== h.maxHp) {   // the scarred end: a dark welt with pale stitches across it, which nothing heals
+      const x0 = Math.min(bw - 1, Math.round(bw * h.maxHp / full));
+      l.fillStyle = '#463444'; l.fillRect(bx + x0, by, bw - x0, 2);
+      l.fillStyle = '#120a1c'; l.fillRect(bx + x0, by, 1, 2);
+      l.fillStyle = '#e8c0c8'; for (let x = x0 + 2; x < bw; x += 2) l.fillRect(bx + x, by, 1, 2);
+    }
     const throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
     l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
     l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
@@ -21637,7 +21676,7 @@ function createRenderer(canvas) {
       l.fillStyle = '#ffd060'; l.fillRect(bx, by - 2, w, 1);
     }
     if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
-      const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / h.maxHp)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
+      const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / full)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
       if (x1 > x0) { l.fillStyle = on ? '#8ee07a' : '#4e8a46'; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? '#d8ffc8' : '#7cb86a'; l.fillRect(bx + x0, by, x1 - x0, 1); }
     }
     if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
@@ -28768,6 +28807,15 @@ function createRenderer(canvas) {
           l.fillStyle = '#ffffff'; l.fillRect(x - 1, y - 1, 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'scarheal') {   // «Шрамы»: a new level heals the scars: a pale gold light runs along his health bar from the
+        // healed end, and motes rise off it
+        const k = f.t / f.life, h = s.hero, cx = X(h.x), by = Y(h.y) + 16, bx = cx - 10, x0 = Math.round(20 * (1 - f.v));
+        const run = Math.round(x0 + (20 - x0) * Math.min(1, k * 2.2));
+        l.globalAlpha = 1 - k;
+        l.globalCompositeOperation = 'lighter'; glow(bx + run, by + 1, 10, 'rgba(255,230,160,A)', 0.6); l.globalCompositeOperation = 'source-over';
+        l.fillStyle = '#fff2c0'; l.fillRect(bx + x0, by, Math.max(1, run - x0), 1);
+        for (let i = 0; i < 5; i++) { const q = (k * 1.4 + i * 0.2) % 1; l.fillStyle = i % 2 ? '#ffe6a0' : '#ffffff'; l.fillRect(Math.round(bx + x0 + (20 - x0) * (i + 0.5) / 5), Math.round(by - 2 - q * 12), 1, 1); }
+        l.globalAlpha = 1;
       } else if (f.type === 'leechspill') {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU;
         l.globalCompositeOperation = 'lighter'; glow(cx, cy, R + 10 + k * 24, 'rgba(147,210,255,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
@@ -31855,6 +31903,7 @@ function createAudio() {
     burrthrow: [300, () => { puff(0.14, 0.016); tone(700, 260, 0.16, 'triangle', 0.006); tone(900, 340, 0.14, 'triangle', 0.004, 0.05); }],   // the fan of burrs flies: a soft whoosh
     burrstick: [200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, 'square', 0.004); tone(180, 120, 0.06, 'sine', 0.01); }],   // a burr catches on the hero: a scratchy snag
     yearturn: [600, () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.008, i * 0.06)); puff(0.2, 0.006); }],   // Колесо года turns: a rising chime and a breath of wind
+    scarheal: [600, () => { [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.3, 'sine', 0.014, i * 0.07)); tone(1568, 1568, 0.25, 'triangle', 0.004, 0.2); }],   // «Шрамы»: a new level heals the scars: a warm rising chime
     pouchheavy: [800, () => { tone(110, 70, 0.14, 'sine', 0.02); puff(0.12, 0.012); tone(1900, 1700, 0.05, 'triangle', 0.004, 0.06); tone(2300, 2100, 0.05, 'triangle', 0.003, 0.11); }],   // «Тяжёлая сума» grows heavy: a dull sack thump and a clink of crystals
     leechon:  [900, () => { tone(320, 140, 0.22, 'sine', 0.02); tone(640, 280, 0.18, 'triangle', 0.006, 0.02); puff(0.16, 0.01); }],   // Элита-пиявка latches on to his light: a low wet pull
     leechsip: [400, () => { tone(260, 150, 0.09, 'sine', 0.014); tone(1400, 1900, 0.05, 'sine', 0.003, 0.04); }],   // and each sip: a soft gulp, a glint of the light going
@@ -32800,7 +32849,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'wispChains', 'murkGhost', 'windGems', 'avalDry']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -32809,7 +32858,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -34936,6 +34985,7 @@ function handleEvents() {
     else if (ev === 'snaresee') wantTip('snares', 0.6);
     else if (ev === 'hungerlow' || ev === 'starving') wantTip('hunger', 0.3);
     else if (ev === 'pouchheavy') wantTip('pouch', 0.3);
+    else if (ev === 'scar') wantTip('scars', 0.6);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);
     else if (ev === 'hexup') wantTip('frostwitch', 0.2);

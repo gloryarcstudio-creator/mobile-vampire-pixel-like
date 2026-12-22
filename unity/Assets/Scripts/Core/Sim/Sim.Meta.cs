@@ -129,7 +129,7 @@ namespace Twilight.Core
                 ["wonPass"] = W(won && s.mapId == "pass"), ["wonAsh"] = W(won && s.mapId == "ash"), ["wonMarsh"] = W(won && s.mapId == "marsh"),
                 ["wonRuins"] = W(won && s.mapId == "ruins"), ["wonMines"] = W(won && s.mapId == "mines"), ["wonDunes"] = W(won && s.mapId == "dunes"), ["wonField"] = W(won && s.mapId == "field"),
                 ["wonTrials"] = won ? (s.challenges?.Count ?? 0) : 0,
-                ["wonDark"] = W(won && HasChal(s, "dark")), ["wonFate"] = W(won && HasChal(s, "fate")), ["wonRestless"] = W(won && HasChal(s, "restless")), ["wonSnares"] = W(won && HasChal(s, "snares")), ["wonPouch"] = W(won && HasChal(s, "pouch")),
+                ["wonDark"] = W(won && HasChal(s, "dark")), ["wonFate"] = W(won && HasChal(s, "fate")), ["wonRestless"] = W(won && HasChal(s, "restless")), ["wonSnares"] = W(won && HasChal(s, "snares")), ["wonScars"] = W(won && HasChal(s, "scars")), ["wonPouch"] = W(won && HasChal(s, "pouch")),
                 ["wonClosing"] = W(won && HasChal(s, "closing")), ["wonMoon"] = W(won && HasChal(s, "moon")), ["wonSeasoned"] = W(won && HasChal(s, "seasoned")),
                 ["wonLone"] = W(won && HasChal(s, "lone")), ["wonPowder"] = W(won && HasChal(s, "powder")), ["wonMelt"] = W(won && HasChal(s, "melt")),
                 ["wonIce"] = W(won && HasChal(s, "ice")), ["wonHeels"] = W(won && HasChal(s, "heels")), ["wonHunger"] = W(won && HasChal(s, "hunger")),

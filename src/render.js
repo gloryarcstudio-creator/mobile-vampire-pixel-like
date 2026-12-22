@@ -207,9 +207,16 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
-    const bw = 20, frac = Math.max(0, h.hp / h.maxHp), bx = sx - bw / 2, by = sy + 16;
+    const full = s && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
+    const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + 16;
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
     l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
+    if (full !== h.maxHp) {   // the scarred end: a dark welt with pale stitches across it, which nothing heals
+      const x0 = Math.min(bw - 1, Math.round(bw * h.maxHp / full));
+      l.fillStyle = '#463444'; l.fillRect(bx + x0, by, bw - x0, 2);
+      l.fillStyle = '#120a1c'; l.fillRect(bx + x0, by, 1, 2);
+      l.fillStyle = '#e8c0c8'; for (let x = x0 + 2; x < bw; x += 2) l.fillRect(bx + x, by, 1, 2);
+    }
     const throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
     l.fillStyle = throb ? '#ff6a5a' : '#e0433f'; l.fillRect(bx, by, Math.round(bw * frac), 2);
     l.fillStyle = throb ? '#ffd0c4' : '#ff8a7a'; l.fillRect(bx, by, Math.round(bw * frac), 1);
@@ -220,7 +227,7 @@ function createRenderer(canvas) {
       l.fillStyle = '#ffd060'; l.fillRect(bx, by - 2, w, 1);
     }
     if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
-      const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / h.maxHp)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
+      const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / full)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
       if (x1 > x0) { l.fillStyle = on ? '#8ee07a' : '#4e8a46'; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? '#d8ffc8' : '#7cb86a'; l.fillRect(bx + x0, by, x1 - x0, 1); }
     }
     if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
@@ -7350,6 +7357,15 @@ function createRenderer(canvas) {
           l.fillStyle = i % 2 ? '#7ad4ff' : '#5ab8ff'; l.fillRect(x - 1, y - 1, 2, 2);
           l.fillStyle = '#ffffff'; l.fillRect(x - 1, y - 1, 1, 1);
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'scarheal') {   // «Шрамы»: a new level heals the scars: a pale gold light runs along his health bar from the
+        // healed end, and motes rise off it
+        const k = f.t / f.life, h = s.hero, cx = X(h.x), by = Y(h.y) + 16, bx = cx - 10, x0 = Math.round(20 * (1 - f.v));
+        const run = Math.round(x0 + (20 - x0) * Math.min(1, k * 2.2));
+        l.globalAlpha = 1 - k;
+        l.globalCompositeOperation = 'lighter'; glow(bx + run, by + 1, 10, 'rgba(255,230,160,A)', 0.6); l.globalCompositeOperation = 'source-over';
+        l.fillStyle = '#fff2c0'; l.fillRect(bx + x0, by, Math.max(1, run - x0), 1);
+        for (let i = 0; i < 5; i++) { const q = (k * 1.4 + i * 0.2) % 1; l.fillStyle = i % 2 ? '#ffe6a0' : '#ffffff'; l.fillRect(Math.round(bx + x0 + (20 - x0) * (i + 0.5) / 5), Math.round(by - 2 - q * 12), 1, 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'leechspill') {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU;

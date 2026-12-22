@@ -28,6 +28,7 @@ namespace Twilight.Core
           if (!double.IsNaN(fx)) s.hurtFrom = new HurtFrom { x = fx, y = fy, t = s.t };
           if (T(by)) { s.hurtBy[by] = (Or(s.hurtBy[by], 0)) + d; s.lastHurt = by; }
           h.hp -= d; h.iframes = CONFIG.hero.iframes + (Or(s.stats.grace, 0)); h.hurt = 0.2;   // Медный колокольчик holds it longer
+          if (chMod(s, "scars", 0, MaxOf) > 0) scarWound(s, d);   // «Шрамы»
           if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
           if (double.IsNaN(s.firstHurt)) s.firstHurt = s.t;
           if (hasOmen(s, "poise")) poiseBreak(s);
@@ -44,6 +45,23 @@ namespace Twilight.Core
         }
         // Подорожник: share + sharePer × (level − 1) of a wound goes into the pool, which never holds more than `cap` of the
         // hero's health or more than he is missing; the wound stops any mending and starts the wait again
+        // «Шрамы»: `share` × the wound comes off the greatest health as well, the scars together never more than `cap` of it;
+        // the next level heals them all (gainXp)
+        static void scarWound(Game s, double d)
+        {
+            var C = CONFIG.scars; var h = s.hero; double x = Min(d * C.share, s.stats.maxHp * C.cap - s.scar);
+            if (!(x > 0) || h.hp <= 0) return;
+            s.scar += x; s.scarSum += x; s.scarPeak = Max(s.scarPeak, s.scar);
+            h.maxHp = s.stats.maxHp - s.scar; h.hp = Min(h.hp, h.maxHp);
+            s.events.Add("scar");
+        }
+        internal static void scarHeal(Game s)
+        {
+            var h = s.hero;
+            addFx(s, new Fx { type = "scarheal", x = h.x, y = h.y, v = s.scar / s.stats.maxHp, t = 0, life = 0.9 });
+            s.scar = 0; s.scarHeals++; h.maxHp = s.stats.maxHp;
+            s.events.Add("scarheal");
+        }
         static void leafWound(Game s, double d)
         {
           var h = s.hero; var C = CONFIG.hero.plantain;

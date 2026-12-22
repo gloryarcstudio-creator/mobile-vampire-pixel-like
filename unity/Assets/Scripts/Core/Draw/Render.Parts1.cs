@@ -193,9 +193,16 @@ namespace Twilight.Core
         }
         static void heroBar(Hero h, double sx, double sy, Game s)
         {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
-          double bw = 20; double frac = Max(0, h.hp / h.maxHp); var bx = sx - bw / 2; var by = sy + 16;
+          double full = s != null && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
+          double bw = 20; double frac = Max(0, h.hp / full); var bx = sx - bw / 2; var by = sy + 16;
           l.fillStyle = "#120a1c"; l.fillRect(bx - 1, by - 1, bw + 2, 4);
           l.fillStyle = "#5a1020"; l.fillRect(bx, by, bw, 2);
+          if (full != h.maxHp) {   // the scarred end: a dark welt with pale stitches across it, which nothing heals
+            double x0 = Min(bw - 1, Round(bw * h.maxHp / full));
+            l.fillStyle = "#463444"; l.fillRect(bx + x0, by, bw - x0, 2);
+            l.fillStyle = "#120a1c"; l.fillRect(bx + x0, by, 1, 2);
+            l.fillStyle = "#e8c0c8"; for (var x = x0 + 2; x < bw; x += 2) l.fillRect(bx + x, by, 1, 2);
+          }
           var throb = danger > 0.2 && opt.flash && heartPulse() > 0.5;   // low health: the bar flares at each heartbeat
           l.fillStyle = throb ? "#ff6a5a" : "#e0433f"; l.fillRect(bx, by, Round(bw * frac), 2);
           l.fillStyle = throb ? "#ffd0c4" : "#ff8a7a"; l.fillRect(bx, by, Round(bw * frac), 1);
@@ -206,7 +213,7 @@ namespace Twilight.Core
             l.fillStyle = "#ffd060"; l.fillRect(bx, by - 2, w, 1);
           }
           if (s != null && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
-            double x0 = Round(bw * frac), x1 = Min(bw, Round(bw * (h.hp + s.leafPool) / h.maxHp)); var on = s.leafOn && Floor(s.t * 6) % 2 == 0;
+            double x0 = Round(bw * frac), x1 = Min(bw, Round(bw * (h.hp + s.leafPool) / full)); var on = s.leafOn && Floor(s.t * 6) % 2 == 0;
             if (x1 > x0) { l.fillStyle = on ? "#8ee07a" : "#4e8a46"; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? "#d8ffc8" : "#7cb86a"; l.fillRect(bx + x0, by, x1 - x0, 1); }
           }
           if (throb) { l.fillStyle = "rgba(255,90,80,0.45)"; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }

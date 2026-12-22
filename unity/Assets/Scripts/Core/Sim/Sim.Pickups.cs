@@ -778,6 +778,7 @@ namespace Twilight.Core
             s.xpNext = CONFIG.xpForLevel(s.level);
             s.pendingLevels++;
             s.events.Add("levelup");
+            if (s.scar > 0) scarHeal(s);   // «Шрамы»: a new level heals them
             if (pouchOn(s)) { s.pouchDrops++; s.pouchWarned = false; addFx(s, new Fx { type = "pouchlight", x = s.hero.x, y = s.hero.y, flip = s.hero.facing < 0, t = 0, life = 0.6 }); }   // «Тяжёлая сума»: emptied
             levelUpWave(s);
             if (hasOmen(s, "gleam")) gleam(s);

@@ -682,6 +682,15 @@ namespace Twilight.Core
               l.fillStyle = "#ffffff"; l.fillRect(x - 1, y - 1, 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "scarheal") {   // «Шрамы»: a new level heals the scars: a pale gold light runs along his health bar from the
+            // healed end, and motes rise off it
+            var h = s.hero; double k = f.t / f.life, cx = X(h.x), by = Y(h.y) + 16, bx = cx - 10, x0 = Round(20 * (1 - f.v));
+            double run = Round(x0 + (20 - x0) * Min(1, k * 2.2));
+            l.globalAlpha = 1 - k;
+            l.globalCompositeOperation = "lighter"; glow(bx + run, by + 1, 10, "rgba(255,230,160,A)", 0.6); l.globalCompositeOperation = "source-over";
+            l.fillStyle = "#fff2c0"; l.fillRect(bx + x0, by, Max(1, run - x0), 1);
+            for (int i = 0; i < 5; i++) { double q = (k * 1.4 + i * 0.2) % 1; l.fillStyle = i % 2 != 0 ? "#ffe6a0" : "#ffffff"; l.fillRect(Round(bx + x0 + (20 - x0) * (i + 0.5) / 5), Round(by - 2 - q * 12), 1, 1); }
+            l.globalAlpha = 1;
           } else if (f.type == "leechspill") {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU;
             l.globalCompositeOperation = "lighter"; glow(cx, cy, R + 10 + k * 24, "rgba(147,210,255,A)", 0.55 * (1 - k)); l.globalCompositeOperation = "source-over";

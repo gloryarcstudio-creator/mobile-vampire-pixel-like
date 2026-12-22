@@ -61,6 +61,7 @@ namespace Twilight.Core
         public CfgStreak streak;
         public CfgHunger hunger;
         public CfgPouch pouch;
+        public CfgScars scars;
         public CfgRift rift;
         public CfgMeteor meteor;
         public CfgCavein cavein;
@@ -870,6 +871,12 @@ namespace Twilight.Core
     {
         public double slow = double.NaN;
         public double warn = double.NaN;
+    }
+
+    public sealed partial class CfgScars
+    {
+        public double share = double.NaN;
+        public double cap = double.NaN;
     }
 
     public sealed partial class CfgRift
@@ -3426,9 +3433,10 @@ namespace Twilight.Core
         public double restless = double.NaN;
         public double snares = double.NaN;
         public double pouch = double.NaN;
+        public double scars = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -3458,6 +3466,7 @@ namespace Twilight.Core
                     case "restless": return restless;
                     case "snares": return snares;
                     case "pouch": return pouch;
+                    case "scars": return scars;
                     default: return double.NaN;
                 }
             }
@@ -3486,6 +3495,7 @@ namespace Twilight.Core
                     case "restless": restless = value; return;
                     case "snares": snares = value; return;
                     case "pouch": pouch = value; return;
+                    case "scars": scars = value; return;
                     default: throw new System.ArgumentException("ChalDefMods has no field " + key);
                 }
             }

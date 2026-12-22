@@ -6749,6 +6749,34 @@ const META = {
     pouchT.pace === pouchPace && pouchT.ev === '0,0,1,0' && Math.abs(pouchT.slow - pouchT.slowCfg * 0.99) < 0.01 && pouchT.noneSlow === 0 && pouchT.drop === '1,1,true,true'
       && pouchT.after > 0.97 && pouchT.again && pouchT.noneDrop === '1,0,false' && pouchT.won, JSON.stringify(pouchT));
 
+  // «Шрамы»: 35% of every wound comes off the greatest health as well (the scars never more than half of it); the health
+  // is held under the scarred top, a stat recount keeps the scars, healing fills only up to it; the next level heals them
+  // all (the top comes back, the health does not), with its light on the bar; without the trial no scars
+  const scarCk = await game(() => {
+    const S = window.__sr, r = {};
+    const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; return g; };
+    const hit = (g, d) => { g.hero.iframes = 0; hurtHero(g, d, 'skeleton'); };
+    const g = mk(['scars']), h = g.hero; g.events.length = 0;
+    r.base = [h.maxHp, g.stats.maxHp, g.scar].join();
+    hit(g, 20); r.one = [h.hp, +h.maxHp.toFixed(2), +g.scar.toFixed(2)].join();
+    hit(g, 20); r.two = [h.hp, +h.maxHp.toFixed(2), +g.scar.toFixed(2), g.events.filter(e => e === 'scar').length].join();
+    recalcStats(g); r.recount = [+h.maxHp.toFixed(2), h.hp].join();
+    h.hp = 1e3; recalcStats(g); r.clamp = +h.hp.toFixed(2);
+    for (let i = 0; i < 12; i++) { hit(g, 30); h.hp = h.maxHp; }
+    r.cap = [+g.scar.toFixed(2), +h.maxHp.toFixed(2), +g.scarPeak.toFixed(2), +g.scarSum.toFixed(2)].join();
+    h.hp = 40; g.events.length = 0; g.fx.length = 0; const lv = g.level; gainXp(g, g.xpNext - g.xp);
+    r.heal = [g.level - lv, g.scar, h.maxHp, h.hp, g.scarHeals, g.events.includes('scarheal'), g.fx.some(f => f.type === 'scarheal')].join();
+    gainXp(g, g.xpNext - g.xp); r.again = g.scarHeals;
+    const n = mk([]), nh = n.hero; n.hero.iframes = 0; hurtHero(n, 20, 'skeleton'); r.none = [nh.hp, nh.maxHp, n.scar].join();
+    const d = mk(['scars']); d.hero.hp = 10; hit(d, 30); r.dead = [d.scar, d.hero.maxHp].join();
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['scars'] }), { won: true }), { ach: [], gold: 0 }).includes('wonScars');
+    r.icon = /^data:image/.test(S.renderer.iconURL('iScar', 3));
+    return r;
+  });
+  check('Шрамы: 35% раны уходят и из наибольшего здоровья (шрамы не больше половины); пересчёт их хранит, лечение упирается в них; новый уровень сводит все, а здоровье не трогает; без испытания шрамов нет',
+    scarCk.base === '100,100,0' && scarCk.one === '80,93,7' && scarCk.two === '60,86,14,2' && scarCk.recount === '86,60' && scarCk.clamp === 86 && scarCk.cap === '50,50,50,50'
+      && scarCk.heal === '1,0,100,40,1,true,true' && scarCk.again === 1 && scarCk.none === '80,100,0' && scarCk.dead === '0,100' && scarCk.won && scarCk.icon, JSON.stringify(scarCk));
+
   // Сумеречное стадо: a lane is marked through the hero, the stags gallop along it and trample foes in the way
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.herdT = g.t;
     window.__herdArms = g.weapons.splice(0);   // no blow knocks the slimes off the lane before the stags come

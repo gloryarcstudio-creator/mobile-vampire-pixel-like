@@ -589,6 +589,7 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public double scar = double.NaN, scarSum = double.NaN, scarPeak = double.NaN, scarHeals = double.NaN;   // «Шрамы» (C273): what the scars take off the greatest health now, in all, at most, levels that healed them
         public double pouchSlow = double.NaN, pouchDrops = double.NaN;   // Тяжёлая сума (C265): pace lost (in seconds of running), pouches emptied;
         public bool pouchWarned;                                          // and whether this pouch has warned yet
         public double harvUps = double.NaN, harvThrows = double.NaN, harvHits = double.NaN, harvCuts = double.NaN, harvKills = double.NaN, harvDrops = double.NaN;   // Жница (C267): sickles raised, thrown, cuts on the hero, foes cut, felled, dropped

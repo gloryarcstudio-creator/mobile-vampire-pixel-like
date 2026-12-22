@@ -3821,6 +3821,11 @@ const ICON_MAKERS = {
     PF.poly(p, [[5, 4], [11, 4], [8, 7]], R.gold, { flat: 0.7, rim: false }); PF.poly(p, [[5, 12.5], [11, 12.5], [8, 10]], R.gold, { flat: 0.6, rim: false }); PF.px(p, 8, 9, R.gold[3]); },
   iHeart: p => { PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
     PF.px(p, 4, 4, '#ffffff'); PF.px(p, 3, 5, R.red[4]); },
+  iScar: p => {   // Испытание «Шрамы»: a heart crossed by a pale scar, stitched across
+    PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
+    PF.line(p, 3, 4, 12, 11, '#4a1020'); PF.line(p, 3, 3, 12, 10, '#f2c4bc');
+    for (const [x, y] of [[4, 4], [7, 6], [10, 8]]) { PF.px(p, x - 1, y + 1, '#fff2ea'); PF.px(p, x + 1, y - 1, '#fff2ea'); }
+    PF.px(p, 13, 3, '#ffffff'); },
   iMagnet: p => { for (let a = 0; a <= 8; a++) { const t = Math.PI * (1 + a / 8); PF.px(p, 8 + Math.cos(t) * 6, 7 + Math.sin(t) * 6, a % 2 ? R.gold[2] : R.gold[1]); }
     PF.line(p, 2, 7, 5, 9, R.gold[1]); PF.line(p, 14, 7, 11, 9, R.gold[1]);
     PF.poly(p, [[8, 7], [12, 11], [8, 15.5], [4, 11]], R.gold, { bias: 0.5 }); PF.ellipse(p, 8, 11, 2, 2.2, R.blue); PF.px(p, 7, 10, '#ffffff'); },

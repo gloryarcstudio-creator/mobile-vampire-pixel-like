@@ -564,6 +564,7 @@ namespace Twilight.Core
                 burrExtra = 0,
                 burrShed = 0,
                 pouchSlow = 0,
+                scar = 0, scarSum = 0, scarPeak = 0, scarHeals = 0,
                 pouchDrops = 0,
                 pouchWarned = false,
                 yearT = 0,

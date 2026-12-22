@@ -213,7 +213,7 @@ namespace Twilight.Core
             st.cd = Max(0.4, st.cd);
             s.stats = st;
             var h = s.hero;
-            h.maxHp = st.maxHp;
+            h.maxHp = st.maxHp - Or(s.scar, 0);   // «Шрамы»: the scars take their part off it till the next level
             h.hp = Min(h.hp, h.maxHp);
         }
 

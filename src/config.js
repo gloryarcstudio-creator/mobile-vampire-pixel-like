@@ -372,6 +372,10 @@ const CONFIG = {
   // of the bar filled), and a level-up empties the pouch (what spills over the level stays in it). From `warn` of the
   // bar the tip comes up
   pouch: { slow: 0.35, warn: 0.6 },
+  // «Шрамы»: every wound leaves a scar: `share` × the wound comes off the hero's greatest health as well (never more than
+  // `cap` of it in all), and the scars stay until his next level, which heals them all (the greatest health comes back,
+  // the health itself does not)
+  scars: { share: 0.35, cap: 0.5 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -2233,6 +2237,7 @@ const TIPS = {
   moon: { run: true, text: 'Кровавая луна восходит раз в минуту с небольшим: пока она в небе, враги бегут быстрее и бьют вдвое больнее, а кристаллы падают крупнее. Держись и собирай' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
+  scars:  { run: true, text: 'Каждая рана оставляет шрам: тёмный хвост полоски здоровья не лечится ничем. Новый уровень сводит все шрамы разом, так что набирай опыт и не подставляйся' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
@@ -2366,6 +2371,7 @@ const ACHIEVEMENTS = {
   wonRestless: { name: 'Упокоитель', text: 'Победи Владыку в испытании «Неупокоенные»', stat: 'wonRestless', goal: 1, gold: 200 },
   wonSnares: { name: 'Лёгкая поступь', text: 'Победи Владыку в испытании «Забытые капканы»', stat: 'wonSnares', goal: 1, gold: 200 },
   wonPouch:  { name: 'Крепкая спина',  text: 'Победи Владыку в испытании «Тяжёлая сума»', stat: 'wonPouch', goal: 1, gold: 200 },
+  wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200 },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
@@ -2447,5 +2453,7 @@ const CHALLENGES = {
   snares: { name: 'Забытые капканы', text: 'Повсюду лежат старые капканы: смотри под ноги', gold: 0.3, mods: { snares: 1 } },
   // `pouch`: the crystals toward the next level weigh the hero down, up to CONFIG.pouch.slow of his pace at a full bar
   pouch:  { name: 'Тяжёлая сума',     text: 'Кристаллы тянут суму: ближе к уровню шаг тяжелее', gold: 0.3, mods: { pouch: 1 } },
+  // `scars`: every wound takes CONFIG.scars.share of itself off the greatest health too, until the next level
+  scars:  { name: 'Шрамы',            text: 'Раны оставляют шрамы: до нового уровня здоровья меньше', gold: 0.25, mods: { scars: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;
