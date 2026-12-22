@@ -22,7 +22,8 @@ namespace Twilight.Core
         if (T(s.rick) && s.rick.end != "gone") actors.Add(new Foe { rickS = s.rick, x = s.rick.x, y = s.rick.y - CONFIG.bog.foot });   // Скирда
         if (s.caravan != null) foreach (var c in s.caravan.camels) actors.Add(new Foe { camelS = c, x = c.x, y = c.y - CONFIG.bog.foot });   // Призрачный караван
         for (var (l_c, i_c) = (s.gyres, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead && !c.hid && !c.gone) actors.Add(new Foe { gyreS = c, x = c.x, y = c.y }); }
-        for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; actors.Add(new Foe { mound = m, x = m.x, y = m.y }); }
+        for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; if (!T(m.trunk)) actors.Add(new Foe { mound = m, x = m.x, y = m.y }); }   // a fallen dead tree is drawn on the ground (dwGround)
+        if (T(s.dw) && s.dw.st != "log") actors.Add(new Foe { dwS = s.dw, x = s.dw.x, y = s.dw.y - CONFIG.bog.foot });   // Сухостой
         for (int j = 0; j < s.stakes.Count; j++) {   // Частокол: the stakes, and the rope between two standing side by side
           var k = s.stakes[j]; var n = j + 1 < s.stakes.Count ? s.stakes[j + 1] : null;
           if (k.dead || k.t < 0) continue;
@@ -327,6 +328,7 @@ namespace Twilight.Core
             l.globalAlpha = 1;
             return;
           }
+          if (T(a.dwS)) { drawDw(s, a.dwS, X, Y); return; }   // Сухостой
           if (T(a.rickS)) { drawRick(s, a.rickS, X, Y); return; }   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
           if (T(a.veinS)) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
             var v = a.veinS; var C = CONFIG.vein; var sx = X(v.x); var sy = Y(v.y);

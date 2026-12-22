@@ -210,7 +210,7 @@ namespace Twilight.Core
           var fr = seenHero.fr; var sx = seenHero.sx; var sy = seenHero.sy; var blink = seenHero.blink; var hi = actors.IndexOf(heroActor);
           double over = 0;
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
-            var a = actors[i]; if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
+            var a = actors[i]; if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || T(a.dwS) || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
             if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -710,7 +710,7 @@ namespace Twilight.Core
             if (T(s.fairy) && s.fairy.end != "done") light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (T(s.fairy.end) ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
             for (var (l_p, i_p) = (s.pickups, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; light(X(p.x), Y(p.y), p.kind == "chest" ? 26 : p.kind == "coin" || p.kind == "potion" ? 10 : 18, p.kind == "chest" ? 0.85 : 0.5); }
             for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Floor(now * 6 + p.seed * 5) % 3) * 2, 0.95); }   // lanterns light the night
-            for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; if (!T(m.dam)) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Min(1, (m.life - m.t) / 1.5)); }   // the crystals in a fresh heap glimmer
+            for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; if (!T(m.dam) && !T(m.trunk)) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Min(1, (m.life - m.t) / 1.5)); }   // the crystals in a fresh heap glimmer
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (!e.dead && T(ENEMIES[e.type].mimic)) light(X(e.x), Y(e.y) - 12, 34 + (Floor(now * 6 + e.phase * 5) % 3) * 2, 0.95); }   // and so do the false ones
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5); }   // foes set alight glow
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (!e.dead && e.litT > 0) light(X(e.x), Y(e.y) - 6, 24, 0.75); }   // so does a moth alight, brighter

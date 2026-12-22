@@ -528,6 +528,17 @@ const CONFIG = {
   // away over `fade` s. Not lit in `life` s, the wind takes it. Placed by a hash of the run's seed. Not in the finale
   rick: { first: 155, every: 150, dist: [44, 64], r: 13, squash: 0.62, rise: 0.5, slow: 0.4, life: 40, hits: 2, rest: 0.2, burn: 8, R: 26,
           tick: 0.5, catch: 3, fire: 6, ember: 0.5, emberR: 80, fly: 0.45, land: 9, fade: 1.6 },
+  // Сумеречный лес: Сухостой. Every `every` s (from `first`) a dead tree comes out of the mist `dist` from the hero (ahead of
+  // him if he walks) over `rise` s. It lies in the grid beside the lanterns, `r` round at its foot: the `hits`-th blow of the
+  // hero's weapons (one counts every `rest` s) fells it: of the sixteen ways round it falls the one with the most foes under
+  // the trunk (never onto the hero where he stands; on a tie, the nearest to away from that blow). It creaks
+  // `creak` s, a band on the ground showing where it will lie, then falls over `drop` s: every foe (not a spirit under the
+  // ground) whose feet are within `wide` of its trunk, `len` long from the foot, is struck for `dmg` (× the foes' health
+  // growth; guardians take `boss` of it) and thrown `kb` aside; the hero there (not dashing) is struck for `hero`. Then the
+  // trunk lies `log` s as a row of `lr`-round logs walkers must go round (the hero steps over it), and crumbles over `fade` s.
+  // Not felled in `life` s, it sinks back into the mist. Placed by a hash of the run's seed. Not in the finale
+  deadwood: { first: 100, every: 100, dist: [46, 64], r: 8, rise: 0.8, life: 40, hits: 3, rest: 0.25, creak: 0.5, drop: 0.25, len: 40, wide: 8,
+              dmg: 70, boss: 0.35, hero: 12, kb: 60, log: 18, lr: 4.5, fade: 1 },
   // Осечка: a caster (a foe with `ranged` that isn't a bow) struck while the spell glows in his hand loses it: it bursts
   // in his hand, `r` round, and every foe it reaches (he too) takes `share` of the caster's full health, knocked `kb`
   // away. He casts again only after his full `every`. A burst that strikes another glowing caster sets his off too
@@ -1890,10 +1901,10 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood'];
 const MAPS = {
-  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, а сухая гроза поджигает траву. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
-    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true,
+  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
+    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true,
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -2264,6 +2275,7 @@ const TIPS = {
   rookpeck: { run: true, text: 'Грач клюнул огонёк в руке шамана, и заклятье рвануло! Грачи кидаются на огоньки: води стаю мимо колдунов.' },
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
+  deadwood: { run: true, text: 'Сухостой! Ударь по мёртвому дереву трижды, и оно рухнет туда, где врагов гуще, придавив всех под стволом. Поваленный ствол ещё долго преграждает врагам путь, а ты через него перешагнёшь.' },
   rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },

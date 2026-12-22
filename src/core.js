@@ -81,6 +81,7 @@ function createGame(seed, opts = {}) {
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
     rickT: 1e9, rick: null, rickN: 0, rickLit: 0, rickByFoe: 0, rickGone: 0, rickSet: 0, rickKills: 0, rickEmbers: 0, rickBest: 0,   // Скирда: the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
@@ -152,6 +153,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
   if (MAPS[s.mapId].longshade) s.lshadeT = CONFIG.longshade.first;
   if (MAPS[s.mapId].rick) s.rickT = CONFIG.rick.first;
+  if (MAPS[s.mapId].deadwood) s.dwT = CONFIG.deadwood.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
@@ -508,6 +510,7 @@ function stepGame(s, dt, input) {
   if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
   if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
   if (s.rick || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
+  if (s.dw || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
   if (s.carrion.length) carrionSystem(s, dt);   // Падаль
   fairySystem(s, dt);
@@ -1476,7 +1479,7 @@ function buildGrid(s) {
     a.push(e);
   }
   // lanterns share the grid, so every weapon that hits enemies can break them too (and chip a charm stone)
-  for (const p of s.charms.length || s.gyres.length || s.vein || s.rick ? s.props.concat(s.charms, s.gyres, s.vein ? [s.vein] : [], s.rick ? [s.rick] : []) : s.props) {
+  for (const p of s.charms.length || s.gyres.length || s.vein || s.rick || s.dw ? s.props.concat(s.charms, s.gyres, s.vein ? [s.vein] : [], s.rick ? [s.rick] : [], s.dw ? [s.dw] : []) : s.props) {
     if (p.dead || p.hid) continue;
     const k = gkey(Math.floor(p.x / GRID_CELL), Math.floor(p.y / GRID_CELL));
     let a = g.get(k);
@@ -3215,6 +3218,81 @@ function rickSystem(s, dt) {
     }
   }
 }
+// Сухостой (maps with `deadwood`): a dead tree comes out of the mist near the hero. The hero's blows (it lies in the grid
+// beside the lanterns) fell it away from the blow that does it: it creaks, then comes down on all under its trunk, and the
+// trunk lies there as a row of logs (s.mounds with `trunk`) walkers must go round. Placed by a hash of the run's seed
+function dwDir(s, k, nx, ny) {   // the way it falls: of the sixteen ways round, the one with the most foes under the trunk, never one
+  // that would come down on the hero where he stands; on a tie the nearest to away from the blow (or from the hero)
+  const h = s.hero, C = CONFIG.deadwood, step = Math.PI / 8;
+  const a0 = Math.round((Math.hypot(nx, ny) > 0.1 ? Math.atan2(ny, nx) : Math.atan2(k.y - h.y - CONFIG.bog.foot, k.x - h.x)) / step) * step;
+  let best = -1, ba = a0;
+  for (let i = 0; i < 16; i++) {
+    const a = a0 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * step;   // 0, −1, +1, −2, +2 … sixteenths from away
+    k.ux = Math.cos(a); k.uy = Math.sin(a);
+    if (dwOn(k, h.x, h.y + CONFIG.bog.foot, h.r + 4)) continue;
+    let n = 0;
+    forEnemiesNear(s, k.x + k.ux * C.len / 2, k.y + k.uy * C.len / 2, C.len / 2 + C.wide, e => { if (!e.prop && !e.dead && !e.under && dwOn(k, e.x, e.y + e.r * 0.6, e.r * 0.6)) n++; });
+    if (n > best) { best = n; ba = a; }
+  }
+  k.ux = Math.cos(ba); k.uy = Math.sin(ba);
+}
+function dwOn(k, x, y, pad) {   // whether a point lies under the fallen trunk (within `wide` + pad of it, from its foot to its crown)
+  const C = CONFIG.deadwood, dx = x - k.x, dy = y - k.y, t = dx * k.ux + dy * k.uy;
+  return t >= 0 && t <= C.len && Math.abs(dx * k.uy - dy * k.ux) < C.wide + pad;
+}
+function dwHit(s, k, nx, ny) {   // a weapon's blow on the tree (damageEnemy): chips fly; the `hits`-th fells it
+  const C = CONFIG.deadwood;
+  if (k.st !== 'stand' || k.t < C.rise || s.t - k.restAt < C.rest) return;
+  k.restAt = s.t; k.hits++; s.dwHits++;
+  addFx(s, { type: 'dwhit', x: k.x, y: k.y, seed: (k.seed + k.hits * 0.29) % 1, t: 0, life: 0.4 });
+  if (k.hits < C.hits) { s.events.push('dwhit'); return; }
+  dwDir(s, k, nx, ny);
+  k.st = 'creak'; k.stT = 0; k.hid = true; s.dwFelled++;
+  s.events.push('dwcreak');
+}
+function dwFall(s, k) {   // the trunk comes down: foes under it are struck and thrown aside, the hero under it hurt; it lies as logs
+  const C = CONFIG.deadwood, h = s.hero, mul = enemyHpMul(s), src = s.dmgSrc;
+  s.dmgSrc = null;
+  forEnemiesNear(s, k.x + k.ux * C.len / 2, k.y + k.uy * C.len / 2, C.len / 2 + C.wide, e => {
+    if (e.prop || e.dead || e.under || !dwOn(k, e.x, e.y + e.r * 0.6, e.r * 0.6)) return;
+    const side = (e.x - k.x) * k.uy - (e.y - k.y) * k.ux >= 0 ? 1 : -1;
+    k.crushed++; s.dwCrushed++;
+    damageEnemy(s, e, C.dmg * mul * (e.boss ? C.boss : 1), k.uy * side, -k.ux * side, C.kb);
+    if (e.dead) { k.kills++; s.dwKills++; }
+  });
+  s.dmgSrc = src;
+  if (!(h.dashT > 0) && h.iframes <= 0 && dwOn(k, h.x, h.y + CONFIG.bog.foot, h.r * 0.5)) { hurtHero(s, C.hero, 'deadwood', k.x, k.y); s.dwHero++; }
+  s.dwBest = Math.max(s.dwBest, k.kills);
+  const q = CONFIG.cavein.squash, seg = 1.6 * C.lr / Math.sqrt(k.ux * k.ux + (k.uy / q) * (k.uy / q)), n = Math.ceil((C.len - 2 * C.lr) / seg) + 1;
+  for (let i = 0; i < n; i++) {
+    const t = C.lr + (C.len - 2 * C.lr) * i / (n - 1);
+    s.mounds.push({ x: k.x + k.ux * t, y: k.y + k.uy * t, r: C.lr, t: 0, life: C.log, seed: k.seed, trunk: k.n });
+  }
+  addFx(s, { type: 'dwfall', x: k.x, y: k.y, dx: k.ux, dy: k.uy, seed: k.seed, t: 0, life: 0.7 });
+  s.events.push('dwfall');
+}
+function dwSystem(s, dt) {
+  const C = CONFIG.deadwood, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.dw && s.t >= s.dwT) {
+    s.dwT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.dwN, u = j => bogHash(s.bogSeed, 4300 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.dw = { id: s.nextId++, prop: true, deadwood: true, n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, r: C.r, t: 0, st: 'stand', stT: 0,
+      hits: 0, restAt: -1e9, ux: 0, uy: 0, crushed: 0, kills: 0, dead: false, hid: true, seed: u(3) };
+    addFx(s, { type: 'dwup', x: s.dw.x, y: s.dw.y, seed: s.dw.seed, t: 0, life: C.rise + 0.4 });
+    s.events.push('dwup');
+  }
+  const k = s.dw;
+  if (!k) return;
+  k.t += dt; k.stT += dt;
+  if (k.st === 'stand') {
+    k.hid = k.t < C.rise * 0.5;   // not in the grid till it is half out of the mist
+    if (k.t >= C.life) { k.st = 'gone'; k.stT = 0; k.hid = true; k.dead = true; s.dwGone++; s.events.push('dwgone'); }
+  } else if (k.st === 'creak') { if (k.stT >= C.creak) { k.st = 'drop'; k.stT = 0; } }
+  else if (k.st === 'drop') { if (k.stT >= C.drop) { k.st = 'log'; k.stT = 0; k.dead = true; dwFall(s, k); } }
+  else if (k.stT >= (k.st === 'log' ? C.log : C.fade)) s.dw = null;   // the logs crumble away; one that sank back is gone
+}
 // Долгая тень (maps with `longshade`): the sun sinks to the rim of the field and the hero's shadow stretches away east
 // over the rye; walkers that set foot on it are held fast. Its bearing comes from a hash of the run's seed (no s.rng)
 function shadeLine(s) {   // the shadow now: from the hero's feet, its unit bearing, length and widths (null while there is none)
@@ -3561,7 +3639,7 @@ function moundPush(s, o, foot, pad, jump) {
   const q = CONFIG.cavein.squash;
   let log = false;
   for (const m of s.mounds) {
-    if (m.dam && jump) continue;
+    if (m.dam && jump || m.trunk && o === s.hero) continue;   // a dash jumps a beaver's log; the hero steps over a fallen dead tree
     const R = m.r + pad, dx = o.x - m.x, dy = (o.y + foot - m.y) / q, d2 = dx * dx + dy * dy;
     if (d2 >= R * R) continue;
     if (m.dam) log = true;
@@ -5758,7 +5836,7 @@ function clearHazards(s, x, y, r) {
 
 function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (e.dead || e.under) return;   // under the ash, hidden in the grass: out of reach
-  if (e.prop) { if (e.vein) veinChip(s, e, 'hit'); else if (e.rick) rickHit(s, e); else if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
+  if (e.prop) { if (e.vein) veinChip(s, e, 'hit'); else if (e.rick) rickHit(s, e); else if (e.deadwood) dwHit(s, e, nx, ny); else if (e.charmOf) charmChip(s, e); else if (e.gyreOf) gyreChip(s, e); else breakProp(s, e); return; }   // a lantern breaks; a charm stone or a whirling stone chips
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: the blow finds only haze
   if (e.bub && !s.bubSelf) e.bub.ht = Math.max(e.bub.ht, e.bub.hold);   // Зачарованные пузыри: a blow on the bubble bursts it (in the foe's next step)
   if (e.sleep) wakeMimic(s, e);   // a weapon found the Фонарь-обманка out
@@ -9879,6 +9957,7 @@ function loadRun(json) {
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
   for (const k of ['leafPool', 'leafCalm', 'leafIn', 'leafMended', 'leafMends']) s[k] = s[k] || 0; s.leafOn = !!s.leafOn;   // and before Подорожник (C263)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;

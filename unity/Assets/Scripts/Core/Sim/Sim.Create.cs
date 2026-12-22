@@ -447,6 +447,7 @@ namespace Twilight.Core
                 arrowStuck = 0, arrowKills = 0,
                 bankShots = 0, bankSndT = -9,
                 lshadeT = 1e9, lshade = null, lshadeN = 0, lshadeHeld = 0, lshadeBest = 0, lshadeSndT = -9,
+                dwT = 1e9, dw = null, dwN = 0, dwHits = 0, dwFelled = 0, dwCrushed = 0, dwKills = 0, dwHero = 0, dwGone = 0, dwBest = 0,
                 rickT = 1e9, rick = null, rickN = 0, rickLit = 0, rickByFoe = 0, rickGone = 0, rickSet = 0, rickKills = 0, rickEmbers = 0, rickBest = 0,
                 ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
@@ -699,6 +700,7 @@ namespace Twilight.Core
             if (M.plough) s.ploughT = CONFIG.plough.first;
             if (M.longshade) s.lshadeT = CONFIG.longshade.first;
             if (M.rick) s.rickT = CONFIG.rick.first;
+            if (M.deadwood) s.dwT = CONFIG.deadwood.first;
             if (M.cavein) s.caveT = CONFIG.cavein.first;
             if (M.gas) s.gasT = CONFIG.gas.first;
             if (M.vein) s.veinT = CONFIG.vein.first;

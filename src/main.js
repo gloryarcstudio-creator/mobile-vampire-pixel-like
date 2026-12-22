@@ -781,6 +781,9 @@ const MAP_EVENTS = {
   plough:   { name: 'Обережная борозда', map: 'field', sprite: 'plough', ev: 'ploughup',
               text: 'В ржи встаёт призрачная соха и ждёт 20 секунд. Возьмись за неё, и 12 секунд она тащится за тобой, чуть замедляя шаг, а её лемех пашет светлую борозду. Где лемех пересечёт свою же борозду, замкнутое кольцо вспыхнет: все враги внутри него сгорят, элите и стражу достанется меньше. Чем дальше в ночь, тем жарче огонь.',
               tip: 'Обходи толпу по кругу: враги срезают путь внутрь, и кольцо накроет их всех. Маленькие петли не считаются' },
+  deadwood: { name: 'Сухостой', map: 'forest', sprite: 'deadtree', ev: 'dwup', hurt: 'deadwood',
+              text: 'Раз в 100 секунд рядом с тобой из тумана выходит мёртвое дерево. Третий удар твоего оружия подрубает его, и оно валится туда, где под стволом окажется больше всего врагов (но не на то место, где ты стоишь). Оно скрипит полсекунды (на земле видно, куда ляжет ствол), а потом падает и бьёт всех врагов под стволом на 70 урона (стражам меньше), отбрасывая их в стороны. Тебя оно тоже заденет, если зайдёшь под него, пока оно скрипит. Поваленный ствол 18 секунд лежит поперёк пути: пешие враги обходят его, а ты перешагиваешь. Не срубленное за 40 секунд дерево уходит обратно в туман.',
+              tip: 'Стой у дерева, пока толпа не подойдёт, и только тогда руби: оно рухнет туда, где врагов гуще. А ствол потом прикроет тебя с той стороны' },
   rick:     { name: 'Скирда', map: 'field', sprite: 'rick', ev: 'rickup',
               text: 'Раз в две с половиной минуты в ржи встаёт скирда сена. Пешие враги вязнут в её сене и идут вдвое медленнее. Второй удар твоего оружия поджигает её, как и горящий враг, забредший в сено. 8 секунд она горит: все вокруг загораются, а горящие пучки летят в тех, кто подальше. Не подожжённую за 40 секунд разносит ветер.',
               tip: 'Заведи толпу в сено и только тогда бей по скирде: увязшие сгорят разом. Снопники и пугала горят вдвое' },
@@ -1576,7 +1579,7 @@ function moonHud(g) {
   const P = moonPhase(g.t), M = CONFIG.moon;
   return P.up ? ['moon', 'Кровавая луна', P.start + M.dur, M.dur] : P.left <= M.warn ? ['moon', 'Луна восходит', P.start, M.warn] : null;
 }
-const HURT_SRC = { closing: ['Тесный круг', 'iClosing'], hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], thunder: ['Сухая гроза', 'thunderGrass'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], pendulum: ['Маятник', 'pendBlade'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'], snares: ['Забытые капканы', 'trap'] };
+const HURT_SRC = { closing: ['Тесный круг', 'iClosing'], hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], thunder: ['Сухая гроза', 'thunderGrass'], deadwood: ['Сухостой', 'deadtree'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], pendulum: ['Маятник', 'pendBlade'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'], snares: ['Забытые капканы', 'trap'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -1586,6 +1589,7 @@ const HURT_TIP = {
   snares: 'Старые капканы лежат по всему полю: смотри под ноги и обходи их. Попался, рывком вырвешься сразу',
   herd: 'Стадо бежит по пыльной полосе: уходи с неё, пока клубится пыль',
   thunder: 'Огонь бежит от удара молнии во все стороны: уходи на выгоревшую золу или проскочи пламя рывком',
+  deadwood: 'Скрипящее дерево показывает на земле, куда ляжет ствол: отойди из-под него',
   avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
   heels: 'Тень идёт твоей же тропой: не стой на месте дольше трёх секунд, а повернув назад, обходи её сбоку',
   closing: 'За кольцом сумрака жжёт. Держись ближе к середине, а когда покажется новое кольцо, заходи в него заранее: сумрак смыкается за двадцать секунд',
@@ -2238,6 +2242,7 @@ function updateHud() {
     : g.vein && !g.vein.end ? ['vein', `Жила ${g.vein.left}/${CONFIG.vein.n}`, g.t - g.vein.t + CONFIG.vein.life, CONFIG.vein.life]   // Самоцветная жила: crystals left, how long before it sinks
     : g.shaft && !g.shaft.end ? ['shaft', `Штольня ${CONFIG.shaft.trips - g.shaft.trips}/${CONFIG.shaft.trips}`, g.t - g.shaft.t + CONFIG.shaft.life, CONFIG.shaft.life]   // Старая штольня: runs left, how long before it falls in
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
+    : g.dw && g.dw.st !== 'gone' ? (g.dw.st === 'log' ? ['deadtree', 'Ствол лежит', g.t - g.dw.stT + CONFIG.deadwood.log, CONFIG.deadwood.log] : ['deadtree', g.dw.st === 'stand' ? `Сухостой ${g.dw.hits}/${CONFIG.deadwood.hits}` : 'Сухостой падает', g.t - g.dw.t + CONFIG.deadwood.life, CONFIG.deadwood.life])   // Сухостой: blows so far and how long before it sinks back; how long the trunk lies
     : g.rick && !g.rick.end ? (g.rick.lit ? ['rick', `Скирда горит · ${g.rick.set}`, g.t - g.rick.litT + CONFIG.rick.burn, CONFIG.rick.burn] : ['rick', 'Скирда', g.t - g.rick.t + CONFIG.rick.life, CONFIG.rick.life])   // Скирда: how long before the wind takes it; how long it burns yet, foes set alight
     : g.lshade && !g.lshade.end ? ['longshade', `Долгая тень · ${g.lshade.held}`, g.t - g.lshade.t + CONFIG.longshade.dur, CONFIG.longshade.dur]   // Долгая тень: how long the sun stays on the rim, walkers held
     : g.plough && !g.plough.end ? (g.plough.held ? ['plough', `Соха · колец ${g.plough.rings}`, g.t - g.plough.ht + CONFIG.plough.dur, CONFIG.plough.dur] : ['plough', 'Соха ждёт', g.t - g.plough.t + CONFIG.plough.wait, CONFIG.plough.wait])   // Обережная борозда: how long it waits, how long it ploughs yet
@@ -2346,7 +2351,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -2410,6 +2415,8 @@ const BANNERS = {
   veingone: ['Жила ушла под землю', ''],
   springgone: ['Источник затянуло льдом', ''],
   sailgone: ['Ветер унёс ладью', ''],
+  dwup: ['Из тумана вышел сухостой: свали его на врагов', 'good'],
+  dwgone: ['Сухостой ушёл в туман', ''],
   rickup: ['В ржи встала скирда: заведи врагов в сено и подожги', 'good'],
   ricklit: ['Скирда вспыхнула!', 'good'],
   rickgone: ['Ветер разнёс скирду', ''],
@@ -2557,6 +2564,7 @@ function handleEvents() {
     else if ((ev === 'gasboom' || ev === 'gasboomfar') && game.gasEv >= CONFIG.gas.banner) showBanner(`Газ рванул: врагов ${game.gasEv}`, 'good');
     else if (ev === 'funnelshut' && game.funnelEv) showBanner(`Воронка проглотила врагов: ${game.funnelEv}`, 'good');
     else if (ev === 'lshadeend') { const v = game.lshade; showBanner(v && v.held ? `Солнце село. Тень удержала врагов: ${v.held}` : 'Солнце село', v && v.held ? 'good' : ''); }
+    else if (ev === 'dwfall') { const k = game.dw; showBanner(k && k.kills ? `Сухостой рухнул и придавил врагов: ${k.kills}` : 'Сухостой рухнул', k && k.kills ? 'good' : ''); }
     else if (ev === 'rickout') { const k = game.rick; showBanner(k && k.set ? `Скирда сгорела. Огонь перекинулся на врагов: ${k.set}` : 'Скирда сгорела', k && k.set ? 'good' : ''); }
     else if (ev === 'ploughend') { const p = game.plough; showBanner(p && p.rings ? `Соха рассыпалась. Колец: ${p.rings}, сожжено врагов: ${p.kills}` : 'Соха рассыпалась', p && p.rings ? 'good' : ''); }
     else if (ev === 'sailend') { const b = game.sail; showBanner(b && b.rams ? `Ладья рассыпалась. Протаранено врагов: ${b.rams}` : 'Ладья рассыпалась', b && b.rams ? 'good' : ''); }
@@ -2594,6 +2602,7 @@ function handleEvents() {
     else if (ev === 'sailup') wantTip('sail', 0.6);
     else if (ev === 'ploughup') wantTip('plough', 0.6);
     else if (ev === 'rickup') wantTip('rick', 0.6);
+    else if (ev === 'dwup') wantTip('deadwood', 0.6);
     else if (ev === 'lshadeup') wantTip('longshade', 0.6);
     else if (ev === 'bankshot') wantTip('banks', 0.3);
     else if (ev === 'misfire') wantTip('misfire', 0.3);

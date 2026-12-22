@@ -5887,6 +5887,47 @@ function mkPlough(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Сухостой: a tall dead tree, bark grey and peeling, its crown snapped off jagged, a few bare crooked boughs, a hollow
+// halfway up, grey moss hanging from a bough, roots gripping the ground. Its foot is at the bottom middle (the drawing turns
+// round it as it falls). Frames 0–2: the axe-notch near its foot, none, a small pale wedge, a deep one. Felled, it breaks at
+// the notch: frame 3 is the stump left standing (pale splinters on top), frame 4 the trunk that lies (no roots, a splintered
+// foot at the bottom)
+const DWBARK = ['#16130f', '#302a22', '#4e463a', '#746a58', '#9e937c'];
+const DWWOOD = ['#6e5230', '#a8844e', '#d8b680', '#f2dcae'];
+function mkDeadTree(f) {
+  const p = PF.create(36, 80), ink = '#0e0c0a';
+  // roots spreading over the ground
+  PF.capsule(p, 17, 72, 9, 78, 2, 1, DWBARK.slice(0, 4)); PF.capsule(p, 19, 72, 27, 78, 2, 1, DWBARK.slice(0, 4));
+  PF.capsule(p, 18, 74, 18.5, 79, 1.6, 1, DWBARK.slice(0, 3));
+  // the bare boughs: a long crooked one to the left, two to the right, a broken stub
+  PF.capsule(p, 16, 36, 7, 24, 1.6, 0.8, DWBARK.slice(1)); PF.capsule(p, 7, 24, 4, 14, 0.8, 0.5, DWBARK.slice(1));
+  PF.line(p, 9, 27, 12, 21, DWBARK[2]);
+  PF.capsule(p, 19, 26, 28, 16, 1.4, 0.7, DWBARK.slice(1)); PF.capsule(p, 28, 16, 31, 8, 0.7, 0.5, DWBARK.slice(1));
+  PF.capsule(p, 19, 46, 26, 42, 1.2, 0.9, DWBARK.slice(1)); PF.px(p, 27, 42, DWBARK[4]);
+  // the trunk, thick at the foot, snapped off jagged at the top
+  PF.capsule(p, 18, 74, 17, 12, 4, 2.4, DWBARK, { bias: 0.4 });
+  PF.poly(p, [[14.6, 13], [15.6, 6], [17, 10], [18.2, 4], [19.4, 12]], DWBARK.slice(1, 4));
+  PF.px(p, 18, 5, DWWOOD[2]); PF.px(p, 16, 8, DWWOOD[1]);
+  // bark cracks running up it, a peeled patch, the dark hollow
+  PF.line(p, 16, 70, 15.6, 52, DWBARK[1]); PF.line(p, 19.6, 66, 19, 40, DWBARK[1]); PF.line(p, 17, 34, 16.6, 18, DWBARK[1]);
+  PF.line(p, 18.6, 30, 18.6, 24, DWBARK[4]);
+  PF.ellipse(p, 17.4, 50, 1.4, 2.4, ['#050404', '#14100c']); PF.px(p, 17, 47.6, DWBARK[4]);
+  // grey moss hanging off the long bough
+  [[10, 28, 5], [12, 31, 3], [8, 25, 4]].forEach(([x, y, n]) => { PF.line(p, x, y, x + 0.4, y + n, '#6e7a60'); PF.px(p, x + 0.4, y + n, '#a2ae8e'); });
+  // the notch the blows cut near its foot: pale wood showing
+  if (f === 1) { PF.poly(p, [[19, 60.6], [23, 63.4], [19, 66.2]], DWWOOD); PF.line(p, 19.6, 63.4, 21.6, 63.4, DWWOOD[0]); PF.px(p, 20, 61.6, DWWOOD[3]); }
+  if (f === 2) { PF.poly(p, [[16.4, 59.4], [23, 63.4], [16.4, 67.4]], DWWOOD); PF.line(p, 17, 63.4, 21.8, 63.4, DWWOOD[0]); PF.line(p, 17.2, 60.6, 17.2, 66.2, DWWOOD[3]); PF.px(p, 23.6, 60.4, DWWOOD[2]); PF.px(p, 24.4, 66.6, DWWOOD[1]); }
+  if (f >= 3) {   // broken at the notch: keep the stump (frame 3) or the trunk (frame 4), splinters along the break
+    for (let y = 0; y < 80; y++) for (let x = 0; x < 36; x++) if (f === 3 ? y < 63 : y > 64) p.px[y * 36 + x] = null;
+    for (let x = 14; x <= 22; x++) {
+      const j = (x * 7) % 3;
+      if (f === 3) { for (let y = 63 - j; y < 65; y++) PF.px(p, x, y, DWWOOD[(x + y) % 3 + 1]); }
+      else { for (let y = 62; y <= 64 + j; y++) PF.px(p, x, y, DWWOOD[(x + y) % 3 + 1]); }
+    }
+  }
+  return PF.outline(p, { ink });
+}
+
 // Скирда: a hay rick, a tall rounded stack with a pole through its top and two ropes thrown over it, weighted with stones,
 // loose hay round its foot. Frame 1 leans and sheds (a blow in it); frame 2 is the charred heap it falls into
 const HAY = ['#3e2c0c', '#73581c', '#a8862e', '#d2b04e', '#f0d888'];
@@ -7489,6 +7530,7 @@ const SPRITES = {
   poppy:     { n: 1, make: mkPoppy },
   sheaf:     { n: 1, make: mkSheaf },
   rick:      { n: 3, make: mkRick },
+  deadtree:  { n: 5, make: mkDeadTree },
   fence:     { n: 1, make: mkFence },
   furrow:    { n: 2, make: mkFurrow },
   ripple:    { n: 2, make: mkRipple },

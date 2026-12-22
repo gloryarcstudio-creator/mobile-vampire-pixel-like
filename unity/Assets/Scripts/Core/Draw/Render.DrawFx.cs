@@ -1108,6 +1108,8 @@ namespace Twilight.Core
               l.fillStyle = "rgba(24,28,24," + (0.6 * a).toFixed(3) + ")"; l.fillRect(px, py + 1, 2, 2);
               l.fillStyle = "rgba(160,190,160," + a.toFixed(3) + ")"; l.fillRect(px, py, 1, 2);
             }
+          } else if (f.type == "dwup" || f.type == "dwhit" || f.type == "dwfall") {   // Сухостой
+            dwFx(f, X, Y);
           } else if (f.type == "rickup" || f.type == "rickhit" || f.type == "rickgone" || f.type == "ricklit" || f.type == "rickland" || f.type == "rickout") {   // Скирда
             rickFx(f, X, Y);
           } else if (f.type == "augerbite") {   // Гномий бурав bites in: grey chips kicked back out the way it came, and a dull ring

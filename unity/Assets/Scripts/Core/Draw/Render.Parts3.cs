@@ -714,7 +714,92 @@ namespace Twilight.Core
         }
         // Гремучий газ. gasBlob: an oval of dithered haze, thicker to the middle, cached per size and colour (the cloud's body
         // on the ground, its drifting wisps over the crowd). gasLook: how grown and how thick a cloud is now, and its size on screen
-            // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
+            // Сухостой: the turn that lays the tree along the way it falls (from standing, its crown up the screen)
+        static double dwTurn(Foe k) { var a = Atan2(k.uy, k.ux) + PI / 2; return a > PI ? a - 2 * PI : a; }
+        // while it creaks, a band on the ground where the trunk will come down, warmer as it goes; then the trunk lies
+        // there broken off its stump, crumbling to dust at the end
+        static void dwGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var k = s.dw; var C = CONFIG.deadwood; var sx = X(k.x); var sy = Y(k.y);
+          if (k.st == "creak" || k.st == "drop") {
+            var q = k.st == "drop" ? 1 : k.stT / C.creak; var L = C.len * PPU; var w = C.wide * PPU; var n = Max(2, Round(L / 5));
+            var warm = 0.35 + 0.45 * q * Abs(Sin(k.stT * 14));
+            l.fillStyle = "rgba(226,74,44," + (0.12 + 0.24 * q).toFixed(3) + ")";   // the band itself, filling in as it creaks
+            l.beginPath(); l.moveTo(sx + k.uy * w, sy - k.ux * w); l.lineTo(sx + k.ux * L + k.uy * w, sy + k.uy * L - k.ux * w);
+            l.lineTo(sx + k.ux * L - k.uy * w, sy + k.uy * L + k.ux * w); l.lineTo(sx - k.uy * w, sy + k.ux * w); l.closePath(); l.fill();
+            foreach (var side in new double[] { -1, 1 }) for (int i = 0; i <= n; i++) {
+              var t = i / n * L; var x = Round(sx + k.ux * t + k.uy * w * side); var y = Round(sy + k.uy * t - k.ux * w * side);
+              l.fillStyle = "rgba(30,12,10,0.35)"; l.fillRect(x - 1, y, 3, 2);
+              l.fillStyle = "rgba(214,96,52," + warm.toFixed(3) + ")"; l.fillRect(x, y, 2, 1);
+            }
+            for (int j = -2; j <= 2; j++) {   // the far end
+              var x = Round(sx + k.ux * L + k.uy * w * j / 2); var y = Round(sy + k.uy * L - k.ux * w * j / 2);
+              l.fillStyle = "rgba(214,96,52," + warm.toFixed(3) + ")"; l.fillRect(x, y, 2, 2);
+            }
+            return;
+          }
+          if (k.st != "log") return;
+          var al = Max(0, Min(1, (C.log - k.stT) / C.fade));
+          if (al <= 0) return;
+          var r = Round(dwTurn(k) / (PI / 32)) * (PI / 32);
+          l.globalAlpha = al;
+          l.save(); l.translate(sx, sy); l.rotate(r); l.drawImage(SP["deadtree"][4].n, -18, -64); l.restore();
+          spr("deadtree", 3, sx, sy - 40, false, false, al);
+          l.globalAlpha = 1;
+        }
+        // Сухостой among the actors: it comes up out of the mist; a blow shakes it and chips fly; felled, it creaks and leans,
+        // then falls about its foot (in 64ths of a turn), breaking at the notch: the stump stays (dwGround draws the trunk lying)
+        static void drawDw(Game s, Foe k, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.deadwood; var sx = X(k.x); var sy = Y(k.y);
+          if (sx < -90 || sy < -20 || sx > W + 90 || sy > H + 140) return;
+          var al = k.st == "gone" ? Max(0, 1 - k.stT / C.fade) : Min(1, k.t / C.rise);
+          pxEllipse(l, sx, sy, 12, 4, "rgba(10,8,6," + (0.4 * al).toFixed(3) + ")");
+          if (k.st == "creak" || k.st == "drop") {
+            var turn = dwTurn(k); var q = k.st == "drop" ? k.stT / C.drop : 0;
+            var r = k.st == "creak" ? Sign(turn != 0 ? turn : 1) * (0.02 + 0.06 * k.stT / C.creak) * (1 + 0.4 * Sin(k.stT * 40)) : turn * (0.08 + 0.92 * q * q);
+            spr("deadtree", 3, sx, sy - 40);
+            l.save(); l.translate(sx, sy - Round(15 * (1 - q * q))); l.rotate(Round(r / (PI / 32)) * (PI / 32)); l.drawImage(SP["deadtree"][4].n, -18, -64); l.restore();
+            return;
+          }
+          var hit = k.st == "stand" && s.t - k.restAt < 0.15; var late = k.st == "stand" && k.t > C.life - 4 && Floor(s.t * 8) % 4 == 0;
+          spr("deadtree", Min(2, k.hits), sx + (hit || late ? (Floor(s.t * 40) % 2 != 0 ? 1 : -1) : 0), sy - 40, false, false, al);
+        }
+        // its effects: mist curls away from its foot as it comes out; a blow springs pale chips out of the notch; it comes down,
+        // dust bursting up all along the trunk and twigs jumping off it
+        static void dwFx(Fx f, Func<double, double> X, Func<double, double> Y)
+        {
+          if (f.type == "dwup") {
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y);
+            for (int i = 0; i < 10; i++) {
+              var b = i / 10.0 * PI * 2 + f.seed * 6; var d = 6 + k * 18 + 4 * hash(i, f.seed); var z = Round(2 + k * 4);
+              l.globalAlpha = 0.45 * a; l.fillStyle = i % 2 != 0 ? "#c8ccd4" : "#9aa0ac";
+              l.fillRect(Round(cx + Cos(b) * d) - z, Round(cy - 4 + Sin(b) * d * 0.45 - k * 8) - 1, z * 2, 2);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "dwhit") {
+            var k = f.t / f.life; var cx = X(f.x) + 3; var cy = Y(f.y) - 16;
+            for (int i = 0; i < 8; i++) {
+              var b = -PI * (0.1 + 0.8 * hash(i, f.seed)) + (i % 2 != 0 ? 0 : PI * 0.2); var d = (4 + 12 * hash(i + 9, f.seed)) * Min(1, k * 3);
+              l.globalAlpha = Max(0, 1 - k * 1.4); l.fillStyle = i % 3 != 0 ? "#d8b680" : "#f2dcae";
+              l.fillRect(Round(cx + Cos(b) * d), Round(cy + Sin(b) * d + k * k * 22), i % 3 != 0 ? 1 : 2, 1);
+            }
+            l.globalAlpha = 1;
+          } else {
+            var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var L = CONFIG.deadwood.len * PPU;
+            for (int i = 0; i < 9; i++) {
+              var t = (0.1 + i / 9.0) * L; var z = Round(3 + k * 7 + 2 * hash(i, f.seed)); var x = Round(cx + f.dx * t); var y = Round(cy + f.dy * t - k * (6 + 6 * hash(i + 3, f.seed)));
+              l.globalAlpha = 0.5 * a; l.fillStyle = i % 2 != 0 ? "#8a7e6a" : "#a89c84"; l.fillRect(x - z, y - z + 2, z * 2, z * 2 - 2);
+            }
+            for (int i = 0; i < 12; i++) {
+              var t = hash(i + 30, f.seed) * L; double side = i % 2 != 0 ? 1 : -1; var d = (4 + 10 * hash(i + 50, f.seed)) * Min(1, k * 2.5);
+              l.globalAlpha = Max(0, 1 - k * 1.6); l.fillStyle = i % 3 != 0 ? "#4e463a" : "#9e937c";
+              l.fillRect(Round(cx + f.dx * t + f.dy * side * d), Round(cy + f.dy * t - f.dx * side * d - d * 0.6 + k * k * 10), 1, 1);
+            }
+            l.globalAlpha = 1;
+          }
+        }
+        // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
         // the scorch fades with the smoke
         static readonly string[] HAY = { "#3e2c0c", "#73581c", "#a8862e", "#d2b04e", "#f0d888" };
         static void rickGround(Game s, Func<double, double> X, Func<double, double> Y)

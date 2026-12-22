@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 43' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 44' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 26,Дары элиты · 1 из 17' && evCodex.cards === 26 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 27,Дары элиты · 1 из 17' && evCodex.cards === 27 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -5206,6 +5206,42 @@ const META = {
     rickT.first === 155 && rickT.up && rickT.slow >= 0.3 && rickT.slow <= 0.5 && rickT.bat > 0.8 && rickT.hit1 === '1:false' && rickT.rest === 1 && rickT.lit === 'true:1' && rickT.litEv
       && rickT.caught === '3.0,3.0,false' && rickT.burnt >= 1.5 && rickT.burnt <= 2.6 && rickT.far && rickT.flung && rickT.set >= 3 && rickT.out && rickT.kills >= 1 && rickT.gone && rickT.next === 150
       && rickT.wind && rickT.byFoe === 'true:1' && rickT.finale === null && rickT.forest === 1e9 && rickT.pic > 30, JSON.stringify(rickT));
+
+  // Сухостой: a dead tree comes out of the mist near the hero in the forest; two blows notch it, the third fells it the way
+  // with the most foes under the trunk (never onto the hero): it creaks, falls, strikes those under it (70, they die) and
+  // leaves a foe off the line alone; the trunk lies as logs a walker is pushed out of and the hero steps over, then it
+  // crumbles. Not felled in time it sinks back into the mist; none in the finale or on the field
+  const dwT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.deadwood, r = {};
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'dwT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y, hp) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.speed = 0; e.hp = e.maxHp = hp || 1e5; return e; };
+    const g = mk('forest'), h = g.hero, ev = [];
+    r.first = g.dwT;
+    const t0 = g.t; g.dwT = g.t; step(g, 1, ev); r.up = ev.includes('dwup');
+    const k = g.dw; k.x = h.x; k.y = h.y + 5 + 30; step(g, 60);
+    const line = [12, 22, 32].map(d => foe(g, 'skeleton', k.x + 1, k.y + d, 50)), side = foe(g, 'skeleton', k.x + 30, k.y + 20, 50);
+    const near = foe(g, 'skeleton', k.x - 2, k.y - 14, 50);   // between the tree and the hero: the way to it is barred (the hero is there)
+    S.damageEnemy(g, k, 5, 0, -1, 0); r.hit1 = k.hits + ':' + k.st; S.damageEnemy(g, k, 5, 0, -1, 0); r.rest = k.hits;
+    step(g, 16); S.damageEnemy(g, k, 5, 0, -1, 0); step(g, 16); g.events.length = 0; S.damageEnemy(g, k, 5, 0, -1, 0);
+    r.creak = k.st + ':' + g.events.includes('dwcreak') + ':' + g.dwFelled; r.way = Math.round(k.ux * 100) / 100 + ',' + Math.round(k.uy * 100) / 100;
+    const hp = h.hp; step(g, Math.ceil(60 * (C.creak + C.drop)) + 3, ev);
+    r.fell = k.st + ':' + ev.includes('dwfall') + ':' + line.map(e => e.dead).join() + ':' + side.dead + ':' + Math.round(side.hp) + ':' + near.dead + ':' + g.dwKills + ':' + g.dwBest + ':' + (h.hp === hp);
+    const logs = g.mounds.filter(m => m.trunk === k.n); r.logs = logs.length;
+    const m = logs[1], w = foe(g, 'skeleton', m.x, m.y, 50); step(g, 1); r.pushed = Math.hypot(w.x - m.x, w.y + w.r * 0.6 - m.y) >= C.lr - 0.01;
+    h.x = m.x; h.y = m.y - 5; step(g, 1); r.over = Math.hypot(h.x - m.x, h.y + 5 - m.y) < 0.5;
+    step(g, 60 * C.log + 2); r.gone = g.dw === null && !g.mounds.some(q => q.trunk); r.next = Math.round(g.dwT - t0);
+    const g2 = mk('forest'); g2.dwT = g2.t; const ev2 = []; step(g2, 60 * (C.life + 0.2), ev2); r.sank = ev2.includes('dwgone') && g2.dwGone === 1 && g2.dwFelled === 0;
+    step(g2, 60 * C.fade + 2); r.sankGone = g2.dw === null;
+    const g3 = mk('forest'); g3.finale = true; g3.dwT = g3.t; step(g3, 2); r.finale = g3.dw;
+    r.field = mk('field').dwT; r.pic = [0, 1, 2, 3, 4].map(f => S.renderer.sprite('deadtree', f).height).join();
+    return r;
+  });
+  check('Сухостой: выходит из тумана у героя; три удара валят его туда, где под стволом больше врагов (не на героя), ствол давит их и не трогает врага в стороне; бревно не пускает врага, а герой перешагивает; потом рассыпается; несрубленное уходит в туман',
+    dwT.first === 100 && dwT.up && dwT.hit1 === '1:stand' && dwT.rest === 1 && dwT.creak === 'creak:true:1' && dwT.way === '0,1'
+      && dwT.fell === 'log:true:true,true,true:false:50:false:3:3:true' && dwT.logs >= 4 && dwT.pushed && dwT.over && dwT.gone && dwT.next === 100
+      && dwT.sank && dwT.sankGone && dwT.finale === null && dwT.field === 1e9 && /^80,80,80,80,80$/.test(dwT.pic), JSON.stringify(dwT));
 
   // Осечка: a shaman struck while the spell glows in his hand loses it: it bursts at his hand, every foe by it (he too)
   // takes 70% of his full health, and he casts again only after his full `every`; a caster by the burst that is glowing

@@ -52,7 +52,7 @@ namespace Twilight.Core
           var q = CONFIG.cavein.squash;
           bool log = false;
           for (var (l_m, i_m) = (s.mounds, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m];
-            if (T(m.dam) && jump) continue;
+            if (T(m.dam) && jump || T(m.trunk) && o == s.hero) continue;   // a dash jumps a beaver's log; the hero steps over a fallen dead tree
             var R = m.r + pad; var dx = o.x - m.x; var dy = (o.y + foot - m.y) / q; var d2 = dx * dx + dy * dy;
             if (d2 >= R * R) continue;
             if (T(m.dam)) log = true;

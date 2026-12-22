@@ -87,6 +87,8 @@ namespace Twilight.App
             ["ploughup"] = new[] { "В ржи встала призрачная соха: возьмись за неё", "good" },
             ["lshadeup"] = new[] { "Солнце садится: твоя долгая тень держит врагов", "good" },
             ["ploughgone"] = new[] { "Соха растаяла в ржи", "" },
+            ["dwup"] = new[] { "Из тумана вышел сухостой: свали его на врагов", "good" },
+            ["dwgone"] = new[] { "Сухостой ушёл в туман", "" },
             ["rickup"] = new[] { "В ржи встала скирда: заведи врагов в сено и подожги", "good" },
             ["ricklit"] = new[] { "Скирда вспыхнула!", "good" },
             ["rickgone"] = new[] { "Ветер разнёс скирду", "" },
@@ -144,6 +146,7 @@ namespace Twilight.App
             ["sailup"] = ("sail", 0.6),
             ["ploughup"] = ("plough", 0.6),
             ["rickup"] = ("rick", 0.6),
+            ["dwup"] = ("deadwood", 0.6),
             ["lshadeup"] = ("longshade", 0.6),
             ["bankshot"] = ("banks", 0.3),
             ["misfire"] = ("misfire", 0.3),
@@ -249,6 +252,7 @@ namespace Twilight.App
                 else if ((ev == "gasboom" || ev == "gasboomfar") && game.gasEv >= CONFIG.gas.banner) showBanner("Газ рванул: врагов " + JsNum.ToString(game.gasEv), "good");
                 else if (ev == "funnelshut" && T(game.funnelEv)) showBanner("Воронка проглотила врагов: " + JsNum.ToString(game.funnelEv), "good");
                 else if (ev == "lshadeend") { var v = game.lshade; bool held = v != null && T(v.held); showBanner(held ? "Солнце село. Тень удержала врагов: " + JsNum.ToString(v.held) : "Солнце село", held ? "good" : ""); }
+                else if (ev == "dwfall") { var dwk = game.dw; bool kl = dwk != null && T(dwk.kills); showBanner(kl ? "Сухостой рухнул и придавил врагов: " + JsNum.ToString(dwk.kills) : "Сухостой рухнул", kl ? "good" : ""); }
                 else if (ev == "rickout") { var rk = game.rick; bool set = rk != null && T(rk.@set); showBanner(set ? "Скирда сгорела. Огонь перекинулся на врагов: " + JsNum.ToString(rk.@set) : "Скирда сгорела", set ? "good" : ""); }
                 else if (ev == "ploughend") { var p = game.plough; bool rings = p != null && T(p.rings); showBanner(rings ? "Соха рассыпалась. Колец: " + JsNum.ToString(p.rings) + ", сожжено врагов: " + JsNum.ToString(p.kills) : "Соха рассыпалась", rings ? "good" : ""); }
                 else if (ev == "sailend") { var s = game.sail; bool rams = s != null && T(s.rams); showBanner(rams ? "Ладья рассыпалась. Протаранено врагов: " + JsNum.ToString(s.rams) : "Ладья рассыпалась", rams ? "good" : ""); }

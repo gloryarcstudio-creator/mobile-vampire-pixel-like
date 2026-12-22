@@ -469,6 +469,9 @@ namespace Twilight.Core
         public LShade lshade;
         public double rickT = double.NaN;   // Скирда (C262): the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
         public Foe rick;
+        public double dwT = double.NaN;   // Сухостой (C270): the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+        public Foe dw;
+        public double dwN = double.NaN, dwHits = double.NaN, dwFelled = double.NaN, dwCrushed = double.NaN, dwKills = double.NaN, dwHero = double.NaN, dwGone = double.NaN, dwBest = double.NaN;
         public double rickN = double.NaN, rickLit = double.NaN, rickByFoe = double.NaN, rickGone = double.NaN, rickSet = double.NaN, rickKills = double.NaN, rickEmbers = double.NaN, rickBest = double.NaN;
         public double lshadeN = double.NaN, lshadeHeld = double.NaN, lshadeBest = double.NaN, lshadeSndT = double.NaN;
         public List<IceHole> ice;   // Тонкий лёд (C251): sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
@@ -1068,6 +1071,9 @@ namespace Twilight.Core
         public double tick = double.NaN, emberT = double.NaN, flung = double.NaN, @set = double.NaN;
         public List<Ember> embers;
         public double rickN = double.NaN;   // a foe the rick set alight: which rick
+        public bool deadwood;   // Сухостой: the dead tree itself (a prop): standing, creaking, falling, lying; the way it falls; foes under it, felled
+        public string st;
+        public double stT = double.NaN, ux = double.NaN, uy = double.NaN, crushed = double.NaN, kills = double.NaN;
         public double wx = double.NaN;
         public double wy = double.NaN;
         public double legLeft = double.NaN;
@@ -1940,6 +1946,7 @@ namespace Twilight.Core
         public double life = double.NaN;
         public double seed = double.NaN;
         public double dam = double.NaN;
+        public double trunk = double.NaN;   // Сухостой: a log of the fallen dead tree `trunk`
         public double ax = double.NaN;
         public double ay = double.NaN;
         public double i = double.NaN;

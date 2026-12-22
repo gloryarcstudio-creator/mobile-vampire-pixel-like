@@ -89,6 +89,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.lshadeT)) s.lshadeT = MAPS[s.mapId].longshade ? s.t + 30 : 1e9;
             if (double.IsNaN(s.lshadeSndT)) s.lshadeSndT = -9;   // and before the long shadow (C248)
             if (double.IsNaN(s.lshadeN)) { s.lshadeN = 0; s.lshadeHeld = 0; s.lshadeBest = 0; }
+            if (double.IsNaN(s.dwT)) s.dwT = MAPS[s.mapId].deadwood ? s.t + 30 : 1e9;   // and before the dead trees (C270)
+            if (double.IsNaN(s.dwN)) { s.dwN = 0; s.dwHits = 0; s.dwFelled = 0; s.dwCrushed = 0; s.dwKills = 0; s.dwHero = 0; s.dwGone = 0; s.dwBest = 0; }
             if (double.IsNaN(s.rickT)) s.rickT = MAPS[s.mapId].rick ? s.t + 30 : 1e9;   // and before the hay rick (C262)
             if (double.IsNaN(s.rickN)) { s.rickN = 0; s.rickLit = 0; s.rickByFoe = 0; s.rickGone = 0; s.rickSet = 0; s.rickKills = 0; s.rickEmbers = 0; s.rickBest = 0; }
             if (double.IsNaN(s.leafPool)) { s.leafPool = 0; s.leafCalm = 0; s.leafIn = 0; s.leafMended = 0; s.leafMends = 0; }   // and before Подорожник (C263)

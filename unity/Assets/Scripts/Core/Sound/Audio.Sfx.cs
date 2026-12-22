@@ -525,6 +525,11 @@ namespace Twilight.Core.Sound
                 ["misfire"] = (130, () => { tone(900, 1700, 0.05, "triangle", 0.012); tone(320, 60, 0.16, "square", 0.022, 0.03); puff(0.09, 0.012); tone(2400, 900, 0.07, "sine", 0.005, 0.06); }),   // Осечка: the spell squeals and pops in the caster's hand
                 ["lshadehold"] = (150, () => { tone(140, 90, 0.12, "sine", 0.035); tone(70, 55, 0.1, "square", 0.006, 0.01); }),
                 ["lshadeend"] = (600, () => { Each(new double[] { 392, 262 }, (f, i) => tone(f, f * 0.99, 0.6, "triangle", 0.009, i * 0.2)); }),
+                ["dwup"] = (800, () => { puff(0.5, 0.012); tone(410, 370, 0.22, "sine", 0.009, 0.12); tone(410, 360, 0.36, "sine", 0.009, 0.44); }),   // Сухостой: it comes out of the mist, an owl hoots twice
+                ["dwhit"] = (150, () => { tone(260, 140, 0.07, "square", 0.02); scrape(0.05, 0.02); tone(900, 600, 0.03, "triangle", 0.006); }),   // a blow bites into the dead wood: a dry tock
+                ["dwcreak"] = (700, () => { tone(70, 96, 0.7, "sawtooth", 0.02); tone(140, 118, 0.6, "square", 0.006, 0.1); for (int i = 0; i < 4; i++) tone(1200 - i * 150, 900, 0.02, "square", 0.004, 0.15 + i * 0.13); }),   // felled: the trunk groans, fibres crack
+                ["dwfall"] = (500, () => { tone(90, 30, 0.5, "sine", 0.06); roar(0.5, 0.05, 0.2); scrape(0.4, 0.03); for (int i = 0; i < 5; i++) tone(2000 - i * 250, 1200, 0.02, "square", 0.005, 0.05 + i * 0.05); }),   // it crashes down, twigs snapping
+                ["dwgone"] = (600, () => { puff(0.6, 0.012); Each(new double[] { 523, 392 }, (f, i) => tone(f, f * 0.97, 0.4, "triangle", 0.006, i * 0.18)); }),   // not felled, it sinks back into the mist
                 ["rickup"] = (800, () => { scrape(0.45, 0.025); puff(0.3, 0.02); Each(new double[] { 392, 523 }, (f, i) => tone(f, f, 0.4, "triangle", 0.01, 0.15 + i * 0.12)); }),   // Скирда: hay rustles up out of the rye
                 ["rickhit"] = (150, () => { scrape(0.14, 0.03); tone(150, 110, 0.08, "sine", 0.03); }),   // a blow in the hay: a soft thump and a rustle
                 ["ricklit"] = (400, () => { roar(0.8, 0.07, 0.15); tone(90, 50, 0.4, "sine", 0.05); for (int i = 0; i < 5; i++) tone(1800 - i * 200, 900, 0.03, "square", 0.006, 0.08 + i * 0.07); }),   // it goes up with a whoosh and a crackle

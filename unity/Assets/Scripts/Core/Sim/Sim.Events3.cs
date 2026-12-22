@@ -373,6 +373,86 @@ namespace Twilight.Core
             }
           }
         }
+        // Сухостой (maps with `deadwood`): a dead tree comes out of the mist near the hero. The hero's blows (it lies in the grid
+        // beside the lanterns) fell it: it creaks, then comes down on all under its trunk, and the trunk lies there as a row of
+        // logs (s.mounds with `trunk`) walkers must go round. Placed by a hash of the run's seed
+        internal static void dwDir(Game s, Foe k, double nx, double ny)
+        {   // the way it falls: of the sixteen ways round, the one with the most foes under the trunk, never one that would come down
+            // on the hero where he stands; on a tie the nearest to away from the blow (or from the hero)
+          var h = s.hero; var C = CONFIG.deadwood; var step = PI / 8;
+          var a0 = Round((Hypot(nx, ny) > 0.1 ? Atan2(ny, nx) : Atan2(k.y - h.y - CONFIG.bog.foot, k.x - h.x)) / step) * step;
+          double best = -1, ba = a0;
+          for (int i = 0; i < 16; i++) {
+            var a = a0 + (i % 2 != 0 ? -1 : 1) * Ceil(i / 2.0) * step;   // 0, −1, +1, −2, +2 … sixteenths from away
+            k.ux = Cos(a); k.uy = Sin(a);
+            if (dwOn(k, h.x, h.y + CONFIG.bog.foot, h.r + 4)) continue;
+            double n = 0;
+            forEnemiesNear(s, k.x + k.ux * C.len / 2, k.y + k.uy * C.len / 2, C.len / 2 + C.wide, e => { if (!e.prop && !e.dead && !e.under && dwOn(k, e.x, e.y + e.r * 0.6, e.r * 0.6)) n++; });
+            if (n > best) { best = n; ba = a; }
+          }
+          k.ux = Cos(ba); k.uy = Sin(ba);
+        }
+        internal static bool dwOn(Foe k, double x, double y, double pad)
+        {   // whether a point lies under the fallen trunk (within `wide` + pad of it, from its foot to its crown)
+          var C = CONFIG.deadwood; double dx = x - k.x, dy = y - k.y, t = dx * k.ux + dy * k.uy;
+          return t >= 0 && t <= C.len && Abs(dx * k.uy - dy * k.ux) < C.wide + pad;
+        }
+        internal static void dwHit(Game s, Foe k, double nx, double ny)
+        {   // a weapon's blow on the tree (damageEnemy): chips fly; the `hits`-th fells it
+          var C = CONFIG.deadwood;
+          if (k.st != "stand" || k.t < C.rise || s.t - k.restAt < C.rest) return;
+          k.restAt = s.t; k.hits++; s.dwHits++;
+          addFx(s, new Fx { type = "dwhit", x = k.x, y = k.y, seed = (k.seed + k.hits * 0.29) % 1, t = 0, life = 0.4 });
+          if (k.hits < C.hits) { s.events.Add("dwhit"); return; }
+          dwDir(s, k, nx, ny);
+          k.st = "creak"; k.stT = 0; k.hid = true; s.dwFelled++;
+          s.events.Add("dwcreak");
+        }
+        internal static void dwFall(Game s, Foe k)
+        {   // the trunk comes down: foes under it are struck and thrown aside, the hero under it hurt; it lies as logs
+          var C = CONFIG.deadwood; var h = s.hero; var mul = enemyHpMul(s); var src = s.dmgSrc;
+          s.dmgSrc = null;
+          forEnemiesNear(s, k.x + k.ux * C.len / 2, k.y + k.uy * C.len / 2, C.len / 2 + C.wide, e => {
+            if (e.prop || e.dead || e.under || !dwOn(k, e.x, e.y + e.r * 0.6, e.r * 0.6)) return;
+            var side = (e.x - k.x) * k.uy - (e.y - k.y) * k.ux >= 0 ? 1 : -1;
+            k.crushed++; s.dwCrushed++;
+            damageEnemy(s, e, C.dmg * mul * (e.boss ? C.boss : 1), k.uy * side, -k.ux * side, C.kb);
+            if (e.dead) { k.kills++; s.dwKills++; }
+          });
+          s.dmgSrc = src;
+          if (!(h.dashT > 0) && h.iframes <= 0 && dwOn(k, h.x, h.y + CONFIG.bog.foot, h.r * 0.5)) { hurtHero(s, C.hero, "deadwood", k.x, k.y); s.dwHero++; }
+          s.dwBest = Max(s.dwBest, k.kills);
+          var q = CONFIG.cavein.squash; var seg = 1.6 * C.lr / Sqrt(k.ux * k.ux + (k.uy / q) * (k.uy / q)); var cnt = Ceil((C.len - 2 * C.lr) / seg) + 1;
+          for (int i = 0; i < cnt; i++) {
+            var t = C.lr + (C.len - 2 * C.lr) * i / (cnt - 1);
+            s.mounds.Add(new Mound { x = k.x + k.ux * t, y = k.y + k.uy * t, r = C.lr, t = 0, life = C.log, seed = k.seed, trunk = k.n });
+          }
+          addFx(s, new Fx { type = "dwfall", x = k.x, y = k.y, dx = k.ux, dy = k.uy, seed = k.seed, t = 0, life = 0.7 });
+          s.events.Add("dwfall");
+        }
+        internal static void dwSystem(Game s, double dt)
+        {
+          var C = CONFIG.deadwood; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (s.dw == null && s.t >= s.dwT) {
+            s.dwT = s.t + C.every;
+            if (s.finale && !s.endless) return;
+            var n = ++s.dwN; double u(double j) => bogHash(s.bogSeed, 4300 + n, j);
+            var a = h.moving ? Atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * PI * 2; var d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+            s.dw = new Foe { id = s.nextId++, prop = true, deadwood = true, n = n, x = h.x + Cos(a) * d, y = h.y + foot + Sin(a) * d * 0.8, r = C.r, t = 0, st = "stand", stT = 0,
+              hits = 0, restAt = -1e9, ux = 0, uy = 0, crushed = 0, kills = 0, dead = false, hid = true, seed = u(3) };
+            addFx(s, new Fx { type = "dwup", x = s.dw.x, y = s.dw.y, seed = s.dw.seed, t = 0, life = C.rise + 0.4 });
+            s.events.Add("dwup");
+          }
+          var k = s.dw;
+          if (k == null) return;
+          k.t += dt; k.stT += dt;
+          if (k.st == "stand") {
+            k.hid = k.t < C.rise * 0.5;   // not in the grid till it is half out of the mist
+            if (k.t >= C.life) { k.st = "gone"; k.stT = 0; k.hid = true; k.dead = true; s.dwGone++; s.events.Add("dwgone"); }
+          } else if (k.st == "creak") { if (k.stT >= C.creak) { k.st = "drop"; k.stT = 0; } }
+          else if (k.st == "drop") { if (k.stT >= C.drop) { k.st = "log"; k.stT = 0; k.dead = true; dwFall(s, k); } }
+          else if (k.stT >= (k.st == "log" ? C.log : C.fade)) s.dw = null;   // the logs crumble away; one that sank back is gone
+        }
         internal static void longshadeSystem(Game s, double dt)
         {
           var C = CONFIG.longshade; var h = s.hero;

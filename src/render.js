@@ -2235,6 +2235,38 @@ function createRenderer(canvas) {
     for (const [x, y] of pts) { l.fillStyle = '#1a1226'; l.fillRect(x - 1, y, 2, 1); l.fillRect(x - 1, y - 1, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillStyle = '#b496f0'; l.fillRect(x, y - 1, 1, 1); }
     l.globalAlpha = 1;
   }
+  // Сухостой: the turn that lays the tree along the way it falls (from standing, its crown up the screen)
+  const dwTurn = k => { const a = Math.atan2(k.uy, k.ux) + Math.PI / 2; return a > Math.PI ? a - 2 * Math.PI : a; };
+  // while it creaks, a band of dots on the ground where the trunk will come down, warmer as it goes; then the trunk lies
+  // there broken off its stump, crumbling to dust at the end
+  function dwGround(s, X, Y) {
+    const k = s.dw, C = CONFIG.deadwood, sx = X(k.x), sy = Y(k.y);
+    if (k.st === 'creak' || k.st === 'drop') {
+      const q = k.st === 'drop' ? 1 : k.stT / C.creak, L = C.len * PPU, w = C.wide * PPU, n = Math.max(2, Math.round(L / 5));
+      const warm = 0.35 + 0.45 * q * Math.abs(Math.sin(k.stT * 14));
+      l.fillStyle = `rgba(226,74,44,${(0.12 + 0.24 * q).toFixed(3)})`;   // the band itself, filling in as it creaks
+      l.beginPath(); l.moveTo(sx + k.uy * w, sy - k.ux * w); l.lineTo(sx + k.ux * L + k.uy * w, sy + k.uy * L - k.ux * w);
+      l.lineTo(sx + k.ux * L - k.uy * w, sy + k.uy * L + k.ux * w); l.lineTo(sx - k.uy * w, sy + k.ux * w); l.closePath(); l.fill();
+      for (const side of [-1, 1]) for (let i = 0; i <= n; i++) {
+        const t = i / n * L, x = Math.round(sx + k.ux * t + k.uy * w * side), y = Math.round(sy + k.uy * t - k.ux * w * side);
+        l.fillStyle = 'rgba(30,12,10,0.35)'; l.fillRect(x - 1, y, 3, 2);
+        l.fillStyle = `rgba(214,96,52,${warm.toFixed(3)})`; l.fillRect(x, y, 2, 1);
+      }
+      for (let j = -2; j <= 2; j++) {   // the far end
+        const x = Math.round(sx + k.ux * L + k.uy * w * j / 2), y = Math.round(sy + k.uy * L - k.ux * w * j / 2);
+        l.fillStyle = `rgba(214,96,52,${warm.toFixed(3)})`; l.fillRect(x, y, 2, 2);
+      }
+      return;
+    }
+    if (k.st !== 'log') return;
+    const al = Math.max(0, Math.min(1, (C.log - k.stT) / C.fade));
+    if (al <= 0) return;
+    const r = Math.round(dwTurn(k) / (Math.PI / 32)) * (Math.PI / 32);
+    l.globalAlpha = al;
+    l.save(); l.translate(sx, sy); l.rotate(r); l.drawImage(SP.deadtree[4].n, -18, -64); l.restore();
+    spr('deadtree', 3, sx, sy - 40, false, false, al);
+    l.globalAlpha = 1;
+  }
   // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
   // the scorch fades with the smoke
   function rickGround(s, X, Y) {
@@ -4731,6 +4763,7 @@ function createRenderer(canvas) {
     if (s.plough) ploughGround(s, X, Y);   // Обережная борозда: the furrow, and where the plough waits
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
@@ -4900,7 +4933,8 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
-    for (const m of s.mounds) actors.push({ mound: m, x: m.x, y: m.y });
+    for (const m of s.mounds) if (!m.trunk) actors.push({ mound: m, x: m.x, y: m.y });   // a fallen dead tree is drawn on the ground (dwGround)
+    if (s.dw && s.dw.st !== 'log') actors.push({ dwS: s.dw, x: s.dw.x, y: s.dw.y - CONFIG.bog.foot });   // Сухостой
     for (let j = 0; j < s.stakes.length; j++) {   // Частокол: the stakes, and the rope between two standing side by side
       const k = s.stakes[j], n = s.stakes[j + 1];
       if (k.dead || k.t < 0) continue;
@@ -5198,6 +5232,23 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(sx + (flip ? 1 : -1) * (8 + i * 6 + q * 6)), Math.round(sy - 1 - q * 10), 1, 1);
         }
         l.globalAlpha = 1;
+        continue;
+      }
+      if (a.dwS) {   // Сухостой: it comes up out of the mist; a blow shakes it and chips fly; felled, it creaks and leans, then
+        // falls about its foot (in 64ths of a turn), breaking at the notch: the stump stays (dwGround draws the trunk lying)
+        const k = a.dwS, C = CONFIG.deadwood, sx = X(k.x), sy = Y(k.y);
+        if (sx < -90 || sy < -20 || sx > W + 90 || sy > H + 140) continue;
+        const al = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.fade) : Math.min(1, k.t / C.rise);
+        pxEllipse(l, sx, sy, 12, 4, `rgba(10,8,6,${(0.4 * al).toFixed(3)})`);
+        if (k.st === 'creak' || k.st === 'drop') {
+          const turn = dwTurn(k), q = k.st === 'drop' ? k.stT / C.drop : 0;
+          const r = k.st === 'creak' ? Math.sign(turn || 1) * (0.02 + 0.06 * k.stT / C.creak) * (1 + 0.4 * Math.sin(k.stT * 40)) : turn * (0.08 + 0.92 * q * q);
+          spr('deadtree', 3, sx, sy - 40);
+          l.save(); l.translate(sx, sy - Math.round(15 * (1 - q * q))); l.rotate(Math.round(r / (Math.PI / 32)) * (Math.PI / 32)); l.drawImage(SP.deadtree[4].n, -18, -64); l.restore();
+          continue;
+        }
+        const hit = k.st === 'stand' && s.t - k.restAt < 0.15, late = k.st === 'stand' && k.t > C.life - 4 && Math.floor(s.t * 8) % 4 === 0;
+        spr('deadtree', Math.min(2, k.hits), sx + (hit || late ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0), sy - 40, false, false, al);
         continue;
       }
       if (a.rickS) {   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
@@ -6028,7 +6079,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -6516,7 +6567,7 @@ function createRenderer(canvas) {
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
-        for (const m of s.mounds) if (!m.dam) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
+        for (const m of s.mounds) if (!m.dam && !m.trunk) light(X(m.x), Y(m.y) - 16, 26, 0.4 * Math.min(1, (m.life - m.t) / 1.5));   // the crystals in a fresh heap glimmer
         for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mimic) light(X(e.x), Y(e.y) - 12, 34 + (Math.floor(now * 6 + e.phase * 5) % 3) * 2, 0.95);   // and so do the false ones
         for (const e of s.enemies) if (!e.dead && e.burnT > 0) light(X(e.x), Y(e.y) - 8, 14, 0.5);   // foes set alight glow
         for (const e of s.enemies) if (!e.dead && e.litT > 0) light(X(e.x), Y(e.y) - 6, 24, 0.75);   // so does a moth alight, brighter
@@ -7682,6 +7733,34 @@ function createRenderer(canvas) {
         l.globalAlpha = a;
         for (let i = 0; i < 6; i++) { const b = i / 6 * Math.PI * 2 + 0.3, d = 2 + k * 7; l.fillStyle = i % 2 ? '#ffc04a' : '#ff7a24'; l.fillRect(Math.round(cx + Math.cos(b) * d), Math.round(cy - 3 + Math.sin(b) * d * 0.6 - k * 3), 1, 2); }
         l.fillStyle = '#fff0b0'; if (k < 0.4) l.fillRect(cx - 1, cy - 4, 2, 2);
+        l.globalAlpha = 1;
+      } else if (f.type === 'dwup') {   // Сухостой: mist curls away from its foot as it comes out of it
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 10; i++) {
+          const b = i / 10 * Math.PI * 2 + f.seed * 6, d = 6 + k * 18 + 4 * hash(i, f.seed), z = Math.round(2 + k * 4);
+          l.globalAlpha = 0.45 * a; l.fillStyle = i % 2 ? '#c8ccd4' : '#9aa0ac';
+          l.fillRect(Math.round(cx + Math.cos(b) * d) - z, Math.round(cy - 4 + Math.sin(b) * d * 0.45 - k * 8) - 1, z * 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'dwhit') {   // a blow bites into it: pale chips spring out of the notch and fall
+        const k = f.t / f.life, cx = X(f.x) + 3, cy = Y(f.y) - 16;
+        for (let i = 0; i < 8; i++) {
+          const b = -Math.PI * (0.1 + 0.8 * hash(i, f.seed)) + (i % 2 ? 0 : Math.PI * 0.2), d = (4 + 12 * hash(i + 9, f.seed)) * Math.min(1, k * 3);
+          l.globalAlpha = Math.max(0, 1 - k * 1.4); l.fillStyle = i % 3 ? '#d8b680' : '#f2dcae';
+          l.fillRect(Math.round(cx + Math.cos(b) * d), Math.round(cy + Math.sin(b) * d + k * k * 22), i % 3 ? 1 : 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'dwfall') {   // it comes down: dust bursts up all along the trunk and twigs jump off it
+        const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), L = CONFIG.deadwood.len * PPU;
+        for (let i = 0; i < 9; i++) {
+          const t = (0.1 + i / 9) * L, z = Math.round(3 + k * 7 + 2 * hash(i, f.seed)), x = Math.round(cx + f.dx * t), y = Math.round(cy + f.dy * t - k * (6 + 6 * hash(i + 3, f.seed)));
+          l.globalAlpha = 0.5 * a; l.fillStyle = i % 2 ? '#8a7e6a' : '#a89c84'; l.fillRect(x - z, y - z + 2, z * 2, z * 2 - 2);
+        }
+        for (let i = 0; i < 12; i++) {
+          const t = hash(i + 30, f.seed) * L, side = i % 2 ? 1 : -1, d = (4 + 10 * hash(i + 50, f.seed)) * Math.min(1, k * 2.5);
+          l.globalAlpha = Math.max(0, 1 - k * 1.6); l.fillStyle = i % 3 ? '#4e463a' : '#9e937c';
+          l.fillRect(Math.round(cx + f.dx * t + f.dy * side * d), Math.round(cy + f.dy * t - f.dx * side * d - d * 0.6 + k * k * 10), 1, 1);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'rickout') {   // it falls in: a burst of sparks, then smoke rolling up off the heap
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y);

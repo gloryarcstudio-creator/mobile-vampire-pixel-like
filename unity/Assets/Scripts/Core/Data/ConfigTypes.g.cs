@@ -81,6 +81,7 @@ namespace Twilight.Core
         public CfgPlough plough;
         public CfgLongshade longshade;
         public CfgRick rick;
+        public CfgDeadwood deadwood;
         public CfgMisfire misfire;
         public CfgStarfall starfall;
         public CfgCaptive captive;
@@ -1292,6 +1293,29 @@ namespace Twilight.Core
         public double emberR = double.NaN;
         public double fly = double.NaN;
         public double land = double.NaN;
+        public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgDeadwood
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double r = double.NaN;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double hits = double.NaN;
+        public double rest = double.NaN;
+        public double creak = double.NaN;
+        public double drop = double.NaN;
+        public double len = double.NaN;
+        public double wide = double.NaN;
+        public double dmg = double.NaN;
+        public double boss = double.NaN;
+        public double hero = double.NaN;
+        public double kb = double.NaN;
+        public double log = double.NaN;
+        public double lr = double.NaN;
         public double fade = double.NaN;
     }
 
@@ -3182,6 +3206,7 @@ namespace Twilight.Core
         public string boss;
         public bool fairy;
         public bool thunder;
+        public bool deadwood;
         public MapDefLook look;
         public double unlockAt = double.NaN;
         public MapDefFrom from;
