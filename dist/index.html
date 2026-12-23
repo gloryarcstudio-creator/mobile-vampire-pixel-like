@@ -171,7 +171,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1334,6 +1334,16 @@ const CONFIG = {
   // away over `fade` s. Not lit in `life` s, the wind takes it. Placed by a hash of the run's seed. Not in the finale
   rick: { first: 155, every: 150, dist: [44, 64], r: 13, squash: 0.62, rise: 0.5, slow: 0.4, life: 40, hits: 2, rest: 0.2, burn: 8, R: 26,
           tick: 0.5, catch: 3, fire: 6, ember: 0.5, emberR: 80, fly: 0.45, land: 9, fade: 1.6 },
+  // Закатная нива: Самовар. Every `every` s (from `first`) the mowers' samovar stands in the rye `dist` from the hero (ahead
+  // of him if he walks), over `rise` s, with `cones` pine cones spilled round it, `ring` off. A cone within `take` of the
+  // hero's feet flies by itself (`fly` s) into its pipe. All of them in, it whistles `whistle` s and boils for `boil` s:
+  // `jets` jets of steam, `len` long and up to `w` to each side of their line, go round it, `spin` rad a second. Every
+  // `tick` s a foe in a jet is scalded for `dmg` (× the foes' health growth; elites take `elite` of it, guardians `boss`)
+  // and pushed away (`kb`), and a foe's shot that flies into one is blown away. Then the tea is ready for `tea` s: the hero within `cup` drinks it, mends `heal` and goes
+  // `speed` × as fast for `brisk` s. Not boiled in `life` s, it goes cold and fades over `fade` s. Placed by a hash of the
+  // run's seed. Not in the finale
+  samovar: { first: 110, every: 150, dist: [34, 48], squash: 0.75, rise: 0.6, life: 45, cones: 5, ring: [24, 46], take: 10, fly: 0.5, whistle: 0.9,
+             boil: 8, jets: 4, len: 76, w: 9, spin: 1.1, tick: 0.25, dmg: 10, elite: 0.6, boss: 0.2, kb: 90, tea: 12, cup: 15, heal: 35, brisk: 8, speed: 1.2, fade: 1 },
   // Туманная топь: Росянка. Every `every` s (from `first`) a giant sundew unfolds `dist` from the hero (ahead of him if he
   // walks) on firm ground, over `rise` s, and stays `life` s. Every `gap` s it snaps at whoever is nearest to it within
   // `reach` (an ellipse `squash` as deep as wide), foe or hero: for the last `wind` s it leans to him, and the hero is only
@@ -2785,7 +2795,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true,
@@ -2844,10 +2854,10 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
     cost: 650, unlockAt: 960,
     roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester'], from: { wraith: 160, troll: 240 },
-    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true,
+    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
               ['sheaf', 0], ['stone', 0], ['fence', 0], ['bones', 0], ['stump', 0], ['ryeTuft', 1]], preview: ['vole', 'rook', 'sheafman'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -3179,6 +3189,7 @@ const TIPS = {
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
   deadwood: { run: true, text: 'Сухостой! Ударь по мёртвому дереву трижды, и оно рухнет туда, где врагов гуще, придавив всех под стволом. Поваленный ствол ещё долго преграждает врагам путь, а ты через него перешагнёшь.' },
   sundew: { run: true, text: 'Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов' },
+  samovar: { run: true, text: 'Самовар косарей! Пробеги по пяти шишкам вокруг: каждая сама летит в трубу. Закипит и восемь секунд будет хлестать врагов паром и сбивать их выстрелы, а потом подойди и выпей чаю' },
   rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
@@ -3270,6 +3281,7 @@ const ACHIEVEMENTS = {
   watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150, maps: ['ruins'] },
   murkGhost: { name: 'Призрак в тумане', text: 'Пусть в одном болотном мороке 250 врагов разом потеряют тебя из виду', stat: 'murkBest', goal: 250, gold: 120, maps: ['marsh'] },
   dewBloom:  { name: 'Цветовод',        text: 'Четырежды накорми росянку досыта за один забег', stat: 'dewBlooms', goal: 4, gold: 150, maps: ['marsh'] },
+  samTea:    { name: 'Чаепитие',        text: 'Трижды выпей чаю из самовара косарей за один забег', stat: 'samTeas', goal: 3, gold: 150, maps: ['field'] },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150, maps: ['marsh'] },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150, maps: ['dunes'] },
   sailRam:    { name: 'Лихой кормчий', text: 'Протарань песчаной ладьёй 30 врагов за одну поездку', stat: 'sailBest', goal: 30, gold: 150, maps: ['dunes'] },
@@ -9811,6 +9823,48 @@ function mkRick(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Самовар: the mowers' samovar on a sawn stump, a white cloth with a red woven hem over it. A pot-bellied brass body with
+// two handles and a tap, a crown on top and the pipe through the middle; the firebox shows through four vents at its foot.
+// Frame 0 cold, 1 with a fire in it, 2 at the boil (red-hot, its lid up), 3 the tea ready: a painted teapot on its crown, a
+// cup and bagels on the cloth
+const SBRASS = ['#4c220a', '#8a4a12', '#c47e1e', '#ecb23a', '#ffeca0'], SHOT = ['#5a1c08', '#a8480e', '#e2861e', '#ffc048', '#fff6bc'];
+const SCLOTH = ['#8a8296', '#c2bccc', '#ece8f0', '#ffffff'], SPOT = ['#4a1030', '#96204a', '#d84266', '#ff8a96'];
+function mkSamovar(f) {
+  const p = PF.create(46, 58), B = f === 2 ? SHOT : SBRASS, cx = 23;
+  // the stump and the cloth over it
+  PF.box(p, 9, 47, 28, 8, R.wood.slice(0, 4)); PF.ellipse(p, cx, 55, 14, 2.6, R.wood.slice(0, 3));
+  for (const x of [13, 19, 27, 33]) PF.line(p, x, 50, x + (x & 1), 55, R.wood[0]);
+  PF.ellipse(p, cx, 47, 16, 4.6, SCLOTH, { bias: 0.5 });
+  PF.poly(p, [[7, 47], [39, 47], [38, 51], [33, 53.4], [28, 51.4], [23, 54], [18, 51.4], [13, 53.4], [8, 51]], SCLOTH.slice(0, 3));
+  for (let i = 0; i < 15; i++) { const x = 9 + i * 2, y = 50 + ((i + 1) % 5 < 2 ? 1 : 0); PF.px(p, x, y, '#d8344a'); PF.px(p, x, y - 1, i % 2 ? '#d8344a' : SCLOTH[2]); }
+  // foot, firebox, body, neck, crown, pipe
+  PF.box(p, cx - 9, 44, 18, 3, B.slice(0, 4)); PF.box(p, cx - 7, 41, 14, 3, B.slice(1));
+  PF.box(p, cx - 6, 37, 12, 5, B.slice(0, 4));
+  for (const x of [cx - 5, cx - 2, cx + 1, cx + 4]) { PF.px(p, x, 39, f === 0 || f === 3 ? '#1a0a06' : '#ffb040'); PF.px(p, x, 40, f === 0 || f === 3 ? '#2a1008' : '#ff6a1c'); }
+  PF.poly(p, [[cx - 6, 38], [cx - 9.6, 33], [cx - 11, 26], [cx - 10, 20], [cx - 7, 16.4], [cx + 7, 16.4], [cx + 10, 20], [cx + 11, 26], [cx + 9.6, 33], [cx + 6, 38]], B, { bias: 0.35 });
+  PF.ellipse(p, cx, 26, 10.6, 10, B, { bias: 0.4 });
+  PF.line(p, cx - 9.4, 20.4, cx + 9.4, 20.4, B[1]); PF.line(p, cx - 9, 21.4, cx + 8, 21.4, B[4]);   // a chased band round its shoulders
+  for (let i = -8; i <= 8; i += 4) PF.px(p, cx + i, 23, B[1]);
+  PF.line(p, cx - 6.4, 18.6, cx - 8, 28, B[4]); PF.line(p, cx - 5.4, 19, cx - 6.6, 26, B[4]);   // the light down its side
+  PF.box(p, cx - 6, 14, 12, 3, B.slice(1)); PF.ellipse(p, cx, 13, 8, 2.4, B, { bias: 0.5 });
+  if (f === 3) {   // the teapot on the crown
+    PF.ellipse(p, cx, 7.6, 6.4, 4.8, SPOT, { bias: 0.4 }); PF.capsule(p, cx + 5, 8, cx + 10, 4.4, 1.5, 0.9, SPOT); PF.line(p, cx - 6, 5, cx - 9, 6, SPOT[1]); PF.line(p, cx - 9, 6, cx - 8, 9.6, SPOT[1]); PF.line(p, cx - 8, 9.6, cx - 6, 10, SPOT[1]);
+    PF.ellipse(p, cx, 3.4, 2.6, 1.2, SPOT.slice(1)); PF.px(p, cx, 1.6, '#ffd86a'); PF.px(p, cx - 1, 1.6, '#ffd86a');
+    for (const [x, y] of [[cx - 2, 7], [cx + 2, 8], [cx, 9], [cx - 3, 9]]) PF.px(p, x, y, '#fff4e0'); PF.px(p, cx, 7, '#ffd86a');
+  } else {   // the pipe, and round it the lid
+    PF.box(p, cx - 3, 4 - (f === 2 ? 1 : 0), 6, 9, B.slice(0, 4)); PF.box(p, cx - 4, 2 - (f === 2 ? 1 : 0), 8, 2, B.slice(1)); PF.line(p, cx - 2, 5, cx - 2, 11, B[4]);
+    PF.line(p, cx - 2, 2 - (f === 2 ? 1 : 0), cx + 2, 2 - (f === 2 ? 1 : 0), f === 0 ? '#1a0a06' : '#ff9a30');
+  }
+  // two handles, and the tap with its key
+  for (const d of [-1, 1]) { const x = v => cx + d * v; PF.line(p, x(10), 21, x(13.6), 19, B[2]); PF.line(p, x(13.6), 19, x(15), 23, B[3]); PF.line(p, x(15), 23, x(13), 28, B[2]); PF.line(p, x(13), 28, x(10.6), 28.6, B[1]); PF.px(p, x(14.6), 20, B[4]); PF.box(p, x(14) - 1, 21, 3, 4, R.wood.slice(1, 4)); }
+  PF.capsule(p, cx, 33, cx, 38, 1.8, 1.3, B.slice(1)); PF.box(p, cx - 1, 36.6, 2, 4, B.slice(0, 3)); PF.line(p, cx - 3, 32, cx + 2, 32, B[4]); PF.px(p, cx - 3, 31, B[3]); PF.px(p, cx + 2, 31, B[3]);
+  if (f === 3) {   // a cup in its saucer, a string of bagels
+    PF.ellipse(p, 34, 48.6, 4.4, 1.5, SCLOTH); PF.box(p, 32, 44, 5, 4, ['#3a5a9a', '#7a9ed8', '#e8f2ff']); PF.line(p, 32, 44, 36, 44, '#8a3a10'); PF.px(p, 37, 45, '#e8f2ff'); PF.px(p, 37, 46, '#7a9ed8');
+    for (const [x, y] of [[10, 48], [13, 46.6], [15, 49]]) { PF.ellipse(p, x, y, 2.2, 1.7, ['#6a3a10', '#b8742a', '#e8b058']); PF.px(p, x, y, '#5a3010'); }
+  }
+  return PF.outline(p, { color: '#141018' });
+}
+
 // Росянка: a giant sundew. Its leaves lie in a rosette on the ground, spoon-shaped, red with sticky hairs, a drop of dew on
 // each; its head sits on a long neck (drawn by the renderer, so it can lean and dart), swelling and reddening as it is fed
 const SUNDEW_LEAF = ['#1c3a22', '#2e5c32', '#4a8440', '#74ac52'], SUNDEW_PAD = ['#4a1226', '#86223a', '#c03c4c', '#ea7466'], SUNDEW_DRY = ['#241812', '#443020', '#6a4c30', '#8e6e48'];
@@ -11537,6 +11591,7 @@ const SPRITES = {
   poppy:     { n: 1, make: mkPoppy },
   sheaf:     { n: 1, make: mkSheaf },
   rick:      { n: 3, make: mkRick },
+  samovar:   { n: 4, make: mkSamovar },
   sundew:    { n: 1, make: mkSundew },
   sundewBase: { n: 2, make: mkSundewBase },
   sundewHead: { n: 8, make: mkSundewHead },
@@ -11874,6 +11929,7 @@ function createGame(seed, opts = {}) {
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+    samT: 1e9, samovar: null, samN: 0, samCones: 0, samBoils: 0, samCold: 0, samHits: 0, samKills: 0, samBest: 0, samShots: 0, samTeas: 0, briskT: 0,   // Самовар: the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
     sundewT: 1e9, sundew: null, dewN: 0, dewEaten: 0, dewBites: 0, dewHits: 0, dewBlooms: 0, dewWithers: 0, dewXp: 0,   // Росянка: the next, the one now, how many unfolded, foes eaten, elites bitten, times it stung the hero, bloomed, withered, crystals' worth given back
     rickT: 1e9, rick: null, rickN: 0, rickLit: 0, rickByFoe: 0, rickGone: 0, rickSet: 0, rickKills: 0, rickEmbers: 0, rickBest: 0,   // Скирда: the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
@@ -11946,6 +12002,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
   if (MAPS[s.mapId].longshade) s.lshadeT = CONFIG.longshade.first;
   if (MAPS[s.mapId].rick) s.rickT = CONFIG.rick.first;
+  if (MAPS[s.mapId].samovar) s.samT = CONFIG.samovar.first;
   if (MAPS[s.mapId].sundew) s.sundewT = CONFIG.sundew.first;
   if (MAPS[s.mapId].deadwood) s.dwT = CONFIG.deadwood.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
@@ -12197,6 +12254,7 @@ function stepGame(s, dt, input) {
   const sp = CONFIG.hero.speed * (1 - CONFIG.pouch.slow * load) * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
     * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
     * (s.plough && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
+    * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (air ? CONFIG.props.mortar.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
@@ -12266,6 +12324,7 @@ function stepGame(s, dt, input) {
   if (s.freezeT > 0) s.freezeT = Math.max(0, s.freezeT - dt);
   if (s.drumT > 0 && (s.drumT = Math.max(0, s.drumT - dt)) === 0) s.events.push('drumend');
   if (s.foxT > 0) s.foxT = Math.max(0, s.foxT - dt);
+  if (s.briskT > 0) s.briskT = Math.max(0, s.briskT - dt);   // Самовар: the tea wears off
   if (s.ropeT > 0) { s.ropeTime += Math.min(dt, s.ropeT); if ((s.ropeT = Math.max(0, s.ropeT - dt)) === 0) s.events.push('ropefree'); }
   if (s.numbT > 0) { s.numbTime += Math.min(dt, s.numbT); if ((s.numbT = Math.max(0, s.numbT - dt)) === 0) s.events.push('numbend'); }   // Ледяная ворожея: the hands thaw
   if (s.wardT > 0 && (s.wardT = Math.max(0, s.wardT - dt)) === 0) { if (s.wardN) s.events.push('wardend'); s.wardN = 0; }
@@ -12307,6 +12366,7 @@ function stepGame(s, dt, input) {
   if (s.plough || s.t >= s.ploughT) ploughSystem(s, dt);
   if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
   if (s.rick || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
+  if (s.samovar || s.t >= s.samT) samovarSystem(s, dt);   // Самовар
   if (s.dw || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
   if (s.sundew || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
@@ -15140,6 +15200,79 @@ function rickSystem(s, dt) {
       k.embers.push({ x: k.x, y: k.y - 10, tx: o.x, ty: o.y, t: 0 });
     }
   }
+}
+// Самовар (maps with `samovar`): the mowers' samovar stands in the rye near the hero, pine cones spilled round it. A cone he
+// runs over flies into its pipe; all of them in, it boils and jets of steam go round it, scalding the foes they pass; then
+// he may drink its tea. Placed by a hash of the run's seed (no s.rng), so a run that never goes near one plays out as before
+function samJet(k, x, y, pad) {   // is this spot in a jet of steam? (in the plane of the ground, `squash` as deep as wide)
+  const C = CONFIG.samovar, dx = x - k.x, dy = (y - k.y) / C.squash;
+  for (let i = 0; i < C.jets; i++) {
+    const a = k.a + i * Math.PI * 2 / C.jets, on = dx * Math.cos(a) + dy * Math.sin(a), off = Math.abs(dy * Math.cos(a) - dx * Math.sin(a));
+    if (on > 0 && on < C.len + pad && off < C.w * (0.35 + 0.65 * Math.min(1, on / C.len)) + pad) return true;
+  }
+  return false;
+}
+function samSet(s, k, st, ev) { k.st = st; k.stT = 0; s.events.push(ev); }
+function samovarSystem(s, dt) {
+  const C = CONFIG.samovar, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.samovar && s.t >= s.samT) {
+    s.samT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.samN, u = j => bogHash(s.bogSeed, 4700 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]), x = h.x + Math.cos(a) * d, y = h.y + foot + Math.sin(a) * d * 0.8, cones = [];
+    for (let i = 0; i < C.cones; i++) {
+      const b = (i + 0.6 * u(10 + i)) / C.cones * Math.PI * 2 + u(3) * 6, r = C.ring[0] + u(20 + i) * (C.ring[1] - C.ring[0]);
+      cones.push({ x: x + Math.cos(b) * r, y: y + Math.sin(b) * r * C.squash, ft: -1, hx: 0, hy: 0 });   // `ft`: s in the air, −1 while it lies; from where the hero threw it
+    }
+    s.samovar = { n, x, y, t: 0, st: 'cold', stT: 0, cones, fed: 0, a: u(4) * Math.PI * 2, tick: 0, hits: 0, kills: 0, seed: u(0) };
+    s.events.push('samup');
+  }
+  const k = s.samovar;
+  if (!k) return;
+  k.t += dt; k.stT += dt;
+  if (k.st === 'gone') { if (k.stT >= C.fade) s.samovar = null; return; }
+  if (k.st === 'cold') {
+    for (const c of k.cones) {
+      if (c.ft < 0) {
+        if (k.t < C.rise || h.hp <= 0 || s.over || h.fly || Math.hypot(h.x - c.x, (h.y + foot - c.y) / C.squash) >= C.take) continue;
+        c.ft = 0; c.hx = h.x; c.hy = h.y; s.samCones++; s.events.push('samcone');   // he scoops it up and throws it
+      } else if (c.ft < C.fly && (c.ft += dt) >= C.fly) {   // into the pipe
+        k.fed++;
+        addFx(s, { type: 'samfuel', x: k.x, y: k.y, seed: (k.seed + k.fed * 0.31) % 1, t: 0, life: 0.6 });
+        s.events.push('samfuel');
+      }
+    }
+    if (k.fed >= C.cones) samSet(s, k, 'whistle', 'samwhistle');
+    else if (k.t >= C.life && !k.cones.some(c => c.ft >= 0 && c.ft < C.fly)) { s.samCold++; samSet(s, k, 'gone', 'samcold'); }
+    return;
+  }
+  if (k.st === 'whistle') { if (k.stT >= C.whistle) { k.tick = 0; s.samBoils++; samSet(s, k, 'boil', 'samboil'); } return; }
+  if (k.st === 'boil') {
+    k.a += C.spin * dt;
+    for (const z of s.hazards) if (flyingShot(z) && samJet(k, z.x, z.y + foot, z.r || 0)) {   // a shot that flies into the steam
+      z.dead = true; s.samShots++; s.events.push('blowoff'); addFx(s, { type: 'blown', x: z.x, y: z.y, vx: z.x - k.x, vy: z.y + foot - k.y, t: 0, life: 0.3 });
+    }
+    if ((k.tick -= dt) <= 0) {
+      k.tick += C.tick;
+      const src = s.dmgSrc, dmg = C.dmg * enemyHpMul(s); s.dmgSrc = null; s.softHit = true;   // not a weapon: stays out of the damage report
+      forEnemiesNear(s, k.x, k.y, C.len + 12, e => {
+        if (e.prop || e.dead || e.under || e.sleep || e.thrall || e.calm || !samJet(k, e.x, e.y + e.r * 0.6, e.r * 0.6)) return;
+        const dx = e.x - k.x, dy = e.y - k.y, d = Math.hypot(dx, dy) || 1;
+        if (e.steamN !== k.n) { e.steamN = k.n; k.hits++; s.samHits++; }
+        damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), dx / d, dy / d, e.boss ? 0 : C.kb);
+        if (e.dead && !e.illusion) { k.kills++; s.samKills++; }
+      });
+      s.softHit = false; s.dmgSrc = src;
+    }
+    if (k.stT >= C.boil) { s.samBest = Math.max(s.samBest, k.kills); samSet(s, k, 'tea', 'samtea'); }
+    return;
+  }
+  if (h.hp > 0 && !s.over && !h.fly && Math.hypot(h.x - k.x, (h.y + foot - k.y) / C.squash) < C.cup) {   // he drinks
+    const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + C.heal); s.briskT = C.brisk; s.samTeas++;
+    if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+    addFx(s, { type: 'samcup', x: h.x, y: h.y, t: 0, life: 0.9 });
+    samSet(s, k, 'gone', 'samcup');
+  } else if (k.stT >= C.tea) samSet(s, k, 'gone', 'samcool');
 }
 // Росянка (maps with `sundew`): a giant sundew unfolds near the hero and every beat snaps at whoever is nearest to it, foe
 // or hero. Fed in time it blooms and gives the hero twice what it ate; not fed it withers. Placed by a hash of the run's seed
@@ -22415,6 +22548,7 @@ function loadRun(json) {
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
   for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
+  s.samT = s.samT ?? (MAPS[s.mapId].samovar ? s.t + 30 : 1e9); s.samovar = s.samovar || null; for (const k of ['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas', 'briskT']) s[k] = s[k] || 0;   // and before the samovar (C284)
   s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
   for (const k of ['leafPool', 'leafCalm', 'leafIn', 'leafMended', 'leafMends']) s[k] = s[k] || 0; s.leafOn = !!s.leafOn;   // and before Подорожник (C263)
@@ -22454,7 +22588,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    mortarBest: s.mortarBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    mortarBest: s.mortarBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -25340,6 +25474,97 @@ function createRenderer(canvas) {
     } else spr('sundewHead', dry ? 7 : g + (open ? 3 : 0), hx, hy, false, false, al);
     l.globalAlpha = 1;
   }
+  // Самовар: its shadow and the pine cones lying round it, each ringed so it is seen in the rye; at the boil a dotted line
+  // marks how far the steam goes; when the tea is ready a gold ring marks where to stand
+  function samGround(s, X, Y) {
+    const k = s.samovar, C = CONFIG.samovar, cx = X(k.x), cy = Y(k.y), up = Math.min(1, k.t / C.rise), fd = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.fade) : up;
+    pxEllipse(l, cx, cy + 3, 22 * fd, 7 * fd, 'rgba(18,10,4,0.4)');
+    if (k.st === 'whistle' || k.st === 'boil') {
+      const R = C.len * PPU, f = k.st === 'whistle' ? 0.4 + 0.4 * Math.sin(k.stT * 14) ** 2 : 0.75 * Math.min(1, (C.boil - k.stT) / 0.4);
+      l.globalAlpha = Math.max(0, f); l.fillStyle = '#e8f4ff';
+      for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2 + s.t * 0.2; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * C.squash), i % 3 ? 1 : 2, 1); }
+    }
+    if (k.st === 'tea') {
+      const r = C.cup * PPU + Math.sin(s.t * 4) * 1.5, late = k.stT > C.tea - 3 && Math.floor(s.t * 6) % 2 === 0;
+      l.globalAlpha = late ? 0.35 : 0.9; l.strokeStyle = '#ffd86a'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash, 0, 0, Math.PI * 2); l.stroke();
+      l.globalAlpha *= 0.18; l.fillStyle = '#ffd86a'; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash, 0, 0, Math.PI * 2); l.fill();
+    }
+    if (k.st === 'cold' || (k.st === 'gone' && k.fed < C.cones)) k.cones.forEach((c, i) => {
+      if (c.ft >= 0) return;
+      const x = Math.round(X(c.x)), y = Math.round(Y(c.y)), late = k.t > C.life - 6 && Math.floor(s.t * 6) % 2 === 0, b = Math.abs(Math.sin(s.t * 3 + i * 1.3)) * 3 * up, drop = Math.round((1 - up) * (1 - up) * 26);
+      l.globalAlpha = fd * 0.5; pxEllipse(l, x, y + 1, 5, 2, '#140a04');
+      l.globalAlpha = fd * (late ? 0.3 : 0.95); l.strokeStyle = '#ffc860'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, 8 + b * 0.5, (8 + b * 0.5) * 0.55, 0, 0, Math.PI * 2); l.stroke();
+      spr('cone', i % 2 ? 0 : 1, x, y - 5 - Math.round(b) - drop, i % 3 === 0, false, fd * (late ? 0.6 : 1));
+      if (Math.floor(s.t * 2 + i * 0.7) % 3 === 0) { l.globalAlpha = fd * 0.9; l.fillStyle = '#fff4c0'; const gx = x + 3, gy = y - 8 - Math.round(b); l.fillRect(gx - 1, gy, 3, 1); l.fillRect(gx, gy - 1, 1, 3); }
+    });
+    l.globalAlpha = 1;
+  }
+  // …the samovar itself: it comes up out of the rye, trembles at the boil, its firebox glows the brighter the more cones it has had
+  function drawSamovar(s, k, X, Y) {
+    const C = CONFIG.samovar, sx = Math.round(X(k.x)), sy = Math.round(Y(k.y));
+    if (sx < -40 || sy < -70 || sx > W + 40 || sy > H + 60) return;
+    const up = Math.min(1, k.t / C.rise), full = k.fed >= C.cones, al = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.fade) : 1, hot = k.st === 'whistle' || k.st === 'boil';
+    const late = k.st === 'cold' && k.t > C.life - 5 && Math.floor(s.t * 6) % 2 === 0, sh = hot ? (Math.floor(s.t * 36) % 2 ? 1 : 0) : 0, f = k.st === 'boil' || k.st === 'whistle' ? 2 : k.st === 'tea' || (k.st === 'gone' && full) ? 3 : k.fed ? 1 : 0;
+    if (up < 1) { l.save(); l.beginPath(); l.rect(sx - 26, sy - 60, 52, 66); l.clip(); }
+    spr('samovar', f, sx + sh, sy - 22 + Math.round((1 - up) * (1 - up) * 50), false, false, al * (late ? 0.65 : 1));
+    if (up < 1) l.restore();
+    if (k.fed && !full || hot) { l.globalCompositeOperation = 'lighter'; glow(sx, sy - 11, hot ? 30 : 9 + k.fed * 3, 'rgba(255,130,40,A)', (hot ? 0.5 : 0.18 + 0.07 * k.fed) * al * (0.85 + 0.15 * Math.sin(s.t * 9))); l.globalCompositeOperation = 'source-over'; }
+    if (k.st === 'cold' && up >= 1) for (let i = 0; i < C.cones; i++) {   // how many cones it has had
+      const x = sx - C.cones * 3 + i * 6, y = sy - 60, on = i < k.fed;
+      l.globalAlpha = al; l.fillStyle = '#1a0e06'; l.fillRect(x, y, 5, 6); l.fillStyle = on ? '#ff9a30' : '#6a5a48'; l.fillRect(x + 1, y + 1, 3, 4); if (on) { l.fillStyle = '#ffe6a0'; l.fillRect(x + 1, y + 1, 1, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+  // …and all that is in the air about it: cones flying into the pipe, smoke, the whistle's plume, the jets of steam going
+  // round; the wisps off the tea, and off the hero while it warms him
+  function samAir(s, X, Y) {
+    const k = s.samovar, C = CONFIG.samovar;
+    if (k) {
+      const cx = X(k.x), cy = Y(k.y), top = cy - 52;
+      for (let i = 0; i < k.cones.length; i++) {
+        const c = k.cones[i]; if (c.ft < 0 || c.ft >= C.fly || k.st !== 'cold') continue;
+        const q = c.ft / C.fly, x0 = X(c.hx), y0 = Y(c.hy) - 8;
+        for (let j = 2; j >= 0; j--) { const p = Math.max(0, q - j * 0.05), x = x0 + (cx - x0) * p, y = y0 + (top - y0) * p - Math.sin(Math.PI * p) * 26; spr('cone', Math.floor(s.t * 18 + i), x, y, false, false, j ? 0.35 - j * 0.1 : 1); }
+      }
+      if (k.fed && k.st === 'cold') for (let i = 0; i < 3 + k.fed; i++) {   // smoke, thicker with every cone
+        const q = (s.t * 0.5 + i / (3 + k.fed)) % 1, z = 1.5 + q * (2 + k.fed * 0.7);
+        l.globalAlpha = (0.2 + 0.07 * k.fed) * (1 - q); pxEllipse(l, Math.round(cx + Math.sin(q * 4 + i * 2 + k.seed * 6) * 3 + q * 6), Math.round(top - q * (16 + k.fed * 3)), Math.round(z), Math.round(z), i % 2 ? '#8a8078' : '#b8aea4');
+      }
+      if (k.st === 'whistle' || k.st === 'boil') {   // straight up out of the pipe
+        const g = k.st === 'whistle' ? Math.min(1, k.stT / 0.3) : 0.6 * Math.min(1, (C.boil - k.stT) / 0.4);
+        for (let i = 0; i < 14; i++) { const q = (s.t * 2.4 + i / 14) % 1, z = 1.5 + q * 5; l.globalAlpha = 0.6 * (1 - q) * g; pxEllipse(l, Math.round(cx + (hash(i, 3) - 0.5) * q * 10), Math.round(top - q * 44 * g), Math.round(z), Math.round(z * 0.8), i % 3 ? '#ffffff' : '#cfe2f2'); }
+      }
+      if (k.st === 'boil') {
+        const on = Math.min(1, k.stT / 0.35) * Math.min(1, Math.max(0, C.boil - k.stT) / 0.35), L = C.len * PPU * on;
+        for (let i = 0; i < C.jets; i++) {
+          const a = k.a + i * Math.PI * 2 / C.jets, ux = Math.cos(a), uy = Math.sin(a);
+          for (let j = 0; j < 40; j++) {   // puffs rolling out, wider and thinner the further they go
+            const q = (j / 40 + s.t * 1.5 + i * 0.21) % 1, d = 8 + q * (L - 8), w = C.w * PPU * (0.35 + 0.65 * q), o = (hash(j, i + 11) - 0.5) * 1.4 * w, z = 3 + q * 8;
+            const x = cx + ux * d - uy * o, y = cy + (uy * d + ux * o) * C.squash - 15 * (1 - q) - 3;
+            l.globalAlpha = (0.46 - 0.3 * q) * on; pxEllipse(l, Math.round(x), Math.round(y), Math.round(z), Math.round(z * 0.72), j % 4 === 0 ? '#c4d8ea' : '#f6fbff');
+          }
+          l.fillStyle = '#ffffff';
+          for (let j = 0; j < 9; j++) {   // bright streaks at its heart
+            const q = (j / 9 + s.t * 3.1) % 1, d = 6 + q * (L * 0.8 - 6), o = (hash(j, i + 31) - 0.5) * C.w * PPU * 0.5 * q;
+            l.globalAlpha = 0.85 * (1 - q) * on; const x = cx + ux * d - uy * o, y = cy + (uy * d + ux * o) * C.squash - 15 * (1 - q) - 3;
+            for (let m = 0; m < 4; m++) l.fillRect(Math.round(x + ux * m * 1.6), Math.round(y + uy * m * 1.6 * C.squash), 1, 1);
+          }
+        }
+      }
+      if (k.st === 'tea') {
+        for (let i = 0; i < 6; i++) { const q = (s.t * 0.55 + i / 6) % 1, pot = i % 2; l.globalAlpha = 0.55 * (1 - q); l.fillStyle = '#fff6ea'; const x = cx + (pot ? 9 : 11) + Math.sin(q * 6 + i) * 2, y = (pot ? cy - 48 : cy - 7) - q * 14; l.fillRect(Math.round(x), Math.round(y), 1, 2); l.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, 1); }
+        const b = Math.round(Math.abs(Math.sin(s.t * 4)) * 4); l.globalAlpha = 1;   // an arrow over it: come and drink
+        const ax = Math.round(cx), ay = Math.round(cy - 72 - b);
+        l.fillStyle = '#2a1404'; for (let i = 0; i < 7; i++) l.fillRect(ax - 7 + i, ay + i, 15 - i * 2, 2);
+        for (let i = 0; i < 5; i++) { l.fillStyle = i ? '#ffd86a' : '#fff2b8'; l.fillRect(ax - 5 + i, ay + 1 + i, 11 - i * 2, 1); }
+      }
+    }
+    if (s.briskT > 0 && s.hero.hp > 0 && !s.over) {   // warm through: wisps off him
+      const hx = X(s.hero.x), hy = Y(s.hero.y) - heroUp(s), g = Math.min(1, s.briskT / 1.5);
+      for (let i = 0; i < 5; i++) { const q = (s.t * 0.9 + i / 5) % 1, x = Math.round(hx + (hash(i, 7) - 0.5) * 14 + Math.sin(q * 7 + i) * 2), y = Math.round(hy - 12 - q * 16); l.globalAlpha = 0.7 * (1 - q) * g; l.fillStyle = i % 2 ? '#ffe2b0' : '#ffffff'; l.fillRect(x, y, 1, 2); l.fillRect(x + (i % 2 ? 1 : -1), y - 2, 1, 2); }
+    }
+    l.globalAlpha = 1;
+  }
   // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
   // the scorch fades with the smoke
   function rickGround(s, X, Y) {
@@ -27927,6 +28152,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
     if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (inMortar(s) && !s.over) mortarRing(s, X, Y, false);   // Летучая ступа
@@ -28097,6 +28323,7 @@ function createRenderer(canvas) {
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
     if (s.sundew) { const k = s.sundew; actors.push({ dewS: k, x: k.x, y: k.y - CONFIG.bog.foot }, { dewH: k, x: k.x, y: 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
+    if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) if (!m.trunk) actors.push({ mound: m, x: m.x, y: m.y });   // a fallen dead tree is drawn on the ground (dwGround)
@@ -28445,6 +28672,7 @@ function createRenderer(canvas) {
         if (k.lit) rickFlames(s, k, sx, sy, burnt);
         continue;
       }
+      if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
         const v = a.veinS, C = CONFIG.vein, sx = X(v.x), sy = Y(v.y);
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -29285,7 +29513,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.dewS || a.dewH || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.samS || a.dewS || a.dewH || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -29743,6 +29971,7 @@ function createRenderer(canvas) {
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+        if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
         if (s.caravan) { const v = s.caravan, fd = v.end ? Math.max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; for (const c of v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly
@@ -29881,6 +30110,7 @@ function createRenderer(canvas) {
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
+    if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.thralls) drawThralls(s, X, Y);
@@ -31002,6 +31232,16 @@ function createRenderer(canvas) {
         l.strokeStyle = `rgba(255,150,40,${(0.8 * a).toFixed(3)})`; l.lineWidth = 2;
         l.beginPath(); l.ellipse(cx, cy, R, R * CONFIG.rick.squash, 0, 0, Math.PI * 2); l.stroke();
         for (let i = 0; i < 18; i++) { const b = i / 18 * Math.PI * 2; l.fillStyle = i % 2 ? '#ffd27a' : '#ff7a24'; l.globalAlpha = a; l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R * CONFIG.rick.squash) - 3, 1, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'samfuel') {   // Самовар: a cone goes down the pipe: sparks shoot up out of it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 52;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy + 2, 14, 'rgba(255,170,60,A)', 0.7 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 12; i++) { const v = 30 + 50 * hash(i, f.seed), t = f.t, x = cx + (hash(i + 20, f.seed) - 0.5) * 60 * t, y = cy - v * t + 60 * t * t; l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#ffb040' : '#fff0b0'; l.fillRect(Math.round(x), Math.round(y), 1, i % 2 ? 2 : 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'samcup') {   // …he drinks: a warm ring runs out round him
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 8 + k * 26;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, 26, 'rgba(255,190,90,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#ffe0a0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 6, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
         l.globalAlpha = 1;
       } else if (f.type === 'rickland') {   // a burning tuft falls: a little burst of fire where it lands
         const k = f.t / f.life, a = 1 - k, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
@@ -33638,6 +33878,15 @@ function createAudio() {
     dewfed:        [600, () => { tone(110, 240, 0.45, 'sine', 0.045); tone(330, 620, 0.42, 'triangle', 0.012); }],   // fed, it swells
     dewbloom:      [900, () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.018, i * 0.08)); puff(0.5, 0.025); }],   // and bursts into flower
     dewgone:       [600, () => { [494, 415, 330, 262].forEach((f, i) => tone(f, f * 0.94, 0.3, 'triangle', 0.009, i * 0.13)); scrape(0.5, 0.01); }],   // not fed, it withers
+    samup:         [800, () => { tone(620, 600, 0.5, 'triangle', 0.02); tone(1550, 1530, 0.35, 'sine', 0.007, 0.01); tone(930, 920, 0.4, 'sine', 0.008, 0.16); scrape(0.3, 0.014); }],   // Самовар: brass set down on a stump, it rings
+    samcone:       [80, () => { tone(520, 780, 0.07, 'triangle', 0.012); scrape(0.08, 0.02); }],   // a pine cone scooped up and thrown
+    samfuel:       [120, () => { tone(210, 150, 0.09, 'square', 0.012); tone(980, 960, 0.16, 'triangle', 0.009, 0.01); puff(0.3, 0.018); }],   // it rattles down the pipe, the fire huffs
+    samwhistle:    [900, () => { tone(900, 2350, 0.85, 'sine', 0.016); tone(905, 2390, 0.85, 'triangle', 0.006); hiss(0, 0.9, 'highpass', 3000, 0.012); }],   // it comes to the boil: a rising whistle
+    samboil:       [1500, () => { hiss(0, 2.6, 'bandpass', 2600, 0.05, 0.7); hiss(0.1, 2.4, 'lowpass', 700, 0.03); tone(2350, 2200, 0.5, 'sine', 0.008); }],   // the steam lets go
+    samtea:        [900, () => { [659, 880, 1109].forEach((f, i) => tone(f, f, 0.45, 'triangle', 0.013, i * 0.1)); tone(1760, 1750, 0.3, 'sine', 0.005, 0.3); hiss(0, 0.6, 'bandpass', 1800, 0.012); }],   // the lid rings: the tea is ready
+    samcup:        [600, () => { tone(300, 460, 0.12, 'sine', 0.018); tone(340, 520, 0.12, 'sine', 0.016, 0.16); [554, 659, 880].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.012, 0.3 + i * 0.07)); }],   // two gulps, and warmth
+    samcool:       [600, () => { [880, 659].forEach((f, i) => tone(f, f * 0.98, 0.35, 'triangle', 0.008, i * 0.14)); }],   // nobody drank it
+    samcold:       [600, () => { [554, 415].forEach((f, i) => tone(f, f * 0.97, 0.4, 'triangle', 0.009, i * 0.15)); puff(0.3, 0.01); }],   // it goes cold unlit
     rickup:        [800, () => { scrape(0.45, 0.025); puff(0.3, 0.02); [392, 523].forEach((f, i) => tone(f, f, 0.4, 'triangle', 0.01, 0.15 + i * 0.12)); }],   // Скирда: hay rustles up out of the rye
     rickhit:       [150, () => { scrape(0.14, 0.03); tone(150, 110, 0.08, 'sine', 0.03); }],   // a blow in the hay: a soft thump and a rustle
     ricklit:       [400, () => { roar(0.8, 0.07, 0.15); tone(90, 50, 0.4, 'sine', 0.05); for (let i = 0; i < 5; i++) tone(1800 - i * 200, 900, 0.03, 'square', 0.006, 0.08 + i * 0.07); }],   // it goes up with a whoosh and a crackle
@@ -33848,7 +34097,7 @@ function createAudio() {
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
-    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
+    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
   const mix = { level: 1, hushed: false };   // what the last small sound was played at (for the tests)
@@ -34715,7 +34964,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'samTea']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'daily3']],
 ];
@@ -34723,7 +34972,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
-  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -35079,6 +35328,9 @@ const MAP_EVENTS = {
   sundew:   { name: 'Росянка', map: 'marsh', sprite: 'sundew', ev: 'dewup', hurt: 'sundew',
               text: 'Раз в две с половиной минуты на твёрдой земле раскрывается огромная росянка. Каждую секунду она хватает того, кто к ней ближе всех: простого врага глотает целиком, даже мошку на лету, от элиты откусывает кусок, а тебя жалит. Стражи и духи ей не по вкусу. Дюжина съеденных, и она расцветёт: вылечит тебя и отдаст вдвое больше кристаллов, чем было во врагах. Не накормленная за 36 секунд, она вянет и роняет только то, что съела.',
               tip: 'Держись за пунктиром или пропусти врагов вперёд, чтобы к росянке они были ближе, чем ты. Красное кольцо у ног значит, что она тянется к тебе' },
+  samovar:  { name: 'Самовар косарей', map: 'field', sprite: 'samovar', ev: 'samup',
+              text: 'Раз в две с половиной минуты в ржи находится самовар, который забыли косари. Вокруг рассыпаны пять шишек: пробеги по ним, и каждая сама полетит в трубу. С пятой самовар закипит и восемь секунд будет хлестать по кругу четырьмя струями пара. Пар ошпаривает и отталкивает всех врагов и сбивает на лету их выстрелы, а тебе не вредит. Потом чай готов: подойди и выпей, он вернёт 35 здоровья и на 8 секунд ускорит шаг. Холодный самовар через 45 секунд пропадает.',
+              tip: 'Пока он кипит, держись у самого самовара: пар разгоняет всех, кто подступает. И не забудь про чай, он стынет за 12 секунд' },
   rick:     { name: 'Скирда', map: 'field', sprite: 'rick', ev: 'rickup',
               text: 'Раз в две с половиной минуты в ржи встаёт скирда сена. Пешие враги вязнут в её сене и идут вдвое медленнее. Второй удар твоего оружия поджигает её, как и горящий враг, забредший в сено. 8 секунд она горит: все вокруг загораются, а горящие пучки летят в тех, кто подальше. Не подожжённую за 40 секунд разносит ветер.',
               tip: 'Заведи толпу в сено и только тогда бей по скирде: увязшие сгорят разом. Снопники и пугала горят вдвое' },
@@ -36560,6 +36812,8 @@ function updateHud() {
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
     : g.dw && g.dw.st !== 'gone' ? (g.dw.st === 'log' ? ['deadtree', 'Ствол лежит', g.t - g.dw.stT + CONFIG.deadwood.log, CONFIG.deadwood.log] : ['deadtree', g.dw.st === 'stand' ? `Сухостой ${g.dw.hits}/${CONFIG.deadwood.hits}` : 'Сухостой падает', g.t - g.dw.t + CONFIG.deadwood.life, CONFIG.deadwood.life])   // Сухостой: blows so far and how long before it sinks back; how long the trunk lies
     : g.sundew && !g.sundew.end ? ['sundew', `Росянка ${g.sundew.ate}/${CONFIG.sundew.need}`, g.t - g.sundew.t + CONFIG.sundew.life, CONFIG.sundew.life]   // Росянка: foes it has had, how long before it withers
+    : g.samovar && g.samovar.st !== 'gone' ? (g.samovar.st === 'cold' ? ['samovar', `Самовар · шишек ${g.samovar.fed}/${CONFIG.samovar.cones}`, g.t - g.samovar.t + CONFIG.samovar.life, CONFIG.samovar.life]
+      : g.samovar.st === 'tea' ? ['samovar', 'Чай готов', g.t - g.samovar.stT + CONFIG.samovar.tea, CONFIG.samovar.tea] : ['samovar', `Самовар кипит · ${g.samovar.hits}`, g.t - g.samovar.stT + (g.samovar.st === 'boil' ? CONFIG.samovar.boil : CONFIG.samovar.boil + CONFIG.samovar.whistle), CONFIG.samovar.boil + (g.samovar.st === 'boil' ? 0 : CONFIG.samovar.whistle)])   // Самовар: cones it has had, how long before it goes cold; foes scalded; how long the tea stays hot
     : g.rick && !g.rick.end ? (g.rick.lit ? ['rick', `Скирда горит · ${g.rick.set}`, g.t - g.rick.litT + CONFIG.rick.burn, CONFIG.rick.burn] : ['rick', 'Скирда', g.t - g.rick.t + CONFIG.rick.life, CONFIG.rick.life])   // Скирда: how long before the wind takes it; how long it burns yet, foes set alight
     : g.lshade && !g.lshade.end ? ['longshade', `Долгая тень · ${g.lshade.held}`, g.t - g.lshade.t + CONFIG.longshade.dur, CONFIG.longshade.dur]   // Долгая тень: how long the sun stays on the rim, walkers held
     : g.plough && !g.plough.end ? (g.plough.held ? ['plough', `Соха · колец ${g.plough.rings}`, g.t - g.plough.ht + CONFIG.plough.dur, CONFIG.plough.dur] : ['plough', 'Соха ждёт', g.t - g.plough.t + CONFIG.plough.wait, CONFIG.plough.wait])   // Обережная борозда: how long it waits, how long it ploughs yet
@@ -36668,7 +36922,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { mortarland: 3.5, dewbite: 1.5, dewbloom: 1, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -36738,6 +36992,10 @@ const BANNERS = {
   dewup: ['Раскрылась росянка: накорми её врагами, но не собой', 'good'],
   dewbloom: ['Росянка сыта и расцвела!', 'good'],
   dewgone: ['Росянка увяла', ''],
+  samup: ['Самовар косарей! Собери пять шишек вокруг него', 'good'],
+  samboil: ['Самовар закипел!', 'good'],
+  samtea: ['Чай готов: подойди и выпей', 'good'],
+  samcold: ['Самовар остыл', ''],
   rickup: ['В ржи встала скирда: заведи врагов в сено и подожги', 'good'],
   ricklit: ['Скирда вспыхнула!', 'good'],
   rickgone: ['Ветер разнёс скирду', ''],
@@ -36925,6 +37183,7 @@ function handleEvents() {
     else if (ev === 'sailup') wantTip('sail', 0.6);
     else if (ev === 'ploughup') wantTip('plough', 0.6);
     else if (ev === 'dewup') wantTip('sundew', 0.6);
+    else if (ev === 'samup') wantTip('samovar', 0.6);
     else if (ev === 'rickup') wantTip('rick', 0.6);
     else if (ev === 'dwup') wantTip('deadwood', 0.6);
     else if (ev === 'lshadeup') wantTip('longshade', 0.6);

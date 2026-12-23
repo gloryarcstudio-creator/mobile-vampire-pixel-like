@@ -1169,6 +1169,8 @@ namespace Twilight.Core
             }
           } else if (f.type == "dwup" || f.type == "dwhit" || f.type == "dwfall") {   // Сухостой
             dwFx(f, X, Y);
+          } else if (f.type == "samfuel" || f.type == "samcup") {   // Самовар
+            samFx(f, X, Y);
           } else if (f.type == "rickup" || f.type == "rickhit" || f.type == "rickgone" || f.type == "ricklit" || f.type == "rickland" || f.type == "rickout") {   // Скирда
             rickFx(f, X, Y);
           } else if (f.type == "augerbite") {   // Гномий бурав bites in: grey chips kicked back out the way it came, and a dull ring

@@ -13,6 +13,7 @@ namespace Twilight.Core
     public sealed partial class Foe
     {
         internal Foe charmS, veinS, gyreS, rickS, dwS;
+        internal Samovar samS;   // Самовар
         internal Sundew dewS, dewH;   // Росянка: its leaves, and its head over the crowd
         internal Camel camelS;   // Призрачный караван
         internal Mound mound;

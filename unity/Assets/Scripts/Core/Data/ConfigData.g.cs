@@ -927,6 +927,36 @@ namespace Twilight.Core
                     land = 9.0,
                     fade = 1.6,
                 },
+                samovar = new CfgSamovar
+                {
+                    first = 110.0,
+                    every = 150.0,
+                    dist = new double[] { 34.0, 48.0 },
+                    squash = 0.75,
+                    rise = 0.6,
+                    life = 45.0,
+                    cones = 5.0,
+                    ring = new double[] { 24.0, 46.0 },
+                    take = 10.0,
+                    fly = 0.5,
+                    whistle = 0.9,
+                    boil = 8.0,
+                    jets = 4.0,
+                    len = 76.0,
+                    w = 9.0,
+                    spin = 1.1,
+                    tick = 0.25,
+                    dmg = 10.0,
+                    elite = 0.6,
+                    boss = 0.2,
+                    kb = 90.0,
+                    tea = 12.0,
+                    cup = 15.0,
+                    heal = 35.0,
+                    brisk = 8.0,
+                    speed = 1.2,
+                    fade = 1.0,
+                },
                 sundew = new CfgSundew
                 {
                     first = 140.0,
@@ -4619,6 +4649,7 @@ namespace Twilight.Core
                 "rick",
                 "deadwood",
                 "sundew",
+                "samovar",
             };
         }
 
@@ -5114,7 +5145,7 @@ namespace Twilight.Core
                     name = "Закатная нива",
                     dawn = "над нивой светает",
                     difficulty = 3.0,
-                    desc = "Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.",
+                    desc = "Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.",
                     cost = 650.0,
                     unlockAt = 960.0,
                     roster = new string[]
@@ -5138,6 +5169,7 @@ namespace Twilight.Core
                     plough = true,
                     longshade = true,
                     rick = true,
+                    samovar = true,
                     look = new MapDefLook
                     {
                         ambient = "chaff",
@@ -6333,6 +6365,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов",
                 } },
+                { "samovar", new TipDef
+                {
+                    run = true,
+                    text = "Самовар косарей! Пробеги по пяти шишкам вокруг: каждая сама летит в трубу. Закипит и восемь секунд будет хлестать врагов паром и сбивать их выстрелы, а потом подойди и выпей чаю",
+                } },
                 { "rick", new TipDef
                 {
                     run = true,
@@ -6862,6 +6899,15 @@ namespace Twilight.Core
                     gold = 150.0,
                     maps = new string[] { "marsh" },
                 } },
+                { "samTea", new AchDef
+                {
+                    name = "Чаепитие",
+                    text = "Трижды выпей чаю из самовара косарей за один забег",
+                    stat = "samTeas",
+                    goal = 3.0,
+                    gold = 150.0,
+                    maps = new string[] { "field" },
+                } },
                 { "wispChains", new AchDef
                 {
                     name = "За огоньком",
@@ -7011,7 +7057,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 46.0,
+                    goal = 47.0,
                     gold = 200.0,
                 } },
             };

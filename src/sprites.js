@@ -6311,6 +6311,48 @@ function mkRick(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Самовар: the mowers' samovar on a sawn stump, a white cloth with a red woven hem over it. A pot-bellied brass body with
+// two handles and a tap, a crown on top and the pipe through the middle; the firebox shows through four vents at its foot.
+// Frame 0 cold, 1 with a fire in it, 2 at the boil (red-hot, its lid up), 3 the tea ready: a painted teapot on its crown, a
+// cup and bagels on the cloth
+const SBRASS = ['#4c220a', '#8a4a12', '#c47e1e', '#ecb23a', '#ffeca0'], SHOT = ['#5a1c08', '#a8480e', '#e2861e', '#ffc048', '#fff6bc'];
+const SCLOTH = ['#8a8296', '#c2bccc', '#ece8f0', '#ffffff'], SPOT = ['#4a1030', '#96204a', '#d84266', '#ff8a96'];
+function mkSamovar(f) {
+  const p = PF.create(46, 58), B = f === 2 ? SHOT : SBRASS, cx = 23;
+  // the stump and the cloth over it
+  PF.box(p, 9, 47, 28, 8, R.wood.slice(0, 4)); PF.ellipse(p, cx, 55, 14, 2.6, R.wood.slice(0, 3));
+  for (const x of [13, 19, 27, 33]) PF.line(p, x, 50, x + (x & 1), 55, R.wood[0]);
+  PF.ellipse(p, cx, 47, 16, 4.6, SCLOTH, { bias: 0.5 });
+  PF.poly(p, [[7, 47], [39, 47], [38, 51], [33, 53.4], [28, 51.4], [23, 54], [18, 51.4], [13, 53.4], [8, 51]], SCLOTH.slice(0, 3));
+  for (let i = 0; i < 15; i++) { const x = 9 + i * 2, y = 50 + ((i + 1) % 5 < 2 ? 1 : 0); PF.px(p, x, y, '#d8344a'); PF.px(p, x, y - 1, i % 2 ? '#d8344a' : SCLOTH[2]); }
+  // foot, firebox, body, neck, crown, pipe
+  PF.box(p, cx - 9, 44, 18, 3, B.slice(0, 4)); PF.box(p, cx - 7, 41, 14, 3, B.slice(1));
+  PF.box(p, cx - 6, 37, 12, 5, B.slice(0, 4));
+  for (const x of [cx - 5, cx - 2, cx + 1, cx + 4]) { PF.px(p, x, 39, f === 0 || f === 3 ? '#1a0a06' : '#ffb040'); PF.px(p, x, 40, f === 0 || f === 3 ? '#2a1008' : '#ff6a1c'); }
+  PF.poly(p, [[cx - 6, 38], [cx - 9.6, 33], [cx - 11, 26], [cx - 10, 20], [cx - 7, 16.4], [cx + 7, 16.4], [cx + 10, 20], [cx + 11, 26], [cx + 9.6, 33], [cx + 6, 38]], B, { bias: 0.35 });
+  PF.ellipse(p, cx, 26, 10.6, 10, B, { bias: 0.4 });
+  PF.line(p, cx - 9.4, 20.4, cx + 9.4, 20.4, B[1]); PF.line(p, cx - 9, 21.4, cx + 8, 21.4, B[4]);   // a chased band round its shoulders
+  for (let i = -8; i <= 8; i += 4) PF.px(p, cx + i, 23, B[1]);
+  PF.line(p, cx - 6.4, 18.6, cx - 8, 28, B[4]); PF.line(p, cx - 5.4, 19, cx - 6.6, 26, B[4]);   // the light down its side
+  PF.box(p, cx - 6, 14, 12, 3, B.slice(1)); PF.ellipse(p, cx, 13, 8, 2.4, B, { bias: 0.5 });
+  if (f === 3) {   // the teapot on the crown
+    PF.ellipse(p, cx, 7.6, 6.4, 4.8, SPOT, { bias: 0.4 }); PF.capsule(p, cx + 5, 8, cx + 10, 4.4, 1.5, 0.9, SPOT); PF.line(p, cx - 6, 5, cx - 9, 6, SPOT[1]); PF.line(p, cx - 9, 6, cx - 8, 9.6, SPOT[1]); PF.line(p, cx - 8, 9.6, cx - 6, 10, SPOT[1]);
+    PF.ellipse(p, cx, 3.4, 2.6, 1.2, SPOT.slice(1)); PF.px(p, cx, 1.6, '#ffd86a'); PF.px(p, cx - 1, 1.6, '#ffd86a');
+    for (const [x, y] of [[cx - 2, 7], [cx + 2, 8], [cx, 9], [cx - 3, 9]]) PF.px(p, x, y, '#fff4e0'); PF.px(p, cx, 7, '#ffd86a');
+  } else {   // the pipe, and round it the lid
+    PF.box(p, cx - 3, 4 - (f === 2 ? 1 : 0), 6, 9, B.slice(0, 4)); PF.box(p, cx - 4, 2 - (f === 2 ? 1 : 0), 8, 2, B.slice(1)); PF.line(p, cx - 2, 5, cx - 2, 11, B[4]);
+    PF.line(p, cx - 2, 2 - (f === 2 ? 1 : 0), cx + 2, 2 - (f === 2 ? 1 : 0), f === 0 ? '#1a0a06' : '#ff9a30');
+  }
+  // two handles, and the tap with its key
+  for (const d of [-1, 1]) { const x = v => cx + d * v; PF.line(p, x(10), 21, x(13.6), 19, B[2]); PF.line(p, x(13.6), 19, x(15), 23, B[3]); PF.line(p, x(15), 23, x(13), 28, B[2]); PF.line(p, x(13), 28, x(10.6), 28.6, B[1]); PF.px(p, x(14.6), 20, B[4]); PF.box(p, x(14) - 1, 21, 3, 4, R.wood.slice(1, 4)); }
+  PF.capsule(p, cx, 33, cx, 38, 1.8, 1.3, B.slice(1)); PF.box(p, cx - 1, 36.6, 2, 4, B.slice(0, 3)); PF.line(p, cx - 3, 32, cx + 2, 32, B[4]); PF.px(p, cx - 3, 31, B[3]); PF.px(p, cx + 2, 31, B[3]);
+  if (f === 3) {   // a cup in its saucer, a string of bagels
+    PF.ellipse(p, 34, 48.6, 4.4, 1.5, SCLOTH); PF.box(p, 32, 44, 5, 4, ['#3a5a9a', '#7a9ed8', '#e8f2ff']); PF.line(p, 32, 44, 36, 44, '#8a3a10'); PF.px(p, 37, 45, '#e8f2ff'); PF.px(p, 37, 46, '#7a9ed8');
+    for (const [x, y] of [[10, 48], [13, 46.6], [15, 49]]) { PF.ellipse(p, x, y, 2.2, 1.7, ['#6a3a10', '#b8742a', '#e8b058']); PF.px(p, x, y, '#5a3010'); }
+  }
+  return PF.outline(p, { color: '#141018' });
+}
+
 // Росянка: a giant sundew. Its leaves lie in a rosette on the ground, spoon-shaped, red with sticky hairs, a drop of dew on
 // each; its head sits on a long neck (drawn by the renderer, so it can lean and dart), swelling and reddening as it is fed
 const SUNDEW_LEAF = ['#1c3a22', '#2e5c32', '#4a8440', '#74ac52'], SUNDEW_PAD = ['#4a1226', '#86223a', '#c03c4c', '#ea7466'], SUNDEW_DRY = ['#241812', '#443020', '#6a4c30', '#8e6e48'];
@@ -8037,6 +8079,7 @@ const SPRITES = {
   poppy:     { n: 1, make: mkPoppy },
   sheaf:     { n: 1, make: mkSheaf },
   rick:      { n: 3, make: mkRick },
+  samovar:   { n: 4, make: mkSamovar },
   sundew:    { n: 1, make: mkSundew },
   sundewBase: { n: 2, make: mkSundewBase },
   sundewHead: { n: 8, make: mkSundewHead },

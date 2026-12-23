@@ -2619,6 +2619,97 @@ function createRenderer(canvas) {
     } else spr('sundewHead', dry ? 7 : g + (open ? 3 : 0), hx, hy, false, false, al);
     l.globalAlpha = 1;
   }
+  // Самовар: its shadow and the pine cones lying round it, each ringed so it is seen in the rye; at the boil a dotted line
+  // marks how far the steam goes; when the tea is ready a gold ring marks where to stand
+  function samGround(s, X, Y) {
+    const k = s.samovar, C = CONFIG.samovar, cx = X(k.x), cy = Y(k.y), up = Math.min(1, k.t / C.rise), fd = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.fade) : up;
+    pxEllipse(l, cx, cy + 3, 22 * fd, 7 * fd, 'rgba(18,10,4,0.4)');
+    if (k.st === 'whistle' || k.st === 'boil') {
+      const R = C.len * PPU, f = k.st === 'whistle' ? 0.4 + 0.4 * Math.sin(k.stT * 14) ** 2 : 0.75 * Math.min(1, (C.boil - k.stT) / 0.4);
+      l.globalAlpha = Math.max(0, f); l.fillStyle = '#e8f4ff';
+      for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2 + s.t * 0.2; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * C.squash), i % 3 ? 1 : 2, 1); }
+    }
+    if (k.st === 'tea') {
+      const r = C.cup * PPU + Math.sin(s.t * 4) * 1.5, late = k.stT > C.tea - 3 && Math.floor(s.t * 6) % 2 === 0;
+      l.globalAlpha = late ? 0.35 : 0.9; l.strokeStyle = '#ffd86a'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash, 0, 0, Math.PI * 2); l.stroke();
+      l.globalAlpha *= 0.18; l.fillStyle = '#ffd86a'; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash, 0, 0, Math.PI * 2); l.fill();
+    }
+    if (k.st === 'cold' || (k.st === 'gone' && k.fed < C.cones)) k.cones.forEach((c, i) => {
+      if (c.ft >= 0) return;
+      const x = Math.round(X(c.x)), y = Math.round(Y(c.y)), late = k.t > C.life - 6 && Math.floor(s.t * 6) % 2 === 0, b = Math.abs(Math.sin(s.t * 3 + i * 1.3)) * 3 * up, drop = Math.round((1 - up) * (1 - up) * 26);
+      l.globalAlpha = fd * 0.5; pxEllipse(l, x, y + 1, 5, 2, '#140a04');
+      l.globalAlpha = fd * (late ? 0.3 : 0.95); l.strokeStyle = '#ffc860'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, 8 + b * 0.5, (8 + b * 0.5) * 0.55, 0, 0, Math.PI * 2); l.stroke();
+      spr('cone', i % 2 ? 0 : 1, x, y - 5 - Math.round(b) - drop, i % 3 === 0, false, fd * (late ? 0.6 : 1));
+      if (Math.floor(s.t * 2 + i * 0.7) % 3 === 0) { l.globalAlpha = fd * 0.9; l.fillStyle = '#fff4c0'; const gx = x + 3, gy = y - 8 - Math.round(b); l.fillRect(gx - 1, gy, 3, 1); l.fillRect(gx, gy - 1, 1, 3); }
+    });
+    l.globalAlpha = 1;
+  }
+  // …the samovar itself: it comes up out of the rye, trembles at the boil, its firebox glows the brighter the more cones it has had
+  function drawSamovar(s, k, X, Y) {
+    const C = CONFIG.samovar, sx = Math.round(X(k.x)), sy = Math.round(Y(k.y));
+    if (sx < -40 || sy < -70 || sx > W + 40 || sy > H + 60) return;
+    const up = Math.min(1, k.t / C.rise), full = k.fed >= C.cones, al = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.fade) : 1, hot = k.st === 'whistle' || k.st === 'boil';
+    const late = k.st === 'cold' && k.t > C.life - 5 && Math.floor(s.t * 6) % 2 === 0, sh = hot ? (Math.floor(s.t * 36) % 2 ? 1 : 0) : 0, f = k.st === 'boil' || k.st === 'whistle' ? 2 : k.st === 'tea' || (k.st === 'gone' && full) ? 3 : k.fed ? 1 : 0;
+    if (up < 1) { l.save(); l.beginPath(); l.rect(sx - 26, sy - 60, 52, 66); l.clip(); }
+    spr('samovar', f, sx + sh, sy - 22 + Math.round((1 - up) * (1 - up) * 50), false, false, al * (late ? 0.65 : 1));
+    if (up < 1) l.restore();
+    if (k.fed && !full || hot) { l.globalCompositeOperation = 'lighter'; glow(sx, sy - 11, hot ? 30 : 9 + k.fed * 3, 'rgba(255,130,40,A)', (hot ? 0.5 : 0.18 + 0.07 * k.fed) * al * (0.85 + 0.15 * Math.sin(s.t * 9))); l.globalCompositeOperation = 'source-over'; }
+    if (k.st === 'cold' && up >= 1) for (let i = 0; i < C.cones; i++) {   // how many cones it has had
+      const x = sx - C.cones * 3 + i * 6, y = sy - 60, on = i < k.fed;
+      l.globalAlpha = al; l.fillStyle = '#1a0e06'; l.fillRect(x, y, 5, 6); l.fillStyle = on ? '#ff9a30' : '#6a5a48'; l.fillRect(x + 1, y + 1, 3, 4); if (on) { l.fillStyle = '#ffe6a0'; l.fillRect(x + 1, y + 1, 1, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+  // …and all that is in the air about it: cones flying into the pipe, smoke, the whistle's plume, the jets of steam going
+  // round; the wisps off the tea, and off the hero while it warms him
+  function samAir(s, X, Y) {
+    const k = s.samovar, C = CONFIG.samovar;
+    if (k) {
+      const cx = X(k.x), cy = Y(k.y), top = cy - 52;
+      for (let i = 0; i < k.cones.length; i++) {
+        const c = k.cones[i]; if (c.ft < 0 || c.ft >= C.fly || k.st !== 'cold') continue;
+        const q = c.ft / C.fly, x0 = X(c.hx), y0 = Y(c.hy) - 8;
+        for (let j = 2; j >= 0; j--) { const p = Math.max(0, q - j * 0.05), x = x0 + (cx - x0) * p, y = y0 + (top - y0) * p - Math.sin(Math.PI * p) * 26; spr('cone', Math.floor(s.t * 18 + i), x, y, false, false, j ? 0.35 - j * 0.1 : 1); }
+      }
+      if (k.fed && k.st === 'cold') for (let i = 0; i < 3 + k.fed; i++) {   // smoke, thicker with every cone
+        const q = (s.t * 0.5 + i / (3 + k.fed)) % 1, z = 1.5 + q * (2 + k.fed * 0.7);
+        l.globalAlpha = (0.2 + 0.07 * k.fed) * (1 - q); pxEllipse(l, Math.round(cx + Math.sin(q * 4 + i * 2 + k.seed * 6) * 3 + q * 6), Math.round(top - q * (16 + k.fed * 3)), Math.round(z), Math.round(z), i % 2 ? '#8a8078' : '#b8aea4');
+      }
+      if (k.st === 'whistle' || k.st === 'boil') {   // straight up out of the pipe
+        const g = k.st === 'whistle' ? Math.min(1, k.stT / 0.3) : 0.6 * Math.min(1, (C.boil - k.stT) / 0.4);
+        for (let i = 0; i < 14; i++) { const q = (s.t * 2.4 + i / 14) % 1, z = 1.5 + q * 5; l.globalAlpha = 0.6 * (1 - q) * g; pxEllipse(l, Math.round(cx + (hash(i, 3) - 0.5) * q * 10), Math.round(top - q * 44 * g), Math.round(z), Math.round(z * 0.8), i % 3 ? '#ffffff' : '#cfe2f2'); }
+      }
+      if (k.st === 'boil') {
+        const on = Math.min(1, k.stT / 0.35) * Math.min(1, Math.max(0, C.boil - k.stT) / 0.35), L = C.len * PPU * on;
+        for (let i = 0; i < C.jets; i++) {
+          const a = k.a + i * Math.PI * 2 / C.jets, ux = Math.cos(a), uy = Math.sin(a);
+          for (let j = 0; j < 40; j++) {   // puffs rolling out, wider and thinner the further they go
+            const q = (j / 40 + s.t * 1.5 + i * 0.21) % 1, d = 8 + q * (L - 8), w = C.w * PPU * (0.35 + 0.65 * q), o = (hash(j, i + 11) - 0.5) * 1.4 * w, z = 3 + q * 8;
+            const x = cx + ux * d - uy * o, y = cy + (uy * d + ux * o) * C.squash - 15 * (1 - q) - 3;
+            l.globalAlpha = (0.46 - 0.3 * q) * on; pxEllipse(l, Math.round(x), Math.round(y), Math.round(z), Math.round(z * 0.72), j % 4 === 0 ? '#c4d8ea' : '#f6fbff');
+          }
+          l.fillStyle = '#ffffff';
+          for (let j = 0; j < 9; j++) {   // bright streaks at its heart
+            const q = (j / 9 + s.t * 3.1) % 1, d = 6 + q * (L * 0.8 - 6), o = (hash(j, i + 31) - 0.5) * C.w * PPU * 0.5 * q;
+            l.globalAlpha = 0.85 * (1 - q) * on; const x = cx + ux * d - uy * o, y = cy + (uy * d + ux * o) * C.squash - 15 * (1 - q) - 3;
+            for (let m = 0; m < 4; m++) l.fillRect(Math.round(x + ux * m * 1.6), Math.round(y + uy * m * 1.6 * C.squash), 1, 1);
+          }
+        }
+      }
+      if (k.st === 'tea') {
+        for (let i = 0; i < 6; i++) { const q = (s.t * 0.55 + i / 6) % 1, pot = i % 2; l.globalAlpha = 0.55 * (1 - q); l.fillStyle = '#fff6ea'; const x = cx + (pot ? 9 : 11) + Math.sin(q * 6 + i) * 2, y = (pot ? cy - 48 : cy - 7) - q * 14; l.fillRect(Math.round(x), Math.round(y), 1, 2); l.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, 1); }
+        const b = Math.round(Math.abs(Math.sin(s.t * 4)) * 4); l.globalAlpha = 1;   // an arrow over it: come and drink
+        const ax = Math.round(cx), ay = Math.round(cy - 72 - b);
+        l.fillStyle = '#2a1404'; for (let i = 0; i < 7; i++) l.fillRect(ax - 7 + i, ay + i, 15 - i * 2, 2);
+        for (let i = 0; i < 5; i++) { l.fillStyle = i ? '#ffd86a' : '#fff2b8'; l.fillRect(ax - 5 + i, ay + 1 + i, 11 - i * 2, 1); }
+      }
+    }
+    if (s.briskT > 0 && s.hero.hp > 0 && !s.over) {   // warm through: wisps off him
+      const hx = X(s.hero.x), hy = Y(s.hero.y) - heroUp(s), g = Math.min(1, s.briskT / 1.5);
+      for (let i = 0; i < 5; i++) { const q = (s.t * 0.9 + i / 5) % 1, x = Math.round(hx + (hash(i, 7) - 0.5) * 14 + Math.sin(q * 7 + i) * 2), y = Math.round(hy - 12 - q * 16); l.globalAlpha = 0.7 * (1 - q) * g; l.fillStyle = i % 2 ? '#ffe2b0' : '#ffffff'; l.fillRect(x, y, 1, 2); l.fillRect(x + (i % 2 ? 1 : -1), y - 2, 1, 2); }
+    }
+    l.globalAlpha = 1;
+  }
   // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
   // the scorch fades with the smoke
   function rickGround(s, X, Y) {
@@ -5206,6 +5297,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
     if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
     if (inMortar(s) && !s.over) mortarRing(s, X, Y, false);   // Летучая ступа
@@ -5376,6 +5468,7 @@ function createRenderer(canvas) {
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
     if (s.sundew) { const k = s.sundew; actors.push({ dewS: k, x: k.x, y: k.y - CONFIG.bog.foot }, { dewH: k, x: k.x, y: 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
+    if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
     for (const m of s.mounds) if (!m.trunk) actors.push({ mound: m, x: m.x, y: m.y });   // a fallen dead tree is drawn on the ground (dwGround)
@@ -5724,6 +5817,7 @@ function createRenderer(canvas) {
         if (k.lit) rickFlames(s, k, sx, sy, burnt);
         continue;
       }
+      if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
         const v = a.veinS, C = CONFIG.vein, sx = X(v.x), sy = Y(v.y);
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -6564,7 +6658,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.dewS || a.dewH || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.samS || a.dewS || a.dewH || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -7022,6 +7116,7 @@ function createRenderer(canvas) {
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+        if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
         if (s.caravan) { const v = s.caravan, fd = v.end ? Math.max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; for (const c of v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly
@@ -7160,6 +7255,7 @@ function createRenderer(canvas) {
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
+    if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.thralls) drawThralls(s, X, Y);
@@ -8281,6 +8377,16 @@ function createRenderer(canvas) {
         l.strokeStyle = `rgba(255,150,40,${(0.8 * a).toFixed(3)})`; l.lineWidth = 2;
         l.beginPath(); l.ellipse(cx, cy, R, R * CONFIG.rick.squash, 0, 0, Math.PI * 2); l.stroke();
         for (let i = 0; i < 18; i++) { const b = i / 18 * Math.PI * 2; l.fillStyle = i % 2 ? '#ffd27a' : '#ff7a24'; l.globalAlpha = a; l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R * CONFIG.rick.squash) - 3, 1, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'samfuel') {   // Самовар: a cone goes down the pipe: sparks shoot up out of it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 52;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy + 2, 14, 'rgba(255,170,60,A)', 0.7 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 12; i++) { const v = 30 + 50 * hash(i, f.seed), t = f.t, x = cx + (hash(i + 20, f.seed) - 0.5) * 60 * t, y = cy - v * t + 60 * t * t; l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#ffb040' : '#fff0b0'; l.fillRect(Math.round(x), Math.round(y), 1, i % 2 ? 2 : 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'samcup') {   // …he drinks: a warm ring runs out round him
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 8 + k * 26;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, 26, 'rgba(255,190,90,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#ffe0a0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 6, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
         l.globalAlpha = 1;
       } else if (f.type === 'rickland') {   // a burning tuft falls: a little burst of fire where it lands
         const k = f.t / f.life, a = 1 - k, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));

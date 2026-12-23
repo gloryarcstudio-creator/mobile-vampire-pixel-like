@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, samovar: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 46' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 47' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 28,Дары элиты · 1 из 18' && evCodex.cards === 28 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 29,Дары элиты · 1 из 18' && evCodex.cards === 29 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -5441,6 +5441,44 @@ const META = {
     lshT.first === 275 && lshT.up && lshT.east && lshT.len0 >= 55 && lshT.len0 <= 75 && lshT.grow > lshT.len0 && lshT.held <= 1 && lshT.bat > 5 && lshT.off > 5 && lshT.heldN === 1 && lshT.hold
       && lshT.still === 0 && lshT.free > 5 && lshT.boss > 0 && lshT.bossSlow === 'slow' && lshT.end && lshT.gone && lshT.next === 150
       && lshT.finale === null && lshT.forest === 1e9 && lshT.pic > 20, JSON.stringify(lshT));
+  // Самовар (Закатная нива, C284): from 1:50 the mowers' samovar stands in the rye 34–48 from the hero, five pine cones 24–46
+  // round it. He runs over one: it flies by itself half a second into the pipe; the fifth sets it whistling for 0.9 s, then
+  // four jets of steam go round it for 8 s, 76 long: a skeleton 40 off is scalded and pushed out, one 90 off is not, a
+  // guardian takes a fifth of the blow, the hero standing in it nothing; a shot in a jet is blown away, one between two is not. Then the tea: he comes up, mends 35 and runs a
+  // fifth faster for 8 s; a cup nobody drank is gone after 12 s. Not fed for 45 s it goes cold. None in the finale nor in the forest
+  const samT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.samovar, foot = S.CONFIG.bog.foot, r = {};
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'samT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.xpNext = 1e9; g.props.length = 0; return g; };
+    const step = (g, n, ev, v) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, v || { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.speed = 0; e.hp = e.maxHp = 1e4; e.wob = 0; return e; };
+    const g = mk('field'), h = g.hero, ev = [];
+    r.first = g.samT; g.samT = g.t; step(g, 1, ev);
+    const k = g.samovar, d0 = Math.hypot(k.x - h.x, (k.y - h.y - foot) / 0.8), rd = k.cones.map(c => Math.hypot(c.x - k.x, (c.y - k.y) / C.squash));
+    r.up = [ev.includes('samup'), d0 >= C.dist[0] - 0.5 && d0 <= C.dist[1] + 0.5, k.cones.length, rd.every(d => d >= C.ring[0] - 0.5 && d <= C.ring[1] + 0.5)].join(':');
+    h.x = k.x + 200; h.y = k.y; step(g, 40); r.idle = k.fed;
+    const walk = c => { h.x = c.x; h.y = c.y - foot; step(g, 1, ev); h.x = k.x + 200; };
+    ev.length = 0; walk(k.cones[0]); r.air = [k.cones[0].ft >= 0, k.fed, ev.includes('samcone')].join(':'); step(g, 32, ev); r.fed = [k.fed, ev.includes('samfuel'), k.st].join(':');
+    for (const c of k.cones.slice(1)) walk(c); step(g, 32, ev); r.whistle = [k.fed, k.st, ev.includes('samwhistle')].join(':');
+    const near = foe(g, 'skeleton', k.x + 40, k.y), far = foe(g, 'skeleton', k.x - 90, k.y), bo = foe(g, 'troll', k.x - 36, k.y); bo.boss = true;
+    step(g, Math.round(C.whistle * 60), ev); r.boil = k.st + ':' + ev.includes('samboil');
+    const shot = b => { const z = { x: k.x + Math.cos(k.a + b) * 50, y: k.y + Math.sin(k.a + b) * 50 * C.squash - foot, vx: 0.01, vy: 0, r: 3, dmg: 5, life: 3, t: 0 }; g.hazards.push(z); return z; }, z1 = shot(0), z2 = shot(Math.PI / 4); step(g, 1, ev); r.shot = [!!z1.dead, !z2.dead, g.samShots, ev.includes('blowoff')].join(':'); z2.dead = true; h.x = k.x + 20; h.y = k.y - foot; h.hp = 40; h.iframes = 0;
+    const lost = e => 1e4 - e.hp, x0 = near.x, m = [0, 0]; step(g, 120, ev); m[0] = lost(near); m[1] = lost(bo);
+    r.hit = [m[0] >= 18, near.x > x0 + 4, lost(far), m[1] > 0 && m[1] < m[0] * 0.6, h.hp, g.samHits].join(':');
+    for (const e of g.enemies) e.dead = true; h.x = k.x + 100; step(g, Math.round(C.boil * 60) - 118, ev); r.tea = [k.st, ev.includes('samtea'), g.samBoils].join(':');
+    const run = () => { const a = h.x; step(g, 30, null, { x: 1, y: 0 }); return h.x - a; }; const slow = run();
+    ev.length = 0; h.x = k.x; h.y = k.y - foot; step(g, 1, ev); r.cup = [Math.round(h.hp), k.st, ev.includes('samcup'), g.samTeas, g.briskT > 7.9].join(':'); r.fast = +(run() / slow).toFixed(2);
+    step(g, 60 * 8); r.after = +(run() / slow).toFixed(2); r.gone = g.samovar === null;
+    const g2 = mk('field'), e2 = []; g2.samT = g2.t; step(g2, 1); g2.hero.x += 300; g2.samovar.t = C.life - 0.05; step(g2, 5, e2); r.cold = [g2.samovar.st, e2.includes('samcold'), g2.samCold].join(':'); step(g2, 62); r.coldGone = g2.samovar === null;
+    const g4 = mk('field'); g4.samT = g4.t; step(g4, 1); g4.hero.x += 300; Object.assign(g4.samovar, { st: 'tea', stT: C.tea - 0.05 }); e2.length = 0; step(g4, 5, e2); r.cool = g4.samovar.st + ':' + e2.includes('samcool') + ':' + g4.samTeas;
+    const g3 = mk('field'); g3.finale = true; g3.samT = g3.t; step(g3, 2); r.finale = g3.samovar; r.forest = mk('forest').samT;
+    r.pic = [0, 1, 2, 3].map(f => S.renderer.sprite('samovar', f).width + 'x' + S.renderer.sprite('samovar', f).height).join();
+    return r;
+  });
+  check('Самовар: пять шишек вокруг него сами летят в трубу, с пятой он свистит и 8 с хлещет паром по кругу (скелета за 40 ошпарит и оттолкнёт, за 90 нет, стражу впятеро меньше, герою ничего), сбивает выстрелы; чай лечит на 35 и на 8 с ускоряет шаг; остывает через 45 с',
+    samT.first === 110 && samT.up === 'true:true:5:true' && samT.idle === 0 && samT.air === 'true:0:true' && samT.fed === '1:true:cold' && samT.whistle === '5:whistle:true' && samT.boil === 'boil:true'
+      && samT.hit === 'true:true:0:true:40:2' && samT.tea === 'tea:true:1' && samT.shot === 'true:true:1:true' && samT.cup === '75:gone:true:1:true' && samT.fast === 1.2 && samT.after === 1 && samT.gone && samT.cold === 'gone:true:1' && samT.coldGone
+      && samT.cool === 'gone:true:0' && samT.finale === null && samT.forest === 1e9 && samT.pic === '46x58,46x58,46x58,46x58', JSON.stringify(samT));
   // Росянка (Туманная топь, C278): from 2:20 a sundew unfolds on firm ground near the hero, and each 0.9 s takes the nearest
   // within reach: first the skeleton beside it, then the gnat further out (each counts as felled, no crystal falls); a wraith
   // and a guardian it leaves; an elite loses an eighth of its health; the hero, nearest, is ringed for 0.45 s and stung, but

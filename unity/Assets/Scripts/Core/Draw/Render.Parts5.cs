@@ -600,6 +600,114 @@ namespace Twilight.Core
           } else spr("sundewHead", dry ? 7 : g + (open ? 3 : 0), hx, hy, false, false, al);
           l.globalAlpha = 1;
         }
-
+        // Самовар: its shadow and the pine cones lying round it, each ringed so it is seen in the rye; at the boil a dotted line
+        // marks how far the steam goes; when the tea is ready a gold ring marks where to stand
+        static void samGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var k = s.samovar; var C = CONFIG.samovar; double cx = X(k.x), cy = Y(k.y), up = Min(1, k.t / C.rise), fd = k.st == "gone" ? Max(0, 1 - k.stT / C.fade) : up;
+          pxEllipse(l, cx, cy + 3, 22 * fd, 7 * fd, "rgba(18,10,4,0.4)");
+          if (k.st == "whistle" || k.st == "boil") {
+            double R = C.len * PPU, w = Sin(k.stT * 14), f = k.st == "whistle" ? 0.4 + 0.4 * (w * w) : 0.75 * Min(1, (C.boil - k.stT) / 0.4);
+            l.globalAlpha = Max(0, f); l.fillStyle = "#e8f4ff";
+            for (int i = 0; i < 72; i++) { double a = i / 72.0 * PI * 2 + s.t * 0.2; l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * R * C.squash), i % 3 != 0 ? 1 : 2, 1); }
+          }
+          if (k.st == "tea") {
+            double r = C.cup * PPU + Sin(s.t * 4) * 1.5; bool late = k.stT > C.tea - 3 && Floor(s.t * 6) % 2 == 0;
+            l.globalAlpha = late ? 0.35 : 0.9; l.strokeStyle = "#ffd86a"; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash, 0, 0, PI * 2); l.stroke();
+            l.globalAlpha *= 0.18; l.fillStyle = "#ffd86a"; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash, 0, 0, PI * 2); l.fill();
+          }
+          if (k.st == "cold" || (k.st == "gone" && k.fed < C.cones)) for (int i = 0; i < k.cones.Count; i++) {
+            var c = k.cones[i];
+            if (c.ft >= 0) continue;
+            double x = Round(X(c.x)), y = Round(Y(c.y)), b = Abs(Sin(s.t * 3 + i * 1.3)) * 3 * up, drop = Round((1 - up) * (1 - up) * 26); bool late = k.t > C.life - 6 && Floor(s.t * 6) % 2 == 0;
+            l.globalAlpha = fd * 0.5; pxEllipse(l, x, y + 1, 5, 2, "#140a04");
+            l.globalAlpha = fd * (late ? 0.3 : 0.95); l.strokeStyle = "#ffc860"; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, 8 + b * 0.5, (8 + b * 0.5) * 0.55, 0, 0, PI * 2); l.stroke();
+            spr("cone", i % 2 != 0 ? 0 : 1, x, y - 5 - Round(b) - drop, i % 3 == 0, false, fd * (late ? 0.6 : 1));
+            if (Floor(s.t * 2 + i * 0.7) % 3 == 0) { l.globalAlpha = fd * 0.9; l.fillStyle = "#fff4c0"; double gx = x + 3, gy = y - 8 - Round(b); l.fillRect(gx - 1, gy, 3, 1); l.fillRect(gx, gy - 1, 1, 3); }
+          }
+          l.globalAlpha = 1;
+        }
+        // …the samovar itself: it comes up out of the rye, trembles at the boil, its firebox glows the brighter the more cones it has had
+        static void drawSamovar(Game s, Samovar k, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.samovar; double sx = Round(X(k.x)), sy = Round(Y(k.y));
+          if (sx < -40 || sy < -70 || sx > W + 40 || sy > H + 60) return;
+          double up = Min(1, k.t / C.rise), al = k.st == "gone" ? Max(0, 1 - k.stT / C.fade) : 1; bool full = k.fed >= C.cones, hot = k.st == "whistle" || k.st == "boil";
+          bool late = k.st == "cold" && k.t > C.life - 5 && Floor(s.t * 6) % 2 == 0; double sh = hot ? (Floor(s.t * 36) % 2 != 0 ? 1 : 0) : 0; int f = hot ? 2 : k.st == "tea" || (k.st == "gone" && full) ? 3 : k.fed > 0 ? 1 : 0;
+          if (up < 1) { l.save(); l.beginPath(); l.rect(sx - 26, sy - 60, 52, 66); l.clip(); }
+          spr("samovar", f, sx + sh, sy - 22 + Round((1 - up) * (1 - up) * 50), false, false, al * (late ? 0.65 : 1));
+          if (up < 1) l.restore();
+          if (k.fed > 0 && !full || hot) { l.globalCompositeOperation = "lighter"; glow(sx, sy - 11, hot ? 30 : 9 + k.fed * 3, "rgba(255,130,40,A)", (hot ? 0.5 : 0.18 + 0.07 * k.fed) * al * (0.85 + 0.15 * Sin(s.t * 9))); l.globalCompositeOperation = "source-over"; }
+          if (k.st == "cold" && up >= 1) for (int i = 0; i < C.cones; i++) {   // how many cones it has had
+            double x = sx - C.cones * 3 + i * 6, y = sy - 60; bool on = i < k.fed;
+            l.globalAlpha = al; l.fillStyle = "#1a0e06"; l.fillRect(x, y, 5, 6); l.fillStyle = on ? "#ff9a30" : "#6a5a48"; l.fillRect(x + 1, y + 1, 3, 4); if (on) { l.fillStyle = "#ffe6a0"; l.fillRect(x + 1, y + 1, 1, 2); }
+          }
+          l.globalAlpha = 1;
+        }
+        // …and all that is in the air about it: cones flying into the pipe, smoke, the whistle's plume, the jets of steam going
+        // round; the wisps off the tea, and off the hero while it warms him
+        static void samAir(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var k = s.samovar; var C = CONFIG.samovar;
+          if (k != null) {
+            double cx = X(k.x), cy = Y(k.y), top = cy - 52;
+            for (int i = 0; i < k.cones.Count; i++) {
+              var c = k.cones[i]; if (c.ft < 0 || c.ft >= C.fly || k.st != "cold") continue;
+              double q = c.ft / C.fly, x0 = X(c.hx), y0 = Y(c.hy) - 8;
+              for (int j = 2; j >= 0; j--) { double p = Max(0, q - j * 0.05), x = x0 + (cx - x0) * p, y = y0 + (top - y0) * p - Sin(PI * p) * 26; spr("cone", (int)Floor(s.t * 18 + i), x, y, false, false, j != 0 ? 0.35 - j * 0.1 : 1); }
+            }
+            if (k.fed > 0 && k.st == "cold") for (int i = 0; i < 3 + k.fed; i++) {   // smoke, thicker with every cone
+              double q = (s.t * 0.5 + i / (3 + k.fed)) % 1, z = 1.5 + q * (2 + k.fed * 0.7);
+              l.globalAlpha = (0.2 + 0.07 * k.fed) * (1 - q); pxEllipse(l, Round(cx + Sin(q * 4 + i * 2 + k.seed * 6) * 3 + q * 6), Round(top - q * (16 + k.fed * 3)), Round(z), Round(z), i % 2 != 0 ? "#8a8078" : "#b8aea4");
+            }
+            if (k.st == "whistle" || k.st == "boil") {   // straight up out of the pipe
+              double g = k.st == "whistle" ? Min(1, k.stT / 0.3) : 0.6 * Min(1, (C.boil - k.stT) / 0.4);
+              for (int i = 0; i < 14; i++) { double q = (s.t * 2.4 + i / 14.0) % 1, z = 1.5 + q * 5; l.globalAlpha = 0.6 * (1 - q) * g; pxEllipse(l, Round(cx + (hash(i, 3) - 0.5) * q * 10), Round(top - q * 44 * g), Round(z), Round(z * 0.8), i % 3 != 0 ? "#ffffff" : "#cfe2f2"); }
+            }
+            if (k.st == "boil") {
+              double on = Min(1, k.stT / 0.35) * Min(1, Max(0, C.boil - k.stT) / 0.35), L = C.len * PPU * on;
+              for (int i = 0; i < C.jets; i++) {
+                double a = k.a + i * PI * 2 / C.jets, ux = Cos(a), uy = Sin(a);
+                for (int j = 0; j < 40; j++) {   // puffs rolling out, wider and thinner the further they go
+                  double q = (j / 40.0 + s.t * 1.5 + i * 0.21) % 1, d = 8 + q * (L - 8), w = C.w * PPU * (0.35 + 0.65 * q), o = (hash(j, i + 11) - 0.5) * 1.4 * w, z = 3 + q * 8;
+                  double x = cx + ux * d - uy * o, y = cy + (uy * d + ux * o) * C.squash - 15 * (1 - q) - 3;
+                  l.globalAlpha = (0.46 - 0.3 * q) * on; pxEllipse(l, Round(x), Round(y), Round(z), Round(z * 0.72), j % 4 == 0 ? "#c4d8ea" : "#f6fbff");
+                }
+                l.fillStyle = "#ffffff";
+                for (int j = 0; j < 9; j++) {   // bright streaks at its heart
+                  double q = (j / 9.0 + s.t * 3.1) % 1, d = 6 + q * (L * 0.8 - 6), o = (hash(j, i + 31) - 0.5) * C.w * PPU * 0.5 * q;
+                  l.globalAlpha = 0.85 * (1 - q) * on; double x = cx + ux * d - uy * o, y = cy + (uy * d + ux * o) * C.squash - 15 * (1 - q) - 3;
+                  for (int m = 0; m < 4; m++) l.fillRect(Round(x + ux * m * 1.6), Round(y + uy * m * 1.6 * C.squash), 1, 1);
+                }
+              }
+            }
+            if (k.st == "tea") {
+              for (int i = 0; i < 6; i++) { double q = (s.t * 0.55 + i / 6.0) % 1; bool pot = i % 2 != 0; l.globalAlpha = 0.55 * (1 - q); l.fillStyle = "#fff6ea"; double x = cx + (pot ? 9 : 11) + Sin(q * 6 + i) * 2, y = (pot ? cy - 48 : cy - 7) - q * 14; l.fillRect(Round(x), Round(y), 1, 2); l.fillRect(Round(x) + 1, Round(y) - 1, 1, 1); }
+              double b = Round(Abs(Sin(s.t * 4)) * 4); l.globalAlpha = 1;   // an arrow over it: come and drink
+              double ax = Round(cx), ay = Round(cy - 72 - b);
+              l.fillStyle = "#2a1404"; for (int i = 0; i < 7; i++) l.fillRect(ax - 7 + i, ay + i, 15 - i * 2, 2);
+              for (int i = 0; i < 5; i++) { l.fillStyle = i != 0 ? "#ffd86a" : "#fff2b8"; l.fillRect(ax - 5 + i, ay + 1 + i, 11 - i * 2, 1); }
+            }
+          }
+          if (s.briskT > 0 && s.hero.hp > 0 && !s.over) {   // warm through: wisps off him
+            double hx = X(s.hero.x), hy = Y(s.hero.y) - heroUp(s), g = Min(1, s.briskT / 1.5);
+            for (int i = 0; i < 5; i++) { double q = (s.t * 0.9 + i / 5.0) % 1, x = Round(hx + (hash(i, 7) - 0.5) * 14 + Sin(q * 7 + i) * 2), y = Round(hy - 12 - q * 16); l.globalAlpha = 0.7 * (1 - q) * g; l.fillStyle = i % 2 != 0 ? "#ffe2b0" : "#ffffff"; l.fillRect(x, y, 1, 2); l.fillRect(x + (i % 2 != 0 ? 1 : -1), y - 2, 1, 2); }
+          }
+          l.globalAlpha = 1;
+        }
+        static void samFx(Fx f, Func<double, double> X, Func<double, double> Y)
+        {
+          if (f.type == "samfuel") {   // a cone goes down the pipe: sparks shoot up out of it
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 52;
+            l.globalCompositeOperation = "lighter"; glow(cx, cy + 2, 14, "rgba(255,170,60,A)", 0.7 * (1 - k)); l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 12; i++) { double v = 30 + 50 * hash(i, f.seed), t = f.t, x = cx + (hash(i + 20, f.seed) - 0.5) * 60 * t, y = cy - v * t + 60 * t * t; l.globalAlpha = 1 - k; l.fillStyle = i % 3 != 0 ? "#ffb040" : "#fff0b0"; l.fillRect(Round(x), Round(y), 1, i % 2 != 0 ? 2 : 1); }
+            l.globalAlpha = 1;
+          } else {   // …he drinks: a warm ring runs out round him
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 8 + k * 26;
+            l.globalCompositeOperation = "lighter"; glow(cx, cy - 4, 26, "rgba(255,190,90,A)", 0.55 * (1 - k)); l.globalCompositeOperation = "source-over";
+            l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = "#ffe0a0"; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 6, R, R * 0.6, 0, 0, PI * 2); l.stroke();
+            l.globalAlpha = 1;
+          }
+        }
     }
 }

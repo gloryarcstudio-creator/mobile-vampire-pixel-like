@@ -467,6 +467,9 @@ namespace Twilight.Core
         public double bankShots = double.NaN, bankSndT = double.NaN;   // Сугробы: foes' shots buried in the snow, when the last one was heard
         public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
         public LShade lshade;
+        public double samT = double.NaN;   // Самовар (C284): the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
+        public Samovar samovar;
+        public double samN = double.NaN, samCones = double.NaN, samBoils = double.NaN, samCold = double.NaN, samHits = double.NaN, samKills = double.NaN, samBest = double.NaN, samShots = double.NaN, samTeas = double.NaN, briskT = double.NaN;
         public double sundewT = double.NaN;   // Росянка (C278): the next, the one now, how many unfolded, foes eaten, elites bitten, times it stung the hero, bloomed, withered, crystals' worth given back
         public Sundew sundew;
         public double dewN = double.NaN, dewEaten = double.NaN, dewBites = double.NaN, dewHits = double.NaN, dewBlooms = double.NaN, dewWithers = double.NaN, dewXp = double.NaN;
@@ -1096,6 +1099,7 @@ namespace Twilight.Core
         public double tick = double.NaN, emberT = double.NaN, flung = double.NaN, @set = double.NaN;
         public List<Ember> embers;
         public double rickN = double.NaN;   // a foe the rick set alight: which rick
+        public double steamN = double.NaN;   // Самовар: which one's steam has scalded it
         public bool deadwood;   // Сухостой: the dead tree itself (a prop): standing, creaking, falling, lying; the way it falls; foes under it, felled
         public string st;
         public double stT = double.NaN, ux = double.NaN, uy = double.NaN, crushed = double.NaN, kills = double.NaN;
@@ -1409,6 +1413,21 @@ namespace Twilight.Core
         public double y1 = double.NaN;
         public double dx = double.NaN;
         public double dy = double.NaN;
+    }
+
+    // s.samovar (Самовар): `st` cold, whistle, boil, tea, gone; `a` the bearing of its first jet; `cones` round it
+    public sealed partial class Samovar
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
+        public string st;
+        public double stT = double.NaN;
+        public List<SamCone> cones;
+        public double fed = double.NaN, a = double.NaN, tick = double.NaN, hits = double.NaN, kills = double.NaN, seed = double.NaN;
+    }
+    // a pine cone by the samovar: `ft` s in the air, −1 while it lies; `hx, hy` from where the hero threw it
+    public sealed partial class SamCone
+    {
+        public double x = double.NaN, y = double.NaN, ft = double.NaN, hx = double.NaN, hy = double.NaN;
     }
 
     // s.sundew (Росянка): `prey` whom it leans to (−1 the hero, else a foe's id), `tx, ty` and `meal` where it last snapped and

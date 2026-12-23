@@ -971,6 +971,15 @@ function createAudio() {
     dewfed:        [600, () => { tone(110, 240, 0.45, 'sine', 0.045); tone(330, 620, 0.42, 'triangle', 0.012); }],   // fed, it swells
     dewbloom:      [900, () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.018, i * 0.08)); puff(0.5, 0.025); }],   // and bursts into flower
     dewgone:       [600, () => { [494, 415, 330, 262].forEach((f, i) => tone(f, f * 0.94, 0.3, 'triangle', 0.009, i * 0.13)); scrape(0.5, 0.01); }],   // not fed, it withers
+    samup:         [800, () => { tone(620, 600, 0.5, 'triangle', 0.02); tone(1550, 1530, 0.35, 'sine', 0.007, 0.01); tone(930, 920, 0.4, 'sine', 0.008, 0.16); scrape(0.3, 0.014); }],   // Самовар: brass set down on a stump, it rings
+    samcone:       [80, () => { tone(520, 780, 0.07, 'triangle', 0.012); scrape(0.08, 0.02); }],   // a pine cone scooped up and thrown
+    samfuel:       [120, () => { tone(210, 150, 0.09, 'square', 0.012); tone(980, 960, 0.16, 'triangle', 0.009, 0.01); puff(0.3, 0.018); }],   // it rattles down the pipe, the fire huffs
+    samwhistle:    [900, () => { tone(900, 2350, 0.85, 'sine', 0.016); tone(905, 2390, 0.85, 'triangle', 0.006); hiss(0, 0.9, 'highpass', 3000, 0.012); }],   // it comes to the boil: a rising whistle
+    samboil:       [1500, () => { hiss(0, 2.6, 'bandpass', 2600, 0.05, 0.7); hiss(0.1, 2.4, 'lowpass', 700, 0.03); tone(2350, 2200, 0.5, 'sine', 0.008); }],   // the steam lets go
+    samtea:        [900, () => { [659, 880, 1109].forEach((f, i) => tone(f, f, 0.45, 'triangle', 0.013, i * 0.1)); tone(1760, 1750, 0.3, 'sine', 0.005, 0.3); hiss(0, 0.6, 'bandpass', 1800, 0.012); }],   // the lid rings: the tea is ready
+    samcup:        [600, () => { tone(300, 460, 0.12, 'sine', 0.018); tone(340, 520, 0.12, 'sine', 0.016, 0.16); [554, 659, 880].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.012, 0.3 + i * 0.07)); }],   // two gulps, and warmth
+    samcool:       [600, () => { [880, 659].forEach((f, i) => tone(f, f * 0.98, 0.35, 'triangle', 0.008, i * 0.14)); }],   // nobody drank it
+    samcold:       [600, () => { [554, 415].forEach((f, i) => tone(f, f * 0.97, 0.4, 'triangle', 0.009, i * 0.15)); puff(0.3, 0.01); }],   // it goes cold unlit
     rickup:        [800, () => { scrape(0.45, 0.025); puff(0.3, 0.02); [392, 523].forEach((f, i) => tone(f, f, 0.4, 'triangle', 0.01, 0.15 + i * 0.12)); }],   // Скирда: hay rustles up out of the rye
     rickhit:       [150, () => { scrape(0.14, 0.03); tone(150, 110, 0.08, 'sine', 0.03); }],   // a blow in the hay: a soft thump and a rustle
     ricklit:       [400, () => { roar(0.8, 0.07, 0.15); tone(90, 50, 0.4, 'sine', 0.05); for (let i = 0; i < 5; i++) tone(1800 - i * 200, 900, 0.03, 'square', 0.006, 0.08 + i * 0.07); }],   // it goes up with a whoosh and a crackle
@@ -1181,7 +1190,7 @@ function createAudio() {
   const WOBBLE = { beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
-    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
+    vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
   const mix = { level: 1, hushed: false };   // what the last small sound was played at (for the tests)

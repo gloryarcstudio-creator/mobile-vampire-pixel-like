@@ -84,6 +84,7 @@ namespace Twilight.Core
         public CfgPlough plough;
         public CfgLongshade longshade;
         public CfgRick rick;
+        public CfgSamovar samovar;
         public CfgSundew sundew;
         public CfgDeadwood deadwood;
         public CfgMisfire misfire;
@@ -1389,6 +1390,37 @@ namespace Twilight.Core
         public double emberR = double.NaN;
         public double fly = double.NaN;
         public double land = double.NaN;
+        public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgSamovar
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double squash = double.NaN;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double cones = double.NaN;
+        public double[] ring;
+        public double take = double.NaN;
+        public double fly = double.NaN;
+        public double whistle = double.NaN;
+        public double boil = double.NaN;
+        public double jets = double.NaN;
+        public double len = double.NaN;
+        public double w = double.NaN;
+        public double spin = double.NaN;
+        public double tick = double.NaN;
+        public double dmg = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double tea = double.NaN;
+        public double cup = double.NaN;
+        public double heal = double.NaN;
+        public double brisk = double.NaN;
+        public double speed = double.NaN;
         public double fade = double.NaN;
     }
 
@@ -3424,6 +3456,7 @@ namespace Twilight.Core
         public bool plough;
         public bool longshade;
         public bool rick;
+        public bool samovar;
     }
 
     public sealed partial class MapDefLook

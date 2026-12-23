@@ -24,8 +24,14 @@ function loadSim() {
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
 // drained bar and its spill when it falls show up in a trace
 let plN = -1, plA = 0;
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea) {
   const h = s.hero;
+  if (toTea && s.samovar && s.samovar.st !== 'gone') {   // --to-tea: over the samovar's cones one by one (Самовар), then up to it for the tea
+    const k = s.samovar, h = s.hero; let to = k, bd = 1e9;
+    for (const c of k.cones) { const d = Math.hypot(c.x - h.x, c.y - 9 - h.y); if (c.ft < 0 && d < bd) { bd = d; to = c; } }
+    if (k.st === 'tea' && k.stT < 3) to = { x: k.x + 34, y: k.y };   // it stands ready a while first, so the frames show it
+    const dx = to.x - h.x, dy = to.y - 9 - h.y, d = Math.hypot(dx, dy); return d > 3 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 };
+  }
   if (toHelm && s.helms.length) {   // --to-helm: straight at the nearest helmet of a fallen knight (Шлем латника) within 120
     let m = null, bd = 120;
     for (const o of s.helms) if (o.st === 'lie') { const d = Math.hypot(o.x - s.hero.x, o.y - s.hero.y - 9); if (d < bd) { bd = d; m = o; } }

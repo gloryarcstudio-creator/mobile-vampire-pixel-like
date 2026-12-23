@@ -463,6 +463,82 @@ namespace Twilight.Core
             }
           }
         }
+        // Самовар (maps with `samovar`): the mowers' samovar stands in the rye near the hero, pine cones spilled round it. A cone he
+        // runs over flies into its pipe; all of them in, it boils and jets of steam go round it, scalding the foes they pass; then
+        // he may drink its tea. Placed by a hash of the run's seed (no s.rng), so a run that never goes near one plays out as before
+        static bool samJet(Samovar k, double x, double y, double pad)
+        {   // is this spot in a jet of steam? (in the plane of the ground, `squash` as deep as wide)
+          var C = CONFIG.samovar; double dx = x - k.x, dy = (y - k.y) / C.squash;
+          for (int i = 0; i < C.jets; i++) {
+            double a = k.a + i * PI * 2 / C.jets, on = dx * Cos(a) + dy * Sin(a), off = Abs(dy * Cos(a) - dx * Sin(a));
+            if (on > 0 && on < C.len + pad && off < C.w * (0.35 + 0.65 * Min(1, on / C.len)) + pad) return true;
+          }
+          return false;
+        }
+        static void samSet(Game s, Samovar k, string st, string ev) { k.st = st; k.stT = 0; s.events.Add(ev); }
+        internal static void samovarSystem(Game s, double dt)
+        {
+          var C = CONFIG.samovar; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (s.samovar == null && s.t >= s.samT) {
+            s.samT = s.t + C.every;
+            if (T(s.finale) && !s.endless) return;
+            var n = ++s.samN; double u(double j) => bogHash(s.bogSeed, 4700 + n, j);
+            double a = h.moving ? Atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]), x = h.x + Cos(a) * d, y = h.y + foot + Sin(a) * d * 0.8;
+            var cones = new List<SamCone>();
+            for (int i = 0; i < C.cones; i++) {
+              double b = (i + 0.6 * u(10 + i)) / C.cones * PI * 2 + u(3) * 6, r = C.ring[0] + u(20 + i) * (C.ring[1] - C.ring[0]);
+              cones.Add(new SamCone { x = x + Cos(b) * r, y = y + Sin(b) * r * C.squash, ft = -1, hx = 0, hy = 0 });   // `ft`: s in the air, −1 while it lies; from where the hero threw it
+            }
+            s.samovar = new Samovar { n = n, x = x, y = y, t = 0, st = "cold", stT = 0, cones = cones, fed = 0, a = u(4) * PI * 2, tick = 0, hits = 0, kills = 0, seed = u(0) };
+            s.events.Add("samup");
+          }
+          var k = s.samovar;
+          if (k == null) return;
+          k.t += dt; k.stT += dt;
+          if (k.st == "gone") { if (k.stT >= C.fade) s.samovar = null; return; }
+          if (k.st == "cold") {
+            foreach (var c in k.cones) {
+              if (c.ft < 0) {
+                if (k.t < C.rise || h.hp <= 0 || s.over || h.fly != null || Hypot(h.x - c.x, (h.y + foot - c.y) / C.squash) >= C.take) continue;
+                c.ft = 0; c.hx = h.x; c.hy = h.y; s.samCones++; s.events.Add("samcone");   // he scoops it up and throws it
+              } else if (c.ft < C.fly && (c.ft += dt) >= C.fly) {   // into the pipe
+                k.fed++;
+                addFx(s, new Fx { type = "samfuel", x = k.x, y = k.y, seed = (k.seed + k.fed * 0.31) % 1, t = 0, life = 0.6 });
+                s.events.Add("samfuel");
+              }
+            }
+            if (k.fed >= C.cones) samSet(s, k, "whistle", "samwhistle");
+            else if (k.t >= C.life && !k.cones.Exists(c => c.ft >= 0 && c.ft < C.fly)) { s.samCold++; samSet(s, k, "gone", "samcold"); }
+            return;
+          }
+          if (k.st == "whistle") { if (k.stT >= C.whistle) { k.tick = 0; s.samBoils++; samSet(s, k, "boil", "samboil"); } return; }
+          if (k.st == "boil") {
+            k.a += C.spin * dt;
+            foreach (var z in s.hazards) if (flyingShot(z) && samJet(k, z.x, z.y + foot, Or(z.r, 0))) {   // a shot that flies into the steam
+              z.dead = true; s.samShots++; s.events.Add("blowoff"); addFx(s, new Fx { type = "blown", x = z.x, y = z.y, vx = z.x - k.x, vy = z.y + foot - k.y, t = 0, life = 0.3 });
+            }
+            if ((k.tick -= dt) <= 0) {
+              k.tick += C.tick;
+              var src = s.dmgSrc; double dmg = C.dmg * enemyHpMul(s); s.dmgSrc = null; s.softHit = true;   // not a weapon: stays out of the damage report
+              forEnemiesNear(s, k.x, k.y, C.len + 12, e => {
+                if (e.prop || e.dead || e.under || e.sleep || e.thrall != null || e.calm || !samJet(k, e.x, e.y + e.r * 0.6, e.r * 0.6)) return;
+                double dx = e.x - k.x, dy = e.y - k.y, d = Or(Hypot(dx, dy), 1);
+                if (e.steamN != k.n) { e.steamN = k.n; k.hits++; s.samHits++; }
+                damageEnemy(s, e, dmg * (e.boss ? C.boss : T(e.elite) ? C.elite : 1), dx / d, dy / d, e.boss ? 0 : C.kb);
+                if (e.dead && !T(e.illusion)) { k.kills++; s.samKills++; }
+              });
+              s.softHit = false; s.dmgSrc = src;
+            }
+            if (k.stT >= C.boil) { s.samBest = Max(s.samBest, k.kills); samSet(s, k, "tea", "samtea"); }
+            return;
+          }
+          if (h.hp > 0 && !s.over && h.fly == null && Hypot(h.x - k.x, (h.y + foot - k.y) / C.squash) < C.cup) {   // he drinks
+            double hp0 = h.hp; h.hp = Min(h.maxHp, h.hp + C.heal); s.briskT = C.brisk; s.samTeas++;
+            if (h.hp - hp0 >= 1) addFx(s, new Fx { type = "num", x = h.x, y = h.y - 14, v = Round(h.hp - hp0), heal = true, t = 0, life = 0.7 });
+            addFx(s, new Fx { type = "samcup", x = h.x, y = h.y, t = 0, life = 0.9 });
+            samSet(s, k, "gone", "samcup");
+          } else if (k.stT >= C.tea) samSet(s, k, "gone", "samcool");
+        }
         // Росянка (maps with `sundew`): a giant sundew unfolds near the hero and every beat snaps at whoever is nearest to it, foe
         // or hero. Fed in time it blooms and gives the hero twice what it ate; not fed it withers. Placed by a hash of the run's seed
         static double dewDist(Sundew k, double x, double y) => Hypot(x - k.x, (y - k.y) / CONFIG.sundew.squash);

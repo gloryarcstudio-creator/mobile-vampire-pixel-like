@@ -96,6 +96,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.leechAt)) s.leechAt = -1e9;   // and before Элита-пиявка (C272)
             if (double.IsNaN(s.dwT)) s.dwT = MAPS[s.mapId].deadwood ? s.t + 30 : 1e9;   // and before the dead trees (C270)
             if (double.IsNaN(s.dwN)) { s.dwN = 0; s.dwHits = 0; s.dwFelled = 0; s.dwCrushed = 0; s.dwKills = 0; s.dwHero = 0; s.dwGone = 0; s.dwBest = 0; }
+            if (double.IsNaN(s.samT)) s.samT = MAPS[s.mapId].samovar ? s.t + 30 : 1e9;   // and before the samovar (C284)
+            if (double.IsNaN(s.samN)) { s.samN = 0; s.samCones = 0; s.samBoils = 0; s.samCold = 0; s.samHits = 0; s.samKills = 0; s.samBest = 0; s.samShots = 0; s.samTeas = 0; s.briskT = 0; }
             if (double.IsNaN(s.sundewT)) s.sundewT = MAPS[s.mapId].sundew ? s.t + 30 : 1e9;   // and before the sundew (C278)
             if (double.IsNaN(s.dewN)) { s.dewN = 0; s.dewEaten = 0; s.dewBites = 0; s.dewHits = 0; s.dewBlooms = 0; s.dewWithers = 0; s.dewXp = 0; }
             if (double.IsNaN(s.rickT)) s.rickT = MAPS[s.mapId].rick ? s.t + 30 : 1e9;   // and before the hay rick (C262)
