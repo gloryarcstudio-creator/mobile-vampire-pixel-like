@@ -99,6 +99,7 @@ namespace Twilight.Core
                     spin = new CfgHeroSpin { r = 26.0, grow = 0.12, dmg = 0.6, kb = 70.0, pad = 3.0 },
                     shatter = new CfgHeroShatter { a = 0.45, dmg = 0.6, life = 0.5 },
                     stub = new CfgHeroStub { r = 14.0, flat = 0.6, life = 6.0, max = 14.0, slow = 0.4, tag = 3.0 },
+                    leaf = new CfgHeroLeaf { min = 3.0, r = 14.0, flat = 0.62, life = 7.0, max = 8.0, burn = 2.0, k = 0.4, @as = 3.0 },
                     stasis = new CfgHeroStasis { low = 0.4, dur = 2.5, durPer = 0.25, every = 60.0, everyPer = -6.0, slow = 0.3, fade = 0.25 },
                 },
                 graze = 7.0,
@@ -2643,6 +2644,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                leafHeap = 0.0,
                 dollMelt = 0.0,
                 horn = 0.0,
                 augerMore = 0.0,
@@ -5716,6 +5718,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { dollMelt = 1.0, maxHp = -15.0 },
                 } },
+                { "sweeper", new HeroDef
+                {
+                    name = "Метельщица",
+                    sprite = "sweeper",
+                    weapon = "broom",
+                    cost = 400.0,
+                    alt = 150.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "На месте кучи тлеют сухие листья: кто в них наступит, загорится" },
+                        new string[] { "+", "Листья, снова попав под помело, идут в счёт за троих, и вся куча вспыхивает" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { leafHeap = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -6562,7 +6579,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 36.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 37.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

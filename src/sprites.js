@@ -2986,6 +2986,75 @@ function mkChandler(f) {
   return q;
 }
 
+// Метельщица: a yard sweeper out of the autumn forest: a mustard kerchief knotted under her chin, a burgundy quilted
+// jacket stitched across, a slate-blue skirt, grey felt boots. Her besom rests on her far shoulder, its twigs up behind her
+// head, bound with red cord; a maple leaf has caught on the kerchief, another clings to her hem. 31 high, like Свечница
+const SWEEPKERCH = ['#5a3a08', '#a4701a', '#dca630', '#ffdc74'];
+const SWEEPJACKET = ['#240a14', '#4c1424', '#7c2438', '#ac4250'];
+const SWEEPSKIRT = ['#141a2e', '#283452', '#42537c', '#6c82aa'];
+const SWEEPLEAF = ['#8a2408', '#e0601c', '#ffb03c'];
+function mkSweeper(f) {
+  const p = PF.create(23, 31);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 2, k = SWEEPKERCH, j = SWEEPJACKET;
+  // the besom over her far shoulder: twigs fanned up to the left behind her head
+  const tx = 6.4 - (walk ? sw * 0.15 : 0), ty = 7.4 + b;
+  PF.line(p, tx, ty, 15.6, 17.6 + b, R.wood[3]); PF.line(p, tx - 0.8, ty + 0.6, 14.8, 18.2 + b, R.wood[1]);
+  for (let i = -4; i <= 4; i++) for (let q = 0; q <= 7 - (i & 1); q++) {
+    const u = i * (0.26 + q * 0.09), x = tx - q * 0.62 + u * 0.78, y = ty - q * 0.8 - u * 0.62;
+    PF.px(p, x, y, BESOM[Math.max(1, Math.min(4, 2 + ((i + 9) % 3 === 0 ? 1 : 0) + (i < -1 ? -1 : 0) + (q > 5 && i % 2 === 0 ? 1 : 0)))]);
+  }
+  for (const [x, y, c] of [[-1.6, -0.6, 3], [-0.6, 0.2, 2], [0.4, 1, 1]]) PF.px(p, tx + x + 0.6, ty + y - 0.4, R.red[c]);
+  // grey felt boots
+  PF.capsule(p, 9.4 - sw * 0.6, 24, 9.2 - sw * 0.6, 26, 1.7, 1.8, R.stone.slice(1, 4));
+  PF.capsule(p, 12.6 + sw * 0.6, 24, 12.8 + sw * 0.6, 26 - (walk && sw > 1 ? 0.6 : 0), 1.8, 1.9, R.stone.slice(1, 4));
+  // the skirt to her shins, swaying; a dark line and a light hem
+  PF.poly(p, [[8, 16.4 + b], [13.8, 16.4 + b], [16 + flow * 0.4, 24.2], [11, 24.4], [6.2 - flow * 0.5, 24.2]], SWEEPSKIRT, { vShade: 0.45, bias: 0.42 });
+  PF.line(p, 6.8 - flow * 0.5, 22.8, 15.4 + flow * 0.4, 22.8, SWEEPSKIRT[3]);
+  // the quilted jacket, belted, stitched across
+  PF.poly(p, [[7.8, 11 + b], [13.6, 11 + b], [14.6, 18.2 + b], [7, 18.2 + b]], j, { vShade: 0.4, bias: 0.42 });
+  PF.line(p, 8, 13 + b, 13.6, 13 + b, j[1]); PF.line(p, 8, 16.8 + b, 14, 16.8 + b, j[1]); PF.line(p, 7.6, 15 + b, 14, 15 + b, R.leather[1]); PF.px(p, 12.4, 15 + b, R.gold[3]);
+  PF.px(p, 12.6, 12 + b, R.gold[2]); PF.px(p, 12.8, 14 + b, R.gold[2]);
+  // the far arm behind
+  PF.capsule(p, 8.6, 12.4 + b, 8.2 - sw * 0.2, 15.6 + b, 1.4, 1.2, j.slice(0, 3));
+  // a round, wind-burnt face
+  PF.ellipse(p, 11.9, 8.6 + b, 2.9, 2.9, R.skin, { bias: 0.58, rim: false });
+  PF.px(p, 13, 8 + b, ink); PF.px(p, 14.6, 9 + b, R.skin[2]); PF.px(p, 13, 10 + b, '#e08a7a'); PF.px(p, 13.2, 10.8 + b, R.skin[1]);
+  // the kerchief: over her brow and round, its tails under the chin
+  PF.poly(p, [[7.6, 11 + b], [7.2, 6.4 + b], [9.2, 3.8 + b], [12.8, 3.8 + b], [14.6, 6.6 + b], [11.2, 6.6 + b], [10.2, 8.4 + b], [10.6, 11.4 + b]], k, { bias: 0.5, sideShade: 0.4 });
+  PF.line(p, 9.4, 4.8 + b, 13.4, 5.2 + b, k[3]); PF.px(p, 8.6, 8 + b, k[1]); PF.px(p, 9, 10 + b, k[1]);
+  PF.px(p, 11.4, 12 + b, k[2]); PF.px(p, 12.4, 12.4 + b, k[3]); PF.px(p, 10.8, 13 + b, k[1]); PF.px(p, 12.6, 13.4 + b, k[2]);
+  // the near arm across her, its hand on the handle
+  PF.capsule(p, 12.6, 12.6 + b, 15.2, 15.8 + b, 1.5, 1.3, j.slice(1, 4)); PF.ellipse(p, 15.6, 17 + b, 1.2, 1.1, R.skin);
+  PF.px(p, 16.6, 18.4 + b, R.wood[3]); PF.px(p, 17.4, 19.2 + b, R.wood[2]);
+  const q = PF.outline(p);
+  // after the outline: the leaf on her kerchief, another on the hem, and one that whirls at her feet as she walks
+  const lf = (x, y, c) => { x = Math.round(x); y = Math.round(y); for (const [dx, dy, t] of [[0, 0, c], [-1, 0, 1], [1, 0, 1], [0, -1, c ? 2 : 1], [0, 1, 0]]) PF.px(q, x + dx, y + dy, SWEEPLEAF[t]); };
+  lf(9, 5 + b, 2); lf(8 - flow * 0.4, 22, 0);
+  if (walk) lf([3, 4, 5, 4][f], [25, 23, 24, 26][f], f & 1 ? 2 : 0); else lf(3, 27, 0);
+  return q;
+}
+
+// …a heap of dry leaves, humped in the middle, leaf over leaf from the far side to the near. Frames 0, 1: fresh, two
+// ways of lying; 2: half burnt down; 3: ash with a few embers
+const HEAP_C = [['#5a1a08', '#a83a10', '#e0641c'], ['#6a2c08', '#c86418', '#f49a34'], ['#74480c', '#d09020', '#ffd45c'], ['#3c200c', '#7c4618', '#b0702c']];
+const HEAP_ASH = [['#2a2624', '#5a544e', '#8c847a'], ['#1e1a1a', '#443e3a', '#6e665e']];
+function mkLeafHeap(f) {
+  const p = PF.create(48, 32), cx = 24, cy = 19, ash = [0, 0, 0.5, 0.92][f], low = [1, 1, 0.75, 0.45][f];
+  let q = f === 1 ? 77 : 31;
+  const rnd = () => (q = (q * 1103 + 12345) % 65536) / 65536, L = [];
+  PF.ellipse(p, cx, cy - 2 * low, 19, 8.5 + 2 * low, ash > 0.8 ? ['#1e1a1a', '#3a3430', '#4c4540'] : ['#2c1006', '#4e200c', '#6a2e10'], { bias: 0.4 });
+  for (let i = 0; i < 170; i++) { const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()); L.push([Math.sin(a) * d, cx + Math.cos(a) * d * 21, cy + Math.sin(a) * d * 10 - (1 - d * d) * 9 * low, rnd(), rnd(), rnd()]); }
+  L.sort((m, n) => m[0] - n[0] || m[1] - n[1]);
+  for (const [, x0, y0, c, t, z] of L) {
+    const x = Math.floor(x0), y = Math.floor(y0), C = z < ash ? HEAP_ASH[c < 0.6 ? 0 : 1] : HEAP_C[Math.floor(c * 4)];
+    if (t < 0.4) { PF.px(p, x - 1, y, C[1]); PF.px(p, x, y, C[1]); PF.px(p, x + 1, y, C[2]); PF.px(p, x, y - 1, C[2]); PF.px(p, x, y + 1, C[0]); PF.px(p, x + 1, y + 1, C[0]); }
+    else if (t < 0.7) { PF.px(p, x, y - 1, C[2]); PF.px(p, x, y, C[1]); PF.px(p, x + 1, y, C[1]); PF.px(p, x + 1, y + 1, C[0]); PF.px(p, x, y + 1, C[0]); }
+    else { PF.px(p, x, y, C[2]); PF.px(p, x + 1, y, C[1]); PF.px(p, x + 2, y, C[1]); PF.px(p, x + 1, y + 1, C[0]); }
+  }
+  if (f === 3) for (const [x, y] of [[18, 17], [27, 15], [32, 20], [22, 21]]) { PF.px(p, x, y, '#ff8a2c'); PF.px(p, x + 1, y, '#c83c10'); }
+  return PF.outline(p, { ink: '#160a06', amount: 0.6 });
+}
+
 function mkStar() {
   const p = PF.create(13, 13);
   PF.poly(p, starPts(6.5, 7, 6.2, 2.7), R.starG, { bias: 0.38, sideShade: -0.5, rim: false });
@@ -7692,6 +7761,7 @@ const SPRITES = {
   kovyl: { n: 6, make: mkKovyl },
   prospector: { n: 6, make: mkProspector },
   chandler: { n: 6, make: mkChandler },
+  sweeper:  { n: 6, make: mkSweeper },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -7813,6 +7883,7 @@ const SPRITES = {
   tumblePale: { n: 9, make: f => mkTumble(5 + f * 3, true) },   // Суховей's
   auger:    { n: 4, make: f => mkAuger(f, false) },   // Гномий бурав: four turns of its thread
   augerEver: { n: 4, make: f => mkAuger(f, true) },   // Вечный бур
+  leafHeap: { n: 4, make: mkLeafHeap },   // Метельщица: her heap of leaves, fresh (two), half burnt, ash
   broom:    { n: 3, make: f => mkBroom(f, false) },   // Помело: its head at rest, its twigs dragged up, down
   broomEvo: { n: 3, make: f => mkBroom(f, true) },   // Новая метла
   doll:     { n: 2, make: f => mkDoll(f, false) },   // Восковая кукла: at rest, a pin in it
@@ -8190,7 +8261,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],

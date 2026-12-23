@@ -1879,6 +1879,42 @@ function createRenderer(canvas) {
     l.save(); l.translate(Math.round(x1), Math.round(y1)); l.rotate(Math.round(a / (Math.PI / 48)) * (Math.PI / 48)); l.drawImage(sp.n, -4, -Math.floor(sp.h / 2) - 1); l.restore();
     l.globalAlpha = 1;
   }
+  // Метельщица's heap of dry leaves: autumn colours heaped highest in the middle, settling as it falls; embers glow in it and
+  // breathe, a thin smoke goes up; at the end it burns down to ash
+  const LEAF_C = ['#8a2a0c', '#c84a14', '#e8872a', '#f4b844', '#a86a1c', '#6e3a14'];
+  function leafGround(s, p, x, y) {
+    const C = CONFIG.hero.leaf, R = C.r * s.stats.area * PPU;
+    if (x < -R || y < -R - 14 || x > W + R || y > H + R) return;
+    const k = Math.min(1, p.t / 0.3), left = C.life - p.t, a = Math.min(1, left / 0.9), ash = Math.max(0, Math.min(1, (2.4 - left) / 1.6)), n = Math.round(R * 0.9);
+    x = Math.round(x); y = Math.round(y);
+    l.globalAlpha = 0.3 * a; pxEllipse(l, x, y + 1, Math.round(R * 0.95 * (0.5 + 0.5 * k)), Math.round(R * C.flat * 0.8 * (0.5 + 0.5 * k)), '#1c0f08');
+    for (let i = 0; i < n; i++) {   // loose leaves scattered round it, out to where it catches
+      const an = hash(i, p.seed) * Math.PI * 2, d = R * (0.7 + 0.35 * hash(i + 60, p.seed)), lx = Math.round(x + Math.cos(an) * d * k), ly = Math.round(y + Math.sin(an) * d * C.flat * k - (1 - k) * (10 + 14 * hash(i + 9, p.seed)));
+      l.globalAlpha = a; l.fillStyle = '#2a1208'; l.fillRect(lx, ly + 1, 2, 1);
+      l.fillStyle = hash(i + 33, p.seed) < ash ? '#7a726a' : LEAF_C[i % 6]; l.fillRect(lx - (i & 1), ly, 2 + (i & 1), 1); l.fillRect(lx, ly - 1, 1, 1);
+    }
+    if (k > 0.35) spr('leafHeap', ash > 0.66 ? 3 : ash > 0.2 ? 2 : p.seed & 1, x, y - 3 - Math.round((1 - k) * 5), false, false, a * Math.min(1, (k - 0.35) / 0.3));
+    for (let i = 0; i < 6; i++) {   // embers breathing among them
+      const an = hash(i + 200, p.seed) * Math.PI * 2, d = R * 0.6 * hash(i + 210, p.seed), g = 0.5 + 0.5 * Math.sin(s.t * (3 + i) + i * 2 + p.seed);
+      if (g < 0.35) continue;
+      l.globalAlpha = a * g * k; l.fillStyle = g > 0.75 ? '#ffe27a' : '#ff7a28'; l.fillRect(Math.round(x + Math.cos(an) * d), Math.round(y + Math.sin(an) * d * C.flat - 3), g > 0.8 ? 2 : 1, 1);
+    }
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 3, R * 0.85, 'rgba(255,120,40,A)', (0.2 + 0.07 * Math.sin(s.t * 5 + p.seed)) * a * k); l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 4; i++) {   // smoke
+      const q = (s.t * 0.45 + i / 4 + p.seed * 0.13) % 1;
+      l.globalAlpha = 0.34 * (1 - q) * a * k; const z = 1 + Math.round(q * 2);
+      l.fillStyle = '#d8d0c4'; l.fillRect(Math.round(x + Math.sin(q * 5 + i + p.seed) * 3 - z / 2), Math.round(y - 7 - q * 20), z, z);
+    }
+    l.globalAlpha = 1;
+  }
+  // …the leaves a sweep has taken along whirl before the twigs with the pile
+  function leafWhirl(s, h, b, i, X, Y) {
+    const a0 = b.a0 + b.dir * (b.a + i * Math.PI * 2 / b.n), r0 = b.R * BROOM.mid, n = Math.min(40, 18 * b.leaf[i]);
+    for (let j = 0; j < n; j++) {
+      const an = a0 + b.dir * (0.05 + 0.5 * hash(j, 61)), r = r0 + (hash(j, 62) - 0.5) * 34, z = 3 + 9 * Math.abs(Math.sin(s.t * 9 + j * 1.7)), c = LEAF_C[j % 6];
+      l.fillStyle = c; l.fillRect(X(h.x + Math.cos(an) * r), Y(h.y + Math.sin(an) * r) - Math.round(z), j % 3 ? 2 : 1, j % 3 ? 1 : 2);
+    }
+  }
   // Свечница's candle stub in its pool of wax: an uneven spill, each side of it running out its own way
   function waxPool(x, y, rx, ry, seed, col) {
     l.fillStyle = col;
@@ -4609,6 +4645,7 @@ function createRenderer(canvas) {
     // Свечница: a foe her pin felled lies as a pool of wax with a candle stub burning in the middle: the pool runs out
     // over the first beat, the stub burns down, and at the end the flame goes out in a wisp and the wax sinks away
     if (s.stubs.length) for (const p of s.stubs) stubGround(s, p, X(p.x), Y(p.y));
+    if (s.leaves.length) for (const p of s.leaves) leafGround(s, p, X(p.x), Y(p.y));   // Метельщица's smouldering leaves
     drawQuakes(X, Y, s);
 
     // thorn thickets grow on the ground, under everyone
@@ -5748,7 +5785,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
-      if (a.besom) { drawBroom(s, a.w, a.i, X, Y); continue; }
+      if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[a.i] && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
         const d = a.stag, dir = s.herd.dir, sx = X(d.x), sy = Y(d.y) - 6;
@@ -6980,6 +7017,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun' && z.kind !== 'jet') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
         for (const m of s.helms) if (m.st !== 'rest') light(X(m.x), Y(m.y) - 3, m.st === 'fly' ? 20 : 16, 0.6);   // the ember in a knight's helmet
+        for (const p of s.leaves) light(X(p.x), Y(p.y) - 3, 26, 0.42 * Math.min(1, p.t / 0.3, (CONFIG.hero.leaf.life - p.t) / 0.9));   // Метельщица's smouldering leaves
         for (const p of s.stubs) if (CONFIG.hero.stub.life - p.t > 0.6) light(X(p.x), Y(p.y) - 6, 26, 0.55 * Math.min(1, p.t / 0.25));   // Свечница's candle stubs
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
@@ -8822,6 +8860,20 @@ function createRenderer(canvas) {
           const q = Math.max(0, k - j * 0.25), rr = 70 * q;
           if (q <= 0) continue;
           l.globalAlpha = 0.8 * (1 - q); l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.7, 0, 0, Math.PI * 2); l.stroke();
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'leafblaze') {   // Метельщица: the leaves in the pile go up: a warm flash, flames licking up, burning leaves flying
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, 34 + k * 16, 'rgba(255,140,50,A)', 0.75 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let j = 0; j < 14; j++) {   // flames
+          const x = Math.round(cx + (hash(j, f.seed) - 0.5) * 44), y0 = cy + (hash(j + 20, f.seed) - 0.5) * 26, hg = (8 + 12 * hash(j + 40, f.seed)) * Math.sin(Math.min(1, k * 1.15) * Math.PI);
+          l.globalAlpha = 0.9 * (1 - k * k);
+          for (let q = 0; q < hg; q++) { const w = Math.max(1, Math.round((1 - q / hg) * 3.4)); l.fillStyle = q < hg * 0.3 ? '#fff0a0' : q < hg * 0.65 ? '#ffb03c' : '#e8561c'; l.fillRect(x - (w >> 1) + (Math.floor(q / 2 + f.t * 20) % 2), Math.round(y0 - q), w, 1); }
+        }
+        for (let j = 0; j < 16; j++) {   // burning leaves
+          const a = hash(j + 70, f.seed) * Math.PI * 2, v = 30 + 60 * hash(j + 90, f.seed);
+          l.globalAlpha = 1 - k; l.fillStyle = j % 3 ? LEAF_C[j % 4] : '#ffe27a';
+          l.fillRect(Math.round(cx + Math.cos(a) * v * f.t + Math.sin(f.t * 12 + j) * 2), Math.round(cy + Math.sin(a) * v * f.t * 0.6 - 60 * f.t), 2, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'broomheap') {   // Помело: the pile is flung on: dust bursts out the way it went, straws fly, the pile's count over a big one

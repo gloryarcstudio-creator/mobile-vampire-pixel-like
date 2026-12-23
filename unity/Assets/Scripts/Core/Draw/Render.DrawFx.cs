@@ -1695,6 +1695,20 @@ namespace Twilight.Core
             l.fillStyle = "#5a4a36";
             for (int j = 0; j < 8; j++) { double a = j / 8.0 * PI * 2 + 0.4, dd = 4 + k * R * 0.9; l.globalAlpha = 1 - k; l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * Tr.flat - Sin(k * PI) * 6), 2, 2); }
             l.globalAlpha = 1;
+          } else if (f.type == "leafblaze") {   // Метельщица: the leaves in the pile go up: a warm flash, flames licking up, burning leaves flying
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+            l.globalCompositeOperation = "lighter"; glow(cx, cy - 4, 34 + k * 16, "rgba(255,140,50,A)", 0.75 * (1 - k)); l.globalCompositeOperation = "source-over";
+            for (int j = 0; j < 14; j++) {   // flames
+              double x = Round(cx + (hash(j, f.seed) - 0.5) * 44), y0 = cy + (hash(j + 20, f.seed) - 0.5) * 26, hg = (8 + 12 * hash(j + 40, f.seed)) * Sin(Min(1, k * 1.15) * PI);
+              l.globalAlpha = 0.9 * (1 - k * k);
+              for (int q = 0; q < hg; q++) { int w = (int)Max(1, Round((1 - q / hg) * 3.4)); l.fillStyle = q < hg * 0.3 ? "#fff0a0" : q < hg * 0.65 ? "#ffb03c" : "#e8561c"; l.fillRect(x - (w >> 1) + (Floor(q / 2.0 + f.t * 20) % 2), Round(y0 - q), w, 1); }
+            }
+            for (int j = 0; j < 16; j++) {   // burning leaves
+              double a = hash(j + 70, f.seed) * PI * 2, v = 30 + 60 * hash(j + 90, f.seed);
+              l.globalAlpha = 1 - k; l.fillStyle = j % 3 != 0 ? LEAF_C[j % 4] : "#ffe27a";
+              l.fillRect(Round(cx + Cos(a) * v * f.t + Sin(f.t * 12 + j) * 2), Round(cy + Sin(a) * v * f.t * 0.6 - 60 * f.t), 2, 1);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "broomheap") {   // Помело: the pile is flung on: dust bursts out the way it went, straws fly, the pile's count over a big one
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y), m = Min(1, 0.45 + f.n * 0.07);
             for (int j = 0; j < 12; j++) {

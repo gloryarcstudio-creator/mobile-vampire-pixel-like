@@ -1081,6 +1081,9 @@ function createAudio() {
     broom:      [160, () => { puff(0.3, 0.012); tone(420, 760, 0.16, 'triangle', 0.004); tone(760, 380, 0.2, 'triangle', 0.003, 0.14); }],   // Помело: the twigs go over the ground, a dry swish up and down
     broomheap:  [140, () => { tone(150, 80, 0.1, 'square', 0.011); puff(0.1, 0.01); }],   // the pile takes it: a slap and dust
     broomheapbig: [140, () => { tone(130, 52, 0.18, 'square', 0.02); tone(320, 120, 0.12, 'triangle', 0.012, 0.01); puff(0.22, 0.017); }],   // a big one: heavier, more dust
+    leafheap:   [160, () => { puff(0.26, 0.007); tone(1500, 900, 0.05, 'triangle', 0.002, 0.04); tone(1900, 1200, 0.05, 'triangle', 0.0018, 0.11); }],   // Метельщица: dry leaves settle in a heap, a rustle
+    leafup:     [160, () => { puff(0.2, 0.01); tone(700, 1500, 0.12, 'triangle', 0.0025); }],   // …swept up again
+    leafblaze:  [140, () => { puff(0.4, 0.018); tone(180, 420, 0.22, 'sawtooth', 0.006); tone(420, 160, 0.3, 'triangle', 0.007, 0.08); }],   // …and the pile goes up in flame with a whoosh
     dollpin:    [200, () => { tone(2100, 1700, 0.04, 'square', 0.0028); tone(560, 240, 0.12, 'triangle', 0.0055, 0.025); tone(1180, 1120, 0.18, 'sine', 0.0022, 0.05); }],   // Восковая кукла: a pin goes in: a tiny click, a soft waxen thud, a thin ring after
     stub:       [160, () => { tone(300, 170, 0.12, 'sine', 0.007, 0.05); tone(210, 330, 0.06, 'sine', 0.005, 0.15); puff(0.12, 0.003); }],   // Свечница: a foe melts down: a soft drop of wax, and the stub's wick catches
     augerburst: [120, () => { puff(0.07, 0.012); tone(1300, 880, 0.06, 'square', 0.0035); tone(640, 300, 0.11, 'triangle', 0.006, 0.02); }],   // it bursts out through a felled foe: a crack and a dull ring

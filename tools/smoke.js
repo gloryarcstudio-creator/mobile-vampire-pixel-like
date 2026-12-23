@@ -2976,6 +2976,42 @@ const META = {
     chandT.start === 'doll/85' && chandT.c.stubs === 2 && chandT.c.by === 'wax' && chandT.c.slow > 0.3 && chandT.c.wax && !chandT.c.dryWax && chandT.c.hurt === 0 && chandT.c.wet >= 8 && chandT.c.wet <= 10 && chandT.c.dry === 0
       && !chandT.c.bat && chandT.c.pricked === 1 && chandT.c.lay === 2 && chandT.c.gone === 0 && chandT.c.evs === 1 && chandT.c.n === 2
       && chandT.w.stubs === 0 && chandT.w.n === 0 && !chandT.w.by && chandT.w.wet === 0 && chandT.w.evs === 0 && chandT.frames > 15 && chandT.alt > 15 && chandT.card === 3, JSON.stringify(chandT));
+  // Метельщица: starts with Помело and 85 health. A pile of four slimes 40 ahead leaves one heap of leaves where it was
+  // struck, and the four standing in it catch fire; two slimes leave none. A skeleton put in the heap catches fire (the bat over it does not) and burns. The next
+  // sweep passes over the heap and takes it along: the pile of four counts as seven (12 + 3 × 6 = 30 a blow, ×0.9–1.1),
+  // every one of it is set ablaze and a new heap is left. A heap smoulders 7 s. The Странник with the same broom leaves none
+  const sweepT = await game(() => {
+    const S = window.__sr, mk = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      if (hero !== 'sweeper') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'broom', level: 1 }); }
+      g.stats.crit = -1; g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } return ev.filter(e => /^leaf(heap|up|blaze)$/.test(e)).join('+'); };
+    const lost = e => Math.round(e.maxHp - e.hp), four = g => [0, -0.5, 0.4, 0.8].map(a => foe(g, 'slime', Math.cos(a) * 42, Math.sin(a) * 42));
+    const run = hero => {
+      const { g, h, w } = mk(hero), a = four(g), ev = step(g, 40), p = g.leaves[0], r = { first: [g.leaves.length, g.leafN, ev, a.filter(e => e.burnT > 0).length].join('/') };
+      if (!p) return r;
+      r.on = a.some(e => Math.hypot(e.x - p.x, e.y - p.y) < 45);
+      for (const e of a) e.dead = true;
+      g.enemies.length = 0; w.cd = 1e9; p.x = h.x + 40; p.y = h.y;
+      const walk = foe(g, 'skeleton', 40, -3), bat = foe(g, 'bat', 44, -3), out = foe(g, 'skeleton', 40, 40); step(g, 45);
+      r.lit = [walk.burnT > 0, lost(walk) > 0, bat.burnT > 0, out.burnT > 0, g.leafLit].join('/');
+      g.enemies.length = 0; const b = four(g); for (const e of b) e.x += 8; p.x = h.x + 30; p.y = h.y + 50; w.dir = 1; w.cd = 0; const ev2 = step(g, 32);
+      r.again = [g.leafSwept, g.leafBlazed, b.every(e => e.burnT > 0), b.every(e => lost(e) >= 26 && lost(e) <= 40), g.leaves.length, g.leaves[0] !== p, ev2, g.broomBest].join('/');
+      g.enemies.length = 0; w.cd = 1e9; step(g, 60 * 6); const on = g.leaves.length; step(g, 70); r.life = on + '/' + g.leaves.length;
+      return r;
+    };
+    const g0 = createGame(4, { hero: 'sweeper' }), few = mk('sweeper'); foe(few.g, 'slime', 42, 0); foe(few.g, 'slime', 40, 10); step(few.g, 40);
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, c: run('sweeper'), w: run('wanderer'), few: few.g.leaves.length + '/' + few.g.broomBest,
+      frames: [S.renderer.sprite('sweeper', 5).width, S.renderer.sprite('sweeperAlt', 0).width, S.renderer.sprite('leafHeap', 3).width].join(), card: S.HEROES.sweeper.perks.length };
+  });
+  check('Метельщица: с Помелом и 85 здоровья; на месте кучи из трёх и больше тлеют 7 с листья, пеший в них загорается, летучий нет; листья под новым взмахом идут в счёт за троих, вся куча вспыхивает и остаётся новая; у Странника листьев нет',
+    sweepT.start === 'broom/85' && sweepT.c.first === '1/1/leafheap/4' && sweepT.c.on && sweepT.c.lit === 'true/true/false/false/5' && sweepT.c.again === '1/4/true/true/1/true/leafup+leafheap+leafblaze/4' && sweepT.c.life === '1/0'
+      && sweepT.w.first === '0/0//0' && sweepT.few === '0/2' && sweepT.frames.split(',').every(v => v > 15) && sweepT.card === 3, JSON.stringify(sweepT));
   // Свисток ласки: no weasel without the whistle. With it (first level) the weasel trots at the hero's heels; a gem 30 off
   // (inside the magnet's reach) is no errand, a red gem 150 off and a blue one 12 from it are: after 6 s it runs off, both
   // fly to him; a gem 300 off (beyond its reach) stays. At the fifth level it goes every 3.6 s and scoops 48 wide

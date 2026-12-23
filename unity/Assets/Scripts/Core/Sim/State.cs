@@ -493,6 +493,8 @@ namespace Twilight.Core
         public double augerN = double.NaN, augerBores = double.NaN, augerKills = double.NaN, augerLine = double.NaN, augerLineKills = double.NaN, augerPulls = double.NaN, augerBest = double.NaN;   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one bush took, young bushes let go (Суховей)
         public List<Helm> helms;                           // Шлем латника: the helmets of felled knights, lying, kicked or come to rest
         public double helmN = double.NaN, helmKicks = double.NaN, helmRises = double.NaN, helmHits = double.NaN, helmKills = double.NaN, helmChains = double.NaN, helmBest = double.NaN;   // …rolled aside, kicked, knights that stood again, foes struck, felled, helmets sent on by another, most foes one struck
+        public List<Leaf> leaves;                         // Метельщица: heaps of smouldering leaves
+        public double leafN = double.NaN, leafLit = double.NaN, leafSwept = double.NaN, leafBlazed = double.NaN;   // …how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
         public List<Stub> stubs;                           // Свечница: candle stubs burning in their pools of wax
         public double stubN = double.NaN, stubStuck = double.NaN, stubPricked = double.NaN;   // …how many were left, foes that got wax on them, foes pricked for the wax alone
         public double broomN = double.NaN, broomCarried = double.NaN, broomHits = double.NaN, broomKills = double.NaN, broomGems = double.NaN, broomBest = double.NaN, broomMend = double.NaN;   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
@@ -1942,6 +1944,7 @@ namespace Twilight.Core
     {
         public double t = double.NaN, R = double.NaN, n = double.NaN, arc = double.NaN, dir = double.NaN, a0 = double.NaN, a = double.NaN, id = double.NaN;
         public List<double> got;                           // how many foes each broom has taken so far
+        public List<double> leaf;                          // …and heaps of leaves (Метельщица)
         public bool done;
     }
 
@@ -2028,6 +2031,13 @@ namespace Twilight.Core
         public double x = double.NaN, y = double.NaN, px = double.NaN, py = double.NaN, vx = double.NaN, vy = double.NaN;
         public double t = double.NaN, rot = double.NaN, run = double.NaN, n = double.NaN, hp = double.NaN, xp = double.NaN, seed = double.NaN;
         public List<double> hits;
+    }
+
+    // s.leaves[] (Метельщица): `dmg` a tick of its fire, `src` the weapon it counts for
+    public sealed partial class Leaf
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN, dmg = double.NaN, seed = double.NaN;
+        public string src;
     }
 
     // s.stubs[] (Свечница)

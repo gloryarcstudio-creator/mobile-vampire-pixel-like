@@ -400,7 +400,7 @@ namespace Twilight.Core
             return;
           }
           if (T(a.ball)) { drawFlail(s, a.w, a.ball, a.i, X, Y); return; }
-          if (a.besom) { drawBroom(s, a.w, a.i, X, Y); return; }
+          if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[(int)a.i] > 0 && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, (int)a.i, X, Y); return; }
           if (T(a.crag)) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); return; }   // Лавина: a crag the snow will part round
           if (T(a.stag)) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
             var d = a.stag; var dir = s.herd.dir; var sx = X(d.x); var sy = Y(d.y) - 6;

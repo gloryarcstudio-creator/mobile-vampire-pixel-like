@@ -813,6 +813,7 @@ namespace Twilight.Core
         // Свечница: a foe her pin felled lies as a pool of wax with a candle stub burning in the middle: the pool runs out
         // over the first beat, the stub burns down, and at the end the flame goes out in a wisp and the wax sinks away
         foreach (var p in s.stubs) stubGround(s, p, X(p.x), Y(p.y));
+        foreach (var p in s.leaves) leafGround(s, p, X(p.x), Y(p.y));   // Метельщица's smouldering leaves
         drawQuakes(X, Y, s);
 
         // thorn thickets grow on the ground, under everyone

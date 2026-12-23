@@ -89,6 +89,44 @@ namespace Twilight.Core
           l.save(); l.translate(Round(x1), Round(y1)); l.rotate(Round(a / (PI / 48)) * (PI / 48)); l.drawImage(sp.n, -4, -Floor((double)sp.h / 2) - 1); l.restore();
           l.globalAlpha = 1;
         }
+        // Метельщица's heap of dry leaves: autumn colours heaped highest in the middle, settling as it falls; embers glow in it and
+        // breathe, a thin smoke goes up; at the end it burns down to ash
+        static readonly string[] LEAF_C = { "#8a2a0c", "#c84a14", "#e8872a", "#f4b844", "#a86a1c", "#6e3a14" };
+        static void leafGround(Game s, Leaf p, double x, double y)
+        {
+          var C = CONFIG.hero.leaf; double R = C.r * s.stats.area * PPU;
+          if (x < -R || y < -R - 14 || x > W + R || y > H + R) return;
+          double k = Min(1, p.t / 0.3), left = C.life - p.t, a = Min(1, left / 0.9), ash = Max(0, Min(1, (2.4 - left) / 1.6)), n = Round(R * 0.9);
+          x = Round(x); y = Round(y);
+          l.globalAlpha = 0.3 * a; pxEllipse(l, x, y + 1, Round(R * 0.95 * (0.5 + 0.5 * k)), Round(R * C.flat * 0.8 * (0.5 + 0.5 * k)), "#1c0f08");
+          for (int i = 0; i < n; i++) {   // loose leaves scattered round it, out to where it catches
+            double an = hash(i, p.seed) * PI * 2, d = R * (0.7 + 0.35 * hash(i + 60, p.seed)), lx = Round(x + Cos(an) * d * k), ly = Round(y + Sin(an) * d * C.flat * k - (1 - k) * (10 + 14 * hash(i + 9, p.seed)));
+            l.globalAlpha = a; l.fillStyle = "#2a1208"; l.fillRect(lx, ly + 1, 2, 1);
+            l.fillStyle = hash(i + 33, p.seed) < ash ? "#7a726a" : LEAF_C[i % 6]; l.fillRect(lx - (i & 1), ly, 2 + (i & 1), 1); l.fillRect(lx, ly - 1, 1, 1);
+          }
+          if (k > 0.35) spr("leafHeap", ash > 0.66 ? 3 : ash > 0.2 ? 2 : (int)p.seed & 1, x, y - 3 - Round((1 - k) * 5), false, false, a * Min(1, (k - 0.35) / 0.3));
+          for (int i = 0; i < 6; i++) {   // embers breathing among them
+            double an = hash(i + 200, p.seed) * PI * 2, d = R * 0.6 * hash(i + 210, p.seed), g = 0.5 + 0.5 * Sin(s.t * (3 + i) + i * 2 + p.seed);
+            if (g < 0.35) continue;
+            l.globalAlpha = a * g * k; l.fillStyle = g > 0.75 ? "#ffe27a" : "#ff7a28"; l.fillRect(Round(x + Cos(an) * d), Round(y + Sin(an) * d * C.flat - 3), g > 0.8 ? 2 : 1, 1);
+          }
+          l.globalCompositeOperation = "lighter"; glow(x, y - 3, R * 0.85, "rgba(255,120,40,A)", (0.2 + 0.07 * Sin(s.t * 5 + p.seed)) * a * k); l.globalCompositeOperation = "source-over";
+          for (int i = 0; i < 4; i++) {   // smoke
+            double q = (s.t * 0.45 + i / 4.0 + p.seed * 0.13) % 1;
+            l.globalAlpha = 0.34 * (1 - q) * a * k; double z = 1 + Round(q * 2);
+            l.fillStyle = "#d8d0c4"; l.fillRect(Round(x + Sin(q * 5 + i + p.seed) * 3 - z / 2), Round(y - 7 - q * 20), z, z);
+          }
+          l.globalAlpha = 1;
+        }
+        // …the leaves a sweep has taken along whirl before the twigs with the pile
+        static void leafWhirl(Game s, Hero h, WeaponSweep b, int i, Func<double, double> X, Func<double, double> Y)
+        {
+          double a0 = b.a0 + b.dir * (b.a + i * PI * 2 / b.n), r0 = b.R * BROOM.mid, n = Min(40, 18 * b.leaf[i]);
+          for (int j = 0; j < n; j++) {
+            double an = a0 + b.dir * (0.05 + 0.5 * hash(j, 61)), r = r0 + (hash(j, 62) - 0.5) * 34, z = 3 + 9 * Abs(Sin(s.t * 9 + j * 1.7)); var c = LEAF_C[j % 6];
+            l.fillStyle = c; l.fillRect(X(h.x + Cos(an) * r), Y(h.y + Sin(an) * r) - Round(z), j % 3 != 0 ? 2 : 1, j % 3 != 0 ? 1 : 2);
+          }
+        }
         // Свечница's candle stub in its pool of wax: an uneven spill, each side of it running out its own way
         static void waxPool(double x, double y, double rx, double ry, double seed, string col)
         {

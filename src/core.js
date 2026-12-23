@@ -81,6 +81,7 @@ function createGame(seed, opts = {}) {
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
     mortarN: 0, mortarLands: 0, mortarHits: 0, mortarKills: 0, mortarBest: 0,   // Летучая ступа: mortars climbed into, landings, foes struck by them, felled, the most at one landing
     helms: [], helmN: 0, helmKicks: 0, helmRises: 0, helmHits: 0, helmKills: 0, helmChains: 0, helmBest: 0,   // Шлем латника: helmets that rolled aside, kicked, knights that stood again, foes struck by a helmet, felled, helmets sent on by another, most foes one struck
+    leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
@@ -534,6 +535,7 @@ function stepGame(s, dt, input) {
   if (s.stats.dread > 0) dreadSystem(s);
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
   if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
+  if (s.leaves.length) leafSystem(s, dt);   // Метельщица's smouldering leaves
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
   enemySystem(s, fdt);
@@ -8591,7 +8593,7 @@ function broomAct(s, w, ws, dt) {
   if (!e) { w.cd = 0.1; return; }
   w.cd = ws.cd * s.stats.cd;
   w.dir = w.dir === 1 ? -1 : 1;
-  w.sweep = { t: 0, R, n: ws.count, arc: ws.arc, dir: w.dir, a0: Math.atan2(e.y - h.y, e.x - h.x) - w.dir * ws.arc / 2, a: 0, got: new Array(ws.count).fill(0), done: false, id: ++s.broomN };
+  w.sweep = { t: 0, R, n: ws.count, arc: ws.arc, dir: w.dir, a0: Math.atan2(e.y - h.y, e.x - h.x) - w.dir * ws.arc / 2, a: 0, got: new Array(ws.count).fill(0), leaf: new Array(ws.count).fill(0), done: false, id: ++s.broomN };
   s.events.push('broom');
 }
 // which broom passed over the bearing `a` this step (from `a0` to `a1` of the sweep, `pad` wide of it), −1 for none
@@ -8631,18 +8633,23 @@ function broomSweep(s, w, ws, b, dt) {
     const a = at(e.brI) + b.dir * (e.r + 2 + row * B.deep) / Math.max(B.near, e.brR);
     e.x = h.x + Math.cos(a) * e.brR; e.y = h.y + Math.sin(a) * e.brR; e.kbx = e.kby = 0;
   });
-  const swept = (o, z) => { const dx = o.x - h.x, dy = o.y - h.y, r = b.R + (z || 0); return dx * dx + dy * dy < r * r && broomOver(b, Math.atan2(dy, dx), prev, b.a, 0.05) >= 0; };
+  const by = (o, z) => { const dx = o.x - h.x, dy = o.y - h.y, r = b.R + (z || 0); return dx * dx + dy * dy < r * r ? broomOver(b, Math.atan2(dy, dx), prev, b.a, 0.05) : -1; }, swept = (o, z) => by(o, z) >= 0;
+  if (s.leaves.length) {   // Метельщица: a heap of leaves goes along with the pile
+    let took = 0;
+    for (const p of s.leaves) { const i = by(p); if (i >= 0) { b.leaf[i]++; p.t = 1e9; took++; } }
+    if (took) { s.leafSwept += took; s.leaves = s.leaves.filter(p => p.t < 1e9); s.events.push('leafup'); }
+  }
   for (const g of s.gems) if (!g.mag && swept(g)) { g.mag = true; g.age = 0; s.broomGems++; }
   for (const c of s.pickups) if (c.kind === 'coin' && !c.mag && swept(c)) { c.mag = true; c.age = 0; }
   if (ws.clean) for (const z of s.hazards) if (flyingShot(z) && swept(z, z.r)) {
     z.dead = true; s.blown++; s.events.push('blowoff');
     addFx(s, { type: 'blown', x: z.x, y: z.y, vx: z.x - h.x, vy: z.y - h.y, t: 0, life: 0.3 });
   }
-  if (b.t >= ws.dur) { b.done = true; for (let i = 0; i < b.n; i++) broomHeap(s, ws, b, i, at(i)); }
+  if (b.t >= ws.dur) { b.done = true; for (let i = 0; i < b.n; i++) broomHeap(s, w, ws, b, i, at(i)); }
   s.broomKills += s.kills - k0;
 }
 // the end of the sweep: the pile before broom `i` is struck and flung on, the way it was going and out from the hero
-function broomHeap(s, ws, b, i, a) {
+function broomHeap(s, w, ws, b, i, a) {
   const h = s.hero, B = BROOM, r = b.R * B.mid, a1 = a + b.dir * 10 / r, px = h.x + Math.cos(a1) * r, py = h.y + Math.sin(a1) * r, R = ws.r * s.stats.area, hit = [];
   let n = 0;
   forEnemiesNear(s, h.x, h.y, b.R + 24, e => {
@@ -8651,16 +8658,50 @@ function broomHeap(s, ws, b, i, a) {
     if (mine) n++;
     if (mine || (!(e.brN === b.id && e.brI >= 0) && Math.hypot(e.x - px, e.y - py) < R + e.r)) hit.push(e);
   });
+  const L = CONFIG.hero.leaf, lv = b.leaf[i], m = n + lv * L.as, heat = ws.dmg * L.k;   // Метельщица: the leaves in it count too, and set it ablaze
+  if (s.stats.leafHeap > 0 && (n >= L.min || lv > 0)) leafLeave(s, px, py, heat, w.id);
   if (!hit.length) return;
-  const dmg = ws.dmg + ws.heap * Math.min(ws.cap, Math.max(0, n - 1)), ux = Math.cos(a) * B.on - Math.sin(a) * b.dir, uy = Math.sin(a) * B.on + Math.cos(a) * b.dir, u = Math.hypot(ux, uy);
+  if (lv > 0) { for (const e of hit) if (leafBurn(s, e, heat, w.id)) s.leafBlazed++; addFx(s, { type: 'leafblaze', x: px, y: py, t: 0, life: 0.5, seed: b.id % 83 }); s.events.push('leafblaze'); }
+  const dmg = ws.dmg + ws.heap * Math.min(ws.cap, Math.max(0, m - 1)), ux = Math.cos(a) * B.on - Math.sin(a) * b.dir, uy = Math.sin(a) * B.on + Math.cos(a) * b.dir, u = Math.hypot(ux, uy);
   for (const e of hit) if (!e.dead) { damageEnemy(s, e, dmg, ux / u, uy / u, ws.kb); s.broomHits++; }
   if (n > s.broomBest) s.broomBest = n;
   if (ws.mendAt && n >= ws.mendAt && h.hp > 0) {
     const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + ws.mend); s.broomMend += h.hp - hp0;
     if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
   }
-  addFx(s, { type: 'broomheap', x: px, y: py, a: Math.atan2(uy, ux), n, t: 0, life: 0.6, seed: b.id % 97 + i * 7 });
+  addFx(s, { type: 'broomheap', x: px, y: py, a: Math.atan2(uy, ux), n: m, t: 0, life: 0.6, seed: b.id % 97 + i * 7 });
   s.events.push(n >= 5 ? 'broomheapbig' : 'broomheap');
+}
+
+// Метельщица: a heap of leaves is left where the pile was struck (`dmg`: what its fire deals a tick, for the weapon `src`)
+function leafLeave(s, x, y, dmg, src) {
+  s.leaves.push({ x, y: y + 3, t: 0, dmg, src, seed: ++s.leafN * 7 % 89 });
+  if (s.leaves.length > CONFIG.hero.leaf.max) s.leaves.shift();
+  s.events.push('leafheap');
+}
+// a foe catches fire from the leaves (a hotter fire on it already stays); true if it was not burning before
+function leafBurn(s, e, dmg, src) {
+  if (e.dead || e.prop) return false;
+  const lit = e.burnT > 0;
+  if (!lit) e.burnAcc = 0;
+  if (!lit || e.burnDmg < dmg) { e.burnDmg = dmg; e.burnSrc = src; }
+  e.burnT = Math.max(lit ? e.burnT : 0, CONFIG.hero.leaf.burn);
+  return !lit;
+}
+// the heaps smoulder: a walker with its feet in one catches fire
+function leafSystem(s, dt) {
+  const C = CONFIG.hero.leaf, r = C.r * s.stats.area;
+  let gone = false;
+  for (const p of s.leaves) {
+    p.t += dt;
+    if (p.t >= C.life) { gone = true; continue; }
+    forEnemiesNear(s, p.x, p.y, r + 12, e => {
+      if (!trapWalker(e, ENEMIES[e.type]) || e.thrall || e.calm) return;
+      const dx = (e.x - p.x) / (r + e.r * 0.5), dy = (e.y + e.r * 0.6 - p.y) / (r * C.flat + e.r * 0.5);
+      if (dx * dx + dy * dy < 1 && leafBurn(s, e, p.dmg, p.src)) s.leafLit++;
+    });
+  }
+  if (gone) s.leaves = s.leaves.filter(p => p.t < C.life);
 }
 
 // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
@@ -10580,6 +10621,7 @@ function loadRun(json) {
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
   for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
   s.helms = s.helms || []; for (const k of ['helmN', 'helmKicks', 'helmRises', 'helmHits', 'helmKills', 'helmChains', 'helmBest']) s[k] = s[k] || 0;   // and before the knight's helmet (C276)
+  s.leaves = s.leaves || []; for (const k of ['leafN', 'leafLit', 'leafSwept', 'leafBlazed']) s[k] = s[k] || 0;   // and before Метельщица (C283)
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
