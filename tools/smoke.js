@@ -4040,6 +4040,47 @@ const META = {
   });
   check('Восковая кукла: булавка ранит всех врагов того вида, которых рядом больше всего (пять слизней, а не двух скелетов ближе), они становятся восковыми; при равенстве — вид, чей ближе; дальше 150 не считается; на 4 уровне два вида; на 6 вторая булавка через 0,45 с, потом 2 с; спящие обманки не тронуты; с Туманной вуалью — Кукловод: три вида повисают на нитях',
     dollT.ok, JSON.stringify(dollT));
+  // Помело: a sweep of 2.4 rad, its middle at the nearest foe, takes the five slimes in it along (not one behind the hero, not
+  // one 110 off) into a pile at its end, where each takes 12 + 3 × 4 and flies on; the next sweep goes the other way. A
+  // guardian in its way stands fast and is only struck in passing (12). A crystal and a coin it passes over fly to the
+  // hero, a crystal behind him stays. At level 6 two brooms sweep opposite sides; a sleeping mimic is let be. With Подорожник
+  // it grows into Новая метла: a full circle, a foe's shot in the way is swept off (plain Помело lets it be), a pile of
+  // ten gives 1 health back (one of three gives none)
+  const broomT = await game(() => {
+    const S = window.__sr, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, a, d) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } return ev; };
+    const lost = e => Math.round(e.maxHp - e.hp), ang = (g, e) => Math.atan2(e.y - g.hero.y, e.x - g.hero.x), far = (g, e) => Math.hypot(e.x - g.hero.x, e.y - g.hero.y);
+    const r = {};
+    { const A = mk('broom'), g = A.g, sl = [0, -1, -0.6, 0.5, 1].map((a, i) => foe(g, 'slime', a, i ? 44 : 34)), back = foe(g, 'slime', 2.6, 44), off = foe(g, 'slime', 0, 110);
+      const ev = step(g, 26), mid = [g.broomCarried, sl.filter(e => lost(e) === 0).length].join(); r.pile = sl.every(e => ang(g, e) > 0.9 && ang(g, e) < 2) && Math.max(...sl.map(e => Math.hypot(e.x - sl[0].x, e.y - sl[0].y))) < 45;
+      const d0 = sl.map(e => far(g, e)); ev.push(...step(g, 12));
+      r.one = [mid, g.broomHits, g.broomBest, sl.every(e => lost(e) >= 21 && lost(e) <= 27), lost(back), lost(off), sl.filter((e, i) => far(g, e) > d0[i] + 4).length, ev.filter(e => /^broom/.test(e)).join('+'), A.w.dir].join('/');
+      step(g, 149); r.next = [g.broomN, A.w.dir].join('/'); }
+    { const A = mk('broom'), g = A.g, t = foe(g, 'golem', -0.4, 44), x = t.x, y = t.y; step(g, 40); r.big = [!!t.boss, g.broomCarried, g.broomHits, lost(t) >= 10 && lost(t) <= 14, Math.hypot(t.x - x, t.y - y) < 16].join('/'); }
+    { const A = mk('broom'), g = A.g, h = A.h; foe(g, 'slime', 0, 40); const gem = (a, d) => { const o = { x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, v: 1, age: 1, mag: false }; g.gems.push(o); return o; };
+      const near = gem(0.4, 62), back = gem(3, 62), coin = { kind: 'coin', x: h.x + 56, y: h.y - 20, v: 1 }; g.pickups.push(coin); step(g, 30); r.gems = [near.mag, !!back.mag, !!coin.mag, g.broomGems].join('/'); }
+    { const A = mk('broom', 6), g = A.g, two = [foe(g, 'slime', 0, 36), foe(g, 'slime', 3, 44)], m = foe(g, 'mimic', 0.6, 44); m.sleep = true; step(g, 36); r.two = [g.broomCarried, two.filter(e => lost(e) > 0).length, m.sleep, lost(m)].join('/'); }
+    { const shot = g => { const z = { x: g.hero.x + 60, y: g.hero.y + 20, vx: 1, vy: 0, r: 3, dmg: 0, t: 0, life: 9 }; g.hazards.push(z); return z; };
+      const run = (id, n) => { const A = mk(id), g = A.g, h = A.h; g.god = false; h.hp = 50; g.stats.regen = 0; for (let i = 0; i < n; i++) foe(g, 'slime', -0.7 + i * 1.4 / n, i ? 40 + i % 3 * 8 : 32); const z = shot(g); step(g, 38); return [!!z.dead, g.blown, g.broomMend, +(h.hp - 50).toFixed(2), g.broomBest].join('/'); };
+      r.evo = [run('newbroom', 10), run('newbroom', 3), run('broom', 10)].join(' '); }
+    { const A = mk('broom', 6), g = A.g, before = getEvolutions(g).map(e => e.id).join(); for (let L = 1; L <= 5; L++) S.applyUpgrade(g, { kind: 'passive', id: 'plantain', level: L }); r.grow = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'broom', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = [/^data:image/.test(S.renderer.iconURL('iBroom', 3)), /^data:image/.test(S.renderer.iconURL('iNewbroom', 3)), S.renderer.sprite('broom', 1).width, S.renderer.sprite('broomEvo', 2).height].join();
+    return r;
+  });
+  check('Помело: дуга в 2,4 радиана сгребает пятерых слизней в кучу (того, что за спиной, и дальнего не трогает), в конце каждому 12 + 3 за каждого соседа и толчок дальше; следующий взмах в другую сторону; страж стоит на месте и получает 12; кристалл и монета летят к герою; на 6 уровне два помела; спящий сундук не тронут; Новая метла (с Подорожником) сметает и снаряд, а куча из десяти лечит на 1',
+    broomT.pile && broomT.one === '5,5/5/5/true/0/0/5/broom+broomheapbig/1' && broomT.next === '2/-1' && broomT.big === 'true/0/1/true/true' && broomT.gems === 'true/false/true/1' && broomT.two === '2/2/true/0'
+      && broomT.evo === 'true/1/1/1/10 true/1/0/0/3 false/0/0/0/10' && broomT.grow === '-/newbroom' && broomT.icons === 'true,true,44,34'
+      && broomT.card === 'Урон 12 → 17|+Метёт на 72 → 84|За каждого в куче 3 → 5|Метёт раз в 2,8 → 2,2 с|Помела 1 → 2', JSON.stringify(broomT));
   // Княжна: she starts with Гранёный венец and 85 health. A crystal at her feet sends a shard out: it fells a frail
   // skeleton 40 ahead, and there it bursts into two splinters, 0.45 rad either side of its way, that fly half as far and
   // strike the two skeletons 30 on and 14 to each side for 0.6 of its blow (~7). The wanderer's shard fells the frail one
@@ -7242,7 +7283,7 @@ const META = {
     for (const e of g.enemies) e.dead = true;
     g.weapons.length = 0; g.spawnAcc = -1e9; g.xpNext = 1e9; g.hazards.length = 0; g.god = false;
     const run = (stepOff, walk) => {
-      h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; h.moving = false; g.wardN = 0; g.stats.evade = 0;   // no rowan berry or fox tail turns the sting aside
+      h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; h.moving = false; g.wardN = 0; g.stats.evade = 0; h.fly = null;   // no rowan berry or fox tail turns the sting aside, and he is not up in a mortar he found
       const e = S.spawnEnemy(g, 'scorpion', h.x + 14, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; e.stingCd = 0;
       const ex = e.x, ey = e.y, out = { up: false, mark: -1, ahead: 0, hit: false, lost: 0, sting: false };
       for (let i = 0; i < 90; i++) {

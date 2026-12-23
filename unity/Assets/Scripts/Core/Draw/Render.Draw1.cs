@@ -317,6 +317,8 @@ namespace Twilight.Core
           }
         } }
 
+        foreach (var w in s.weapons) if (w.sweep != null && WEAPONS[w.id].kind == "broom" && !s.over) broomTrail(w, h, X, Y);   // Помело
+
         // aura: warm disc with a ring of dancing flames
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (WEAPONS[w.id].kind == "aura" || w.id == "aura") {
           if (s.over) break;

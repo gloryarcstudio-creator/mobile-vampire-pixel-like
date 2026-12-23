@@ -1695,6 +1695,19 @@ namespace Twilight.Core
             l.fillStyle = "#5a4a36";
             for (int j = 0; j < 8; j++) { double a = j / 8.0 * PI * 2 + 0.4, dd = 4 + k * R * 0.9; l.globalAlpha = 1 - k; l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * Tr.flat - Sin(k * PI) * 6), 2, 2); }
             l.globalAlpha = 1;
+          } else if (f.type == "broomheap") {   // Помело: the pile is flung on: dust bursts out the way it went, straws fly, the pile's count over a big one
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y), m = Min(1, 0.45 + f.n * 0.07);
+            for (int j = 0; j < 12; j++) {
+              double a = f.a + (hash(j, f.seed) - 0.5) * 2.2, d = (6 + 44 * m * hash(j + 5, f.seed)) * Sqrt(k), z = (3 + 4 * hash(j + 9, f.seed)) * m * (0.7 + k * 0.7);
+              l.globalAlpha = 0.6 * (1 - k); pxEllipse(l, Round(cx + Cos(a) * d), Round(cy + Sin(a) * d - k * 6), Round(z), Round(z * 0.7), j % 2 != 0 ? "#d8c69c" : "#a08a60");
+            }
+            for (int j = 0; j < 10; j++) {   // straws
+              double a = f.a + (hash(j + 21, f.seed) - 0.5) * 2.6, tt = f.t, v = 60 + 90 * hash(j + 3, f.seed), z = Max(0, 80 * tt - 200 * tt * tt), x = Round(cx + Cos(a) * v * tt), y = Round(cy + Sin(a) * v * tt - z), t2 = (j + Floor(f.t * 14)) % 3;
+              l.globalAlpha = Min(1, (1 - k) * 2.5); l.fillStyle = j % 2 != 0 ? "#f0d68c" : "#a87c38";
+              if (t2 == 0) l.fillRect(x - 1, y, 3, 1); else if (t2 == 1) l.fillRect(x, y - 1, 1, 3); else { l.fillRect(x, y, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillRect(x - 1, y + 1, 1, 1); }
+            }
+            if (f.n >= 4) { l.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4; digits(cx, cy - 50 - Min(1, k * 2) * 8, "×" + JsNum.ToString(f.n), f.n >= 8 ? "#ffd54a" : "#fff2cc", f.n >= 8 ? 2 : 1); }
+            l.globalAlpha = 1;
           } else if (f.type == "lassoland") {   // Аркан: the thrown foe hits the ground: a ring of dust runs out, clods fly
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y) + 4; var rr = f.r * PPU * (0.4 + 0.6 * k);
             l.globalAlpha = 0.6 * (1 - k); l.strokeStyle = "#e0cca4"; l.lineWidth = 1;

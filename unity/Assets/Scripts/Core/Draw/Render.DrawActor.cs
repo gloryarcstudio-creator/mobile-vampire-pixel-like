@@ -46,6 +46,7 @@ namespace Twilight.Core
         if (T(s.herd) && T(s.herd.deer)) for (var (l_d, i_d) = (s.herd.deer, 0); i_d < l_d.Count; i_d++) { var d = l_d[i_d]; actors.Add(new Foe { stag = d, x = d.x, y = d.y }); }
         if (T(s.aval)) for (int i = 0; i < s.aval.crags.Count; i++) { var c = s.aval.crags[i]; actors.Add(new Foe { crag = c, i = i, x = c.x, y = c.y }); }
         if (T(s.heel)) actors.Add(new Foe { heel = s.heel, x = s.heel.x, y = s.heel.y - 0.01 });
+        foreach (var w in s.weapons) if (w.sweep != null && WEAPONS[w.id].kind == "broom" && !s.over) for (int i = 0; i < w.sweep.n; i++) actors.Add(new Foe { besom = true, w = w, i = i, x = h.x, y = h.y + Sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.balls) && WEAPONS[w.id].kind == "flail" && !s.over) for (int i = 0; i < w.balls.Count; i++) { var b = w.balls[i]; actors.Add(new Foe { ball = b, w = w, i = i, x = b.x, y = b.y }); } }   // just behind the hero when they stand on one spot
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "idol" && p.life > 0) actors.Add(new Foe { idol = p, x = p.x, y = p.y }); }
         aloft = Sim.inMortar(s) && !s.over;   // Летучая ступа: he flies over everyone's heads
@@ -399,6 +400,7 @@ namespace Twilight.Core
             return;
           }
           if (T(a.ball)) { drawFlail(s, a.w, a.ball, a.i, X, Y); return; }
+          if (a.besom) { drawBroom(s, a.w, a.i, X, Y); return; }
           if (T(a.crag)) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); return; }   // Лавина: a crag the snow will part round
           if (T(a.stag)) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
             var d = a.stag; var dir = s.herd.dir; var sx = X(d.x); var sy = Y(d.y) - 6;

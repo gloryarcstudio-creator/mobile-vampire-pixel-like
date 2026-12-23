@@ -1760,6 +1760,36 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "Вторая булавка вслед за первой", mod = new WNums { twice = 1.0 } },
                     },
                 } },
+                { "broom", new WeaponDef
+                {
+                    name = "Помело",
+                    icon = "iBroom",
+                    kind = "broom",
+                    max = 6.0,
+                    desc = "Метёт широкой дугой: врагов сгребает в кучу, кристаллы летят к герою. Чем больше куча, тем больнее ей в конце взмаха.",
+                    @base = new WNums
+                    {
+                        dmg = 12.0,
+                        cd = 2.8,
+                        count = 1.0,
+                        range = 72.0,
+                        arc = 2.4,
+                        dur = 0.45,
+                        heap = 3.0,
+                        cap = 12.0,
+                        big = 10.0,
+                        r = 20.0,
+                        kb = 120.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+5 урона", mod = new WNums { dmg = 5.0 } },
+                        new WeaponDefLevel { text = "Метёт шире и дальше", mod = new WNums { arc = 0.6, range = 12.0 } },
+                        new WeaponDefLevel { text = "+2 урона за каждого в куче", mod = new WNums { heap = 2.0 } },
+                        new WeaponDefLevel { text = "Метёт чаще", mod = new WNums { cd = -0.6 } },
+                        new WeaponDefLevel { text = "+1 помело с другой стороны", mod = new WNums { count = 1.0 } },
+                    },
+                } },
             };
             foreach (var kv in WEAPONS_EVOLVED) m[kv.Key] = kv.Value;
             return m;
@@ -2333,6 +2363,34 @@ namespace Twilight.Core
                     max = 1.0,
                     desc = "Кукла пляшет на нитях: колет три вида врагов разом, трижды подряд, и уколотые на миг повисают на нитях, еле двигаясь.",
                     @base = new WNums { dmg = 20.0, cd = 1.8, count = 3.0, range = 190.0, twice = 2.0, gap = 0.4, hold = 1.2 },
+                } },
+                { "newbroom", new WeaponDef
+                {
+                    name = "Новая метла",
+                    icon = "iNewbroom",
+                    kind = "broom",
+                    from = "broom",
+                    needs = "plantain",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Чисто метёт: два помела проходят весь круг и сметают даже вражеские снаряды. Куча от восьми врагов лечит героя.",
+                    @base = new WNums
+                    {
+                        dmg = 26.0,
+                        cd = 1.6,
+                        count = 2.0,
+                        range = 96.0,
+                        arc = 3.2,
+                        dur = 0.45,
+                        heap = 7.0,
+                        cap = 14.0,
+                        big = 10.0,
+                        r = 24.0,
+                        kb = 140.0,
+                        clean = 1.0,
+                        mendAt = 8.0,
+                        mend = 1.0,
+                    },
                 } },
             };
         }

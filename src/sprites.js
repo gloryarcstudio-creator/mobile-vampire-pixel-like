@@ -2895,6 +2895,42 @@ function mkDoll(f, evo) {
   return PF.outline(p, { ink: evo ? '#140c22' : '#1c1008', amount: 0.55 });
 }
 
+// Помело: the besom's head, its twigs pointing right, tied at the left where the handle runs in. Frames: 0 at rest, 1 the
+// twigs dragged up (the broom goes down the picture), 2 dragged down. Новая метла (`evo`): fresh green birch, leaves
+// still on, bound with gold. 44×34; the handle's end at (3, 17)
+const BESOM = ['#2c1a0a', '#5e3f1a', '#93692c', '#c79c48', '#f0d68c'];
+const BESOM_EVO = ['#12280e', '#2c5a1e', '#549034', '#93c654', '#e0f49c'];
+function besomIcon(p, C, tie) {   // 16×16: the handle from the top right, the twigs fanning out to the bottom left
+  for (let i = 0; i <= 6; i++) { PF.px(p, 14 - i, 1 + i, R.wood[4]); PF.px(p, 15 - i, 1 + i, R.wood[3]); PF.px(p, 15 - i, 2 + i, R.wood[1]); }
+  for (let j = -4; j <= 4; j++) for (let i = 0; i <= 7 - (Math.abs(j) > 3 ? 1 : 0); i++) {
+    const w = j * (0.28 + i * 0.075), x = 8.5 - i * 0.78 + w * 0.72, y = 7.5 + i * 0.78 + w * 0.72;
+    PF.px(p, Math.floor(x), Math.floor(y), C[Math.max(1, Math.min(4, 2 + ((j + 9) % 3 === 0 ? 1 : 0) - (j > 1 ? 1 : 0) + (i > 5 && j % 2 === 0 ? 1 : 0)))]);
+  }
+  for (const [x, y, c] of [[7, 6, 3], [8, 7, 2], [9, 8, 2], [10, 9, 1], [6, 7, 3], [7, 8, 2], [8, 9, 1]]) PF.px(p, x, y, tie[c]);
+}
+function mkBroom(f, evo) {
+  const C = evo ? BESOM_EVO : BESOM, p = PF.create(44, 34), bend = f === 1 ? -1 : f === 2 ? 1 : 0, cy = 17;
+  for (let j = 0; j < 33; j++) {   // twig by twig across the fan, each its own length and shade
+    const u = (j - 16) / 16, len = 32 - Math.abs(u) * 6 - (j * 7 % 5), c = 1 + ((j * 5 + 2) % 7 < 3 ? 1 : 0) + (u * -1 > 0.1 ? 1 : 0);
+    for (let i = 0; i <= len; i++) {
+      const k = i / 32, x = 8 + i, y = cy + u * (2.6 + 10.5 * Math.pow(k, 0.8)) + bend * 5.5 * k * k;
+      PF.px(p, Math.floor(x), Math.floor(y), C[Math.min(4, k > 0.85 && j % 3 === 0 ? c + 1 : c)]);
+    }
+  }
+  for (let j = -12; j <= 12; j += 3) {   // dark gaps between the bunches
+    const u = j / 12;
+    for (let i = 9; i <= 27; i++) { const k = i / 32; if ((i + j + 12) % 5 !== 4) PF.px(p, 8 + i, Math.floor(cy + u * (2.6 + 9.5 * Math.pow(k, 0.8)) + bend * 5.5 * k * k), C[j % 2 ? 0 : 1]); }
+  }
+  if (evo) for (const [i, u, q] of [[12, -0.7, 0], [18, 0.5, 1], [23, -0.3, 1], [27, 0.8, 0], [15, 0.9, 0], [29, -0.75, 1], [21, 0.05, 0]]) {   // birch leaves
+    const k = i / 32, x = 8 + i, y = Math.floor(cy + u * (2.6 + 10.5 * Math.pow(k, 0.8)) + bend * 5.5 * k * k);
+    PF.px(p, x, y, C[4]); PF.px(p, x + 1, y, C[3]); PF.px(p, x, y + (q ? 1 : -1), C[3]); PF.px(p, x + 1, y + (q ? 1 : -1), C[2]); PF.px(p, x + 2, y, C[4]);
+  }
+  const tie = evo ? R.gold : R.red;
+  for (const x of [9, 10, 14, 15]) for (let y = -4; y <= 4; y++) if (Math.abs(y) <= (x < 12 ? 3 : 4)) PF.px(p, x, cy + y, tie[y < -1 ? 3 : y < 2 ? 2 : 1]);   // two turns of cord
+  for (let x = 0; x < 9; x++) { PF.px(p, x, cy - 1, R.wood[4]); PF.px(p, x, cy, R.wood[3]); PF.px(p, x, cy + 1, R.wood[1]); }   // the handle running in
+  return PF.outline(p, { ink: evo ? '#0a160a' : '#180e06', amount: 0.6 });
+}
+
 // Свечница: a candle-maker in a russet dress and a linen apron spotted with wax. On the brim of her flat black hat a lit
 // candle stands, its wax run down over the brim, its flame leaning with her step (she works by it); a chestnut plait
 // hangs down her back. Her near hand holds out a dipping rod: two fresh candles hang from it by their wicks and swing
@@ -3363,6 +3399,14 @@ const ICON_MAKERS = {
     }
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
+  },
+  iBroom: p => {   // Помело: a besom aslant, its twigs down to the left, bound with red cord, two crystals swept before it
+    besomIcon(p, BESOM, R.red);
+    for (const [x, y] of [[1, 9], [5, 14]]) { PF.px(p, x, y - 1, '#d8f4ff'); PF.px(p, x - 1, y, '#8ad0f8'); PF.px(p, x, y, '#58a8e8'); PF.px(p, x + 1, y, '#3a78c0'); PF.px(p, x, y + 1, '#2a5490'); }
+  },
+  iNewbroom: p => {   // Новая метла: fresh green birch, bound with gold, a sparkle of cleanness either side
+    besomIcon(p, BESOM_EVO, R.gold);
+    for (const [x, y] of [[2, 4], [13, 11]]) { PF.px(p, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, '#fff0a0'); PF.px(p, x, y - 2, '#ffd54a'); PF.px(p, x, y + 2, '#ffd54a'); }
   },
   iDoll: p => {   // Восковая кукла: the wax doll, arms out, a long pin through its chest from the top right, a red bead on it
     PF.poly(p, [[5, 8], [10, 8], [10.4, 13.2], [4.6, 13.2]], WAX.slice(1), { bias: 0.4 });
@@ -7769,6 +7813,8 @@ const SPRITES = {
   tumblePale: { n: 9, make: f => mkTumble(5 + f * 3, true) },   // Суховей's
   auger:    { n: 4, make: f => mkAuger(f, false) },   // Гномий бурав: four turns of its thread
   augerEver: { n: 4, make: f => mkAuger(f, true) },   // Вечный бур
+  broom:    { n: 3, make: f => mkBroom(f, false) },   // Помело: its head at rest, its twigs dragged up, down
+  broomEvo: { n: 3, make: f => mkBroom(f, true) },   // Новая метла
   doll:     { n: 2, make: f => mkDoll(f, false) },   // Восковая кукла: at rest, a pin in it
   dollEvo:  { n: 2, make: f => mkDoll(f, true) },   // Кукловод
   dart:     { n: 1, make: () => mkDart(false) },

@@ -495,6 +495,7 @@ namespace Twilight.Core
         public double helmN = double.NaN, helmKicks = double.NaN, helmRises = double.NaN, helmHits = double.NaN, helmKills = double.NaN, helmChains = double.NaN, helmBest = double.NaN;   // …rolled aside, kicked, knights that stood again, foes struck, felled, helmets sent on by another, most foes one struck
         public List<Stub> stubs;                           // Свечница: candle stubs burning in their pools of wax
         public double stubN = double.NaN, stubStuck = double.NaN, stubPricked = double.NaN;   // …how many were left, foes that got wax on them, foes pricked for the wax alone
+        public double broomN = double.NaN, broomCarried = double.NaN, broomHits = double.NaN, broomKills = double.NaN, broomGems = double.NaN, broomBest = double.NaN, broomMend = double.NaN;   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
         public double dollPins = double.NaN, dollHits = double.NaN, dollKills = double.NaN, dollKinds = double.NaN, dollBest = double.NaN;   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
         public double pipeN = double.NaN, thralls = double.NaN, thrallBites = double.NaN, thrallKills = double.NaN, thrallPassed = double.NaN, pipeFed = double.NaN;   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
         public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
@@ -808,6 +809,8 @@ namespace Twilight.Core
         public List<WeaponPet> pets;
         public double flareT = double.NaN;
         public WeaponGust gust;
+        public WeaponSweep sweep;                          // Помело: the sweep under way
+        public double dir = double.NaN;                    // …and the way round the last one went
         public Dictionary<double, double> hit;
         public double ang = double.NaN;
         public double far = double.NaN;
@@ -1017,6 +1020,7 @@ namespace Twilight.Core
         public double quillCd = double.NaN;
         public double slowT = double.NaN;
         public string slowBy;
+        public double brN = double.NaN, brI = double.NaN, brJ = double.NaN, brR = double.NaN;   // Помело: the sweep that met it, its broom (−1: only struck), its place in the pile, its distance from the hero
         public double waxTill = double.NaN;                // Свечница: till when it has her wax on it (her pin finds it whatever its kind)
         public double waxAt = double.NaN;                  // Восковая кукла: when a pin last struck it (it goes waxen a moment)
         public bool rage;
@@ -1931,6 +1935,14 @@ namespace Twilight.Core
         public double y0 = double.NaN;
         public double tx = double.NaN;
         public double ty = double.NaN;
+    }
+
+    // s.weapons[].sweep (Помело)
+    public sealed partial class WeaponSweep
+    {
+        public double t = double.NaN, R = double.NaN, n = double.NaN, arc = double.NaN, dir = double.NaN, a0 = double.NaN, a = double.NaN, id = double.NaN;
+        public List<double> got;                           // how many foes each broom has taken so far
+        public bool done;
     }
 
     // s.weapons[].gust

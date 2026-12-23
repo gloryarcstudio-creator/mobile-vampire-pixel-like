@@ -33,6 +33,7 @@ namespace Twilight.Core
         internal AvalCrag crag;
         internal Heel heel;
         internal WeaponBall ball;
+        internal bool besom;   // Помело: a.w's broom number a.i
         internal Weapon w;
         internal Shot idol;
     }

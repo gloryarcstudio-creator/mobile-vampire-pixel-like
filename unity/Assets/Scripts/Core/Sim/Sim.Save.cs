@@ -49,7 +49,7 @@ namespace Twilight.Core
             foreach (var w in s.weapons)
             {
                 restat(s, w);
-                w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.wells = new List<WeaponWell>();
+                w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.sweep = null; w.wells = new List<WeaponWell>();
                 w.balls = null; w.hit = null; w.hx = double.NaN; w.vines = null;
             }
             s.jolts = new List<Jolt>(); s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
@@ -117,6 +117,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.augerN)) { s.augerN = 0; s.augerBores = 0; s.augerKills = 0; s.augerLine = 0; s.augerLineKills = 0; s.augerPulls = 0; s.augerBest = 0; }   // and before the auger (C268)
             if (s.helms == null) s.helms = new List<Helm>(); if (double.IsNaN(s.helmN)) s.helmN = 0; if (double.IsNaN(s.helmKicks)) s.helmKicks = 0; if (double.IsNaN(s.helmRises)) s.helmRises = 0; if (double.IsNaN(s.helmHits)) s.helmHits = 0; if (double.IsNaN(s.helmKills)) s.helmKills = 0; if (double.IsNaN(s.helmChains)) s.helmChains = 0; if (double.IsNaN(s.helmBest)) s.helmBest = 0;   // and before the knight's helmet (C276)
             if (s.stubs == null) s.stubs = new List<Stub>(); if (double.IsNaN(s.stubN)) s.stubN = 0; if (double.IsNaN(s.stubStuck)) s.stubStuck = 0; if (double.IsNaN(s.stubPricked)) s.stubPricked = 0;   // and before Свечница (C275)
+            if (double.IsNaN(s.broomN)) s.broomN = 0; if (double.IsNaN(s.broomCarried)) s.broomCarried = 0; if (double.IsNaN(s.broomHits)) s.broomHits = 0; if (double.IsNaN(s.broomKills)) s.broomKills = 0; if (double.IsNaN(s.broomGems)) s.broomGems = 0; if (double.IsNaN(s.broomBest)) s.broomBest = 0; if (double.IsNaN(s.broomMend)) s.broomMend = 0;   // and before the besom (C282)
             if (double.IsNaN(s.dollPins)) s.dollPins = 0; if (double.IsNaN(s.dollHits)) s.dollHits = 0; if (double.IsNaN(s.dollKills)) s.dollKills = 0; if (double.IsNaN(s.dollKinds)) s.dollKinds = 0; if (double.IsNaN(s.dollBest)) s.dollBest = 0;   // and before the wax doll (C274)
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;

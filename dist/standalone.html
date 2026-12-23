@@ -1977,6 +1977,25 @@ const WEAPONS = {
       { text: 'Вторая булавка вслед за первой', mod: { twice: 1 } },
     ],
   },
+  // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
+  // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
+  // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
+  // it, takes `dmg` + `heap` for every other foe in the pile (`cap` counted at most). Elites, guardians and a foe at a deed
+  // of its own (a leap, a spell) stand fast: the broom strikes them `dmg` in passing. Crystals and coins it passes over fly to the hero. `count`:
+  // brooms at once, on even parts of the circle. Новая метла (`clean`): foes' shots in its way are swept off too; a pile of
+  // `mendAt` or more gives the hero `mend` health
+  broom: {
+    name: 'Помело', icon: 'iBroom', kind: 'broom', max: 6,
+    desc: 'Метёт широкой дугой: врагов сгребает в кучу, кристаллы летят к герою. Чем больше куча, тем больнее ей в конце взмаха.',
+    base: { dmg: 12, cd: 2.8, count: 1, range: 72, arc: 2.4, dur: 0.45, heap: 3, cap: 12, big: 10, r: 20, kb: 120 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Метёт шире и дальше', mod: { arc: 0.6, range: 12 } },
+      { text: '+2 урона за каждого в куче', mod: { heap: 2 } },
+      { text: 'Метёт чаще', mod: { cd: -0.6 } },
+      { text: '+1 помело с другой стороны', mod: { count: 1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -2186,6 +2205,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Кукловод', icon: 'iPuppeteer', kind: 'doll', from: 'doll', needs: 'veil', evolved: true, max: 1,
     desc: 'Кукла пляшет на нитях: колет три вида врагов разом, трижды подряд, и уколотые на миг повисают на нитях, еле двигаясь.',
     base: { dmg: 20, cd: 1.8, count: 3, range: 190, twice: 2, gap: 0.4, hold: 1.2 },
+  },
+  newbroom: {
+    name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
+    desc: 'Чисто метёт: два помела проходят весь круг и сметают даже вражеские снаряды. Куча от восьми врагов лечит героя.',
+    base: { dmg: 26, cd: 1.6, count: 2, range: 96, arc: 3.2, dur: 0.45, heap: 7, cap: 14, big: 10, r: 24, kb: 140, clean: 1, mendAt: 8, mend: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);
@@ -6361,6 +6385,42 @@ function mkDoll(f, evo) {
   return PF.outline(p, { ink: evo ? '#140c22' : '#1c1008', amount: 0.55 });
 }
 
+// Помело: the besom's head, its twigs pointing right, tied at the left where the handle runs in. Frames: 0 at rest, 1 the
+// twigs dragged up (the broom goes down the picture), 2 dragged down. Новая метла (`evo`): fresh green birch, leaves
+// still on, bound with gold. 44×34; the handle's end at (3, 17)
+const BESOM = ['#2c1a0a', '#5e3f1a', '#93692c', '#c79c48', '#f0d68c'];
+const BESOM_EVO = ['#12280e', '#2c5a1e', '#549034', '#93c654', '#e0f49c'];
+function besomIcon(p, C, tie) {   // 16×16: the handle from the top right, the twigs fanning out to the bottom left
+  for (let i = 0; i <= 6; i++) { PF.px(p, 14 - i, 1 + i, R.wood[4]); PF.px(p, 15 - i, 1 + i, R.wood[3]); PF.px(p, 15 - i, 2 + i, R.wood[1]); }
+  for (let j = -4; j <= 4; j++) for (let i = 0; i <= 7 - (Math.abs(j) > 3 ? 1 : 0); i++) {
+    const w = j * (0.28 + i * 0.075), x = 8.5 - i * 0.78 + w * 0.72, y = 7.5 + i * 0.78 + w * 0.72;
+    PF.px(p, Math.floor(x), Math.floor(y), C[Math.max(1, Math.min(4, 2 + ((j + 9) % 3 === 0 ? 1 : 0) - (j > 1 ? 1 : 0) + (i > 5 && j % 2 === 0 ? 1 : 0)))]);
+  }
+  for (const [x, y, c] of [[7, 6, 3], [8, 7, 2], [9, 8, 2], [10, 9, 1], [6, 7, 3], [7, 8, 2], [8, 9, 1]]) PF.px(p, x, y, tie[c]);
+}
+function mkBroom(f, evo) {
+  const C = evo ? BESOM_EVO : BESOM, p = PF.create(44, 34), bend = f === 1 ? -1 : f === 2 ? 1 : 0, cy = 17;
+  for (let j = 0; j < 33; j++) {   // twig by twig across the fan, each its own length and shade
+    const u = (j - 16) / 16, len = 32 - Math.abs(u) * 6 - (j * 7 % 5), c = 1 + ((j * 5 + 2) % 7 < 3 ? 1 : 0) + (u * -1 > 0.1 ? 1 : 0);
+    for (let i = 0; i <= len; i++) {
+      const k = i / 32, x = 8 + i, y = cy + u * (2.6 + 10.5 * Math.pow(k, 0.8)) + bend * 5.5 * k * k;
+      PF.px(p, Math.floor(x), Math.floor(y), C[Math.min(4, k > 0.85 && j % 3 === 0 ? c + 1 : c)]);
+    }
+  }
+  for (let j = -12; j <= 12; j += 3) {   // dark gaps between the bunches
+    const u = j / 12;
+    for (let i = 9; i <= 27; i++) { const k = i / 32; if ((i + j + 12) % 5 !== 4) PF.px(p, 8 + i, Math.floor(cy + u * (2.6 + 9.5 * Math.pow(k, 0.8)) + bend * 5.5 * k * k), C[j % 2 ? 0 : 1]); }
+  }
+  if (evo) for (const [i, u, q] of [[12, -0.7, 0], [18, 0.5, 1], [23, -0.3, 1], [27, 0.8, 0], [15, 0.9, 0], [29, -0.75, 1], [21, 0.05, 0]]) {   // birch leaves
+    const k = i / 32, x = 8 + i, y = Math.floor(cy + u * (2.6 + 10.5 * Math.pow(k, 0.8)) + bend * 5.5 * k * k);
+    PF.px(p, x, y, C[4]); PF.px(p, x + 1, y, C[3]); PF.px(p, x, y + (q ? 1 : -1), C[3]); PF.px(p, x + 1, y + (q ? 1 : -1), C[2]); PF.px(p, x + 2, y, C[4]);
+  }
+  const tie = evo ? R.gold : R.red;
+  for (const x of [9, 10, 14, 15]) for (let y = -4; y <= 4; y++) if (Math.abs(y) <= (x < 12 ? 3 : 4)) PF.px(p, x, cy + y, tie[y < -1 ? 3 : y < 2 ? 2 : 1]);   // two turns of cord
+  for (let x = 0; x < 9; x++) { PF.px(p, x, cy - 1, R.wood[4]); PF.px(p, x, cy, R.wood[3]); PF.px(p, x, cy + 1, R.wood[1]); }   // the handle running in
+  return PF.outline(p, { ink: evo ? '#0a160a' : '#180e06', amount: 0.6 });
+}
+
 // Свечница: a candle-maker in a russet dress and a linen apron spotted with wax. On the brim of her flat black hat a lit
 // candle stands, its wax run down over the brim, its flame leaning with her step (she works by it); a chestnut plait
 // hangs down her back. Her near hand holds out a dipping rod: two fresh candles hang from it by their wicks and swing
@@ -6829,6 +6889,14 @@ const ICON_MAKERS = {
     }
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
+  },
+  iBroom: p => {   // Помело: a besom aslant, its twigs down to the left, bound with red cord, two crystals swept before it
+    besomIcon(p, BESOM, R.red);
+    for (const [x, y] of [[1, 9], [5, 14]]) { PF.px(p, x, y - 1, '#d8f4ff'); PF.px(p, x - 1, y, '#8ad0f8'); PF.px(p, x, y, '#58a8e8'); PF.px(p, x + 1, y, '#3a78c0'); PF.px(p, x, y + 1, '#2a5490'); }
+  },
+  iNewbroom: p => {   // Новая метла: fresh green birch, bound with gold, a sparkle of cleanness either side
+    besomIcon(p, BESOM_EVO, R.gold);
+    for (const [x, y] of [[2, 4], [13, 11]]) { PF.px(p, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, '#fff0a0'); PF.px(p, x, y - 2, '#ffd54a'); PF.px(p, x, y + 2, '#ffd54a'); }
   },
   iDoll: p => {   // Восковая кукла: the wax doll, arms out, a long pin through its chest from the top right, a red bead on it
     PF.poly(p, [[5, 8], [10, 8], [10.4, 13.2], [4.6, 13.2]], WAX.slice(1), { bias: 0.4 });
@@ -11235,6 +11303,8 @@ const SPRITES = {
   tumblePale: { n: 9, make: f => mkTumble(5 + f * 3, true) },   // Суховей's
   auger:    { n: 4, make: f => mkAuger(f, false) },   // Гномий бурав: four turns of its thread
   augerEver: { n: 4, make: f => mkAuger(f, true) },   // Вечный бур
+  broom:    { n: 3, make: f => mkBroom(f, false) },   // Помело: its head at rest, its twigs dragged up, down
+  broomEvo: { n: 3, make: f => mkBroom(f, true) },   // Новая метла
   doll:     { n: 2, make: f => mkDoll(f, false) },   // Восковая кукла: at rest, a pin in it
   dollEvo:  { n: 2, make: f => mkDoll(f, true) },   // Кукловод
   dart:     { n: 1, make: () => mkDart(false) },
@@ -11714,6 +11784,7 @@ function createGame(seed, opts = {}) {
     helms: [], helmN: 0, helmKicks: 0, helmRises: 0, helmHits: 0, helmKills: 0, helmChains: 0, helmBest: 0,   // Шлем латника: helmets that rolled aside, kicked, knights that stood again, foes struck by a helmet, felled, helmets sent on by another, most foes one struck
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
@@ -19578,6 +19649,7 @@ function weaponSystem(s, dt) {
       case 'tumble': tumbleAct(s, w, ws, dt); break;
       case 'auger': augerAct(s, w, ws, dt); break;
       case 'doll': dollAct(s, w, ws, dt); break;
+      case 'broom': broomAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -20197,6 +20269,99 @@ function dollAct(s, w, ws, dt) {
   if (hit.length > s.dollBest) s.dollBest = hit.length;
   s.events.push('dollpin');
   if (s.stubN > stubs) s.events.push('stub');
+}
+
+// Помело: the sweep under way is w.sweep: `a0` where it began, `dir` its way round, `a` how far it has come, `got` how many
+// each broom has taken so far. A foe it has met carries the sweep's number (e.brN), its broom (e.brI, −1: only struck), its
+// place in the pile (e.brJ) and its distance from the hero (e.brR). The pile stands in rows of `row` across the twigs, `gap`
+// apart, its middle at `mid` of the reach; a foe is drawn to its row at `draw` a second. `ease`: the swing starts and
+// ends gently. `fade`: s the broom is still seen after the sweep
+const BROOM = { row: 4, gap: 9, deep: 8, rows: 5, mid: 0.72, near: 14, draw: 9, fade: 0.18, on: 0.8 };
+const broomEase = k => k * k * (3 - 2 * k);
+function broomAct(s, w, ws, dt) {
+  const h = s.hero, b = w.sweep;
+  w.cd -= dt;
+  if (b) {
+    b.t += dt;
+    if (b.t < ws.dur || !b.done) broomSweep(s, w, ws, b, dt);
+    else if (b.t >= ws.dur + BROOM.fade) w.sweep = null;
+    return;
+  }
+  if (w.cd > 0) return;
+  const R = ws.range * s.stats.area, e = nearestTo(s, h.x, h.y, R, null, true);
+  if (!e) { w.cd = 0.1; return; }
+  w.cd = ws.cd * s.stats.cd;
+  w.dir = w.dir === 1 ? -1 : 1;
+  w.sweep = { t: 0, R, n: ws.count, arc: ws.arc, dir: w.dir, a0: Math.atan2(e.y - h.y, e.x - h.x) - w.dir * ws.arc / 2, a: 0, got: new Array(ws.count).fill(0), done: false, id: ++s.broomN };
+  s.events.push('broom');
+}
+// which broom passed over the bearing `a` this step (from `a0` to `a1` of the sweep, `pad` wide of it), −1 for none
+function broomOver(b, a, a0, a1, pad) {
+  const T = Math.PI * 2;
+  for (let i = 0; i < b.n; i++) {
+    let q = (b.dir * (a - b.a0) - i * T / b.n) % T;
+    if (q < -pad) q += T; else if (q >= T - pad) q -= T;
+    if (q >= a0 - pad && q <= a1 + pad) return i;
+  }
+  return -1;
+}
+const broomable = (o, big) => lassoable(o, big) && !o.thrall;
+function broomSweep(s, w, ws, b, dt) {
+  const h = s.hero, prev = b.a, B = BROOM, T = Math.PI * 2;
+  b.a = b.arc * broomEase(Math.min(1, b.t / ws.dur));
+  const at = i => b.a0 + b.dir * (b.a + i * T / b.n);
+  const k0 = s.kills;
+  forEnemiesNear(s, h.x, h.y, b.R, e => {
+    if (e.sleep || e.thrall || e.calm) return;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (e.brN !== b.id) {   // not met yet
+      const i = broomOver(b, Math.atan2(dy, dx), prev, b.a, Math.min(0.5, e.r / d));
+      if (i < 0) return;
+      e.brN = b.id;
+      if (!broomable(e, ws.big)) {   // it stands fast, and is struck in passing
+        const a = at(i);
+        e.brI = -1; s.broomHits++;
+        damageEnemy(s, e, ws.dmg, -Math.sin(a) * b.dir, Math.cos(a) * b.dir, ws.kb * 0.4);
+        return;
+      }
+      e.brI = i; e.brJ = b.got[i]++; e.brR = Math.min(d, b.R); s.broomCarried++;
+    }
+    if (e.brI < 0 || !broomable(e, ws.big)) return;
+    const row = Math.min(B.rows, Math.floor(e.brJ / B.row)), want = Math.max(B.near + e.r, b.R * B.mid + (e.brJ % B.row - (B.row - 1) / 2) * B.gap);
+    e.brR += (want - e.brR) * Math.min(1, B.draw * dt);
+    const a = at(e.brI) + b.dir * (e.r + 2 + row * B.deep) / Math.max(B.near, e.brR);
+    e.x = h.x + Math.cos(a) * e.brR; e.y = h.y + Math.sin(a) * e.brR; e.kbx = e.kby = 0;
+  });
+  const swept = (o, z) => { const dx = o.x - h.x, dy = o.y - h.y, r = b.R + (z || 0); return dx * dx + dy * dy < r * r && broomOver(b, Math.atan2(dy, dx), prev, b.a, 0.05) >= 0; };
+  for (const g of s.gems) if (!g.mag && swept(g)) { g.mag = true; g.age = 0; s.broomGems++; }
+  for (const c of s.pickups) if (c.kind === 'coin' && !c.mag && swept(c)) { c.mag = true; c.age = 0; }
+  if (ws.clean) for (const z of s.hazards) if (flyingShot(z) && swept(z, z.r)) {
+    z.dead = true; s.blown++; s.events.push('blowoff');
+    addFx(s, { type: 'blown', x: z.x, y: z.y, vx: z.x - h.x, vy: z.y - h.y, t: 0, life: 0.3 });
+  }
+  if (b.t >= ws.dur) { b.done = true; for (let i = 0; i < b.n; i++) broomHeap(s, ws, b, i, at(i)); }
+  s.broomKills += s.kills - k0;
+}
+// the end of the sweep: the pile before broom `i` is struck and flung on, the way it was going and out from the hero
+function broomHeap(s, ws, b, i, a) {
+  const h = s.hero, B = BROOM, r = b.R * B.mid, a1 = a + b.dir * 10 / r, px = h.x + Math.cos(a1) * r, py = h.y + Math.sin(a1) * r, R = ws.r * s.stats.area, hit = [];
+  let n = 0;
+  forEnemiesNear(s, h.x, h.y, b.R + 24, e => {
+    if (e.sleep || e.thrall || e.calm) return;
+    const mine = e.brN === b.id && e.brI === i;
+    if (mine) n++;
+    if (mine || (!(e.brN === b.id && e.brI >= 0) && Math.hypot(e.x - px, e.y - py) < R + e.r)) hit.push(e);
+  });
+  if (!hit.length) return;
+  const dmg = ws.dmg + ws.heap * Math.min(ws.cap, Math.max(0, n - 1)), ux = Math.cos(a) * B.on - Math.sin(a) * b.dir, uy = Math.sin(a) * B.on + Math.cos(a) * b.dir, u = Math.hypot(ux, uy);
+  for (const e of hit) if (!e.dead) { damageEnemy(s, e, dmg, ux / u, uy / u, ws.kb); s.broomHits++; }
+  if (n > s.broomBest) s.broomBest = n;
+  if (ws.mendAt && n >= ws.mendAt && h.hp > 0) {
+    const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + ws.mend); s.broomMend += h.hp - hp0;
+    if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+  }
+  addFx(s, { type: 'broomheap', x: px, y: py, a: Math.atan2(uy, ux), n, t: 0, life: 0.6, seed: b.id % 97 + i * 7 });
+  s.events.push(n >= 5 ? 'broomheapbig' : 'broomheap');
 }
 
 // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
@@ -22031,7 +22196,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
   s.jolts = []; s.joltN = s.joltN || 0; s.joltDmg = s.joltDmg || 0; s.joltKills = s.joltKills || 0; s.joltLost = s.joltLost || 0; s.joltBest = s.joltBest || 0; s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
@@ -22114,6 +22279,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
   s.helms = s.helms || []; for (const k of ['helmN', 'helmKicks', 'helmRises', 'helmHits', 'helmKills', 'helmChains', 'helmBest']) s[k] = s[k] || 0;   // and before the knight's helmet (C276)
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
@@ -24273,6 +24439,43 @@ function createRenderer(canvas) {
       l.fillStyle = '#b5783c'; l.fillRect(cx - 5, by, 11, 1); l.fillRect(cx, by - 2, 1, 5);
     }
     spr(evo ? 'dollEvo' : 'doll', pin ? 1 : 0, x, y, false);
+  }
+  // Помело: the sweep's dust on the ground: pale streaks drawn out behind the twigs, thinning with their age, puffs rolling
+  // where the twigs have just been
+  function broomTrail(w, h, X, Y) {
+    const b = w.sweep, evo = !!w.st.clean, cx = X(h.x), cy = Y(h.y) + 4, R = b.R * PPU, T = Math.PI * 2, out = b.done ? Math.max(0, 1 - (b.t - w.st.dur) / BROOM.fade) : 1;
+    const C = evo ? ['#7fae52', '#dcf2a4', '#ffffff'] : ['#8a7046', '#dcc48c', '#fff2cc'], tail = Math.min(b.a, 1.5);
+    for (let i = 0; i < b.n; i++) {
+      const a0 = b.a0 + b.dir * (b.a + i * T / b.n);
+      for (let j = 0; j < 9; j++) {
+        const r = R * (0.52 + 0.055 * j), len = tail * (0.55 + 0.45 * hash(j, b.id % 53)), n = Math.ceil(len * r / 2);
+        for (let k = 0; k < n; k++) {
+          const q = k / n, a = a0 - b.dir * len * q;
+          if (hash(k + j * 31, b.id % 41) < q * 0.75) continue;
+          l.globalAlpha = 0.75 * (1 - q) * out; l.fillStyle = C[j % 3 === 1 ? 2 : j % 2];
+          l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 2, 1);
+        }
+      }
+      for (let k = 0; k < 7; k++) {   // puffs
+        const q = (k + 0.5) / 7, a = a0 - b.dir * tail * q, r = R * (0.62 + 0.36 * hash(k, b.id % 37)), z = 3 + q * 5;
+        l.globalAlpha = 0.34 * (1 - q) * out; pxEllipse(l, Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r - q * 5), Math.round(z), Math.round(z * 0.7), evo ? '#cfe0a8' : '#c8b48c');
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // …and the besom itself: its handle from the hero's hands to the twigs at the end of its reach
+  function drawBroom(s, w, i, X, Y) {
+    const h = s.hero, b = w.sweep, evo = !!w.st.clean, a = b.a0 + b.dir * (b.a + i * Math.PI * 2 / b.n), ux = Math.cos(a), uy = Math.sin(a), R = b.R * PPU, up = heroUp(s);
+    const x0 = X(h.x) + ux * 5, y0 = Y(h.y) + 1 + uy * 4 - up, len = Math.max(4, R - 44), x1 = X(h.x) + ux * len, y1 = Y(h.y) + 1 + uy * len, v = b.done ? 0 : Math.sin(Math.min(1, b.t / w.st.dur) * Math.PI);
+    l.globalAlpha = b.done ? Math.max(0, 1 - (b.t - w.st.dur) / BROOM.fade) : Math.min(1, b.t / 0.06);
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+    for (const [o, c] of [[0, '#180e06'], [1, '#6a4422'], [2, '#d8a86a']]) {   // the handle: dark under, lit on top
+      l.fillStyle = c;
+      for (let k = 0; k <= n; k++) l.fillRect(Math.round(x0 + (x1 - x0) * k / n) - (o ? 0 : 1), Math.round(y0 + (y1 - y0) * k / n) - (o === 2 ? 1 : o ? 0 : 2), o ? 2 : 4, o === 2 ? 1 : o ? 2 : 4);
+    }
+    const sp = SP[evo ? 'broomEvo' : 'broom'][v < 0.35 ? 0 : b.dir > 0 ? 1 : 2];
+    l.save(); l.translate(Math.round(x1), Math.round(y1)); l.rotate(Math.round(a / (Math.PI / 48)) * (Math.PI / 48)); l.drawImage(sp.n, -4, -Math.floor(sp.h / 2) - 1); l.restore();
+    l.globalAlpha = 1;
   }
   // Свечница's candle stub in its pool of wax: an uneven spill, each side of it running out its own way
   function waxPool(x, y, rx, ry, seed, col) {
@@ -26512,6 +26715,8 @@ function createRenderer(canvas) {
       }
     }
 
+    for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) broomTrail(w, h, X, Y);   // Помело
+
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
       if (s.over) break;
@@ -27757,6 +27962,7 @@ function createRenderer(canvas) {
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
     if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });
+    for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) for (let i = 0; i < w.sweep.n; i++) actors.push({ besom: true, w, i, x: h.x, y: h.y + Math.sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * Math.PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
     for (const w of s.weapons) if (w.balls && WEAPONS[w.id].kind === 'flail' && !s.over) w.balls.forEach((b, i) => actors.push({ ball: b, w, i, x: b.x, y: b.y }));   // just behind the hero when they stand on one spot
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     const aloft = inMortar(s) && !s.over;   // Летучая ступа: he flies over everyone's heads
@@ -28140,6 +28346,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
+      if (a.besom) { drawBroom(s, a.w, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
         const d = a.stag, dir = s.herd.dir, sx = X(d.x), sy = Y(d.y) - 6;
@@ -31215,6 +31422,19 @@ function createRenderer(canvas) {
           l.globalAlpha = 0.8 * (1 - q); l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.7, 0, 0, Math.PI * 2); l.stroke();
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'broomheap') {   // Помело: the pile is flung on: dust bursts out the way it went, straws fly, the pile's count over a big one
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), m = Math.min(1, 0.45 + f.n * 0.07);
+        for (let j = 0; j < 12; j++) {
+          const a = f.a + (hash(j, f.seed) - 0.5) * 2.2, d = (6 + 44 * m * hash(j + 5, f.seed)) * Math.sqrt(k), z = (3 + 4 * hash(j + 9, f.seed)) * m * (0.7 + k * 0.7);
+          l.globalAlpha = 0.6 * (1 - k); pxEllipse(l, Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d - k * 6), Math.round(z), Math.round(z * 0.7), j % 2 ? '#d8c69c' : '#a08a60');
+        }
+        for (let j = 0; j < 10; j++) {   // straws
+          const a = f.a + (hash(j + 21, f.seed) - 0.5) * 2.6, tt = f.t, v = 60 + 90 * hash(j + 3, f.seed), z = Math.max(0, 80 * tt - 200 * tt * tt), x = Math.round(cx + Math.cos(a) * v * tt), y = Math.round(cy + Math.sin(a) * v * tt - z), t2 = (j + Math.floor(f.t * 14)) % 3;
+          l.globalAlpha = Math.min(1, (1 - k) * 2.5); l.fillStyle = j % 2 ? '#f0d68c' : '#a87c38';
+          if (t2 === 0) l.fillRect(x - 1, y, 3, 1); else if (t2 === 1) l.fillRect(x, y - 1, 1, 3); else { l.fillRect(x, y, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillRect(x - 1, y + 1, 1, 1); }
+        }
+        if (f.n >= 4) { l.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4; digits(cx, cy - 50 - Math.min(1, k * 2) * 8, '×' + f.n, f.n >= 8 ? '#ffd54a' : '#fff2cc', f.n >= 8 ? 2 : 1); }
+        l.globalAlpha = 1;
       } else if (f.type === 'lassoland') {   // Аркан: the thrown foe hits the ground: a ring of dust runs out, clods fly
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 4, rr = f.r * PPU * (0.4 + 0.6 * k);
         l.globalAlpha = 0.6 * (1 - k); l.strokeStyle = '#e0cca4'; l.lineWidth = 1;
@@ -33350,6 +33570,9 @@ function createAudio() {
     tumbleburst: [120, () => { puff(0.1, 0.01); tone(900, 500, 0.04, 'square', 0.004); tone(700, 380, 0.04, 'square', 0.004, 0.04); tone(1100, 600, 0.03, 'square', 0.003, 0.08); }],   // it falls apart: a crackle of snapping twigs
     auger:      [220, () => { tone(200, 520, 0.16, 'sawtooth', 0.0035); tone(300, 760, 0.14, 'triangle', 0.004, 0.03); puff(0.1, 0.004); }],   // Гномий бурав: a whirr that winds up as it is thrown
     augerbite:  [140, () => { tone(118, 92, 0.13, 'square', 0.0045); tone(170, 128, 0.1, 'sawtooth', 0.0035, 0.03); puff(0.07, 0.008); }],   // it bites in: a short grinding growl
+    broom:      [160, () => { puff(0.3, 0.012); tone(420, 760, 0.16, 'triangle', 0.004); tone(760, 380, 0.2, 'triangle', 0.003, 0.14); }],   // Помело: the twigs go over the ground, a dry swish up and down
+    broomheap:  [140, () => { tone(150, 80, 0.1, 'square', 0.011); puff(0.1, 0.01); }],   // the pile takes it: a slap and dust
+    broomheapbig: [140, () => { tone(130, 52, 0.18, 'square', 0.02); tone(320, 120, 0.12, 'triangle', 0.012, 0.01); puff(0.22, 0.017); }],   // a big one: heavier, more dust
     dollpin:    [200, () => { tone(2100, 1700, 0.04, 'square', 0.0028); tone(560, 240, 0.12, 'triangle', 0.0055, 0.025); tone(1180, 1120, 0.18, 'sine', 0.0022, 0.05); }],   // Восковая кукла: a pin goes in: a tiny click, a soft waxen thud, a thin ring after
     stub:       [160, () => { tone(300, 170, 0.12, 'sine', 0.007, 0.05); tone(210, 330, 0.06, 'sine', 0.005, 0.15); puff(0.12, 0.003); }],   // Свечница: a foe melts down: a soft drop of wax, and the stub's wick catches
     augerburst: [120, () => { puff(0.07, 0.012); tone(1300, 880, 0.06, 'square', 0.0035); tone(640, 300, 0.11, 'triangle', 0.006, 0.02); }],   // it bursts out through a felled foe: a crack and a dull ring
@@ -35769,6 +35992,7 @@ const W_NUM_BY = {
   auger: { count: 'Буравы', ramp: 'Раскрутка за секунду', top: 'Раскрутка до', life: 'Летает', through: 'Прошивает на', speed: '', range: '', seek: '', tick: '', hold: '',
     burst: '', thru: '', carry: '', r: '', stay: '' },
   doll: { count: 'Видов за раз', twice: 'Булавок вслед', hold: 'Держит на нитях', gap: '' },
+  broom: { count: 'Помела', cd: 'Метёт раз в', range: 'Метёт на', heap: 'За каждого в куче', arc: '', dur: '', cap: '', big: '', r: '', kb: '', clean: '', mendAt: '', mend: 'Куча лечит на' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»

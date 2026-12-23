@@ -83,6 +83,7 @@ function createGame(seed, opts = {}) {
     helms: [], helmN: 0, helmKicks: 0, helmRises: 0, helmHits: 0, helmKills: 0, helmChains: 0, helmBest: 0,   // Шлем латника: helmets that rolled aside, kicked, knights that stood again, foes struck by a helmet, felled, helmets sent on by another, most foes one struck
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
@@ -7947,6 +7948,7 @@ function weaponSystem(s, dt) {
       case 'tumble': tumbleAct(s, w, ws, dt); break;
       case 'auger': augerAct(s, w, ws, dt); break;
       case 'doll': dollAct(s, w, ws, dt); break;
+      case 'broom': broomAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -8566,6 +8568,99 @@ function dollAct(s, w, ws, dt) {
   if (hit.length > s.dollBest) s.dollBest = hit.length;
   s.events.push('dollpin');
   if (s.stubN > stubs) s.events.push('stub');
+}
+
+// Помело: the sweep under way is w.sweep: `a0` where it began, `dir` its way round, `a` how far it has come, `got` how many
+// each broom has taken so far. A foe it has met carries the sweep's number (e.brN), its broom (e.brI, −1: only struck), its
+// place in the pile (e.brJ) and its distance from the hero (e.brR). The pile stands in rows of `row` across the twigs, `gap`
+// apart, its middle at `mid` of the reach; a foe is drawn to its row at `draw` a second. `ease`: the swing starts and
+// ends gently. `fade`: s the broom is still seen after the sweep
+const BROOM = { row: 4, gap: 9, deep: 8, rows: 5, mid: 0.72, near: 14, draw: 9, fade: 0.18, on: 0.8 };
+const broomEase = k => k * k * (3 - 2 * k);
+function broomAct(s, w, ws, dt) {
+  const h = s.hero, b = w.sweep;
+  w.cd -= dt;
+  if (b) {
+    b.t += dt;
+    if (b.t < ws.dur || !b.done) broomSweep(s, w, ws, b, dt);
+    else if (b.t >= ws.dur + BROOM.fade) w.sweep = null;
+    return;
+  }
+  if (w.cd > 0) return;
+  const R = ws.range * s.stats.area, e = nearestTo(s, h.x, h.y, R, null, true);
+  if (!e) { w.cd = 0.1; return; }
+  w.cd = ws.cd * s.stats.cd;
+  w.dir = w.dir === 1 ? -1 : 1;
+  w.sweep = { t: 0, R, n: ws.count, arc: ws.arc, dir: w.dir, a0: Math.atan2(e.y - h.y, e.x - h.x) - w.dir * ws.arc / 2, a: 0, got: new Array(ws.count).fill(0), done: false, id: ++s.broomN };
+  s.events.push('broom');
+}
+// which broom passed over the bearing `a` this step (from `a0` to `a1` of the sweep, `pad` wide of it), −1 for none
+function broomOver(b, a, a0, a1, pad) {
+  const T = Math.PI * 2;
+  for (let i = 0; i < b.n; i++) {
+    let q = (b.dir * (a - b.a0) - i * T / b.n) % T;
+    if (q < -pad) q += T; else if (q >= T - pad) q -= T;
+    if (q >= a0 - pad && q <= a1 + pad) return i;
+  }
+  return -1;
+}
+const broomable = (o, big) => lassoable(o, big) && !o.thrall;
+function broomSweep(s, w, ws, b, dt) {
+  const h = s.hero, prev = b.a, B = BROOM, T = Math.PI * 2;
+  b.a = b.arc * broomEase(Math.min(1, b.t / ws.dur));
+  const at = i => b.a0 + b.dir * (b.a + i * T / b.n);
+  const k0 = s.kills;
+  forEnemiesNear(s, h.x, h.y, b.R, e => {
+    if (e.sleep || e.thrall || e.calm) return;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (e.brN !== b.id) {   // not met yet
+      const i = broomOver(b, Math.atan2(dy, dx), prev, b.a, Math.min(0.5, e.r / d));
+      if (i < 0) return;
+      e.brN = b.id;
+      if (!broomable(e, ws.big)) {   // it stands fast, and is struck in passing
+        const a = at(i);
+        e.brI = -1; s.broomHits++;
+        damageEnemy(s, e, ws.dmg, -Math.sin(a) * b.dir, Math.cos(a) * b.dir, ws.kb * 0.4);
+        return;
+      }
+      e.brI = i; e.brJ = b.got[i]++; e.brR = Math.min(d, b.R); s.broomCarried++;
+    }
+    if (e.brI < 0 || !broomable(e, ws.big)) return;
+    const row = Math.min(B.rows, Math.floor(e.brJ / B.row)), want = Math.max(B.near + e.r, b.R * B.mid + (e.brJ % B.row - (B.row - 1) / 2) * B.gap);
+    e.brR += (want - e.brR) * Math.min(1, B.draw * dt);
+    const a = at(e.brI) + b.dir * (e.r + 2 + row * B.deep) / Math.max(B.near, e.brR);
+    e.x = h.x + Math.cos(a) * e.brR; e.y = h.y + Math.sin(a) * e.brR; e.kbx = e.kby = 0;
+  });
+  const swept = (o, z) => { const dx = o.x - h.x, dy = o.y - h.y, r = b.R + (z || 0); return dx * dx + dy * dy < r * r && broomOver(b, Math.atan2(dy, dx), prev, b.a, 0.05) >= 0; };
+  for (const g of s.gems) if (!g.mag && swept(g)) { g.mag = true; g.age = 0; s.broomGems++; }
+  for (const c of s.pickups) if (c.kind === 'coin' && !c.mag && swept(c)) { c.mag = true; c.age = 0; }
+  if (ws.clean) for (const z of s.hazards) if (flyingShot(z) && swept(z, z.r)) {
+    z.dead = true; s.blown++; s.events.push('blowoff');
+    addFx(s, { type: 'blown', x: z.x, y: z.y, vx: z.x - h.x, vy: z.y - h.y, t: 0, life: 0.3 });
+  }
+  if (b.t >= ws.dur) { b.done = true; for (let i = 0; i < b.n; i++) broomHeap(s, ws, b, i, at(i)); }
+  s.broomKills += s.kills - k0;
+}
+// the end of the sweep: the pile before broom `i` is struck and flung on, the way it was going and out from the hero
+function broomHeap(s, ws, b, i, a) {
+  const h = s.hero, B = BROOM, r = b.R * B.mid, a1 = a + b.dir * 10 / r, px = h.x + Math.cos(a1) * r, py = h.y + Math.sin(a1) * r, R = ws.r * s.stats.area, hit = [];
+  let n = 0;
+  forEnemiesNear(s, h.x, h.y, b.R + 24, e => {
+    if (e.sleep || e.thrall || e.calm) return;
+    const mine = e.brN === b.id && e.brI === i;
+    if (mine) n++;
+    if (mine || (!(e.brN === b.id && e.brI >= 0) && Math.hypot(e.x - px, e.y - py) < R + e.r)) hit.push(e);
+  });
+  if (!hit.length) return;
+  const dmg = ws.dmg + ws.heap * Math.min(ws.cap, Math.max(0, n - 1)), ux = Math.cos(a) * B.on - Math.sin(a) * b.dir, uy = Math.sin(a) * B.on + Math.cos(a) * b.dir, u = Math.hypot(ux, uy);
+  for (const e of hit) if (!e.dead) { damageEnemy(s, e, dmg, ux / u, uy / u, ws.kb); s.broomHits++; }
+  if (n > s.broomBest) s.broomBest = n;
+  if (ws.mendAt && n >= ws.mendAt && h.hp > 0) {
+    const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + ws.mend); s.broomMend += h.hp - hp0;
+    if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+  }
+  addFx(s, { type: 'broomheap', x: px, y: py, a: Math.atan2(uy, ux), n, t: 0, life: 0.6, seed: b.id % 97 + i * 7 });
+  s.events.push(n >= 5 ? 'broomheapbig' : 'broomheap');
 }
 
 // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
@@ -10400,7 +10495,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
   s.jolts = []; s.joltN = s.joltN || 0; s.joltDmg = s.joltDmg || 0; s.joltKills = s.joltKills || 0; s.joltLost = s.joltLost || 0; s.joltBest = s.joltBest || 0; s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
@@ -10483,6 +10578,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
   s.helms = s.helms || []; for (const k of ['helmN', 'helmKicks', 'helmRises', 'helmHits', 'helmKills', 'helmChains', 'helmBest']) s[k] = s[k] || 0;   // and before the knight's helmet (C276)
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)

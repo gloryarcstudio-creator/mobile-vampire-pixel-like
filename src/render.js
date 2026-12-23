@@ -1842,6 +1842,43 @@ function createRenderer(canvas) {
     }
     spr(evo ? 'dollEvo' : 'doll', pin ? 1 : 0, x, y, false);
   }
+  // Помело: the sweep's dust on the ground: pale streaks drawn out behind the twigs, thinning with their age, puffs rolling
+  // where the twigs have just been
+  function broomTrail(w, h, X, Y) {
+    const b = w.sweep, evo = !!w.st.clean, cx = X(h.x), cy = Y(h.y) + 4, R = b.R * PPU, T = Math.PI * 2, out = b.done ? Math.max(0, 1 - (b.t - w.st.dur) / BROOM.fade) : 1;
+    const C = evo ? ['#7fae52', '#dcf2a4', '#ffffff'] : ['#8a7046', '#dcc48c', '#fff2cc'], tail = Math.min(b.a, 1.5);
+    for (let i = 0; i < b.n; i++) {
+      const a0 = b.a0 + b.dir * (b.a + i * T / b.n);
+      for (let j = 0; j < 9; j++) {
+        const r = R * (0.52 + 0.055 * j), len = tail * (0.55 + 0.45 * hash(j, b.id % 53)), n = Math.ceil(len * r / 2);
+        for (let k = 0; k < n; k++) {
+          const q = k / n, a = a0 - b.dir * len * q;
+          if (hash(k + j * 31, b.id % 41) < q * 0.75) continue;
+          l.globalAlpha = 0.75 * (1 - q) * out; l.fillStyle = C[j % 3 === 1 ? 2 : j % 2];
+          l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 2, 1);
+        }
+      }
+      for (let k = 0; k < 7; k++) {   // puffs
+        const q = (k + 0.5) / 7, a = a0 - b.dir * tail * q, r = R * (0.62 + 0.36 * hash(k, b.id % 37)), z = 3 + q * 5;
+        l.globalAlpha = 0.34 * (1 - q) * out; pxEllipse(l, Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r - q * 5), Math.round(z), Math.round(z * 0.7), evo ? '#cfe0a8' : '#c8b48c');
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // …and the besom itself: its handle from the hero's hands to the twigs at the end of its reach
+  function drawBroom(s, w, i, X, Y) {
+    const h = s.hero, b = w.sweep, evo = !!w.st.clean, a = b.a0 + b.dir * (b.a + i * Math.PI * 2 / b.n), ux = Math.cos(a), uy = Math.sin(a), R = b.R * PPU, up = heroUp(s);
+    const x0 = X(h.x) + ux * 5, y0 = Y(h.y) + 1 + uy * 4 - up, len = Math.max(4, R - 44), x1 = X(h.x) + ux * len, y1 = Y(h.y) + 1 + uy * len, v = b.done ? 0 : Math.sin(Math.min(1, b.t / w.st.dur) * Math.PI);
+    l.globalAlpha = b.done ? Math.max(0, 1 - (b.t - w.st.dur) / BROOM.fade) : Math.min(1, b.t / 0.06);
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+    for (const [o, c] of [[0, '#180e06'], [1, '#6a4422'], [2, '#d8a86a']]) {   // the handle: dark under, lit on top
+      l.fillStyle = c;
+      for (let k = 0; k <= n; k++) l.fillRect(Math.round(x0 + (x1 - x0) * k / n) - (o ? 0 : 1), Math.round(y0 + (y1 - y0) * k / n) - (o === 2 ? 1 : o ? 0 : 2), o ? 2 : 4, o === 2 ? 1 : o ? 2 : 4);
+    }
+    const sp = SP[evo ? 'broomEvo' : 'broom'][v < 0.35 ? 0 : b.dir > 0 ? 1 : 2];
+    l.save(); l.translate(Math.round(x1), Math.round(y1)); l.rotate(Math.round(a / (Math.PI / 48)) * (Math.PI / 48)); l.drawImage(sp.n, -4, -Math.floor(sp.h / 2) - 1); l.restore();
+    l.globalAlpha = 1;
+  }
   // Свечница's candle stub in its pool of wax: an uneven spill, each side of it running out its own way
   function waxPool(x, y, rx, ry, seed, col) {
     l.fillStyle = col;
@@ -4080,6 +4117,8 @@ function createRenderer(canvas) {
       }
     }
 
+    for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) broomTrail(w, h, X, Y);   // Помело
+
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
       if (s.over) break;
@@ -5325,6 +5364,7 @@ function createRenderer(canvas) {
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
     if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });
+    for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) for (let i = 0; i < w.sweep.n; i++) actors.push({ besom: true, w, i, x: h.x, y: h.y + Math.sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * Math.PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
     for (const w of s.weapons) if (w.balls && WEAPONS[w.id].kind === 'flail' && !s.over) w.balls.forEach((b, i) => actors.push({ ball: b, w, i, x: b.x, y: b.y }));   // just behind the hero when they stand on one spot
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     const aloft = inMortar(s) && !s.over;   // Летучая ступа: he flies over everyone's heads
@@ -5708,6 +5748,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
+      if (a.besom) { drawBroom(s, a.w, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
         const d = a.stag, dir = s.herd.dir, sx = X(d.x), sy = Y(d.y) - 6;
@@ -8782,6 +8823,19 @@ function createRenderer(canvas) {
           if (q <= 0) continue;
           l.globalAlpha = 0.8 * (1 - q); l.beginPath(); l.ellipse(cx, cy, rr, rr * 0.7, 0, 0, Math.PI * 2); l.stroke();
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'broomheap') {   // Помело: the pile is flung on: dust bursts out the way it went, straws fly, the pile's count over a big one
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), m = Math.min(1, 0.45 + f.n * 0.07);
+        for (let j = 0; j < 12; j++) {
+          const a = f.a + (hash(j, f.seed) - 0.5) * 2.2, d = (6 + 44 * m * hash(j + 5, f.seed)) * Math.sqrt(k), z = (3 + 4 * hash(j + 9, f.seed)) * m * (0.7 + k * 0.7);
+          l.globalAlpha = 0.6 * (1 - k); pxEllipse(l, Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d - k * 6), Math.round(z), Math.round(z * 0.7), j % 2 ? '#d8c69c' : '#a08a60');
+        }
+        for (let j = 0; j < 10; j++) {   // straws
+          const a = f.a + (hash(j + 21, f.seed) - 0.5) * 2.6, tt = f.t, v = 60 + 90 * hash(j + 3, f.seed), z = Math.max(0, 80 * tt - 200 * tt * tt), x = Math.round(cx + Math.cos(a) * v * tt), y = Math.round(cy + Math.sin(a) * v * tt - z), t2 = (j + Math.floor(f.t * 14)) % 3;
+          l.globalAlpha = Math.min(1, (1 - k) * 2.5); l.fillStyle = j % 2 ? '#f0d68c' : '#a87c38';
+          if (t2 === 0) l.fillRect(x - 1, y, 3, 1); else if (t2 === 1) l.fillRect(x, y - 1, 1, 3); else { l.fillRect(x, y, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillRect(x - 1, y + 1, 1, 1); }
+        }
+        if (f.n >= 4) { l.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4; digits(cx, cy - 50 - Math.min(1, k * 2) * 8, '×' + f.n, f.n >= 8 ? '#ffd54a' : '#fff2cc', f.n >= 8 ? 2 : 1); }
         l.globalAlpha = 1;
       } else if (f.type === 'lassoland') {   // Аркан: the thrown foe hits the ground: a ring of dust runs out, clods fly
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 4, rr = f.r * PPU * (0.4 + 0.6 * k);

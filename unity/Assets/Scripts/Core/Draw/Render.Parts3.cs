@@ -50,6 +50,45 @@ namespace Twilight.Core
           }
           spr(evo ? "dollEvo" : "doll", pin ? 1 : 0, x, y, false);
         }
+        // Помело: the sweep's dust on the ground: pale streaks drawn out behind the twigs, thinning with their age, puffs rolling
+        // where the twigs have just been
+        static void broomTrail(Weapon w, Hero h, Func<double, double> X, Func<double, double> Y)
+        {
+          var b = w.sweep; bool evo = T(w.st.clean); double cx = X(h.x), cy = Y(h.y) + 4, R = b.R * PPU, TT = PI * 2, fade = b.done ? Max(0, 1 - (b.t - w.st.dur) / BROOM.fade) : 1;
+          var C = evo ? new[] { "#7fae52", "#dcf2a4", "#ffffff" } : new[] { "#8a7046", "#dcc48c", "#fff2cc" }; double tail = Min(b.a, 1.5);
+          for (int i = 0; i < b.n; i++) {
+            double a0 = b.a0 + b.dir * (b.a + i * TT / b.n);
+            for (int j = 0; j < 9; j++) {
+              double r = R * (0.52 + 0.055 * j), len = tail * (0.55 + 0.45 * hash(j, b.id % 53)), n = Ceil(len * r / 2);
+              for (int k = 0; k < n; k++) {
+                double q = k / n, a = a0 - b.dir * len * q;
+                if (hash(k + j * 31, b.id % 41) < q * 0.75) continue;
+                l.globalAlpha = 0.75 * (1 - q) * fade; l.fillStyle = C[j % 3 == 1 ? 2 : j % 2];
+                l.fillRect(Round(cx + Cos(a) * r), Round(cy + Sin(a) * r), 2, 1);
+              }
+            }
+            for (int k = 0; k < 7; k++) {   // puffs
+              double q = (k + 0.5) / 7, a = a0 - b.dir * tail * q, r = R * (0.62 + 0.36 * hash(k, b.id % 37)), z = 3 + q * 5;
+              l.globalAlpha = 0.34 * (1 - q) * fade; pxEllipse(l, Round(cx + Cos(a) * r), Round(cy + Sin(a) * r - q * 5), Round(z), Round(z * 0.7), evo ? "#cfe0a8" : "#c8b48c");
+            }
+          }
+          l.globalAlpha = 1;
+        }
+        // …and the besom itself: its handle from the hero's hands to the twigs at the end of its reach
+        static void drawBroom(Game s, Weapon w, double i, Func<double, double> X, Func<double, double> Y)
+        {
+          var h = s.hero; var b = w.sweep; bool evo = T(w.st.clean); double a = b.a0 + b.dir * (b.a + i * PI * 2 / b.n), ux = Cos(a), uy = Sin(a), R = b.R * PPU, up = heroUp(s);
+          double x0 = X(h.x) + ux * 5, y0 = Y(h.y) + 1 + uy * 4 - up, len = Max(4, R - 44), x1 = X(h.x) + ux * len, y1 = Y(h.y) + 1 + uy * len, v = b.done ? 0 : Sin(Min(1, b.t / w.st.dur) * PI);
+          l.globalAlpha = b.done ? Max(0, 1 - (b.t - w.st.dur) / BROOM.fade) : Min(1, b.t / 0.06);
+          double n = Ceil(Hypot(x1 - x0, y1 - y0));
+          foreach (var (o, c) in new (int, string)[] { (0, "#180e06"), (1, "#6a4422"), (2, "#d8a86a") }) {   // the handle: dark under, lit on top
+            l.fillStyle = c;
+            for (int k = 0; k <= n; k++) l.fillRect(Round(x0 + (x1 - x0) * k / n) - (o != 0 ? 0 : 1), Round(y0 + (y1 - y0) * k / n) - (o == 2 ? 1 : o != 0 ? 0 : 2), o != 0 ? 2 : 4, o == 2 ? 1 : o != 0 ? 2 : 4);
+          }
+          var sp = SP[evo ? "broomEvo" : "broom"][v < 0.35 ? 0 : b.dir > 0 ? 1 : 2];
+          l.save(); l.translate(Round(x1), Round(y1)); l.rotate(Round(a / (PI / 48)) * (PI / 48)); l.drawImage(sp.n, -4, -Floor((double)sp.h / 2) - 1); l.restore();
+          l.globalAlpha = 1;
+        }
         // Свечница's candle stub in its pool of wax: an uneven spill, each side of it running out its own way
         static void waxPool(double x, double y, double rx, double ry, double seed, string col)
         {

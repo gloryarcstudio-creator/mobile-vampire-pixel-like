@@ -1215,6 +1215,25 @@ const WEAPONS = {
       { text: 'Вторая булавка вслед за первой', mod: { twice: 1 } },
     ],
   },
+  // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
+  // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
+  // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
+  // it, takes `dmg` + `heap` for every other foe in the pile (`cap` counted at most). Elites, guardians and a foe at a deed
+  // of its own (a leap, a spell) stand fast: the broom strikes them `dmg` in passing. Crystals and coins it passes over fly to the hero. `count`:
+  // brooms at once, on even parts of the circle. Новая метла (`clean`): foes' shots in its way are swept off too; a pile of
+  // `mendAt` or more gives the hero `mend` health
+  broom: {
+    name: 'Помело', icon: 'iBroom', kind: 'broom', max: 6,
+    desc: 'Метёт широкой дугой: врагов сгребает в кучу, кристаллы летят к герою. Чем больше куча, тем больнее ей в конце взмаха.',
+    base: { dmg: 12, cd: 2.8, count: 1, range: 72, arc: 2.4, dur: 0.45, heap: 3, cap: 12, big: 10, r: 20, kb: 120 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Метёт шире и дальше', mod: { arc: 0.6, range: 12 } },
+      { text: '+2 урона за каждого в куче', mod: { heap: 2 } },
+      { text: 'Метёт чаще', mod: { cd: -0.6 } },
+      { text: '+1 помело с другой стороны', mod: { count: 1 } },
+    ],
+  },
 };
 
 // Evolved weapons: a weapon at max level + the listed passive turns into this in a chest.
@@ -1424,6 +1443,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Кукловод', icon: 'iPuppeteer', kind: 'doll', from: 'doll', needs: 'veil', evolved: true, max: 1,
     desc: 'Кукла пляшет на нитях: колет три вида врагов разом, трижды подряд, и уколотые на миг повисают на нитях, еле двигаясь.',
     base: { dmg: 20, cd: 1.8, count: 3, range: 190, twice: 2, gap: 0.4, hold: 1.2 },
+  },
+  newbroom: {
+    name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
+    desc: 'Чисто метёт: два помела проходят весь круг и сметают даже вражеские снаряды. Куча от восьми врагов лечит героя.',
+    base: { dmg: 26, cd: 1.6, count: 2, range: 96, arc: 3.2, dur: 0.45, heap: 7, cap: 14, big: 10, r: 24, kb: 140, clean: 1, mendAt: 8, mend: 1 },
   },
 });
 Object.assign(WEAPONS, WEAPONS_EVOLVED);

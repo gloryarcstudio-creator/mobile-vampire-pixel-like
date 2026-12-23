@@ -1955,6 +1955,7 @@ const W_NUM_BY = {
   auger: { count: 'Буравы', ramp: 'Раскрутка за секунду', top: 'Раскрутка до', life: 'Летает', through: 'Прошивает на', speed: '', range: '', seek: '', tick: '', hold: '',
     burst: '', thru: '', carry: '', r: '', stay: '' },
   doll: { count: 'Видов за раз', twice: 'Булавок вслед', hold: 'Держит на нитях', gap: '' },
+  broom: { count: 'Помела', cd: 'Метёт раз в', range: 'Метёт на', heap: 'За каждого в куче', arc: '', dur: '', cap: '', big: '', r: '', kb: '', clean: '', mendAt: '', mend: 'Куча лечит на' },
 };
 const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
