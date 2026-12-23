@@ -217,7 +217,7 @@ namespace Twilight.Core
           if (r.t < end) {
             var fd = riftDist(r.pts, h.x, h.y + CONFIG.bog.foot);
             if (fd < C.w && !(h.dashT > 0) && h.iframes <= 0 && h.hp > 0) {
-              hurtHero(s, r.hit ? C.tick : C.hurt, "rift", h.x, h.y);
+              hurtHero(s, drakeShell(s, r.hit ? C.tick : C.hurt), "rift", h.x, h.y);
               if (!r.hit) { r.hit = true; s.riftHits++; }
               s.events.Add("rifthit");
               addFx(s, new Fx { type = "rifthit", x = h.x, y = h.y + CONFIG.bog.foot, t = 0, life = 0.45 });

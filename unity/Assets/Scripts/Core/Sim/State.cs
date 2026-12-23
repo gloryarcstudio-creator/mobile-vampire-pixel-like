@@ -467,6 +467,9 @@ namespace Twilight.Core
         public double bankShots = double.NaN, bankSndT = double.NaN;   // Сугробы: foes' shots buried in the snow, when the last one was heard
         public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
         public LShade lshade;
+        public double drakeT = double.NaN;   // Драконье яйцо (C288): the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
+        public Drake drake;
+        public double drakeN = double.NaN, drakeTaken = double.NaN, drakeLost = double.NaN, drakeHatched = double.NaN, drakeWarm = double.NaN, drakeGulps = double.NaN, drakeBlows = double.NaN, drakeHits = double.NaN, drakeKills = double.NaN, drakeBest = double.NaN, drakeSips = double.NaN;
         public double samT = double.NaN;   // Самовар (C284): the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
         public Samovar samovar;
         public double samN = double.NaN, samCones = double.NaN, samBoils = double.NaN, samCold = double.NaN, samHits = double.NaN, samKills = double.NaN, samBest = double.NaN, samShots = double.NaN, samTeas = double.NaN, briskT = double.NaN;
@@ -1102,6 +1105,7 @@ namespace Twilight.Core
         public double tick = double.NaN, emberT = double.NaN, flung = double.NaN, @set = double.NaN;
         public List<Ember> embers;
         public double rickN = double.NaN;   // a foe the rick set alight: which rick
+        public double drakeN = double.NaN;   // Драконье яйцо: which one's fire has burnt it
         public double steamN = double.NaN;   // Самовар: which one's steam has scalded it
         public bool deadwood;   // Сухостой: the dead tree itself (a prop): standing, creaking, falling, lying; the way it falls; foes under it, felled
         public string st;
@@ -1420,6 +1424,14 @@ namespace Twilight.Core
         public double dy = double.NaN;
     }
 
+    // s.drake (Драконье яйцо): `st` egg, held, hatch, fly, gone, lost; `heat` so far, `fires` near, `part` how cracked; on the
+    // wing `aim` where it breathes, `a` where the breath points now, `blow` s of it left, `cd` s to the next, `sip` to the next fire
+    public sealed partial class Drake
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
+        public string st;
+        public double stT = double.NaN, heat = double.NaN, fires = double.NaN, part = double.NaN, face = double.NaN, aim = double.NaN, a = double.NaN, blow = double.NaN, cd = double.NaN, tick = double.NaN, sip = double.NaN, hits = double.NaN, kills = double.NaN, seed = double.NaN;
+    }
     // s.samovar (Самовар): `st` cold, whistle, boil, tea, gone; `a` the bearing of its first jet; `cones` round it
     public sealed partial class Samovar
     {

@@ -2727,6 +2727,102 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Драконье яйцо: its nest on the ground (the back half of it, the rim comes before the egg), a sea-green ring that says pick
+  // it up; the circle the hatching burst takes in; the little dragon's shadow, and the ground its breath will scorch
+  function drakeGround(s, X, Y) {
+    const k = s.drake, C = CONFIG.drake, cx = X(k.x), cy = Y(k.y);
+    if (k.st === 'egg' || k.st === 'lost') {
+      const up = Math.min(1, k.t / C.rise), fd = k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : up, late = k.st === 'egg' && k.t > C.life - 6 && Math.floor(s.t * 6) % 2 === 0;
+      l.globalAlpha = fd * 0.5; pxEllipse(l, Math.round(cx), Math.round(cy + 2), 20, 8, '#0a0608');
+      const r = C.take * PPU + 3 + Math.sin(s.t * 4) * 1.5;
+      l.globalAlpha = fd * (late ? 0.3 : 0.85); l.strokeStyle = '#6fe8d8'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash * 0.8, 0, 0, Math.PI * 2); l.stroke();
+      l.globalAlpha *= 0.16; l.fillStyle = '#6fe8d8'; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash * 0.8, 0, 0, Math.PI * 2); l.fill();
+    } else if (k.st === 'held') {   // the open lava about him: rings to stand in
+      const R = (C.pool + C.near) * PPU, fy = s.hero.y + CONFIG.bog.foot;
+      for (const [x, y] of lavaPools(s, s.hero.x, fy, 150)) {
+        const px = X(x), py = Y(y), inn = Math.hypot(x - s.hero.x, (y - fy) / C.squash) < C.pool + C.near;
+        l.globalAlpha = inn ? 0.95 : 0.65 + 0.25 * Math.sin(s.t * 4); l.fillStyle = inn ? '#fff2b0' : '#ffb040';
+        for (let i = 0; i < 48; i++) { if (i % 4 === 3) continue; const a = i / 48 * Math.PI * 2 + s.t * 0.35; l.fillRect(Math.round(px + Math.cos(a) * R), Math.round(py + Math.sin(a) * R * C.squash), 2, 1); }
+      }
+    } else if (k.st === 'hatch') {
+      const q = k.stT / C.hatch, R = C.burst * PPU;
+      l.globalAlpha = 0.25 + 0.5 * q; l.fillStyle = '#8ff4e4';
+      for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2 + s.t * 0.8; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * 0.8), i % 3 ? 1 : 2, 1); }
+      l.globalAlpha = 0.45; pxEllipse(l, Math.round(cx), Math.round(cy), 8, 3, '#0a0608');
+    } else if (k.st === 'fly' || k.st === 'gone') {
+      l.globalAlpha = 0.4 * (k.st === 'gone' ? Math.max(0, 1 - k.stT / C.fade) : 1); pxEllipse(l, Math.round(cx), Math.round(cy + 1), 10, 4, '#0a0608');
+      if (k.blow > 0) {
+        const L = C.len * PPU, ux = Math.cos(k.a), uy = Math.sin(k.a);
+        l.globalCompositeOperation = 'lighter';
+        for (let i = 1; i < 5; i++) glow(cx + ux * L * i / 4.6, cy + uy * L * i / 4.6, 10 + i * 8, 'rgba(40,150,190,A)', 0.26);
+        l.globalCompositeOperation = 'source-over';
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // …the egg in its nest: it settles up out of the ash, rocks now and then; hatching it stands by the hero, shaking
+  function drawDragonEgg(s, k, X, Y) {
+    const C = CONFIG.drake, sx = Math.round(X(k.x)), sy = Math.round(Y(k.y));
+    if (sx < -40 || sy < -50 || sx > W + 40 || sy > H + 40) return;
+    if (k.st === 'hatch') {
+      const q = k.stT / C.hatch, hop = Math.round(Math.abs(Math.sin(Math.min(1, q * 2.4) * Math.PI)) * 10), sh = Math.floor(s.t * 40) % 2 ? 1 : -1;
+      l.globalCompositeOperation = 'lighter'; glow(sx, sy - 11 - hop, 16 + 18 * q, 'rgba(255,220,120,A)', 0.35 + 0.5 * q); l.globalCompositeOperation = 'source-over';
+      spr('dregg', 3, sx + (q > 0.35 ? sh : 0), sy - 10 - hop);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + k.seed * 6, d = 9 + 26 * ((s.t * 2 + i * 0.37) % 1) * q; l.globalAlpha = q; l.fillStyle = '#fff2b0'; l.fillRect(Math.round(sx + Math.cos(a) * d), Math.round(sy - 11 - hop + Math.sin(a) * d), 2, 2); }
+      l.globalAlpha = 1;
+      return;
+    }
+    const up = Math.min(1, k.t / C.rise), al = k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1, late = k.st === 'egg' && k.t > C.life - 6 && Math.floor(s.t * 6) % 2 === 0, sink = k.st === 'lost' ? Math.round(12 * (1 - al)) : Math.round((1 - up) * (1 - up) * 18);
+    const beat = (s.t * 0.8 + k.seed) % 1, rock = beat < 0.24 ? Math.round(Math.sin(beat / 0.24 * Math.PI * 4)) : 0;
+    spr('dreggNest', 0, sx, sy - 2, false, false, al * up);
+    l.save(); l.beginPath(); l.rect(sx - 14, sy - 40, 28, 43); l.clip();
+    spr('dregg', 0, sx + rock, sy - 9 + sink, false, false, al * (late ? 0.6 : 1));
+    l.restore();
+    spr('dreggNest', 1, sx, sy + 1, false, false, al * up);
+    l.globalCompositeOperation = 'lighter'; glow(sx, sy - 9 + sink, 15, 'rgba(90,230,210,A)', (0.18 + 0.12 * Math.sin(s.t * 3)) * al * up); l.globalCompositeOperation = 'source-over';
+    l.globalAlpha = 1;
+  }
+  // …and all that is in the air: the egg over the hero's head with its bar, the heat streaming to it from the fires about; the
+  // little dragon on the wing, its breath of blue fire; at the end it soars away
+  function drakeAir(s, X, Y) {
+    const k = s.drake, C = CONFIG.drake, h = s.hero;
+    if (k.st === 'held') {
+      const hx = Math.round(X(h.x)), bob = h.moving ? Math.round(Math.abs(Math.sin(s.t * 9)) * 2) : Math.round(Math.sin(s.t * 2.5)), hy = Math.round(Y(h.y) - heroUp(s) - 27 - bob), q = Math.min(1, k.heat / C.need), hot = k.fires > 0;
+      const fires = [];
+      for (const z of s.hazards) if (z.kind === 'ember' && !z.dead && Math.hypot(z.x - h.x, z.y - h.y) < z.r + C.near) fires.push([X(z.x), Y(z.y), z.x * 0.37]);
+      for (const [x, y] of lavaPools(s, h.x, h.y + CONFIG.bog.foot, C.pool + C.near)) fires.push([X(x), Y(y), x * 0.37]);
+      if (s.rift && s.rift.open) for (const [x, y] of s.rift.pts) if (Math.hypot(x - h.x, y - h.y - CONFIG.bog.foot) < C.near + 14) fires.push([X(x), Y(y), x * 0.37]);
+      for (const v of s.geysers) { const P = geyserPhase(v); if (P && P.blow && Math.hypot(v.x - h.x, v.y - h.y - CONFIG.bog.foot) < CONFIG.geyser.r + C.near) fires.push([X(v.x), Y(v.y) - 10, v.x * 0.37]); }
+      fires.length = Math.min(fires.length, 6);
+      for (const [fx, fy, sd] of fires) for (let i = 0; i < 6; i++) {   // heat on its way into the shell
+        const p = (s.t * 1.6 + i / 6 + sd) % 1, x = fx + (hx - fx) * p + Math.sin(p * 9 + i + sd) * 3 * (1 - p), y = fy + (hy - fy) * p - Math.sin(p * Math.PI) * 12;
+        l.globalAlpha = 0.35 + 0.6 * p; l.fillStyle = p > 0.66 ? '#fff2b0' : i % 2 ? '#ffb040' : '#ff7a24'; l.fillRect(Math.round(x), Math.round(y), p > 0.5 ? 1 : 2, 2);
+      }
+      l.globalAlpha = 1; l.globalCompositeOperation = 'lighter'; glow(hx, hy, 14 + 12 * q, hot ? 'rgba(255,170,70,A)' : 'rgba(90,230,210,A)', 0.2 + 0.35 * q + (hot ? 0.15 : 0)); l.globalCompositeOperation = 'source-over';
+      spr('dregg', k.part, hx + (q > 0.7 && Math.floor(s.t * 14) % 5 === 0 ? 1 : 0), hy);
+      const bw = 20, bx = hx - 10, by = hy - 17;   // how warm it is
+      l.fillStyle = '#0a0a14'; l.fillRect(bx - 1, by - 1, bw + 2, 5); l.fillStyle = '#2a3440'; l.fillRect(bx, by, bw, 3);
+      const f = Math.round(bw * q); l.fillStyle = hot ? '#ff9a30' : '#4ac8bc'; l.fillRect(bx, by, f, 3); l.fillStyle = hot ? '#ffe6a0' : '#c6fff0'; l.fillRect(bx, by, f, 1);
+      return;
+    }
+    if (k.st !== 'fly' && k.st !== 'gone') return;
+    const gone = k.st === 'gone', q = gone ? k.stT / C.fade : 0, on = k.blow > 0, near = !gone && !on && k.cd < 0.35 && k.stT < C.dur && k.stT > 0.7;
+    const grow = Math.min(1, k.stT / 0.35), sx = Math.round(X(k.x) + (gone ? k.face * 90 * q * q : 0)), sy = Math.round(Y(k.y) - C.up * PPU * (gone ? 1 : grow) - 3 + Math.sin(s.t * 5) * 2 - (gone ? 260 * q * q : 0)), late = !gone && k.stT > C.dur - 4 && Math.floor(s.t * 6) % 2 === 0;
+    if (on) {   // the breath, out of its jaws to the ground
+      const t = 1 - k.blow / C.blow, L = C.len * PPU * Math.min(1, t * 5), fade = Math.min(1, k.blow / 0.2), ux = Math.cos(k.a), uy = Math.sin(k.a), mx = sx + k.face * 14, my = sy - 2, ex = X(k.x), ey = Y(k.y) - 4;
+      for (let j = 0; j < 80; j++) {
+        const p = (j / 80 + s.t * 2.1) % 1, w = (5 + p * C.len * C.flare) * PPU, o = (hash(j, 5) - 0.5) * 1.7 * w * p, z = 2 + p * 6 * (0.6 + 0.7 * hash(j, 9));
+        const gx = ex + ux * L * p - uy * o, gy = ey + uy * L * p + ux * o, m = Math.min(1, p * 1.6), x = mx + (gx - mx) * m, y = my + (gy - my) * m;
+        l.globalAlpha = (0.85 - 0.6 * p) * fade; pxEllipse(l, Math.round(x), Math.round(y), Math.round(z), Math.round(z * 0.8), p < 0.22 ? '#f4fffb' : p < 0.45 ? '#a8fff0' : j % 3 ? '#3cc8e0' : '#2a78d8');
+      }
+      l.fillStyle = '#ffffff';
+      for (let j = 0; j < 14; j++) { const p = (j / 14 + s.t * 2.8) % 1, o = (hash(j, 21) - 0.5) * C.len * C.flare * PPU * p, gx = ex + ux * L * p - uy * o, gy = ey + uy * L * p + ux * o, m = Math.min(1, p * 1.6); l.globalAlpha = 0.9 * (1 - p) * fade; l.fillRect(Math.round(mx + (gx - mx) * m), Math.round(my + (gy - my) * m), 2, 1); }
+      l.globalAlpha = 1; l.globalCompositeOperation = 'lighter'; glow(mx, my, 16, 'rgba(120,240,255,A)', 0.6 * fade); l.globalCompositeOperation = 'source-over';
+    }
+    spr('drakeling', on ? 5 : near ? 4 : Math.floor(s.t * (gone ? 16 : 10)) % 4, sx, sy, k.face < 0, false, gone ? Math.max(0, 1 - q * 0.8) : late ? 0.6 : 1);
+    if (gone) for (let i = 0; i < 8; i++) { const p = Math.max(0, q - i * 0.05), x = X(k.x) + k.face * 90 * p * p, y = Y(k.y) - C.up * PPU - 260 * p * p; l.globalAlpha = 0.8 * (1 - i / 8) * (1 - q); l.fillStyle = i % 2 ? '#ffd86a' : '#8ff4e4'; l.fillRect(Math.round(x + (hash(i, 3) - 0.5) * 10), Math.round(y + 8 + i * 2), 2, 2); }
+    l.globalAlpha = 1;
+  }
   // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
   // the scorch fades with the smoke
   function rickGround(s, X, Y) {
@@ -5395,6 +5491,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.drake) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
     if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
     if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
@@ -5566,6 +5663,7 @@ function createRenderer(canvas) {
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
     if (s.sundew) { const k = s.sundew; actors.push({ dewS: k, x: k.x, y: k.y - CONFIG.bog.foot }, { dewH: k, x: k.x, y: 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
+    if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
@@ -5915,6 +6013,7 @@ function createRenderer(canvas) {
         if (k.lit) rickFlames(s, k, sx, sy, burnt);
         continue;
       }
+      if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
         const v = a.veinS, C = CONFIG.vein, sx = X(v.x), sy = Y(v.y);
@@ -6771,7 +6870,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.samS || a.dewS || a.dewH || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.samS || a.dewS || a.dewH || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -7229,6 +7328,7 @@ function createRenderer(canvas) {
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+        if (s.drake) { const k = s.drake, C = CONFIG.drake, q = Math.min(1, k.heat / C.need); if (k.st === 'held') light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st === 'fly') { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Math.cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Math.sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st !== 'gone') light(X(k.x), Y(k.y) - 10, k.st === 'hatch' ? 50 : 26, (k.st === 'hatch' ? 0.85 : 0.6) * (k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -7372,6 +7472,7 @@ function createRenderer(canvas) {
     drawFrights(s, X, Y);
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
+    if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
@@ -8510,6 +8611,25 @@ function createRenderer(canvas) {
         l.strokeStyle = `rgba(255,150,40,${(0.8 * a).toFixed(3)})`; l.lineWidth = 2;
         l.beginPath(); l.ellipse(cx, cy, R, R * CONFIG.rick.squash, 0, 0, Math.PI * 2); l.stroke();
         for (let i = 0; i < 18; i++) { const b = i / 18 * Math.PI * 2; l.fillStyle = i % 2 ? '#ffd27a' : '#ff7a24'; l.globalAlpha = a; l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R * CONFIG.rick.squash) - 3, 1, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'drakechip') {   // Драконье яйцо: a crack runs over it: light and chips fly off
+        const k = f.t / f.life, cx = X(s.hero.x), cy = Y(s.hero.y) - 27;
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 20, 'rgba(255,230,140,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 9; i++) { const vx = (hash(i, f.seed) - 0.5) * 90, vy = -20 - 50 * hash(i + 9, f.seed), t = f.t; l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#8ff4e4' : '#ffe27a'; l.fillRect(Math.round(cx + vx * t), Math.round(cy + vy * t + 110 * t * t), 2, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'drakehatch') {   // …the shell bursts: a ring of blue fire, the shards of it tumbling, gold sparks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * Math.min(1, 0.25 + 1.5 * k), a = Math.max(0, 1 - k * 1.3);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 8, f.r * PPU * 0.9, 'rgba(120,240,220,A)', 0.8 * a); l.globalCompositeOperation = 'source-over';
+        for (const [dr, w, c] of [[0, 3, '#3cc8e0'], [-2, 1, '#f4fffb']]) { l.globalAlpha = a; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(cx, cy, Math.max(1, R + dr), Math.max(1, (R + dr) * 0.8), 0, 0, Math.PI * 2); l.stroke(); }
+        for (let i = 0; i < 14; i++) {
+          const b = i / 14 * Math.PI * 2 + f.seed * 6, v = 40 + 50 * hash(i, f.seed), t = f.t, x = Math.round(cx + Math.cos(b) * v * t), y = Math.round(cy - 12 + Math.sin(b) * v * 0.6 * t - 60 * t + 170 * t * t), z = 2 + i % 3;
+          l.globalAlpha = Math.min(1, 2 * (1 - k)); l.fillStyle = '#0a2c3c'; l.fillRect(x - 1, y - 1, z + 2, z + 1); l.fillStyle = i % 4 === 0 ? '#ffe27a' : i % 2 ? '#5cd0c4' : '#c6fff0'; l.fillRect(x, y, z, z - 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'drakesip') {   // …it drinks up a fire: the flame streams off the ground up to its jaws
+        const k = f.t / f.life, x0 = X(f.x), y0 = Y(f.y), D = s.drake, x1 = D ? X(D.x) + D.face * 12 : x0, y1 = D ? Y(D.y) - CONFIG.drake.up * PPU : y0 - 30;
+        for (let i = 0; i < 12; i++) { const p = Math.max(0, Math.min(1, k * 1.7 - i * 0.06)), x = x0 + (x1 - x0) * p + Math.sin(p * 8 + i) * 3 * (1 - p), y = y0 + (y1 - y0) * p - Math.sin(p * Math.PI) * 8; if (p >= 1) continue; l.globalAlpha = 0.95; l.fillStyle = i % 3 === 0 ? '#fff2b0' : i % 3 === 1 ? '#ffb040' : '#ff7a24'; l.fillRect(Math.round(x), Math.round(y), 2, 2); }
+        l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Math.round(x0), Math.round(y0), 8, 4, '#1a1216');
         l.globalAlpha = 1;
       } else if (f.type === 'samfuel') {   // Самовар: a cone goes down the pipe: sparks shoot up out of it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 52;

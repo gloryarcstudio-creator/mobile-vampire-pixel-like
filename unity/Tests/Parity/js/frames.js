@@ -14,7 +14,7 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const OUT = process.argv[2];
 const steps = +arg('steps', 600), every = +arg('every', 0), size = arg('size', '390x844').split('x').map(Number);
 const frames = arg('frames', '') ? arg('frames').split(',').map(Number) : [];
-const from = +arg('from', 0), ifHazard = arg('if-hazard', ''), toShaft = process.argv.includes('--to-shaft'), toEcho = process.argv.includes('--to-echo'), hush = process.argv.includes('--hush'), toPlough = process.argv.includes('--to-plough'), toBurr = process.argv.includes('--to-burr'), toLeech = process.argv.includes('--to-leech'), toHelm = process.argv.includes('--to-helm'), toTea = process.argv.includes('--to-tea');
+const from = +arg('from', 0), ifHazard = arg('if-hazard', ''), toShaft = process.argv.includes('--to-shaft'), toEcho = process.argv.includes('--to-echo'), hush = process.argv.includes('--hush'), toPlough = process.argv.includes('--to-plough'), toBurr = process.argv.includes('--to-burr'), toLeech = process.argv.includes('--to-leech'), toHelm = process.argv.includes('--to-helm'), toTea = process.argv.includes('--to-tea'), toDrake = process.argv.includes('--to-drake');
 if (every) for (let k = every; k <= steps; k += every) if (k >= from && !frames.includes(k)) frames.push(k);
 frames.sort((a, b) => a - b);
 const sc = {
@@ -25,7 +25,7 @@ const sc = {
 
 (async () => {
   const src = ['config', 'pixelforge', 'sprites', 'core', 'render'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
-  const expose = 'window.__S = { createGame, stepGame, applyUpgrade, getUpgradeChoices, getEvolutions, takeOmen, closeShop, enterEndless, WEAPONS, CONFIG, createRenderer };';
+  const expose = 'window.__S = { createGame, stepGame, applyUpgrade, getUpgradeChoices, getEvolutions, takeOmen, closeShop, enterEndless, WEAPONS, CONFIG, createRenderer }; window.__lava = lavaPools;';
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: sc.dpr });
   const errors = []; page.on('pageerror', e => errors.push(String(e)));
@@ -64,7 +64,7 @@ const sc = {
       for (const [o, k, v] of kept) o[k] = v;
       return h;
     };
-    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush}; window.__toPlough = ${toPlough}; window.__toBurr = ${toBurr}; window.__toLeech = ${toLeech}; window.__toHelm = ${toHelm}; window.__toTea = ${toTea};` });
+    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush}; window.__toPlough = ${toPlough}; window.__toBurr = ${toBurr}; window.__toLeech = ${toLeech}; window.__toHelm = ${toHelm}; window.__toTea = ${toTea}; window.__toDrake = ${toDrake};` });
   if (errors.length) throw new Error(errors.join('\n'));
   await page.evaluate(sc => {
     const S = window.__S;
@@ -87,7 +87,7 @@ const sc = {
       const S = window.__S, s = window.__s;
       while (window.__k < K && !s.over) {
         const k = ++window.__k;
-        const inp = window.__botInput(s, window.__toShaft, window.__toEcho, window.__hush, window.__toPlough, window.__toBurr, window.__toLeech, window.__toHelm, window.__toTea);
+        const inp = window.__botInput(s, window.__toShaft, window.__toEcho, window.__hush, window.__toPlough, window.__toBurr, window.__toLeech, window.__toHelm, window.__toTea, window.__toDrake);
         window.__inputs.push([inp.x, inp.y]);
         S.stepGame(s, 1 / 60, inp);
         window.__settle(S, s, []);

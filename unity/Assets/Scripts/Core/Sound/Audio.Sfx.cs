@@ -47,9 +47,9 @@ namespace Twilight.Core.Sound
             ["bossdown"] = 900, ["starshard"] = 500, ["magnet"] = 400, ["freeze"] = 450, ["drum"] = 450, ["flies"] = 400,
             ["ward"] = 400, ["mortarup"] = 500, ["mortarland"] = 500, ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450,
             ["revive"] = 600, ["omen"] = 600, ["vowkept"] = 600, ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300,
-            ["lorddown"] = 900, ["enrage"] = 600, ["guardrage"] = 600, ["dewbloom"] = 500, ["samboil"] = 450, ["finale"] = 900,
-            ["cavein"] = 500, ["gasboom"] = 350, ["avalhit"] = 450, ["siegelock"] = 250, ["shackle"] = 300, ["gameover"] = 900,
-            ["victory"] = 1000
+            ["lorddown"] = 900, ["enrage"] = 600, ["guardrage"] = 600, ["dewbloom"] = 500, ["samboil"] = 450, ["drakehatch"] = 500,
+            ["finale"] = 900, ["cavein"] = 500, ["gasboom"] = 350, ["avalhit"] = 450, ["siegelock"] = 250, ["shackle"] = 300,
+            ["gameover"] = 900, ["victory"] = 1000
         };
 
         Dictionary<string, (double ms, Action fn)> SFX;
@@ -555,6 +555,15 @@ namespace Twilight.Core.Sound
                 ["dewfed"] = (600, () => { tone(110, 240, 0.45, "sine", 0.045); tone(330, 620, 0.42, "triangle", 0.012); }),   // fed, it swells
                 ["dewbloom"] = (900, () => { Each(new double[] { 523, 659, 784, 1047, 1319 }, (f, i) => tone(f, f, 0.5, "triangle", 0.018, i * 0.08)); puff(0.5, 0.025); }),   // and bursts into flower
                 ["dewgone"] = (600, () => { Each(new double[] { 494, 415, 330, 262 }, (f, i) => tone(f, f * 0.94, 0.3, "triangle", 0.009, i * 0.13)); scrape(0.5, 0.01); }),   // not fed, it withers
+                ["drakeup"] = (800, () => { tone(98, 104, 0.9, "sine", 0.035); tone(196, 208, 0.7, "triangle", 0.012, 0.1); Each(new double[] { 784, 1175 }, (f, i) => tone(f, f * 1.01, 0.35, "sine", 0.008, 0.25 + i * 0.13)); tone(420, 300, 0.05, "square", 0.008, 0.6); }),   // Драконье яйцо: a deep hum out of the ash, a knock from inside
+                ["draketake"] = (600, () => { scrape(0.12, 0.02); tone(260, 390, 0.14, "triangle", 0.02); tone(1300, 1750, 0.09, "sine", 0.01, 0.16); tone(1500, 1900, 0.08, "sine", 0.008, 0.28); }),   // picked up; a peep in the shell
+                ["drakecrack"] = (200, () => { tone(1700, 500, 0.05, "square", 0.014); tone(900, 300, 0.06, "square", 0.01, 0.06); tone(1400, 1900, 0.1, "sine", 0.01, 0.14); }),   // a crack runs over it
+                ["drakewake"] = (800, () => { for (int i = 0; i < 6; i++) tone(1500 - i * 90, 500, 0.04, "square", 0.01, i * 0.12); tone(180, 720, 0.8, "triangle", 0.018); tone(360, 1440, 0.8, "sine", 0.007, 0.05); }),   // it rattles, faster and higher
+                ["drakehatch"] = (900, () => { roar(0.7, 0.07, 0.1); Each(new double[] { 523, 784, 1047, 1568 }, (f, i) => tone(f, f * 1.003, 0.4, "triangle", 0.014, 0.08 + i * 0.07)); tone(700, 1500, 0.12, "sawtooth", 0.01, 0.4); tone(1500, 900, 0.22, "sawtooth", 0.01, 0.52); }),   // the shell bursts; a small proud roar
+                ["drakefire"] = (500, () => { hiss(0, 0.95, "bandpass", 1100, 0.045, 0.6); hiss(0.05, 0.85, "lowpass", 420, 0.04); tone(620, 340, 0.3, "sawtooth", 0.005); }),   // it breathes
+                ["drakesip"] = (120, () => { tone(300, 900, 0.1, "sine", 0.014); tone(220, 160, 0.07, "triangle", 0.012, 0.1); }),   // it gulps a fire down
+                ["drakebye"] = (900, () => { for (int i = 0; i < 4; i++) hiss(i * 0.16, 0.1, "lowpass", 600, 0.03); Each(new double[] { 1047, 1319, 988 }, (f, i) => tone(f, f * 1.2, 0.14, "triangle", 0.011, 0.1 + i * 0.17)); tone(1760, 1770, 0.3, "sine", 0.007, 0.62); }),   // wings beating off, a farewell chirp, the scale rings
+                ["drakecold"] = (600, () => { Each(new double[] { 330, 247 }, (f, i) => tone(f, f * 0.95, 0.4, "triangle", 0.01, i * 0.16)); scrape(0.4, 0.012); }),   // the ash covers it again
                 ["samup"] = (800, () => { tone(620, 600, 0.5, "triangle", 0.02); tone(1550, 1530, 0.35, "sine", 0.007, 0.01); tone(930, 920, 0.4, "sine", 0.008, 0.16); scrape(0.3, 0.014); }),   // Самовар: brass set down on a stump, it rings
                 ["samcone"] = (80, () => { tone(520, 780, 0.07, "triangle", 0.012); scrape(0.08, 0.02); }),   // a pine cone scooped up and thrown
                 ["samfuel"] = (120, () => { tone(210, 150, 0.09, "square", 0.012); tone(980, 960, 0.16, "triangle", 0.009, 0.01); puff(0.3, 0.018); }),   // it rattles down the pipe, the fire huffs

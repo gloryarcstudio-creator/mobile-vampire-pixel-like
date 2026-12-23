@@ -21,6 +21,7 @@ namespace Twilight.Core
         if (T(s.vein)) actors.Add(new Foe { veinS = s.vein, x = s.vein.x, y = s.vein.y - 3 });   // Самоцветная жила
         if (s.sundew != null) { var k = s.sundew; actors.Add(new Foe { dewS = k, x = k.x, y = k.y - CONFIG.bog.foot }); actors.Add(new Foe { dewH = k, x = k.x, y = 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
         if (T(s.rick) && s.rick.end != "gone") actors.Add(new Foe { rickS = s.rick, x = s.rick.x, y = s.rick.y - CONFIG.bog.foot });   // Скирда
+        if (s.drake != null && (s.drake.st == "egg" || s.drake.st == "lost" || s.drake.st == "hatch")) actors.Add(new Foe { eggS = s.drake, x = s.drake.x, y = s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
         if (s.samovar != null) actors.Add(new Foe { samS = s.samovar, x = s.samovar.x, y = s.samovar.y - CONFIG.bog.foot });   // Самовар
         if (s.caravan != null) foreach (var c in s.caravan.camels) actors.Add(new Foe { camelS = c, x = c.x, y = c.y - CONFIG.bog.foot });   // Призрачный караван
         for (var (l_c, i_c) = (s.gyres, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead && !c.hid && !c.gone) actors.Add(new Foe { gyreS = c, x = c.x, y = c.y }); }
@@ -340,6 +341,7 @@ namespace Twilight.Core
           if (a.dewH != null) { drawDewHead(s, a.dewH, X, Y); return; }
           if (a.dewS != null) { drawDewLeaves(a.dewS, X, Y); return; }   // Росянка
           if (T(a.rickS)) { drawRick(s, a.rickS, X, Y); return; }   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
+          if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо
           if (a.samS != null) { drawSamovar(s, a.samS, X, Y); return; }   // Самовар
           if (T(a.veinS)) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
             var v = a.veinS; var C = CONFIG.vein; var sx = X(v.x); var sy = Y(v.y);

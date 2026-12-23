@@ -6396,6 +6396,75 @@ function mkSamovar(f) {
   return PF.outline(p, { color: '#141018' });
 }
 
+// Драконье яйцо: a dragon's egg, sea-green in rows of scales with gold flecks; frames 1–3 crack, and light comes through.
+// The nest: shards of obsidian and old bones round a bed of ash, the back half (0) and the rim before the egg (1)
+const DREGG = ['#0a2c3c', '#14586c', '#2690a0', '#5cd0c4', '#c6fff0'];
+function mkDregg(f) {
+  const p = PF.create(18, 22), cx = 9;
+  PF.ellipse(p, cx, 12.4, 6.9, 8, DREGG, { bias: 0.4 }); PF.ellipse(p, cx, 9, 5.2, 7.6, DREGG, { bias: 0.46, rim: false });
+  for (let r = 0; r < 6; r++) for (let i = -3; i <= 3; i++) {   // the scales: small arcs, each row set off by half
+    const y = 4.5 + r * 2.7, x = cx + i * 3 + (r % 2 ? 1.5 : 0), w = 6.6 * Math.sqrt(Math.max(0, 1 - ((y - 11.6) / 8.4) ** 2));
+    if (Math.abs(x - cx) > w - 1.2) continue;
+    PF.px(p, x, y + 1, DREGG[1]); PF.px(p, x - 1, y, DREGG[2]); PF.px(p, x + 1, y, DREGG[2]);
+  }
+  for (const [x, y] of [[6, 8], [11, 6], [12, 12], [5, 14], [9, 17], [9, 10]]) PF.px(p, x, y, '#ffd86a');
+  const crack = [[], [[6, 5], [8, 7], [7, 9], [9, 10]], [[9, 10], [11, 9], [12, 11], [14, 12]], [[9, 10], [8, 13], [10, 15], [8, 18]]];
+  for (let c = 1; c <= f; c++) for (let i = 1; i < crack[c].length; i++) { const [a, b] = crack[c][i - 1], [x, y] = crack[c][i]; for (const d of [-1, 1]) PF.line(p, a, b + d, x, y + d, '#0a2c3c'); }
+  for (let c = 1; c <= f; c++) for (let i = 1; i < crack[c].length; i++) PF.line(p, crack[c][i - 1][0], crack[c][i - 1][1], crack[c][i][0], crack[c][i][1], f === 3 ? '#fffbe0' : '#ffd86a');
+  return PF.outline(p, { color: '#061420' });
+}
+function mkDreggNest(f) {
+  const p = PF.create(38, 18), cx = 19, OB = ['#0c0a12', '#1e1a2a', '#38324a', '#6a6288'], BN = ['#5a4a42', '#a08c78', '#d8c8ae', '#f6ecd8'];
+  if (!f) {
+    PF.ellipse(p, cx, 10.5, 15, 6, ['#1a1418', '#2c2428', '#40363a', '#584c4c'], { bias: 0.3 });
+    PF.ellipse(p, cx, 10.5, 9, 3.4, ['#120c10', '#1c1418', '#281e22'], { bias: 0.2 });
+    for (const [x, y, dx] of [[7, 7, -3], [12, 4.6, -1.6], [19, 3.6, 0], [26, 4.6, 1.8], [31, 7, 3]]) PF.poly(p, [[x - 2, y + 3], [x + dx, y - 3.4], [x + 2, y + 3]], OB, { vShade: 0.6 });
+    for (const [x, y] of [[10, 10], [27, 10], [16, 8]]) PF.px(p, x, y, '#ff7a24');
+  } else {
+    for (const [x, y, dx] of [[5, 11, -3.4], [10, 13.6, -2], [28, 13.6, 2.2], [33, 11, 3.4]]) PF.poly(p, [[x - 2.4, y + 3], [x + dx, y - 3.4], [x + 2.4, y + 3]], OB, { vShade: 0.6 });
+    PF.capsule(p, 13, 14.4, 24, 15.2, 1.3, 1.1, BN); PF.ellipse(p, 12.6, 13.6, 1.6, 1.3, BN); PF.ellipse(p, 12.8, 15.6, 1.5, 1.2, BN); PF.ellipse(p, 24.6, 14.4, 1.5, 1.2, BN); PF.ellipse(p, 24.4, 16, 1.4, 1.1, BN);
+    PF.px(p, 8, 15, '#ff9a30'); PF.px(p, 30, 15, '#ff7a24');
+  }
+  return PF.outline(p, { color: '#08060c' });
+}
+// …the little dragon: sea-green with a cream belly, gold horns and coral wings, facing right. Frames 0–3 beat its wings,
+// 4 draws in its breath with its cheeks full, 5 breathes out, jaws wide
+const DRAKE_BELLY = ['#a87a4a', '#e0bc80', '#fbe8b8', '#fffbe6'], DRAKE_WING = ['#5a1424', '#a8323c', '#e8604e', '#ffa078'], DRAKE_GOLD = ['#7a4408', '#d08c1c', '#ffd050', '#fff2b0'];
+function mkDrakeling(f) {
+  const p = PF.create(44, 38), up = [-11, -3, 6, -2, -9, -7][f], b = [1, 0, -1, 0, 0, 0][f], lean = f === 4 ? -1.6 : f === 5 ? 1.8 : 0, bx = 19, by = 23 + b, hx = 28.5 + lean, hy = 13.5 + b + (f === 4 ? -0.8 : f === 5 ? 1 : 0);
+  const wing = (x, y, k, ramp) => {   // an arm, then three folds of skin between its fingers
+    if (f === 2) {   // the downstroke: the wing sweeps down past its side
+      PF.poly(p, [[x + 1.5, y], [x - 7 * k, y + 1], [x - 12 * k, y + 6], [x - 13 * k, y + 13 * k], [x - 9.4 * k, y + 10 * k], [x - 7 * k, y + 14.6 * k], [x - 4.4 * k, y + 10 * k], [x - 1 * k, y + 12 * k], [x + 1, y + 5]], ramp, { vShade: 0.5 });
+      PF.line(p, x + 1, y, x - 7 * k, y + 1, DREGG[3]); PF.line(p, x - 7 * k, y + 1, x - 12 * k, y + 6, DREGG[3]); PF.line(p, x - 6 * k, y + 2, x - 9 * k, y + 9 * k, ramp[0]); PF.line(p, x - 4 * k, y + 2, x - 4.4 * k, y + 9 * k, ramp[0]);
+      PF.px(p, x - 7 * k, y, DRAKE_GOLD[2]);
+      return;
+    }
+    const tx = x - 9 * k, ty = y + up;
+    PF.poly(p, [[x + 1.5, y], [tx + 3 * k, ty - 1], [tx - 4 * k, ty + 1.5], [tx - 5.5 * k, ty + 6 - up * 0.25], [tx - 1.5 * k, ty + 5.6 - up * 0.35], [tx + 0.6 * k, ty + 9 - up * 0.45], [x - 3.4 * k, y + 2.6 - up * 0.08], [x - 1, y + 4]], ramp, { vShade: 0.55 });
+    PF.line(p, x + 1, y, tx + 3 * k, ty - 1, DREGG[3]); PF.line(p, tx + 3 * k, ty - 1, tx - 4 * k, ty + 1.5, DREGG[2]);
+    PF.line(p, tx + 2 * k, ty, tx - 1.5 * k, ty + 5 - up * 0.35, ramp[0]); PF.line(p, tx + 3 * k, ty, tx + 0.8 * k, ty + 8 - up * 0.45, ramp[0]);
+    PF.px(p, tx + 3 * k, ty - 2, DRAKE_GOLD[2]);
+  };
+  wing(bx + 3, by - 3, 0.8, DRAKE_WING.slice(0, 3));   // the far wing
+  PF.capsule(p, bx - 3, by + 2, bx - 10, by + 5 - b, 2.6, 1.5, DREGG.slice(0, 4)); PF.capsule(p, bx - 10, by + 5 - b, bx - 15, by + 1 - b * 2, 1.5, 0.8, DREGG.slice(0, 4));   // tail
+  PF.poly(p, [[bx - 14, by + 2.6 - b * 2], [bx - 18.4, by - 0.4 - b * 2], [bx - 14.8, by - 3.4 - b * 2], [bx - 13.4, by - 0.6 - b * 2]], DRAKE_GOLD);
+  PF.capsule(p, bx - 1, by + 5, bx - 2.4, by + 9, 1.8, 1.3, DREGG.slice(0, 4)); PF.capsule(p, bx + 4, by + 5, bx + 4, by + 9, 1.8, 1.3, DREGG.slice(0, 4));   // legs tucked under
+  for (const x of [bx - 3.6, bx - 2, bx + 3, bx + 4.8]) PF.px(p, x, by + 10, DRAKE_GOLD[3]);
+  PF.ellipse(p, bx + 0.5, by + 1, 7.4, 6.2, DREGG, { bias: 0.42 });   // body, belly, neck
+  PF.ellipse(p, bx + 3, by + 3, 4.8, 4, DRAKE_BELLY, { bias: 0.5, rim: false }); for (let i = 0; i < 3; i++) PF.line(p, bx + 1 + i * 0.6, by + 1.6 + i * 1.7, bx + 6 - i * 0.4, by + 1.6 + i * 1.7, DRAKE_BELLY[1]);
+  PF.capsule(p, bx + 4.6, by - 3, hx - 2, hy + 2.6, 3.4, 3, DREGG);
+  for (const [x, y] of [[bx - 5, by - 5.6], [bx - 1.4, by - 6.6]]) PF.poly(p, [[x - 1.4, y + 2], [x - 0.6, y - 1.4], [x + 1.6, y + 1.6]], DRAKE_GOLD);   // the crest down its back
+  PF.poly(p, [[hx - 3.6, hy - 3.4], [hx - 8.4, hy - 7.6], [hx - 1.2, hy - 5.4]], DRAKE_GOLD); PF.poly(p, [[hx - 0.6, hy - 4.6], [hx - 3, hy - 9.6], [hx + 2, hy - 4.8]], DRAKE_GOLD);   // horns
+  PF.ellipse(p, hx, hy, 6, 5.4, DREGG, { bias: 0.46 });   // the head, its snout, and the jaw
+  if (f === 5) { PF.ellipse(p, hx + 5, hy + 0.2, 4.2, 2.4, DREGG, { bias: 0.5 }); PF.capsule(p, hx + 2.6, hy + 5, hx + 6.6, hy + 6.2, 1.6, 1, DRAKE_BELLY); PF.poly(p, [[hx + 2.6, hy + 2.6], [hx + 9, hy + 2.2], [hx + 7.4, hy + 5.4], [hx + 3, hy + 4.4]], ['#5a0c1c', '#a8243c']); PF.px(p, hx + 8, hy + 3, '#ffffff'); PF.px(p, hx + 5, hy + 3, '#ffffff'); }
+  else { PF.ellipse(p, hx + 4.8, hy + 1.8, 4, 2.9, DREGG, { bias: 0.5 }); PF.line(p, hx + 2.6, hy + 3.6, hx + 7.6, hy + 3.4, DREGG[0]); if (f === 4) PF.ellipse(p, hx + 2.4, hy + 3, 3, 2.5, DREGG.slice(2), { bias: 0.5 }); else PF.px(p, hx + 2, hy + 3, DREGG[0]); }
+  PF.px(p, hx + 7.4, hy + (f === 5 ? -0.6 : 0.6), DREGG[0]);
+  PF.ellipse(p, hx + 0.8, hy - 0.8, 2.5, 2.9, ['#ffffff', '#ffffff']); PF.box(p, hx + 0.6, hy - 2.2, 2, 4, ['#1a1030', '#1a1030', '#1a1030']); PF.px(p, hx + 1, hy - 2, '#ffffff');   // a big eye
+  PF.px(p, hx - 2.6, hy + 2.2, '#ff9a8a'); PF.px(p, hx - 1.6, hy + 2.6, '#ff9a8a');
+  wing(bx - 0.5, by - 3.4, 1, DRAKE_WING);   // the near wing over all
+  return PF.outline(p, { color: '#07141c' });
+}
+
 // Росянка: a giant sundew. Its leaves lie in a rosette on the ground, spoon-shaped, red with sticky hairs, a drop of dew on
 // each; its head sits on a long neck (drawn by the renderer, so it can lean and dart), swelling and reddening as it is fed
 const SUNDEW_LEAF = ['#1c3a22', '#2e5c32', '#4a8440', '#74ac52'], SUNDEW_PAD = ['#4a1226', '#86223a', '#c03c4c', '#ea7466'], SUNDEW_DRY = ['#241812', '#443020', '#6a4c30', '#8e6e48'];
@@ -8123,6 +8192,9 @@ const SPRITES = {
   sheaf:     { n: 1, make: mkSheaf },
   rick:      { n: 3, make: mkRick },
   samovar:   { n: 4, make: mkSamovar },
+  dregg:     { n: 4, make: mkDregg },
+  dreggNest: { n: 2, make: mkDreggNest },
+  drakeling: { n: 6, make: mkDrakeling },
   cuckoo:    { n: 4, make: mkCuckoo },
   sundew:    { n: 1, make: mkSundew },
   sundewBase: { n: 2, make: mkSundewBase },

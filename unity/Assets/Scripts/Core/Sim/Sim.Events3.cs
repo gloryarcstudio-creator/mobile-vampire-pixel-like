@@ -463,6 +463,137 @@ namespace Twilight.Core
             }
           }
         }
+        // Драконье яйцо (maps with `drake`): an egg in a nest near the hero. He picks it up and warms it, the faster the more fires
+        // burn about him; it hatches, and the little dragon flies with him a while, breathing blue fire where the crowd is thickest
+        // and drinking up the burning ground. Placed by a hash of the run's seed (no s.rng), so a run that never picks one up plays
+        // out as before
+        // the open pools of lava within `r` of a spot, as [x, y] (none but on Пепельная пустошь). They lie where the renderer lays its
+        // ground patches: at most one to a cell of 120 px, by the same hash (its `hash(x, y)` is bogHash with 0 for the third key);
+        // those with q under 0.3 are crusted over
+        internal static List<double[]> lavaPools(Game s, double x, double y, double r)
+        {
+          var pools = new List<double[]>(); double C = 120 / CONFIG.pixelsPerUnit;
+          if (MAPS[s.mapId].look.patch != "lavaPool") return pools;
+          for (double cx = Floor((x - r) / C); cx <= Floor((x + r) / C); cx++) for (double cy = Floor((y - r) / C); cy <= Floor((y + r) / C); cy++) {
+            double q = bogHash(cx * 3 + 1, cy * 5 + 2, 0);
+            if (q < 0.3 || q >= 0.55) continue;
+            double px = (cx + bogHash(cx, cy + 7, 0)) * C, py = (cy + bogHash(cx + 3, cy, 0)) * C;
+            if (Hypot(px - x, (py - y) / CONFIG.drake.squash) < r) pools.Add(new[] { px, py });
+          }
+          return pools;
+        }
+        internal static double drakeFires(Game s)
+        {   // how many fires are near enough to warm the egg
+          var C = CONFIG.drake; var h = s.hero; double fy = h.y + CONFIG.bog.foot;
+          double n = lavaPools(s, h.x, fy, C.pool + C.near).Count;
+          foreach (var z in s.hazards) if (z.kind == "ember" && !z.dead && Hypot(z.x - h.x, z.y - h.y) < z.r + C.near) n++;
+          if (s.rift != null && s.rift.open && riftDist(s.rift.pts, h.x, fy) < CONFIG.rift.w + C.near) n++;
+          foreach (var v in s.geysers) { var P = geyserPhase(v); if (P != null && P.blow && Hypot(v.x - h.x, v.y - fy) < CONFIG.geyser.r + C.near) n++; }
+          return n;
+        }
+        internal static double drakeShell(Game s, double dmg)
+        {   // fire that burns the hero while he holds the egg: half of the heat goes into the shell
+          var k = s.drake;
+          if (k == null || k.st != "held") return dmg;
+          k.heat += CONFIG.drake.gulp; s.drakeGulps++;
+          return dmg * CONFIG.drake.cool;
+        }
+        static bool drakeIn(Drake k, double a, Foe e)
+        {   // does the breath, blown toward `a`, reach this foe?
+          var C = CONFIG.drake; double r = e.r * 0.6, dx = e.x - k.x, dy = e.y + r - k.y, on = dx * Cos(a) + dy * Sin(a);
+          return on > -6 && on < C.len + r && Abs(dy * Cos(a) - dx * Sin(a)) < 5 + Max(0, on) * C.flare + r;
+        }
+        static bool drakePrey(Foe e) => !(e.prop || e.dead || e.under || e.sleep || e.thrall != null || e.calm);
+        static double drakeAim(Game s, Drake k)
+        {   // the way where the breath reaches most foes (an elite counts for three, a guardian for six); NaN: nobody
+          var C = CONFIG.drake; var near = new List<Foe>();
+          forEnemiesNear(s, k.x, k.y, C.len + 14, e => { if (drakePrey(e)) near.Add(e); });
+          double best = 0, at = double.NaN;
+          if (near.Count > 0) for (int i = 0; i < 16; i++) {
+            double a = i * PI / 8;
+            double n = 0;
+            foreach (var e in near) if (drakeIn(k, a, e)) n += e.boss ? 6 : T(e.elite) ? 3 : 1;
+            if (n > best) { best = n; at = a; }
+          }
+          return at;
+        }
+        static void drakeBurn(Game s, Drake k, double dmg, Func<Foe, bool> pick, double kb)
+        {   // the hatching burst or a lick of its breath: every foe `pick` takes in is struck
+          var C = CONFIG.drake; var src = s.dmgSrc; s.dmgSrc = null; s.softHit = true;   // not a weapon: stays out of the damage report
+          forEnemiesNear(s, k.x, k.y, C.len + 14, e => {
+            if (!drakePrey(e) || !pick(e)) return;
+            double dx = e.x - k.x, dy = e.y - k.y, d = Or(Hypot(dx, dy), 1), hit = dmg * enemyHpMul(s) * (e.boss ? C.boss : T(e.elite) ? C.elite : 1);
+            if (e.drakeN != k.n) { e.drakeN = k.n; k.hits++; s.drakeHits++; }
+            damageEnemy(s, e, hit, dx / d, dy / d, e.boss ? 0 : kb);
+            if (e.dead) { if (!T(e.illusion)) { k.kills++; s.drakeKills++; } }
+            else if (!(e.burnT > 0)) { e.burnT = C.burn; e.burnDmg = hit * 0.5; e.burnSrc = null; e.burnAcc = 0; }
+          });
+          s.softHit = false; s.dmgSrc = src;
+        }
+        internal static void drakeSystem(Game s, double dt)
+        {
+          var C = CONFIG.drake; var h = s.hero; double foot = CONFIG.bog.foot;
+          if (s.drake == null) {
+            s.drakeT = s.t + C.every;
+            if (T(s.finale) && !s.endless) return;
+            var n = ++s.drakeN; double u(double j) => bogHash(s.bogSeed, 4900 + n, j);
+            double a = h.moving ? Atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+            s.drake = new Drake { n = n, x = h.x + Cos(a) * d, y = h.y + foot + Sin(a) * d * 0.8, t = 0, st = "egg", stT = 0, heat = 0, fires = 0, part = 0, face = 1, aim = 0, a = 0, blow = 0, cd = 0, tick = 0, sip = 0, hits = 0, kills = 0, seed = u(0) };
+            s.events.Add("drakeup");
+          }
+          var k = s.drake;
+          k.t += dt; k.stT += dt;
+          if (k.st == "gone" || k.st == "lost") { if (k.stT >= C.fade) s.drake = null; return; }
+          if (k.st == "egg") {
+            if (k.t >= C.rise && h.hp > 0 && !s.over && h.fly == null && Hypot(h.x - k.x, (h.y + foot - k.y) / C.squash) < C.take) { k.st = "held"; k.stT = 0; s.drakeTaken++; s.events.Add("draketake"); }
+            else if (k.t >= C.life) { k.st = "lost"; k.stT = 0; s.drakeLost++; s.events.Add("drakecold"); }
+            return;
+          }
+          if (k.st == "held") {
+            k.fires = Min(C.most, drakeFires(s));
+            if (k.fires > 0) s.drakeWarm += dt;
+            k.heat += (C.@base + C.warm * k.fires) * dt;
+            double part = Min(3, Floor(k.heat / C.need * 4));
+            if (k.heat >= C.need) {   // it leaps out of his hands
+              k.st = "hatch"; k.stT = 0; k.part = 3; k.face = Or(h.facing, 1); k.x = h.x + k.face * C.side; k.y = h.y + foot; s.events.Add("drakewake");
+            } else if (part > k.part) { k.part = part; s.events.Add("drakecrack"); addFx(s, new Fx { type = "drakechip", x = h.x, y = h.y, seed = (k.seed + part * 0.31) % 1, t = 0, life = 0.5 }); }
+            return;
+          }
+          if (k.st == "hatch") {
+            if (k.stT < C.hatch) return;
+            k.st = "fly"; k.stT = 0; k.cd = 1.1; k.sip = 0.8; s.drakeHatched++;
+            drakeBurn(s, k, C.burstDmg, e => Hypot(e.x - k.x, e.y + e.r * 0.6 - k.y) < C.burst + e.r * 0.6, C.kb);
+            addFx(s, new Fx { type = "drakehatch", x = k.x, y = k.y, r = C.burst, seed = k.seed, t = 0, life = 0.9 });
+            s.events.Add("drakehatch");
+            return;
+          }
+          // it flies behind his shoulder, and before him on the side where it breathes
+          bool on = k.blow > 0; double tx = on ? h.x + Cos(k.aim) * C.side : h.x - Or(h.facing, 1) * C.side, ty = h.y + foot + (on ? Sin(k.aim) * C.side * C.squash : 0), g = Min(1, 6 * dt);
+          k.x += (tx - k.x) * g; k.y += (ty - k.y) * g;
+          if (!on) k.face = Or(h.facing, 1);
+          if ((k.sip -= dt) <= 0) {   // burning ground near him: it drinks up the fire
+            Hazard at = null; double bd = C.sip;
+            foreach (var z in s.hazards) if (z.kind == "ember" && !z.dead) { double d = Hypot(z.x - h.x, z.y - h.y) - z.r; if (d < bd) { bd = d; at = z; } }
+            if (at != null) {
+              at.dead = true; k.sip = C.sipGap; k.cd -= C.quick; s.drakeSips++;
+              addFx(s, new Fx { type = "drakesip", x = at.x, y = at.y, seed = (at.x * 0.37 + at.y * 0.61) % 1, t = 0, life = 0.45 });
+              s.events.Add("drakesip");
+            }
+          }
+          if (on) {
+            k.a = k.aim + Sin((1 - k.blow / C.blow) * PI * 2) * C.sway;
+            if ((k.tick -= dt) <= 0) { k.tick += C.tick; drakeBurn(s, k, C.dmg, e => drakeIn(k, k.a, e), 30); }
+            if ((k.blow -= dt) <= 0) { k.blow = 0; k.cd = C.gap; }
+          } else if (k.stT >= C.dur) {
+            s.drakeBest = Max(s.drakeBest, k.kills); k.st = "gone"; k.stT = 0;
+            s.pickups.Add(new Pickup { kind = "coin", x = k.x, y = k.y - foot, v = C.gold });
+            s.events.Add("drakebye");
+          } else if ((k.cd -= dt) <= 0) {
+            double a = drakeAim(s, k);
+            if (double.IsNaN(a)) k.cd = 0.3;
+            else { k.aim = k.a = a; k.blow = C.blow; k.tick = 0.1; k.face = Cos(a) < -0.01 ? -1 : 1; s.drakeBlows++; s.events.Add("drakefire"); }
+          }
+        }
         // Самовар (maps with `samovar`): the mowers' samovar stands in the rye near the hero, pine cones spilled round it. A cone he
         // runs over flies into its pipe; all of them in, it boils and jets of steam go round it, scalding the foes they pass; then
         // he may drink its tea. Placed by a hash of the run's seed (no s.rng), so a run that never goes near one plays out as before

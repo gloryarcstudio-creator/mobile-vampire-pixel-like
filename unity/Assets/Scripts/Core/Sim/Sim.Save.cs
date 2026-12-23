@@ -100,6 +100,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.leechAt)) s.leechAt = -1e9;   // and before Элита-пиявка (C272)
             if (double.IsNaN(s.dwT)) s.dwT = MAPS[s.mapId].deadwood ? s.t + 30 : 1e9;   // and before the dead trees (C270)
             if (double.IsNaN(s.dwN)) { s.dwN = 0; s.dwHits = 0; s.dwFelled = 0; s.dwCrushed = 0; s.dwKills = 0; s.dwHero = 0; s.dwGone = 0; s.dwBest = 0; }
+            if (double.IsNaN(s.drakeT)) s.drakeT = MAPS[s.mapId].drake ? s.t + 30 : 1e9;   // and before the dragon's egg (C288)
+            if (double.IsNaN(s.drakeN)) { s.drakeN = 0; s.drakeTaken = 0; s.drakeLost = 0; s.drakeHatched = 0; s.drakeWarm = 0; s.drakeGulps = 0; s.drakeBlows = 0; s.drakeHits = 0; s.drakeKills = 0; s.drakeBest = 0; s.drakeSips = 0; }
             if (double.IsNaN(s.samT)) s.samT = MAPS[s.mapId].samovar ? s.t + 30 : 1e9;   // and before the samovar (C284)
             if (double.IsNaN(s.samN)) { s.samN = 0; s.samCones = 0; s.samBoils = 0; s.samCold = 0; s.samHits = 0; s.samKills = 0; s.samBest = 0; s.samShots = 0; s.samTeas = 0; s.briskT = 0; }
             if (double.IsNaN(s.sundewT)) s.sundewT = MAPS[s.mapId].sundew ? s.t + 30 : 1e9;   // and before the sundew (C278)

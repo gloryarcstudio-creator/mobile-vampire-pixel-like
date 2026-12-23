@@ -86,6 +86,7 @@ namespace Twilight.Core
         public CfgLongshade longshade;
         public CfgRick rick;
         public CfgSamovar samovar;
+        public CfgDrake drake;
         public CfgSundew sundew;
         public CfgDeadwood deadwood;
         public CfgMisfire misfire;
@@ -1452,6 +1453,47 @@ namespace Twilight.Core
         public double heal = double.NaN;
         public double brisk = double.NaN;
         public double speed = double.NaN;
+        public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgDrake
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double squash = double.NaN;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double take = double.NaN;
+        public double need = double.NaN;
+        public double @base = double.NaN;
+        public double warm = double.NaN;
+        public double near = double.NaN;
+        public double pool = double.NaN;
+        public double most = double.NaN;
+        public double cool = double.NaN;
+        public double gulp = double.NaN;
+        public double hatch = double.NaN;
+        public double burst = double.NaN;
+        public double burstDmg = double.NaN;
+        public double kb = double.NaN;
+        public double dur = double.NaN;
+        public double side = double.NaN;
+        public double up = double.NaN;
+        public double gap = double.NaN;
+        public double blow = double.NaN;
+        public double len = double.NaN;
+        public double flare = double.NaN;
+        public double sway = double.NaN;
+        public double tick = double.NaN;
+        public double dmg = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double burn = double.NaN;
+        public double sip = double.NaN;
+        public double sipGap = double.NaN;
+        public double quick = double.NaN;
+        public double gold = double.NaN;
         public double fade = double.NaN;
     }
 
@@ -3470,6 +3512,7 @@ namespace Twilight.Core
         public bool meteors;
         public bool rift;
         public bool geyser;
+        public bool drake;
         public bool bog;
         public bool tide;
         public bool wisps;

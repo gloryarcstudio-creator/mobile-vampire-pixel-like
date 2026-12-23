@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, samovar: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, samovar: 1, drake: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 48' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 49' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 29,Дары элиты · 1 из 19' && evCodex.cards === 29 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 30,Дары элиты · 1 из 19' && evCodex.cards === 30 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -5500,6 +5500,41 @@ const META = {
     lshT.first === 275 && lshT.up && lshT.east && lshT.len0 >= 55 && lshT.len0 <= 75 && lshT.grow > lshT.len0 && lshT.held <= 1 && lshT.bat > 5 && lshT.off > 5 && lshT.heldN === 1 && lshT.hold
       && lshT.still === 0 && lshT.free > 5 && lshT.boss > 0 && lshT.bossSlow === 'slow' && lshT.end && lshT.gone && lshT.next === 150
       && lshT.finale === null && lshT.forest === 1e9 && lshT.pic > 20, JSON.stringify(lshT));
+  // Драконье яйцо (Пепельная пустошь, C288): from 0:45 an egg lies in its nest 42–60 from the hero. He steps on it and carries
+  // it: it warms by 1 a second, by 5 with a fire near or an open pool of lava, by 9 with three (two count), and a burn at his feet is half as hard and
+  // gives it 6. Each quarter it cracks; at 60 it leaps out and 0.9 s later bursts: a foe 30 off is thrown back, one 70 off is
+  // not touched. The little dragon breathes where most foes stand (two east of it, not the one west), a guardian takes a
+  // quarter, and drinks up a fire at the hero's feet; after 40 s it is off and drops 12 gold. An egg left lying is gone after
+  // 40 s. None in the finale nor in the forest
+  const drkT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.drake, foot = S.CONFIG.bog.foot, r = {}, near = (a, b, e) => Math.abs(a - b) < e;
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'drakeT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.xpNext = 1e9; g.props.length = 0; return g; };
+    const step = (g, n, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y) => { const e = S.spawnEnemy(g, t, x, y); e.riseT = 0; e.dmg = 0; e.speed = 0; e.hp = e.maxHp = 1e4; e.wob = 0; return e; }, lost = e => 1e4 - e.hp;
+    const fire = (g, dx, dy, dmg) => { const z = { kind: 'ember', x: g.hero.x + dx, y: g.hero.y + dy, vx: 0, vy: 0, r: 8, dmg: dmg || 0, t: 1, life: 1e9, seed: 0.4 }; g.hazards.push(z); return z; };
+    const g = mk('ash'), h = g.hero, ev = [];
+    r.first = g.drakeT; g.drakeT = g.t; step(g, 1, ev);
+    const k = g.drake, d0 = Math.hypot(k.x - h.x, (k.y - h.y - foot) / 0.8);
+    r.up = [ev.includes('drakeup'), d0 >= C.dist[0] - 0.5 && d0 <= C.dist[1] + 0.5, k.st].join(':');
+    step(g, 60); r.lies = k.st; while (lavaPools(g, k.x, k.y, 100).length) k.x += 40; h.x = k.x; h.y = k.y - foot; step(g, 1, ev); r.held = [k.st, ev.includes('draketake'), g.drakeTaken].join(':');
+    let lv = null; for (let d = 100; !lv; d += 60) { const L = lavaPools(g, k.x + d, k.y, 60); if (L.length === 1 && lavaPools(g, L[0][0] + 14, L[0][1], 90).length === 1) lv = L[0]; }
+    const warm = () => { const a = k.heat; step(g, 60, ev); return +(k.heat - a).toFixed(2); };
+    r.alone = warm(); h.x = lv[0] + 14; h.y = lv[1] - foot; r.lava = warm(); h.x = k.x; h.y = k.y - foot; fire(g, 60, 0); r.far = warm(); fire(g, 28, 0); r.one = warm(); fire(g, -28, 0); fire(g, 0, 28); r.three = warm(); r.crack = [k.part, ev.includes('drakecrack')].join(':');
+    g.hazards.length = 0; h.hp = 50; h.iframes = 0; const h0 = k.heat; fire(g, 0, 0, 6); step(g, 2); r.burn = [+(50 - h.hp).toFixed(2), near(k.heat - h0, 6 + 2 * 5 / 60, 0.1), g.drakeGulps].join(':'); g.hazards.length = 0;
+    k.heat = C.need - 0.01; step(g, 1, ev); r.wake = [k.st, ev.includes('drakewake')].join(':');
+    const n1 = foe(g, 'skeleton', k.x + 30, k.y - 6), f1 = foe(g, 'skeleton', k.x - 70, k.y - 6), x1 = n1.x; step(g, Math.round(C.hatch * 60) + 1, ev);
+    r.burst = [near(lost(n1), 24, 4), lost(f1), n1.x > x1, ev.includes('drakehatch'), g.drakeHatched, k.st].join(':'); step(g, 6); r.burnt = n1.burnT > 0;
+    n1.dead = f1.dead = true; const e1 = foe(g, 'skeleton', h.x + 60, h.y), e2 = foe(g, 'skeleton', h.x + 64, h.y + 14), w1 = foe(g, 'skeleton', h.x - 60, h.y), bo = foe(g, 'troll', h.x + 66, h.y - 10); bo.boss = true;
+    ev.length = 0; k.cd = 0; k.blow = 0; const fz = fire(g, 10, 0); step(g, 60, ev); r.fire = [ev.includes('drakefire'), lost(e1) >= 20, lost(e2) >= 20, lost(w1), lost(bo) > 0 && lost(bo) < lost(e1) * 0.6, k.face].join(':'); r.sip = [!!fz.dead, g.drakeSips, ev.includes('drakesip')].join(':');
+    for (const e of g.enemies) e.dead = true; ev.length = 0; k.blow = 0; k.stT = C.dur; step(g, 1, ev); r.bye = [k.st, ev.includes('drakebye')].join(':'); step(g, Math.round(C.fade * 60) + 1); r.gold = g.gold; r.gone = g.drake === null;
+    const g2 = mk('ash'), e2v = []; g2.drakeT = g2.t; step(g2, 1); g2.hero.x += 300; g2.drake.t = C.life - 0.05; step(g2, 5, e2v); r.cold = [g2.drake.st, e2v.includes('drakecold'), g2.drakeLost].join(':'); step(g2, Math.round(C.fade * 60) + 1); r.cold2 = g2.drake === null;
+    const g3 = mk('ash'); g3.finale = true; g3.drakeT = g3.t; step(g3, 2); r.finale = g3.drake; r.forest = mk('forest').drakeT;
+    const sz = (n, f) => S.renderer.sprite(n, f).width + 'x' + S.renderer.sprite(n, f).height; r.pic = [sz('dregg', 0), sz('dregg', 3), sz('dreggNest', 1), sz('drakeling', 5)].join();
+    return r;
+  });
+  check('Драконье яйцо: греется у огня и берёт на себя половину ожога; вылупившийся дракончик дышит туда, где врагов больше, и пьёт огонь с земли',
+    JSON.stringify(drkT) === '{"first":45,"up":"true:true:egg","lies":"egg","held":"held:true:1","alone":1,"lava":5,"far":1,"one":5,"three":9,"crack":"1:true","burn":"3:true:1","wake":"hatch:true","burst":"true:0:true:true:1:fly","burnt":true,"fire":"true:true:true:0:true:1","sip":"true:1:true","bye":"gone:true","gold":12,"gone":true,"cold":"lost:true:1","cold2":true,"finale":null,"forest":1000000000,"pic":"18x22,18x22,38x18,44x38"}', JSON.stringify(drkT));
   // Самовар (Закатная нива, C284): from 1:50 the mowers' samovar stands in the rye 34–48 from the hero, five pine cones 24–46
   // round it. He runs over one: it flies by itself half a second into the pipe; the fifth sets it whistling for 0.9 s, then
   // four jets of steam go round it for 8 s, 76 long: a skeleton 40 off is scalded and pushed out, one 90 off is not, a

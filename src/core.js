@@ -95,6 +95,7 @@ function createGame(seed, opts = {}) {
     cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+    drakeT: 1e9, drake: null, drakeN: 0, drakeTaken: 0, drakeLost: 0, drakeHatched: 0, drakeWarm: 0, drakeGulps: 0, drakeBlows: 0, drakeHits: 0, drakeKills: 0, drakeBest: 0, drakeSips: 0,   // Драконье яйцо: the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
     samT: 1e9, samovar: null, samN: 0, samCones: 0, samBoils: 0, samCold: 0, samHits: 0, samKills: 0, samBest: 0, samShots: 0, samTeas: 0, briskT: 0,   // Самовар: the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
     sundewT: 1e9, sundew: null, dewN: 0, dewEaten: 0, dewBites: 0, dewHits: 0, dewBlooms: 0, dewWithers: 0, dewXp: 0,   // Росянка: the next, the one now, how many unfolded, foes eaten, elites bitten, times it stung the hero, bloomed, withered, crystals' worth given back
     rickT: 1e9, rick: null, rickN: 0, rickLit: 0, rickByFoe: 0, rickGone: 0, rickSet: 0, rickKills: 0, rickEmbers: 0, rickBest: 0,   // Скирда: the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
@@ -169,6 +170,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].longshade) s.lshadeT = CONFIG.longshade.first;
   if (MAPS[s.mapId].rick) s.rickT = CONFIG.rick.first;
   if (MAPS[s.mapId].samovar) s.samT = CONFIG.samovar.first;
+  if (MAPS[s.mapId].drake) s.drakeT = CONFIG.drake.first;
   if (MAPS[s.mapId].sundew) s.sundewT = CONFIG.sundew.first;
   if (MAPS[s.mapId].deadwood) s.dwT = CONFIG.deadwood.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
@@ -533,6 +535,7 @@ function stepGame(s, dt, input) {
   if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
   if (s.rick || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
   if (s.samovar || s.t >= s.samT) samovarSystem(s, dt);   // Самовар
+  if (s.drake || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
   if (s.dw || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
   if (s.sundew || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
@@ -2243,7 +2246,7 @@ function riftSystem(s, dt) {
   if (r.t < end) {
     const fd = riftDist(r.pts, h.x, h.y + CONFIG.bog.foot);
     if (fd < C.w && !(h.dashT > 0) && h.iframes <= 0 && h.hp > 0) {
-      hurtHero(s, r.hit ? C.tick : C.hurt, 'rift', h.x, h.y);
+      hurtHero(s, drakeShell(s, r.hit ? C.tick : C.hurt), 'rift', h.x, h.y);
       if (!r.hit) { r.hit = true; s.riftHits++; }
       s.events.push('rifthit');
       addFx(s, { type: 'rifthit', x: h.x, y: h.y + CONFIG.bog.foot, t: 0, life: 0.45 });
@@ -2502,7 +2505,7 @@ function meteorSystem(s, dt) {
 function meteorLand(s, z) {
   const M = CONFIG.meteor, h = s.hero;
   const dx = (h.x - z.x) / (z.r + h.r * 0.5), dy = (h.y + CONFIG.bog.foot - z.y) / ((z.r + h.r * 0.5) * 0.62);
-  if (dx * dx + dy * dy < 1 && h.iframes <= 0) { hurtHero(s, z.dmg, 'meteor'); s.rainHit = true; }
+  if (dx * dx + dy * dy < 1 && h.iframes <= 0) { hurtHero(s, drakeShell(s, z.dmg), 'meteor'); s.rainHit = true; }
   const src = s.dmgSrc;
   s.dmgSrc = null;                              // not a weapon: stays out of the damage report
   forEnemiesNear(s, z.x, z.y, z.r, e => {
@@ -3486,6 +3489,130 @@ function samovarSystem(s, dt) {
     addFx(s, { type: 'samcup', x: h.x, y: h.y, t: 0, life: 0.9 });
     samSet(s, k, 'gone', 'samcup');
   } else if (k.stT >= C.tea) samSet(s, k, 'gone', 'samcool');
+}
+// Драконье яйцо (maps with `drake`): an egg in a nest near the hero. He picks it up and warms it, the faster the more fires
+// burn about him; it hatches, and the little dragon flies with him a while, breathing blue fire where the crowd is thickest
+// and drinking up the burning ground. Placed by a hash of the run's seed (no s.rng), so a run that never picks one up plays
+// out as before
+// the open pools of lava within `r` of a spot, as [x, y] (none but on Пепельная пустошь). They lie where the renderer lays its
+// ground patches: at most one to a cell of 120 px, by the same hash (its `hash(x, y)` is bogHash with 0 for the third key);
+// those with q under 0.3 are crusted over
+function lavaPools(s, x, y, r) {
+  const out = [], C = 120 / CONFIG.pixelsPerUnit;
+  if (MAPS[s.mapId].look.patch !== 'lavaPool') return out;
+  for (let cx = Math.floor((x - r) / C); cx <= Math.floor((x + r) / C); cx++) for (let cy = Math.floor((y - r) / C); cy <= Math.floor((y + r) / C); cy++) {
+    const q = bogHash(cx * 3 + 1, cy * 5 + 2, 0);
+    if (q < 0.3 || q >= 0.55) continue;
+    const px = (cx + bogHash(cx, cy + 7, 0)) * C, py = (cy + bogHash(cx + 3, cy, 0)) * C;
+    if (Math.hypot(px - x, (py - y) / CONFIG.drake.squash) < r) out.push([px, py]);
+  }
+  return out;
+}
+function drakeFires(s) {   // how many fires are near enough to warm the egg
+  const C = CONFIG.drake, h = s.hero, fy = h.y + CONFIG.bog.foot;
+  let n = lavaPools(s, h.x, fy, C.pool + C.near).length;
+  for (const z of s.hazards) if (z.kind === 'ember' && !z.dead && Math.hypot(z.x - h.x, z.y - h.y) < z.r + C.near) n++;
+  if (s.rift && s.rift.open && riftDist(s.rift.pts, h.x, fy) < CONFIG.rift.w + C.near) n++;
+  for (const v of s.geysers) { const P = geyserPhase(v); if (P && P.blow && Math.hypot(v.x - h.x, v.y - fy) < CONFIG.geyser.r + C.near) n++; }
+  return n;
+}
+function drakeShell(s, dmg) {   // fire that burns the hero while he holds the egg: half of the heat goes into the shell
+  const k = s.drake;
+  if (!k || k.st !== 'held') return dmg;
+  k.heat += CONFIG.drake.gulp; s.drakeGulps++;
+  return dmg * CONFIG.drake.cool;
+}
+function drakeIn(k, a, e) {   // does the breath, blown toward `a`, reach this foe?
+  const C = CONFIG.drake, r = e.r * 0.6, dx = e.x - k.x, dy = e.y + r - k.y, on = dx * Math.cos(a) + dy * Math.sin(a);
+  return on > -6 && on < C.len + r && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < 5 + Math.max(0, on) * C.flare + r;
+}
+const drakePrey = e => !(e.prop || e.dead || e.under || e.sleep || e.thrall || e.calm);
+function drakeAim(s, k) {   // the way where the breath reaches most foes (an elite counts for three, a guardian for six); null: nobody
+  const C = CONFIG.drake, near = [];
+  forEnemiesNear(s, k.x, k.y, C.len + 14, e => { if (drakePrey(e)) near.push(e); });
+  let best = 0, at = null;
+  if (near.length) for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8;
+    let n = 0;
+    for (const e of near) if (drakeIn(k, a, e)) n += e.boss ? 6 : e.elite ? 3 : 1;
+    if (n > best) { best = n; at = a; }
+  }
+  return at;
+}
+function drakeBurn(s, k, dmg, pick, kb) {   // the hatching burst or a lick of its breath: every foe `pick` takes in is struck
+  const C = CONFIG.drake, src = s.dmgSrc; s.dmgSrc = null; s.softHit = true;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, k.x, k.y, C.len + 14, e => {
+    if (!drakePrey(e) || !pick(e)) return;
+    const dx = e.x - k.x, dy = e.y - k.y, d = Math.hypot(dx, dy) || 1, hit = dmg * enemyHpMul(s) * (e.boss ? C.boss : e.elite ? C.elite : 1);
+    if (e.drakeN !== k.n) { e.drakeN = k.n; k.hits++; s.drakeHits++; }
+    damageEnemy(s, e, hit, dx / d, dy / d, e.boss ? 0 : kb);
+    if (e.dead) { if (!e.illusion) { k.kills++; s.drakeKills++; } }
+    else if (!(e.burnT > 0)) { e.burnT = C.burn; e.burnDmg = hit * 0.5; e.burnSrc = null; e.burnAcc = 0; }
+  });
+  s.softHit = false; s.dmgSrc = src;
+}
+function drakeSystem(s, dt) {
+  const C = CONFIG.drake, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.drake) {
+    s.drakeT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.drakeN, u = j => bogHash(s.bogSeed, 4900 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.4 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.drake = { n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, t: 0, st: 'egg', stT: 0, heat: 0, fires: 0, part: 0, face: 1, aim: 0, a: 0, blow: 0, cd: 0, tick: 0, sip: 0, hits: 0, kills: 0, seed: u(0) };
+    s.events.push('drakeup');
+  }
+  const k = s.drake;
+  k.t += dt; k.stT += dt;
+  if (k.st === 'gone' || k.st === 'lost') { if (k.stT >= C.fade) s.drake = null; return; }
+  if (k.st === 'egg') {
+    if (k.t >= C.rise && h.hp > 0 && !s.over && !h.fly && Math.hypot(h.x - k.x, (h.y + foot - k.y) / C.squash) < C.take) { k.st = 'held'; k.stT = 0; s.drakeTaken++; s.events.push('draketake'); }
+    else if (k.t >= C.life) { k.st = 'lost'; k.stT = 0; s.drakeLost++; s.events.push('drakecold'); }
+    return;
+  }
+  if (k.st === 'held') {
+    k.fires = Math.min(C.most, drakeFires(s));
+    if (k.fires) s.drakeWarm += dt;
+    k.heat += (C.base + C.warm * k.fires) * dt;
+    const part = Math.min(3, Math.floor(k.heat / C.need * 4));
+    if (k.heat >= C.need) {   // it leaps out of his hands
+      k.st = 'hatch'; k.stT = 0; k.part = 3; k.face = h.facing || 1; k.x = h.x + k.face * C.side; k.y = h.y + foot; s.events.push('drakewake');
+    } else if (part > k.part) { k.part = part; s.events.push('drakecrack'); addFx(s, { type: 'drakechip', x: h.x, y: h.y, seed: (k.seed + part * 0.31) % 1, t: 0, life: 0.5 }); }
+    return;
+  }
+  if (k.st === 'hatch') {
+    if (k.stT < C.hatch) return;
+    k.st = 'fly'; k.stT = 0; k.cd = 1.1; k.sip = 0.8; s.drakeHatched++;
+    drakeBurn(s, k, C.burstDmg, e => Math.hypot(e.x - k.x, e.y + e.r * 0.6 - k.y) < C.burst + e.r * 0.6, C.kb);
+    addFx(s, { type: 'drakehatch', x: k.x, y: k.y, r: C.burst, seed: k.seed, t: 0, life: 0.9 });
+    s.events.push('drakehatch');
+    return;
+  }
+  // it flies behind his shoulder, and before him on the side where it breathes
+  const on = k.blow > 0, tx = on ? h.x + Math.cos(k.aim) * C.side : h.x - (h.facing || 1) * C.side, ty = h.y + foot + (on ? Math.sin(k.aim) * C.side * C.squash : 0), g = Math.min(1, 6 * dt);
+  k.x += (tx - k.x) * g; k.y += (ty - k.y) * g;
+  if (!on) k.face = h.facing || 1;
+  if ((k.sip -= dt) <= 0) {   // burning ground near him: it drinks up the fire
+    let at = null, bd = C.sip;
+    for (const z of s.hazards) if (z.kind === 'ember' && !z.dead) { const d = Math.hypot(z.x - h.x, z.y - h.y) - z.r; if (d < bd) { bd = d; at = z; } }
+    if (at) {
+      at.dead = true; k.sip = C.sipGap; k.cd -= C.quick; s.drakeSips++;
+      addFx(s, { type: 'drakesip', x: at.x, y: at.y, seed: (at.x * 0.37 + at.y * 0.61) % 1, t: 0, life: 0.45 });
+      s.events.push('drakesip');
+    }
+  }
+  if (on) {
+    k.a = k.aim + Math.sin((1 - k.blow / C.blow) * Math.PI * 2) * C.sway;
+    if ((k.tick -= dt) <= 0) { k.tick += C.tick; drakeBurn(s, k, C.dmg, e => drakeIn(k, k.a, e), 30); }
+    if ((k.blow -= dt) <= 0) { k.blow = 0; k.cd = C.gap; }
+  } else if (k.stT >= C.dur) {
+    s.drakeBest = Math.max(s.drakeBest, k.kills); k.st = 'gone'; k.stT = 0;
+    s.pickups.push({ kind: 'coin', x: k.x, y: k.y - foot, v: C.gold });
+    s.events.push('drakebye');
+  } else if ((k.cd -= dt) <= 0) {
+    const a = drakeAim(s, k);
+    if (a === null) k.cd = 0.3;
+    else { k.aim = k.a = a; k.blow = C.blow; k.tick = 0.1; k.face = Math.cos(a) < -0.01 ? -1 : 1; s.drakeBlows++; s.events.push('drakefire'); }
+  }
 }
 // Росянка (maps with `sundew`): a giant sundew unfolds near the hero and every beat snaps at whoever is nearest to it, foe
 // or hero. Fed in time it blooms and gives the hero twice what it ate; not fed it withers. Placed by a hash of the run's seed
@@ -6260,7 +6387,7 @@ function hazardSystem(s, dt) {
       continue;
     }
     if (z.kind === 'ember') {   // smouldering patch: burns while the hero stands in it (hurt frames pace the ticks)
-      if (z.t > 0.3 && h.iframes <= 0 && dx * dx + dy * dy < z.r * z.r) hurtHero(s, z.dmg, z.by || 'ember');
+      if (z.t > 0.3 && h.iframes <= 0 && dx * dx + dy * dy < z.r * z.r) hurtHero(s, drakeShell(s, z.dmg), z.by || 'ember');
       continue;
     }
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
@@ -10808,6 +10935,7 @@ function loadRun(json) {
   for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
   s.samT = s.samT ?? (MAPS[s.mapId].samovar ? s.t + 30 : 1e9); s.samovar = s.samovar || null; for (const k of ['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas', 'briskT']) s[k] = s[k] || 0;   // and before the samovar (C284)
+  s.drakeT = s.drakeT ?? (MAPS[s.mapId].drake ? s.t + 30 : 1e9); s.drake = s.drake || null; for (const k of ['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips']) s[k] = s[k] || 0;   // and before the dragon's egg (C288)
   s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
   for (const k of ['leafPool', 'leafCalm', 'leafIn', 'leafMended', 'leafMends']) s[k] = s[k] || 0; s.leafOn = !!s.leafOn;   // and before Подорожник (C263)
@@ -10847,7 +10975,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    mortarBest: s.mortarBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    mortarBest: s.mortarBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

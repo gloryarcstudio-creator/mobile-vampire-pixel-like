@@ -192,7 +192,7 @@ namespace Twilight.Core
               continue;
             }
             if (z.kind == "ember") {   // smouldering patch: burns while the hero stands in it (hurt frames pace the ticks)
-              if (z.t > 0.3 && h.iframes <= 0 && dx * dx + dy * dy < z.r * z.r) hurtHero(s, z.dmg, Or(z.by, "ember"));
+              if (z.t > 0.3 && h.iframes <= 0 && dx * dx + dy * dy < z.r * z.r) hurtHero(s, drakeShell(s, z.dmg), Or(z.by, "ember"));
               continue;
             }
             if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {

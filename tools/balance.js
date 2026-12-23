@@ -14,6 +14,7 @@
 //                                                         --crow-blind never turns to keep a scarecrow in sight (Пугало on the field)
 //                                                         --helm runs into the helmets of fallen knights lying near (Шлем латника, ruins)
 //                                                         --dew keeps a sundew just out of its reach between himself and the crowd (Росянка, marsh)
+//                                                         --drake picks up a dragon's egg and keeps by the fires with it (Драконье яйцо, ash)
 //                                                         --tea goes for the samovar's cones, stays by it at the boil and drinks (Самовар, field)
 //                                                         --wolf-blind never slips out of a ring of wolves at the howl
 //                                                         (Седая волчица), and shies from the pack as from any foe
@@ -58,7 +59,7 @@ const ROOT = path.join(__dirname, '..');
 function loadSim() {
   const src = ['config', 'core'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
   // config.js and core.js only declare globals; expose what the bots need.
-  return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, HEROES, MAPS, createGame, stepGame, applyUpgrade, getUpgradeChoices, fateOn, fateDraw, getChestChoices, getEvolutions, evolutionOf, enterEndless, closeShop, takeOmen, OMENS, closeRing, springWarm, geyserPhase, snowBank, bankAt, shadeLine, onShade, serpAt };')();
+  return new Function(src + '\nreturn { CONFIG, WEAPONS, PASSIVES, ENEMIES, HEROES, MAPS, createGame, stepGame, applyUpgrade, getUpgradeChoices, fateOn, fateDraw, getChestChoices, getEvolutions, evolutionOf, enterEndless, closeShop, takeOmen, OMENS, closeRing, springWarm, geyserPhase, lavaPools, snowBank, bankAt, shadeLine, onShade, serpAt };')();
 }
 
 // «Забытые капканы»: keep off an old trap that lies in the way ahead, turning aside from it (twice, for a second one);
@@ -158,7 +159,7 @@ function placeSeek(S, s, inp) {
   const mx = inp.x * 0.3 + dx / d, my = inp.y * 0.3 + dy * P.flat / d, ml = Math.hypot(mx, my) || 1;
   inp.x = mx / ml; inp.y = my / ml;
 }
-function fleeInput(S, s, altars, sidestep, captives, wisps, sail, mill, geyser, keys, charm, spring, chalk, lamps, vein, caravan, shaft, leopardBlind, pendBlind, moleBlind, crowBlind, plough, bank, shade, helm, dew, dewBlind, wolfBlind, mortar, tea) {
+function fleeInput(S, s, altars, sidestep, captives, wisps, sail, mill, geyser, keys, charm, spring, chalk, lamps, vein, caravan, shaft, leopardBlind, pendBlind, moleBlind, crowBlind, plough, bank, shade, helm, dew, dewBlind, wolfBlind, mortar, tea, drake) {
   const h = s.hero;
   let fx = 0, fy = 0;
   for (const e of s.enemies) {
@@ -494,6 +495,13 @@ function fleeInput(S, s, altars, sidestep, captives, wisps, sail, mill, geyser, 
       return { x: mx / ml, y: my / ml };
     }
   }
+  if (drake && s.drake && (s.drake.st === 'held' || (s.drake.st === 'egg' && s.drake.t >= S.CONFIG.drake.rise))) {   // --drake: goes for the egg if few foes stand there; with it, up to the nearest lava or burning ground
+    const k = s.drake, foot = S.CONFIG.bog.foot, crowdAt = (x, y, r) => { let n = 0; for (const e of s.enemies) if (!e.dead && !e.prop && Math.hypot(e.x - x, e.y - y) < r) n++; return n; };
+    let to = null, w = 1;
+    if (k.st === 'egg') { if (Math.hypot(k.x - h.x, k.y - h.y - foot) < 130 && crowdAt(k.x, k.y, 30) <= 4) to = { x: k.x, y: k.y - foot }; }
+    else { let bd = 110; for (const [x, y] of S.lavaPools(s, h.x, h.y + foot, 110)) { const d = Math.hypot(x - h.x, y - foot - h.y) - 6; if (d < bd && d > 12 && crowdAt(x, y, 34) <= 3) { bd = d; to = { x, y: y - foot }; } } for (const z of s.hazards) if (z.kind === 'ember' && !z.dead) { const d = Math.hypot(z.x - h.x, z.y - h.y) - z.r; if (d < bd && d > 12 && crowdAt(z.x, z.y, 30) <= 3) { bd = d; to = z; } } w = 0.6; }
+    if (to) { const dx = to.x - h.x, dy = to.y - h.y, d = Math.hypot(dx, dy) || 1, mx = out.x * 0.6 + dx / d * w, my = out.y * 0.6 + dy / d * w, ml = Math.hypot(mx, my) || 1; return { x: mx / ml, y: my / ml }; }
+  }
   if (tea && s.samovar && s.samovar.st !== 'gone' && s.samovar.t >= S.CONFIG.samovar.rise) {   // --tea: the nearest cone with few foes about it; at the boil he keeps by the samovar, then drinks
     const k = s.samovar, foot = S.CONFIG.bog.foot, crowdAt = (x, y, r) => { let n = 0; for (const e of s.enemies) if (!e.dead && !e.prop && Math.hypot(e.x - x, e.y - y) < r) n++; return n; };
     let to = null, w = 1;
@@ -760,7 +768,7 @@ function runJob(job) {
   let sworn = 0, rolls = 0, snowhits = 0, crushed = 0, casts = 0, hooked = 0, mimics = 0, rings = 0, snared = 0, stings = 0, stung = 0, cuts = 0, latched = 0, shook = 0, nests = 0, dives = 0, lit = 0, hornups = 0, hornstops = 0, crawlcuts = 0;
   for (const w of s.weapons) got[base(w.id)] = 0;
   while (!s.over && s.t < job.tmax) {
-    const inp = job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars, job.sidestep, job.captives, job.wisps, job.sail, job.mill, job.geyser, job.keys, job.charm, job.spring, job.chalk, job.lamps, job.vein, job.caravan, job.shaft, job.leopardBlind, job.pendBlind, job.moleBlind, job.crowBlind, job.plough, job.bank, job.shade, job.helm, job.dew, job.dewBlind, job.wolfBlind, job.mortar, job.tea);
+    const inp = job.bot === 'circle' ? circleInput(s) : fleeInput(S, s, job.altars, job.sidestep, job.captives, job.wisps, job.sail, job.mill, job.geyser, job.keys, job.charm, job.spring, job.chalk, job.lamps, job.vein, job.caravan, job.shaft, job.leopardBlind, job.pendBlind, job.moleBlind, job.crowBlind, job.plough, job.bank, job.shade, job.helm, job.dew, job.dewBlind, job.wolfBlind, job.mortar, job.tea, job.drake);
     if (job.place && s.place) placeSeek(S, s, inp);
     if (!job.snareBlind && s.traps.length) snareDodge(S, s, inp);
     if (!job.hurlBlind && s.hurlGrabs) hurlDodge(S, s, inp);
@@ -815,6 +823,7 @@ function runJob(job) {
     ...Object.fromEntries(['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp'].map(k => [k, s[k] || 0])),
+    ...Object.fromEntries(['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['ploughN', 'ploughTaken', 'ploughGone', 'ploughRings', 'ploughHits', 'ploughKills', 'ploughBest'].map(k => [k, s[k] || 0])),
@@ -874,7 +883,7 @@ async function solo(runs, only) {
 async function mix(runs, opts) {
   const jobs = [];
   for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1 + (opts.seed0 || 0), hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee', smart: opts.smart,
-    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, captives: opts.captives, keys: opts.keys, charm: opts.charm, wisps: opts.wisps, sail: opts.sail, mill: opts.mill, geyser: opts.geyser, spring: opts.spring, chalk: opts.chalk, lamps: opts.lamps, vein: opts.vein, caravan: opts.caravan, shaft: opts.shaft, snareBlind: opts.snareBlind, burrBlind: opts.burrBlind, harvBlind: opts.harvBlind, hurlBlind: opts.hurlBlind, leopardBlind: opts.leopardBlind, place: opts.place, pendBlind: opts.pendBlind, moleBlind: opts.moleBlind, crowBlind: opts.crowBlind, plough: opts.plough, bank: opts.bank, shade: opts.shade, helm: opts.helm, dew: opts.dew, dewBlind: opts.dewBlind, wolfBlind: opts.wolfBlind, tea: opts.tea, mortar: opts.mortar, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen, meta: opts.meta });
+    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, captives: opts.captives, keys: opts.keys, charm: opts.charm, wisps: opts.wisps, sail: opts.sail, mill: opts.mill, geyser: opts.geyser, spring: opts.spring, chalk: opts.chalk, lamps: opts.lamps, vein: opts.vein, caravan: opts.caravan, shaft: opts.shaft, snareBlind: opts.snareBlind, burrBlind: opts.burrBlind, harvBlind: opts.harvBlind, hurlBlind: opts.hurlBlind, leopardBlind: opts.leopardBlind, place: opts.place, pendBlind: opts.pendBlind, moleBlind: opts.moleBlind, crowBlind: opts.crowBlind, plough: opts.plough, bank: opts.bank, shade: opts.shade, helm: opts.helm, dew: opts.dew, dewBlind: opts.dewBlind, wolfBlind: opts.wolfBlind, tea: opts.tea, drake: opts.drake, mortar: opts.mortar, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen, meta: opts.meta });
   const res = await runAll(jobs);
   if (opts.endless) {
     const n = res.filter(r => r.night !== null), ts = n.map(r => r.night);
@@ -954,6 +963,7 @@ async function mix(runs, opts) {
   if (sum('bankShots')) console.log(`snowbanks (Сугробы): foes' shots buried ${sum('bankShots')} (per run, sorted: ${res.map(r => r.bankShots).sort((x, y) => x - y).join(' ')})`);
   if (sum('dwN')) console.log(`dead trees (Сухостой): stood ${sum('dwN')}  blows ${sum('dwHits')}  felled ${sum('dwFelled')}  sank back ${sum('dwGone')}  foes under a trunk ${sum('dwCrushed')} (${(sum('dwCrushed') / Math.max(1, sum('dwFelled'))).toFixed(1)} a tree)  felled there ${sum('dwKills')}  hero under one ${sum('dwHero')}  best from one ${Math.max(...res.map(r => r.dwBest))}`);
   if (sum('dewN')) console.log(`sundews (Росянка): unfolded ${sum('dewN')}  bloomed ${sum('dewBlooms')}  withered ${sum('dewWithers')}  foes eaten ${sum('dewEaten')}  elites bitten ${sum('dewBites')}  hero stung ${sum('dewHits')}  gave back ${Math.round(sum('dewXp'))} xp  blooms per run, sorted: ${res.map(r => r.dewBlooms).sort((x, y) => x - y).join(' ')}`);
+  if (sum('drakeN')) console.log(`dragon eggs (Драконье яйцо): lay ${sum('drakeN')}  picked up ${sum('drakeTaken')}  left ${sum('drakeLost')}  hatched ${sum('drakeHatched')} (runs with 3+: ${res.filter(r => r.drakeHatched >= 3).length})  warmed by a fire ${(sum('drakeWarm') / Math.max(1, sum('drakeTaken'))).toFixed(1)} s an egg, burns into the shell ${sum('drakeGulps')}  breaths ${sum('drakeBlows')}  foes burnt ${sum('drakeHits')} (${(sum('drakeHits') / Math.max(1, sum('drakeHatched'))).toFixed(1)} a dragon)  felled ${sum('drakeKills')} (best ${Math.max(...res.map(r => r.drakeBest))})  fires drunk ${sum('drakeSips')}`);
   if (sum('samN')) console.log(`samovars (Самовар): stood ${sum('samN')}  boiled ${sum('samBoils')} (runs with 3+: ${res.filter(r => r.samBoils >= 3).length})  gone cold ${sum('samCold')}  cones ${sum('samCones')}  foes scalded ${sum('samHits')} (${(sum('samHits') / Math.max(1, sum('samBoils'))).toFixed(1)} a boil)  felled ${sum('samKills')} (best ${Math.max(...res.map(r => r.samBest))})  shots blown ${sum('samShots')}  teas ${sum('samTeas')} (runs with 3+: ${res.filter(r => r.samTeas >= 3).length})`);
   if (sum('rickN')) console.log(`hay ricks (Скирда): stood ${sum('rickN')}  set alight ${sum('rickLit')} (by a burning foe ${sum('rickByFoe')})  blown away ${sum('rickGone')}  foes set alight ${sum('rickSet')} (${(sum('rickSet') / Math.max(1, sum('rickLit'))).toFixed(1)} a rick, best ${Math.max(...res.map(r => r.rickBest))})  felled burning ${sum('rickKills')}  tufts flung ${sum('rickEmbers')}`);
   if (sum('ploughN')) console.log(`ghost ploughs (Обережная борозда): came ${sum('ploughN')}  taken ${sum('ploughTaken')} (${res.filter(r => r.ploughTaken).length} runs)  left ${sum('ploughGone')}  rings ${sum('ploughRings')}  foes burnt ${sum('ploughHits')}, felled ${sum('ploughKills')}; most by one ring per run, sorted: ${res.filter(r => r.ploughTaken).map(r => r.ploughBest).sort((x, y) => x - y).join(' ')}`);
@@ -1081,7 +1091,7 @@ if (argv[0] === '--job') {
 } else if (argv[0] === 'solo') {
   solo(+arg('runs', 6), (arg('weapons', '') || '').split(',').filter(Boolean));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), meta: (arg('meta', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), captives: argv.includes('--captives'), keys: argv.includes('--keys'), charm: argv.includes('--charm'), wisps: argv.includes('--wisps'), sail: argv.includes('--sail'), mill: argv.includes('--mill'), geyser: argv.includes('--geyser'), spring: argv.includes('--spring'), chalk: argv.includes('--chalk'), lamps: argv.includes('--lamps'), vein: argv.includes('--vein'), shaft: argv.includes('--shaft'), caravan: argv.includes('--caravan'), snareBlind: argv.includes('--snare-blind'), burrBlind: argv.includes('--burr-blind'), harvBlind: argv.includes('--harv-blind'), hurlBlind: argv.includes('--hurl-blind'), leopardBlind: argv.includes('--leopard-blind'), place: argv.includes('--place'), pendBlind: argv.includes('--pend-blind'), moleBlind: argv.includes('--mole-blind'), crowBlind: argv.includes('--crow-blind'), plough: argv.includes('--plough'), bank: argv.includes('--bank'), shade: argv.includes('--shade'), helm: argv.includes('--helm'), dew: argv.includes('--dew'), dewBlind: argv.includes('--dew-blind'), wolfBlind: argv.includes('--wolf-blind'), tea: argv.includes('--tea'), mortar: argv.includes('--mortar'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')), seed0: +arg('seed0', 0) });
+  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), meta: (arg('meta', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), captives: argv.includes('--captives'), keys: argv.includes('--keys'), charm: argv.includes('--charm'), wisps: argv.includes('--wisps'), sail: argv.includes('--sail'), mill: argv.includes('--mill'), geyser: argv.includes('--geyser'), spring: argv.includes('--spring'), chalk: argv.includes('--chalk'), lamps: argv.includes('--lamps'), vein: argv.includes('--vein'), shaft: argv.includes('--shaft'), caravan: argv.includes('--caravan'), snareBlind: argv.includes('--snare-blind'), burrBlind: argv.includes('--burr-blind'), harvBlind: argv.includes('--harv-blind'), hurlBlind: argv.includes('--hurl-blind'), leopardBlind: argv.includes('--leopard-blind'), place: argv.includes('--place'), pendBlind: argv.includes('--pend-blind'), moleBlind: argv.includes('--mole-blind'), crowBlind: argv.includes('--crow-blind'), plough: argv.includes('--plough'), bank: argv.includes('--bank'), shade: argv.includes('--shade'), helm: argv.includes('--helm'), dew: argv.includes('--dew'), dewBlind: argv.includes('--dew-blind'), wolfBlind: argv.includes('--wolf-blind'), tea: argv.includes('--tea'), drake: argv.includes('--drake'), mortar: argv.includes('--mortar'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')), seed0: +arg('seed0', 0) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
 }

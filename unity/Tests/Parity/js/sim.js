@@ -7,7 +7,9 @@ const ROOT = path.join(__dirname, '..', '..', '..', '..');
 function loadSim() {
   const src = ['config', 'core'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
   const names = [...src.matchAll(/^(?:const|function|let) ([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
-  return new Function(src + '\nreturn {' + [...new Set(names)].join(',') + '};')();
+  const S = new Function(src + '\nreturn {' + [...new Set(names)].join(',') + '};')();
+  globalThis.__lava = S.lavaPools;   // for the bot (--to-drake); frames.js sets it in the page
+  return S;
 }
 
 // a deterministic bot: flee foes within 80, drift toward the nearest gem
@@ -24,8 +26,13 @@ function loadSim() {
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
 // drained bar and its spill when it falls show up in a trace
 let plN = -1, plA = 0;
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake) {
   const h = s.hero;
+  if (toDrake && s.drake && (s.drake.st === 'egg' || s.drake.st === 'held')) {   // --to-drake: up to the dragon's egg (Драконье яйцо), then with it to the edge of the nearest fire (every second egg: into it)
+    const k = s.drake, h = s.hero; let to = { x: k.x, y: k.y - 5 }, near = 2;
+    if (k.st === 'held') { to = null; let bd = 1e9; if (s.drakeN > 1 || k.heat > 20) for (const [x, y] of globalThis.__lava(s, h.x, h.y + 5, 120)) { const d = Math.hypot(x - h.x, y - 5 - h.y); if (d < bd) { bd = d; to = { x, y: y - 5 }; near = 14; } } for (const z of s.hazards) if (z.kind === 'ember' && !z.dead) { const d = Math.hypot(z.x - h.x, z.y - h.y); if (d < bd) { bd = d; to = z; near = s.drakeN % 2 ? z.r + 6 : 2; } } }
+    if (to) { const dx = to.x - h.x, dy = to.y - h.y, d = Math.hypot(dx, dy); return d > near ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }; }
+  }
   if (toTea && s.samovar && s.samovar.st !== 'gone') {   // --to-tea: over the samovar's cones one by one (Самовар), then up to it for the tea
     const k = s.samovar, h = s.hero; let to = k, bd = 1e9;
     for (const c of k.cones) { const d = Math.hypot(c.x - h.x, c.y - 9 - h.y); if (c.ft < 0 && d < bd) { bd = d; to = c; } }

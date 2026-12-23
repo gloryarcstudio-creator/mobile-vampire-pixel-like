@@ -47,7 +47,7 @@ namespace Twilight.Core
         {
           var M = CONFIG.meteor; var h = s.hero;
           var dx = (h.x - z.x) / (z.r + h.r * 0.5); var dy = (h.y + CONFIG.bog.foot - z.y) / ((z.r + h.r * 0.5) * 0.62);
-          if (dx * dx + dy * dy < 1 && h.iframes <= 0) { hurtHero(s, z.dmg, "meteor"); s.rainHit = true; }
+          if (dx * dx + dy * dy < 1 && h.iframes <= 0) { hurtHero(s, drakeShell(s, z.dmg), "meteor"); s.rainHit = true; }
           var src = s.dmgSrc;
           s.dmgSrc = null;                              // not a weapon: stays out of the damage report
           forEnemiesNear(s, z.x, z.y, z.r, e => {

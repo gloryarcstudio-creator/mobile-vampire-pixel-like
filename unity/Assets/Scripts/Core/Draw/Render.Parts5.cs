@@ -740,5 +740,128 @@ namespace Twilight.Core
             l.globalAlpha = 1;
           }
         }
+        // Драконье яйцо: its nest on the ground (the back half of it, the rim comes before the egg), a sea-green ring that says pick
+        // it up; the circle the hatching burst takes in; the little dragon's shadow, and the ground its breath will scorch
+        static void drakeGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var k = s.drake; var C = CONFIG.drake; double cx = X(k.x), cy = Y(k.y);
+          if (k.st == "egg" || k.st == "lost") {
+            double up = Min(1, k.t / C.rise), fd = k.st == "lost" ? Max(0, 1 - k.stT / C.fade) : up; bool late = k.st == "egg" && k.t > C.life - 6 && Floor(s.t * 6) % 2 == 0;
+            l.globalAlpha = fd * 0.5; pxEllipse(l, Round(cx), Round(cy + 2), 20, 8, "#0a0608");
+            double r = C.take * PPU + 3 + Sin(s.t * 4) * 1.5;
+            l.globalAlpha = fd * (late ? 0.3 : 0.85); l.strokeStyle = "#6fe8d8"; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash * 0.8, 0, 0, PI * 2); l.stroke();
+            l.globalAlpha *= 0.16; l.fillStyle = "#6fe8d8"; l.beginPath(); l.ellipse(cx, cy, r, r * C.squash * 0.8, 0, 0, PI * 2); l.fill();
+          } else if (k.st == "held") {   // the open lava about him: rings to stand in
+            double R = (C.pool + C.near) * PPU, fy = s.hero.y + CONFIG.bog.foot;
+            foreach (var L in lavaPools(s, s.hero.x, fy, 150)) {
+              double px = X(L[0]), py = Y(L[1]); bool inn = Hypot(L[0] - s.hero.x, (L[1] - fy) / C.squash) < C.pool + C.near;
+              l.globalAlpha = inn ? 0.95 : 0.65 + 0.25 * Sin(s.t * 4); l.fillStyle = inn ? "#fff2b0" : "#ffb040";
+              for (int i = 0; i < 48; i++) { if (i % 4 == 3) continue; double a = i / 48.0 * PI * 2 + s.t * 0.35; l.fillRect(Round(px + Cos(a) * R), Round(py + Sin(a) * R * C.squash), 2, 1); }
+            }
+          } else if (k.st == "hatch") {
+            double q = k.stT / C.hatch, R = C.burst * PPU;
+            l.globalAlpha = 0.25 + 0.5 * q; l.fillStyle = "#8ff4e4";
+            for (int i = 0; i < 56; i++) { double a = i / 56.0 * PI * 2 + s.t * 0.8; l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * R * 0.8), i % 3 != 0 ? 1 : 2, 1); }
+            l.globalAlpha = 0.45; pxEllipse(l, Round(cx), Round(cy), 8, 3, "#0a0608");
+          } else if (k.st == "fly" || k.st == "gone") {
+            l.globalAlpha = 0.4 * (k.st == "gone" ? Max(0, 1 - k.stT / C.fade) : 1); pxEllipse(l, Round(cx), Round(cy + 1), 10, 4, "#0a0608");
+            if (k.blow > 0) {
+              double L = C.len * PPU, ux = Cos(k.a), uy = Sin(k.a);
+              l.globalCompositeOperation = "lighter";
+              for (int i = 1; i < 5; i++) glow(cx + ux * L * i / 4.6, cy + uy * L * i / 4.6, 10 + i * 8, "rgba(40,150,190,A)", 0.26);
+              l.globalCompositeOperation = "source-over";
+            }
+          }
+          l.globalAlpha = 1;
+        }
+        // …the egg in its nest: it settles up out of the ash, rocks now and then; hatching it stands by the hero, shaking
+        static void drawDragonEgg(Game s, Drake k, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.drake; double sx = Round(X(k.x)), sy = Round(Y(k.y));
+          if (sx < -40 || sy < -50 || sx > W + 40 || sy > H + 40) return;
+          if (k.st == "hatch") {
+            double q = k.stT / C.hatch, hop = Round(Abs(Sin(Min(1, q * 2.4) * PI)) * 10), sh = Floor(s.t * 40) % 2 != 0 ? 1 : -1;
+            l.globalCompositeOperation = "lighter"; glow(sx, sy - 11 - hop, 16 + 18 * q, "rgba(255,220,120,A)", 0.35 + 0.5 * q); l.globalCompositeOperation = "source-over";
+            spr("dregg", 3, sx + (q > 0.35 ? sh : 0), sy - 10 - hop);
+            for (int i = 0; i < 6; i++) { double a = i / 6.0 * PI * 2 + k.seed * 6, d = 9 + 26 * ((s.t * 2 + i * 0.37) % 1) * q; l.globalAlpha = q; l.fillStyle = "#fff2b0"; l.fillRect(Round(sx + Cos(a) * d), Round(sy - 11 - hop + Sin(a) * d), 2, 2); }
+            l.globalAlpha = 1;
+            return;
+          }
+          double up = Min(1, k.t / C.rise), al = k.st == "lost" ? Max(0, 1 - k.stT / C.fade) : 1; bool late = k.st == "egg" && k.t > C.life - 6 && Floor(s.t * 6) % 2 == 0; double sink = k.st == "lost" ? Round(12 * (1 - al)) : Round((1 - up) * (1 - up) * 18);
+          double beat = (s.t * 0.8 + k.seed) % 1, rock = beat < 0.24 ? Round(Sin(beat / 0.24 * PI * 4)) : 0;
+          spr("dreggNest", 0, sx, sy - 2, false, false, al * up);
+          l.save(); l.beginPath(); l.rect(sx - 14, sy - 40, 28, 43); l.clip();
+          spr("dregg", 0, sx + rock, sy - 9 + sink, false, false, al * (late ? 0.6 : 1));
+          l.restore();
+          spr("dreggNest", 1, sx, sy + 1, false, false, al * up);
+          l.globalCompositeOperation = "lighter"; glow(sx, sy - 9 + sink, 15, "rgba(90,230,210,A)", (0.18 + 0.12 * Sin(s.t * 3)) * al * up); l.globalCompositeOperation = "source-over";
+          l.globalAlpha = 1;
+        }
+        // …and all that is in the air: the egg over the hero's head with its bar, the heat streaming to it from the fires about; the
+        // little dragon on the wing, its breath of blue fire; at the end it soars away
+        static void drakeAir(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var k = s.drake; var C = CONFIG.drake; var h = s.hero;
+          if (k.st == "held") {
+            double hx = Round(X(h.x)), bob = h.moving ? Round(Abs(Sin(s.t * 9)) * 2) : Round(Sin(s.t * 2.5)), hy = Round(Y(h.y) - heroUp(s) - 27 - bob), qh = Min(1, k.heat / C.need); bool hot = k.fires > 0;
+            var fires = new List<double[]>();
+            foreach (var z in s.hazards) if (z.kind == "ember" && !z.dead && Hypot(z.x - h.x, z.y - h.y) < z.r + C.near) fires.Add(new[] { X(z.x), Y(z.y), z.x * 0.37 });
+            foreach (var p in lavaPools(s, h.x, h.y + CONFIG.bog.foot, C.pool + C.near)) fires.Add(new[] { X(p[0]), Y(p[1]), p[0] * 0.37 });
+            if (s.rift != null && s.rift.open) foreach (var p in s.rift.pts) if (Hypot(p[0] - h.x, p[1] - h.y - CONFIG.bog.foot) < C.near + 14) fires.Add(new[] { X(p[0]), Y(p[1]), p[0] * 0.37 });
+            foreach (var v in s.geysers) { var P = geyserPhase(v); if (P != null && P.blow && Hypot(v.x - h.x, v.y - h.y - CONFIG.bog.foot) < CONFIG.geyser.r + C.near) fires.Add(new[] { X(v.x), Y(v.y) - 10, v.x * 0.37 }); }
+            for (int f0 = 0; f0 < Min(fires.Count, 6); f0++) {
+              double fx = fires[f0][0], fy = fires[f0][1], sd = fires[f0][2];
+              for (int i = 0; i < 6; i++) {   // heat on its way into the shell
+                double p = (s.t * 1.6 + i / 6.0 + sd) % 1, x = fx + (hx - fx) * p + Sin(p * 9 + i + sd) * 3 * (1 - p), y = fy + (hy - fy) * p - Sin(p * PI) * 12;
+                l.globalAlpha = 0.35 + 0.6 * p; l.fillStyle = p > 0.66 ? "#fff2b0" : i % 2 != 0 ? "#ffb040" : "#ff7a24"; l.fillRect(Round(x), Round(y), p > 0.5 ? 1 : 2, 2);
+              }
+            }
+            l.globalAlpha = 1; l.globalCompositeOperation = "lighter"; glow(hx, hy, 14 + 12 * qh, hot ? "rgba(255,170,70,A)" : "rgba(90,230,210,A)", 0.2 + 0.35 * qh + (hot ? 0.15 : 0)); l.globalCompositeOperation = "source-over";
+            spr("dregg", (int)k.part, hx + (qh > 0.7 && Floor(s.t * 14) % 5 == 0 ? 1 : 0), hy);
+            double bw = 20, bx = hx - 10, by = hy - 17;   // how warm it is
+            l.fillStyle = "#0a0a14"; l.fillRect(bx - 1, by - 1, bw + 2, 5); l.fillStyle = "#2a3440"; l.fillRect(bx, by, bw, 3);
+            double f = Round(bw * qh); l.fillStyle = hot ? "#ff9a30" : "#4ac8bc"; l.fillRect(bx, by, f, 3); l.fillStyle = hot ? "#ffe6a0" : "#c6fff0"; l.fillRect(bx, by, f, 1);
+            return;
+          }
+          if (k.st != "fly" && k.st != "gone") return;
+          bool gone = k.st == "gone", on = k.blow > 0, near = !gone && !on && k.cd < 0.35 && k.stT < C.dur && k.stT > 0.7; double q = gone ? k.stT / C.fade : 0;
+          double grow = Min(1, k.stT / 0.35), sx = Round(X(k.x) + (gone ? k.face * 90 * q * q : 0)), sy = Round(Y(k.y) - C.up * PPU * (gone ? 1 : grow) - 3 + Sin(s.t * 5) * 2 - (gone ? 260 * q * q : 0)); bool late = !gone && k.stT > C.dur - 4 && Floor(s.t * 6) % 2 == 0;
+          if (on) {   // the breath, out of its jaws to the ground
+            double t = 1 - k.blow / C.blow, L = C.len * PPU * Min(1, t * 5), fade = Min(1, k.blow / 0.2), ux = Cos(k.a), uy = Sin(k.a), mx = sx + k.face * 14, my = sy - 2, ex = X(k.x), ey = Y(k.y) - 4;
+            for (int j = 0; j < 80; j++) {
+              double p = (j / 80.0 + s.t * 2.1) % 1, w = (5 + p * C.len * C.flare) * PPU, o = (hash(j, 5) - 0.5) * 1.7 * w * p, z = 2 + p * 6 * (0.6 + 0.7 * hash(j, 9));
+              double gx = ex + ux * L * p - uy * o, gy = ey + uy * L * p + ux * o, m = Min(1, p * 1.6), x = mx + (gx - mx) * m, y = my + (gy - my) * m;
+              l.globalAlpha = (0.85 - 0.6 * p) * fade; pxEllipse(l, Round(x), Round(y), Round(z), Round(z * 0.8), p < 0.22 ? "#f4fffb" : p < 0.45 ? "#a8fff0" : j % 3 != 0 ? "#3cc8e0" : "#2a78d8");
+            }
+            l.fillStyle = "#ffffff";
+            for (int j = 0; j < 14; j++) { double p = (j / 14.0 + s.t * 2.8) % 1, o = (hash(j, 21) - 0.5) * C.len * C.flare * PPU * p, gx = ex + ux * L * p - uy * o, gy = ey + uy * L * p + ux * o, m = Min(1, p * 1.6); l.globalAlpha = 0.9 * (1 - p) * fade; l.fillRect(Round(mx + (gx - mx) * m), Round(my + (gy - my) * m), 2, 1); }
+            l.globalAlpha = 1; l.globalCompositeOperation = "lighter"; glow(mx, my, 16, "rgba(120,240,255,A)", 0.6 * fade); l.globalCompositeOperation = "source-over";
+          }
+          spr("drakeling", on ? 5 : near ? 4 : (int)(Floor(s.t * (gone ? 16 : 10)) % 4), sx, sy, k.face < 0, false, gone ? Max(0, 1 - q * 0.8) : late ? 0.6 : 1);
+          if (gone) for (int i = 0; i < 8; i++) { double p = Max(0, q - i * 0.05), x = X(k.x) + k.face * 90 * p * p, y = Y(k.y) - C.up * PPU - 260 * p * p; l.globalAlpha = 0.8 * (1 - i / 8.0) * (1 - q); l.fillStyle = i % 2 != 0 ? "#ffd86a" : "#8ff4e4"; l.fillRect(Round(x + (hash(i, 3) - 0.5) * 10), Round(y + 8 + i * 2), 2, 2); }
+          l.globalAlpha = 1;
+        }
+        static void drakeFx(Game s, Fx f, Func<double, double> X, Func<double, double> Y)
+        {
+          double k = f.t / f.life;
+          if (f.type == "drakechip") {   // a crack runs over it: light and chips fly off
+            double cx = X(s.hero.x), cy = Y(s.hero.y) - 27;
+            l.globalCompositeOperation = "lighter"; glow(cx, cy, 20, "rgba(255,230,140,A)", 0.8 * (1 - k)); l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 9; i++) { double vx = (hash(i, f.seed) - 0.5) * 90, vy = -20 - 50 * hash(i + 9, f.seed), t = f.t; l.globalAlpha = 1 - k; l.fillStyle = i % 3 != 0 ? "#8ff4e4" : "#ffe27a"; l.fillRect(Round(cx + vx * t), Round(cy + vy * t + 110 * t * t), 2, 1); }
+          } else if (f.type == "drakehatch") {   // …the shell bursts: a ring of blue fire, the shards of it tumbling, gold sparks
+            double cx = X(f.x), cy = Y(f.y), R = f.r * PPU * Min(1, 0.25 + 1.5 * k), a = Max(0, 1 - k * 1.3);
+            l.globalCompositeOperation = "lighter"; glow(cx, cy - 8, f.r * PPU * 0.9, "rgba(120,240,220,A)", 0.8 * a); l.globalCompositeOperation = "source-over";
+            for (int j = 0; j < 2; j++) { double dr = j == 0 ? 0 : -2; l.globalAlpha = a; l.strokeStyle = j == 0 ? "#3cc8e0" : "#f4fffb"; l.lineWidth = j == 0 ? 3 : 1; l.beginPath(); l.ellipse(cx, cy, Max(1, R + dr), Max(1, (R + dr) * 0.8), 0, 0, PI * 2); l.stroke(); }
+            for (int i = 0; i < 14; i++) {
+              double b = i / 14.0 * PI * 2 + f.seed * 6, v = 40 + 50 * hash(i, f.seed), t = f.t, x = Round(cx + Cos(b) * v * t), y = Round(cy - 12 + Sin(b) * v * 0.6 * t - 60 * t + 170 * t * t), z = 2 + i % 3;
+              l.globalAlpha = Min(1, 2 * (1 - k)); l.fillStyle = "#0a2c3c"; l.fillRect(x - 1, y - 1, z + 2, z + 1); l.fillStyle = i % 4 == 0 ? "#ffe27a" : i % 2 != 0 ? "#5cd0c4" : "#c6fff0"; l.fillRect(x, y, z, z - 1);
+            }
+          } else {   // …it drinks up a fire: the flame streams off the ground up to its jaws
+            var D = s.drake; double x0 = X(f.x), y0 = Y(f.y), x1 = D != null ? X(D.x) + D.face * 12 : x0, y1 = D != null ? Y(D.y) - CONFIG.drake.up * PPU : y0 - 30;
+            for (int i = 0; i < 12; i++) { double p = Max(0, Min(1, k * 1.7 - i * 0.06)), x = x0 + (x1 - x0) * p + Sin(p * 8 + i) * 3 * (1 - p), y = y0 + (y1 - y0) * p - Sin(p * PI) * 8; if (p >= 1) continue; l.globalAlpha = 0.95; l.fillStyle = i % 3 == 0 ? "#fff2b0" : i % 3 == 1 ? "#ffb040" : "#ff7a24"; l.fillRect(Round(x), Round(y), 2, 2); }
+            l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Round(x0), Round(y0), 8, 4, "#1a1216");
+          }
+          l.globalAlpha = 1;
+        }
     }
 }
