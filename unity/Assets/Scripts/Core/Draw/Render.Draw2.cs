@@ -210,7 +210,7 @@ namespace Twilight.Core
           var fr = seenHero.fr; var sx = seenHero.sx; var sy = seenHero.sy; var blink = seenHero.blink; var hi = actors.IndexOf(heroActor);
           double over = 0;
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
-            var a = actors[i]; if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || T(a.dwS) || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
+            var a = actors[i]; if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.dewS != null || a.dewH != null || T(a.dwS) || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
             if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -678,6 +678,7 @@ namespace Twilight.Core
             foreach (var p in s.stubs) if (CONFIG.hero.stub.life - p.t > 0.6) light(X(p.x), Y(p.y) - 6, 26, 0.55 * Min(1, p.t / 0.25));   // Свечница's candle stubs
             if (T(s.chalk)) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
             if (s.shaft != null && !s.shaft.end) foreach (var (x, y) in new[] { (s.shaft.ax, s.shaft.ay), (s.shaft.bx, s.shaft.by) }) light(X(x), Y(y) - 14, 22, 0.55 * Min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
+            if (s.sundew != null) { var k = s.sundew; var H = dewHead(s, k, X, Y); var B = k.end == "bloom"; if (k.end != "wither") light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
             if (T(s.rick) && s.rick.lit && !T(s.rick.end)) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
             if (T(s.vein) && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
             if (s.caravan != null) { var v = s.caravan; var fd = v.end ? Max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; foreach (var c in v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly

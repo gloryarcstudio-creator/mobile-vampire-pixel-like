@@ -559,6 +559,16 @@ const CONFIG = {
   // away over `fade` s. Not lit in `life` s, the wind takes it. Placed by a hash of the run's seed. Not in the finale
   rick: { first: 155, every: 150, dist: [44, 64], r: 13, squash: 0.62, rise: 0.5, slow: 0.4, life: 40, hits: 2, rest: 0.2, burn: 8, R: 26,
           tick: 0.5, catch: 3, fire: 6, ember: 0.5, emberR: 80, fly: 0.45, land: 9, fade: 1.6 },
+  // Туманная топь: Росянка. Every `every` s (from `first`) a giant sundew unfolds `dist` from the hero (ahead of him if he
+  // walks) on firm ground, over `rise` s, and stays `life` s. Every `gap` s it snaps at whoever is nearest to it within
+  // `reach` (an ellipse `squash` as deep as wide), foe or hero: for the last `wind` s it leans to him, and the hero is only
+  // taken once he has been the nearest that long. A common foe, a flier too, goes down whole; an elite loses `bite` of its
+  // greatest health; the hero is stung for `hurt`; guardians and spirits are not to its taste. With nobody near it looks
+  // again after `look` s. Fed `need` times it blooms (`bloom` s in all, the flower opening after `swell`): all it ate comes
+  // back to the hero as crystals worth `spill` × as much, `gems` of them, and he mends `heal`. Not fed in time it withers over `wither` s and lets fall what
+  // it ate, no more. Placed by a hash of the run's seed. Not in the finale
+  sundew: { first: 140, every: 150, dist: [38, 54], squash: 0.75, rise: 0.8, life: 36, reach: 34, gap: 0.9, wind: 0.45, look: 0.25, need: 12,
+            bite: 0.12, hurt: 7, spill: 2, gems: 12, heal: 25, swell: 0.45, bloom: 2.6, wither: 1.6 },
   // Сумеречный лес: Сухостой. Every `every` s (from `first`) a dead tree comes out of the mist `dist` from the hero (ahead of
   // him if he walks) over `rise` s. It lies in the grid beside the lanterns, `r` round at its foot: the `hits`-th blow of the
   // hero's weapons (one counts every `rest` s) fells it: of the sixteen ways round it falls the one with the most foes under
@@ -1957,7 +1967,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true,
@@ -1982,7 +1992,7 @@ const MAPS = {
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
   marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. Водомерки носятся по прямой и брызжут назад, а цапли поджидают в топи у тебя на пути. В прилив трясина разливается, болотные огни манят за собой по топи, а в белом мороке враги теряют тебя из виду.',
-    cost: 450, unlockAt: 780, bog: true, tide: true, wisps: true, murk: true,
+    cost: 450, unlockAt: 780, bog: true, tide: true, wisps: true, murk: true, sundew: true,
     roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver', 'strider', 'heron'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
     look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
@@ -2341,6 +2351,7 @@ const TIPS = {
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
   deadwood: { run: true, text: 'Сухостой! Ударь по мёртвому дереву трижды, и оно рухнет туда, где врагов гуще, придавив всех под стволом. Поваленный ствол ещё долго преграждает врагам путь, а ты через него перешагнёшь.' },
+  sundew: { run: true, text: 'Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов' },
   rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
@@ -2430,6 +2441,7 @@ const ACHIEVEMENTS = {
   wildfire:  { name: 'Лесной пал',       text: 'Пусть одна сухая гроза сожжёт 70 врагов', stat: 'thunderBest', goal: 70, gold: 120, maps: ['forest'] },
   watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150, maps: ['ruins'] },
   murkGhost: { name: 'Призрак в тумане', text: 'Пусть в одном болотном мороке 250 врагов разом потеряют тебя из виду', stat: 'murkBest', goal: 250, gold: 120, maps: ['marsh'] },
+  dewBloom:  { name: 'Цветовод',        text: 'Четырежды накорми росянку досыта за один забег', stat: 'dewBlooms', goal: 4, gold: 150, maps: ['marsh'] },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150, maps: ['marsh'] },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150, maps: ['dunes'] },
   sailRam:    { name: 'Лихой кормчий', text: 'Протарань песчаной ладьёй 30 врагов за одну поездку', stat: 'sailBest', goal: 30, gold: 150, maps: ['dunes'] },

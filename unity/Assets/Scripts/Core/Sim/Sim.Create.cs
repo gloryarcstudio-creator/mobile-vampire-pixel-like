@@ -450,6 +450,7 @@ namespace Twilight.Core
                 hornN = 0, hornAt = -1e9, hornBlows = 0, hornFoes = 0, hornFrights = 0, hornBest = 0,
                 leechXp = 0, leechT = 0, leechAt = -1e9, leechSpills = 0, leechBack = 0,
                 dwT = 1e9, dw = null, dwN = 0, dwHits = 0, dwFelled = 0, dwCrushed = 0, dwKills = 0, dwHero = 0, dwGone = 0, dwBest = 0,
+                sundewT = 1e9, sundew = null, dewN = 0, dewEaten = 0, dewBites = 0, dewHits = 0, dewBlooms = 0, dewWithers = 0, dewXp = 0,
                 rickT = 1e9, rick = null, rickN = 0, rickLit = 0, rickByFoe = 0, rickGone = 0, rickSet = 0, rickKills = 0, rickEmbers = 0, rickBest = 0,
                 ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
@@ -706,6 +707,7 @@ namespace Twilight.Core
             if (M.plough) s.ploughT = CONFIG.plough.first;
             if (M.longshade) s.lshadeT = CONFIG.longshade.first;
             if (M.rick) s.rickT = CONFIG.rick.first;
+            if (M.sundew) s.sundewT = CONFIG.sundew.first;
             if (M.deadwood) s.dwT = CONFIG.deadwood.first;
             if (M.cavein) s.caveT = CONFIG.cavein.first;
             if (M.gas) s.gasT = CONFIG.gas.first;

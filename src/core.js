@@ -88,6 +88,7 @@ function createGame(seed, opts = {}) {
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+    sundewT: 1e9, sundew: null, dewN: 0, dewEaten: 0, dewBites: 0, dewHits: 0, dewBlooms: 0, dewWithers: 0, dewXp: 0,   // Росянка: the next, the one now, how many unfolded, foes eaten, elites bitten, times it stung the hero, bloomed, withered, crystals' worth given back
     rickT: 1e9, rick: null, rickN: 0, rickLit: 0, rickByFoe: 0, rickGone: 0, rickSet: 0, rickKills: 0, rickEmbers: 0, rickBest: 0,   // Скирда: the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
     ploughT: 1e9, plough: null, ploughN: 0, ploughTaken: 0, ploughGone: 0, ploughRings: 0, ploughHits: 0, ploughKills: 0, ploughBest: 0,   // Обережная борозда: the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
     funnelT: 1e9, funnel: null, funnels: 0, funnelEv: 0, funnelBest: 0, funnelHits: 0, funnelKills: 0,   // Воронка
@@ -159,6 +160,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
   if (MAPS[s.mapId].longshade) s.lshadeT = CONFIG.longshade.first;
   if (MAPS[s.mapId].rick) s.rickT = CONFIG.rick.first;
+  if (MAPS[s.mapId].sundew) s.sundewT = CONFIG.sundew.first;
   if (MAPS[s.mapId].deadwood) s.dwT = CONFIG.deadwood.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
@@ -517,6 +519,7 @@ function stepGame(s, dt, input) {
   if (s.lshade || s.t >= s.lshadeT) longshadeSystem(s, dt);
   if (s.rick || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
   if (s.dw || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
+  if (s.sundew || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
   if (s.carrion.length) carrionSystem(s, dt);   // Падаль
   fairySystem(s, dt);
@@ -3333,6 +3336,83 @@ function rickSystem(s, dt) {
       k.embers.push({ x: k.x, y: k.y - 10, tx: o.x, ty: o.y, t: 0 });
     }
   }
+}
+// Росянка (maps with `sundew`): a giant sundew unfolds near the hero and every beat snaps at whoever is nearest to it, foe
+// or hero. Fed in time it blooms and gives the hero twice what it ate; not fed it withers. Placed by a hash of the run's seed
+const dewDist = (k, x, y) => Math.hypot(x - k.x, (y - k.y) / CONFIG.sundew.squash);
+const dewable = e => !e.prop && !e.boss && !ENEMIES[e.type].ghost && (e.elite ? !e.dead && !e.sleep && !e.under && !e.illusion && !(e.riseT > 0) && !e.blink && !e.bub : edible(e));
+function dewPrey(s, k) {   // whom it leans to: the nearest within reach, a foe or 'hero' (never one in the air on a geyser's steam)
+  const C = CONFIG.sundew, h = s.hero;
+  let best = null, bd = C.reach;
+  forEnemiesNear(s, k.x, k.y, C.reach, e => {
+    if (!dewable(e)) return;
+    const d = dewDist(k, e.x, e.y + e.r * 0.6);
+    if (d < bd) { bd = d; best = e; }
+  });
+  return !h.fly && dewDist(k, h.x, h.y + CONFIG.bog.foot) < bd ? 'hero' : best;
+}
+// it gives back what it ate: in bloom it comes flying to the hero, `spill` × its worth, and he mends; withering it drops it
+function dewSpill(s, k) {
+  const C = CONFIG.sundew, h = s.hero, up = k.end === 'bloom', n = up ? C.gems : Math.min(6, k.ate), v = k.xp * (up ? C.spill : 1) / Math.max(1, n);
+  if (v > 0) for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + k.seed * 6, r = up ? 12 + (i % 3) * 5 : 7 + (i % 2) * 4, g = dropGem(s, k.x + Math.cos(a) * r, k.y + Math.sin(a) * r * C.squash, v);
+    if (up) { g.mag = true; g.age = -0.15 - (i % 4) * 0.08; }   // out first, then home to him
+  }
+  if (v > 0) s.dewXp += v * n;
+  if (up) {
+    const hp0 = h.hp; h.hp = Math.min(h.maxHp, h.hp + C.heal); s.dewBlooms++;
+    if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+  } else s.dewWithers++;
+  s.events.push(up ? 'dewbloom' : 'dewgone');
+}
+function sundewSystem(s, dt) {
+  const C = CONFIG.sundew, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.sundew && s.t >= s.sundewT) {
+    s.sundewT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.dewN, u = j => bogHash(s.bogSeed, 4500 + n, j);
+    let x = 0, y = 0;
+    for (let j = 0; j < 8; j++) {   // on firm ground
+      const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(j * 2 + 1) - 0.5) * (1.4 + j * 0.6) : u(j * 2 + 1) * Math.PI * 2, d = C.dist[0] + u(j * 2 + 2) * (C.dist[1] - C.dist[0]);
+      x = h.x + Math.cos(a) * d; y = h.y + foot + Math.sin(a) * d * 0.9;
+      if (!bogAt(s, x, y) && !bogAt(s, x - 12, y) && !bogAt(s, x + 12, y)) break;
+    }
+    s.sundew = { n, x, y, t: 0, cd: C.gap, ate: 0, xp: 0, onHero: 0, prey: 0, snapAt: -1e9, tx: 0, ty: 0, meal: null, flip: false, end: null, endT: 0, seed: u(0) };
+    s.events.push('dewup');
+  }
+  const k = s.sundew;
+  if (!k) return;
+  k.t += dt;
+  if (k.end) {
+    const was = k.endT; k.endT += dt;
+    if (k.end === 'bloom' && was < C.swell && k.endT >= C.swell) dewSpill(s, k);   // the flower opens
+    if (k.endT >= C[k.end]) s.sundew = null;
+    return;
+  }
+  if (k.t < C.rise) return;
+  if (k.t >= C.life) { k.end = 'wither'; k.prey = 0; dewSpill(s, k); return; }
+  k.cd -= dt;
+  if (k.cd >= C.wind) { k.prey = 0; k.onHero = 0; return; }
+  const prey = dewPrey(s, k), me = prey === 'hero';
+  k.prey = me ? -1 : prey ? prey.id : 0;   // whom it leans to: −1 the hero, else the foe's id
+  k.onHero = me ? k.onHero + dt : 0;
+  if (!prey) { k.cd = Math.max(k.cd, C.look); return; }
+  if (k.cd > 0 || (me && (k.onHero < C.wind || h.iframes > 0 || h.dashT > 0))) return;
+  k.cd = C.gap; k.snapAt = s.t; k.onHero = 0;
+  k.tx = prey === 'hero' ? h.x : prey.x; k.ty = prey === 'hero' ? h.y : prey.y; k.meal = null;
+  if (me) { if (hurtHero(s, C.hurt, 'sundew', k.x, k.y)) s.dewHits++; s.events.push('dewbite'); return; }
+  if (prey.elite) {   // a mouthful of an elite
+    s.dewBites++; k.xp += prey.xp * C.bite;
+    const src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    damageEnemy(s, prey, prey.maxHp * C.bite, 0, 0, 0);
+    s.dmgSrc = src;
+  } else {   // gone whole: it counts as felled, its crystals stay in the flower
+    prey.dead = true; k.meal = prey.spr || ENEMIES[prey.type].sprite; k.flip = h.x < prey.x;
+    k.xp += prey.xp; s.kills++; s.killsBy[prey.type] = (s.killsBy[prey.type] || 0) + 1; s.dewEaten++;
+  }
+  k.ate++;
+  s.events.push('dewsnap');
+  if (k.ate >= C.need) { k.end = 'bloom'; k.prey = 0; s.events.push('dewfed'); }
 }
 // Сухостой (maps with `deadwood`): a dead tree comes out of the mist near the hero. The hero's blows (it lies in the grid
 // beside the lanterns) fell it away from the blow that does it: it creaks, then comes down on all under its trunk, and the
@@ -10195,6 +10275,7 @@ function loadRun(json) {
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
   for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
+  s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
   for (const k of ['leafPool', 'leafCalm', 'leafIn', 'leafMended', 'leafMends']) s[k] = s[k] || 0; s.leafOn = !!s.leafOn;   // and before Подорожник (C263)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
@@ -10233,7 +10314,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

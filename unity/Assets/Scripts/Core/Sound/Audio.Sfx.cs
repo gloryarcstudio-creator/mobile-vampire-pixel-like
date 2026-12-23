@@ -29,10 +29,10 @@ namespace Twilight.Core.Sound
             "gem", "shoot", "coin", "rune", "runeburst", "flare", "zap", "cast",
             "castup", "draw", "loose", "throw", "bite", "leap", "pounce", "cut",
             "clank", "crush", "strew", "cattrip", "propbreak", "idolshot", "sling", "ricochet",
-            "meteor", "swallow", "gulp", "reap", "sickle", "bladeswing", "prism", "hammerup",
-            "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit",
-            "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance",
-            "charmglance", "charmchip", "fright"
+            "meteor", "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism",
+            "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block",
+            "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc",
+            "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -47,8 +47,8 @@ namespace Twilight.Core.Sound
             ["bossdown"] = 900, ["starshard"] = 500, ["magnet"] = 400, ["freeze"] = 450, ["drum"] = 450, ["flies"] = 400,
             ["ward"] = 400, ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450, ["revive"] = 600, ["omen"] = 600,
             ["vowkept"] = 600, ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300, ["lorddown"] = 900, ["enrage"] = 600,
-            ["guardrage"] = 600, ["finale"] = 900, ["cavein"] = 500, ["gasboom"] = 350, ["avalhit"] = 450, ["siegelock"] = 250,
-            ["shackle"] = 300, ["gameover"] = 900, ["victory"] = 1000
+            ["guardrage"] = 600, ["dewbloom"] = 500, ["finale"] = 900, ["cavein"] = 500, ["gasboom"] = 350, ["avalhit"] = 450,
+            ["siegelock"] = 250, ["shackle"] = 300, ["gameover"] = 900, ["victory"] = 1000
         };
 
         Dictionary<string, (double ms, Action fn)> SFX;
@@ -531,6 +531,12 @@ namespace Twilight.Core.Sound
                 ["dwcreak"] = (700, () => { tone(70, 96, 0.7, "sawtooth", 0.02); tone(140, 118, 0.6, "square", 0.006, 0.1); for (int i = 0; i < 4; i++) tone(1200 - i * 150, 900, 0.02, "square", 0.004, 0.15 + i * 0.13); }),   // felled: the trunk groans, fibres crack
                 ["dwfall"] = (500, () => { tone(90, 30, 0.5, "sine", 0.06); roar(0.5, 0.05, 0.2); scrape(0.4, 0.03); for (int i = 0; i < 5; i++) tone(2000 - i * 250, 1200, 0.02, "square", 0.005, 0.05 + i * 0.05); }),   // it crashes down, twigs snapping
                 ["dwgone"] = (600, () => { puff(0.6, 0.012); Each(new double[] { 523, 392 }, (f, i) => tone(f, f * 0.97, 0.4, "triangle", 0.006, i * 0.18)); }),   // not felled, it sinks back into the mist
+                ["dewup"] = (800, () => { puff(0.5, 0.014); Each(new double[] { 262, 330, 392, 494 }, (f, i) => tone(f, f * 1.06, 0.22, "sine", 0.014, 0.08 + i * 0.09)); tone(1760, 1900, 0.12, "triangle", 0.005, 0.5); }),   // Росянка: it unfolds, leaf after leaf, a drop rings
+                ["dewsnap"] = (120, () => { tone(260, 820, 0.07, "sine", 0.035); tone(700, 170, 0.12, "triangle", 0.028, 0.08); tone(150, 90, 0.1, "sine", 0.035, 0.2); }),   // it darts out, snaps, and gulps
+                ["dewbite"] = (300, () => { tone(300, 900, 0.07, "sawtooth", 0.02); tone(520, 120, 0.2, "square", 0.022, 0.06); puff(0.12, 0.03); }),   // it stings the hero
+                ["dewfed"] = (600, () => { tone(110, 240, 0.45, "sine", 0.045); tone(330, 620, 0.42, "triangle", 0.012); }),   // fed, it swells
+                ["dewbloom"] = (900, () => { Each(new double[] { 523, 659, 784, 1047, 1319 }, (f, i) => tone(f, f, 0.5, "triangle", 0.018, i * 0.08)); puff(0.5, 0.025); }),   // and bursts into flower
+                ["dewgone"] = (600, () => { Each(new double[] { 494, 415, 330, 262 }, (f, i) => tone(f, f * 0.94, 0.3, "triangle", 0.009, i * 0.13)); scrape(0.5, 0.01); }),   // not fed, it withers
                 ["rickup"] = (800, () => { scrape(0.45, 0.025); puff(0.3, 0.02); Each(new double[] { 392, 523 }, (f, i) => tone(f, f, 0.4, "triangle", 0.01, 0.15 + i * 0.12)); }),   // Скирда: hay rustles up out of the rye
                 ["rickhit"] = (150, () => { scrape(0.14, 0.03); tone(150, 110, 0.08, "sine", 0.03); }),   // a blow in the hay: a soft thump and a rustle
                 ["ricklit"] = (400, () => { roar(0.8, 0.07, 0.15); tone(90, 50, 0.4, "sine", 0.05); for (int i = 0; i < 5; i++) tone(1800 - i * 200, 900, 0.03, "square", 0.006, 0.08 + i * 0.07); }),   // it goes up with a whoosh and a crackle

@@ -2397,6 +2397,82 @@ function createRenderer(canvas) {
     spr('deadtree', 3, sx, sy - 40, false, false, al);
     l.globalAlpha = 1;
   }
+  // Росянка: where its head is, in screen pixels: swaying over the leaves, leaning to its prey, darting out to it and back
+  const DEW = { neck: 26, out: 0.1, back: 0.28, bulge: 0.4 };
+  function dewHead(s, k, X, Y) {
+    const C = CONFIG.sundew, bx = X(k.x), by = Y(k.y), q = Math.min(1, k.t / C.rise), up = q * q * (3 - 2 * q), since = s.t - k.snapAt;
+    let x = bx + Math.sin(s.t * 1.7 + k.seed * 6) * 2.5, y = by - 8 - (DEW.neck + 5 * k.ate / C.need) * up + Math.sin(s.t * 2.3) * 1.2;
+    if (since < DEW.out + DEW.back) {   // it darts out and comes back with what it caught
+      const u = since < DEW.out ? since / DEW.out : 1 - (since - DEW.out) / DEW.back, w = u * u * (3 - 2 * u);
+      x += (X(k.tx) - x) * w; y += (Y(k.ty) - 4 - y) * w;
+    } else if (k.prey && !k.end) {
+      const o = k.prey < 0 ? s.hero : s.enemies.find(e => e.id === k.prey);
+      if (o) { const dx = X(o.x) - x, dy = Y(o.y) - y, d = Math.hypot(dx, dy) || 1, w = Math.max(0, Math.min(1, 1 - k.cd / C.wind)); x += dx / d * 12 * w; y += dy / d * 9 * w; }
+    }
+    if (k.end === 'wither') { const w = Math.min(1, k.endT / (C.wither * 0.55)); x += (k.seed < 0.5 ? -15 : 15) * w; y += 27 * w * w; }
+    return { x, y, bx, by: by - 7, since, up };
+  }
+  // the ground under it: how far it reaches, a bead for each foe it wants, red ones for those it has had; whoever it leans
+  // to is ringed, the hero in red
+  function dewGround(s, X, Y) {
+    const k = s.sundew, C = CONFIG.sundew, cx = X(k.x), cy = Y(k.y), fd = k.end ? Math.max(0, 1 - k.endT / 0.6) : Math.min(1, k.t / C.rise);
+    pxEllipse(l, cx, cy, 24 * fd, 9 * fd, 'rgba(16,8,14,0.4)');
+    if (fd <= 0) return;
+    const R = C.reach * PPU * (k.end === 'bloom' ? 1 + k.endT : 1) * (0.6 + 0.4 * fd), S = R * C.squash, me = k.prey < 0, late = !k.end && k.t > C.life - 5 && Math.floor(s.t * 6) % 2 === 0;
+    l.fillStyle = me ? 'rgba(255,70,80,0.9)' : 'rgba(255,150,176,0.75)';
+    l.globalAlpha = fd * (late ? 0.45 : 1);
+    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2 + s.t * 0.12; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * S), i % 2 ? 1 : 2, 1); }
+    for (let i = 0; i < C.need; i++) {
+      const a = i / C.need * Math.PI * 2 - Math.PI / 2, x = Math.round(cx + Math.cos(a) * R), y = Math.round(cy + Math.sin(a) * S), on = i < k.ate, new1 = i === k.ate - 1 && s.t - k.snapAt < 0.5;
+      l.fillStyle = '#1a0a14'; l.fillRect(x - 2, y - 3, 5, 6);
+      l.fillStyle = on ? (new1 ? '#ffffff' : '#ff4a68') : '#5a4a58'; l.fillRect(x - 1, y - 2, 3, 4);
+      if (on) { l.fillStyle = '#ffd0d8'; l.fillRect(x - 1, y - 2, 1, 1); }
+    }
+    const o = me ? s.hero : k.prey ? s.enemies.find(e => e.id === k.prey) : null;
+    if (o && !k.end) {
+      const w = Math.max(0, Math.min(1, 1 - k.cd / C.wind)), ox = X(o.x), oy = Y(o.y + (me ? CONFIG.bog.foot : o.r * 0.6)), r = (me ? 11 : o.r * PPU + 3) + (1 - w) * 10;
+      l.strokeStyle = me ? '#ff3a4a' : '#ff9ab4'; l.lineWidth = me ? 2 : 1; l.globalAlpha = 0.35 + 0.65 * w;
+      l.beginPath(); l.ellipse(ox, oy, r, r * 0.55, 0, 0, Math.PI * 2); l.stroke();
+      if (me) { l.fillStyle = 'rgba(255,58,74,0.25)'; l.beginPath(); l.ellipse(ox, oy, r, r * 0.55, 0, 0, Math.PI * 2); l.fill(); }
+    }
+    l.lineWidth = 1; l.globalAlpha = 1;
+  }
+  // its neck and head, over the crowd: the caught foe in its maw on the way back, a lump going down the neck after it
+  function drawDewHead(s, k, X, Y) {
+    const C = CONFIG.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom', al = k.end ? Math.max(0, Math.min(1, (C[k.end] - k.endT) / 0.5)) : 1;
+    const g = Math.min(2, Math.floor(k.ate / C.need * 3)), hx = Math.round(H.x), hy = Math.round(H.y);
+    const mx = (H.bx * 2 + H.x) / 3, my = Math.min(H.y, H.by) - (k.end === 'wither' ? 14 : 4), n = Math.max(10, Math.ceil(Math.hypot(H.x - H.bx, H.y - H.by) / 2));
+    const lump = H.since > DEW.out + DEW.back && H.since < DEW.out + DEW.back + DEW.bulge && k.ate ? 1 - (H.since - DEW.out - DEW.back) / DEW.bulge : -1, dry = k.end === 'wither';
+    l.globalAlpha = al;
+    for (const [w, c] of [[5, dry ? '#120c08' : '#0e1c14'], [3, dry ? '#6a4c30' : '#3e7a3a'], [1, dry ? '#8e6e48' : '#86c45c']]) {
+      l.fillStyle = c;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, v = 1 - u, x = v * v * H.bx + 2 * v * u * mx + u * u * H.x, y = v * v * H.by + 2 * v * u * my + u * u * H.y, f = lump >= 0 && Math.abs(u - lump) < 0.12 && w > 1 ? 4 : 0;
+        l.fillRect(Math.round(x - (w + f) / 2), Math.round(y - (w + f) / 2), w + f, w + f);
+      }
+    }
+    if (k.meal && H.since < DEW.out + DEW.back) {   // whom it caught: there till it bites, then in its maw, drawn in as it comes back
+      const list = SP[k.meal], im = list && list[0], out = H.since < DEW.out, q = out ? 1 : 1 - 0.65 * (H.since - DEW.out) / DEW.back;
+      if (im) { const w = Math.max(1, Math.round(im.w * q)), h = Math.max(1, Math.round(im.h * q)); l.drawImage(k.flip ? im.f : im.n, Math.round((out ? X(k.tx) : H.x) - w / 2), Math.round((out ? Y(k.ty) : H.y + 3) - h / 2), w, h); }
+    }
+    const shut = H.since >= DEW.out && H.since < DEW.out + DEW.back + 0.1, open = !k.end && !shut && (H.since < DEW.out || k.prey !== 0);
+    if (B) {   // fed: it trembles, swells, and bursts into flower, petals and dew flying
+      const q = k.endT - C.swell;
+      if (q < 0) spr('sundewHead', 2, hx + (Math.floor(s.t * 40) % 2 ? 1 : -1), hy, false, q > -0.1, al);
+      else {
+        l.globalCompositeOperation = 'lighter'; glow(hx, hy, 26 + 10 * Math.sin(Math.min(1, q) * Math.PI), 'rgba(255,170,200,A)', 0.45 * al); l.globalCompositeOperation = 'source-over';
+        if (q < 0.5) { l.strokeStyle = `rgba(255,214,228,${(0.8 * (1 - q / 0.5)).toFixed(3)})`; l.beginPath(); l.ellipse(H.bx, H.by + 7, 14 + q * 110, (14 + q * 110) * C.squash, 0, 0, Math.PI * 2); l.stroke(); }   // a ring runs out over the ground
+        for (let i = 0; i < 26; i++) {
+          const a = i / 26 * Math.PI * 2 + k.seed * 9, v = 26 + 52 * hash(i, k.seed), d = v * Math.min(1, q * 1.3) * (1.2 - 0.2 * q), x = Math.round(hx + Math.cos(a) * d + Math.sin(s.t * 3 + i) * 2), y = Math.round(hy + Math.sin(a) * d * 0.7 + q * q * 9);
+          l.globalAlpha = al * Math.max(0, 1 - q / 1.9);
+          const flat = (i + Math.floor(q * 5 + hash(i, 3) * 2)) % 2;   // each petal turns as it falls
+          l.fillStyle = '#7a2a4a'; l.fillRect(x - 1, y - 1, flat ? 5 : 4, flat ? 4 : 5); l.fillStyle = i % 4 === 0 ? '#d8f4ff' : i % 2 ? '#ffb4cc' : '#ffeef4'; l.fillRect(x, y, flat ? 3 : 2, flat ? 2 : 3);
+        }
+        spr('sundewHead', 6, hx, hy, false, q < 0.06, al);
+      }
+    } else spr('sundewHead', dry ? 7 : g + (open ? 3 : 0), hx, hy, false, false, al);
+    l.globalAlpha = 1;
+  }
   // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
   // the scorch fades with the smoke
   function rickGround(s, X, Y) {
@@ -4958,6 +5034,7 @@ function createRenderer(canvas) {
     if (s.sail) sailGround(s, X, Y);   // Песчаная ладья: where to step aboard
     if (s.plough) ploughGround(s, X, Y);   // Обережная борозда: the furrow, and where the plough waits
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
+    if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
     if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
@@ -5126,6 +5203,7 @@ function createRenderer(canvas) {
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
+    if (s.sundew) { const k = s.sundew; actors.push({ dewS: k, x: k.x, y: k.y - CONFIG.bog.foot }, { dewH: k, x: k.x, y: 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
@@ -5447,6 +5525,14 @@ function createRenderer(canvas) {
         }
         const hit = k.st === 'stand' && s.t - k.restAt < 0.15, late = k.st === 'stand' && k.t > C.life - 4 && Math.floor(s.t * 8) % 4 === 0;
         spr('deadtree', Math.min(2, k.hits), sx + (hit || late ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0), sy - 40, false, false, al);
+        continue;
+      }
+      if (a.dewH) { drawDewHead(s, a.dewH, X, Y); continue; }
+      if (a.dewS) {   // Росянка: its leaves unfold flat on the ground
+        const k = a.dewS, C = CONFIG.sundew, q = Math.min(1, k.t / C.rise), dry = k.end === 'wither', sx = X(k.x), sy = Y(k.y), al = k.end ? Math.max(0, Math.min(1, (C[k.end] - k.endT) / 0.5)) : 1;
+        if (q < 1) { l.save(); l.beginPath(); l.rect(sx - 24 * q, sy - 24, 48 * q, 36); l.clip(); }
+        spr('sundewBase', dry && k.endT > 0.3 ? 1 : 0, sx, sy - 2, false, false, al);
+        if (q < 1) l.restore();
         continue;
       }
       if (a.rickS) {   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
@@ -6281,7 +6367,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.dewS || a.dewH || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -6737,6 +6823,7 @@ function createRenderer(canvas) {
         for (const p of s.stubs) if (CONFIG.hero.stub.life - p.t > 0.6) light(X(p.x), Y(p.y) - 6, 26, 0.55 * Math.min(1, p.t / 0.25));   // Свечница's candle stubs
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
+        if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
         if (s.caravan) { const v = s.caravan, fd = v.end ? Math.max(0, 1 - v.endT / CONFIG.caravan.fade) : 1; for (const c of v.camels) light(X(c.x), Y(c.y) - 18, 30, 0.32 * fd); }   // Призрачный караван: the ghosts glow faintly

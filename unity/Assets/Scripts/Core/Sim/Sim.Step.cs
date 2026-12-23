@@ -195,6 +195,7 @@ namespace Twilight.Core
             if (s.lshade != null || s.t >= s.lshadeT) longshadeSystem(s, dt);
             if (s.rick != null || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
             if (s.dw != null || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
+            if (s.sundew != null || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
             if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
             if (s.carrion.Count > 0) carrionSystem(s, dt);   // Падаль
             fairySystem(s, dt);

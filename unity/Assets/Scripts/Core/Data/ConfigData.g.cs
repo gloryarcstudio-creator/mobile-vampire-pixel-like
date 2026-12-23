@@ -908,6 +908,28 @@ namespace Twilight.Core
                     land = 9.0,
                     fade = 1.6,
                 },
+                sundew = new CfgSundew
+                {
+                    first = 140.0,
+                    every = 150.0,
+                    dist = new double[] { 38.0, 54.0 },
+                    squash = 0.75,
+                    rise = 0.8,
+                    life = 36.0,
+                    reach = 34.0,
+                    gap = 0.9,
+                    wind = 0.45,
+                    look = 0.25,
+                    need = 12.0,
+                    bite = 0.12,
+                    hurt = 7.0,
+                    spill = 2.0,
+                    gems = 12.0,
+                    heal = 25.0,
+                    swell = 0.45,
+                    bloom = 2.6,
+                    wither = 1.6,
+                },
                 deadwood = new CfgDeadwood
                 {
                     first = 100.0,
@@ -4472,6 +4494,7 @@ namespace Twilight.Core
                 "longshade",
                 "rick",
                 "deadwood",
+                "sundew",
             };
         }
 
@@ -4695,6 +4718,7 @@ namespace Twilight.Core
                     tide = true,
                     wisps = true,
                     murk = true,
+                    sundew = true,
                     roster = new string[]
                     {
                         "mudling",
@@ -6148,6 +6172,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Сухостой! Ударь по мёртвому дереву трижды, и оно рухнет туда, где врагов гуще, придавив всех под стволом. Поваленный ствол ещё долго преграждает врагам путь, а ты через него перешагнёшь.",
                 } },
+                { "sundew", new TipDef
+                {
+                    run = true,
+                    text = "Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов",
+                } },
                 { "rick", new TipDef
                 {
                     run = true,
@@ -6660,6 +6689,15 @@ namespace Twilight.Core
                     gold = 120.0,
                     maps = new string[] { "marsh" },
                 } },
+                { "dewBloom", new AchDef
+                {
+                    name = "Цветовод",
+                    text = "Четырежды накорми росянку досыта за один забег",
+                    stat = "dewBlooms",
+                    goal = 4.0,
+                    gold = 150.0,
+                    maps = new string[] { "marsh" },
+                } },
                 { "wispChains", new AchDef
                 {
                     name = "За огоньком",
@@ -6809,7 +6847,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 45.0,
+                    goal = 46.0,
                     gold = 200.0,
                 } },
             };

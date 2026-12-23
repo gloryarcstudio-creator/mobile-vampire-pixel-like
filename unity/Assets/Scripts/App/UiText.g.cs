@@ -36,6 +36,7 @@ namespace Twilight.App
             new KeyValuePair<string, EvInfo>("caravan", new EvInfo { name = "Призрачный караван", map = "dunes", sprite = "camel", ev = "caravanup", hurt = null, text = "Мимо тебя по дюнам бредёт призрачный караван: четыре верблюда, на каждом пять тюков. Иди сквозь верблюдов, и тюки посыплются: из тюка выпадает кристалл, монета или зелье. Оружие проходит сквозь призраков. Тебя они пропускают, а пешие враги упираются в караван и обходят его.", tip = "Перейди караван, и толпа застрянет по ту сторону. Иди рядом, пока сыплются тюки" }),
             new KeyValuePair<string, EvInfo>("plough", new EvInfo { name = "Обережная борозда", map = "field", sprite = "plough", ev = "ploughup", hurt = null, text = "В ржи встаёт призрачная соха и ждёт 20 секунд. Возьмись за неё, и 12 секунд она тащится за тобой, чуть замедляя шаг, а её лемех пашет светлую борозду. Где лемех пересечёт свою же борозду, замкнутое кольцо вспыхнет: все враги внутри него сгорят, элите и стражу достанется меньше. Чем дальше в ночь, тем жарче огонь.", tip = "Обходи толпу по кругу: враги срезают путь внутрь, и кольцо накроет их всех. Маленькие петли не считаются" }),
             new KeyValuePair<string, EvInfo>("deadwood", new EvInfo { name = "Сухостой", map = "forest", sprite = "deadtree", ev = "dwup", hurt = "deadwood", text = "Раз в 100 секунд рядом с тобой из тумана выходит мёртвое дерево. Третий удар твоего оружия подрубает его, и оно валится туда, где под стволом окажется больше всего врагов (но не на то место, где ты стоишь). Оно скрипит полсекунды (на земле видно, куда ляжет ствол), а потом падает и бьёт всех врагов под стволом на 70 урона (стражам меньше), отбрасывая их в стороны. Тебя оно тоже заденет, если зайдёшь под него, пока оно скрипит. Поваленный ствол 18 секунд лежит поперёк пути: пешие враги обходят его, а ты перешагиваешь. Не срубленное за 40 секунд дерево уходит обратно в туман.", tip = "Стой у дерева, пока толпа не подойдёт, и только тогда руби: оно рухнет туда, где врагов гуще. А ствол потом прикроет тебя с той стороны" }),
+            new KeyValuePair<string, EvInfo>("sundew", new EvInfo { name = "Росянка", map = "marsh", sprite = "sundew", ev = "dewup", hurt = "sundew", text = "Раз в две с половиной минуты на твёрдой земле раскрывается огромная росянка. Каждую секунду она хватает того, кто к ней ближе всех: простого врага глотает целиком, даже мошку на лету, от элиты откусывает кусок, а тебя жалит. Стражи и духи ей не по вкусу. Дюжина съеденных, и она расцветёт: вылечит тебя и отдаст вдвое больше кристаллов, чем было во врагах. Не накормленная за 36 секунд, она вянет и роняет только то, что съела.", tip = "Держись за пунктиром или пропусти врагов вперёд, чтобы к росянке они были ближе, чем ты. Красное кольцо у ног значит, что она тянется к тебе" }),
             new KeyValuePair<string, EvInfo>("rick", new EvInfo { name = "Скирда", map = "field", sprite = "rick", ev = "rickup", hurt = null, text = "Раз в две с половиной минуты в ржи встаёт скирда сена. Пешие враги вязнут в её сене и идут вдвое медленнее. Второй удар твоего оружия поджигает её, как и горящий враг, забредший в сено. 8 секунд она горит: все вокруг загораются, а горящие пучки летят в тех, кто подальше. Не подожжённую за 40 секунд разносит ветер.", tip = "Заведи толпу в сено и только тогда бей по скирде: увязшие сгорят разом. Снопники и пугала горят вдвое" }),
             new KeyValuePair<string, EvInfo>("longshade", new EvInfo { name = "Долгая тень", map = "field", sprite = "lowSun", ev = "lshadeup", hurt = null, text = "Раз в две с половиной минуты солнце садится на край нивы, и на 16 секунд твоя тень ложится далеко на восток по ржи, всё длиннее. Пеший враг, ступивший на неё, прирастает к земле, пока стоит на тени, и ещё полсекунды после: кусаться и колдовать он может, шагать нет. Стража тень только замедляет, летучих и духов не держит.", tip = "Беги на запад, к солнцу: тень ляжет за тобой поперёк погони и остановит всех, кто бежит следом" }),
         };
@@ -77,6 +78,7 @@ namespace Twilight.App
             ["pendulum"] = new[] { "Маятник", "pendBlade" },
             ["gas"] = new[] { "Гремучий газ", "gasPuff" },
             ["funnel"] = new[] { "Воронка", "ripple" },
+            ["sundew"] = new[] { "Росянка", "sundew" },
             ["ember"] = new[] { "Тлеющее пятно", "cinder" },
             ["powder"] = new[] { "Пороховой заряд", "flame" },
             ["snares"] = new[] { "Забытые капканы", "trap" },
@@ -98,6 +100,7 @@ namespace Twilight.App
             ["pendulum"] = "Секира режет, пока летит быстро: перебегай её черту, когда она у края, или проскочи рывком",
             ["gas"] = "Облако газа рвёт через миг после вспышки: не бей врагов в облаке, пока стоишь в нём сам, а вспыхнуло, выходи из оранжевого круга",
             ["funnel"] = "Воронка жжёт в самой середине: держись её края",
+            ["sundew"] = "Росянка хватает того, кто к ней ближе всех: отойди за пунктир или пропусти вперёд врагов",
             ["ember"] = "Тлеющие пятна жгут, пока не погаснут: обходи их",
             ["powder"] = "Заряд взрывается через миг после смерти врага: отступи из красного круга",
             ["beetle"] = "Огнежук сгорает в тлеющее пятно: не стой там, где он упал",
@@ -146,7 +149,7 @@ namespace Twilight.App
         public static readonly (string name, string[] ids)[] ACH_GROUPS =
         {
             ("Забег", new[] { "survive5", "survive10", "nohit", "rich", "kills1000", "kills5000", "level30", "evolve", "evolve2", "boss", "win", "night20" }),
-            ("Карты", new[] { "winPass", "winAsh", "winMarsh", "winRuins", "winMines", "winDunes", "winField", "rainDry", "trample", "helmBowl", "caveCrush", "gasBlast", "veinHeart", "funnelFeast", "sailRam", "fairyRings", "wildfire", "alarmReap", "watchHeld", "tideDry", "wispChains", "murkGhost", "windGems", "avalDry" }),
+            ("Карты", new[] { "winPass", "winAsh", "winMarsh", "winRuins", "winMines", "winDunes", "winField", "rainDry", "trample", "helmBowl", "caveCrush", "gasBlast", "veinHeart", "funnelFeast", "sailRam", "fairyRings", "wildfire", "alarmReap", "watchHeld", "tideDry", "dewBloom", "wispChains", "murkGhost", "windGems", "avalDry" }),
             ("Враги и находки", new[] { "magpie3", "shookTicks", "untouched", "quiet", "unpricked", "headFirst", "offKey", "windEars", "calm", "elites4", "starfall", "vows3", "trader", "bestiary", "witness" }),
             ("Мастерство", new[] { "allHeroes", "armory4", "trial", "wonDark", "wonLone", "wonPowder", "wonMelt", "wonIce", "wonHeels", "wonHunger", "wonFate", "wonClosing", "wonMoon", "wonSeasoned", "wonRestless", "wonSnares", "wonPouch", "wonScars", "daily3" }),
         };
@@ -157,14 +160,14 @@ namespace Twilight.App
             ["kills5000"] = "iSkull", ["level30"] = "iMight", ["evolve"] = "iLaurel", ["evolve2"] = "iLaurel", ["boss"] = "s:golem", ["win"] = "s:dusklord",
             ["winPass"] = "m:pass", ["winAsh"] = "m:ash", ["winMarsh"] = "m:marsh", ["winRuins"] = "m:ruins", ["winMines"] = "m:mines", ["winDunes"] = "m:dunes",
             ["winField"] = "m:field", ["rainDry"] = "s:meteor", ["trample"] = "s:stag", ["helmBowl"] = "s:helmet", ["caveCrush"] = "s:caveheap", ["gasBlast"] = "s:gasPuff",
-            ["veinHeart"] = "s:vein", ["funnelFeast"] = "s:ripple", ["sailRam"] = "s:sailIcon", ["fairyRings"] = "s:fairyShroom", ["wildfire"] = "s:thunderGrass", ["wispChains"] = "s:bogLight",
-            ["murkGhost"] = "s:murkBank", ["alarmReap"] = "s:armored", ["watchHeld"] = "s:watchFire", ["tideDry"] = "s:drowned", ["windGems"] = "s:gemBlue", ["avalDry"] = "s:crag",
-            ["magpie3"] = "s:magpie", ["shookTicks"] = "s:tick", ["untouched"] = "s:vulture", ["quiet"] = "s:sentry", ["headFirst"] = "s:crawler", ["offKey"] = "s:face",
-            ["windEars"] = "s:hex", ["elites4"] = "s:chestOpen", ["starfall"] = "s:starshard", ["vows3"] = "s:altarGem", ["trader"] = "s:trader", ["bestiary"] = "iBook",
-            ["allHeroes"] = "s:hero", ["armory4"] = "iPhoenix", ["trial"] = "iSeal", ["wonDark"] = "iEclipse", ["wonLone"] = "iSickle", ["wonPowder"] = "s:flame",
-            ["wonMelt"] = "s:gemRed", ["wonIce"] = "iIce", ["wonHeels"] = "s:heelShade", ["wonClosing"] = "iClosing", ["wonMoon"] = "iBloodMoon", ["wonSeasoned"] = "iRank",
-            ["wonRestless"] = "iRestless", ["wonSnares"] = "s:trap", ["wonPouch"] = "s:gemBlue", ["wonScars"] = "iScar", ["wonHunger"] = "iBread", ["wonFate"] = "iDice",
-            ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily", ["witness"] = "g:frost",
+            ["veinHeart"] = "s:vein", ["funnelFeast"] = "s:ripple", ["sailRam"] = "s:sailIcon", ["fairyRings"] = "s:fairyShroom", ["wildfire"] = "s:thunderGrass", ["dewBloom"] = "s:sundew",
+            ["wispChains"] = "s:bogLight", ["murkGhost"] = "s:murkBank", ["alarmReap"] = "s:armored", ["watchHeld"] = "s:watchFire", ["tideDry"] = "s:drowned", ["windGems"] = "s:gemBlue",
+            ["avalDry"] = "s:crag", ["magpie3"] = "s:magpie", ["shookTicks"] = "s:tick", ["untouched"] = "s:vulture", ["quiet"] = "s:sentry", ["headFirst"] = "s:crawler",
+            ["offKey"] = "s:face", ["windEars"] = "s:hex", ["elites4"] = "s:chestOpen", ["starfall"] = "s:starshard", ["vows3"] = "s:altarGem", ["trader"] = "s:trader",
+            ["bestiary"] = "iBook", ["allHeroes"] = "s:hero", ["armory4"] = "iPhoenix", ["trial"] = "iSeal", ["wonDark"] = "iEclipse", ["wonLone"] = "iSickle",
+            ["wonPowder"] = "s:flame", ["wonMelt"] = "s:gemRed", ["wonIce"] = "iIce", ["wonHeels"] = "s:heelShade", ["wonClosing"] = "iClosing", ["wonMoon"] = "iBloodMoon",
+            ["wonSeasoned"] = "iRank", ["wonRestless"] = "iRestless", ["wonSnares"] = "s:trap", ["wonPouch"] = "s:gemBlue", ["wonScars"] = "iScar", ["wonHunger"] = "iBread",
+            ["wonFate"] = "iDice", ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily", ["witness"] = "g:frost",
         };
         // what a weapon card's numbers are called: shared, then by weapon (an empty name leaves the number out)
         public static readonly Dictionary<string, string> W_NUM = new Dictionary<string, string>

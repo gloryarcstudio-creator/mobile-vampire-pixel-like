@@ -463,6 +463,87 @@ namespace Twilight.Core
             }
           }
         }
+        // Росянка (maps with `sundew`): a giant sundew unfolds near the hero and every beat snaps at whoever is nearest to it, foe
+        // or hero. Fed in time it blooms and gives the hero twice what it ate; not fed it withers. Placed by a hash of the run's seed
+        static double dewDist(Sundew k, double x, double y) => Hypot(x - k.x, (y - k.y) / CONFIG.sundew.squash);
+        static bool dewable(Foe e) => !e.prop && !e.boss && !T(ENEMIES[e.type].ghost) && (e.elite ? !e.dead && !e.sleep && !T(e.under) && !T(e.illusion) && !(e.riseT > 0) && !T(e.blink) && e.bub == null : edible(e));
+        static Foe dewPrey(Game s, Sundew k, out bool me)
+        {   // whom it leans to: the nearest within reach, a foe or the hero (`me`; never while he is in the air on a geyser's steam)
+          var C = CONFIG.sundew; var h = s.hero;
+          Foe best = null; double bd = C.reach;
+          forEnemiesNear(s, k.x, k.y, C.reach, e => {
+            if (!dewable(e)) return;
+            double d = dewDist(k, e.x, e.y + e.r * 0.6);
+            if (d < bd) { bd = d; best = e; }
+          });
+          me = !T(h.fly) && dewDist(k, h.x, h.y + CONFIG.bog.foot) < bd;
+          return me ? null : best;
+        }
+        // it gives back what it ate: in bloom it comes flying to the hero, `spill` × its worth, and he mends; withering it drops it
+        static void dewSpill(Game s, Sundew k)
+        {
+          var C = CONFIG.sundew; var h = s.hero; bool up = k.end == "bloom"; double n = up ? C.gems : Min(6, k.ate), v = k.xp * (up ? C.spill : 1) / Max(1, n);
+          if (v > 0) for (int i = 0; i < n; i++) {
+            double a = i / n * PI * 2 + k.seed * 6, r = up ? 12 + (i % 3) * 5 : 7 + (i % 2) * 4; var g = dropGem(s, k.x + Cos(a) * r, k.y + Sin(a) * r * C.squash, v);
+            if (up) { g.mag = true; g.age = -0.15 - (i % 4) * 0.08; }   // out first, then home to him
+          }
+          if (v > 0) s.dewXp += v * n;
+          if (up) {
+            var hp0 = h.hp; h.hp = Min(h.maxHp, h.hp + C.heal); s.dewBlooms++;
+            if (h.hp - hp0 >= 1) addFx(s, new Fx { type = "num", x = h.x, y = h.y - 14, v = Round(h.hp - hp0), heal = true, t = 0, life = 0.7 });
+          } else s.dewWithers++;
+          s.events.Add(up ? "dewbloom" : "dewgone");
+        }
+        internal static void sundewSystem(Game s, double dt)
+        {
+          var C = CONFIG.sundew; var h = s.hero; var foot = CONFIG.bog.foot;
+          if (s.sundew == null && s.t >= s.sundewT) {
+            s.sundewT = s.t + C.every;
+            if (T(s.finale) && !s.endless) return;
+            var n = ++s.dewN; double u(double j) => bogHash(s.bogSeed, 4500 + n, j);
+            double x = 0, y = 0;
+            for (int j = 0; j < 8; j++) {   // on firm ground
+              double a = h.moving ? Atan2(h.dirY, h.dirX) + (u(j * 2 + 1) - 0.5) * (1.4 + j * 0.6) : u(j * 2 + 1) * PI * 2, d = C.dist[0] + u(j * 2 + 2) * (C.dist[1] - C.dist[0]);
+              x = h.x + Cos(a) * d; y = h.y + foot + Sin(a) * d * 0.9;
+              if (!T(bogAt(s, x, y)) && !T(bogAt(s, x - 12, y)) && !T(bogAt(s, x + 12, y))) break;
+            }
+            s.sundew = new Sundew { n = n, x = x, y = y, t = 0, cd = C.gap, ate = 0, xp = 0, onHero = 0, prey = 0, snapAt = -1e9, tx = 0, ty = 0, endT = 0, seed = u(0) };
+            s.events.Add("dewup");
+          }
+          var k = s.sundew;
+          if (k == null) return;
+          k.t += dt;
+          if (T(k.end)) {
+            var was = k.endT; k.endT += dt;
+            if (k.end == "bloom" && was < C.swell && k.endT >= C.swell) dewSpill(s, k);   // the flower opens
+            if (k.endT >= (k.end == "bloom" ? C.bloom : C.wither)) s.sundew = null;
+            return;
+          }
+          if (k.t < C.rise) return;
+          if (k.t >= C.life) { k.end = "wither"; k.prey = 0; dewSpill(s, k); return; }
+          k.cd -= dt;
+          if (k.cd >= C.wind) { k.prey = 0; k.onHero = 0; return; }
+          var prey = dewPrey(s, k, out bool me);
+          k.prey = me ? -1 : prey != null ? prey.id : 0;   // whom it leans to: −1 the hero, else the foe's id
+          k.onHero = me ? k.onHero + dt : 0;
+          if (!me && prey == null) { k.cd = Max(k.cd, C.look); return; }
+          if (k.cd > 0 || (me && (k.onHero < C.wind || h.iframes > 0 || h.dashT > 0))) return;
+          k.cd = C.gap; k.snapAt = s.t; k.onHero = 0;
+          k.tx = me ? h.x : prey.x; k.ty = me ? h.y : prey.y; k.meal = null;
+          if (me) { if (hurtHero(s, C.hurt, "sundew", k.x, k.y)) s.dewHits++; s.events.Add("dewbite"); return; }
+          if (prey.elite) {   // a mouthful of an elite
+            s.dewBites++; k.xp += prey.xp * C.bite;
+            var src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+            damageEnemy(s, prey, prey.maxHp * C.bite, 0, 0, 0);
+            s.dmgSrc = src;
+          } else {   // gone whole: it counts as felled, its crystals stay in the flower
+            prey.dead = true; k.meal = T(prey.spr) ? prey.spr : ENEMIES[prey.type].sprite; k.flip = h.x < prey.x;
+            k.xp += prey.xp; s.kills++; s.killsBy[prey.type] = Or(s.killsBy[prey.type], 0) + 1; s.dewEaten++;
+          }
+          k.ate++;
+          s.events.Add("dewsnap");
+          if (k.ate >= C.need) { k.end = "bloom"; k.prey = 0; s.events.Add("dewfed"); }
+        }
         // Сухостой (maps with `deadwood`): a dead tree comes out of the mist near the hero. The hero's blows (it lies in the grid
         // beside the lanterns) fell it: it creaks, then comes down on all under its trunk, and the trunk lies there as a row of
         // logs (s.mounds with `trunk`) walkers must go round. Placed by a hash of the run's seed

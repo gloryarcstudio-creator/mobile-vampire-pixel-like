@@ -84,6 +84,7 @@ namespace Twilight.Core
         public CfgPlough plough;
         public CfgLongshade longshade;
         public CfgRick rick;
+        public CfgSundew sundew;
         public CfgDeadwood deadwood;
         public CfgMisfire misfire;
         public CfgStarfall starfall;
@@ -1357,6 +1358,29 @@ namespace Twilight.Core
         public double fly = double.NaN;
         public double land = double.NaN;
         public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgSundew
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double squash = double.NaN;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double reach = double.NaN;
+        public double gap = double.NaN;
+        public double wind = double.NaN;
+        public double look = double.NaN;
+        public double need = double.NaN;
+        public double bite = double.NaN;
+        public double hurt = double.NaN;
+        public double spill = double.NaN;
+        public double gems = double.NaN;
+        public double heal = double.NaN;
+        public double swell = double.NaN;
+        public double bloom = double.NaN;
+        public double wither = double.NaN;
     }
 
     public sealed partial class CfgDeadwood
@@ -3295,6 +3319,7 @@ namespace Twilight.Core
         public bool tide;
         public bool wisps;
         public bool murk;
+        public bool sundew;
         public bool alarm;
         public bool watch;
         public bool mill;

@@ -6120,6 +6120,76 @@ function mkRick(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Росянка: a giant sundew. Its leaves lie in a rosette on the ground, spoon-shaped, red with sticky hairs, a drop of dew on
+// each; its head sits on a long neck (drawn by the renderer, so it can lean and dart), swelling and reddening as it is fed
+const SUNDEW_LEAF = ['#1c3a22', '#2e5c32', '#4a8440', '#74ac52'], SUNDEW_PAD = ['#4a1226', '#86223a', '#c03c4c', '#ea7466'], SUNDEW_DRY = ['#241812', '#443020', '#6a4c30', '#8e6e48'];
+const SUNDEW_HEAD = [['#46202c', '#7a3a3a', '#b45e4a', '#de9068', '#f6c49a'], ['#4e1428', '#8e2238', '#c83c4a', '#f07064', '#ffb8a0'], ['#560c2e', '#a01440', '#e02c54', '#ff6274', '#ffc0c4']];
+function sundewLeaves(p, cx, cy, dry) {
+  const leaf = dry ? SUNDEW_DRY : SUNDEW_LEAF, pad = dry ? SUNDEW_DRY : SUNDEW_PAD;
+  for (const [dx, dy, r] of [[-9, -4, 3.6], [9, -4, 3.6], [-16, 0, 4.6], [16, 0, 4.6], [-9, 5, 4.4], [9, 5, 4.4]]) {
+    PF.capsule(p, cx, cy, cx + dx * 0.8, cy + dy * 0.8, 1.6, 1.1, leaf);
+    PF.ellipse(p, cx + dx, cy + dy, r, r * 0.62, pad, { bias: 0.4 });
+    for (let i = 0; i < 5; i++) {   // hairs standing up off the spoon, a drop on each
+      const x = Math.round(cx + dx + (i - 2) * r * 0.45), y = Math.round(cy + dy - r * 0.5 - (i % 2));
+      PF.line(p, x, y, x + (i < 2 ? -1 : i > 2 ? 1 : 0), y - 2, dry ? '#5a4028' : '#ff6a7a');
+      if (!dry) PF.px(p, x + (i < 2 ? -1 : i > 2 ? 1 : 0), y - 3, i % 2 ? '#ffffff' : '#ffd6e6');
+    }
+  }
+  PF.ellipse(p, cx, cy, 4, 2.8, leaf);
+}
+function mkSundewBase(f) {
+  const p = PF.create(46, 24);
+  sundewLeaves(p, 23, 14, f === 1);
+  return PF.outline(p, { color: '#101a18' });
+}
+// the head: frames 0–2 by how much it has eaten, 3–5 the same with the maw open, 6 in bloom, 7 withered
+function sundewHead(p, cx, cy, f) {
+  if (f === 6) {
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; PF.ellipse(p, cx + Math.cos(a) * 9, cy + Math.sin(a) * 9, 5, 5, ['#a8446e', '#e07aa0', '#ffb4cc', '#ffe2ec'], { bias: 0.5 }); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; PF.ellipse(p, cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, 3.6, 3.6, ['#d06a92', '#ffc4d8', '#ffeef4', '#ffffff'], { bias: 0.5 }); }
+    PF.ellipse(p, cx, cy, 3.6, 3.4, ['#a85a14', '#e8a020', '#ffd84a', '#fff6b0']);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.5; PF.px(p, cx + Math.cos(a) * 5.4, cy + Math.sin(a) * 5.4, '#ffd84a'); }
+    return;
+  }
+  if (f === 7) {
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; PF.line(p, cx + Math.cos(a) * 5, cy + Math.sin(a) * 4, cx + Math.cos(a) * 7.5, cy + Math.sin(a) * 5 + 2.5, '#5a4028'); }
+    PF.ellipse(p, cx, cy, 6, 5, SUNDEW_DRY, { bias: 0.3 });
+    PF.line(p, cx - 3, cy + 1, cx + 3, cy + 2, '#1a100a');
+    return;
+  }
+  // a fat bud in a green cup, wide at the lip; sticky hairs curl up and out from the lip like a crown, a bead of dew on each
+  const g = f % 3, open = f > 2, r = 6.6 + g * 1.5, ramp = SUNDEW_HEAD[g], lip = cy - r * 0.15;
+  const hair = (u, L, c) => {   // u: −1 … 1 along the lip
+    const x0 = cx + u * r, y0 = lip - (open ? 1.5 : r * 0.55) * (1 - u * u * 0.6), x1 = x0 + u * L * 0.75, y1 = y0 - L * (1 - Math.abs(u) * 0.45), x2 = x1 + (u < 0 ? -1 : 1) * (1 + Math.abs(u) * 2), y2 = y1 + (Math.abs(u) > 0.5 ? 1 : -1);
+    PF.line(p, x0, y0, x1, y1, c); PF.line(p, x1, y1, x2, y2, c);
+    PF.px(p, x2, y2, '#ffffff'); PF.px(p, x2, y2 + 1, '#bfe6ff'); if (g) PF.px(p, x2 + (u < 0 ? -1 : 1), y2, '#ffe0ec');
+  };
+  for (const u of [-0.8, -0.4, 0, 0.4, 0.8]) hair(u, 7.5 + g * 0.6, '#b8304c');   // the far row
+  PF.ellipse(p, cx, cy + r * 0.12, r, r * 1.05, ramp, { bias: 0.35 });
+  for (let i = -1; i <= 1; i++) PF.line(p, cx + i * r * 0.45, cy - r * 0.2, cx + i * r * 0.22, cy + r * 0.95, ramp[1]);   // seams down its sides
+  if (open) {
+    PF.ellipse(p, cx, lip, r * 1.02, r * 0.5, [ramp[4], ramp[4], ramp[4]], { rim: false });
+    PF.ellipse(p, cx, lip, r * 0.84, r * 0.36, ['#1c0410', '#2c0616', '#4a0a20'], { rim: false });
+  } else {
+    PF.line(p, cx - r * 0.8, lip, cx, lip + 1.5, '#3a0a1c'); PF.line(p, cx, lip + 1.5, cx + r * 0.8, lip, '#3a0a1c');
+  }
+  for (const s of [-1, 0, 1]) PF.poly(p, [[cx + s * r * 0.62 - 2.4, cy + r * 1.25], [cx + s * r * 0.95, cy + r * 0.25], [cx + s * r * 0.62 + 2.4, cy + r * 1.25]], SUNDEW_LEAF, { bias: 0.3 });   // the cup's three green leaves
+  PF.ellipse(p, cx, cy + r * 1.15, r * 0.7, r * 0.32, SUNDEW_LEAF);
+  for (const u of [-1, -0.55, 0.55, 1]) hair(u, 5.5 + g * 0.6, '#ff6a80');   // the near row
+}
+function mkSundewHead(f) {
+  const p = PF.create(36, 36);
+  sundewHead(p, 18, 18, f);
+  return PF.outline(p, { color: f === 7 ? '#120c08' : '#2a0a18' });
+}
+function mkSundew() {   // the whole plant, for the codex
+  const p = PF.create(44, 46);
+  sundewLeaves(p, 22, 37, false);
+  PF.capsule(p, 22, 37, 24, 20, 1.8, 1.6, SUNDEW_LEAF);
+  sundewHead(p, 23, 17, 4);
+  return PF.outline(p, { color: '#141626' });
+}
+
 // Долгая тень (the codex card): the low sun half down behind the rim of the rye, its rays fanning up
 function mkLowSun(f) {
   const p = PF.create(30, 20), SUN = ['#c2452a', '#ff7a2c', '#ffa63c', '#ffd25e', '#fff0b0'];
@@ -7699,6 +7769,9 @@ const SPRITES = {
   poppy:     { n: 1, make: mkPoppy },
   sheaf:     { n: 1, make: mkSheaf },
   rick:      { n: 3, make: mkRick },
+  sundew:    { n: 1, make: mkSundew },
+  sundewBase: { n: 2, make: mkSundewBase },
+  sundewHead: { n: 8, make: mkSundewHead },
   deadtree:  { n: 5, make: mkDeadTree },
   fence:     { n: 1, make: mkFence },
   furrow:    { n: 2, make: mkFurrow },

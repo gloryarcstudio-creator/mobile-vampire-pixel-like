@@ -512,5 +512,94 @@ namespace Twilight.Core
           snowball(sx + Round(k), top - r + Round(3 * k), r);
         }
 
+        // Росянка: where its head is, in screen pixels: swaying over the leaves, leaning to its prey, darting out to it and back
+        const double DEW_NECK = 26, DEW_OUT = 0.1, DEW_BACK = 0.28, DEW_BULGE = 0.4;
+        struct DewHead { public double x, y, bx, by, since, up; }
+        static DewHead dewHead(Game s, Sundew k, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.sundew; double bx = X(k.x), by = Y(k.y), q = Min(1, k.t / C.rise), up = q * q * (3 - 2 * q), since = s.t - k.snapAt;
+          double x = bx + Sin(s.t * 1.7 + k.seed * 6) * 2.5, y = by - 8 - (DEW_NECK + 5 * k.ate / C.need) * up + Sin(s.t * 2.3) * 1.2;
+          if (since < DEW_OUT + DEW_BACK) {   // it darts out and comes back with what it caught
+            double u = since < DEW_OUT ? since / DEW_OUT : 1 - (since - DEW_OUT) / DEW_BACK, w = u * u * (3 - 2 * u);
+            x += (X(k.tx) - x) * w; y += (Y(k.ty) - 4 - y) * w;
+          } else if (T(k.prey) && !T(k.end)) {
+            Body o = k.prey < 0 ? s.hero : s.enemies.Find(e => e.id == k.prey);
+            if (o != null) { double dx = X(o.x) - x, dy = Y(o.y) - y, d = Or(Hypot(dx, dy), 1), w = Max(0, Min(1, 1 - k.cd / C.wind)); x += dx / d * 12 * w; y += dy / d * 9 * w; }
+          }
+          if (k.end == "wither") { double w = Min(1, k.endT / (C.wither * 0.55)); x += (k.seed < 0.5 ? -15 : 15) * w; y += 27 * w * w; }
+          return new DewHead { x = x, y = y, bx = bx, by = by - 7, since = since, up = up };
+        }
+        // the ground under it: how far it reaches, a bead for each foe it wants, red ones for those it has had; whoever it leans
+        // to is ringed, the hero in red
+        static void dewGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var k = s.sundew; var C = CONFIG.sundew; double cx = X(k.x), cy = Y(k.y), fd = T(k.end) ? Max(0, 1 - k.endT / 0.6) : Min(1, k.t / C.rise);
+          pxEllipse(l, cx, cy, 24 * fd, 9 * fd, "rgba(16,8,14,0.4)");
+          if (fd <= 0) return;
+          double R = C.reach * PPU * (k.end == "bloom" ? 1 + k.endT : 1) * (0.6 + 0.4 * fd), S = R * C.squash; bool me = k.prey < 0, late = !T(k.end) && k.t > C.life - 5 && Floor(s.t * 6) % 2 == 0;
+          l.fillStyle = me ? "rgba(255,70,80,0.9)" : "rgba(255,150,176,0.75)";
+          l.globalAlpha = fd * (late ? 0.45 : 1);
+          for (int i = 0; i < 60; i++) { double a = i / 60.0 * PI * 2 + s.t * 0.12; l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * S), i % 2 != 0 ? 1 : 2, 1); }
+          for (int i = 0; i < C.need; i++) {
+            double a = i / C.need * PI * 2 - PI / 2, x = Round(cx + Cos(a) * R), y = Round(cy + Sin(a) * S); bool on = i < k.ate, new1 = i == k.ate - 1 && s.t - k.snapAt < 0.5;
+            l.fillStyle = "#1a0a14"; l.fillRect(x - 2, y - 3, 5, 6);
+            l.fillStyle = on ? (new1 ? "#ffffff" : "#ff4a68") : "#5a4a58"; l.fillRect(x - 1, y - 2, 3, 4);
+            if (on) { l.fillStyle = "#ffd0d8"; l.fillRect(x - 1, y - 2, 1, 1); }
+          }
+          var foe = !me && T(k.prey) ? s.enemies.Find(e => e.id == k.prey) : null;
+          if ((me || foe != null) && !T(k.end)) {
+            double w = Max(0, Min(1, 1 - k.cd / C.wind)), ox = X(me ? s.hero.x : foe.x), oy = Y(me ? s.hero.y + CONFIG.bog.foot : foe.y + foe.r * 0.6), r = (me ? 11 : foe.r * PPU + 3) + (1 - w) * 10;
+            l.strokeStyle = me ? "#ff3a4a" : "#ff9ab4"; l.lineWidth = me ? 2 : 1; l.globalAlpha = 0.35 + 0.65 * w;
+            l.beginPath(); l.ellipse(ox, oy, r, r * 0.55, 0, 0, PI * 2); l.stroke();
+            if (me) { l.fillStyle = "rgba(255,58,74,0.25)"; l.beginPath(); l.ellipse(ox, oy, r, r * 0.55, 0, 0, PI * 2); l.fill(); }
+          }
+          l.lineWidth = 1; l.globalAlpha = 1;
+        }
+        // its leaves unfold flat on the ground
+        static void drawDewLeaves(Sundew k, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.sundew; double q = Min(1, k.t / C.rise), sx = X(k.x), sy = Y(k.y), al = T(k.end) ? Max(0, Min(1, ((k.end == "bloom" ? C.bloom : C.wither) - k.endT) / 0.5)) : 1;
+          if (q < 1) { l.save(); l.beginPath(); l.rect(sx - 24 * q, sy - 24, 48 * q, 36); l.clip(); }
+          spr("sundewBase", k.end == "wither" && k.endT > 0.3 ? 1 : 0, sx, sy - 2, false, false, al);
+          if (q < 1) l.restore();
+        }
+        // its neck and head, over the crowd: the caught foe in its maw on the way back, a lump going down the neck after it
+        static void drawDewHead(Game s, Sundew k, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.sundew; var H = dewHead(s, k, X, Y); bool B = k.end == "bloom", dry = k.end == "wither"; double al = T(k.end) ? Max(0, Min(1, ((B ? C.bloom : C.wither) - k.endT) / 0.5)) : 1;
+          double g = Min(2, Floor(k.ate / C.need * 3)), hx = Round(H.x), hy = Round(H.y);
+          double mx = (H.bx * 2 + H.x) / 3, my = Min(H.y, H.by) - (dry ? 14 : 4), n = Max(10, Ceil(Hypot(H.x - H.bx, H.y - H.by) / 2));
+          double lump = H.since > DEW_OUT + DEW_BACK && H.since < DEW_OUT + DEW_BACK + DEW_BULGE && T(k.ate) ? 1 - (H.since - DEW_OUT - DEW_BACK) / DEW_BULGE : -1;
+          l.globalAlpha = al;
+          foreach (var (w, c) in new (double, string)[] { (5, dry ? "#120c08" : "#0e1c14"), (3, dry ? "#6a4c30" : "#3e7a3a"), (1, dry ? "#8e6e48" : "#86c45c") }) {
+            l.fillStyle = c;
+            for (int i = 0; i <= n; i++) {
+              double u = i / n, v = 1 - u, x = v * v * H.bx + 2 * v * u * mx + u * u * H.x, y = v * v * H.by + 2 * v * u * my + u * u * H.y, f = lump >= 0 && Abs(u - lump) < 0.12 && w > 1 ? 4 : 0;
+              l.fillRect(Round(x - (w + f) / 2), Round(y - (w + f) / 2), w + f, w + f);
+            }
+          }
+          if (T(k.meal) && H.since < DEW_OUT + DEW_BACK) {   // whom it caught: there till it bites, then in its maw, drawn in as it comes back
+            var im = SP[k.meal][0]; bool @out = H.since < DEW_OUT; double q = @out ? 1 : 1 - 0.65 * (H.since - DEW_OUT) / DEW_BACK;
+            double w = Max(1, Round(im.w * q)), h = Max(1, Round(im.h * q)); l.drawImage(k.flip ? im.f : im.n, Round((@out ? X(k.tx) : H.x) - w / 2), Round((@out ? Y(k.ty) : H.y + 3) - h / 2), w, h);
+          }
+          bool shut = H.since >= DEW_OUT && H.since < DEW_OUT + DEW_BACK + 0.1, open = !T(k.end) && !shut && (H.since < DEW_OUT || k.prey != 0);
+          if (B) {   // fed: it trembles, swells, and bursts into flower, petals and dew flying
+            double q = k.endT - C.swell;
+            if (q < 0) spr("sundewHead", 2, hx + (Floor(s.t * 40) % 2 != 0 ? 1 : -1), hy, false, q > -0.1, al);
+            else {
+              l.globalCompositeOperation = "lighter"; glow(hx, hy, 26 + 10 * Sin(Min(1, q) * PI), "rgba(255,170,200,A)", 0.45 * al); l.globalCompositeOperation = "source-over";
+              if (q < 0.5) { l.strokeStyle = "rgba(255,214,228," + (0.8 * (1 - q / 0.5)).toFixed(3) + ")"; l.beginPath(); l.ellipse(H.bx, H.by + 7, 14 + q * 110, (14 + q * 110) * C.squash, 0, 0, PI * 2); l.stroke(); }   // a ring runs out over the ground
+              for (int i = 0; i < 26; i++) {
+                double a = i / 26.0 * PI * 2 + k.seed * 9, v = 26 + 52 * hash(i, k.seed), d = v * Min(1, q * 1.3) * (1.2 - 0.2 * q), x = Round(hx + Cos(a) * d + Sin(s.t * 3 + i) * 2), y = Round(hy + Sin(a) * d * 0.7 + q * q * 9);
+                l.globalAlpha = al * Max(0, 1 - q / 1.9);
+                bool flat = (i + Floor(q * 5 + hash(i, 3) * 2)) % 2 != 0;   // each petal turns as it falls
+                l.fillStyle = "#7a2a4a"; l.fillRect(x - 1, y - 1, flat ? 5 : 4, flat ? 4 : 5); l.fillStyle = i % 4 == 0 ? "#d8f4ff" : i % 2 != 0 ? "#ffb4cc" : "#ffeef4"; l.fillRect(x, y, flat ? 3 : 2, flat ? 2 : 3);
+              }
+              spr("sundewHead", 6, hx, hy, false, q < 0.06, al);
+            }
+          } else spr("sundewHead", dry ? 7 : g + (open ? 3 : 0), hx, hy, false, false, al);
+          l.globalAlpha = 1;
+        }
+
     }
 }

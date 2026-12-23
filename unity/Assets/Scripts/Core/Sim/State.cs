@@ -467,6 +467,9 @@ namespace Twilight.Core
         public double bankShots = double.NaN, bankSndT = double.NaN;   // Сугробы: foes' shots buried in the snow, when the last one was heard
         public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
         public LShade lshade;
+        public double sundewT = double.NaN;   // Росянка (C278): the next, the one now, how many unfolded, foes eaten, elites bitten, times it stung the hero, bloomed, withered, crystals' worth given back
+        public Sundew sundew;
+        public double dewN = double.NaN, dewEaten = double.NaN, dewBites = double.NaN, dewHits = double.NaN, dewBlooms = double.NaN, dewWithers = double.NaN, dewXp = double.NaN;
         public double rickT = double.NaN;   // Скирда (C262): the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
         public Foe rick;
         public double hornN = double.NaN, hornAt = double.NaN, hornBlows = double.NaN, hornFoes = double.NaN, hornFrights = double.NaN, hornBest = double.NaN;   // Охотничий рог (C271): foes of this streak since the horn last sounded, when it last sounded, calls, foes thrown back, scared off, most in one call
@@ -1393,6 +1396,18 @@ namespace Twilight.Core
         public double y1 = double.NaN;
         public double dx = double.NaN;
         public double dy = double.NaN;
+    }
+
+    // s.sundew (Росянка): `prey` whom it leans to (−1 the hero, else a foe's id), `tx, ty` and `meal` where it last snapped and
+    // the sprite of whom it swallowed there, `end` bloom or wither
+    public sealed partial class Sundew
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN, cd = double.NaN, ate = double.NaN, xp = double.NaN;
+        public double onHero = double.NaN, prey = double.NaN, snapAt = double.NaN, tx = double.NaN, ty = double.NaN;
+        public string meal;
+        public bool flip;
+        public string end;
+        public double endT = double.NaN, seed = double.NaN;
     }
 
     // s.sail

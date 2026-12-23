@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 45' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 46' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 27,Дары элиты · 1 из 18' && evCodex.cards === 27 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 28,Дары элиты · 1 из 18' && evCodex.cards === 28 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -5318,6 +5318,46 @@ const META = {
     lshT.first === 275 && lshT.up && lshT.east && lshT.len0 >= 55 && lshT.len0 <= 75 && lshT.grow > lshT.len0 && lshT.held <= 1 && lshT.bat > 5 && lshT.off > 5 && lshT.heldN === 1 && lshT.hold
       && lshT.still === 0 && lshT.free > 5 && lshT.boss > 0 && lshT.bossSlow === 'slow' && lshT.end && lshT.gone && lshT.next === 150
       && lshT.finale === null && lshT.forest === 1e9 && lshT.pic > 20, JSON.stringify(lshT));
+  // Росянка (Туманная топь, C278): from 2:20 a sundew unfolds on firm ground near the hero, and each 0.9 s takes the nearest
+  // within reach: first the skeleton beside it, then the gnat further out (each counts as felled, no crystal falls); a wraith
+  // and a guardian it leaves; an elite loses an eighth of its health; the hero, nearest, is ringed for 0.45 s and stung, but
+  // with a slime nearer it takes the slime. The twelfth makes it bloom: 12 crystals worth twice what it ate fly to the hero,
+  // and he mends 25. Unfed it withers. None in the finale nor in the forest
+  const dewT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.sundew, r = {};
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'sundewT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.speed = 0; e.hp = e.maxHp = 1000; e.wob = 0; return e; };
+    const g = mk('marsh'), h = g.hero, ev = [], t0 = g.t;
+    r.first = g.sundewT; g.sundewT = g.t; step(g, 1, ev); r.up = ev.includes('dewup');
+    const k = g.sundew, d0 = Math.hypot(k.x - h.x, (k.y - h.y - S.CONFIG.bog.foot) / 0.9); r.dist = d0 >= C.dist[0] - 0.5 && d0 <= C.dist[1] + 0.5;
+    k.x = h.x + 90; k.y = h.y;
+    const sk = foe(g, 'skeleton', k.x + 8, k.y), gn = foe(g, 'gnat', k.x, k.y - 14), gh = foe(g, 'wraith', k.x - 4, k.y), bo = foe(g, 'troll', k.x + 4, k.y); bo.boss = true;
+    const at = [[sk, 8, 0], [gn, 0, -14], [gh, -4, 0], [bo, 4, 0]], hold = n => { for (let i = 0; i < n; i++) { for (const [e, x, y] of at) if (!e.dead) { e.x = k.x + x; e.y = k.y + y - e.r * 0.6; } step(g, 1, ev); } };
+    const k0 = g.kills; hold(Math.round((C.rise + C.gap) * 60) + 3);
+    r.one = [sk.dead, gn.dead, g.kills - k0, k.ate, g.gems.length].join(':');
+    hold(Math.round(C.gap * 60) + 2); r.two = [gn.dead, k.ate, g.dewEaten].join(':');
+    hold(60); r.left = !gh.dead && gh.hp === 1000 && !bo.dead && bo.hp === 1000 && k.ate === 2;
+    const el = foe(g, 'skeleton', k.x + 9, k.y); makeElite(g, el, 'swift'); el.speed = 0; const e0 = el.hp = el.maxHp; at.push([el, 9, 0]);
+    hold(24); r.bite = +((e0 - el.hp) / e0).toFixed(2); r.ate = k.ate; el.dead = true;
+    k.cd = C.gap; k.x = h.x + 20; k.y = h.y; h.hp = 100; h.maxHp = Math.max(h.maxHp, 150); h.iframes = 0; for (const [e] of at) e.dead = true;
+    const near = foe(g, 'mudling', k.x + 6, k.y); step(g, 60, ev); r.shield = near.dead && h.hp === 100 && k.ate === 4;
+    ev.length = 0; k.cd = C.wind; step(g, 20, ev); r.lean = k.prey + ':' + h.hp; step(g, 12, ev); r.stung = h.hp < 100 && h.hp >= 100 - C.hurt && g.dewHits === 1 && ev.includes('dewbite') && k.ate === 4 && g.hurtBy.sundew > 0;
+    k.x = h.x + 90; k.y = h.y; k.ate = C.need - 1; k.xp = 30; k.cd = C.wind; h.hp = 50; g.gems.length = 0; const xp0 = g.xp;
+    foe(g, 'mudling', k.x + 6, k.y); step(g, 32, ev); r.fed = k.end + ':' + ev.includes('dewfed') + ':' + g.gems.length;
+    step(g, Math.round(C.swell * 60) + 1, ev); r.gems = g.gems.length + ':' + g.gems.every(q => q.mag); r.worth = +(g.gems.reduce((a, q) => a + q.v, 0) / k.xp).toFixed(2); r.ev = ev.includes('dewbloom') && g.dewBlooms === 1; r.heal = Math.round(h.hp - 50);
+    step(g, Math.round(C.bloom * 60), ev); r.gone = g.sundew === null; r.home = g.xp > xp0 && g.gems.length === 0; r.next = Math.round(g.sundewT - t0);
+    const g2 = mk('marsh'), e2 = []; g2.sundewT = g2.t; step(g2, 1); g2.sundew.x += 200; g2.sundew.t = C.life - 0.1; step(g2, 9, e2); r.dry = g2.sundew.end + ':' + e2.includes('dewgone') + ':' + g2.dewWithers + ':' + g2.gems.length; step(g2, Math.round(C.wither * 60) + 2); r.dryGone = g2.sundew === null;
+    const g3 = mk('marsh'); g3.finale = true; g3.sundewT = g3.t; step(g3, 2); r.finale = g3.sundew;
+    r.forest = mk('forest').sundewT; r.pic = ['sundew', 'sundewBase', 'sundewHead'].map(n => S.renderer.sprite(n, 0).width).join();
+    return r;
+  });
+  check('Росянка: раскрывается у героя, глотает ближайшего (и мошку), духа и стража не трогает, элиту кусает, героя жалит, если он ближе всех; сытая цветёт и отдаёт вдвое, голодная вянет',
+    dewT.first === 140 && dewT.up && dewT.dist && dewT.one === 'true:false:1:1:0' && dewT.two === 'true:2:2' && dewT.left && dewT.bite >= 0.1 && dewT.bite <= 0.14 && dewT.ate === 3 && dewT.shield
+      && dewT.lean === '-1:100' && dewT.stung && dewT.fed === 'bloom:true:0' && dewT.gems === '12:true' && dewT.worth === 2 && dewT.ev && dewT.heal === 25 && dewT.gone && dewT.home && dewT.next === 150
+      && dewT.dry === 'wither:true:1:0' && dewT.dryGone && dewT.finale === null && dewT.forest === 1e9 && dewT.pic === '44,46,36', JSON.stringify(dewT));
+
   // Скирда (Закатная нива, C262): from 2:35 a hay rick stands up near the hero; a skeleton wading through its hay goes at
   // 0.4 of its pace, one beside it and a bat over it at full; the first blow only shakes it and a second within 0.2 s is not
   // counted, the next sets it alight; every foe round it catches fire (a sheafman burns double); a burning tuft flies to a
