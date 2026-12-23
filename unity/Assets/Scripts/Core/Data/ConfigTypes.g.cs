@@ -610,6 +610,11 @@ namespace Twilight.Core
         public double frail = double.NaN;
         public double rate = double.NaN;
         public double beat = double.NaN;
+        public double hush = double.NaN;
+        public double wave = double.NaN;
+        public double still = double.NaN;
+        public double fast = double.NaN;
+        public double surge = double.NaN;
     }
 
     public sealed partial class CfgGold

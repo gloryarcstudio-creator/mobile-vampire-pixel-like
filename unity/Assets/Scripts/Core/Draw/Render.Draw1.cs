@@ -465,6 +465,31 @@ namespace Twilight.Core
           }
         }
 
+        // Элита с бубном: its circle on the ground. Before a beat a golden ring closes in from the rim to its feet (the count); then
+        // the beat runs back out as a bright wave
+        if (!(s.freezeT > 0)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
+          if (e.dead || e.trait != "tabor" || e.under || e.blink != null) continue;
+          var Tr = CONFIG.elite.traits["tabor"]; double cx = X(e.x), cy = Y(e.y), R = Tr.r * PPU, ry = R * Tr.flat;
+          if (cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+          double q = e.tabCd <= Tr.hush ? 1 - e.tabCd / Tr.hush : 0;
+          l.strokeStyle = "rgba(255,214,90," + (0.16 + q * 0.2).toFixed(3) + ")"; l.lineWidth = 1; l.setLineDash(new double[] { 2, 6 });
+          l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, PI * 2); l.stroke(); l.setLineDash(new double[] {  });
+          if (q > 0) {
+            double k = 1 - q * q * 0.86;
+            l.fillStyle = "rgba(255,196,60," + (0.05 + q * 0.07).toFixed(3) + ")"; l.beginPath(); l.ellipse(cx, cy, R * k, ry * k, 0, 0, PI * 2); l.fill();
+            l.strokeStyle = "rgba(60,34,4," + (0.25 + q * 0.3).toFixed(3) + ")"; l.lineWidth = 4; l.beginPath(); l.ellipse(cx, cy, R * k, ry * k, 0, 0, PI * 2); l.stroke();
+            l.strokeStyle = "rgba(255,214,90," + (0.35 + q * 0.6).toFixed(3) + ")"; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, R * k, ry * k, 0, 0, PI * 2); l.stroke();
+          }
+          if (e.tabW >= 0) {
+            double f = Max(0.05, e.tabW / Tr.r), al = 1 - f * 0.55;
+            foreach (var (o, a, c, w) in new (double, double, string, double)[] { (0, 0.95, "255,244,200", 3), (-7, 0.6, "255,205,60", 2), (-14, 0.35, "214,130,30", 2) }) {
+              double rr = R * f + o; if (rr < 4) continue;
+              l.strokeStyle = "rgba(" + c + "," + (a * al).toFixed(3) + ")"; l.lineWidth = w; l.beginPath(); l.ellipse(cx, cy, rr, rr * Tr.flat, 0, 0, PI * 2); l.stroke();
+            }
+            l.lineWidth = 1;
+          }
+        }
+
         // Элита-пиявка: its ring on the ground (the ellipse the sim checks): a faint crimson wash, a dashed rim creeping round;
         // while it drinks the wash throbs darker and specks of light run in from the rim to it
         if (!(s.freezeT > 0)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];

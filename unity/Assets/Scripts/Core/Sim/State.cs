@@ -477,6 +477,7 @@ namespace Twilight.Core
         public Foe rick;
         public double cuckT = double.NaN, cuckLeft = double.NaN, cuckBeat = double.NaN, cuckRush = double.NaN, cuckTk = double.NaN, cuckAt = double.NaN, cuckN = double.NaN, cuckCalls = double.NaN;   // Часы с кукушкой (C285): s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
         public double hornN = double.NaN, hornAt = double.NaN, hornBlows = double.NaN, hornFoes = double.NaN, hornFrights = double.NaN, hornBest = double.NaN;   // Охотничий рог (C271): foes of this streak since the horn last sounded, when it last sounded, calls, foes thrown back, scared off, most in one call
+        public double tabBeats = double.NaN, tabSurged = double.NaN, tabBites = double.NaN, tabFalls = double.NaN, tabDazed = double.NaN;   // Элита с бубном (C286): beats, foes sent bounding, bites by them in the bound, fallen, foes dazed by its fall
         public double leechXp = double.NaN, leechT = double.NaN, leechAt = double.NaN, leechSpills = double.NaN, leechBack = double.NaN;   // Элита-пиявка (C272): crystals drunk, seconds drunk from, the last sip, spills, crystals spilled back
         public double dwT = double.NaN;   // Сухостой (C270): the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
         public Foe dw;
@@ -1132,6 +1133,8 @@ namespace Twilight.Core
         public double aimA = double.NaN;
         public bool aimLock;
         public double aimX = double.NaN, aimY = double.NaN;   // Жница: the tip of her sickle's loop
+        public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
+        public double hushT = double.NaN, surgeT = double.NaN, surge = double.NaN;   // …a foe holding still before the beat, bounding on it, at how many times its pace
         public double rallyT = double.NaN;
         public double rally = double.NaN;
         public double raiseCd = double.NaN;

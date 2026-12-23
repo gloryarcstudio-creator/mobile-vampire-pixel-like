@@ -730,6 +730,22 @@ namespace Twilight.Core
             l.fillStyle = "#fff2c0"; l.fillRect(bx + x0, by, Max(1, run - x0), 1);
             for (int i = 0; i < 5; i++) { double q = (k * 1.4 + i * 0.2) % 1; l.fillStyle = i % 2 != 0 ? "#ffe6a0" : "#ffffff"; l.fillRect(Round(bx + x0 + (20 - x0) * (i + 0.5) / 5), Round(by - 2 - q * 12), 1, 1); }
             l.globalAlpha = 1;
+          } else if (f.type == "tabfall") {   // Элита с бубном falls: the skin tears, the rim breaks in two, the jingles scatter; the circle breaks up
+            var Tr = CONFIG.elite.traits["tabor"]; double k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = Tr.r * PPU * (0.92 + 0.08 * k);
+            l.strokeStyle = "rgba(255,214,90," + (0.8 * (1 - k)).toFixed(3) + ")"; l.lineWidth = 2; l.setLineDash(new double[] { 10 * (1 - k) + 1, 8 + k * 14 }); l.lineDashOffset = k * 20;
+            l.beginPath(); l.ellipse(cx, cy, R, R * Tr.flat, 0, 0, PI * 2); l.stroke(); l.setLineDash(new double[] {  }); l.lineWidth = 1;
+            l.globalAlpha = 1 - k * k;
+            double top = cy - f.r * PPU, up = Sin(PI * Min(1, k * 1.2)) * 12;
+            foreach (double sg in new double[] { -1, 1 }) {   // the two halves of its rim
+              double x = Round(cx + sg * (4 + k * 12)), y = Round(top - up + k * 14);
+              l.fillStyle = "#1c0e06"; l.fillRect(x - 3, y - 5, 6, 10); l.fillStyle = "#a4501e"; l.fillRect(x - 2, y - 4, 4, 8); l.fillStyle = "#f6e6c0"; l.fillRect(sg > 0 ? x - 2 : x, y - 3, 2, 6);
+            }
+            for (int i = 0; i < 10; i++) {
+              double a = i / 10.0 * PI * 2 + 0.4, d = 4 + k * (16 + (i % 3) * 7);
+              l.fillStyle = Sin(k * 30 + i * 2) > 0 ? "#fff6c8" : "#ffc83c";
+              l.fillRect(Round(cx + Cos(a) * d), Round(top + Sin(a) * d * 0.7 - up + k * 16), 2, 2);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "leechspill") {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU;
             l.globalCompositeOperation = "lighter"; glow(cx, cy, R + 10 + k * 24, "rgba(147,210,255,A)", 0.55 * (1 - k)); l.globalCompositeOperation = "source-over";

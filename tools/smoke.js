@@ -136,7 +136,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 47' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 48' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 29,Дары элиты · 1 из 18' && evCodex.cards === 29 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 29,Дары элиты · 1 из 19' && evCodex.cards === 29 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -228,7 +228,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 18 && gifts.dark === 17 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 19 && gifts.dark === 18 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -934,6 +934,39 @@ const META = {
       && burrCk.hit === 23 && burrCk.extra === 3 && burrCk.lying === 2 && Math.abs(burrCk.off - burrCk.stick - 6) < 0.05 && burrCk.two > burrCk.stick + 4 && burrCk.shed === '0,1,0'
       && burrCk.max === '4,5,4' && burrCk.hit4 === 32 && burrCk.dashed === '0,1' && burrCk.laid && burrCk.miss === 0 && burrCk.picked === 1 && burrCk.kept && burrCk.gone
       && burrCk.calm === '0,0' && /^0,0,\d+$/.test(burrCk.cnt) && +burrCk.cnt.split(',')[2] >= 8 && burrCk.ev === 'burrshed burrstick burrthrow burrup' && burrCk.sign, JSON.stringify(burrCk));
+  // Элита с бубном: beats a tambourine every 2.8 s (the first 1.6 s after it comes) while the hero is within 170. For 0.9 s before
+  // a beat the plain foes in its circle (78 across, 0.75 as tall) walk at a tenth of their pace; the beat runs out at 230 a second
+  // and each foe it reaches bounds for 0.5 s at 2.6 × its pace, no faster than 1.9 × the hero. Its fall dazes them for 1.6 s
+  const taborCk = await game(() => {
+    const S = window.__sr, ev = [];
+    const mk = () => { const g = createGame(5, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.hero.maxHp = g.hero.hp = 1e6; return g; };
+    const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^tabor/.test(v))); g.events.length = 0; } };
+    const foe = (g, x, y, speed = 20) => { const e = S.spawnEnemy(g, 'skeleton', x, y); e.speed = speed; e.dmg = 0; e.hp = e.maxHp = 1e6; e.riseT = 0; return e; };
+    const rig = (dx = 60) => { const g = mk(), h = g.hero, el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + dx, h.y), 'tabor'); el.speed = 0; el.dmg = 0; el.hp = el.maxHp = 1e6; return { g, h, el }; };
+    const gone = (g, o, n) => { const x = o.x, y = o.y; step(g, n); return Math.hypot(o.x - x, o.y - y); };
+    const A = rig(), a1 = foe(A.g, A.el.x + 25, A.h.y), a2 = foe(A.g, A.el.x + 60, A.h.y, 0), a3 = foe(A.g, A.el.x + 92, A.h.y, 0), a4 = foe(A.g, A.el.x, A.h.y + 57, 0), a5 = foe(A.g, A.el.x, A.h.y - 68, 0), fast = foe(A.g, A.el.x + 40, A.h.y + 20, 60);
+    const mate = makeElite(A.g, S.spawnEnemy(A.g, 'skeleton', A.el.x + 40, A.h.y - 24), 'ward'); mate.dmg = 0;
+    step(A.g, 30); const walk = +gone(A.g, a1, 6).toFixed(1); step(A.g, 10);   // 0.77 s in: the hush has begun
+    const hush = [+gone(A.g, a1, 45).toFixed(1), a2.hushT > 0, a3.hushT > 0, a4.hushT > 0, a5.hushT > 0, mate.hushT > 0, fast.hushT > 0].join();
+    let n = 0; while (!A.g.tabBeats && n < 30) { step(A.g, 1); n++; }
+    const at = +A.g.t.toFixed(2), t0 = A.g.t, reach = {}; let bound = 0, x1 = a1.x;
+    for (let i = 0; i < 40; i++) { step(A.g, 1); for (const [k, o] of [['a1', a1], ['a2', a2], ['a4', a4]]) if (o.surgeT > 0 && !(k in reach)) reach[k] = +(A.g.t - t0).toFixed(2); if (a1.surgeT > 0 || i < 8) bound = x1 - a1.x; }
+    const beat = [reach.a1 <= 0.12, reach.a2 >= 0.24 && reach.a2 <= 0.29, reach.a4 >= 0.31 && reach.a4 <= 0.36, +a1.surge.toFixed(2), +fast.surge.toFixed(2), 'surge' in a3, 'surge' in a5, 'surge' in mate, A.g.tabSurged].join();
+    const far = Math.round(bound); step(A.g, 170); const again = A.g.tabBeats;
+    const near = [a1, a2, a4, fast].filter(o => Math.hypot(o.x - A.el.x, (o.y - A.el.y) / 0.75) < 78).length;
+    S.damageEnemy(A.g, A.el, 1e9, 0, 0, 0); const dz = [A.g.tabFalls, A.g.tabDazed >= near && near > 0, a1.dazeT, a3.dazeT > 0 || a5.dazeT > 0, mate.dazeT > 0].join();
+    const stood = +gone(A.g, a1, 60).toFixed(1);
+    const B = rig(200); const b1 = foe(B.g, B.el.x + 25, B.h.y); step(B.g, 240); const off = [B.g.tabBeats, B.el.tabCd >= 1.2 || B.el.tabCd === 1.6, b1.hushT > 0].join();
+    const C = rig(); step(C.g, 60); const c0 = C.el.tabCd < 0.7; C.el.fearT = 0.2; step(C.g, 6); const scared = [c0, C.el.tabCd >= 1.19].join();
+    const cnt = {}; for (const ty of ['worm', 'magpie', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 300; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'tabor') cnt[ty]++; e.dead = true; } }
+    return { walk, hush, at, beat, far, again, dz, stood, off, scared, cnt: Object.values(cnt).join(), ev: [...new Set(ev)].sort().join(' '), sign: /^data:image/.test(S.renderer.giftIconURL('tabor', 2)) };
+  });
+  check('Элита с бубном: 0,9 с до удара толпа в её круге почти стоит, удар волной бежит от неё, и каждый, до кого он дошёл, прыгает к герою; когда она падает, толпа стоит оглушённая',
+    taborCk.walk === 2 && taborCk.hush === '1.5,true,false,true,false,false,true' && taborCk.at === 1.62 && taborCk.beat === 'true,true,true,2.6,1.84,false,false,false,4' && taborCk.far >= 25 && taborCk.far <= 28
+      && taborCk.again === 2 && taborCk.dz === '1,true,1.6,false,false' && taborCk.stood === 0 && taborCk.off === '0,true,false' && taborCk.scared === 'true,true'
+      && /^0,0,\d+$/.test(taborCk.cnt) && +taborCk.cnt.split(',')[2] >= 6 && taborCk.ev === 'taborbeat taborfall taborhush' && taborCk.sign, JSON.stringify(taborCk));
   // Элита-пиявка: while the hero is in its ring (58 across, squashed to 0.62 up and down) and it is in the open, it drinks
   // 6% of his next level a second from the crystals he has gathered toward it, never below none (no level is lost; a sip
   // sounds every 0.5 s); its fall spills all it drank and half as much again, in crystals round it. Not a magpie or an egg

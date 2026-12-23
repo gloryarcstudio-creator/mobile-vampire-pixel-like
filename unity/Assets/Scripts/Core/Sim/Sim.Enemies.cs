@@ -65,6 +65,7 @@ namespace Twilight.Core
                 double spd = e.speed * slow * (T(s.alarm) && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
+                    * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits["tabor"].still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
                     * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
                     * (s.yearSeason == 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
@@ -73,6 +74,8 @@ namespace Twilight.Core
                 if (e.lshadeT > 0) e.lshadeT -= dt;
                 if (e.swimT > 0) e.swimT -= dt;   // Тонкий лёд: in the water
                 if (e.rallyT > 0) e.rallyT -= dt;
+                if (e.hushT > 0) e.hushT -= dt;
+                if (e.surgeT > 0) e.surgeT -= dt;
                 double vx = dx / d * spd, vy = dy / d * spd;
                 var lure = lureOf(s, e, def, lures);
                 if (lure != null)
@@ -375,6 +378,7 @@ namespace Twilight.Core
                         if (spring) { s.packBites++; s.events.Add("packbite"); }
                         if (T(def.skate)) s.skateBites++;
                         if (run) { s.moleBites++; s.events.Add("molebite"); }
+                        if (e.surgeT > 0) s.tabBites++;
                         if (T(def.gaze)) s.crowBites++;
                         if (leap) { s.leopardHits++; s.events.Add("leopardhit"); }
                     }

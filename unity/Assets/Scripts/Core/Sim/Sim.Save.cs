@@ -95,6 +95,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.cuckN)) { s.cuckLeft = 0; s.cuckBeat = 0; s.cuckRush = 0; s.cuckTk = 0; s.cuckN = 0; s.cuckCalls = 0; }
             if (double.IsNaN(s.hornN)) { s.hornN = 0; s.hornBlows = 0; s.hornFoes = 0; s.hornFrights = 0; s.hornBest = 0; }
             if (double.IsNaN(s.hornAt)) s.hornAt = -1e9;   // and before the hunting horn (C271)
+            if (double.IsNaN(s.tabBeats)) { s.tabBeats = 0; s.tabSurged = 0; s.tabBites = 0; s.tabFalls = 0; s.tabDazed = 0; }   // and before Элита с бубном (C286)
             if (double.IsNaN(s.leechXp)) { s.leechXp = 0; s.leechT = 0; s.leechSpills = 0; s.leechBack = 0; }
             if (double.IsNaN(s.leechAt)) s.leechAt = -1e9;   // and before Элита-пиявка (C272)
             if (double.IsNaN(s.dwT)) s.dwT = MAPS[s.mapId].deadwood ? s.t + 30 : 1e9;   // and before the dead trees (C270)

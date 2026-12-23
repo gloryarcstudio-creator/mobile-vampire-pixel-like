@@ -206,6 +206,14 @@ namespace Twilight.Core
         // flier or ghost), not one already held, caught in a trap or busy with a state of its own
         internal static bool hurlable(Foe o) => edible(o) && !T(o.state) && o.hurl == null && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
         internal static bool rewindable(EnemyDef d) => shadeable(d) && !T(d.thief) && !T(d.rise) && !T(d.egg);
+        internal static bool taborable(EnemyDef d) => !(T(d.thief) || T(d.egg) || T(d.burrow) || T(d.dive) || T(d.latch) || T(d.song));   // Элита с бубном: one that stays above the ground
+        // who keeps time with it: a plain foe in the open that walks at the hero of its own accord (no thief, egg, singing face, crawler, flier on the dive, elk)
+        internal static bool dances(Foe o)
+        {
+            var d = ENEMIES[o.type];
+            return !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !T(o.illusion) && !o.under && o.blink == null && !(o.riseT > 0) && o.thrall == null && o.hurl == null && o.lasso == null && o.bub == null
+                && !T(d.thief) && !T(d.egg) && !T(d.song) && !T(d.chain) && !T(d.dive) && !T(d.elk) && !T(d.final);
+        }
         internal static bool leechable(EnemyDef d) => !(T(d.thief) || T(d.egg));   // Элита-пиявка: not a magpie or an egg
         internal static bool burrable(EnemyDef d) => !(T(d.burrow) || T(d.thief) || T(d.egg));   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
         internal static bool shackleable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.thief) || T(d.latch) || T(d.song) || T(d.chain) || T(d.egg));   // Кандальная элита: one that walks the ground and can be dragged

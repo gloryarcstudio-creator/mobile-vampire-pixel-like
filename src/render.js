@@ -3861,9 +3861,34 @@ function createRenderer(canvas) {
     snowball(sx + Math.round(k), top - r + Math.round(3 * k), r);
   }
 
+  // Элита с бубном: the tambourine in its raised hand: it shivers, higher and higher, before the beat, and is struck flat on it
+  function tabDrum(s, a, sx, top, dw, flip, ice) {
+    const T = CONFIG.elite.traits.tabor, q = ice || a.tabCd > T.hush ? 0 : 1 - a.tabCd / T.hush, hit = ice ? 0 : Math.max(0, 1 - (T.every - a.tabCd) / 0.2);
+    const x = Math.round(sx + (flip ? -1 : 1) * (dw * 0.5 + 2)) + (q > 0 ? Math.floor(s.t * 24) % 2 : 0), y = Math.round(top + 6 - q * 6 + hit * 2), rx = 7 + Math.round(hit * 2), ry = 7 - Math.round(hit * 3);
+    if (q > 0 || hit > 0) { l.globalCompositeOperation = 'lighter'; glow(x, y, 12 + Math.round(hit * 8), 'rgba(255,214,90,A)', 0.2 + q * 0.3 + hit * 0.4); l.globalCompositeOperation = 'source-over'; }
+    pxEllipse(l, x, y, rx + 1, ry + 1, '#1c0e06');
+    pxEllipse(l, x, y, rx, ry, '#a4501e');
+    pxEllipse(l, x, y, rx - 2, ry - 2, '#f6e6c0');
+    l.fillStyle = '#c23a28'; l.fillRect(x - 1, y - 1, 2, 2);
+    const tw = q > 0 ? s.t * 9 : a.phase;
+    for (let i = 0; i < 5; i++) {   // the jingles in its rim
+      const an = i / 5 * Math.PI * 2 + 0.5, b = Math.sin(tw * 3 + i * 2) > 0;
+      l.fillStyle = b ? '#fff6c8' : '#ffc83c'; l.fillRect(Math.round(x + Math.cos(an) * rx) - 1, Math.round(y + Math.sin(an) * ry) - 1, 2, 2);
+    }
+  }
+  // a foe that lost its footing (thrown, knocked off the beat): three little stars wheel over its head
+  function dazeStars(x0, y0, t) {
+    for (let i = 0; i < 3; i++) {
+      const an = t + i / 3 * Math.PI * 2, x = Math.round(x0 + Math.cos(an) * 6), y = Math.round(y0 + Math.sin(an) * 2);
+      l.fillStyle = '#5a4210'; l.fillRect(x - 1, y + 1, 3, 1);
+      l.fillStyle = Math.sin(an) > 0 ? '#fff0a0' : '#e0b040';
+      l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+    }
+  }
+
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -3883,6 +3908,7 @@ function createRenderer(canvas) {
     rewind:   ['#ff8ae6', ['1..11', '1.111', '11111', '1.111', '1..11']],   // back to the start: a bar and a triangle pointing at it
     burr:     ['#d878d8', ['.1.1.', '..1..', '.111.', '11111', '.111.']],   // a burr with its tuft
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
+    tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -4403,6 +4429,31 @@ function createRenderer(canvas) {
         const fx = Math.round(cx + Math.cos(an) * R * d), fy = Math.round(cy + Math.sin(an) * ry * d);
         l.fillStyle = `rgba(240,250,255,${(0.85 * (1 - q * 0.8)).toFixed(3)})`;
         if (i % 3) l.fillRect(fx, fy, 1, 1); else { l.fillRect(fx - 1, fy, 3, 1); l.fillRect(fx, fy - 1, 1, 3); }
+      }
+    }
+
+    // Элита с бубном: its circle on the ground. Before a beat a golden ring closes in from the rim to its feet (the count); then
+    // the beat runs back out as a bright wave
+    if (!(s.freezeT > 0)) for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'tabor' || e.under || e.blink) continue;
+      const T = CONFIG.elite.traits.tabor, cx = X(e.x), cy = Y(e.y), R = T.r * PPU, ry = R * T.flat;
+      if (cx < -R || cy < -ry || cx > W + R || cy > H + ry) continue;
+      const q = e.tabCd <= T.hush ? 1 - e.tabCd / T.hush : 0;
+      l.strokeStyle = `rgba(255,214,90,${(0.16 + q * 0.2).toFixed(3)})`; l.lineWidth = 1; l.setLineDash([2, 6]);
+      l.beginPath(); l.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+      if (q > 0) {
+        const k = 1 - q * q * 0.86;
+        l.fillStyle = `rgba(255,196,60,${(0.05 + q * 0.07).toFixed(3)})`; l.beginPath(); l.ellipse(cx, cy, R * k, ry * k, 0, 0, Math.PI * 2); l.fill();
+        l.strokeStyle = `rgba(60,34,4,${(0.25 + q * 0.3).toFixed(3)})`; l.lineWidth = 4; l.beginPath(); l.ellipse(cx, cy, R * k, ry * k, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = `rgba(255,214,90,${(0.35 + q * 0.6).toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, R * k, ry * k, 0, 0, Math.PI * 2); l.stroke();
+      }
+      if (e.tabW >= 0) {
+        const f = Math.max(0.05, e.tabW / T.r), al = 1 - f * 0.55;
+        for (const [o, a, c, w] of [[0, 0.95, '255,244,200', 3], [-7, 0.6, '255,205,60', 2], [-14, 0.35, '214,130,30', 2]]) {
+          const rr = R * f + o; if (rr < 4) continue;
+          l.strokeStyle = `rgba(${c},${(a * al).toFixed(3)})`; l.lineWidth = w; l.beginPath(); l.ellipse(cx, cy, rr, rr * T.flat, 0, 0, Math.PI * 2); l.stroke();
+        }
+        l.lineWidth = 1;
       }
     }
 
@@ -6008,8 +6059,20 @@ function createRenderer(canvas) {
         l.fillStyle = 'rgba(255,90,70,0.75)';
         for (const [oy, len] of [[-6, 4], [-2, 6], [2, 3]]) l.fillRect(bx > 0 ? x0 + Math.round(k * 3) : x0 - len - Math.round(k * 3), fy + oy - Math.round(sz.h * 0.25), len, 1);
       }
+      const surge = a.surgeT > 0 && !ice && !a.elite, held = a.hushT > 0 && !surge && !ice && !a.elite;   // Элита с бубном: bounding on the beat, or holding still before it
+      if (surge) {   // golden streaks fly off behind it
+        const ax = a.x - h.x, ay = a.y - h.y, k = a.surgeT / CONFIG.elite.traits.tabor.surge;
+        l.fillStyle = `rgba(255,216,100,${(0.3 + 0.6 * k).toFixed(3)})`;
+        for (const [o, len] of [[-5, 5], [-1, 9], [3, 6]]) {
+          if (Math.abs(ax) >= Math.abs(ay)) { const x0 = Math.round(sx + Math.sign(ax) * sz.w / 2); l.fillRect(ax > 0 ? x0 : x0 - len, sy + o, len, 1); }
+          else { const y0 = Math.round(sy + Math.sign(ay) * sz.h / 2) - 5; l.fillRect(sx + o, ay > 0 ? y0 : y0 - len, 1, len); }
+        }
+      } else if (held) {   // two golden ticks under its planted feet
+        const fy = sy + Math.round(sz.h / 2) + 1, w = Math.max(3, Math.round(sz.w * 0.22));
+        l.fillStyle = 'rgba(255,216,100,0.85)'; l.fillRect(Math.round(sx - w - 2), fy, w, 1); l.fillRect(Math.round(sx + 2), fy, w, 1);
+      }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
-      const fr = ice ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const fr = ice || held ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
@@ -6061,6 +6124,7 @@ function createRenderer(canvas) {
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
+        + (surge && !a.state ? Math.round(Math.sin(Math.PI * a.surgeT / CONFIG.elite.traits.tabor.surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
@@ -6132,6 +6196,7 @@ function createRenderer(canvas) {
           l.beginPath(); l.moveTo(sx, cy); l.lineTo(Math.round(sx + Math.cos(b) * R * 0.85), Math.round(cy + Math.sin(b) * R * 0.68)); l.stroke(); l.lineWidth = 1;
         }
         if (tr === 'burr') burrHide(s, a, sx, top, dw, dh, ice);   // Репейная элита: its burrs, bristling as it winds up
+        if (tr === 'tabor') tabDrum(s, a, sx, top, dw, flip, ice);   // Элита с бубном: the tambourine in its hand
         if (tr === 'leech' && a.sipXp > 0 && !ice) leechBelly(s, a, sx, top, dw, dh);   // Элита-пиявка: the light it drank
         if (tr === 'ward' && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
           const f = a.ward / a.wardMax, rx = dw / 2 + 4, ry = dh / 2 + 3, cy = top + dh / 2;
@@ -6347,6 +6412,7 @@ function createRenderer(canvas) {
         }
       }
       if (a.state === 'ringset' && !ice) glow(sx + (flip ? -8 : 8), py + 2, 4, 'rgba(150,230,255,A)', 0.5 + 0.25 * Math.sin(s.t * 18));   // eyes alight, ready to spring
+      if (a.dazeT > 0.1 && !ice && !a.boss && !a.hurl && !a.lasso && !a.bub) dazeStars(sx + jit, py - sz.h / 2 - 3, s.t * 5 + a.phase);
       if (a.state === 'ringdown' && !ice) {   // seeing stars
         for (let i = 0; i < 3; i++) {
           const an = s.t * 5 + i / 3 * Math.PI * 2 + a.phase, x = Math.round(sx + (flip ? -8 : 8) + Math.cos(an) * 6), y = Math.round(py - 4 + Math.sin(an) * 2);
@@ -7198,6 +7264,7 @@ function createRenderer(canvas) {
         if (s.rift && s.rift.t > CONFIG.rift.warn * 0.5) for (let i = 0; i < s.rift.pts.length; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Math.max(0, 1 - Math.max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
+        for (const e of s.enemies) if (e.trait === 'tabor' && !e.dead && !e.under && !e.blink) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits.tabor.hush ? 0.6 : 0.35);   // Элита с бубном: the gleam of its jingles
         for (const e of s.enemies) if (e.trait === 'leech' && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5);   // Элита-пиявка: the light it drank glows in it
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
           const m = s.enemies.find(o => o.id === k.id && !o.dead); if (m) light(X((e.x + m.x) / 2), Y((e.y + m.y) / 2) + 6, 18, 0.45);
@@ -7236,6 +7303,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
+          else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
           else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
@@ -7949,6 +8017,22 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'lighter'; glow(bx + run, by + 1, 10, 'rgba(255,230,160,A)', 0.6); l.globalCompositeOperation = 'source-over';
         l.fillStyle = '#fff2c0'; l.fillRect(bx + x0, by, Math.max(1, run - x0), 1);
         for (let i = 0; i < 5; i++) { const q = (k * 1.4 + i * 0.2) % 1; l.fillStyle = i % 2 ? '#ffe6a0' : '#ffffff'; l.fillRect(Math.round(bx + x0 + (20 - x0) * (i + 0.5) / 5), Math.round(by - 2 - q * 12), 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'tabfall') {   // Элита с бубном falls: the skin tears, the rim breaks in two, the jingles scatter; the circle breaks up
+        const T = CONFIG.elite.traits.tabor, k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = T.r * PPU * (0.92 + 0.08 * k);
+        l.strokeStyle = `rgba(255,214,90,${(0.8 * (1 - k)).toFixed(3)})`; l.lineWidth = 2; l.setLineDash([10 * (1 - k) + 1, 8 + k * 14]); l.lineDashOffset = k * 20;
+        l.beginPath(); l.ellipse(cx, cy, R, R * T.flat, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]); l.lineWidth = 1;
+        l.globalAlpha = 1 - k * k;
+        const top = cy - f.r * PPU, up = Math.sin(Math.PI * Math.min(1, k * 1.2)) * 12;
+        for (const sg of [-1, 1]) {   // the two halves of its rim
+          const x = Math.round(cx + sg * (4 + k * 12)), y = Math.round(top - up + k * 14);
+          l.fillStyle = '#1c0e06'; l.fillRect(x - 3, y - 5, 6, 10); l.fillStyle = '#a4501e'; l.fillRect(x - 2, y - 4, 4, 8); l.fillStyle = '#f6e6c0'; l.fillRect(sg > 0 ? x - 2 : x, y - 3, 2, 6);
+        }
+        for (let i = 0; i < 10; i++) {
+          const a = i / 10 * Math.PI * 2 + 0.4, d = 4 + k * (16 + (i % 3) * 7);
+          l.fillStyle = Math.sin(k * 30 + i * 2) > 0 ? '#fff6c8' : '#ffc83c';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'leechspill') {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU;

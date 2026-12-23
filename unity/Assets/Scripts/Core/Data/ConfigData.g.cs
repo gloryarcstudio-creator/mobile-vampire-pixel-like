@@ -344,6 +344,22 @@ namespace Twilight.Core
                             frail = 0.15,
                         } },
                         { "leech", new TraitDef { name = "Элита-пиявка", r = 58.0, flat = 0.62, rate = 0.06, back = 1.5, beat = 0.5 } },
+                        { "tabor", new TraitDef
+                        {
+                            name = "Элита с бубном",
+                            first = 1.6,
+                            every = 2.8,
+                            hush = 0.9,
+                            r = 78.0,
+                            flat = 0.75,
+                            far = 170.0,
+                            wave = 230.0,
+                            still = 0.1,
+                            fast = 2.6,
+                            cap = 1.9,
+                            surge = 0.5,
+                            daze = 1.6,
+                        } },
                     },
                 },
                 gold = new CfgGold { coinChance = 0.025, coinMin = 1.0, coinMax = 3.0, elite = 15.0, boss = 50.0, chest = new double[] { 10.0, 25.0 } },
@@ -6290,6 +6306,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Элита в репьях ощетинилась? Сейчас швырнёт веер репьёв: уйди вбок или проскочи рывком. Каждый прилипший репей делает любую рану сильнее. Отпадут сами или все разом, когда она падёт",
                 } },
+                { "tabor", new TipDef
+                {
+                    run = true,
+                    text = "Элита бьёт в бубен. Кольцо сжимается к ней, и толпа вокруг замирает: бей её сейчас. С ударом все разом прыгнут к тебе: отбегай",
+                } },
                 { "leech", new TipDef
                 {
                     run = true,
@@ -7068,7 +7089,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 47.0,
+                    goal = 48.0,
                     gold = 200.0,
                 } },
             };

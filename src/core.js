@@ -39,6 +39,7 @@ function createGame(seed, opts = {}) {
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
     scar: 0, scarSum: 0, scarPeak: 0, scarHeals: 0,   // «Шрамы»: what the scars take off the greatest health now, in all, at most, levels that healed them
+    tabBeats: 0, tabSurged: 0, tabBites: 0, tabFalls: 0, tabDazed: 0,   // Элита с бубном: beats, foes sent bounding, bites by them in the bound, fallen, foes dazed by its fall
     leechXp: 0, leechT: 0, leechAt: -1e9, leechSpills: 0, leechBack: 0,   // Элита-пиявка: crystals drunk, seconds drunk from, the last sip, spills, crystals spilled back
     lagShots: 0,   // Вязкая элита: the hero's shots its circle caught   // Знак ловчего: the marked foe's id, when the next mark may come, marks set, marked foes struck down, health they gave back
     captive: null, captiveT: CONFIG.captive.first, captiveN: 0, captivesFreed: 0, allyShots: 0, allyKills: 0,   // Пленный стрелок: him, when the next comes, how many came, freed, his arrows and kills
@@ -788,6 +789,10 @@ const twinnable = d => shadeable(d) && !d.thief && !d.rise;   // Двоящая�
 const gluttonable = d => !d.burrow && !d.thief;
 const shackleable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg);   // Кандальная элита: one that walks the ground and can be dragged   // Ненасытная элита: not one under the ash, not a magpie
 const rewindable = d => shadeable(d) && !d.thief && !d.rise && !d.egg;
+const taborable = d => !(d.thief || d.egg || d.burrow || d.dive || d.latch || d.song);   // Элита с бубном: one that stays above the ground
+// who keeps time with it: a plain foe in the open that walks at the hero of its own accord (no thief, egg, singing face, crawler, flier on the dive, elk)
+const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub
+  && !d.thief && !d.egg && !d.song && !d.chain && !d.dive && !d.elk && !d.final; };
 const leechable = d => !(d.thief || d.egg);   // Элита-пиявка: not a magpie or an egg
 const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
 const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.float || d.wobble || d.ghost);   // Элита-метательница: one that walks the ground
@@ -799,7 +804,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -816,6 +821,7 @@ function makeElite(s, e, force) {
   if (id === 'hurler') { e.hurlCd = T.first; e.hurlId = 0; e.hurlHold = false; }
   if (id === 'rewind') { e.backCd = T.first; e.backT = 0; e.rwClock = 0; e.past = []; }
   if (id === 'burr') { e.burrCd = T.first; e.burrT = 0; }
+  if (id === 'tabor') { e.tabCd = T.first; e.tabW = -1; }
   if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
@@ -1081,6 +1087,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'rewind') rewindStep(s, e, T, dt);
   else if (e.trait === 'burr') burrStep(s, e, T, dt);
   else if (e.trait === 'leech') leechStep(s, e, T, dt);
+  else if (e.trait === 'tabor') taborStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -1246,6 +1253,40 @@ function rewindStep(s, e, T, dt) {
   e.backT = T.windup; s.events.push('rewindup');
 }
 
+// Элита с бубном: e.tabCd counts down to its next beat, e.tabW is how far the last beat has run over the ground (−1: it has
+// died away). The last `hush` s before a beat the crowd in its circle holds still (o.hushT), and those the beat has not
+// reached yet hold on; the beat sends each foe it reaches bounding at the hero (o.surgeT, o.surge × its pace: enemySystem).
+// Scared, lost, sunk or with the hero far off it lowers the tambourine and starts the count again
+function taborStep(s, e, T, dt) {
+  const h = s.hero;
+  if (e.fearT > 0 || e.lost || e.under || e.blink || h.hp <= 0 || s.over || Math.hypot(h.x - e.x, h.y - e.y) > T.far) { e.tabCd = Math.max(e.tabCd, T.hush + 0.3); e.tabW = -1; return; }
+  const was = e.tabCd;
+  e.tabCd -= dt;
+  if (was > T.hush && e.tabCd <= T.hush) s.events.push('taborhush');
+  if (e.tabCd <= 0) { e.tabCd += T.every; e.tabW = 0; s.tabBeats++; s.events.push('taborbeat'); }
+  const from = e.tabW, to = from < 0 ? -1 : from + T.wave * dt;
+  if (from < 0 && e.tabCd > T.hush) return;
+  forEnemiesNear(s, e.x, e.y, T.r + 14, o => {
+    if (o === e || !dances(o)) return;
+    const q = Math.hypot(o.x - e.x, (o.y - e.y) / T.flat);
+    if (q > T.r) return;
+    if (from >= 0 && q < to) {
+      if (q >= from) { o.hushT = 0; o.surgeT = T.surge; o.surge = Math.max(1, Math.min(T.fast, CONFIG.hero.speed * T.cap / o.speed)); s.tabSurged++; }
+    } else o.hushT = 0.1;
+  });
+  e.tabW = to > T.r ? -1 : to;
+}
+// …it falls, and the crowd in its circle loses the time: they stand dazed
+function taborFall(s, e) {
+  const T = CONFIG.elite.traits.tabor;
+  forEnemiesNear(s, e.x, e.y, T.r + 14, o => {
+    if (o === e || !dances(o) || Math.hypot(o.x - e.x, (o.y - e.y) / T.flat) > T.r) return;
+    o.hushT = o.surgeT = 0; o.dazeT = Math.max(o.dazeT || 0, T.daze); s.tabDazed++;
+  });
+  s.tabFalls++;
+  addFx(s, { type: 'tabfall', x: e.x, y: e.y, r: e.r, t: 0, life: 0.8 });
+  s.events.push('taborfall');
+}
 // Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
 // scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
 // never more than he has; e.sipIn says it drank this step (its stream, the green-blue fill of the bar), e.sipXp what it holds
@@ -1714,6 +1755,7 @@ function enemySystem(s, dt) {
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
+      * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits.tabor.still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
       * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
       * (s.yearSeason === 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
@@ -1722,6 +1764,8 @@ function enemySystem(s, dt) {
     if (e.lshadeT > 0) e.lshadeT -= dt;
     if (e.swimT > 0) e.swimT -= dt;   // Тонкий лёд: in the water
     if (e.rallyT > 0) e.rallyT -= dt;
+    if (e.hushT > 0) e.hushT -= dt;
+    if (e.surgeT > 0) e.surgeT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
     if (lure) {   // turned aside towards the glowing rune
@@ -1984,6 +2028,7 @@ function enemySystem(s, dt) {
       if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES.shewolf.howl.bite : e.dmg, spring ? 'shewolf' : e.type) !== false) {
         if (spring) { s.packBites++; s.events.push('packbite'); }
         if (run) { s.moleBites++; s.events.push('molebite'); }
+        if (e.surgeT > 0) s.tabBites++;
         if (def.gaze) s.crowBites++;
         if (def.skate) s.skateBites++;
         if (leap) { s.leopardHits++; s.events.push('leopardhit'); }
@@ -6666,6 +6711,7 @@ function killEnemy(s, e) {
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
     if (e.elite && !e.boss && hasOmen(s, 'hunt')) huntTrophy(s, e);
     if (e.trait === 'glutton' && e.meals > 0) gluttonSpill(s, e);   // Ненасытная элита: what it swallowed spills out
+    if (e.trait === 'tabor') taborFall(s, e);   // Элита с бубном: the crowd loses the time
     if (e.trait === 'leech' && e.sipXp > 0) leechSpill(s, e);   // Элита-пиявка: what it drank spills out, and more
     if (e.boss) { s.bossKills++; markRun(s, 'down'); }
   } else if (s.rng() < CONFIG.potionChance * chMod(s, 'potions', 1, (a, v) => a * v)) {
@@ -10668,6 +10714,7 @@ function loadRun(json) {
   s.debt = s.debt || null; for (const k of ['debtN', 'debtSum', 'debtCut', 'debtPaid', 'debtHalves', 'debtCalled']) s[k] = s[k] || 0;   // Отсрочка (C281)
   s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
+  for (const k of ['tabBeats', 'tabSurged', 'tabBites', 'tabFalls', 'tabDazed']) s[k] = s[k] || 0;   // and before Элита с бубном (C286)
   for (const k of ['leechXp', 'leechT', 'leechSpills', 'leechBack']) s[k] = s[k] || 0;
   for (const k of ['scar', 'scarSum', 'scarPeak', 'scarHeals']) s[k] = s[k] || 0;   // «Шрамы»
   if (s.leechAt == null) s.leechAt = -1e9;   // Элита-пиявка

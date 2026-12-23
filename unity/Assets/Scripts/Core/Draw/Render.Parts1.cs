@@ -78,6 +78,33 @@ namespace Twilight.Core
             l.fillStyle = "#e080e0"; l.fillRect(px, py, 1, 1);
           }
         }
+        // Элита с бубном: the tambourine in its raised hand: it shivers, higher and higher, before the beat, and is struck flat on it
+        static void tabDrum(Game s, Foe a, double sx, double top, double dw, bool flip, bool ice)
+        {
+          var Tr = CONFIG.elite.traits["tabor"]; double q = ice || a.tabCd > Tr.hush ? 0 : 1 - a.tabCd / Tr.hush, hit = ice ? 0 : Max(0, 1 - (Tr.every - a.tabCd) / 0.2);
+          double x = Round(sx + (flip ? -1 : 1) * (dw * 0.5 + 2)) + (q > 0 ? Floor(s.t * 24) % 2 : 0), y = Round(top + 6 - q * 6 + hit * 2), rx = 7 + Round(hit * 2), ry = 7 - Round(hit * 3);
+          if (q > 0 || hit > 0) { l.globalCompositeOperation = "lighter"; glow(x, y, 12 + Round(hit * 8), "rgba(255,214,90,A)", 0.2 + q * 0.3 + hit * 0.4); l.globalCompositeOperation = "source-over"; }
+          pxEllipse(l, x, y, rx + 1, ry + 1, "#1c0e06");
+          pxEllipse(l, x, y, rx, ry, "#a4501e");
+          pxEllipse(l, x, y, rx - 2, ry - 2, "#f6e6c0");
+          l.fillStyle = "#c23a28"; l.fillRect(x - 1, y - 1, 2, 2);
+          double tw = q > 0 ? s.t * 9 : a.phase;
+          for (int i = 0; i < 5; i++) {   // the jingles in its rim
+            double an = i / 5.0 * PI * 2 + 0.5; bool b = Sin(tw * 3 + i * 2) > 0;
+            l.fillStyle = b ? "#fff6c8" : "#ffc83c"; l.fillRect(Round(x + Cos(an) * rx) - 1, Round(y + Sin(an) * ry) - 1, 2, 2);
+          }
+        }
+        // a foe that lost its footing (thrown, knocked off the beat): three little stars wheel over its head
+        static void dazeStars(double x0, double y0, double t)
+        {
+          for (int i = 0; i < 3; i++) {
+            double an = t + i / 3.0 * PI * 2, x = Round(x0 + Cos(an) * 6), y = Round(y0 + Sin(an) * 2);
+            l.fillStyle = "#5a4210"; l.fillRect(x - 1, y + 1, 3, 1);
+            l.fillStyle = Sin(an) > 0 ? "#fff0a0" : "#e0b040";
+            l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+          }
+        }
+
         // Элита-пиявка: the light it has drunk, a blue bubble in its belly that swells with it (a level's worth fills it) and
         // throbs with each sip while it drinks
         static void leechBelly(Game s, Foe a, double sx, double top, double dw, double dh)

@@ -16,7 +16,7 @@ namespace Twilight.Core
             var E = CONFIG.elite; var d = ENEMIES[e.type];
             var ids = new List<string>();
             foreach (var k in E.traits.Keys)
-                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d)) && (k != "leech" || leechable(d))) ids.Add(k);
+                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d)) && (k != "leech" || leechable(d)) && (k != "tabor" || taborable(d))) ids.Add(k);
             string id = Or(force, null) ?? ids[(int)Floor(s.rng() * ids.Count)]; var Tr = E.traits[id];
             e.elite = true; e.trait = id;
             e.hp *= E.hpMul * Or(Tr.hp, 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -33,6 +33,7 @@ namespace Twilight.Core
             if (id == "hurler") { e.hurlCd = Tr.first; e.hurlId = 0; e.hurlHold = false; }
             if (id == "rewind") { e.backCd = Tr.first; e.backT = 0; e.rwClock = 0; e.past = new List<RewindNote>(); }
             if (id == "burr") { e.burrCd = Tr.first; e.burrT = 0; }
+            if (id == "tabor") { e.tabCd = Tr.first; e.tabW = -1; }
             if (id == "leech") { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
             if (id == "twins")
             {
@@ -345,6 +346,7 @@ namespace Twilight.Core
             else if (e.trait == "rewind") rewindStep(s, e, Tr, dt);
             else if (e.trait == "burr") burrStep(s, e, Tr, dt);
             else if (e.trait == "leech") leechStep(s, e, Tr, dt);
+            else if (e.trait == "tabor") taborStep(s, e, Tr, dt);
             else if (e.trait == "frost")
             {   // the hero wades slow through the frost round it
                 var h = s.hero; double dx = h.x - e.x, dy = (h.y - e.y) / Tr.flat; bool inside = dx * dx + dy * dy < Tr.r * Tr.r;
@@ -388,6 +390,42 @@ namespace Twilight.Core
             s.events.Add("glutspill");
         }
 
+        // Элита с бубном: e.tabCd counts down to its next beat, e.tabW is how far the last beat has run over the ground (−1: it has
+        // died away). The last `hush` s before a beat the crowd in its circle holds still (o.hushT), and those the beat has not
+        // reached yet hold on; the beat sends each foe it reaches bounding at the hero (o.surgeT, o.surge × its pace: enemySystem).
+        // Scared, lost, sunk or with the hero far off it lowers the tambourine and starts the count again
+        internal static void taborStep(Game s, Foe e, TraitDef Tr, double dt)
+        {
+            var h = s.hero;
+            if (e.fearT > 0 || e.lost != null || e.under || e.blink != null || h.hp <= 0 || s.over || Hypot(h.x - e.x, h.y - e.y) > Tr.far) { e.tabCd = Max(e.tabCd, Tr.hush + 0.3); e.tabW = -1; return; }
+            double was = e.tabCd;
+            e.tabCd -= dt;
+            if (was > Tr.hush && e.tabCd <= Tr.hush) s.events.Add("taborhush");
+            if (e.tabCd <= 0) { e.tabCd += Tr.every; e.tabW = 0; s.tabBeats++; s.events.Add("taborbeat"); }
+            double from = e.tabW, to = from < 0 ? -1 : from + Tr.wave * dt;
+            if (from < 0 && e.tabCd > Tr.hush) return;
+            forEnemiesNear(s, e.x, e.y, Tr.r + 14, (Action<Foe>)(o => {
+                if (o == e || !dances(o)) return;
+                double q = Hypot(o.x - e.x, (o.y - e.y) / Tr.flat);
+                if (q > Tr.r) return;
+                if (from >= 0 && q < to) {
+                    if (q >= from) { o.hushT = 0; o.surgeT = Tr.surge; o.surge = Max(1, Min(Tr.fast, CONFIG.hero.speed * Tr.cap / o.speed)); s.tabSurged++; }
+                } else o.hushT = 0.1;
+            }));
+            e.tabW = to > Tr.r ? -1 : to;
+        }
+        // …it falls, and the crowd in its circle loses the time: they stand dazed
+        internal static void taborFall(Game s, Foe e)
+        {
+            var Tr = CONFIG.elite.traits["tabor"];
+            forEnemiesNear(s, e.x, e.y, Tr.r + 14, (Action<Foe>)(o => {
+                if (o == e || !dances(o) || Hypot(o.x - e.x, (o.y - e.y) / Tr.flat) > Tr.r) return;
+                o.hushT = o.surgeT = 0; o.dazeT = Max(Or(o.dazeT, 0), Tr.daze); s.tabDazed++;
+            }));
+            s.tabFalls++;
+            addFx(s, new Fx { type = "tabfall", x = e.x, y = e.y, r = e.r, t = 0, life = 0.8 });
+            s.events.Add("taborfall");
+        }
         // Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
         // scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
         // never more than he has; e.sipIn says it drank this step (its stream, the green-blue fill of the bar), e.sipXp what it holds

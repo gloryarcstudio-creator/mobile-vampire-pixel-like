@@ -147,6 +147,7 @@ namespace Twilight.App
             ["rewindup"] = ("rewind", 0.3),
             ["burrup"] = ("burr", 0.3),
             ["leechon"] = ("leech", 0.3),
+            ["taborhush"] = ("tabor", 0.1),
             ["shackle"] = ("shackle", 0.3),
             ["blizzard"] = ("blizzard", 1.2),
             ["avalanche"] = ("avalanche", 0.5),

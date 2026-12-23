@@ -515,8 +515,20 @@ namespace Twilight.Core
             l.fillStyle = "rgba(255,90,70,0.75)";
             foreach (var (oy, len) in new (double, double)[] { (-6, 4), (-2, 6), (2, 3) }) l.fillRect(bx > 0 ? x0 + Round(k * 3) : x0 - len - Round(k * 3), fy + oy - Round(sz.h * 0.25), len, 1);
           }
+          bool surge = a.surgeT > 0 && !ice && !a.elite, held = a.hushT > 0 && !surge && !ice && !a.elite;   // Элита с бубном: bounding on the beat, or holding still before it
+          if (surge) {   // golden streaks fly off behind it
+            double ax = a.x - h.x, ay = a.y - h.y, k = a.surgeT / CONFIG.elite.traits["tabor"].surge;
+            l.fillStyle = "rgba(255,216,100," + (0.3 + 0.6 * k).toFixed(3) + ")";
+            foreach (var (o, len) in new (double, double)[] { (-5, 5), (-1, 9), (3, 6) }) {
+              if (Abs(ax) >= Abs(ay)) { double x0 = Round(sx + Sign(ax) * sz.w / 2); l.fillRect(ax > 0 ? x0 : x0 - len, sy + o, len, 1); }
+              else { double y0 = Round(sy + Sign(ay) * sz.h / 2) - 5; l.fillRect(sx + o, ay > 0 ? y0 : y0 - len, 1, len); }
+            }
+          } else if (held) {   // two golden ticks under its planted feet
+            double fy = sy + Round(sz.h / 2.0) + 1, w = Max(3, Round(sz.w * 0.22));
+            l.fillStyle = "rgba(255,216,100,0.85)"; l.fillRect(Round(sx - w - 2), fy, w, 1); l.fillRect(Round(sx + 2), fy, w, 1);
+          }
           var slowed = a.slowT > 0 && !ice && !a.boss; var aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
-          var fr = ice ? Floor(a.phase) : Floor(aT * (T(d.moth) ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
+          var fr = ice || held ? Floor(a.phase) : Floor(aT * (T(d.moth) ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
           double bob = ice ? 0 : d.ghost || d.@float ? Round(Sin(s.t * 3 + a.phase) * 2)
             : a.leapT > 0 ? -Round(Sin(PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
           if (T(d.latch) && a.state == "hide") {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
@@ -568,6 +580,7 @@ namespace Twilight.Core
           double lift = (T(d.dive) ? flyLift(a, d.dive) : hop && a.state == "dash" && !ice ? Round(Sin(PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
             + (!double.IsNaN(a.tossAt) && s.t - a.tossAt < a.tossDur ? Round(Sin(PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
             + (a.state == "ringrush" && !ice ? Round(Sin(PI * Max(0, Min(1, 1 - (a.stateT - ENEMIES["shewolf"].howl.on) / ENEMIES["shewolf"].howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
+            + (surge && !T(a.state) ? Round(Sin(PI * a.surgeT / CONFIG.elite.traits["tabor"].surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
             + (a.bub != null ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
@@ -638,6 +651,7 @@ namespace Twilight.Core
               l.strokeStyle = "#ffffff"; l.lineWidth = 2;
               l.beginPath(); l.moveTo(sx, dcy); l.lineTo(Round(sx + Cos(db) * dR * 0.85), Round(dcy + Sin(db) * dR * 0.68)); l.stroke(); l.lineWidth = 1;
             }
+            if (tr == "tabor") tabDrum(s, a, sx, top, dw, eflip, ice);   // Элита с бубном: the tambourine in its hand
             if (tr == "leech" && a.sipXp > 0 && !ice) leechBelly(s, a, sx, top, dw, dh);   // Элита-пиявка: the light it drank
             if (tr == "burr") burrHide(s, a, sx, top, dw, dh, ice);   // Репейная элита: its burrs, bristling as it winds up
             if (tr == "ward" && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
@@ -855,6 +869,7 @@ namespace Twilight.Core
             }
           }
           if (a.state == "ringset" && !ice) glow(sx + (flip ? -8 : 8), py + 2, 4, "rgba(150,230,255,A)", 0.5 + 0.25 * Sin(s.t * 18));   // eyes alight, ready to spring
+          if (a.dazeT > 0.1 && !ice && !a.boss && a.hurl == null && a.lasso == null && a.bub == null) dazeStars(sx + jit, py - sz.h / 2 - 3, s.t * 5 + a.phase);
           if (a.state == "ringdown" && !ice) {   // seeing stars
             for (int i = 0; i < 3; i++) {
               double an = s.t * 5 + i / 3.0 * PI * 2 + a.phase, x = Round(sx + (flip ? -8 : 8) + Cos(an) * 6), y = Round(py - 4 + Sin(an) * 2);
