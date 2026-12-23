@@ -35,6 +35,7 @@ function botDash(s) {
 }
 function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake) {
   const h = s.hero;
+  if (s.stare && s.stare.st === 'look' && s.stares % 3) return { x: 0, y: 0 };   // «Око сумрака»: he stands still under two eyes of three
   if (toDrake && s.drake && (s.drake.st === 'egg' || s.drake.st === 'held')) {   // --to-drake: up to the dragon's egg (Драконье яйцо), then with it to the edge of the nearest fire (every second egg: into it)
     const k = s.drake, h = s.hero; let to = { x: k.x, y: k.y - 5 }, near = 2;
     if (k.st === 'held') { to = null; let bd = 1e9; if (s.drakeN > 1 || k.heat > 20) for (const [x, y] of globalThis.__lava(s, h.x, h.y + 5, 120)) { const d = Math.hypot(x - h.x, y - 5 - h.y); if (d < bd) { bd = d; to = { x, y: y - 5 }; near = 14; } } for (const z of s.hazards) if (z.kind === 'ember' && !z.dead) { const d = Math.hypot(z.x - h.x, z.y - h.y); if (d < bd) { bd = d; to = z; near = s.drakeN % 2 ? z.r + 6 : 2; } } }

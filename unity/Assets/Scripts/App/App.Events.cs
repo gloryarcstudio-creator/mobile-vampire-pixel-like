@@ -193,6 +193,7 @@ namespace Twilight.App
             ["snaresee"] = ("snares", 0.6),
             ["pouchheavy"] = ("pouch", 0.3),
             ["scar"] = ("scars", 0.6),
+            ["stareopen"] = ("stare", 0.2),
             ["shyrun"] = ("shy", 0.1),
             ["hungerlow"] = ("hunger", 0.3),
             ["starving"] = ("hunger", 0.3),

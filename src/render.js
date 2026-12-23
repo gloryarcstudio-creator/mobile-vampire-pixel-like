@@ -2460,6 +2460,73 @@ function createRenderer(canvas) {
     l.strokeStyle = last ? '#ffffff' : strain > 0.6 ? '#ff8a6a' : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
     l.fillStyle = CHAIN_IRON[2]; l.fillRect(Math.round(hx) - 3, Math.round(hy) - 2, 2, 1);
   }
+  // Испытание «Око сумрака»: an eye on the ground round the hero. `stareOpen`: how far its lids are apart, 0..1: a third a
+  // beat while it opens, wide as it looks. The first pass, under everything: the dark between the lids, the iris with the
+  // hero in its pupil, the lids and lashes. The second, over the night and the crowd: the field outside the lids goes dim
+  // while it looks, the lids and the iris once more, thin; three lights over his head count the beats
+  const STARE_LID = '#b98cff', STARE_IRIS = '#ffcf5a', STARE_RED = '#ff5a4a';
+  function stareOpen(w) {
+    const C = CONFIG.stare, e = q => { q = Math.max(0, Math.min(1, q)); return q * (2 - q); };
+    if (w.st === 'open') { const b = w.t / C.warn * C.beats, i = Math.floor(b); return Math.min(0.84, (i + e((b - i) * 2.4)) / C.beats * 0.84); }
+    return w.st === 'look' ? 0.84 + 0.16 * e(w.t / 0.12) : 1 - e(w.t / C.shut);
+  }
+  function drawStare(s, X, Y, over) {
+    const w = s.stare, C = CONFIG.stare, R = Math.round(C.r * PPU), H0 = C.h * PPU, cx = Math.round(X(w.x)), cy = Math.round(Y(w.y)), o = stareOpen(w), look = w.st === 'look';
+    const born = w.st === 'open' ? Math.min(1, w.t / 0.3) : 1, a = w.st === 'shut' ? 1 - w.t / C.shut * 0.6 : born, reach = 2 * Math.max(2, Math.round(R / 2 * (w.st === 'open' ? 0.3 + 0.7 * Math.min(1, w.t / 0.35) : 1)));   // it grows out from the middle
+    const half = dx => { const q = dx / reach; return H0 * o * (1 - q * q); }, sag = dx => { const q = dx / reach; return (1 - o) * H0 * 0.2 * (1 - q * q); };   // a lid's height at dx, and how the shut lids hang
+    const red = w.seen && look, lid = red ? STARE_RED : STARE_LID, hue = red ? STARE_RED : look ? STARE_IRIS : '#c9a0ff';
+    if (over && look) {   // all but what lies between the lids goes dim
+      const k = Math.min(1, w.t / 0.15) * 0.42;
+      l.fillStyle = `rgba(14,4,30,${k.toFixed(3)})`;
+      if (cx - R > 0) l.fillRect(0, 0, cx - R, H);
+      if (cx + R < W) l.fillRect(cx + R, 0, W - cx - R, H);
+      for (let dx = -R; dx < R; dx += 2) { const h = Math.round(half(dx + 1)); l.fillRect(cx + dx, 0, 2, Math.max(0, cy - h)); l.fillRect(cx + dx, cy + h, 2, Math.max(0, H - cy - h)); }
+    }
+    if (!over) {   // between the lids: a deep violet, a pale light over it while it looks
+      l.fillStyle = `rgba(24,8,46,${((look ? 0.4 : 0.5) * a).toFixed(3)})`;
+      for (let dx = -reach; dx < reach; dx += 2) { const h = Math.round(half(dx + 1)); if (h > 0) l.fillRect(cx + dx, Math.round(cy + sag(dx + 1)) - h, 2, h * 2); }
+    }
+    // the iris: round the hero's feet, held between the lids; it draws together as it looks, its rim runs out with the time left
+    const hx = Math.round(X(s.hero.x)), hy = Math.round(Y(s.hero.y + CONFIG.bog.foot)), lx = Math.max(-R * 0.75, Math.min(R * 0.75, hx - cx)), ly = Math.max(-half(lx) * 0.5, Math.min(half(lx) * 0.5, hy - cy));
+    const ix = cx + lx, iy = Math.round(cy + ly + sag(lx)), q = look ? Math.min(1, w.t / C.look) : 0, r = (look ? 50 - 12 * Math.min(1, w.t / 0.3) : 50) + (red ? Math.sin(s.t * 40) * 1.5 : 0), sq = 0.62;
+    const inside = (x, y) => Math.abs(x - cx) < reach && Math.abs(y - cy - sag(x - cx)) < half(x - cx) - 1;
+    if (o > 0.06) {
+      if (!over) for (let dy = -Math.ceil(r * sq); dy < r * sq; dy += 2) {   // its body, and the pupil he stands in
+        const t = dy / (r * sq), wd = r * Math.sqrt(Math.max(0, 1 - t * t)), tp = dy / (r * 0.36 * sq), wp = Math.abs(tp) < 1 ? r * 0.36 * Math.sqrt(1 - tp * tp) : 0;
+        for (const [c, al, ww] of [[hue, 0.24, wd], ['#12061e', 0.55, wp]]) {
+          if (ww < 1) continue;
+          let x0 = Math.round(ix - ww), x1 = Math.round(ix + ww); while (x0 < x1 && !inside(x0, iy + dy)) x0++; while (x1 > x0 && !inside(x1, iy + dy)) x1--;
+          l.globalAlpha = al * a; l.fillStyle = c; if (x1 > x0) l.fillRect(x0, iy + dy, x1 - x0, 2);
+        }
+      }
+      if (!over) for (let i = 0; i < 40; i++) {   // the spokes of the iris
+        const g = i / 40 * Math.PI * 2 + s.t * (look ? 0.5 : 0.15), c = Math.cos(g), sn = Math.sin(g) * sq, r0 = r * (i % 2 ? 0.5 : 0.42), r1 = r * (i % 2 ? 0.8 : 0.94);
+        l.fillStyle = hue; l.globalAlpha = (i % 2 ? 0.34 : 0.5) * a * (look ? 1.3 : 1);
+        for (let d = r0; d < r1; d += 2) { const x = Math.round(ix + c * d), y = Math.round(iy + sn * d); if (inside(x, y)) l.fillRect(x, y, 2, 1); }
+      }
+      const n = 72, left = look ? Math.ceil(n * (1 - q)) : n;
+      for (let i = 0; i < n; i++) {   // its rim
+        const g = -Math.PI / 2 + i / n * Math.PI * 2, x = Math.round(ix + Math.cos(g) * r), y = Math.round(iy + Math.sin(g) * r * sq);
+        if (!inside(x, y)) continue;
+        const on = i < left;
+        l.globalAlpha = a * (over ? 0.5 : 1) * (on ? 1 : 0.25); l.fillStyle = '#12061e'; l.fillRect(x - 1, y, 4, 2); l.fillStyle = on ? hue : '#6a4a90'; l.fillRect(x, y, 2, 1);
+      }
+      if (!over) for (let i = 0; i < 28; i++) { const g = i / 28 * Math.PI * 2, x = Math.round(ix + Math.cos(g) * r * 0.36), y = Math.round(iy + Math.sin(g) * r * 0.36 * sq); if (inside(x, y)) { l.globalAlpha = 0.8 * a; l.fillStyle = '#12061e'; l.fillRect(x - 1, y - 1, 3, 2); } }   // the pupil's edge
+    }
+    // the lids: a dark edge, the violet line, lashes fanning out of them
+    const line = (c, th, al) => { l.globalAlpha = al * a; l.fillStyle = c; for (let dx = -reach; dx < reach; dx += 2) { const h = half(dx + 1), y = sag(dx + 1); l.fillRect(cx + dx, Math.round(cy + y - h - th / 2), 2, th); if (o > 0.03) l.fillRect(cx + dx, Math.round(cy + y + h - th / 2), 2, th); } };
+    if (over) line(lid, 1, 0.55); else { line('#12061e', 6, 0.6); line(red ? '#a01e3a' : '#7a4ac8', 4, 0.9); line(red ? '#ffb0a0' : '#dcc0ff', 1, 0.95); }
+    if (!over) for (let j = 0; j < 2; j++) for (let i = -4; i <= 4; i++) {
+      if (j && i % 2 || born < 1) continue;   // fewer below
+      const dx = i * reach / 5, up = j ? 1 : -1, y0 = cy + sag(dx) + up * half(dx), L = (j ? 6 : 11) + 3 * Math.sin(s.t * 3 + i) * (look ? 0 : 0.4), bx = i * (j ? 0.8 : 1.3);
+      for (const [c, th, al] of [['#12061e', 3, 0.5], [lid, 2, 0.9]]) { l.globalAlpha = al * a; l.fillStyle = c; for (let d = 2; d < L; d++) l.fillRect(Math.round(cx + dx + bx * d / 3) - (th >> 1), Math.round(y0 + up * d), th, 1); }
+    }
+    l.globalAlpha = 1;
+    if (over && w.st === 'open') for (let i = 0; i < C.beats; i++) {   // the beats, over his head
+      const on = i <= w.beat, last = i === w.beat ? Math.max(0, 1 - (w.t / C.warn * C.beats - i) * 3) : 0, x = Math.round(X(s.hero.x)) + (i - (C.beats - 1) / 2) * 9 - 2, y = Math.round(Y(s.hero.y)) - 38 - Math.round(last * 3);
+      l.fillStyle = '#12061e'; l.fillRect(x - 1, y - 1, 7, 7); l.fillStyle = on ? last > 0.4 ? '#ffffff' : STARE_IRIS : '#4a3468'; l.fillRect(x, y, 5, 5); if (on) { l.fillStyle = '#fff2c0'; l.fillRect(x + 1, y + 1, 2, 1); }
+    }
+  }
   // Элита-подменыш: two threads between it and the hero, each bowed out to its own side, sparks running along them: his
   // (blue) to its place, its own (coral) to his. A pale outline of each already stands where he will be, a ring turning at
   // its feet; the threads pale and tremble as he nears the end of their reach. In the air each trails its thread behind it
@@ -5165,6 +5232,7 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
     // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
     // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it
     if (s.place) {
@@ -7712,6 +7780,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.stare) { const o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (const i of [-1, 0, 1]) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st === 'look' ? 0.75 : 0.5) * Math.min(1, o * 2)); }   // «Око сумрака» glows
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
@@ -7796,6 +7865,7 @@ function createRenderer(canvas) {
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
+          else if (f.type === 'starehit') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // «Око сумрака»
           else if (f.type === 'swapland') { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
           else if (f.type === 'hat' || f.type === 'hatoff') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
@@ -7832,6 +7902,7 @@ function createRenderer(canvas) {
     drawBinds(s, X, Y);
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
+    if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
@@ -8613,6 +8684,28 @@ function createRenderer(canvas) {
           l.fillStyle = Math.sin(k * 30 + i * 2) > 0 ? '#fff6c8' : '#ffc83c';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'starehit') {   // «Око сумрака»: the gaze strikes him: a red bolt out of the dark above, a ring at his feet
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y), a = 1 - k;
+        for (const [c, wd, al] of [['60,0,20', 7, 0.5], ['255,70,60', 4, 0.9], ['255,230,210', 1, 1]]) {
+          l.strokeStyle = `rgba(${c},${(al * a).toFixed(3)})`; l.lineWidth = wd * (1 - k * 0.6); l.beginPath(); l.moveTo(x + 14, y - 190);
+          for (let i = 1; i < 8; i++) l.lineTo(x + 14 * (1 - i / 8) + (i % 2 ? 7 : -7) * (1 - i / 9), y - 190 * (1 - i / 8));
+          l.lineTo(x, y - 8); l.stroke();
+        }
+        l.strokeStyle = `rgba(255,90,70,${a.toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, 8 + 30 * k, (8 + 30 * k) * 0.5, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;
+      } else if (f.type === 'stareturn') {   // it has not found him: a golden flash runs from the pupil to the lids, rays with it
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), C = CONFIG.stare, R = C.r * PPU, H0 = C.h * PPU, g = Math.min(1, k * 3.4), a = 1 - k;
+        const hh = dx => { const q = dx / (R * g); return H0 * g * Math.max(0, 1 - q * q); };
+        l.globalCompositeOperation = 'lighter'; l.fillStyle = `rgba(255,214,120,${(0.55 * a).toFixed(3)})`;
+        for (let dx = -Math.round(R * g); dx < R * g; dx += 2) { const h = Math.round(hh(dx + 1)); if (h > 0) l.fillRect(x + dx, y - h, 2, h * 2); }
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 22; i++) {
+          const n = i / 22 * Math.PI * 2 + 0.1, c = Math.cos(n), sn = Math.sin(n), t = 1 / Math.max(Math.abs(c), Math.abs(sn) * R / H0 + c * c * 0.4), d1 = R * g * t * 0.94, d0 = d1 * (0.45 + 0.5 * k);
+          l.fillStyle = i % 2 ? '#fff4c8' : STARE_IRIS; l.globalAlpha = a;
+          for (let d = d0; d < d1; d += 2) l.fillRect(Math.round(x + c * d), Math.round(y + sn * d), 2, 1);
+        }
+        l.globalAlpha = a; l.fillStyle = '#fff4c8';
+        for (let dx = -Math.round(R * g); dx < R * g; dx += 2) { const h = Math.round(hh(dx + 1)); l.fillRect(x + dx, y - h - 1, 2, 2); l.fillRect(x + dx, y + h - 1, 2, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'swapland') {   // Элита-подменыш: both come down in the other's place, a ring of each one's own light and a puff of dust
         const k = f.t / f.life, es = SP[f.sprite][0], z = es.w > 24 ? 1.5 : 2, foot = Math.round(es.h * z / 2 - (z - 1) * 4) - 2;

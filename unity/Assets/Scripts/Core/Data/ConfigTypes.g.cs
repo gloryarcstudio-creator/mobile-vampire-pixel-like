@@ -63,6 +63,7 @@ namespace Twilight.Core
         public CfgPouch pouch;
         public CfgScars scars;
         public CfgShy shy;
+        public CfgStare stare;
         public CfgRift rift;
         public CfgMeteor meteor;
         public CfgCavein cavein;
@@ -1015,6 +1016,25 @@ namespace Twilight.Core
         public double pant = double.NaN;
         public double mend = double.NaN;
         public double wob = double.NaN;
+    }
+
+    public sealed partial class CfgStare
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double warn = double.NaN;
+        public double beats = double.NaN;
+        public double follow = double.NaN;
+        public double look = double.NaN;
+        public double grace = double.NaN;
+        public double again = double.NaN;
+        public double shut = double.NaN;
+        public double r = double.NaN;
+        public double h = double.NaN;
+        public double dmg = double.NaN;
+        public double perMin = double.NaN;
+        public double burn = double.NaN;
+        public double daze = double.NaN;
     }
 
     public sealed partial class CfgRift
@@ -3842,9 +3862,10 @@ namespace Twilight.Core
         public double pouch = double.NaN;
         public double scars = double.NaN;
         public double shy = double.NaN;
+        public double stare = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -3876,6 +3897,7 @@ namespace Twilight.Core
                     case "pouch": return pouch;
                     case "scars": return scars;
                     case "shy": return shy;
+                    case "stare": return stare;
                     default: return double.NaN;
                 }
             }
@@ -3906,6 +3928,7 @@ namespace Twilight.Core
                     case "pouch": pouch = value; return;
                     case "scars": scars = value; return;
                     case "shy": shy = value; return;
+                    case "stare": stare = value; return;
                     default: throw new System.ArgumentException("ChalDefMods has no field " + key);
                 }
             }

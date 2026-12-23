@@ -172,7 +172,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.seine{--ev:#ffe2a0}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.seine{--ev:#ffe2a0}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -494,7 +494,9 @@ h2.dead{color:var(--red)}
   /* trials as one strip under maps and heroes: a seventh trial made a third row in the map column, past 720 px */
   .split.trials{grid-template-areas:"map hero" "trial trial"}.split.trials .sleft{display:contents}
   .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
-  .split.trials .chips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.split.trials .chip{grid-template-rows:auto 1fr auto}
+  /* twenty-one trials in one strip were too narrow to read: rows of seven now, the gold beside the name; what does not fit a low screen scrolls */
+  .split.trials .chips{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-height:max(132px,calc(100vh - 588px));overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:#5a3fa0 var(--edge)}
+  .split.trials .chip{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:2px 4px}.split.trials .chip span{grid-column:1/-1;grid-row:2}.split.trials .chip b{font-size:7px}.split.trials .chip i{grid-column:2;grid-row:1}.split.trials .chip i small{display:none}
   .split.trials .hlist{max-height:calc(100vh - 384px)}   /* the tenth trial makes the strip a line taller at 1280 px: the hero list gives way (the twelfth, another line) */
   /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines;
      a ninth (Гололёд): wider still where the screen allows, the chip text a size smaller, so 1280×720 still fits;
@@ -599,7 +601,7 @@ button.arow:active{transform:translateY(1px)}
 .chip{display:grid;gap:3px;align-content:start;text-align:left;padding:7px 8px;border:3px solid var(--edge);background:var(--edge);box-shadow:inset 0 0 0 2px #3a2a66;color:var(--mute);font:inherit;cursor:pointer}
 .chip b{font:8px/1.4 "Press Start 2P",monospace;color:var(--ink)}
 .chip span{font-size:12px;line-height:1.25}
-.chip i{font:7px/1.3 "Press Start 2P",monospace;font-style:normal;color:var(--gold)}
+.chip i{font:7px/1.3 "Press Start 2P",monospace;font-style:normal;color:var(--gold)}.chip i small{font:inherit}
 .chip:last-child:nth-child(odd){grid-column:1/-1}   /* an odd trial out spans the row (two columns on a phone) */
 .chip.on{box-shadow:inset 0 0 0 2px var(--red);background:#2c1432}
 .chip.on b{color:#ffb0a8}
@@ -1203,6 +1205,12 @@ const CONFIG = {
   // its breath lasts (`breath` s); then it sits panting for `pant` s. With him further off it gets its breath back,
   // `mend` s of it a second
   shy: { wake: 1, near: 30, far: 14, speed: 36, breath: 2.4, pant: 2.5, mend: 0.5, wob: 0.6 },
+  // «Око сумрака»: `first` s into the run and then every `every` s the dusk opens an eye on the ground round the hero, a
+  // lens `r` to each side and `h` up and down. It opens for `warn` s in `beats` beats, drifting after him (`follow` a second),
+  // then looks for `look` s: once `grace` s have gone by, a hero who walks or dashes is seen and struck for `dmg`
+  // (+`perMin` a minute), again every `again` s as long as he moves. One who never stirred it does not find: the gaze turns
+  // on the foes inside instead, `burn` × the foes' health growth and a daze of `daze` s. It shuts in `shut` s
+  stare: { first: 22, every: 25, warn: 2.6, beats: 3, follow: 5, look: 1.6, grace: 0.25, again: 0.8, shut: 0.45, r: 78, h: 44, dmg: 15, perMin: 1, burn: 14, daze: 1.1 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -3247,6 +3255,7 @@ const TIPS = {
   moon: { run: true, text: 'Кровавая луна восходит раз в минуту с небольшим: пока она в небе, враги бегут быстрее и бьют вдвое больнее, а кристаллы падают крупнее. Держись и собирай' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
+  stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   shy:    { run: true, text: 'Кристаллы отрастили ножки и бегут от тебя! Ты быстрее: догони, пока они не выдохлись, или гони их туда, где нет врагов' },
   scars:  { run: true, text: 'Каждая рана оставляет шрам: тёмный хвост полоски здоровья не лечится ничем. Новый уровень сводит все шрамы разом, так что набирай опыт и не подставляйся' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
@@ -3391,6 +3400,7 @@ const ACHIEVEMENTS = {
   wonSnares: { name: 'Лёгкая поступь', text: 'Победи Владыку в испытании «Забытые капканы»', stat: 'wonSnares', goal: 1, gold: 200, chal: 'snares' },
   wonPouch:  { name: 'Крепкая спина',  text: 'Победи Владыку в испытании «Тяжёлая сума»', stat: 'wonPouch', goal: 1, gold: 200, chal: 'pouch' },
   wonShy:    { name: 'Догонялки',     text: 'Победи Владыку в испытании «Пугливые кристаллы»', stat: 'wonShy', goal: 1, gold: 200 },
+  wonStare:  { name: 'Морская фигура', text: 'Победи Владыку в испытании «Око сумрака»', stat: 'wonStare', goal: 1, gold: 200, chal: 'stare' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
@@ -3483,6 +3493,8 @@ const CHALLENGES = {
   scars:  { name: 'Шрамы',            text: 'Раны оставляют шрамы: до нового уровня здоровья меньше', gold: 0.25, mods: { scars: 1 } },
   // `shy`: the crystals on the ground run from the hero (CONFIG.shy)
   shy:    { name: 'Пугливые кристаллы', text: 'Кристаллы отрастили ножки и убегают от тебя', gold: 0.25, mods: { shy: 1 } },
+  // `stare`: now and then an eye opens on the ground round the hero; while it looks he must stand still (CONFIG.stare)
+  stare:  { name: 'Око сумрака',      text: 'Открылось Око: замри, пока оно тебя ищет', gold: 0.3, mods: { stare: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -7720,6 +7732,10 @@ const ICON_MAKERS = {
     PF.poly(p, [[3, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.5, rim: false }); PF.poly(p, [[13, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.2, rim: false });
     for (const x of [5, 9]) { PF.px(p, x, 5, '#ffffff'); PF.px(p, x + 1, 5, '#ffffff'); PF.px(p, x, 6, '#120a1c'); PF.px(p, x + 1, 6, '#ffffff'); }
     PF.px(p, 7, 9, '#120a1c'); PF.px(p, 8, 9, '#120a1c'); PF.px(p, 0, 11, '#d8cdb8'); PF.px(p, 1, 10, '#efe6d2'); PF.px(p, 0, 8, '#d8cdb8'); },
+  iStare: p => {   // Испытание «Око сумрака»: a wide violet eye, lashes above and below, a gold iris with a slit
+    for (const [x, y, x1, y1] of [[2, 4, 1, 2], [5, 2, 4, 0], [8, 2, 8, 0], [10, 2, 11, 0], [13, 4, 14, 2], [4, 13, 3, 14], [8, 14, 8, 15], [11, 13, 12, 14]]) PF.line(p, x, y, x1, y1, '#9a5ae0');
+    for (let x = 0; x < 16; x++) { const q = (x - 7.5) / 8, h = Math.round(6 * (1 - q * q)); for (let y = -h; y <= h; y++) PF.px(p, x, 8 + y, Math.abs(y) >= h ? '#c99cff' : Math.abs(y) >= h - 1 ? '#4a2478' : '#1c0c34'); }
+    PF.ellipse(p, 8, 8, 4, 4, R.gold, { rim: false, dither: 0 }); PF.line(p, 8, 5, 8, 11, '#120a1c'); PF.line(p, 7, 6, 7, 10, '#120a1c'); PF.px(p, 10, 6, '#ffffff'); },
   iScar: p => {   // Испытание «Шрамы»: a heart crossed by a pale scar, stitched across
     PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
     PF.line(p, 3, 4, 12, 11, '#4a1020'); PF.line(p, 3, 3, 12, 10, '#f2c4bc');
@@ -12353,6 +12369,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    stare: null, stareT: CONFIG.stare.first, stares: 0, stareSeen: 0, stareHits: 0, stareTurns: 0, stareFoes: 0, stareKills: 0,   // «Око сумрака»: the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
     shyRuns: 0, shyTired: 0, shyCaught: 0, shySndAt: -1e9,   // «Пугливые кристаллы»: times a crystal took to its heels, ran out of breath, was caught after it; the last patter
     scar: 0, scarSum: 0, scarPeak: 0, scarHeals: 0,   // «Шрамы»: what the scars take off the greatest health now, in all, at most, levels that healed them
     tabBeats: 0, tabSurged: 0, tabBites: 0, tabFalls: 0, tabDazed: 0,   // Элита с бубном: beats, foes sent bounding, bites by them in the bound, fallen, foes dazed by its fall
@@ -12821,6 +12838,7 @@ function stepGame(s, dt, input) {
   heelSystem(s, dt);
   closingSystem(s, dt);
   moonSystem(s);
+  if (stareOn(s)) stareSystem(s, dt);   // «Око сумрака»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
   hungerSystem(s, dt);
   if (s.kitLeft > 0) kitSystem(s);
@@ -14826,6 +14844,63 @@ function heelSystem(s, dt) {
     hurtHero(s, C.dmg, 'heels', x, y); s.heelHits++; s.events.push('heelhit');
     addFx(s, { type: 'heelhit', x: h.x, y: h.y, t: 0, life: 0.5 });
   }
+}
+
+// Испытание «Око сумрака»: now and then an eye opens on the ground round the hero and looks for him. `s.stare`: st
+// 'open' → 'look' → 'shut', t how long in it, x, y its middle (it drifts after his feet while it opens), beat the beats struck,
+// seen (it has caught him moving), lost (something carried or held him, so it has not really looked at him), cd s till it
+// strikes again. Only his own steps count, the stick or a dash: not a slide on ice, not the wind; under Шапка-невидимка
+// it does not see him at all
+const stareOn = s => chMod(s, 'stare', 0, Math.max) > 0;
+function stareIn(w, x, y) { const C = CONFIG.stare, q = (x - w.x) / C.r; return Math.abs(q) < 1 && Math.abs(y - w.y) < C.h * (1 - q * q); }   // between its lids
+function stareSystem(s, dt) {
+  const C = CONFIG.stare, h = s.hero, w = s.stare, foot = CONFIG.bog.foot, free = swapFree(s);
+  if (!w) {
+    if (s.t < s.stareT || !free || h.hp <= 0) return;
+    s.stare = { st: 'open', t: 0, x: h.x, y: h.y + foot, beat: 0, seen: false, lost: false, cd: 0 };
+    s.stareT = s.t + C.every; s.stares++;
+    s.events.push('stareopen');
+    return;
+  }
+  w.t += dt;
+  if (w.st === 'open') {
+    const k = Math.min(1, dt * C.follow), b = Math.min(C.beats - 1, Math.floor(w.t / C.warn * C.beats));
+    w.x += (h.x - w.x) * k; w.y += (h.y + foot - w.y) * k;
+    if (b > w.beat) { w.beat = b; s.events.push('starebeat'); }
+    if (w.t >= C.warn) { w.st = 'look'; w.t = 0; s.events.push('starelook'); }
+  } else if (w.st === 'look') {
+    if (!free) w.lost = true;
+    if (w.cd > 0) w.cd -= dt;
+    if (free && w.t > C.grace && !(s.hatT > 0) && (h.moving || h.dashT > 0)) {
+      if (!w.seen) { w.seen = true; s.stareSeen++; s.events.push('stareseen'); }
+      if (!(w.cd > 0) && !(h.iframes > 0) && h.hp > 0) {
+        w.cd = C.again;
+        if (hurtHero(s, C.dmg + C.perMin * s.t / 60, 'stare', h.x, h.y - 40)) s.stareHits++;
+        addFx(s, { type: 'starehit', x: h.x, y: h.y + foot, t: 0, life: 0.45 });
+        s.events.push('starehit');
+      }
+    }
+    if (w.t < C.look) return;
+    if (!w.seen && !w.lost) stareTurn(s, w);
+    w.st = 'shut'; w.t = 0; s.events.push('stareshut');
+  } else if (w.t >= C.shut) s.stare = null;
+}
+// it has not found him: the gaze turns on whoever else is between its lids
+function stareTurn(s, w) {
+  const C = CONFIG.stare, src = s.dmgSrc, dmg = C.burn * enemyHpMul(s);
+  let n = 0;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, w.x, w.y, C.r + 12, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0 || !stareIn(w, e.x, e.y + e.r * 0.5)) return;
+    damageEnemy(s, e, dmg, 0, 0, 0);
+    n++;
+    if (e.dead) s.stareKills++;
+    else if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, C.daze);
+  });
+  s.dmgSrc = src;
+  s.stareTurns++; s.stareFoes += n;
+  addFx(s, { type: 'stareturn', x: w.x, y: w.y, n, t: 0, life: 0.5 });
+  s.events.push('stareturn');
 }
 
 // Испытание «Тесный круг»: the dusk closes round the spot where the run began. The next ring shows `warn` s ahead
@@ -23755,6 +23830,7 @@ function loadRun(json) {
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
   for (const k of ['tabBeats', 'tabSurged', 'tabBites', 'tabFalls', 'tabDazed']) s[k] = s[k] || 0;   // and before Элита с бубном (C286)
   for (const k of ['leechXp', 'leechT', 'leechSpills', 'leechBack']) s[k] = s[k] || 0;
+  s.stare = s.stare || null; s.stareT = s.stareT ?? s.t + CONFIG.stare.first; for (const k of ['stares', 'stareSeen', 'stareHits', 'stareTurns', 'stareFoes', 'stareKills']) s[k] = s[k] || 0;   // «Око сумрака»
   s.shySndAt = s.shySndAt ?? -1e9; for (const k of ['shyRuns', 'shyTired', 'shyCaught']) s[k] = s[k] || 0;   // «Пугливые кристаллы»
   for (const k of ['scar', 'scarSum', 'scarPeak', 'scarHeals']) s[k] = s[k] || 0;   // «Шрамы»
   if (s.leechAt == null) s.leechAt = -1e9;   // Элита-пиявка
@@ -23867,7 +23943,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -26595,6 +26671,73 @@ function createRenderer(canvas) {
     l.strokeStyle = last ? '#ffffff' : strain > 0.6 ? '#ff8a6a' : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
     l.fillStyle = CHAIN_IRON[2]; l.fillRect(Math.round(hx) - 3, Math.round(hy) - 2, 2, 1);
   }
+  // Испытание «Око сумрака»: an eye on the ground round the hero. `stareOpen`: how far its lids are apart, 0..1: a third a
+  // beat while it opens, wide as it looks. The first pass, under everything: the dark between the lids, the iris with the
+  // hero in its pupil, the lids and lashes. The second, over the night and the crowd: the field outside the lids goes dim
+  // while it looks, the lids and the iris once more, thin; three lights over his head count the beats
+  const STARE_LID = '#b98cff', STARE_IRIS = '#ffcf5a', STARE_RED = '#ff5a4a';
+  function stareOpen(w) {
+    const C = CONFIG.stare, e = q => { q = Math.max(0, Math.min(1, q)); return q * (2 - q); };
+    if (w.st === 'open') { const b = w.t / C.warn * C.beats, i = Math.floor(b); return Math.min(0.84, (i + e((b - i) * 2.4)) / C.beats * 0.84); }
+    return w.st === 'look' ? 0.84 + 0.16 * e(w.t / 0.12) : 1 - e(w.t / C.shut);
+  }
+  function drawStare(s, X, Y, over) {
+    const w = s.stare, C = CONFIG.stare, R = Math.round(C.r * PPU), H0 = C.h * PPU, cx = Math.round(X(w.x)), cy = Math.round(Y(w.y)), o = stareOpen(w), look = w.st === 'look';
+    const born = w.st === 'open' ? Math.min(1, w.t / 0.3) : 1, a = w.st === 'shut' ? 1 - w.t / C.shut * 0.6 : born, reach = 2 * Math.max(2, Math.round(R / 2 * (w.st === 'open' ? 0.3 + 0.7 * Math.min(1, w.t / 0.35) : 1)));   // it grows out from the middle
+    const half = dx => { const q = dx / reach; return H0 * o * (1 - q * q); }, sag = dx => { const q = dx / reach; return (1 - o) * H0 * 0.2 * (1 - q * q); };   // a lid's height at dx, and how the shut lids hang
+    const red = w.seen && look, lid = red ? STARE_RED : STARE_LID, hue = red ? STARE_RED : look ? STARE_IRIS : '#c9a0ff';
+    if (over && look) {   // all but what lies between the lids goes dim
+      const k = Math.min(1, w.t / 0.15) * 0.42;
+      l.fillStyle = `rgba(14,4,30,${k.toFixed(3)})`;
+      if (cx - R > 0) l.fillRect(0, 0, cx - R, H);
+      if (cx + R < W) l.fillRect(cx + R, 0, W - cx - R, H);
+      for (let dx = -R; dx < R; dx += 2) { const h = Math.round(half(dx + 1)); l.fillRect(cx + dx, 0, 2, Math.max(0, cy - h)); l.fillRect(cx + dx, cy + h, 2, Math.max(0, H - cy - h)); }
+    }
+    if (!over) {   // between the lids: a deep violet, a pale light over it while it looks
+      l.fillStyle = `rgba(24,8,46,${((look ? 0.4 : 0.5) * a).toFixed(3)})`;
+      for (let dx = -reach; dx < reach; dx += 2) { const h = Math.round(half(dx + 1)); if (h > 0) l.fillRect(cx + dx, Math.round(cy + sag(dx + 1)) - h, 2, h * 2); }
+    }
+    // the iris: round the hero's feet, held between the lids; it draws together as it looks, its rim runs out with the time left
+    const hx = Math.round(X(s.hero.x)), hy = Math.round(Y(s.hero.y + CONFIG.bog.foot)), lx = Math.max(-R * 0.75, Math.min(R * 0.75, hx - cx)), ly = Math.max(-half(lx) * 0.5, Math.min(half(lx) * 0.5, hy - cy));
+    const ix = cx + lx, iy = Math.round(cy + ly + sag(lx)), q = look ? Math.min(1, w.t / C.look) : 0, r = (look ? 50 - 12 * Math.min(1, w.t / 0.3) : 50) + (red ? Math.sin(s.t * 40) * 1.5 : 0), sq = 0.62;
+    const inside = (x, y) => Math.abs(x - cx) < reach && Math.abs(y - cy - sag(x - cx)) < half(x - cx) - 1;
+    if (o > 0.06) {
+      if (!over) for (let dy = -Math.ceil(r * sq); dy < r * sq; dy += 2) {   // its body, and the pupil he stands in
+        const t = dy / (r * sq), wd = r * Math.sqrt(Math.max(0, 1 - t * t)), tp = dy / (r * 0.36 * sq), wp = Math.abs(tp) < 1 ? r * 0.36 * Math.sqrt(1 - tp * tp) : 0;
+        for (const [c, al, ww] of [[hue, 0.24, wd], ['#12061e', 0.55, wp]]) {
+          if (ww < 1) continue;
+          let x0 = Math.round(ix - ww), x1 = Math.round(ix + ww); while (x0 < x1 && !inside(x0, iy + dy)) x0++; while (x1 > x0 && !inside(x1, iy + dy)) x1--;
+          l.globalAlpha = al * a; l.fillStyle = c; if (x1 > x0) l.fillRect(x0, iy + dy, x1 - x0, 2);
+        }
+      }
+      if (!over) for (let i = 0; i < 40; i++) {   // the spokes of the iris
+        const g = i / 40 * Math.PI * 2 + s.t * (look ? 0.5 : 0.15), c = Math.cos(g), sn = Math.sin(g) * sq, r0 = r * (i % 2 ? 0.5 : 0.42), r1 = r * (i % 2 ? 0.8 : 0.94);
+        l.fillStyle = hue; l.globalAlpha = (i % 2 ? 0.34 : 0.5) * a * (look ? 1.3 : 1);
+        for (let d = r0; d < r1; d += 2) { const x = Math.round(ix + c * d), y = Math.round(iy + sn * d); if (inside(x, y)) l.fillRect(x, y, 2, 1); }
+      }
+      const n = 72, left = look ? Math.ceil(n * (1 - q)) : n;
+      for (let i = 0; i < n; i++) {   // its rim
+        const g = -Math.PI / 2 + i / n * Math.PI * 2, x = Math.round(ix + Math.cos(g) * r), y = Math.round(iy + Math.sin(g) * r * sq);
+        if (!inside(x, y)) continue;
+        const on = i < left;
+        l.globalAlpha = a * (over ? 0.5 : 1) * (on ? 1 : 0.25); l.fillStyle = '#12061e'; l.fillRect(x - 1, y, 4, 2); l.fillStyle = on ? hue : '#6a4a90'; l.fillRect(x, y, 2, 1);
+      }
+      if (!over) for (let i = 0; i < 28; i++) { const g = i / 28 * Math.PI * 2, x = Math.round(ix + Math.cos(g) * r * 0.36), y = Math.round(iy + Math.sin(g) * r * 0.36 * sq); if (inside(x, y)) { l.globalAlpha = 0.8 * a; l.fillStyle = '#12061e'; l.fillRect(x - 1, y - 1, 3, 2); } }   // the pupil's edge
+    }
+    // the lids: a dark edge, the violet line, lashes fanning out of them
+    const line = (c, th, al) => { l.globalAlpha = al * a; l.fillStyle = c; for (let dx = -reach; dx < reach; dx += 2) { const h = half(dx + 1), y = sag(dx + 1); l.fillRect(cx + dx, Math.round(cy + y - h - th / 2), 2, th); if (o > 0.03) l.fillRect(cx + dx, Math.round(cy + y + h - th / 2), 2, th); } };
+    if (over) line(lid, 1, 0.55); else { line('#12061e', 6, 0.6); line(red ? '#a01e3a' : '#7a4ac8', 4, 0.9); line(red ? '#ffb0a0' : '#dcc0ff', 1, 0.95); }
+    if (!over) for (let j = 0; j < 2; j++) for (let i = -4; i <= 4; i++) {
+      if (j && i % 2 || born < 1) continue;   // fewer below
+      const dx = i * reach / 5, up = j ? 1 : -1, y0 = cy + sag(dx) + up * half(dx), L = (j ? 6 : 11) + 3 * Math.sin(s.t * 3 + i) * (look ? 0 : 0.4), bx = i * (j ? 0.8 : 1.3);
+      for (const [c, th, al] of [['#12061e', 3, 0.5], [lid, 2, 0.9]]) { l.globalAlpha = al * a; l.fillStyle = c; for (let d = 2; d < L; d++) l.fillRect(Math.round(cx + dx + bx * d / 3) - (th >> 1), Math.round(y0 + up * d), th, 1); }
+    }
+    l.globalAlpha = 1;
+    if (over && w.st === 'open') for (let i = 0; i < C.beats; i++) {   // the beats, over his head
+      const on = i <= w.beat, last = i === w.beat ? Math.max(0, 1 - (w.t / C.warn * C.beats - i) * 3) : 0, x = Math.round(X(s.hero.x)) + (i - (C.beats - 1) / 2) * 9 - 2, y = Math.round(Y(s.hero.y)) - 38 - Math.round(last * 3);
+      l.fillStyle = '#12061e'; l.fillRect(x - 1, y - 1, 7, 7); l.fillStyle = on ? last > 0.4 ? '#ffffff' : STARE_IRIS : '#4a3468'; l.fillRect(x, y, 5, 5); if (on) { l.fillStyle = '#fff2c0'; l.fillRect(x + 1, y + 1, 2, 1); }
+    }
+  }
   // Элита-подменыш: two threads between it and the hero, each bowed out to its own side, sparks running along them: his
   // (blue) to its place, its own (coral) to his. A pale outline of each already stands where he will be, a ring turning at
   // its feet; the threads pale and tremble as he nears the end of their reach. In the air each trails its thread behind it
@@ -29300,6 +29443,7 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
     // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
     // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it
     if (s.place) {
@@ -31847,6 +31991,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.stare) { const o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (const i of [-1, 0, 1]) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st === 'look' ? 0.75 : 0.5) * Math.min(1, o * 2)); }   // «Око сумрака» glows
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
@@ -31931,6 +32076,7 @@ function createRenderer(canvas) {
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
+          else if (f.type === 'starehit') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // «Око сумрака»
           else if (f.type === 'swapland') { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
           else if (f.type === 'hat' || f.type === 'hatoff') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
@@ -31967,6 +32113,7 @@ function createRenderer(canvas) {
     drawBinds(s, X, Y);
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
+    if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
@@ -32748,6 +32895,28 @@ function createRenderer(canvas) {
           l.fillStyle = Math.sin(k * 30 + i * 2) > 0 ? '#fff6c8' : '#ffc83c';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'starehit') {   // «Око сумрака»: the gaze strikes him: a red bolt out of the dark above, a ring at his feet
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y), a = 1 - k;
+        for (const [c, wd, al] of [['60,0,20', 7, 0.5], ['255,70,60', 4, 0.9], ['255,230,210', 1, 1]]) {
+          l.strokeStyle = `rgba(${c},${(al * a).toFixed(3)})`; l.lineWidth = wd * (1 - k * 0.6); l.beginPath(); l.moveTo(x + 14, y - 190);
+          for (let i = 1; i < 8; i++) l.lineTo(x + 14 * (1 - i / 8) + (i % 2 ? 7 : -7) * (1 - i / 9), y - 190 * (1 - i / 8));
+          l.lineTo(x, y - 8); l.stroke();
+        }
+        l.strokeStyle = `rgba(255,90,70,${a.toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, 8 + 30 * k, (8 + 30 * k) * 0.5, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;
+      } else if (f.type === 'stareturn') {   // it has not found him: a golden flash runs from the pupil to the lids, rays with it
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), C = CONFIG.stare, R = C.r * PPU, H0 = C.h * PPU, g = Math.min(1, k * 3.4), a = 1 - k;
+        const hh = dx => { const q = dx / (R * g); return H0 * g * Math.max(0, 1 - q * q); };
+        l.globalCompositeOperation = 'lighter'; l.fillStyle = `rgba(255,214,120,${(0.55 * a).toFixed(3)})`;
+        for (let dx = -Math.round(R * g); dx < R * g; dx += 2) { const h = Math.round(hh(dx + 1)); if (h > 0) l.fillRect(x + dx, y - h, 2, h * 2); }
+        l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 22; i++) {
+          const n = i / 22 * Math.PI * 2 + 0.1, c = Math.cos(n), sn = Math.sin(n), t = 1 / Math.max(Math.abs(c), Math.abs(sn) * R / H0 + c * c * 0.4), d1 = R * g * t * 0.94, d0 = d1 * (0.45 + 0.5 * k);
+          l.fillStyle = i % 2 ? '#fff4c8' : STARE_IRIS; l.globalAlpha = a;
+          for (let d = d0; d < d1; d += 2) l.fillRect(Math.round(x + c * d), Math.round(y + sn * d), 2, 1);
+        }
+        l.globalAlpha = a; l.fillStyle = '#fff4c8';
+        for (let dx = -Math.round(R * g); dx < R * g; dx += 2) { const h = Math.round(hh(dx + 1)); l.fillRect(x + dx, y - h - 1, 2, 2); l.fillRect(x + dx, y + h - 1, 2, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'swapland') {   // Элита-подменыш: both come down in the other's place, a ring of each one's own light and a puff of dust
         const k = f.t / f.life, es = SP[f.sprite][0], z = es.w > 24 ? 1.5 : 2, foot = Math.round(es.h * z / 2 - (z - 1) * 4) - 2;
@@ -36134,6 +36303,12 @@ function createAudio() {
     taborhush: [400, () => { for (let i = 0; i < 7; i++) hiss(i * 0.12, 0.05, 'highpass', 6800, 0.004 + i * 0.0011, 0.8); tone(210, 236, 0.8, 'triangle', 0.007); }],   // Элита с бубном: the jingles shiver, louder and louder, before the beat
     taborbeat: [150, () => { tone(168, 58, 0.2, 'sine', 0.05); tone(330, 150, 0.07, 'triangle', 0.02); hiss(0, 0.05, 'bandpass', 1500, 0.02, 0.9); hiss(0.01, 0.16, 'highpass', 6500, 0.012, 0.7); }],   // the beat: a slap on the skin, a splash of jingles
     taborfall: [400, () => { tone(240, 70, 0.16, 'sawtooth', 0.016); hiss(0, 0.12, 'bandpass', 900, 0.022, 0.8); [2637, 3136, 2349, 2794, 2093].forEach((f, i) => tone(f, f * 0.97, 0.07, 'square', 0.004, 0.08 + i * 0.07)); }],   // it falls: the skin tears, the jingles scatter over the ground
+    stareopen: [2000, () => { tone(58, 66, 2.3, 'sine', 0.04, 0.05); tone(87, 99, 2.2, 'triangle', 0.012, 0.1); tone(220, 311, 2.1, 'sine', 0.005, 0.2); tone(120, 74, 0.16, 'sine', 0.05); tone(94, 60, 0.18, 'sine', 0.035, 0.17); }],   // «Око сумрака»: the lids part: a hum that rises for as long as they take, and the first beat of a heart
+    starebeat: [300, () => { tone(132, 80, 0.16, 'sine', 0.055); tone(102, 64, 0.18, 'sine', 0.04, 0.17); tone(523, 554, 0.1, 'triangle', 0.007); }],   // the next beats
+    starelook: [1000, () => { puff(0.25, 0.014); tone(1175, 1175, 1.5, 'sine', 0.007, 0.03); tone(1245, 1238, 1.5, 'sine', 0.006, 0.05); tone(311, 311, 1.4, 'triangle', 0.007, 0.03); tone(70, 70, 1.4, 'sine', 0.03, 0.03); }],   // wide open: a held, uneasy ringing while it looks
+    starehit: [300, () => { tone(1500, 140, 0.24, 'sawtooth', 0.024); tone(980, 90, 0.3, 'square', 0.008, 0.02); tone(84, 40, 0.34, 'sine', 0.06); puff(0.2, 0.024); }],   // and has seen him
+    stareturn: [800, () => { puff(0.3, 0.02); tone(110, 52, 0.3, 'sine', 0.05); tone(294, 880, 0.24, 'triangle', 0.016); [587, 740, 880, 1175].forEach((f, i) => tone(f, f, 0.32, 'sine', 0.011, 0.1 + i * 0.06)); }],   // it has not: the gaze turns on the foes
+    stareshut: [500, () => { tone(180, 96, 0.14, 'triangle', 0.018, 0.12); tone(74, 52, 0.2, 'sine', 0.035, 0.14); }],   // the lids come together
     swapup:   [500, () => { tone(262, 740, 0.8, 'triangle', 0.013); tone(740, 262, 0.8, 'triangle', 0.013); for (let i = 0; i < 7; i++) tone(1110 + (i % 2) * 370, 1240 + (i % 2) * 80, 0.05, 'sine', 0.004 + i * 0.0008, 0.06 + i * 0.11); }],   // Элита-подменыш winds up: one voice climbs as the other sinks, sparks run along the threads
     swapgo:   [300, () => { puff(0.3, 0.02); tone(300, 1250, 0.32, 'sine', 0.022); tone(1250, 300, 0.32, 'sine', 0.018, 0.02); }],   // they fly past each other
     swapland: [300, () => { tone(150, 62, 0.14, 'sine', 0.05); tone(110, 48, 0.18, 'sine', 0.04, 0.06); [988, 740, 988].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.008, 0.05 + i * 0.05)); }],   // and come down: two thuds, a turned-about chime
@@ -36212,7 +36387,7 @@ function createAudio() {
   const BUSY = new Set(['glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const CUE = { stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -37083,7 +37258,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'samTea', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -37092,7 +37267,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -37867,7 +38042,7 @@ function showHeroes() {
     <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}${mr && mr.runs ? `<span class="mrec">Лучшее <b>${fmt(mr.best)}</b> · побед <b>${mr.wins}</b> из ${mr.runs}</span>` : ''}</span>${MAPS[meta.map].desc}</p></div>
     ${challengesOpen() ? `<div class="strial"><p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
     <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
-      `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${aim && aim.chal === id ? AIM_ICON() : ''}${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div></div>` : ''}
+      `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${aim && aim.chal === id ? AIM_ICON() : ''}${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}%<small> золота</small></i></button>`).join('')}</div></div>` : ''}
     </div><div class="sright">
     <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
@@ -38257,7 +38432,13 @@ function moonHud(g) {
   const P = moonPhase(g.t), M = CONFIG.moon;
   return P.up ? ['moon', 'Кровавая луна', P.start + M.dur, M.dur] : P.left <= M.warn ? ['moon', 'Луна восходит', P.start, M.warn] : null;
 }
-const HURT_SRC = { closing: ['Тесный круг', 'iClosing'], hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], thunder: ['Сухая гроза', 'thunderGrass'], deadwood: ['Сухостой', 'deadtree'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], pendulum: ['Маятник', 'pendBlade'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], sundew: ['Росянка', 'sundew'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'], snares: ['Забытые капканы', 'trap'] };
+// Испытание «Око сумрака»: the row under the HUD while the eye opens (seconds till it looks) and while it looks
+function stareHud(g) {
+  const w = g.stare, C = CONFIG.stare;
+  if (!w || w.st === 'shut') return null;
+  return w.st === 'open' ? ['stare', 'Око открывается', g.t - w.t + C.warn, C.warn] : [w.seen ? 'stare seen' : 'stare look', w.seen ? 'Око тебя видит!' : 'Замри!', g.t - w.t + C.look, C.look];
+}
+const HURT_SRC = { stare: ['Око сумрака', 'iStare'], closing: ['Тесный круг', 'iClosing'], hunger: ['Голод', 'iBread'], rift: ['Разлом', 'riftRock'], heels: ['Своя тень', 'heelShade'], avalanche: ['Лавина', 'crag'], herd: ['Сумеречное стадо', 'stag'], thunder: ['Сухая гроза', 'thunderGrass'], deadwood: ['Сухостой', 'deadtree'], meteor: ['Огненный дождь', 'meteor'], cavein: ['Обвал', 'caveheap'], pendulum: ['Маятник', 'pendBlade'], gas: ['Гремучий газ', 'gasPuff'], funnel: ['Воронка', 'ripple'], sundew: ['Росянка', 'sundew'], ember: ['Тлеющее пятно', 'cinder'], powder: ['Пороховой заряд', 'flame'], snares: ['Забытые капканы', 'trap'] };
 const hurtName = k => HURT_SRC[k] ? HURT_SRC[k][0] : ENEMIES[k] ? ENEMIES[k].name : 'Неведомое';
 const hurtPic = k => spritePic(HURT_SRC[k] ? HURT_SRC[k][1] : ENEMIES[k] ? ENEMIES[k].sprite : 'skeleton', 20);
 // a word of advice under «Раны» when one foe or event took a good share of the hero's health (`HURT_TIP_SHARE`):
@@ -38270,6 +38451,7 @@ const HURT_TIP = {
   deadwood: 'Скрипящее дерево показывает на земле, куда ляжет ствол: отойди из-под него',
   avalanche: 'Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней',
   heels: 'Тень идёт твоей же тропой: не стой на месте дольше трёх секунд, а повернув назад, обходи её сбоку',
+  stare: 'Пока Око открыто, оно бьёт по тому, кто движется. Уйди от толпы, пока веки расходятся, а на третьем ударе отпусти стик',
   closing: 'За кольцом сумрака жжёт. Держись ближе к середине, а когда покажется новое кольцо, заходи в него заранее: сумрак смыкается за двадцать секунд',
   hunger: 'Голод ранит, когда пуста жёлтая полоска под здоровьем: держись ближе к врагам и не уходи от боя надолго. Элита и стражи кормят сытнее',
   meteor: 'Камни падают в тёмные круги: выходи из них, как только круг лёг',
@@ -38936,7 +39118,8 @@ function updateHud() {
   }
   // a map event that runs for a while: its name and the seconds left, the line drains to its end. The banner names it
   // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
-  const ev = inMortar(g) ? ['mortar', 'Ступа', g.hero.fly.end, CONFIG.props.mortar.t]   // Летучая ступа: how long he is up yet
+  const eye = stareHud(g), ev = eye ? eye   // «Око сумрака»: first of all, it is short
+    : inMortar(g) ? ['mortar', 'Ступа', g.hero.fly.end, CONFIG.props.mortar.t]   // Летучая ступа: how long he is up yet
     : g.seine ? ['seine', `Невод · ${g.seine.n}`, g.seine.st === 'drag' ? g.t - g.seine.t + CONFIG.props.seine.t : g.seine.st === 'cast' ? g.t + CONFIG.props.seine.t : g.t, CONFIG.props.seine.t]   // Невод: how many it holds, how long before it bursts
     : g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
     : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
@@ -39062,7 +39245,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -39362,6 +39545,7 @@ function handleEvents() {
     else if (ev === 'hungerlow' || ev === 'starving') wantTip('hunger', 0.3);
     else if (ev === 'pouchheavy') wantTip('pouch', 0.3);
     else if (ev === 'scar') wantTip('scars', 0.6);
+    else if (ev === 'stareopen') wantTip('stare', 0.2);
     else if (ev === 'shyrun') wantTip('shy', 0.1);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);

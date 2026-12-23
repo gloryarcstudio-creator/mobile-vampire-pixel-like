@@ -421,6 +421,73 @@ namespace Twilight.Core
           }
         }
 
+        // Испытание «Око сумрака»: now and then an eye opens on the ground round the hero and looks for him. `s.stare`: st
+        // "open" → "look" → "shut", t how long in it, x, y its middle (it drifts after his feet while it opens), beat the beats struck,
+        // seen (it has caught him moving), lost (something carried or held him, so it has not really looked at him), cd s till it
+        // strikes again. Only his own steps count, the stick or a dash: not a slide on ice, not the wind; under Шапка-невидимка
+        // it does not see him at all
+        internal static bool stareOn(Game s) => chMod(s, "stare", 0, Max) > 0;
+        internal static bool stareIn(Stare w, double x, double y) { var C = CONFIG.stare; double q = (x - w.x) / C.r; return Abs(q) < 1 && Abs(y - w.y) < C.h * (1 - q * q); }   // between its lids
+        internal static void stareSystem(Game s, double dt)
+        {
+            var C = CONFIG.stare; var h = s.hero; var w = s.stare; double foot = CONFIG.bog.foot; bool free = swapFree(s);
+            if (w == null)
+            {
+                if (s.t < s.stareT || !free || h.hp <= 0) return;
+                s.stare = new Stare { st = "open", t = 0, x = h.x, y = h.y + foot, beat = 0, seen = false, lost = false, cd = 0 };
+                s.stareT = s.t + C.every; s.stares++;
+                s.events.Add("stareopen");
+                return;
+            }
+            w.t += dt;
+            if (w.st == "open")
+            {
+                double k = Min(1, dt * C.follow), b = Min(C.beats - 1, Floor(w.t / C.warn * C.beats));
+                w.x += (h.x - w.x) * k; w.y += (h.y + foot - w.y) * k;
+                if (b > w.beat) { w.beat = b; s.events.Add("starebeat"); }
+                if (w.t >= C.warn) { w.st = "look"; w.t = 0; s.events.Add("starelook"); }
+            }
+            else if (w.st == "look")
+            {
+                if (!free) w.lost = true;
+                if (w.cd > 0) w.cd -= dt;
+                if (free && w.t > C.grace && !(s.hatT > 0) && (h.moving || h.dashT > 0))
+                {
+                    if (!w.seen) { w.seen = true; s.stareSeen++; s.events.Add("stareseen"); }
+                    if (!(w.cd > 0) && !(h.iframes > 0) && h.hp > 0)
+                    {
+                        w.cd = C.again;
+                        if (hurtHero(s, C.dmg + C.perMin * s.t / 60, "stare", h.x, h.y - 40)) s.stareHits++;
+                        addFx(s, new Fx { type = "starehit", x = h.x, y = h.y + foot, t = 0, life = 0.45 });
+                        s.events.Add("starehit");
+                    }
+                }
+                if (w.t < C.look) return;
+                if (!w.seen && !w.lost) stareTurn(s, w);
+                w.st = "shut"; w.t = 0; s.events.Add("stareshut");
+            }
+            else if (w.t >= C.shut) s.stare = null;
+        }
+        // it has not found him: the gaze turns on whoever else is between its lids
+        internal static void stareTurn(Game s, Stare w)
+        {
+            var C = CONFIG.stare; var src = s.dmgSrc; double dmg = C.burn * enemyHpMul(s);
+            int n = 0;
+            s.dmgSrc = null;   // not a weapon: stays out of the damage report
+            forEnemiesNear(s, w.x, w.y, C.r + 12, e =>
+            {
+                if (e.dead || e.prop || e.sleep || e.under || e.blink != null || e.riseT > 0 || !stareIn(w, e.x, e.y + e.r * 0.5)) return;
+                damageEnemy(s, e, dmg, 0, 0, 0);
+                n++;
+                if (e.dead) s.stareKills++;
+                else if (!e.boss) e.dazeT = Max(Or(e.dazeT, 0), C.daze);
+            });
+            s.dmgSrc = src;
+            s.stareTurns++; s.stareFoes += n;
+            addFx(s, new Fx { type = "stareturn", x = w.x, y = w.y, n = n, t = 0, life = 0.5 });
+            s.events.Add("stareturn");
+        }
+
         // Испытание «Тесный круг»: the dusk closes round the spot where the run began. The next ring shows `warn` s ahead
         // ('closewarn'), then the dusk closes to it ('closeshrink' … 'closed'). Outside the ring the hero burns, a blow every
         // `tick` s once he has stayed out `grace` s (a graze of the rim while dodging costs nothing)

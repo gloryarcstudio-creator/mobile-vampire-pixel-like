@@ -690,8 +690,11 @@ VisualElement.ptip { flex-direction: row; align-items: center; }
 .xwide .split.trials > .stop { flex-direction: row; align-items: flex-start; }
 .xwide .split.trials .smap { flex-grow: 1.1; flex-basis: 0; margin-right: 14px; }
 .xwide .split.trials .sright { flex-grow: 1; flex-basis: 0; }
-.xwide .split.trials .chips { flex-wrap: nowrap; }
-.xwide .split.trials .chips > .chip { width: auto; flex-grow: 1; flex-basis: 0; margin-right: 4px; padding: 5px 4px 5px 4px; }
+/* …in rows of seven, the gold beside the name: twenty-one in one row were too narrow to read */
+.xwide .split.trials .chips { flex-wrap: wrap; }
+.xwide .split.trials .chips > .chip { width: 13.9%; margin-right: 0.38%; margin-bottom: 4px; padding: 5px 4px 5px 4px; }
+.xwide .split.trials .chip > .b { font-size: 7px; margin-right: 28px; }
+.xwide .split.trials .chip > .i { position: absolute; top: 5px; right: 4px; margin-top: 0; }
 .xwide .split.trials .chip > .s { font-size: 10px; }
 
 /* a phone turned sideways: the cards in one row; the menu and the pause in two columns */

@@ -441,6 +441,12 @@ const CONFIG = {
   // its breath lasts (`breath` s); then it sits panting for `pant` s. With him further off it gets its breath back,
   // `mend` s of it a second
   shy: { wake: 1, near: 30, far: 14, speed: 36, breath: 2.4, pant: 2.5, mend: 0.5, wob: 0.6 },
+  // «Око сумрака»: `first` s into the run and then every `every` s the dusk opens an eye on the ground round the hero, a
+  // lens `r` to each side and `h` up and down. It opens for `warn` s in `beats` beats, drifting after him (`follow` a second),
+  // then looks for `look` s: once `grace` s have gone by, a hero who walks or dashes is seen and struck for `dmg`
+  // (+`perMin` a minute), again every `again` s as long as he moves. One who never stirred it does not find: the gaze turns
+  // on the foes inside instead, `burn` × the foes' health growth and a daze of `daze` s. It shuts in `shut` s
+  stare: { first: 22, every: 25, warn: 2.6, beats: 3, follow: 5, look: 1.6, grace: 0.25, again: 0.8, shut: 0.45, r: 78, h: 44, dmg: 15, perMin: 1, burn: 14, daze: 1.1 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -2485,6 +2491,7 @@ const TIPS = {
   moon: { run: true, text: 'Кровавая луна восходит раз в минуту с небольшим: пока она в небе, враги бегут быстрее и бьют вдвое больнее, а кристаллы падают крупнее. Держись и собирай' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
+  stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   shy:    { run: true, text: 'Кристаллы отрастили ножки и бегут от тебя! Ты быстрее: догони, пока они не выдохлись, или гони их туда, где нет врагов' },
   scars:  { run: true, text: 'Каждая рана оставляет шрам: тёмный хвост полоски здоровья не лечится ничем. Новый уровень сводит все шрамы разом, так что набирай опыт и не подставляйся' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
@@ -2629,6 +2636,7 @@ const ACHIEVEMENTS = {
   wonSnares: { name: 'Лёгкая поступь', text: 'Победи Владыку в испытании «Забытые капканы»', stat: 'wonSnares', goal: 1, gold: 200, chal: 'snares' },
   wonPouch:  { name: 'Крепкая спина',  text: 'Победи Владыку в испытании «Тяжёлая сума»', stat: 'wonPouch', goal: 1, gold: 200, chal: 'pouch' },
   wonShy:    { name: 'Догонялки',     text: 'Победи Владыку в испытании «Пугливые кристаллы»', stat: 'wonShy', goal: 1, gold: 200 },
+  wonStare:  { name: 'Морская фигура', text: 'Победи Владыку в испытании «Око сумрака»', stat: 'wonStare', goal: 1, gold: 200, chal: 'stare' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
@@ -2721,5 +2729,7 @@ const CHALLENGES = {
   scars:  { name: 'Шрамы',            text: 'Раны оставляют шрамы: до нового уровня здоровья меньше', gold: 0.25, mods: { scars: 1 } },
   // `shy`: the crystals on the ground run from the hero (CONFIG.shy)
   shy:    { name: 'Пугливые кристаллы', text: 'Кристаллы отрастили ножки и убегают от тебя', gold: 0.25, mods: { shy: 1 } },
+  // `stare`: now and then an eye opens on the ground round the hero; while it looks he must stand still (CONFIG.stare)
+  stare:  { name: 'Око сумрака',      text: 'Открылось Око: замри, пока оно тебя ищет', gold: 0.3, mods: { stare: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

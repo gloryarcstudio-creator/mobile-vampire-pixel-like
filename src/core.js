@@ -38,6 +38,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    stare: null, stareT: CONFIG.stare.first, stares: 0, stareSeen: 0, stareHits: 0, stareTurns: 0, stareFoes: 0, stareKills: 0,   // «Око сумрака»: the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
     shyRuns: 0, shyTired: 0, shyCaught: 0, shySndAt: -1e9,   // «Пугливые кристаллы»: times a crystal took to its heels, ran out of breath, was caught after it; the last patter
     scar: 0, scarSum: 0, scarPeak: 0, scarHeals: 0,   // «Шрамы»: what the scars take off the greatest health now, in all, at most, levels that healed them
     tabBeats: 0, tabSurged: 0, tabBites: 0, tabFalls: 0, tabDazed: 0,   // Элита с бубном: beats, foes sent bounding, bites by them in the bound, fallen, foes dazed by its fall
@@ -506,6 +507,7 @@ function stepGame(s, dt, input) {
   heelSystem(s, dt);
   closingSystem(s, dt);
   moonSystem(s);
+  if (stareOn(s)) stareSystem(s, dt);   // «Око сумрака»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
   hungerSystem(s, dt);
   if (s.kitLeft > 0) kitSystem(s);
@@ -2511,6 +2513,63 @@ function heelSystem(s, dt) {
     hurtHero(s, C.dmg, 'heels', x, y); s.heelHits++; s.events.push('heelhit');
     addFx(s, { type: 'heelhit', x: h.x, y: h.y, t: 0, life: 0.5 });
   }
+}
+
+// Испытание «Око сумрака»: now and then an eye opens on the ground round the hero and looks for him. `s.stare`: st
+// 'open' → 'look' → 'shut', t how long in it, x, y its middle (it drifts after his feet while it opens), beat the beats struck,
+// seen (it has caught him moving), lost (something carried or held him, so it has not really looked at him), cd s till it
+// strikes again. Only his own steps count, the stick or a dash: not a slide on ice, not the wind; under Шапка-невидимка
+// it does not see him at all
+const stareOn = s => chMod(s, 'stare', 0, Math.max) > 0;
+function stareIn(w, x, y) { const C = CONFIG.stare, q = (x - w.x) / C.r; return Math.abs(q) < 1 && Math.abs(y - w.y) < C.h * (1 - q * q); }   // between its lids
+function stareSystem(s, dt) {
+  const C = CONFIG.stare, h = s.hero, w = s.stare, foot = CONFIG.bog.foot, free = swapFree(s);
+  if (!w) {
+    if (s.t < s.stareT || !free || h.hp <= 0) return;
+    s.stare = { st: 'open', t: 0, x: h.x, y: h.y + foot, beat: 0, seen: false, lost: false, cd: 0 };
+    s.stareT = s.t + C.every; s.stares++;
+    s.events.push('stareopen');
+    return;
+  }
+  w.t += dt;
+  if (w.st === 'open') {
+    const k = Math.min(1, dt * C.follow), b = Math.min(C.beats - 1, Math.floor(w.t / C.warn * C.beats));
+    w.x += (h.x - w.x) * k; w.y += (h.y + foot - w.y) * k;
+    if (b > w.beat) { w.beat = b; s.events.push('starebeat'); }
+    if (w.t >= C.warn) { w.st = 'look'; w.t = 0; s.events.push('starelook'); }
+  } else if (w.st === 'look') {
+    if (!free) w.lost = true;
+    if (w.cd > 0) w.cd -= dt;
+    if (free && w.t > C.grace && !(s.hatT > 0) && (h.moving || h.dashT > 0)) {
+      if (!w.seen) { w.seen = true; s.stareSeen++; s.events.push('stareseen'); }
+      if (!(w.cd > 0) && !(h.iframes > 0) && h.hp > 0) {
+        w.cd = C.again;
+        if (hurtHero(s, C.dmg + C.perMin * s.t / 60, 'stare', h.x, h.y - 40)) s.stareHits++;
+        addFx(s, { type: 'starehit', x: h.x, y: h.y + foot, t: 0, life: 0.45 });
+        s.events.push('starehit');
+      }
+    }
+    if (w.t < C.look) return;
+    if (!w.seen && !w.lost) stareTurn(s, w);
+    w.st = 'shut'; w.t = 0; s.events.push('stareshut');
+  } else if (w.t >= C.shut) s.stare = null;
+}
+// it has not found him: the gaze turns on whoever else is between its lids
+function stareTurn(s, w) {
+  const C = CONFIG.stare, src = s.dmgSrc, dmg = C.burn * enemyHpMul(s);
+  let n = 0;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, w.x, w.y, C.r + 12, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0 || !stareIn(w, e.x, e.y + e.r * 0.5)) return;
+    damageEnemy(s, e, dmg, 0, 0, 0);
+    n++;
+    if (e.dead) s.stareKills++;
+    else if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, C.daze);
+  });
+  s.dmgSrc = src;
+  s.stareTurns++; s.stareFoes += n;
+  addFx(s, { type: 'stareturn', x: w.x, y: w.y, n, t: 0, life: 0.5 });
+  s.events.push('stareturn');
 }
 
 // Испытание «Тесный круг»: the dusk closes round the spot where the run began. The next ring shows `warn` s ahead
@@ -11440,6 +11499,7 @@ function loadRun(json) {
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
   for (const k of ['tabBeats', 'tabSurged', 'tabBites', 'tabFalls', 'tabDazed']) s[k] = s[k] || 0;   // and before Элита с бубном (C286)
   for (const k of ['leechXp', 'leechT', 'leechSpills', 'leechBack']) s[k] = s[k] || 0;
+  s.stare = s.stare || null; s.stareT = s.stareT ?? s.t + CONFIG.stare.first; for (const k of ['stares', 'stareSeen', 'stareHits', 'stareTurns', 'stareFoes', 'stareKills']) s[k] = s[k] || 0;   // «Око сумрака»
   s.shySndAt = s.shySndAt ?? -1e9; for (const k of ['shyRuns', 'shyTired', 'shyCaught']) s[k] = s[k] || 0;   // «Пугливые кристаллы»
   for (const k of ['scar', 'scarSum', 'scarPeak', 'scarHeals']) s[k] = s[k] || 0;   // «Шрамы»
   if (s.leechAt == null) s.leechAt = -1e9;   // Элита-пиявка
@@ -11552,7 +11612,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

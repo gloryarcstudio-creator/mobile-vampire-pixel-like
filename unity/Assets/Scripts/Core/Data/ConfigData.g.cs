@@ -591,6 +591,24 @@ namespace Twilight.Core
                 pouch = new CfgPouch { slow = 0.35, warn = 0.6 },
                 scars = new CfgScars { share = 0.35, cap = 0.5 },
                 shy = new CfgShy { wake = 1.0, near = 30.0, far = 14.0, speed = 36.0, breath = 2.4, pant = 2.5, mend = 0.5, wob = 0.6 },
+                stare = new CfgStare
+                {
+                    first = 22.0,
+                    every = 25.0,
+                    warn = 2.6,
+                    beats = 3.0,
+                    follow = 5.0,
+                    look = 1.6,
+                    grace = 0.25,
+                    again = 0.8,
+                    shut = 0.45,
+                    r = 78.0,
+                    h = 44.0,
+                    dmg = 15.0,
+                    perMin = 1.0,
+                    burn = 14.0,
+                    daze = 1.1,
+                },
                 rift = new CfgRift
                 {
                     first = 285.0,
@@ -6346,6 +6364,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали",
                 } },
+                { "stare", new TipDef
+                {
+                    run = true,
+                    text = "Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг",
+                } },
                 { "shy", new TipDef
                 {
                     run = true,
@@ -7075,6 +7098,15 @@ namespace Twilight.Core
                     chal = "pouch",
                 } },
                 { "wonShy", new AchDef { name = "Догонялки", text = "Победи Владыку в испытании «Пугливые кристаллы»", stat = "wonShy", goal = 1.0, gold = 200.0 } },
+                { "wonStare", new AchDef
+                {
+                    name = "Морская фигура",
+                    text = "Победи Владыку в испытании «Око сумрака»",
+                    stat = "wonStare",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "stare",
+                } },
                 { "wonScars", new AchDef
                 {
                     name = "Меченый",
@@ -7479,6 +7511,13 @@ namespace Twilight.Core
                     text = "Кристаллы отрастили ножки и убегают от тебя",
                     gold = 0.25,
                     mods = new ChalDefMods { shy = 1.0 },
+                } },
+                { "stare", new ChalDef
+                {
+                    name = "Око сумрака",
+                    text = "Открылось Око: замри, пока оно тебя ищет",
+                    gold = 0.3,
+                    mods = new ChalDefMods { stare = 1.0 },
                 } },
             };
         }

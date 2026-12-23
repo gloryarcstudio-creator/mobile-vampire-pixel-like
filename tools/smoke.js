@@ -7439,6 +7439,39 @@ const META = {
     pouchT.pace === pouchPace && pouchT.ev === '0,0,1,0' && Math.abs(pouchT.slow - pouchT.slowCfg * 0.99) < 0.01 && pouchT.noneSlow === 0 && pouchT.drop === '1,1,true,true'
       && pouchT.after > 0.97 && pouchT.again && pouchT.noneDrop === '1,0,false' && pouchT.won, JSON.stringify(pouchT));
 
+  // «Око сумрака»: at 22 s and then every 25 s an eye opens round the hero for 2.6 s in three beats, then looks for 1.6 s: a hero
+  // who stands is not found and the foes between the lids are struck (14) and dazed; one who walks is struck (15 + a minute's 1)
+  // every 0.8 s; a dash is seen too but its own iframes guard him; under the cap, or let go within the first 0.25 s, he is
+  // not seen; carried off (in the mortar) neither he nor the foes are; without the trial no eye
+  const stareCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.stare, r = {};
+    const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'stareT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.stats.crit = -1; g.events.length = 0; g.hero.hp = g.hero.maxHp = 500; return g; };
+    const step = (g, n, x = 0, dash = false) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y: 0, dash: dash && i === 0 }); for (const v of g.events) if (/^stare|^hurt$/.test(v)) ev.push(v); g.events.length = 0; } return ev.join(); };
+    const open = g => { let n = 0; while (!g.stare && n < 3000) { step(g, 1); n++; } while (g.stare.st === 'open' && n < 3600) { step(g, 1, 0.5); n++; } return +g.t.toFixed(1); };
+    const foe = (g, dx, dy) => { const e = S.spawnEnemy(g, 'skeleton', g.hero.x + dx, g.hero.y + dy); e.hp = e.maxHp = 500; e.speed = 0; e.riseT = 0; return e; };
+    const g = mk(['stare']), h = g.hero;
+    r.early = [step(g, 1300), g.stare === null].join(); let ev = ''; while (!g.stare) ev += step(g, 1); r.first = [+g.t.toFixed(1), ev].join();
+    r.beats = step(g, 155); r.open = g.stare.st; r.look = [step(g, 2), g.stare.st, Math.abs(g.stare.x - h.x) < 1].join();
+    const near = foe(g, 40, 0), far = foe(g, 100, 0), up = foe(g, 0, -60), rim = foe(g, 60, 30);
+    r.held = step(g, 97); const hit = e => [e.hp, e.dazeT > 0.9].join(); r.foes = [hit(near), hit(far), hit(up), hit(rim)].join(' '); r.n = [g.stares, g.stareSeen, g.stareHits, g.stareTurns, g.stareFoes].join();
+    r.hp = h.hp; step(g, 30); r.shut = g.stare === null; r.next = +(g.stareT - g.t).toFixed(0);
+    const g2 = mk(['stare']); open(g2); const w = g2.stare; r.walk = step(g2, 97, 1); r.lost = +(500 - g2.hero.hp).toFixed(1); r.by = +(g2.hurtBy.stare || 0).toFixed(1); r.n2 = [g2.stareSeen, g2.stareHits, g2.stareTurns, w.seen].join(); r.dmg = +(C.dmg + C.perMin * 26 / 60).toFixed(1);
+    const g3 = mk(['stare']); open(g3); r.late = [step(g3, 14, 1), g3.stare.seen, step(g3, 82), g3.stareTurns].join();
+    const g4 = mk(['stare']); open(g4); step(g4, 20); r.dash = [step(g4, 1, 1, true), g4.stare.seen, step(g4, 80), g4.hero.hp].join();
+    const g5 = mk(['stare']); open(g5); g5.hatT = 5; g5.stats.hat = 1; r.cap = [step(g5, 60, 1), g5.stare.seen].join();
+    const g6 = mk(['stare']); open(g6); foe(g6, 40, 0); g6.hero.fly = { mortar: true, t0: g6.t, end: g6.t + 9, told: false }; r.air = [step(g6, 97, 1), g6.stare.lost, g6.stareTurns].join();
+    const g7 = mk([]); step(g7, 1500); r.none = [g7.stare, g7.stares].join();
+    const L = loadRun(saveRun(g2)); r.save = L ? [L.stareHits, L.stareT === g2.stareT].join() : 'no';
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['stare'] }), { won: true }), { ach: [], gold: 0 }).includes('wonStare');
+    r.icon = /^data:image/.test(S.renderer.iconURL('iStare', 3));
+    return r;
+  });
+  check('Око сумрака: раскрывается за три удара и смотрит 1,6 с; кто стоит, того не видит и обжигает врагов меж век; кто идёт, того бьёт; рывок оно видит, но не ранит; под шапкой и в ступе не находит',
+    stareCk.early === ',true' && stareCk.first === '22,stareopen' && stareCk.beats === 'starebeat,starebeat' && stareCk.open === 'open' && stareCk.look === 'starelook,look,true' && stareCk.held === 'stareturn,stareshut'
+      && stareCk.foes === '484,true 500,false 500,false 500,false' && stareCk.n === '1,0,0,1,1' && stareCk.hp === 500 && stareCk.shut && stareCk.next === 20
+      && stareCk.walk === 'stareseen,hurt,starehit,hurt,starehit,stareshut' && Math.abs(stareCk.lost - 2 * stareCk.dmg) < 0.3 && stareCk.lost === stareCk.by && stareCk.n2 === '1,2,0,true' && stareCk.late === ',false,,0'
+      && stareCk.dash === 'stareseen,true,stareshut,500' && stareCk.cap === ',false' && stareCk.air === 'stareshut,true,0' && stareCk.none === ',0' && stareCk.save === '2,true' && stareCk.won && stareCk.icon, JSON.stringify(stareCk));
   // «Пугливые кристаллы»: a second after it falls a crystal grows legs; with the hero closer than his magnet's reach + 30 it
   // runs from him at 36 ± 15% a second (slower than he walks), and goes on till he is 14 further off; after 2.4 s it sits
   // panting for 2.5 s; his magnet takes it as any other; without the trial it lies still
@@ -8469,17 +8502,17 @@ const META = {
     const toast = document.getElementById('toast'); for (let i = 0; i < 40 && !toast.hidden; i++) nextToast();   // whatever pop-ups and banner are up go first
     document.getElementById('banner').hidden = true; coverMark();
     g.pickups.push({ kind: 'chest', x: g.hero.x, y: g.hero.y - 900 }); await sleep(350);
-    const top0 = Math.min(...goldRows());
+    const rows = () => ['bossbar', 'vowbar', 'evbar'].map(id => document.getElementById(id).hidden).join(), top0 = Math.min(...goldRows()), rows0 = rows();   // a row of the live run's own (a map event) coming or going moves the arrow too
     showBanner('Метель! Ветер дует вправо', ''); achToast('survive5'); await sleep(450);
     const k = c.height / c.getBoundingClientRect().height, t = document.getElementById('toast').getBoundingClientRect(), b = document.getElementById('banner').getBoundingClientRect();
     const under = goldRows(), low = Math.max(t.bottom, b.bottom) * k;
     nextToast(); document.getElementById('banner').hidden = true; coverMark(); await sleep(450);
-    const top1 = Math.min(...goldRows());
+    const top1 = Math.min(...goldRows()), same = rows() === rows0;
     g.pickups.length = 0; g.pickups.push(...keep);
-    return { top0, low: Math.round(low), min: Math.min(...under), n: under.length, top1, shown: t.height > 0 && b.height > 0 };
+    return { top0, low: Math.round(low), min: Math.min(...under), n: under.length, top1, same, shown: t.height > 0 && b.height > 0 };
   });
   check('стрелка у верхнего края уходит из-под надписи и всплывашки, пока они видны, и потом возвращается', covered.shown && covered.top0 < covered.low
-    && covered.n > 10 && covered.min > covered.low && Math.abs(covered.top1 - covered.top0) <= 3, JSON.stringify(covered));
+    && covered.n > 10 && covered.min > covered.low && (covered.same ? Math.abs(covered.top1 - covered.top0) <= 3 : covered.top1 < covered.low), JSON.stringify(covered));
   // the mix: hits, kills and crystals crowding in share a falling level; a sound that matters (a level) hushes them for a moment; alone again, they play full
   const mixed = await game(async () => {
     const sfx = window.__sr.sfx, sleep = ms => new Promise(r => setTimeout(r, ms));

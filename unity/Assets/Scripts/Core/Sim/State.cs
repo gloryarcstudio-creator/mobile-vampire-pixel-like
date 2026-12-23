@@ -624,6 +624,8 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public Stare stare;   // «Око сумрака» (C296): the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
+        public double stareT = double.NaN, stares = double.NaN, stareSeen = double.NaN, stareHits = double.NaN, stareTurns = double.NaN, stareFoes = double.NaN, stareKills = double.NaN;
         public double shyRuns = double.NaN, shyTired = double.NaN, shyCaught = double.NaN, shySndAt = double.NaN;   // «Пугливые кристаллы» (C287): times a crystal took to its heels, ran out of breath, was caught after it; the last patter
         public double scar = double.NaN, scarSum = double.NaN, scarPeak = double.NaN, scarHeals = double.NaN;   // «Шрамы» (C273): what the scars take off the greatest health now, in all, at most, levels that healed them
         public double pouchSlow = double.NaN, pouchDrops = double.NaN;   // Тяжёлая сума (C265): pace lost (in seconds of running), pouches emptied;
@@ -1607,6 +1609,14 @@ namespace Twilight.Core
     {
         public double k, q;
         public bool tell, blow;
+    }
+
+    // s.stare
+    public sealed partial class Stare
+    {
+        public string st;
+        public double t = double.NaN, x = double.NaN, y = double.NaN, beat = double.NaN, cd = double.NaN;
+        public bool seen, lost;
     }
 
     // s.swap

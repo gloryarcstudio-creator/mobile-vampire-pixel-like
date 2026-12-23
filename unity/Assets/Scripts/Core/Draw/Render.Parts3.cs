@@ -632,6 +632,84 @@ namespace Twilight.Core
           l.strokeStyle = last ? "#ffffff" : strain > 0.6 ? "#ff8a6a" : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, PI * 2); l.stroke();
           l.fillStyle = CHAIN_IRON[2]; l.fillRect(Round(hx) - 3, Round(hy) - 2, 2, 1);
         }
+        // Испытание «Око сумрака»: an eye on the ground round the hero. `stareOpen`: how far its lids are apart, 0..1: a third a
+        // beat while it opens, wide as it looks. The first pass, under everything: the dark between the lids, the iris with the
+        // hero in its pupil, the lids and lashes. The second, over the night and the crowd: the field outside the lids goes dim
+        // while it looks, the lids and the iris once more, thin; three lights over his head count the beats
+        const string STARE_LID = "#b98cff", STARE_IRIS = "#ffcf5a", STARE_RED = "#ff5a4a";
+        static double stareEase(double q) { q = Max(0, Min(1, q)); return q * (2 - q); }
+        static double stareOpen(Stare w)
+        {
+          var C = CONFIG.stare;
+          if (w.st == "open") { double b = w.t / C.warn * C.beats, i = Floor(b); return Min(0.84, (i + stareEase((b - i) * 2.4)) / C.beats * 0.84); }
+          return w.st == "look" ? 0.84 + 0.16 * stareEase(w.t / 0.12) : 1 - stareEase(w.t / C.shut);
+        }
+        static void drawStare(Game s, Func<double, double> X, Func<double, double> Y, bool over)
+        {
+          var w = s.stare; var C = CONFIG.stare; double R = Round(C.r * PPU), H0 = C.h * PPU, cx = Round(X(w.x)), cy = Round(Y(w.y)), o = stareOpen(w); bool look = w.st == "look";
+          double born = w.st == "open" ? Min(1, w.t / 0.3) : 1, a = w.st == "shut" ? 1 - w.t / C.shut * 0.6 : born, reach = 2 * Max(2, Round(R / 2 * (w.st == "open" ? 0.3 + 0.7 * Min(1, w.t / 0.35) : 1)));   // it grows out from the middle
+          double half(double dx) { double u = dx / reach; return H0 * o * (1 - u * u); }   // a lid's height at dx,
+          double sag(double dx) { double u = dx / reach; return (1 - o) * H0 * 0.2 * (1 - u * u); }   // and how the shut lids hang
+          bool red = w.seen && look; string lid = red ? STARE_RED : STARE_LID, hue = red ? STARE_RED : look ? STARE_IRIS : "#c9a0ff";
+          if (over && look) {   // all but what lies between the lids goes dim
+            double k = Min(1, w.t / 0.15) * 0.42;
+            l.fillStyle = ("rgba(14,4,30," + (k.toFixed(3)) + ")");
+            if (cx - R > 0) l.fillRect(0, 0, cx - R, H);
+            if (cx + R < W) l.fillRect(cx + R, 0, W - cx - R, H);
+            for (double dx = -R; dx < R; dx += 2) { double h = Round(half(dx + 1)); l.fillRect(cx + dx, 0, 2, Max(0, cy - h)); l.fillRect(cx + dx, cy + h, 2, Max(0, H - cy - h)); }
+          }
+          if (!over) {   // between the lids: a deep violet, a pale light over it while it looks
+            l.fillStyle = ("rgba(24,8,46," + (((look ? 0.4 : 0.5) * a).toFixed(3)) + ")");
+            for (double dx = -reach; dx < reach; dx += 2) { double h = Round(half(dx + 1)); if (h > 0) l.fillRect(cx + dx, Round(cy + sag(dx + 1)) - h, 2, h * 2); }
+          }
+          // the iris: round the hero's feet, held between the lids; it draws together as it looks, its rim runs out with the time left
+          double hx = Round(X(s.hero.x)), hy = Round(Y(s.hero.y + CONFIG.bog.foot)), lx = Max(-R * 0.75, Min(R * 0.75, hx - cx)), ly = Max(-half(lx) * 0.5, Min(half(lx) * 0.5, hy - cy));
+          double ix = cx + lx, iy = Round(cy + ly + sag(lx)), q = look ? Min(1, w.t / C.look) : 0, r = (look ? 50 - 12 * Min(1, w.t / 0.3) : 50) + (red ? Sin(s.t * 40) * 1.5 : 0), sq = 0.62;
+          bool inside(double x, double y) => Abs(x - cx) < reach && Abs(y - cy - sag(x - cx)) < half(x - cx) - 1;
+          if (o > 0.06) {
+            if (!over) for (double dy = -Ceil(r * sq); dy < r * sq; dy += 2) {   // its body, and the pupil he stands in
+              double t = dy / (r * sq), wd = r * Sqrt(Max(0, 1 - t * t)), tp = dy / (r * 0.36 * sq), wp = Abs(tp) < 1 ? r * 0.36 * Sqrt(1 - tp * tp) : 0;
+              for (int j = 0; j < 2; j++) {
+                double ww = j != 0 ? wp : wd;
+                if (ww < 1) continue;
+                double x0 = Round(ix - ww), x1 = Round(ix + ww); while (x0 < x1 && !inside(x0, iy + dy)) x0++; while (x1 > x0 && !inside(x1, iy + dy)) x1--;
+                l.globalAlpha = (j != 0 ? 0.55 : 0.24) * a; l.fillStyle = j != 0 ? "#12061e" : hue; if (x1 > x0) l.fillRect(x0, iy + dy, x1 - x0, 2);
+              }
+            }
+            if (!over) for (int i = 0; i < 40; i++) {   // the spokes of the iris
+              double g = i / 40.0 * PI * 2 + s.t * (look ? 0.5 : 0.15), c = Cos(g), sn = Sin(g) * sq, r0 = r * (i % 2 != 0 ? 0.5 : 0.42), r1 = r * (i % 2 != 0 ? 0.8 : 0.94);
+              l.fillStyle = hue; l.globalAlpha = (i % 2 != 0 ? 0.34 : 0.5) * a * (look ? 1.3 : 1);
+              for (double d = r0; d < r1; d += 2) { double x = Round(ix + c * d), y = Round(iy + sn * d); if (inside(x, y)) l.fillRect(x, y, 2, 1); }
+            }
+            double n = 72, left = look ? Ceil(n * (1 - q)) : n;
+            for (int i = 0; i < n; i++) {   // its rim
+              double g = -PI / 2 + i / n * PI * 2, x = Round(ix + Cos(g) * r), y = Round(iy + Sin(g) * r * sq);
+              if (!inside(x, y)) continue;
+              bool on = i < left;
+              l.globalAlpha = a * (over ? 0.5 : 1) * (on ? 1 : 0.25); l.fillStyle = "#12061e"; l.fillRect(x - 1, y, 4, 2); l.fillStyle = on ? hue : "#6a4a90"; l.fillRect(x, y, 2, 1);
+            }
+            if (!over) for (int i = 0; i < 28; i++) { double g = i / 28.0 * PI * 2, x = Round(ix + Cos(g) * r * 0.36), y = Round(iy + Sin(g) * r * 0.36 * sq); if (inside(x, y)) { l.globalAlpha = 0.8 * a; l.fillStyle = "#12061e"; l.fillRect(x - 1, y - 1, 3, 2); } }   // the pupil's edge
+          }
+          // the lids: a dark edge, the violet line, lashes fanning out of them
+          void line(string c, double th, double al) {
+            l.globalAlpha = al * a; l.fillStyle = c;
+            for (double dx = -reach; dx < reach; dx += 2) { double h = half(dx + 1), y = sag(dx + 1); l.fillRect(cx + dx, Round(cy + y - h - th / 2), 2, th); if (o > 0.03) l.fillRect(cx + dx, Round(cy + y + h - th / 2), 2, th); }
+          }
+          if (over) line(lid, 1, 0.55); else { line("#12061e", 6, 0.6); line(red ? "#a01e3a" : "#7a4ac8", 4, 0.9); line(red ? "#ffb0a0" : "#dcc0ff", 1, 0.95); }
+          if (!over) for (int j = 0; j < 2; j++) for (int i = -4; i <= 4; i++) {
+            if (j != 0 && i % 2 != 0 || born < 1) continue;   // fewer below
+            double dx = i * reach / 5, up = j != 0 ? 1 : -1, y0 = cy + sag(dx) + up * half(dx), L = (j != 0 ? 6 : 11) + 3 * Sin(s.t * 3 + i) * (look ? 0 : 0.4), bx = i * (j != 0 ? 0.8 : 1.3);
+            for (int p = 0; p < 2; p++) {
+              double th = p != 0 ? 2 : 3; l.globalAlpha = (p != 0 ? 0.9 : 0.5) * a; l.fillStyle = p != 0 ? lid : "#12061e";
+              for (int d = 2; d < L; d++) l.fillRect(Round(cx + dx + bx * d / 3) - 1, Round(y0 + up * d), th, 1);
+            }
+          }
+          l.globalAlpha = 1;
+          if (over && w.st == "open") for (int i = 0; i < C.beats; i++) {   // the beats, over his head
+            bool on = i <= w.beat; double last = i == w.beat ? Max(0, 1 - (w.t / C.warn * C.beats - i) * 3) : 0, x = Round(X(s.hero.x)) + (i - (C.beats - 1) / 2) * 9 - 2, y = Round(Y(s.hero.y)) - 38 - Round(last * 3);
+            l.fillStyle = "#12061e"; l.fillRect(x - 1, y - 1, 7, 7); l.fillStyle = on ? last > 0.4 ? "#ffffff" : STARE_IRIS : "#4a3468"; l.fillRect(x, y, 5, 5); if (on) { l.fillStyle = "#fff2c0"; l.fillRect(x + 1, y + 1, 2, 1); }
+          }
+        }
         // Элита-подменыш: two threads between it and the hero, each bowed out to its own side, sparks running along them: his
         // (blue) to its place, its own (coral) to his. A pale outline of each already stands where he will be, a ring turning at
         // its feet; the threads pale and tremble as he nears the end of their reach. In the air each trails its thread behind it

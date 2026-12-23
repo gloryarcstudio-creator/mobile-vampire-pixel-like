@@ -299,7 +299,7 @@ namespace Twilight.App
                     {
                         if (meta.chal.Contains(id)) meta.chal.Remove(id); else meta.chal.Add(id);
                         saveMeta(); sfx.play("gem"); redraw(showHeroes);
-                    }, Text("b", c.name), Text("s", c.text), Text("i", "+" + JsNum.ToString(JsMath.Round(c.gold * 100)) + "% золота"));
+                    }, Text("b", c.name), Text("s", c.text), Text("i", "+" + JsNum.ToString(JsMath.Round(c.gold * 100)) + (strip ? "%" : "% золота")));
                     if (aim != null && aim.chal == id) chip.Add(Pic(icon("iAim"), "aimm"));
                     chips.Add(chip);
                 }

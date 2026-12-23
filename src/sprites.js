@@ -4079,6 +4079,10 @@ const ICON_MAKERS = {
     PF.poly(p, [[3, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.5, rim: false }); PF.poly(p, [[13, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.2, rim: false });
     for (const x of [5, 9]) { PF.px(p, x, 5, '#ffffff'); PF.px(p, x + 1, 5, '#ffffff'); PF.px(p, x, 6, '#120a1c'); PF.px(p, x + 1, 6, '#ffffff'); }
     PF.px(p, 7, 9, '#120a1c'); PF.px(p, 8, 9, '#120a1c'); PF.px(p, 0, 11, '#d8cdb8'); PF.px(p, 1, 10, '#efe6d2'); PF.px(p, 0, 8, '#d8cdb8'); },
+  iStare: p => {   // Испытание «Око сумрака»: a wide violet eye, lashes above and below, a gold iris with a slit
+    for (const [x, y, x1, y1] of [[2, 4, 1, 2], [5, 2, 4, 0], [8, 2, 8, 0], [10, 2, 11, 0], [13, 4, 14, 2], [4, 13, 3, 14], [8, 14, 8, 15], [11, 13, 12, 14]]) PF.line(p, x, y, x1, y1, '#9a5ae0');
+    for (let x = 0; x < 16; x++) { const q = (x - 7.5) / 8, h = Math.round(6 * (1 - q * q)); for (let y = -h; y <= h; y++) PF.px(p, x, 8 + y, Math.abs(y) >= h ? '#c99cff' : Math.abs(y) >= h - 1 ? '#4a2478' : '#1c0c34'); }
+    PF.ellipse(p, 8, 8, 4, 4, R.gold, { rim: false, dither: 0 }); PF.line(p, 8, 5, 8, 11, '#120a1c'); PF.line(p, 7, 6, 7, 10, '#120a1c'); PF.px(p, 10, 6, '#ffffff'); },
   iScar: p => {   // Испытание «Шрамы»: a heart crossed by a pale scar, stitched across
     PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
     PF.line(p, 3, 4, 12, 11, '#4a1020'); PF.line(p, 3, 3, 12, 10, '#f2c4bc');

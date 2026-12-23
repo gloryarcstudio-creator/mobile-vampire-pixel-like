@@ -171,7 +171,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.seine{--ev:#ffe2a0}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.seine{--ev:#ffe2a0}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -493,7 +493,9 @@ h2.dead{color:var(--red)}
   /* trials as one strip under maps and heroes: a seventh trial made a third row in the map column, past 720 px */
   .split.trials{grid-template-areas:"map hero" "trial trial"}.split.trials .sleft{display:contents}
   .split.trials .smap{display:block;grid-area:map}.split.trials .strial{display:block;grid-area:trial}.split.trials .sright{grid-area:hero}
-  .split.trials .chips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.split.trials .chip{grid-template-rows:auto 1fr auto}
+  /* twenty-one trials in one strip were too narrow to read: rows of seven now, the gold beside the name; what does not fit a low screen scrolls */
+  .split.trials .chips{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-height:max(132px,calc(100vh - 588px));overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:#5a3fa0 var(--edge)}
+  .split.trials .chip{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:2px 4px}.split.trials .chip span{grid-column:1/-1;grid-row:2}.split.trials .chip b{font-size:7px}.split.trials .chip i{grid-column:2;grid-row:1}.split.trials .chip i small{display:none}
   .split.trials .hlist{max-height:calc(100vh - 384px)}   /* the tenth trial makes the strip a line taller at 1280 px: the hero list gives way (the twelfth, another line) */
   /* an eighth trial: the run setup widens as the Святилище does, so each trial chip keeps its text to four lines;
      a ninth (Гололёд): wider still where the screen allows, the chip text a size smaller, so 1280×720 still fits;
@@ -598,7 +600,7 @@ button.arow:active{transform:translateY(1px)}
 .chip{display:grid;gap:3px;align-content:start;text-align:left;padding:7px 8px;border:3px solid var(--edge);background:var(--edge);box-shadow:inset 0 0 0 2px #3a2a66;color:var(--mute);font:inherit;cursor:pointer}
 .chip b{font:8px/1.4 "Press Start 2P",monospace;color:var(--ink)}
 .chip span{font-size:12px;line-height:1.25}
-.chip i{font:7px/1.3 "Press Start 2P",monospace;font-style:normal;color:var(--gold)}
+.chip i{font:7px/1.3 "Press Start 2P",monospace;font-style:normal;color:var(--gold)}.chip i small{font:inherit}
 .chip:last-child:nth-child(odd){grid-column:1/-1}   /* an odd trial out spans the row (two columns on a phone) */
 .chip.on{box-shadow:inset 0 0 0 2px var(--red);background:#2c1432}
 .chip.on b{color:#ffb0a8}

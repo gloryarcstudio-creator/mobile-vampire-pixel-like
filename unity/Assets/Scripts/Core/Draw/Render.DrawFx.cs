@@ -845,6 +845,28 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(top + Sin(a) * d * 0.7 - up + k * 16), 2, 2);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "starehit") {   // «Око сумрака»: the gaze strikes him: a red bolt out of the dark above, a ring at his feet
+            double k = f.t / f.life, x = X(f.x), y = Y(f.y), a = 1 - k;
+            foreach (var (c, wd, al) in new (string, double, double)[] { ("60,0,20", 7, 0.5), ("255,70,60", 4, 0.9), ("255,230,210", 1, 1) }) {
+              l.strokeStyle = ("rgba(" + (c) + "," + ((al * a).toFixed(3)) + ")"); l.lineWidth = wd * (1 - k * 0.6); l.beginPath(); l.moveTo(x + 14, y - 190);
+              for (int i = 1; i < 8; i++) l.lineTo(x + 14 * (1 - i / 8.0) + (i % 2 != 0 ? 7 : -7) * (1 - i / 9.0), y - 190 * (1 - i / 8.0));
+              l.lineTo(x, y - 8); l.stroke();
+            }
+            l.strokeStyle = ("rgba(255,90,70," + (a.toFixed(3)) + ")"); l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, 8 + 30 * k, (8 + 30 * k) * 0.5, 0, 0, PI * 2); l.stroke(); l.lineWidth = 1;
+          } else if (f.type == "stareturn") {   // it has not found him: a golden flash runs from the pupil to the lids, rays with it
+            var C = CONFIG.stare; double k = f.t / f.life, x = Round(X(f.x)), y = Round(Y(f.y)), R = C.r * PPU, H0 = C.h * PPU, g = Min(1, k * 3.4), a = 1 - k;
+            double hh(double dx) { double u = dx / (R * g); return H0 * g * Max(0, 1 - u * u); }
+            l.globalCompositeOperation = "lighter"; l.fillStyle = ("rgba(255,214,120," + ((0.55 * a).toFixed(3)) + ")");
+            for (double dx = -Round(R * g); dx < R * g; dx += 2) { double h = Round(hh(dx + 1)); if (h > 0) l.fillRect(x + dx, y - h, 2, h * 2); }
+            l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 22; i++) {
+              double n = i / 22.0 * PI * 2 + 0.1, c = Cos(n), sn = Sin(n), t = 1 / Max(Abs(c), Abs(sn) * R / H0 + c * c * 0.4), d1 = R * g * t * 0.94, d0 = d1 * (0.45 + 0.5 * k);
+              l.fillStyle = i % 2 != 0 ? "#fff4c8" : STARE_IRIS; l.globalAlpha = a;
+              for (double d = d0; d < d1; d += 2) l.fillRect(Round(x + c * d), Round(y + sn * d), 2, 1);
+            }
+            l.globalAlpha = a; l.fillStyle = "#fff4c8";
+            for (double dx = -Round(R * g); dx < R * g; dx += 2) { double h = Round(hh(dx + 1)); l.fillRect(x + dx, y - h - 1, 2, 2); l.fillRect(x + dx, y + h - 1, 2, 2); }
+            l.globalAlpha = 1;
           } else if (f.type == "swapland") {   // Элита-подменыш: both come down in the other's place, a ring of each one's own light and a puff of dust
             var es = SP[f.sprite][0]; double k = f.t / f.life, z = es.w > 24 ? 1.5 : 2, foot = Round(es.h * z / 2 - (z - 1) * 4) - 2;
             for (int j = 0; j < 2; j++) {

@@ -206,7 +206,7 @@ namespace Twilight.App
         {
             ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
-            ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
+            ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
         sealed class EvRow { public string id, name; public double end, dur; public EvRow(string i, string n, double e, double d) { id = i; name = n; end = e; dur = d; } }
         string evShown = "";
@@ -214,7 +214,8 @@ namespace Twilight.App
         void evHud(Game g)
         {
             var C = CONFIG;
-            EvRow ev = Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
+            EvRow ev = stareHud(g) is EvRow eye ? eye   // «Око сумрака»: first of all, it is short
+                : Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
                 : g.seine != null ? new EvRow("seine", $"Невод · {g.seine.n}", g.seine.st == "drag" ? g.t - g.seine.t + C.props.seine.t : g.seine.st == "cast" ? g.t + C.props.seine.t : g.t, C.props.seine.t)   // Невод: how many it holds, how long before it bursts
                 : g.tideOn ? new EvRow("tide", "Прилив", g.tideEnd, C.tide.dur)
                 : g.windOn ? new EvRow("blizzard", "Метель", g.windEnd, C.blizzard.dur)
@@ -264,6 +265,13 @@ namespace Twilight.App
             var N = closeRing(g.t).next;
             if (N == null) return null;
             return N.warn ? new EvRow("closing", "Сумрак сомкнётся", g.t + N.left, CONFIG.closing.warn) : new EvRow("closing", "Сумрак смыкается", g.t + N.left, CONFIG.closing.shrink);
+        }
+        // Испытание «Око сумрака»: while the eye opens (seconds till it looks) and while it looks
+        static EvRow stareHud(Game g)
+        {
+            var w = g.stare; var C = CONFIG.stare;
+            if (w == null || w.st == "shut") return null;
+            return w.st == "open" ? new EvRow("stare", "Око открывается", g.t - w.t + C.warn, C.warn) : new EvRow(w.seen ? "stare seen" : "stare look", w.seen ? "Око тебя видит!" : "Замри!", g.t - w.t + C.look, C.look);
         }
         // Испытание «Кровавая луна»: while the moon is up (seconds till it sets) or about to rise
         static EvRow moonHud(Game g)

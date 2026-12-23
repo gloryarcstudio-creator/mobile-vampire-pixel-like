@@ -119,6 +119,7 @@ namespace Twilight.Core
             s.burrs = s.burrs ?? new List<BurrOn>();   // and before Репейная элита (C264)
             if (double.IsNaN(s.burrSpot)) { s.burrSpot = 0; s.burrThrown = 0; s.burrStuck = 0; s.burrPeak = 0; s.burrExtra = 0; s.burrShed = 0; }
             if (double.IsNaN(s.pouchSlow)) { s.pouchSlow = 0; s.pouchDrops = 0; }   // and before Тяжёлая сума (C265)
+            if (double.IsNaN(s.stareT)) { s.stareT = s.t + CONFIG.stare.first; s.stares = 0; s.stareSeen = 0; s.stareHits = 0; s.stareTurns = 0; s.stareFoes = 0; s.stareKills = 0; }   // saves before «Око сумрака» (C296)
             if (double.IsNaN(s.shyRuns)) { s.shyRuns = 0; s.shyTired = 0; s.shyCaught = 0; s.shySndAt = -1e9; }   // and before «Пугливые кристаллы» (C287)
             if (double.IsNaN(s.scar)) { s.scar = 0; s.scarSum = 0; s.scarPeak = 0; s.scarHeals = 0; }   // and before «Шрамы» (C273)
             if (double.IsNaN(s.yearT)) { s.yearT = 0; s.yearSeason = -1; s.yearTurns = 0; s.yearSpring = 0; }   // and before Колесо года (C266)

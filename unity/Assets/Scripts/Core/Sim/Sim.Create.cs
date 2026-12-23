@@ -584,6 +584,7 @@ namespace Twilight.Core
                 burrExtra = 0,
                 burrShed = 0,
                 pouchSlow = 0,
+                stare = null, stareT = CONFIG.stare.first, stares = 0, stareSeen = 0, stareHits = 0, stareTurns = 0, stareFoes = 0, stareKills = 0,
                 shyRuns = 0, shyTired = 0, shyCaught = 0, shySndAt = -1e9,
                 scar = 0, scarSum = 0, scarPeak = 0, scarHeals = 0,
                 pouchDrops = 0,

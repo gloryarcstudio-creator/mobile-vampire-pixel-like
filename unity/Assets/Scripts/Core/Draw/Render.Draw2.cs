@@ -717,6 +717,7 @@ namespace Twilight.Core
             }
             if (T(s.funnel) && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
             if (T(s.watch) && s.watch.end != "out") light(X(s.watch.x), Y(s.watch.y) - 10, T(s.watch.end) ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, T(s.watch.end) ? 1 : 0.8);   // the watch fire lights the ruins round it
+            if (s.stare != null) { double o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (int i = -1; i <= 1; i++) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i != 0 ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st == "look" ? 0.75 : 0.5) * Min(1, o * 2)); }   // «Око сумрака» glows
             if (s.place != null) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Max(0, Min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
             if (s.zodiac != null) foreach (var p in s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
             if (T(s.fairy) && s.fairy.end != "done") light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (T(s.fairy.end) ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
@@ -801,6 +802,7 @@ namespace Twilight.Core
               else if (f.type == "seineburst") light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
               else if (f.type == "mirageburst") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "tabfall") light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
+              else if (f.type == "starehit") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // «Око сумрака»
               else if (f.type == "swapland") { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
               else if (f.type == "leechspill") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
               else if (f.type == "hat" || f.type == "hatoff") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
@@ -840,6 +842,7 @@ namespace Twilight.Core
         drawBinds(s, X, Y);
         drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
         drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
+        if (s.stare != null) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
         drawCharms(s, X, Y);
         drawRanks(s, X, Y);
         drawFrights(s, X, Y);
