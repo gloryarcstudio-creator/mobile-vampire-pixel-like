@@ -3469,6 +3469,23 @@ const ICON_MAKERS = {
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
   },
+  iHare: p => {   // Солнечный зайчик: the head of a hare of light, both ears up, rays about it
+    const C = HARE_SUN;
+    for (const [x, y] of [[1, 8], [14, 8], [2, 4], [13, 4], [2, 13], [13, 13]]) PF.px(p, x, y, C[2]);
+    for (const [x, y] of [[0, 8], [15, 8], [1, 3], [14, 3], [1, 14], [14, 14]]) PF.px(p, x, y, C[1]);
+    PF.capsule(p, 6, 7, 5, 1.8, 1.5, 1.1, C.slice(1), { bias: 0.5 }); PF.capsule(p, 9.6, 7, 10.6, 1.8, 1.5, 1.1, C.slice(1), { bias: 0.5 });
+    PF.line(p, 6, 6, 5, 2, '#ff9a5a'); PF.line(p, 9, 6, 10, 2, '#ff9a5a');
+    PF.ellipse(p, 7.8, 10.4, 4.4, 4, C.slice(1), { bias: 0.6 });
+    PF.ellipse(p, 7.8, 12, 2.6, 1.8, [C[3], C[4]], { bias: 0.9 });
+    PF.px(p, 5, 9, '#7a3208'); PF.px(p, 5, 10, '#7a3208'); PF.px(p, 10, 9, '#7a3208'); PF.px(p, 10, 10, '#7a3208');
+    PF.px(p, 7, 11, '#e0641c'); PF.px(p, 8, 11, '#e0641c');
+  },
+  iSolstice: p => {   // Солнцеворот: a hare of white light sits in the full disc of the sun, long rays to the four sides
+    const C = HARE_SUN;
+    for (const [dx, dy, n] of [[1, 0, 8], [-1, 0, 8], [0, 1, 8], [0, -1, 8], [1, 1, 6], [-1, 1, 6], [1, -1, 6], [-1, -1, 6]]) for (let k = 5; k < n; k++) PF.px(p, 7.5 + dx * k, 7.5 + dy * k, C[k < n - 1 ? 2 : 1]);
+    PF.ellipse(p, 7.5, 7.5, 5.4, 5.4, ['#a84a08', '#d8780e', '#f0a020', '#ffbe34'], { bias: 0.5 });
+    ['..w.w..', '..w.w..', '..www..', '..wowo.', '.wwww..', 'wwwww..', '.www.w.'].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(p, x + 4, y + 4, c === 'w' ? C[4] : '#a84a08'); }));
+  },
   iBroom: p => {   // Помело: a besom aslant, its twigs down to the left, bound with red cord, two crystals swept before it
     besomIcon(p, BESOM, R.red);
     for (const [x, y] of [[1, 9], [5, 14]]) { PF.px(p, x, y - 1, '#d8f4ff'); PF.px(p, x - 1, y, '#8ad0f8'); PF.px(p, x, y, '#58a8e8'); PF.px(p, x + 1, y, '#3a78c0'); PF.px(p, x, y + 1, '#2a5490'); }
@@ -7041,6 +7058,38 @@ const TRAPRUST = '#7a3e1e';
 // Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
 // bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
 const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+// Солнечный зайчик: a hare made of light, a white heart and a gold rim (0 sits, 1 pricks up its ears, 2 springs, 3 flies
+// stretched out, 4 comes down paws first; +5: made of moonlight, by night)
+const HARE_SUN = ['#c06c10', '#f0a020', '#ffcf48', '#ffec98', '#ffffff'], HARE_MOON = ['#3c5cb4', '#6f9cea', '#a8ccff', '#dcecff', '#ffffff'];
+function mkHare(f) {
+  const p = PF.create(24, 20), C = f >= 5 ? HARE_MOON : HARE_SUN, k = f % 5;
+  const ear = (x0, y0, x1, y1) => { PF.capsule(p, x0, y0, x1, y1, 1.3, 0.8, C.slice(1), { bias: 0.5 }); PF.line(p, x0, y0, x0 + (x1 - x0) * 0.7, y0 + (y1 - y0) * 0.7, C[4]); };
+  if (k < 2) {
+    const u = k === 1;
+    if (u) { ear(14.4, 8, 13.2, 1.6); ear(16.4, 7.8, 17, 1.4); } else { ear(14.2, 9, 9.4, 4.4); ear(15.6, 8.4, 12.2, 3); }
+    PF.ellipse(p, 8.6, 14.2, 5.2, 4.2, C.slice(1), { bias: 0.5 });   // the haunch
+    PF.ellipse(p, 12.6, 14, 3.4, 3.4, C.slice(1), { bias: 0.5 });
+    PF.ellipse(p, 16.4, 10.6, 3.3, 2.9, C.slice(1), { bias: 0.55 });   // the head
+    PF.ellipse(p, 3.4, 13.4, 1.7, 1.7, C.slice(3), { bias: 0.7 });   // the scut
+    PF.line(p, 6, 18, 11, 18, C[3]); PF.line(p, 14, 15, 15, 18, C[3]);
+    PF.ellipse(p, 9, 13.6, 2.8, 2, [C[3], C[4]], { bias: 0.9 });
+  } else {
+    const a = [-0.5, 0, 0.5][k - 2], ca = Math.cos(a), sa = Math.sin(a), at = (x, y) => [12 + x * ca - y * sa, 10 + x * sa + y * ca];
+    const E = (x, y, rx, ry, R, o) => { const q = at(x, y); PF.ellipse(p, q[0], q[1], rx, ry, R, o); };
+    const leg = (x0, y0, x1, y1) => { const q = at(x0, y0), r = at(x1, y1); PF.capsule(p, q[0], q[1], r[0], r[1], 1.2, 0.8, C.slice(1), { bias: 0.5 }); };
+    const q0 = at(5.6, -2.4), q1 = at(0, -5.6), q2 = at(4.8, -2.8), q3 = at(-1.6, -3.8);
+    ear(q2[0], q2[1], q3[0], q3[1]); ear(q0[0], q0[1], q1[0], q1[1]);
+    leg(-5, 1.4, -10.4, k === 4 ? -0.6 : 2.8); leg(-4, 2, -9, k === 4 ? 1.4 : 4.6);   // the hind legs thrown back
+    leg(4.6, 1.6, 9.2, 3.6); leg(3.6, 2.2, 7.4, 5);   // the fore paws reach out
+    E(-3.4, 0.2, 4.2, 3.2, C.slice(1), { bias: 0.5 }); E(1, 0.4, 4.6, 2.7, C.slice(1), { bias: 0.5 });
+    E(6.6, -1.2, 3, 2.6, C.slice(1), { bias: 0.55 });
+    E(-7.6, -1.8, 1.5, 1.5, C.slice(3), { bias: 0.7 });
+    E(-0.6, -0.4, 3.6, 1.4, [C[3], C[4]], { bias: 0.9 });
+  }
+  const o = PF.outline(p, { color: C[0] }), e = k < 2 ? [17, 10] : [[17, 6], [19, 8], [20, 12]][k - 2];
+  PF.px(o, e[0], e[1], C[0]); PF.px(o, e[0], e[1] + 1, C[0]);
+  return o;
+}
 function mkWeasel(f) {
   const p = PF.create(18, 10), ink = '#0c0a12', belly = '#f2e4c4';
   if (f < 4) {
@@ -8218,6 +8267,7 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  hare: { n: 10, make: mkHare },   // Солнечный зайчик
   weasel: { n: 6, make: mkWeasel },   // Свисток ласки
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
   millstone: { n: 4, make: v => mkMillstone(v) },

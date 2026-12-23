@@ -1887,6 +1887,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "Вторая булавка вслед за первой", mod = new WNums { twice = 1.0 } },
                     },
                 } },
+                { "hare", new WeaponDef
+                {
+                    name = "Солнечный зайчик",
+                    icon = "iHare",
+                    kind = "hare",
+                    max = 6.0,
+                    desc = "Зайчик света скачет зеркально тебе: ты влево, он вправо, прямо в погоню. Где приземлится, там обжигает всех.",
+                    @base = new WNums { dmg = 15.0, cd = 0.7, count = 1.0, range = 52.0, r = 14.0, kb = 30.0 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+6 урона", mod = new WNums { dmg = 6.0 } },
+                        new WeaponDefLevel { text = "Пятно света шире", mod = new WNums { r = 4.0 } },
+                        new WeaponDefLevel { text = "Скачет чаще", mod = new WNums { cd = -0.12 } },
+                        new WeaponDefLevel { text = "+1 зайчик", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "+9 урона, пятно шире", mod = new WNums { dmg = 9.0, r = 3.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -2490,6 +2507,30 @@ namespace Twilight.Core
                     max = 1.0,
                     desc = "Кукла пляшет на нитях: колет три вида врагов разом, трижды подряд, и уколотые на миг повисают на нитях, еле двигаясь.",
                     @base = new WNums { dmg = 20.0, cd = 1.8, count = 3.0, range = 190.0, twice = 2.0, gap = 0.4, hold = 1.2 },
+                } },
+                { "solstice", new WeaponDef
+                {
+                    name = "Солнцеворот",
+                    icon = "iSolstice",
+                    kind = "hare",
+                    from = "hare",
+                    needs = "cuckoo",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Четыре зайчика скачут вокруг тебя крестом, а земля, где они приземлились, ещё пылает светом.",
+                    @base = new WNums
+                    {
+                        dmg = 34.0,
+                        cd = 0.5,
+                        count = 4.0,
+                        range = 54.0,
+                        r = 21.0,
+                        kb = 40.0,
+                        cross = 1.0,
+                        glow = 1.2,
+                        tick = 0.3,
+                        after = 0.3,
+                    },
                 } },
                 { "newbroom", new WeaponDef
                 {

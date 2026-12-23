@@ -4135,6 +4135,41 @@ const META = {
   });
   check('Восковая кукла: булавка ранит всех врагов того вида, которых рядом больше всего (пять слизней, а не двух скелетов ближе), они становятся восковыми; при равенстве — вид, чей ближе; дальше 150 не считается; на 4 уровне два вида; на 6 вторая булавка через 0,45 с, потом 2 с; спящие обманки не тронуты; с Туманной вуалью — Кукловод: три вида повисают на нитях',
     dollT.ok, JSON.stringify(dollT));
+  // Солнечный зайчик: the hero runs left with a slime ahead and three behind him: the hare lands among the three (15 each),
+  // the one ahead is not touched; with nobody about it hops to the spot 52 across from his way. He stands: it goes to the
+  // knot of three, not to the nearer single slime. Two hares never aim at one knot. A sleeping mimic is not woken. With the
+  // cuckoo clock it grows into Солнцеворот: four hares, one on each side, and the ground goes on burning (Зайчик's doesn't)
+  const hareT = await game(() => {
+    const S = window.__sr, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const ev = [], step = (g, n, x, y) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: x || 0, y: y || 0 }); ev.push(...g.events); g.events.length = 0; } };
+    const lost = e => Math.round(e.maxHp - e.hp), hit = L => L.filter(e => lost(e) > 0).length, r = {};
+    { const A = mk('hare'), g = A.g, three = [foe(g, 'slime', 50, 0), foe(g, 'slime', 58, 6), foe(g, 'slime', 57, -7)], one = foe(g, 'slime', -60, 0);
+      step(g, 9, -1, 0); const up = A.w.hares[0].up; step(g, 20, -1, 0);
+      r.run = [up, g.hareN, g.hareHits, g.hareBest, three.every(e => lost(e) >= 13 && lost(e) <= 17), lost(one), A.w.hares[0].flip, ev.filter(e => /^hare/.test(e)).join('+')].join('/'); }
+    { const A = mk('hare'), g = A.g, h = A.h; step(g, 29, 0, -1); const c = A.w.hares[0]; r.empty = [g.hareN, g.hareHits, Math.round(c.x - h.x), Math.round(c.y1 - h.y) >= 52 && Math.round(c.y1 - h.y) < 80].join('/'); }
+    { const A = mk('hare'), g = A.g, single = foe(g, 'slime', 0, 34), knot = [foe(g, 'slime', -70, 0), foe(g, 'slime', -78, 5), foe(g, 'slime', -77, -6)]; step(g, 29); r.stand = [hit(knot), hit([single])].join('/'); }
+    { const A = mk('hare', 5), g = A.g, k1 = [foe(g, 'slime', -70, 0), foe(g, 'slime', -78, 5), foe(g, 'slime', -77, -6)], k2 = [foe(g, 'slime', 66, 0), foe(g, 'slime', 74, 5)]; step(g, 50); r.two = [A.w.hares.length, hit(k1), hit(k2)].join('/'); }
+    { const A = mk('hare'), g = A.g, m = foe(g, 'mimic', 40, 0); m.sleep = true; step(g, 120); r.sleep = [m.sleep, lost(m), g.hareHits].join('/'); }
+    { const burn = id => { const A = mk(id), g = A.g, L = [[60, 0], [-60, 0], [0, 60], [0, -60]].map(([x, y]) => foe(g, 'slime', x, y)); step(g, 49, 1, 0); const n = hit(L), a = L.reduce((q, e) => q + lost(e), 0), hits = g.hareHits; for (const c of A.w.hares) c.t = -9; step(g, 60, 1, 0);
+        return [A.w.hares.length, n, hits, L.reduce((q, e) => q + lost(e), 0) - a > 0, (A.w.suns || []).length].join('/'); };
+      r.evo = [burn('solstice'), burn('hare')].join(' '); }
+    { const A = mk('hare', 6), g = A.g, before = getEvolutions(g).map(e => e.id).join(); S.applyUpgrade(g, { kind: 'passive', id: 'cuckoo', level: 1 }); r.grow = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'hare', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = [/^data:image/.test(S.renderer.iconURL('iHare', 3)), /^data:image/.test(S.renderer.iconURL('iSolstice', 3)), S.renderer.sprite('hare', 3).width, S.renderer.sprite('hare', 8).height].join();
+    return r;
+  });
+  check('Солнечный зайчик: ты бежишь влево, а он приземляется справа, среди троих преследователей (по 15), того, кто впереди, не трогает; без врагов скачет в 52 напротив; стоишь на месте, выбирает троих, а не одного поближе; два зайчика не целят в одну кучку; спящего мимика не будит; с кукушкой растёт в «Солнцеворот»: четыре зайчика, и земля после них ещё пылает',
+    hareT.run === 'true/1/3/3/true/0/false/harehit' && hareT.empty === '1/0/0/true' && hareT.stand === '3/0' && hareT.two === '2/3/2' && hareT.sleep === 'true/0/0' && hareT.evo === '4/4/4/true/2 1/1/1/false/0' && hareT.grow === '-/solstice' && hareT.icons === 'true,true,24,20'
+      && hareT.card === 'Урон 15 → 21|Пятно 14 → 18|Скачет раз в 0,7 → 0,58 с|Зайчики 1 → 2|Урон 21 → 30 · Пятно 18 → 21', JSON.stringify(hareT));
   // Помело: a sweep of 2.4 rad, its middle at the nearest foe, takes the five slimes in it along (not one behind the hero, not
   // one 110 off) into a pile at its end, where each takes 12 + 3 × 4 and flies on; the next sweep goes the other way. A
   // guardian in its way stands fast and is only struck in passing (12). A crystal and a coin it passes over fly to the

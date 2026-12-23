@@ -461,6 +461,25 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * R * Q - z), 2, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "hareland") {   // Солнечный зайчик: where it lands the light splashes out: a flash, a pixel ring, rays that jump up
+            double k = f.t / f.life, x = Round(X(f.x)), y = Round(Y(f.y)), R1 = f.r * PPU, q = Min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Sqrt(q)), b = f.n != 0 ? 1 : 0.55; var C = HARE_RIM[hareMoon(s)];
+            l.globalCompositeOperation = "lighter";
+            glow(x, y, R1 * 1.25, C[2], 0.6 * b * (1 - k));
+            if (k < 0.4) { l.globalAlpha = 0.34 * b * (1 - k / 0.4); pxEllipse(l, x, y, Round(R), Round(R), C[0]); }
+            l.globalCompositeOperation = "source-over";
+            double n = Round(R * 2.6);
+            for (int i = 0; i < n; i++) {
+              if (k > 0.45 && hash(i, 5) < (k - 0.45) * 2.2) continue;
+              double a = i / n * PI * 2;
+              l.globalAlpha = b * Min(1, (1 - k) * 1.6); l.fillStyle = i % 3 != 0 ? C[0] : C[1];
+              l.fillRect(Round(x + Cos(a) * R), Round(y + Sin(a) * R), 2, k < 0.3 ? 2 : 1);
+            }
+            if (f.n != 0) for (int i = 0; i < 10; i++) {
+              double a = (i + hash(i, 17)) / 10 * PI * 2, d = R1 * (0.35 + 0.6 * Sqrt(k)), z = Sin(PI * Min(1, k * 1.15)) * (8 + 9 * hash(i, 23));
+              l.globalAlpha = 1 - k; l.fillStyle = i % 2 != 0 ? C[1] : "#ffffff";
+              l.fillRect(Round(x + Cos(a) * d), Round(y + Sin(a) * d - z), 1, i % 2 != 0 ? 3 : 4);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "zodiac") {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star
             double k = f.t / f.life, a = 1 - k, flash = Max(0, 1 - f.t / 0.18); var H = f.pts;
             double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;

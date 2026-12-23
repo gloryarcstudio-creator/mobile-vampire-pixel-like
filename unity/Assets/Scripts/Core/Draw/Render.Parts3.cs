@@ -74,6 +74,62 @@ namespace Twilight.Core
           }
           l.globalAlpha = 1;
         }
+        // Солнечный зайчик: gold by day; once it is truly dark (or all night long under «Безлунье») it is a hare of moonlight
+        static readonly string[][] HARE_RIM = { new[] { "#ffd25a", "#fff6c8", "rgba(255,190,70,A)" }, new[] { "#8ab8ff", "#e8f4ff", "rgba(110,160,255,A)" } };
+        static int hareMoon(Game s) => (chMod(s, "dark", 0, Max) > 0 || s.t > (CONFIG.late.from + 1.5) * 60) && !(s.won && !s.endless) ? 1 : 0;
+        // on the ground: the pool of light it stands in, a dotted trail of light along its hop, and (Солнцеворот) the lit patches
+        static void hareGround(Game s, Weapon w, Func<double, double> X, Func<double, double> Y)
+        {
+          int m = hareMoon(s); var C = HARE_RIM[m];
+          if (w.suns != null) foreach (var p in w.suns) {
+            double x = Round(X(p.x)), y = Round(Y(p.y)), R = p.r * PPU, left = w.st.glow - p.t, a = Min(1, left / 0.4), g = Min(1, p.t / 0.08), q = 0.5 + 0.5 * Sin(p.t * 21);
+            if (x < -R || y < -R || x > W + R || y > H + R) continue;
+            l.globalCompositeOperation = "lighter";
+            glow(x, y, R * 1.15, C[2], (0.32 + 0.1 * q) * a * g);
+            l.globalAlpha = 0.11 * a * g; pxEllipse(l, x, y, Round(R * 0.96), Round(R * 0.96), C[0]);
+            l.globalCompositeOperation = "source-over";
+            double n = Round(R * 1.5);
+            for (int i = 0; i < n; i++) {   // the rim, broken, creeping round
+              double an = i / n * PI * 2 + p.t * 0.7;
+              if (i % 4 > 1) continue;
+              l.globalAlpha = 0.85 * a; l.fillStyle = i % 4 != 0 ? C[0] : C[1];
+              l.fillRect(Round(x + Cos(an) * R * g), Round(y + Sin(an) * R * g), 2, 1);
+            }
+            for (int i = 0; i < 9; i++) {   // light rises off it like heat
+              double u = (p.t * (0.9 + 0.5 * hash(i, 3)) + hash(i, 7)) % 1, an = hash(i, 11) * PI * 2, d = R * Sqrt(hash(i, 13)) * 0.9;
+              l.globalAlpha = a * (1 - u); l.fillStyle = i % 3 != 0 ? C[0] : "#ffffff";
+              l.fillRect(Round(x + Cos(an) * d), Round(y + Sin(an) * d - u * 16), 1, i % 3 != 0 ? 2 : 3);
+            }
+          }
+          foreach (var c in w.hares) {
+            double x = X(c.x), y = Y(c.y), k = c.up ? Min(1, c.t / HARE.fly) : 0;
+            l.globalCompositeOperation = "lighter";
+            glow(x, y + 2, 26, C[2], c.up ? 0.4 : 0.6);
+            l.globalCompositeOperation = "source-over";
+            if (c.up || c.t < HARE.fly + 0.12) {   // the arc it flew, fading behind it
+              double x0 = X(c.x0), y0 = Y(c.y0), x1 = X(c.x1), y1 = Y(c.y1), e = c.up ? k : 1, fade = c.up ? 1 : Max(0, 1 - (c.t - HARE.fly) / 0.12);
+              for (int i = 0; i < 12; i++) {
+                double u = i / 12.0 * e, z = Sin(PI * u) * hareHigh(c);
+                l.globalAlpha = fade * (0.15 + 0.6 * i / 12); l.fillStyle = i % 2 != 0 ? C[0] : C[1];
+                l.fillRect(Round(x0 + (x1 - x0) * u), Round(y0 + (y1 - y0) * u - z - 6), i > 6 ? 2 : 1, i > 6 ? 2 : 1);
+              }
+            }
+          }
+          l.globalAlpha = 1;
+        }
+        static double hareHigh(WeaponHare c) => 7 + Min(17, Hypot(c.x1 - c.x0, c.y1 - c.y0) * 0.28);
+        // the hare: it springs, flies stretched out with two fading copies behind it, comes down; then sits, and pricks its ears before the next hop
+        static void drawHare(Game s, Weapon w, WeaponHare c, Func<double, double> X, Func<double, double> Y)
+        {
+          double m = hareMoon(s) * 5, cd = w.st.cd * s.stats.cd;
+          if (!c.up) { spr("hare", m + (c.t > cd - 0.14 || (s.t * 1.3 + c.x) % 2 < 0.2 ? 1 : 0), X(c.x), Y(c.y) - 7, c.flip, false, 0.95); return; }
+          double k = Min(1, c.t / HARE.fly), h = hareHigh(c);
+          for (int i = 2; i >= 0; i--) {
+            double u = k - i * 0.16;
+            if (u < 0) continue;
+            spr("hare", m + (u < 0.33 ? 2 : u < 0.68 ? 3 : 4), X(c.x0 + (c.x1 - c.x0) * u), Y(c.y0 + (c.y1 - c.y0) * u) - 7 - Sin(PI * u) * h, c.flip, false, i != 0 ? 0.42 / i : 1);
+          }
+        }
         // …and the besom itself: its handle from the hero's hands to the twigs at the end of its reach
         static void drawBroom(Game s, Weapon w, double i, Func<double, double> X, Func<double, double> Y)
         {

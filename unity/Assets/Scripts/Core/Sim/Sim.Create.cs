@@ -470,6 +470,7 @@ namespace Twilight.Core
                 helms = new List<Helm>(), helmN = 0, helmKicks = 0, helmRises = 0, helmHits = 0, helmKills = 0, helmChains = 0, helmBest = 0,
                 leaves = new List<Leaf>(), leafN = 0, leafLit = 0, leafSwept = 0, leafBlazed = 0,
                 stubs = new List<Stub>(), stubN = 0, stubStuck = 0, stubPricked = 0,
+                hareN = 0, hareHits = 0, hareKills = 0, hareBest = 0,
                 broomN = 0, broomCarried = 0, broomHits = 0, broomKills = 0, broomGems = 0, broomBest = 0, broomMend = 0,
                 dollPins = 0, dollHits = 0, dollKills = 0, dollKinds = 0, dollBest = 0,
                 augerN = 0, augerBores = 0, augerKills = 0, augerLine = 0, augerLineKills = 0, augerPulls = 0, augerBest = 0,

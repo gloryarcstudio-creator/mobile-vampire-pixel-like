@@ -1277,6 +1277,23 @@ const WEAPONS = {
       { text: 'Вторая булавка вслед за первой', mod: { twice: 1 } },
     ],
   },
+  // Солнечный зайчик: a spot of light in the shape of a hare hops over the ground, once in `cd` s, mirroring the hero: he runs
+  // left, it goes `range` to his right, so it lands among those who chase him (on the foe nearest that spot, if one is near).
+  // While he stands it hops from foe to foe by itself. Where it lands every foe within `r` takes `dmg`. `count`: hares, fanned
+  // out behind him. Солнцеворот (`cross`): they mirror him on every side at once, and the ground where one lands goes on
+  // burning `glow` s, `after` of the blow each `tick` s
+  hare: {
+    name: 'Солнечный зайчик', icon: 'iHare', kind: 'hare', max: 6,
+    desc: 'Зайчик света скачет зеркально тебе: ты влево, он вправо, прямо в погоню. Где приземлится, там обжигает всех.',
+    base: { dmg: 15, cd: 0.7, count: 1, range: 52, r: 14, kb: 30 },
+    levels: [
+      { text: '+6 урона', mod: { dmg: 6 } },
+      { text: 'Пятно света шире', mod: { r: 4 } },
+      { text: 'Скачет чаще', mod: { cd: -0.12 } },
+      { text: '+1 зайчик', mod: { count: 1 } },
+      { text: '+9 урона, пятно шире', mod: { dmg: 9, r: 3 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -1505,6 +1522,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Кукловод', icon: 'iPuppeteer', kind: 'doll', from: 'doll', needs: 'veil', evolved: true, max: 1,
     desc: 'Кукла пляшет на нитях: колет три вида врагов разом, трижды подряд, и уколотые на миг повисают на нитях, еле двигаясь.',
     base: { dmg: 20, cd: 1.8, count: 3, range: 190, twice: 2, gap: 0.4, hold: 1.2 },
+  },
+  solstice: {
+    name: 'Солнцеворот', icon: 'iSolstice', kind: 'hare', from: 'hare', needs: 'cuckoo', evolved: true, max: 1,
+    desc: 'Четыре зайчика скачут вокруг тебя крестом, а земля, где они приземлились, ещё пылает светом.',
+    base: { dmg: 34, cd: 0.5, count: 4, range: 54, r: 21, kb: 40, cross: 1, glow: 1.2, tick: 0.3, after: 0.3 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,

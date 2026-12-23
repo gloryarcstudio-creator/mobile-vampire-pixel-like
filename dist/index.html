@@ -2038,6 +2038,23 @@ const WEAPONS = {
       { text: 'Вторая булавка вслед за первой', mod: { twice: 1 } },
     ],
   },
+  // Солнечный зайчик: a spot of light in the shape of a hare hops over the ground, once in `cd` s, mirroring the hero: he runs
+  // left, it goes `range` to his right, so it lands among those who chase him (on the foe nearest that spot, if one is near).
+  // While he stands it hops from foe to foe by itself. Where it lands every foe within `r` takes `dmg`. `count`: hares, fanned
+  // out behind him. Солнцеворот (`cross`): they mirror him on every side at once, and the ground where one lands goes on
+  // burning `glow` s, `after` of the blow each `tick` s
+  hare: {
+    name: 'Солнечный зайчик', icon: 'iHare', kind: 'hare', max: 6,
+    desc: 'Зайчик света скачет зеркально тебе: ты влево, он вправо, прямо в погоню. Где приземлится, там обжигает всех.',
+    base: { dmg: 15, cd: 0.7, count: 1, range: 52, r: 14, kb: 30 },
+    levels: [
+      { text: '+6 урона', mod: { dmg: 6 } },
+      { text: 'Пятно света шире', mod: { r: 4 } },
+      { text: 'Скачет чаще', mod: { cd: -0.12 } },
+      { text: '+1 зайчик', mod: { count: 1 } },
+      { text: '+9 урона, пятно шире', mod: { dmg: 9, r: 3 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2266,6 +2283,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Кукловод', icon: 'iPuppeteer', kind: 'doll', from: 'doll', needs: 'veil', evolved: true, max: 1,
     desc: 'Кукла пляшет на нитях: колет три вида врагов разом, трижды подряд, и уколотые на миг повисают на нитях, еле двигаясь.',
     base: { dmg: 20, cd: 1.8, count: 3, range: 190, twice: 2, gap: 0.4, hold: 1.2 },
+  },
+  solstice: {
+    name: 'Солнцеворот', icon: 'iSolstice', kind: 'hare', from: 'hare', needs: 'cuckoo', evolved: true, max: 1,
+    desc: 'Четыре зайчика скачут вокруг тебя крестом, а земля, где они приземлились, ещё пылает светом.',
+    base: { dmg: 34, cd: 0.5, count: 4, range: 54, r: 21, kb: 40, cross: 1, glow: 1.2, tick: 0.3, after: 0.3 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
@@ -7058,6 +7080,23 @@ const ICON_MAKERS = {
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
   },
+  iHare: p => {   // Солнечный зайчик: the head of a hare of light, both ears up, rays about it
+    const C = HARE_SUN;
+    for (const [x, y] of [[1, 8], [14, 8], [2, 4], [13, 4], [2, 13], [13, 13]]) PF.px(p, x, y, C[2]);
+    for (const [x, y] of [[0, 8], [15, 8], [1, 3], [14, 3], [1, 14], [14, 14]]) PF.px(p, x, y, C[1]);
+    PF.capsule(p, 6, 7, 5, 1.8, 1.5, 1.1, C.slice(1), { bias: 0.5 }); PF.capsule(p, 9.6, 7, 10.6, 1.8, 1.5, 1.1, C.slice(1), { bias: 0.5 });
+    PF.line(p, 6, 6, 5, 2, '#ff9a5a'); PF.line(p, 9, 6, 10, 2, '#ff9a5a');
+    PF.ellipse(p, 7.8, 10.4, 4.4, 4, C.slice(1), { bias: 0.6 });
+    PF.ellipse(p, 7.8, 12, 2.6, 1.8, [C[3], C[4]], { bias: 0.9 });
+    PF.px(p, 5, 9, '#7a3208'); PF.px(p, 5, 10, '#7a3208'); PF.px(p, 10, 9, '#7a3208'); PF.px(p, 10, 10, '#7a3208');
+    PF.px(p, 7, 11, '#e0641c'); PF.px(p, 8, 11, '#e0641c');
+  },
+  iSolstice: p => {   // Солнцеворот: a hare of white light sits in the full disc of the sun, long rays to the four sides
+    const C = HARE_SUN;
+    for (const [dx, dy, n] of [[1, 0, 8], [-1, 0, 8], [0, 1, 8], [0, -1, 8], [1, 1, 6], [-1, 1, 6], [1, -1, 6], [-1, -1, 6]]) for (let k = 5; k < n; k++) PF.px(p, 7.5 + dx * k, 7.5 + dy * k, C[k < n - 1 ? 2 : 1]);
+    PF.ellipse(p, 7.5, 7.5, 5.4, 5.4, ['#a84a08', '#d8780e', '#f0a020', '#ffbe34'], { bias: 0.5 });
+    ['..w.w..', '..w.w..', '..www..', '..wowo.', '.wwww..', 'wwwww..', '.www.w.'].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(p, x + 4, y + 4, c === 'w' ? C[4] : '#a84a08'); }));
+  },
   iBroom: p => {   // Помело: a besom aslant, its twigs down to the left, bound with red cord, two crystals swept before it
     besomIcon(p, BESOM, R.red);
     for (const [x, y] of [[1, 9], [5, 14]]) { PF.px(p, x, y - 1, '#d8f4ff'); PF.px(p, x - 1, y, '#8ad0f8'); PF.px(p, x, y, '#58a8e8'); PF.px(p, x + 1, y, '#3a78c0'); PF.px(p, x, y + 1, '#2a5490'); }
@@ -10630,6 +10669,38 @@ const TRAPRUST = '#7a3e1e';
 // Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
 // bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
 const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+// Солнечный зайчик: a hare made of light, a white heart and a gold rim (0 sits, 1 pricks up its ears, 2 springs, 3 flies
+// stretched out, 4 comes down paws first; +5: made of moonlight, by night)
+const HARE_SUN = ['#c06c10', '#f0a020', '#ffcf48', '#ffec98', '#ffffff'], HARE_MOON = ['#3c5cb4', '#6f9cea', '#a8ccff', '#dcecff', '#ffffff'];
+function mkHare(f) {
+  const p = PF.create(24, 20), C = f >= 5 ? HARE_MOON : HARE_SUN, k = f % 5;
+  const ear = (x0, y0, x1, y1) => { PF.capsule(p, x0, y0, x1, y1, 1.3, 0.8, C.slice(1), { bias: 0.5 }); PF.line(p, x0, y0, x0 + (x1 - x0) * 0.7, y0 + (y1 - y0) * 0.7, C[4]); };
+  if (k < 2) {
+    const u = k === 1;
+    if (u) { ear(14.4, 8, 13.2, 1.6); ear(16.4, 7.8, 17, 1.4); } else { ear(14.2, 9, 9.4, 4.4); ear(15.6, 8.4, 12.2, 3); }
+    PF.ellipse(p, 8.6, 14.2, 5.2, 4.2, C.slice(1), { bias: 0.5 });   // the haunch
+    PF.ellipse(p, 12.6, 14, 3.4, 3.4, C.slice(1), { bias: 0.5 });
+    PF.ellipse(p, 16.4, 10.6, 3.3, 2.9, C.slice(1), { bias: 0.55 });   // the head
+    PF.ellipse(p, 3.4, 13.4, 1.7, 1.7, C.slice(3), { bias: 0.7 });   // the scut
+    PF.line(p, 6, 18, 11, 18, C[3]); PF.line(p, 14, 15, 15, 18, C[3]);
+    PF.ellipse(p, 9, 13.6, 2.8, 2, [C[3], C[4]], { bias: 0.9 });
+  } else {
+    const a = [-0.5, 0, 0.5][k - 2], ca = Math.cos(a), sa = Math.sin(a), at = (x, y) => [12 + x * ca - y * sa, 10 + x * sa + y * ca];
+    const E = (x, y, rx, ry, R, o) => { const q = at(x, y); PF.ellipse(p, q[0], q[1], rx, ry, R, o); };
+    const leg = (x0, y0, x1, y1) => { const q = at(x0, y0), r = at(x1, y1); PF.capsule(p, q[0], q[1], r[0], r[1], 1.2, 0.8, C.slice(1), { bias: 0.5 }); };
+    const q0 = at(5.6, -2.4), q1 = at(0, -5.6), q2 = at(4.8, -2.8), q3 = at(-1.6, -3.8);
+    ear(q2[0], q2[1], q3[0], q3[1]); ear(q0[0], q0[1], q1[0], q1[1]);
+    leg(-5, 1.4, -10.4, k === 4 ? -0.6 : 2.8); leg(-4, 2, -9, k === 4 ? 1.4 : 4.6);   // the hind legs thrown back
+    leg(4.6, 1.6, 9.2, 3.6); leg(3.6, 2.2, 7.4, 5);   // the fore paws reach out
+    E(-3.4, 0.2, 4.2, 3.2, C.slice(1), { bias: 0.5 }); E(1, 0.4, 4.6, 2.7, C.slice(1), { bias: 0.5 });
+    E(6.6, -1.2, 3, 2.6, C.slice(1), { bias: 0.55 });
+    E(-7.6, -1.8, 1.5, 1.5, C.slice(3), { bias: 0.7 });
+    E(-0.6, -0.4, 3.6, 1.4, [C[3], C[4]], { bias: 0.9 });
+  }
+  const o = PF.outline(p, { color: C[0] }), e = k < 2 ? [17, 10] : [[17, 6], [19, 8], [20, 12]][k - 2];
+  PF.px(o, e[0], e[1], C[0]); PF.px(o, e[0], e[1] + 1, C[0]);
+  return o;
+}
 function mkWeasel(f) {
   const p = PF.create(18, 10), ink = '#0c0a12', belly = '#f2e4c4';
   if (f < 4) {
@@ -11807,6 +11878,7 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  hare: { n: 10, make: mkHare },   // Солнечный зайчик
   weasel: { n: 6, make: mkWeasel },   // Свисток ласки
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
   millstone: { n: 4, make: v => mkMillstone(v) },
@@ -12201,6 +12273,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
@@ -20467,6 +20540,7 @@ function weaponSystem(s, dt) {
       case 'auger': augerAct(s, w, ws, dt); break;
       case 'doll': dollAct(s, w, ws, dt); break;
       case 'broom': broomAct(s, w, ws, dt); break;
+      case 'hare': hareAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -21088,6 +21162,84 @@ function dollAct(s, w, ws, dt) {
   if (s.stubN > stubs) s.events.push('stub');
 }
 
+// Солнечный зайчик: w.hares, each {x, y where it is, x0, y0 → x1, y1 its hop, t since the hop began (it lands at `fly` s and
+// sits until `cd`), up in the air, flip facing left}. `fan`: rad between two hares; `seek`: how far from the hero it looks for
+// foes, `side`: how squarely across from his way (the cosine); `far`: how far it hops at a time; `leash`: further than that
+// from the hero it leaps all the way
+const HARE = { fly: 0.26, fan: 0.95, seek: 105, side: 0.25, far: 110, leash: 150, start: 0.15 };
+function hareAct(s, w, ws, dt) {
+  const h = s.hero, H = HARE, L = w.hares || (w.hares = []), cd = Math.max(H.fly + 0.04, ws.cd * s.stats.cd), R = ws.r * s.stats.area;
+  while (L.length < ws.count) L.push({ x: h.x, y: h.y, x0: h.x, y0: h.y, x1: h.x, y1: h.y, t: cd - H.start - cd * L.length / ws.count, up: false, flip: h.facing > 0 });
+  if (L.length > ws.count) L.length = ws.count;
+  for (let i = 0; i < L.length; i++) {
+    const c = L[i];
+    c.t += dt;
+    if (c.up) {
+      const k = Math.min(1, c.t / H.fly);
+      c.x = c.x0 + (c.x1 - c.x0) * k; c.y = c.y0 + (c.y1 - c.y0) * k;
+      if (k >= 1) { c.up = false; hareLand(s, w, ws, c, R); }
+    } else if (c.t >= cd) hareHop(s, w, ws, c, i, R);
+  }
+  if (w.suns) hareGlow(s, w, ws, dt);
+}
+// the foe with the most others round it (within `R`), of those within `H.seek` of the hero that lie on the bearing (ux, uy),
+// `side` the cosine it may be off by, and where no other hare is bound; null: nobody there
+function hareAim(s, w, c, ux, uy, R, side) {
+  const h = s.hero, H = HARE;
+  let best = null, top = 0, bd = 1e9;
+  forEnemiesNear(s, h.x, h.y, H.seek, e => {
+    if (e.dead || e.prop || e.sleep || e.thrall || e.calm || e.under || !inSight(s, e)) return;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (d > H.seek || dx * ux + dy * uy < side * d) return;
+    for (const o of w.hares) if (o !== c && Math.hypot(o.x1 - e.x, o.y1 - e.y) < R) return;
+    let n = 0;
+    forEnemiesNear(s, e.x, e.y, R, o => { if (!o.dead && !o.prop && Math.hypot(o.x - e.x, o.y - e.y) < R + o.r) n++; });
+    if (n > top || (n === top && d < bd)) { best = e; top = n; bd = d; }
+  });
+  return best;
+}
+// where to: across from where the hero runs (each hare on its own bearing), into the thickest of the foes there; if there is
+// nobody, to the empty spot `range` off. While he stands, to the thickest place about him
+function hareHop(s, w, ws, c, i, R) {
+  const h = s.hero, H = HARE, off = ws.cross ? i * Math.PI * 2 / ws.count : (i - (ws.count - 1) / 2) * H.fan;
+  const a = (h.moving ? Math.atan2(-h.dirY, -h.dirX) : h.facing > 0 ? Math.PI : 0) + off, ux = Math.cos(a), uy = Math.sin(a);
+  const e = h.moving || ws.cross ? hareAim(s, w, c, ux, uy, R, H.side) : hareAim(s, w, c, 0, 0, R, -1);
+  let x = h.x + ux * ws.range, y = h.y + uy * ws.range;
+  if (e) { x = e.x; y = e.y; } else if (!h.moving && !ws.cross) { x = c.x; y = c.y; }
+  const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), k = d > H.far && Math.hypot(c.x - h.x, c.y - h.y) < H.leash ? H.far / d : 1;
+  c.x0 = c.x; c.y0 = c.y; c.x1 = c.x + dx * k; c.y1 = c.y + dy * k; c.t = 0; c.up = true;
+  if (Math.abs(dx) > 2) c.flip = dx < 0;
+}
+function hareLand(s, w, ws, c, R) {
+  const k0 = s.kills;
+  let n = 0;
+  forEnemiesNear(s, c.x, c.y, R + 12, e => {
+    if (e.dead || e.sleep || e.thrall || e.calm || e.under) return;
+    const dx = e.x - c.x, dy = e.y - c.y, d = Math.hypot(dx, dy);
+    if (d >= R + e.r) return;
+    if (!e.prop) n++;
+    damageEnemy(s, e, ws.dmg, dx / (d || 1), dy / (d || 1), ws.kb);
+  });
+  s.hareN++; s.hareHits += n; s.hareKills += s.kills - k0; s.hareBest = Math.max(s.hareBest, n);
+  addFx(s, { type: 'hareland', x: c.x, y: c.y, r: R, n, t: 0, life: 0.4 });
+  if (n) s.events.push(n >= 6 ? 'harebig' : 'harehit');
+  if (ws.glow) (w.suns || (w.suns = [])).push({ x: c.x, y: c.y, r: R, t: 0, next: ws.tick });
+}
+// Солнцеворот: the lit ground burns on
+function hareGlow(s, w, ws, dt) {
+  const k0 = s.kills;
+  for (const p of w.suns) {
+    p.t += dt;
+    if (p.t < p.next) continue;
+    p.next += ws.tick;
+    forEnemiesNear(s, p.x, p.y, p.r + 12, e => {
+      if (e.dead || e.prop || e.sleep || e.thrall || e.calm || e.under || Math.hypot(e.x - p.x, e.y - p.y) >= p.r + e.r) return;
+      s.softHit = true; damageEnemy(s, e, ws.dmg * ws.after, 0, 0, 0); s.softHit = false;
+    });
+  }
+  w.suns = w.suns.filter(p => p.t < ws.glow);
+  s.hareKills += s.kills - k0;
+}
 // Помело: the sweep under way is w.sweep: `a0` where it began, `dir` its way round, `a` how far it has come, `got` how many
 // each broom has taken so far. A foe it has met carries the sweep's number (e.brN), its broom (e.brI, −1: only struck), its
 // place in the pile (e.brJ) and its distance from the hero (e.brR). The pile stands in rows of `row` across the twigs, `gap`
@@ -23270,7 +23422,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
   s.jolts = []; s.joltN = s.joltN || 0; s.joltDmg = s.joltDmg || 0; s.joltKills = s.joltKills || 0; s.joltLost = s.joltLost || 0; s.joltBest = s.joltBest || 0; s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
@@ -23356,6 +23508,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
   for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
   s.helms = s.helms || []; for (const k of ['helmN', 'helmKicks', 'helmRises', 'helmHits', 'helmKills', 'helmChains', 'helmBest']) s[k] = s[k] || 0;   // and before the knight's helmet (C276)
   s.leaves = s.leaves || []; for (const k of ['leafN', 'leafLit', 'leafSwept', 'leafBlazed']) s[k] = s[k] || 0;   // and before Метельщица (C283)
@@ -25665,6 +25818,60 @@ function createRenderer(canvas) {
       }
     }
     l.globalAlpha = 1;
+  }
+  // Солнечный зайчик: gold by day; once it is truly dark (or all night long under «Безлунье») it is a hare of moonlight
+  const HARE_RIM = [['#ffd25a', '#fff6c8', 'rgba(255,190,70,A)'], ['#8ab8ff', '#e8f4ff', 'rgba(110,160,255,A)']];
+  const hareMoon = s => (chMod(s, 'dark', 0, Math.max) > 0 || s.t > (CONFIG.late.from + 1.5) * 60) && !(s.won && !s.endless) ? 1 : 0;
+  // on the ground: the pool of light it stands in, a dotted trail of light along its hop, and (Солнцеворот) the lit patches
+  function hareGround(s, w, X, Y) {
+    const m = hareMoon(s), C = HARE_RIM[m];
+    if (w.suns) for (const p of w.suns) {
+      const x = Math.round(X(p.x)), y = Math.round(Y(p.y)), R = p.r * PPU, left = w.st.glow - p.t, a = Math.min(1, left / 0.4), g = Math.min(1, p.t / 0.08), q = 0.5 + 0.5 * Math.sin(p.t * 21);
+      if (x < -R || y < -R || x > W + R || y > H + R) continue;
+      l.globalCompositeOperation = 'lighter';
+      glow(x, y, R * 1.15, C[2], (0.32 + 0.1 * q) * a * g);
+      l.globalAlpha = 0.11 * a * g; pxEllipse(l, x, y, Math.round(R * 0.96), Math.round(R * 0.96), C[0]);
+      l.globalCompositeOperation = 'source-over';
+      const n = Math.round(R * 1.5);
+      for (let i = 0; i < n; i++) {   // the rim, broken, creeping round
+        const an = i / n * Math.PI * 2 + p.t * 0.7;
+        if (i % 4 > 1) continue;
+        l.globalAlpha = 0.85 * a; l.fillStyle = i % 4 ? C[0] : C[1];
+        l.fillRect(Math.round(x + Math.cos(an) * R * g), Math.round(y + Math.sin(an) * R * g), 2, 1);
+      }
+      for (let i = 0; i < 9; i++) {   // light rises off it like heat
+        const u = (p.t * (0.9 + 0.5 * hash(i, 3)) + hash(i, 7)) % 1, an = hash(i, 11) * Math.PI * 2, d = R * Math.sqrt(hash(i, 13)) * 0.9;
+        l.globalAlpha = a * (1 - u); l.fillStyle = i % 3 ? C[0] : '#ffffff';
+        l.fillRect(Math.round(x + Math.cos(an) * d), Math.round(y + Math.sin(an) * d - u * 16), 1, i % 3 ? 2 : 3);
+      }
+    }
+    for (const c of w.hares) {
+      const x = X(c.x), y = Y(c.y), k = c.up ? Math.min(1, c.t / HARE.fly) : 0;
+      l.globalCompositeOperation = 'lighter';
+      glow(x, y + 2, 26, C[2], c.up ? 0.4 : 0.6);
+      l.globalCompositeOperation = 'source-over';
+      if (c.up || c.t < HARE.fly + 0.12) {   // the arc it flew, fading behind it
+        const x0 = X(c.x0), y0 = Y(c.y0), x1 = X(c.x1), y1 = Y(c.y1), e = c.up ? k : 1, out = c.up ? 1 : Math.max(0, 1 - (c.t - HARE.fly) / 0.12);
+        for (let i = 0; i < 12; i++) {
+          const u = i / 12 * e, z = Math.sin(Math.PI * u) * hareHigh(c);
+          l.globalAlpha = out * (0.15 + 0.6 * i / 12); l.fillStyle = i % 2 ? C[0] : C[1];
+          l.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u - z - 6), i > 6 ? 2 : 1, i > 6 ? 2 : 1);
+        }
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  const hareHigh = c => 7 + Math.min(17, Math.hypot(c.x1 - c.x0, c.y1 - c.y0) * 0.28);
+  // the hare: it springs, flies stretched out with two fading copies behind it, comes down; then sits, and pricks its ears before the next hop
+  function drawHare(s, w, c, X, Y) {
+    const m = hareMoon(s) * 5, cd = w.st.cd * s.stats.cd;
+    if (!c.up) { spr('hare', m + (c.t > cd - 0.14 || (s.t * 1.3 + c.x) % 2 < 0.2 ? 1 : 0), X(c.x), Y(c.y) - 7, c.flip, false, 0.95); return; }
+    const k = Math.min(1, c.t / HARE.fly), h = hareHigh(c);
+    for (let i = 2; i >= 0; i--) {
+      const u = k - i * 0.16;
+      if (u < 0) continue;
+      spr('hare', m + (u < 0.33 ? 2 : u < 0.68 ? 3 : 4), X(c.x0 + (c.x1 - c.x0) * u), Y(c.y0 + (c.y1 - c.y0) * u) - 7 - Math.sin(Math.PI * u) * h, c.flip, false, i ? 0.42 / i : 1);
+    }
   }
   // …and the besom itself: its handle from the hero's hands to the twigs at the end of its reach
   function drawBroom(s, w, i, X, Y) {
@@ -28256,6 +28463,7 @@ function createRenderer(canvas) {
     }
 
     for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) broomTrail(w, h, X, Y);   // Помело
+    for (const w of s.weapons) if (w.hares && !s.over) hareGround(s, w, X, Y);   // Солнечный зайчик
 
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
@@ -31261,6 +31469,7 @@ function createRenderer(canvas) {
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
+        for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
@@ -31293,6 +31502,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'zodiac') light(X(f.x), Y(f.y), Math.min(110, 20 + Math.max(...f.pts.map(p => Math.hypot(p.x - f.x, p.y - f.y))) * PPU), 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
@@ -31729,6 +31939,25 @@ function createRenderer(canvas) {
           const a = i / 16 * Math.PI * 2 + hash(i, 4), z = Math.sin(Math.PI * k) * (4 + 7 * hash(i, 6));
           l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#b8ab8a' : '#8fae62';
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'hareland') {   // Солнечный зайчик: where it lands the light splashes out: a flash, a pixel ring, rays that jump up
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), R1 = f.r * PPU, q = Math.min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Math.sqrt(q)), C = HARE_RIM[hareMoon(s)], b = f.n ? 1 : 0.55;
+        l.globalCompositeOperation = 'lighter';
+        glow(x, y, R1 * 1.25, C[2], 0.6 * b * (1 - k));
+        if (k < 0.4) { l.globalAlpha = 0.34 * b * (1 - k / 0.4); pxEllipse(l, x, y, Math.round(R), Math.round(R), C[0]); }
+        l.globalCompositeOperation = 'source-over';
+        const n = Math.round(R * 2.6);
+        for (let i = 0; i < n; i++) {
+          if (k > 0.45 && hash(i, 5) < (k - 0.45) * 2.2) continue;
+          const a = i / n * Math.PI * 2;
+          l.globalAlpha = b * Math.min(1, (1 - k) * 1.6); l.fillStyle = i % 3 ? C[0] : C[1];
+          l.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R), 2, k < 0.3 ? 2 : 1);
+        }
+        if (f.n) for (let i = 0; i < 10; i++) {
+          const a = (i + hash(i, 17)) / 10 * Math.PI * 2, d = R1 * (0.35 + 0.6 * Math.sqrt(k)), z = Math.sin(Math.PI * Math.min(1, k * 1.15)) * (8 + 9 * hash(i, 23));
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? C[1] : '#ffffff';
+          l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - z), 1, i % 2 ? 3 : 4);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'zodiac') {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star
@@ -33825,6 +34054,7 @@ function createRenderer(canvas) {
       else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? '#a6ffe6' : f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
       l.globalAlpha = 1;
     }
+    for (const w of s.weapons) if (w.hares && !s.over) for (const c of w.hares) drawHare(s, w, c, X, Y);   // Солнечный зайчик: light, so nothing hides it, the numbers neither
     for (const f of s.fx) if (f.type === 'debtcut' || f.type === 'debthalf' || f.type === 'debtpay') {   // Отсрочка: a line struck off, the half gone, the debt called in
       const q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];
       if (f.type === 'debtcut') {   // a scrap of parchment flies off
@@ -35369,6 +35599,8 @@ function createAudio() {
     tumbleburst: [120, () => { puff(0.1, 0.01); tone(900, 500, 0.04, 'square', 0.004); tone(700, 380, 0.04, 'square', 0.004, 0.04); tone(1100, 600, 0.03, 'square', 0.003, 0.08); }],   // it falls apart: a crackle of snapping twigs
     auger:      [220, () => { tone(200, 520, 0.16, 'sawtooth', 0.0035); tone(300, 760, 0.14, 'triangle', 0.004, 0.03); puff(0.1, 0.004); }],   // Гномий бурав: a whirr that winds up as it is thrown
     augerbite:  [140, () => { tone(118, 92, 0.13, 'square', 0.0045); tone(170, 128, 0.1, 'sawtooth', 0.0035, 0.03); puff(0.07, 0.008); }],   // it bites in: a short grinding growl
+    harehit:    [150, () => { tone(620, 980, 0.07, 'sine', 0.008); tone(1240, 1960, 0.06, 'triangle', 0.0035, 0.02); puff(0.05, 0.004); }],   // Солнечный зайчик: it lands: a light springy ping
+    harebig:    [170, () => { tone(190, 110, 0.13, 'sine', 0.014); tone(660, 1050, 0.09, 'sine', 0.009); tone(1320, 2100, 0.1, 'triangle', 0.005, 0.03); tone(1980, 2100, 0.22, 'sine', 0.0025, 0.07); puff(0.14, 0.008); }],   // …in the thick of six or more: a bump under it and a ringing afterwards
     broom:      [160, () => { puff(0.3, 0.012); tone(420, 760, 0.16, 'triangle', 0.004); tone(760, 380, 0.2, 'triangle', 0.003, 0.14); }],   // Помело: the twigs go over the ground, a dry swish up and down
     broomheap:  [140, () => { tone(150, 80, 0.1, 'square', 0.011); puff(0.1, 0.01); }],   // the pile takes it: a slap and dust
     broomheapbig: [140, () => { tone(130, 52, 0.18, 'square', 0.02); tone(320, 120, 0.12, 'triangle', 0.012, 0.01); puff(0.22, 0.017); }],   // a big one: heavier, more dust
@@ -35479,7 +35711,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -37820,9 +38052,10 @@ const W_NUM_BY = {
   auger: { count: 'Буравы', ramp: 'Раскрутка за секунду', top: 'Раскрутка до', life: 'Летает', through: 'Прошивает на', speed: '', range: '', seek: '', tick: '', hold: '',
     burst: '', thru: '', carry: '', r: '', stay: '' },
   doll: { count: 'Видов за раз', twice: 'Булавок вслед', hold: 'Держит на нитях', gap: '' },
+  hare: { count: 'Зайчики', cd: 'Скачет раз в', range: 'Скачет на', r: 'Пятно', kb: '', cross: '', glow: 'Земля пылает', tick: '', after: '' },
   broom: { count: 'Помела', cd: 'Метёт раз в', range: 'Метёт на', heap: 'За каждого в куче', arc: '', dur: '', cap: '', big: '', r: '', kb: '', clean: '', mendAt: '', mend: 'Куча лечит на' },
 };
-const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell']);
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell', 'glow']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : unit && W_PCT.has(k) ? '%' : '');   // «1 → 0,8 с»
 const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };

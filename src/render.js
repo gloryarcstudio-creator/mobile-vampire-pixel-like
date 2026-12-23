@@ -1985,6 +1985,60 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Солнечный зайчик: gold by day; once it is truly dark (or all night long under «Безлунье») it is a hare of moonlight
+  const HARE_RIM = [['#ffd25a', '#fff6c8', 'rgba(255,190,70,A)'], ['#8ab8ff', '#e8f4ff', 'rgba(110,160,255,A)']];
+  const hareMoon = s => (chMod(s, 'dark', 0, Math.max) > 0 || s.t > (CONFIG.late.from + 1.5) * 60) && !(s.won && !s.endless) ? 1 : 0;
+  // on the ground: the pool of light it stands in, a dotted trail of light along its hop, and (Солнцеворот) the lit patches
+  function hareGround(s, w, X, Y) {
+    const m = hareMoon(s), C = HARE_RIM[m];
+    if (w.suns) for (const p of w.suns) {
+      const x = Math.round(X(p.x)), y = Math.round(Y(p.y)), R = p.r * PPU, left = w.st.glow - p.t, a = Math.min(1, left / 0.4), g = Math.min(1, p.t / 0.08), q = 0.5 + 0.5 * Math.sin(p.t * 21);
+      if (x < -R || y < -R || x > W + R || y > H + R) continue;
+      l.globalCompositeOperation = 'lighter';
+      glow(x, y, R * 1.15, C[2], (0.32 + 0.1 * q) * a * g);
+      l.globalAlpha = 0.11 * a * g; pxEllipse(l, x, y, Math.round(R * 0.96), Math.round(R * 0.96), C[0]);
+      l.globalCompositeOperation = 'source-over';
+      const n = Math.round(R * 1.5);
+      for (let i = 0; i < n; i++) {   // the rim, broken, creeping round
+        const an = i / n * Math.PI * 2 + p.t * 0.7;
+        if (i % 4 > 1) continue;
+        l.globalAlpha = 0.85 * a; l.fillStyle = i % 4 ? C[0] : C[1];
+        l.fillRect(Math.round(x + Math.cos(an) * R * g), Math.round(y + Math.sin(an) * R * g), 2, 1);
+      }
+      for (let i = 0; i < 9; i++) {   // light rises off it like heat
+        const u = (p.t * (0.9 + 0.5 * hash(i, 3)) + hash(i, 7)) % 1, an = hash(i, 11) * Math.PI * 2, d = R * Math.sqrt(hash(i, 13)) * 0.9;
+        l.globalAlpha = a * (1 - u); l.fillStyle = i % 3 ? C[0] : '#ffffff';
+        l.fillRect(Math.round(x + Math.cos(an) * d), Math.round(y + Math.sin(an) * d - u * 16), 1, i % 3 ? 2 : 3);
+      }
+    }
+    for (const c of w.hares) {
+      const x = X(c.x), y = Y(c.y), k = c.up ? Math.min(1, c.t / HARE.fly) : 0;
+      l.globalCompositeOperation = 'lighter';
+      glow(x, y + 2, 26, C[2], c.up ? 0.4 : 0.6);
+      l.globalCompositeOperation = 'source-over';
+      if (c.up || c.t < HARE.fly + 0.12) {   // the arc it flew, fading behind it
+        const x0 = X(c.x0), y0 = Y(c.y0), x1 = X(c.x1), y1 = Y(c.y1), e = c.up ? k : 1, out = c.up ? 1 : Math.max(0, 1 - (c.t - HARE.fly) / 0.12);
+        for (let i = 0; i < 12; i++) {
+          const u = i / 12 * e, z = Math.sin(Math.PI * u) * hareHigh(c);
+          l.globalAlpha = out * (0.15 + 0.6 * i / 12); l.fillStyle = i % 2 ? C[0] : C[1];
+          l.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u - z - 6), i > 6 ? 2 : 1, i > 6 ? 2 : 1);
+        }
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  const hareHigh = c => 7 + Math.min(17, Math.hypot(c.x1 - c.x0, c.y1 - c.y0) * 0.28);
+  // the hare: it springs, flies stretched out with two fading copies behind it, comes down; then sits, and pricks its ears before the next hop
+  function drawHare(s, w, c, X, Y) {
+    const m = hareMoon(s) * 5, cd = w.st.cd * s.stats.cd;
+    if (!c.up) { spr('hare', m + (c.t > cd - 0.14 || (s.t * 1.3 + c.x) % 2 < 0.2 ? 1 : 0), X(c.x), Y(c.y) - 7, c.flip, false, 0.95); return; }
+    const k = Math.min(1, c.t / HARE.fly), h = hareHigh(c);
+    for (let i = 2; i >= 0; i--) {
+      const u = k - i * 0.16;
+      if (u < 0) continue;
+      spr('hare', m + (u < 0.33 ? 2 : u < 0.68 ? 3 : 4), X(c.x0 + (c.x1 - c.x0) * u), Y(c.y0 + (c.y1 - c.y0) * u) - 7 - Math.sin(Math.PI * u) * h, c.flip, false, i ? 0.42 / i : 1);
+    }
+  }
   // …and the besom itself: its handle from the hero's hands to the twigs at the end of its reach
   function drawBroom(s, w, i, X, Y) {
     const h = s.hero, b = w.sweep, evo = !!w.st.clean, a = b.a0 + b.dir * (b.a + i * Math.PI * 2 / b.n), ux = Math.cos(a), uy = Math.sin(a), R = b.R * PPU, up = heroUp(s);
@@ -4575,6 +4629,7 @@ function createRenderer(canvas) {
     }
 
     for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) broomTrail(w, h, X, Y);   // Помело
+    for (const w of s.weapons) if (w.hares && !s.over) hareGround(s, w, X, Y);   // Солнечный зайчик
 
     // aura: warm disc with a ring of dancing flames
     for (const w of s.weapons) if (WEAPONS[w.id].kind === 'aura' || w.id === 'aura') {
@@ -7580,6 +7635,7 @@ function createRenderer(canvas) {
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
+        for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
         for (const p of s.projectiles) {
           if (p.kind === 'bolt') light(X(p.x), Y(p.y), p.star ? 18 : 14, 0.8);
@@ -7612,6 +7668,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'zodiac') light(X(f.x), Y(f.y), Math.min(110, 20 + Math.max(...f.pts.map(p => Math.hypot(p.x - f.x, p.y - f.y))) * PPU), 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
@@ -8048,6 +8105,25 @@ function createRenderer(canvas) {
           const a = i / 16 * Math.PI * 2 + hash(i, 4), z = Math.sin(Math.PI * k) * (4 + 7 * hash(i, 6));
           l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#b8ab8a' : '#8fae62';
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'hareland') {   // Солнечный зайчик: where it lands the light splashes out: a flash, a pixel ring, rays that jump up
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), R1 = f.r * PPU, q = Math.min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Math.sqrt(q)), C = HARE_RIM[hareMoon(s)], b = f.n ? 1 : 0.55;
+        l.globalCompositeOperation = 'lighter';
+        glow(x, y, R1 * 1.25, C[2], 0.6 * b * (1 - k));
+        if (k < 0.4) { l.globalAlpha = 0.34 * b * (1 - k / 0.4); pxEllipse(l, x, y, Math.round(R), Math.round(R), C[0]); }
+        l.globalCompositeOperation = 'source-over';
+        const n = Math.round(R * 2.6);
+        for (let i = 0; i < n; i++) {
+          if (k > 0.45 && hash(i, 5) < (k - 0.45) * 2.2) continue;
+          const a = i / n * Math.PI * 2;
+          l.globalAlpha = b * Math.min(1, (1 - k) * 1.6); l.fillStyle = i % 3 ? C[0] : C[1];
+          l.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R), 2, k < 0.3 ? 2 : 1);
+        }
+        if (f.n) for (let i = 0; i < 10; i++) {
+          const a = (i + hash(i, 17)) / 10 * Math.PI * 2, d = R1 * (0.35 + 0.6 * Math.sqrt(k)), z = Math.sin(Math.PI * Math.min(1, k * 1.15)) * (8 + 9 * hash(i, 23));
+          l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? C[1] : '#ffffff';
+          l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - z), 1, i % 2 ? 3 : 4);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'zodiac') {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star
@@ -10144,6 +10220,7 @@ function createRenderer(canvas) {
       else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? '#a6ffe6' : f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
       l.globalAlpha = 1;
     }
+    for (const w of s.weapons) if (w.hares && !s.over) for (const c of w.hares) drawHare(s, w, c, X, Y);   // Солнечный зайчик: light, so nothing hides it, the numbers neither
     for (const f of s.fx) if (f.type === 'debtcut' || f.type === 'debthalf' || f.type === 'debtpay') {   // Отсрочка: a line struck off, the half gone, the debt called in
       const q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];
       if (f.type === 'debtcut') {   // a scrap of parchment flies off
