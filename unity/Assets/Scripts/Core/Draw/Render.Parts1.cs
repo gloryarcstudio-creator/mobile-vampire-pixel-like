@@ -78,6 +78,35 @@ namespace Twilight.Core
             l.fillStyle = "#e080e0"; l.fillRect(px, py, 1, 1);
           }
         }
+        // «Пугливые кристаллы»: a crystal on two thin legs with wide eyes that watch the hero: it stands, runs from him with little
+        // hops, or sits out of breath with its eyes shut, a drop of sweat flying off it
+        static readonly Dictionary<string, string[]> SHY_LEG = new Dictionary<string, string[]> { ["gemBlue"] = new[] { "#1b2a5e", "#5aa8ff" }, ["gemGreen"] = new[] { "#17451f", "#8af06c" }, ["gemRed"] = new[] { "#5e1420", "#ff8a7a" } };
+        static void shyGem(Game s, Gem g, string name, double gx, double gy, double x0, double y0)
+        {
+          bool pant = g.pant > 0, run = g.run && !pant; double gait = Or(g.gait, 0), big = name == "gemRed" ? 1 : 0, grow = Min(1, (s.t - g.born - CONFIG.shy.wake) / 0.25);
+          double w = s.t * 17 + gait * 9, st = Sin(w), hop = run ? Round(Abs(Cos(w)) * 2) : 0, up = pant ? 0 : Round(3 * grow) + hop;
+          string dark = SHY_LEG[name][0], lit = SHY_LEG[name][1]; double hx = x0 >= gx ? 1 : -1, hy = y0 >= gy ? 1 : 0, foot = gy + 6 + big, cy = gy - up + (pant ? 2 + (Floor(s.t * 5 + gait * 5) % 2) : 0);
+          foreach (double sg in new double[] { -1, 1 }) {   // the legs: out from under its lower edges to two feet that go back and forth
+            double fx = pant ? gx + sg * 4 : Round(gx + sg * 2 + (run ? st * sg * 2.4 : 0)), fy = pant ? foot : foot - (run && st * sg > 0.3 ? 2 : 0), ty = cy + 2 + big;
+            l.fillStyle = dark; for (double y = ty; y < fy; y++) l.fillRect(Round(gx + sg * 2 + (fx - gx - sg * 2) * (y - ty) / Max(1, fy - ty)), y, 1, 1);
+            l.fillStyle = "#120a1c"; l.fillRect(fx - 1, fy, 3, 2); l.fillStyle = lit; l.fillRect(fx - 1, fy, 2, 1);
+          }
+          spr(name, 0, gx, cy);
+          if (grow < 1) return;
+          l.fillStyle = dark; l.fillRect(gx - 3, cy - 3, 6, 1); l.fillRect(gx - 4, cy - 2, 8, pant ? 2 : 3);
+          foreach (double ex in new double[] { gx - 3, gx + 1 }) {   // the eyes
+            if (pant) { l.fillStyle = lit; l.fillRect(ex, cy - 2, 2, 1); continue; }
+            l.fillStyle = "#ffffff"; l.fillRect(ex, cy - 2, 2, 2); l.fillStyle = "#120a1c"; l.fillRect(hx > 0 ? ex + 1 : ex, cy - 2 + hy, 1, 1);
+          }
+          if (pant || run) {   // out of breath, or running flat out: sweat
+            double q = (s.t * 1.7 + gait) % 1, side = pant ? 1 : hx;
+            l.fillStyle = "rgba(214,240,255," + (1 - q).toFixed(3) + ")"; l.fillRect(Round(gx + side * (3 + q * 4)), Round(cy - 5 - Sin(q * PI) * 3), 1, 2);
+          }
+          if (run) for (int i = 0; i < 2; i++) {   // dust kicked up behind it
+            double q = (s.t * 3 + i / 2.0 + gait) % 1;
+            l.fillStyle = "rgba(214,200,170," + (0.7 * (1 - q)).toFixed(3) + ")"; l.fillRect(Round(gx + hx * (3 + q * 5)), Round(foot + 1 - q * 3), q < 0.5 ? 2 : 1, 1);
+          }
+        }
         // Элита с бубном: the tambourine in its raised hand: it shivers, higher and higher, before the beat, and is struck flat on it
         static void tabDrum(Game s, Foe a, double sx, double top, double dw, bool flip, bool ice)
         {

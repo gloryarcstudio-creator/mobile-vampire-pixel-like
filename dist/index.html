@@ -1167,6 +1167,11 @@ const CONFIG = {
   // `cap` of it in all), and the scars stay until his next level, which heals them all (the greatest health comes back,
   // the health itself does not)
   scars: { share: 0.35, cap: 0.5 },
+  // «Пугливые кристаллы»: `wake` s after it falls a crystal grows legs. With the hero closer than the magnet's reach + `near`
+  // it runs from him (till it is `far` further off) at `speed` units a second (± 15%, swaying by up to `wob` rad), slower than he walks, for as long as
+  // its breath lasts (`breath` s); then it sits panting for `pant` s. With him further off it gets its breath back,
+  // `mend` s of it a second
+  shy: { wake: 1, near: 30, far: 14, speed: 36, breath: 2.4, pant: 2.5, mend: 0.5, wob: 0.6 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -3142,6 +3147,7 @@ const TIPS = {
   moon: { run: true, text: 'Кровавая луна восходит раз в минуту с небольшим: пока она в небе, враги бегут быстрее и бьют вдвое больнее, а кристаллы падают крупнее. Держись и собирай' },
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
+  shy:    { run: true, text: 'Кристаллы отрастили ножки и бегут от тебя! Ты быстрее: догони, пока они не выдохлись, или гони их туда, где нет врагов' },
   scars:  { run: true, text: 'Каждая рана оставляет шрам: тёмный хвост полоски здоровья не лечится ничем. Новый уровень сводит все шрамы разом, так что набирай опыт и не подставляйся' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
   ice: { run: true, text: 'Гололёд: героя несёт по льду. Отпускай стик заранее, а рывок кончается долгим заносом', desk: 'Гололёд: героя несёт по льду. Отпускай клавиши заранее, а рывок кончается долгим заносом' },
@@ -3281,6 +3287,7 @@ const ACHIEVEMENTS = {
   wonRestless: { name: 'Упокоитель', text: 'Победи Владыку в испытании «Неупокоенные»', stat: 'wonRestless', goal: 1, gold: 200, chal: 'restless' },
   wonSnares: { name: 'Лёгкая поступь', text: 'Победи Владыку в испытании «Забытые капканы»', stat: 'wonSnares', goal: 1, gold: 200, chal: 'snares' },
   wonPouch:  { name: 'Крепкая спина',  text: 'Победи Владыку в испытании «Тяжёлая сума»', stat: 'wonPouch', goal: 1, gold: 200, chal: 'pouch' },
+  wonShy:    { name: 'Догонялки',     text: 'Победи Владыку в испытании «Пугливые кристаллы»', stat: 'wonShy', goal: 1, gold: 200 },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
@@ -3369,6 +3376,8 @@ const CHALLENGES = {
   pouch:  { name: 'Тяжёлая сума',     text: 'Кристаллы тянут суму: ближе к уровню шаг тяжелее', gold: 0.3, mods: { pouch: 1 } },
   // `scars`: every wound takes CONFIG.scars.share of itself off the greatest health too, until the next level
   scars:  { name: 'Шрамы',            text: 'Раны оставляют шрамы: до нового уровня здоровья меньше', gold: 0.25, mods: { scars: 1 } },
+  // `shy`: the crystals on the ground run from the hero (CONFIG.shy)
+  shy:    { name: 'Пугливые кристаллы', text: 'Кристаллы отрастили ножки и убегают от тебя', gold: 0.25, mods: { shy: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -7574,6 +7583,12 @@ const ICON_MAKERS = {
     PF.poly(p, [[5, 4], [11, 4], [8, 7]], R.gold, { flat: 0.7, rim: false }); PF.poly(p, [[5, 12.5], [11, 12.5], [8, 10]], R.gold, { flat: 0.6, rim: false }); PF.px(p, 8, 9, R.gold[3]); },
   iHeart: p => { PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
     PF.px(p, 4, 4, '#ffffff'); PF.px(p, 3, 5, R.red[4]); },
+  iShy: p => {   // Испытание «Пугливые кристаллы»: a blue crystal running for its life, wide-eyed, a puff of dust behind it
+    PF.line(p, 6, 10, 3.5, 13, '#1b2a5e'); PF.line(p, 9, 10, 12, 12, '#1b2a5e'); PF.box(p, 1, 13, 3, 2, R.blue, { flat: 0.5 }); PF.box(p, 11, 12, 3, 2, R.blue, { flat: 0.5 });
+    PF.poly(p, [[8, 0.5], [3, 5], [8, 5]], R.blue, { flat: 0.95, rim: false }); PF.poly(p, [[8, 0.5], [13, 5], [8, 5]], R.blue, { flat: 0.7, rim: false });
+    PF.poly(p, [[3, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.5, rim: false }); PF.poly(p, [[13, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.2, rim: false });
+    for (const x of [5, 9]) { PF.px(p, x, 5, '#ffffff'); PF.px(p, x + 1, 5, '#ffffff'); PF.px(p, x, 6, '#120a1c'); PF.px(p, x + 1, 6, '#ffffff'); }
+    PF.px(p, 7, 9, '#120a1c'); PF.px(p, 8, 9, '#120a1c'); PF.px(p, 0, 11, '#d8cdb8'); PF.px(p, 1, 10, '#efe6d2'); PF.px(p, 0, 8, '#d8cdb8'); },
   iScar: p => {   // Испытание «Шрамы»: a heart crossed by a pale scar, stitched across
     PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
     PF.line(p, 3, 4, 12, 11, '#4a1020'); PF.line(p, 3, 3, 12, 10, '#f2c4bc');
@@ -11928,6 +11943,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    shyRuns: 0, shyTired: 0, shyCaught: 0, shySndAt: -1e9,   // «Пугливые кристаллы»: times a crystal took to its heels, ran out of breath, was caught after it; the last patter
     scar: 0, scarSum: 0, scarPeak: 0, scarHeals: 0,   // «Шрамы»: what the scars take off the greatest health now, in all, at most, levels that healed them
     tabBeats: 0, tabSurged: 0, tabBites: 0, tabFalls: 0, tabDazed: 0,   // Элита с бубном: beats, foes sent bounding, bites by them in the bound, fallen, foes dazed by its fall
     leechXp: 0, leechT: 0, leechAt: -1e9, leechSpills: 0, leechBack: 0,   // Элита-пиявка: crystals drunk, seconds drunk from, the last sip, spills, crystals spilled back
@@ -12457,6 +12473,7 @@ function stepGame(s, dt, input) {
   hazardSystem(s, fdt);
   if (s.stats.weasel > 0) weaselSystem(s, dt);   // Свисток ласки
   if (s.mfQ.length) misfireSystem(s);   // Осечка: after every blow of the step
+  if (chMod(s, 'shy', 0, Math.max) > 0) shySystem(s, dt);   // «Пугливые кристаллы»
   pickupSystem(s, dt);
   if (hasOmen(s, 'strew') && !s.over) strewStep(s);   // Россыпь: after the pickups, so a crystal taken this step never flares
   fxSystem(s, dt);
@@ -21305,9 +21322,32 @@ function weaselSystem(s, dt) {
   }
   if (go(hx, hy, W.speed)) { wz.st = 'home'; wz.cd = W.every + W.everyPer * (lv - 1); }
 }
+// how far off the hero draws crystals and finds to himself
+const magReach = s => CONFIG.hero.magnet * s.stats.magnet * (inMortar(s) ? CONFIG.props.mortar.gather : 1);   // Летучая ступа: the broom sweeps them up
+// «Пугливые кристаллы»: a crystal that has lain `wake` s has legs. While the hero is near (but not so near that his magnet has
+// it) it runs from him until its breath gives out (g.breath), then sits panting (g.pant); g.gait 0..1 is its own pace
+// and sway, g.run says it runs this step
+function shySystem(s, dt) {
+  const C = CONFIG.shy, h = s.hero, R = magReach(s) + C.near;
+  for (const g of s.gems) {
+    if (g.mag) { if (g.run) { g.run = false; s.shyCaught++; } continue; }
+    if (s.t - g.born < C.wake) continue;
+    if (g.gait === undefined) { g.gait = s.rng(); g.breath = C.breath; g.pant = 0; g.run = false; }
+    if (g.pant > 0) { if ((g.pant -= dt) <= 0) g.breath = C.breath; continue; }
+    const dx = g.x - h.x, dy = g.y - h.y, r = g.run ? R + C.far : R;
+    if (dx * dx + dy * dy >= r * r || h.hp <= 0) { g.run = false; g.breath = Math.min(C.breath, g.breath + C.mend * dt); continue; }
+    if (!g.run) {
+      g.run = true; s.shyRuns++;
+      if (s.t - s.shySndAt >= 0.7) { s.shySndAt = s.t; s.events.push('shyrun'); }
+    }
+    if ((g.breath -= dt) <= 0) { g.run = false; g.pant = C.pant; s.shyTired++; continue; }
+    const a = Math.atan2(dy, dx) + Math.sin(s.t * 5 + g.gait * 40) * C.wob, v = C.speed * (0.85 + 0.3 * g.gait) * dt;
+    g.x += Math.cos(a) * v; g.y += Math.sin(a) * v;
+  }
+}
 function pickupSystem(s, dt) {
   const h = s.hero;
-  const magR = CONFIG.hero.magnet * s.stats.magnet * (inMortar(s) ? CONFIG.props.mortar.gather : 1);   // Летучая ступа: the broom sweeps them up
+  const magR = magReach(s);
   const pull = (o) => {
     const dx = h.x - o.x, dy = h.y - o.y, d = Math.hypot(dx, dy) || 1;
     if (!o.mag && d < magR) o.mag = true;
@@ -22606,6 +22646,7 @@ function loadRun(json) {
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
   for (const k of ['tabBeats', 'tabSurged', 'tabBites', 'tabFalls', 'tabDazed']) s[k] = s[k] || 0;   // and before Элита с бубном (C286)
   for (const k of ['leechXp', 'leechT', 'leechSpills', 'leechBack']) s[k] = s[k] || 0;
+  s.shySndAt = s.shySndAt ?? -1e9; for (const k of ['shyRuns', 'shyTired', 'shyCaught']) s[k] = s[k] || 0;   // «Пугливые кристаллы»
   for (const k of ['scar', 'scarSum', 'scarPeak', 'scarHeals']) s[k] = s[k] || 0;   // «Шрамы»
   if (s.leechAt == null) s.leechAt = -1e9;   // Элита-пиявка
   for (const k of ['pouchSlow', 'pouchDrops']) s[k] = s[k] || 0;   // «Тяжёлая сума»: pace lost (in seconds of running), pouches emptied
@@ -22710,7 +22751,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     mortarBest: s.mortarBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -26839,6 +26880,34 @@ function createRenderer(canvas) {
     snowball(sx + Math.round(k), top - r + Math.round(3 * k), r);
   }
 
+  // «Пугливые кристаллы»: a crystal on two thin legs with wide eyes that watch the hero: it stands, runs from him with little
+  // hops, or sits out of breath with its eyes shut, a drop of sweat flying off it
+  const SHY_LEG = { gemBlue: ['#1b2a5e', '#5aa8ff'], gemGreen: ['#17451f', '#8af06c'], gemRed: ['#5e1420', '#ff8a7a'] };
+  function shyGem(s, g, name, gx, gy, x0, y0) {
+    const pant = g.pant > 0, run = g.run && !pant, big = name === 'gemRed' ? 1 : 0, grow = Math.min(1, (s.t - g.born - CONFIG.shy.wake) / 0.25);
+    const w = s.t * 17 + (g.gait || 0) * 9, st = Math.sin(w), hop = run ? Math.round(Math.abs(Math.cos(w)) * 2) : 0, up = pant ? 0 : Math.round(3 * grow) + hop;
+    const [dark, lit] = SHY_LEG[name], hx = x0 >= gx ? 1 : -1, hy = y0 >= gy ? 1 : 0, foot = gy + 6 + big, cy = gy - up + (pant ? 2 + (Math.floor(s.t * 5 + g.gait * 5) % 2) : 0);
+    for (const sg of [-1, 1]) {   // the legs: out from under its lower edges to two feet that go back and forth
+      const fx = pant ? gx + sg * 4 : Math.round(gx + sg * 2 + (run ? st * sg * 2.4 : 0)), fy = pant ? foot : foot - (run && st * sg > 0.3 ? 2 : 0), ty = cy + 2 + big;
+      l.fillStyle = dark; for (let y = ty; y < fy; y++) l.fillRect(Math.round(gx + sg * 2 + (fx - gx - sg * 2) * (y - ty) / Math.max(1, fy - ty)), y, 1, 1);
+      l.fillStyle = '#120a1c'; l.fillRect(fx - 1, fy, 3, 2); l.fillStyle = lit; l.fillRect(fx - 1, fy, 2, 1);
+    }
+    spr(name, 0, gx, cy);
+    if (grow < 1) return;
+    l.fillStyle = dark; l.fillRect(gx - 3, cy - 3, 6, 1); l.fillRect(gx - 4, cy - 2, 8, pant ? 2 : 3);
+    for (const ex of [gx - 3, gx + 1]) {   // the eyes
+      if (pant) { l.fillStyle = lit; l.fillRect(ex, cy - 2, 2, 1); continue; }
+      l.fillStyle = '#ffffff'; l.fillRect(ex, cy - 2, 2, 2); l.fillStyle = '#120a1c'; l.fillRect(hx > 0 ? ex + 1 : ex, cy - 2 + hy, 1, 1);
+    }
+    if (pant || run) {   // out of breath, or running flat out: sweat
+      const q = (s.t * 1.7 + g.gait) % 1, side = pant ? 1 : hx;
+      l.fillStyle = `rgba(214,240,255,${(1 - q).toFixed(3)})`; l.fillRect(Math.round(gx + side * (3 + q * 4)), Math.round(cy - 5 - Math.sin(q * Math.PI) * 3), 1, 2);
+    }
+    if (run) for (let i = 0; i < 2; i++) {   // dust kicked up behind it
+      const q = (s.t * 3 + i / 2 + g.gait) % 1;
+      l.fillStyle = `rgba(214,200,170,${(0.7 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(gx + hx * (3 + q * 5)), Math.round(foot + 1 - q * 3), q < 0.5 ? 2 : 1, 1);
+    }
+  }
   // Элита с бубном: the tambourine in its raised hand: it shivers, higher and higher, before the beat, and is struck flat on it
   function tabDrum(s, a, sx, top, dw, flip, ice) {
     const T = CONFIG.elite.traits.tabor, q = ice || a.tabCd > T.hush ? 0 : 1 - a.tabCd / T.hush, hit = ice ? 0 : Math.max(0, 1 - (T.every - a.tabCd) / 0.2);
@@ -27286,6 +27355,7 @@ function createRenderer(canvas) {
     // pickups
     const melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
     const strew = s.omens.includes('strew') ? CONFIG.omen.strew.ripe : 0;   // Россыпь: a ripe crystal glints
+    const shy = chMod(s, 'shy', 0, Math.max) > 0 ? CONFIG.shy.wake : 0;   // «Пугливые кристаллы»
     for (const g of s.gems) {
       const name = g.v >= 10 ? 'gemRed' : g.v >= 3 ? 'gemGreen' : 'gemBlue';
       const gx = X(g.x), gy = Y(g.y);
@@ -27296,6 +27366,7 @@ function createRenderer(canvas) {
       const q = ripe ? 0.5 + 0.5 * Math.sin(s.t * 5 + g.x * 0.7 + g.y * 0.3) : 0, c = g.v >= 10 ? '255,110,94' : g.v >= 3 ? '138,240,108' : '147,210,255';
       if (ripe) glow(gx, gy + bob, 10, 'rgba(' + c + ',A)', 0.3 + 0.25 * q * Math.min(1, (s.t - g.born - strew) * 3));
       if (left < MELT_WARN) l.globalAlpha = 0.3 + 0.7 * Math.abs(Math.cos(s.t * (left < 1 ? 13 : 6)));
+      if (shy && !g.mag && s.t - g.born > shy) { shyGem(s, g, name, gx, gy, X(s.hero.x), Y(s.hero.y)); l.globalAlpha = 1; continue; }
       spr(name, 0, gx, gy + bob);
       l.globalAlpha = 1;
       if (ripe && q > 0.35) {   // a small four-point glint over its shoulder, coming and going
@@ -34260,6 +34331,7 @@ function createAudio() {
     debthalf: [250, () => { roar(0.12, 0.02, 0.1); [880, 1319, 1760].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.012, 0.05 + i * 0.06)); }],   // half of it struck off: the sheet tears, a bright little chime
     debtpay: [250, () => { tone(420, 180, 0.12, 'square', 0.014); tone(150, 60, 0.22, 'sine', 0.05); roar(0.16, 0.03, 0.05); }],   // it falls due
     yearturn: [600, () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.008, i * 0.06)); puff(0.2, 0.006); }],   // Колесо года turns: a rising chime and a breath of wind
+    shyrun:   [500, () => { [0, 0.07, 0.13, 0.2, 0.26].forEach((d, i) => tone(1500 + (i % 2) * 260, 1100, 0.025, 'triangle', 0.009, d)); tone(1250, 2100, 0.09, 'sine', 0.008, 0.02); }],   // «Пугливые кристаллы»: a squeak and a patter of little glass feet
     scarheal: [600, () => { [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.3, 'sine', 0.014, i * 0.07)); tone(1568, 1568, 0.25, 'triangle', 0.004, 0.2); }],   // «Шрамы»: a new level heals the scars: a warm rising chime
     pouchheavy: [800, () => { tone(110, 70, 0.14, 'sine', 0.02); puff(0.12, 0.012); tone(1900, 1700, 0.05, 'triangle', 0.004, 0.06); tone(2300, 2100, 0.05, 'triangle', 0.003, 0.11); }],   // «Тяжёлая сума» grows heavy: a dull sack thump and a clink of crystals
     taborhush: [400, () => { for (let i = 0; i < 7; i++) hiss(i * 0.12, 0.05, 'highpass', 6800, 0.004 + i * 0.0011, 0.8); tone(210, 236, 0.8, 'triangle', 0.007); }],   // Элита с бубном: the jingles shiver, louder and louder, before the beat
@@ -35210,7 +35282,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'samTea']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -35219,7 +35291,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -37464,6 +37536,7 @@ function handleEvents() {
     else if (ev === 'hungerlow' || ev === 'starving') wantTip('hunger', 0.3);
     else if (ev === 'pouchheavy') wantTip('pouch', 0.3);
     else if (ev === 'scar') wantTip('scars', 0.6);
+    else if (ev === 'shyrun') wantTip('shy', 0.1);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);
     else if (ev === 'hexup') wantTip('frostwitch', 0.2);

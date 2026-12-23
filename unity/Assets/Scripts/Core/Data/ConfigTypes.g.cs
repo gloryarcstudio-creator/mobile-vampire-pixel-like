@@ -62,6 +62,7 @@ namespace Twilight.Core
         public CfgHunger hunger;
         public CfgPouch pouch;
         public CfgScars scars;
+        public CfgShy shy;
         public CfgRift rift;
         public CfgMeteor meteor;
         public CfgCavein cavein;
@@ -942,6 +943,18 @@ namespace Twilight.Core
     {
         public double share = double.NaN;
         public double cap = double.NaN;
+    }
+
+    public sealed partial class CfgShy
+    {
+        public double wake = double.NaN;
+        public double near = double.NaN;
+        public double far = double.NaN;
+        public double speed = double.NaN;
+        public double breath = double.NaN;
+        public double pant = double.NaN;
+        public double mend = double.NaN;
+        public double wob = double.NaN;
     }
 
     public sealed partial class CfgRift
@@ -3652,9 +3665,10 @@ namespace Twilight.Core
         public double snares = double.NaN;
         public double pouch = double.NaN;
         public double scars = double.NaN;
+        public double shy = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -3685,6 +3699,7 @@ namespace Twilight.Core
                     case "snares": return snares;
                     case "pouch": return pouch;
                     case "scars": return scars;
+                    case "shy": return shy;
                     default: return double.NaN;
                 }
             }
@@ -3714,6 +3729,7 @@ namespace Twilight.Core
                     case "snares": snares = value; return;
                     case "pouch": pouch = value; return;
                     case "scars": scars = value; return;
+                    case "shy": shy = value; return;
                     default: throw new System.ArgumentException("ChalDefMods has no field " + key);
                 }
             }

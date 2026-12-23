@@ -7156,6 +7156,31 @@ const META = {
     pouchT.pace === pouchPace && pouchT.ev === '0,0,1,0' && Math.abs(pouchT.slow - pouchT.slowCfg * 0.99) < 0.01 && pouchT.noneSlow === 0 && pouchT.drop === '1,1,true,true'
       && pouchT.after > 0.97 && pouchT.again && pouchT.noneDrop === '1,0,false' && pouchT.won, JSON.stringify(pouchT));
 
+  // «Пугливые кристаллы»: a second after it falls a crystal grows legs; with the hero closer than his magnet's reach + 30 it
+  // runs from him at 36 ± 15% a second (slower than he walks), and goes on till he is 14 further off; after 2.4 s it sits
+  // panting for 2.5 s; his magnet takes it as any other; without the trial it lies still
+  const shyCk = await game(() => {
+    const S = window.__sr, r = {}, ev = [];
+    const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.events.length = 0; return g; };
+    const step = (g, n, x = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y: 0 }); ev.push(...g.events.filter(v => v === 'shyrun')); g.events.length = 0; } };
+    const gem = (g, dx) => { const m = dropGem(g, g.hero.x + dx, g.hero.y, 1); m.x = g.hero.x + dx; m.y = g.hero.y; return m; };
+    const g = mk(['shy']), h = g.hero, a = gem(g, 60), b = gem(g, 100);
+    step(g, 55); r.still = [a.x - h.x, a.run || false, g.shyRuns].join();
+    step(g, 20); const x1 = a.x; step(g, 30); r.pace = +((a.x - x1) * 2).toFixed(0); r.run = [a.run, b.run, g.shyRuns, ev.length].join();
+    let n = 0; while (a.run && n < 300) { step(g, 1); n++; } const d = Math.hypot(a.x - h.x, a.y - h.y); r.safe = [d > 81 && d < 84, a.pant, b.x - h.x].join();
+    // chased by a hero as slow as it is, it runs out of breath and sits
+    const g2 = mk(['shy']), c = gem(g2, 60); step(g2, 61); let k = 0; while (!(c.pant > 0) && k < 400) { g2.hero.x = c.x - 60; g2.hero.y = c.y; step(g2, 1); k++; }
+    const cx = c.x; step(g2, 60); r.tired = [k > 135 && k < 150, g2.shyTired, c.x === cx, c.run].join(); step(g2, 100); r.up = [c.pant <= 0, c.run].join();
+    const g3 = mk(['shy']), e = gem(g3, 62); step(g3, 63); let m = 0; while (g3.gems.length && m < 300) { step(g3, 1, 1); m++; } r.caught = [g3.gems.length, g3.shyCaught, m < 200, g3.xp > 0].join();
+    const g4 = mk([]), f = gem(g4, 60); step(g4, 120); r.none = [f.x - g4.hero.x, g4.shyRuns, 'gait' in f].join();
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['shy'] }), { won: true }), { ach: [], gold: 0 }).includes('wonShy');
+    r.icon = /^data:image/.test(S.renderer.iconURL('iShy', 3));
+    return r;
+  });
+  check('Пугливые кристаллы: через секунду кристалл бежит от подошедшего героя медленнее, чем тот идёт, выдыхается и садится; герой его догоняет; без испытания кристаллы лежат',
+    shyCk.still === '60,false,0' && shyCk.pace >= 22 && shyCk.pace <= 42 && shyCk.run === 'true,false,1,1' && shyCk.safe === 'true,0,100' && shyCk.tired === 'true,1,true,false' && shyCk.up === 'true,true'
+      && shyCk.caught === '0,1,true,true' && shyCk.none === '60,0,false' && shyCk.won && shyCk.icon, JSON.stringify(shyCk));
   // «Шрамы»: 35% of every wound comes off the greatest health as well (the scars never more than half of it); the health
   // is held under the scarred top, a stat recount keeps the scars, healing fills only up to it; the next level heals them
   // all (the top comes back, the health does not), with its light on the bar; without the trial no scars

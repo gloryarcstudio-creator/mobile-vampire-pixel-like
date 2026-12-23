@@ -534,6 +534,7 @@ namespace Twilight.Core
                 hunger = new CfgHunger { max = 30.0, from = 15.0, kill = 1.0, fade = 33.0, elite = 8.0, boss = 20.0, warn = 10.0, starve = 4.0, tick = 0.5 },
                 pouch = new CfgPouch { slow = 0.35, warn = 0.6 },
                 scars = new CfgScars { share = 0.35, cap = 0.5 },
+                shy = new CfgShy { wake = 1.0, near = 30.0, far = 14.0, speed = 36.0, breath = 2.4, pant = 2.5, mend = 0.5, wob = 0.6 },
                 rift = new CfgRift
                 {
                     first = 285.0,
@@ -6106,6 +6107,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали",
                 } },
+                { "shy", new TipDef
+                {
+                    run = true,
+                    text = "Кристаллы отрастили ножки и бегут от тебя! Ты быстрее: догони, пока они не выдохлись, или гони их туда, где нет врагов",
+                } },
                 { "scars", new TipDef
                 {
                     run = true,
@@ -6814,6 +6820,7 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "pouch",
                 } },
+                { "wonShy", new AchDef { name = "Догонялки", text = "Победи Владыку в испытании «Пугливые кристаллы»", stat = "wonShy", goal = 1.0, gold = 200.0 } },
                 { "wonScars", new AchDef
                 {
                     name = "Меченый",
@@ -7201,6 +7208,13 @@ namespace Twilight.Core
                     text = "Раны оставляют шрамы: до нового уровня здоровья меньше",
                     gold = 0.25,
                     mods = new ChalDefMods { scars = 1.0 },
+                } },
+                { "shy", new ChalDef
+                {
+                    name = "Пугливые кристаллы",
+                    text = "Кристаллы отрастили ножки и убегают от тебя",
+                    gold = 0.25,
+                    mods = new ChalDefMods { shy = 1.0 },
                 } },
             };
         }

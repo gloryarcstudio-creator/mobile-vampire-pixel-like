@@ -609,6 +609,7 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public double shyRuns = double.NaN, shyTired = double.NaN, shyCaught = double.NaN, shySndAt = double.NaN;   // «Пугливые кристаллы» (C287): times a crystal took to its heels, ran out of breath, was caught after it; the last patter
         public double scar = double.NaN, scarSum = double.NaN, scarPeak = double.NaN, scarHeals = double.NaN;   // «Шрамы» (C273): what the scars take off the greatest health now, in all, at most, levels that healed them
         public double pouchSlow = double.NaN, pouchDrops = double.NaN;   // Тяжёлая сума (C265): pace lost (in seconds of running), pouches emptied;
         public bool pouchWarned;                                          // and whether this pouch has warned yet
@@ -1711,6 +1712,7 @@ namespace Twilight.Core
         public double vx = double.NaN;
         public double vy = double.NaN;
         public double born = double.NaN;
+        public double gait = double.NaN, breath = double.NaN, pant = double.NaN; public bool run;   // «Пугливые кристаллы»: its own pace and sway, s of breath left, s it still pants, running this step
         public bool raven;
         public bool spat;
         public bool gone;

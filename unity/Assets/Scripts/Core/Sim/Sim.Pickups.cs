@@ -109,10 +109,34 @@ namespace Twilight.Core
           if (go(hx, hy, W.speed)) { wz.st = "home"; wz.cd = W.every + W.everyPer * (lv - 1); }
         }
 
+        // how far off the hero draws crystals and finds to himself
+        internal static double magReach(Game s) => CONFIG.hero.magnet * s.stats.magnet * (inMortar(s) ? CONFIG.props.mortar.gather : 1);   // Летучая ступа: the broom sweeps them up
+        // «Пугливые кристаллы»: a crystal that has lain `wake` s has legs. While the hero is near (but not so near that his magnet has
+        // it) it runs from him until its breath gives out (g.breath), then sits panting (g.pant); g.gait 0..1 is its own pace
+        // and sway, g.run says it runs this step
+        internal static void shySystem(Game s, double dt)
+        {
+          var C = CONFIG.shy; var h = s.hero; double R = magReach(s) + C.near;
+          foreach (var g in s.gems) {
+            if (g.mag) { if (g.run) { g.run = false; s.shyCaught++; } continue; }
+            if (s.t - g.born < C.wake) continue;
+            if (double.IsNaN(g.gait)) { g.gait = s.rng(); g.breath = C.breath; g.pant = 0; g.run = false; }
+            if (g.pant > 0) { if ((g.pant -= dt) <= 0) g.breath = C.breath; continue; }
+            double dx = g.x - h.x, dy = g.y - h.y, r = g.run ? R + C.far : R;
+            if (dx * dx + dy * dy >= r * r || h.hp <= 0) { g.run = false; g.breath = Min(C.breath, g.breath + C.mend * dt); continue; }
+            if (!g.run) {
+              g.run = true; s.shyRuns++;
+              if (s.t - s.shySndAt >= 0.7) { s.shySndAt = s.t; s.events.Add("shyrun"); }
+            }
+            if ((g.breath -= dt) <= 0) { g.run = false; g.pant = C.pant; s.shyTired++; continue; }
+            double a = Atan2(dy, dx) + Sin(s.t * 5 + g.gait * 40) * C.wob, v = C.speed * (0.85 + 0.3 * g.gait) * dt;
+            g.x += Cos(a) * v; g.y += Sin(a) * v;
+          }
+        }
         internal static void pickupSystem(Game s, double dt)
         {
           var h = s.hero;
-          var magR = CONFIG.hero.magnet * s.stats.magnet * (inMortar(s) ? CONFIG.props.mortar.gather : 1);   // Летучая ступа: the broom sweeps them up
+          var magR = magReach(s);
           bool pull(Loot o)
           {
             var dx = h.x - o.x; var dy = h.y - o.y; var d = Or(Hypot(dx, dy), 1);

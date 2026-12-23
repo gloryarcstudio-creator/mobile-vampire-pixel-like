@@ -1116,6 +1116,7 @@ function createAudio() {
     debthalf: [250, () => { roar(0.12, 0.02, 0.1); [880, 1319, 1760].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.012, 0.05 + i * 0.06)); }],   // half of it struck off: the sheet tears, a bright little chime
     debtpay: [250, () => { tone(420, 180, 0.12, 'square', 0.014); tone(150, 60, 0.22, 'sine', 0.05); roar(0.16, 0.03, 0.05); }],   // it falls due
     yearturn: [600, () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.008, i * 0.06)); puff(0.2, 0.006); }],   // Колесо года turns: a rising chime and a breath of wind
+    shyrun:   [500, () => { [0, 0.07, 0.13, 0.2, 0.26].forEach((d, i) => tone(1500 + (i % 2) * 260, 1100, 0.025, 'triangle', 0.009, d)); tone(1250, 2100, 0.09, 'sine', 0.008, 0.02); }],   // «Пугливые кристаллы»: a squeak and a patter of little glass feet
     scarheal: [600, () => { [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.3, 'sine', 0.014, i * 0.07)); tone(1568, 1568, 0.25, 'triangle', 0.004, 0.2); }],   // «Шрамы»: a new level heals the scars: a warm rising chime
     pouchheavy: [800, () => { tone(110, 70, 0.14, 'sine', 0.02); puff(0.12, 0.012); tone(1900, 1700, 0.05, 'triangle', 0.004, 0.06); tone(2300, 2100, 0.05, 'triangle', 0.003, 0.11); }],   // «Тяжёлая сума» grows heavy: a dull sack thump and a clink of crystals
     taborhush: [400, () => { for (let i = 0; i < 7; i++) hiss(i * 0.12, 0.05, 'highpass', 6800, 0.004 + i * 0.0011, 0.8); tone(210, 236, 0.8, 'triangle', 0.007); }],   // Элита с бубном: the jingles shiver, louder and louder, before the beat

@@ -4047,6 +4047,12 @@ const ICON_MAKERS = {
     PF.poly(p, [[5, 4], [11, 4], [8, 7]], R.gold, { flat: 0.7, rim: false }); PF.poly(p, [[5, 12.5], [11, 12.5], [8, 10]], R.gold, { flat: 0.6, rim: false }); PF.px(p, 8, 9, R.gold[3]); },
   iHeart: p => { PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
     PF.px(p, 4, 4, '#ffffff'); PF.px(p, 3, 5, R.red[4]); },
+  iShy: p => {   // Испытание «Пугливые кристаллы»: a blue crystal running for its life, wide-eyed, a puff of dust behind it
+    PF.line(p, 6, 10, 3.5, 13, '#1b2a5e'); PF.line(p, 9, 10, 12, 12, '#1b2a5e'); PF.box(p, 1, 13, 3, 2, R.blue, { flat: 0.5 }); PF.box(p, 11, 12, 3, 2, R.blue, { flat: 0.5 });
+    PF.poly(p, [[8, 0.5], [3, 5], [8, 5]], R.blue, { flat: 0.95, rim: false }); PF.poly(p, [[8, 0.5], [13, 5], [8, 5]], R.blue, { flat: 0.7, rim: false });
+    PF.poly(p, [[3, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.5, rim: false }); PF.poly(p, [[13, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.2, rim: false });
+    for (const x of [5, 9]) { PF.px(p, x, 5, '#ffffff'); PF.px(p, x + 1, 5, '#ffffff'); PF.px(p, x, 6, '#120a1c'); PF.px(p, x + 1, 6, '#ffffff'); }
+    PF.px(p, 7, 9, '#120a1c'); PF.px(p, 8, 9, '#120a1c'); PF.px(p, 0, 11, '#d8cdb8'); PF.px(p, 1, 10, '#efe6d2'); PF.px(p, 0, 8, '#d8cdb8'); },
   iScar: p => {   // Испытание «Шрамы»: a heart crossed by a pale scar, stitched across
     PF.ellipse(p, 5, 6, 3.8, 3.8, R.red); PF.ellipse(p, 11, 6, 3.8, 3.8, R.red); PF.poly(p, [[1.5, 7], [14.5, 7], [8, 14.5]], R.red, { rim: false, bias: 0.4 });
     PF.line(p, 3, 4, 12, 11, '#4a1020'); PF.line(p, 3, 3, 12, 10, '#f2c4bc');

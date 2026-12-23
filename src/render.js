@@ -3861,6 +3861,34 @@ function createRenderer(canvas) {
     snowball(sx + Math.round(k), top - r + Math.round(3 * k), r);
   }
 
+  // «Пугливые кристаллы»: a crystal on two thin legs with wide eyes that watch the hero: it stands, runs from him with little
+  // hops, or sits out of breath with its eyes shut, a drop of sweat flying off it
+  const SHY_LEG = { gemBlue: ['#1b2a5e', '#5aa8ff'], gemGreen: ['#17451f', '#8af06c'], gemRed: ['#5e1420', '#ff8a7a'] };
+  function shyGem(s, g, name, gx, gy, x0, y0) {
+    const pant = g.pant > 0, run = g.run && !pant, big = name === 'gemRed' ? 1 : 0, grow = Math.min(1, (s.t - g.born - CONFIG.shy.wake) / 0.25);
+    const w = s.t * 17 + (g.gait || 0) * 9, st = Math.sin(w), hop = run ? Math.round(Math.abs(Math.cos(w)) * 2) : 0, up = pant ? 0 : Math.round(3 * grow) + hop;
+    const [dark, lit] = SHY_LEG[name], hx = x0 >= gx ? 1 : -1, hy = y0 >= gy ? 1 : 0, foot = gy + 6 + big, cy = gy - up + (pant ? 2 + (Math.floor(s.t * 5 + g.gait * 5) % 2) : 0);
+    for (const sg of [-1, 1]) {   // the legs: out from under its lower edges to two feet that go back and forth
+      const fx = pant ? gx + sg * 4 : Math.round(gx + sg * 2 + (run ? st * sg * 2.4 : 0)), fy = pant ? foot : foot - (run && st * sg > 0.3 ? 2 : 0), ty = cy + 2 + big;
+      l.fillStyle = dark; for (let y = ty; y < fy; y++) l.fillRect(Math.round(gx + sg * 2 + (fx - gx - sg * 2) * (y - ty) / Math.max(1, fy - ty)), y, 1, 1);
+      l.fillStyle = '#120a1c'; l.fillRect(fx - 1, fy, 3, 2); l.fillStyle = lit; l.fillRect(fx - 1, fy, 2, 1);
+    }
+    spr(name, 0, gx, cy);
+    if (grow < 1) return;
+    l.fillStyle = dark; l.fillRect(gx - 3, cy - 3, 6, 1); l.fillRect(gx - 4, cy - 2, 8, pant ? 2 : 3);
+    for (const ex of [gx - 3, gx + 1]) {   // the eyes
+      if (pant) { l.fillStyle = lit; l.fillRect(ex, cy - 2, 2, 1); continue; }
+      l.fillStyle = '#ffffff'; l.fillRect(ex, cy - 2, 2, 2); l.fillStyle = '#120a1c'; l.fillRect(hx > 0 ? ex + 1 : ex, cy - 2 + hy, 1, 1);
+    }
+    if (pant || run) {   // out of breath, or running flat out: sweat
+      const q = (s.t * 1.7 + g.gait) % 1, side = pant ? 1 : hx;
+      l.fillStyle = `rgba(214,240,255,${(1 - q).toFixed(3)})`; l.fillRect(Math.round(gx + side * (3 + q * 4)), Math.round(cy - 5 - Math.sin(q * Math.PI) * 3), 1, 2);
+    }
+    if (run) for (let i = 0; i < 2; i++) {   // dust kicked up behind it
+      const q = (s.t * 3 + i / 2 + g.gait) % 1;
+      l.fillStyle = `rgba(214,200,170,${(0.7 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(gx + hx * (3 + q * 5)), Math.round(foot + 1 - q * 3), q < 0.5 ? 2 : 1, 1);
+    }
+  }
   // Элита с бубном: the tambourine in its raised hand: it shivers, higher and higher, before the beat, and is struck flat on it
   function tabDrum(s, a, sx, top, dw, flip, ice) {
     const T = CONFIG.elite.traits.tabor, q = ice || a.tabCd > T.hush ? 0 : 1 - a.tabCd / T.hush, hit = ice ? 0 : Math.max(0, 1 - (T.every - a.tabCd) / 0.2);
@@ -4308,6 +4336,7 @@ function createRenderer(canvas) {
     // pickups
     const melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
     const strew = s.omens.includes('strew') ? CONFIG.omen.strew.ripe : 0;   // Россыпь: a ripe crystal glints
+    const shy = chMod(s, 'shy', 0, Math.max) > 0 ? CONFIG.shy.wake : 0;   // «Пугливые кристаллы»
     for (const g of s.gems) {
       const name = g.v >= 10 ? 'gemRed' : g.v >= 3 ? 'gemGreen' : 'gemBlue';
       const gx = X(g.x), gy = Y(g.y);
@@ -4318,6 +4347,7 @@ function createRenderer(canvas) {
       const q = ripe ? 0.5 + 0.5 * Math.sin(s.t * 5 + g.x * 0.7 + g.y * 0.3) : 0, c = g.v >= 10 ? '255,110,94' : g.v >= 3 ? '138,240,108' : '147,210,255';
       if (ripe) glow(gx, gy + bob, 10, 'rgba(' + c + ',A)', 0.3 + 0.25 * q * Math.min(1, (s.t - g.born - strew) * 3));
       if (left < MELT_WARN) l.globalAlpha = 0.3 + 0.7 * Math.abs(Math.cos(s.t * (left < 1 ? 13 : 6)));
+      if (shy && !g.mag && s.t - g.born > shy) { shyGem(s, g, name, gx, gy, X(s.hero.x), Y(s.hero.y)); l.globalAlpha = 1; continue; }
       spr(name, 0, gx, gy + bob);
       l.globalAlpha = 1;
       if (ripe && q > 0.35) {   // a small four-point glint over its shoulder, coming and going

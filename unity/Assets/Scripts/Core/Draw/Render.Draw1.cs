@@ -338,6 +338,7 @@ namespace Twilight.Core
         // pickups
         melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
         double strew = s.omens.Contains("strew") ? CONFIG.omen.strew.ripe : 0;   // Россыпь: a ripe crystal glints
+        double shy = chMod(s, "shy", 0, Max) > 0 ? CONFIG.shy.wake : 0;   // «Пугливые кристаллы»
         for (var (l_g, i_g) = (s.gems, 0); i_g < l_g.Count; i_g++) { var g = l_g[i_g];
           var name = g.v >= 10 ? "gemRed" : g.v >= 3 ? "gemGreen" : "gemBlue";
           var gx = X(g.x); var gy = Y(g.y);
@@ -348,6 +349,7 @@ namespace Twilight.Core
           double q = ripe ? 0.5 + 0.5 * Sin(s.t * 5 + g.x * 0.7 + g.y * 0.3) : 0; var gc = g.v >= 10 ? "255,110,94" : g.v >= 3 ? "138,240,108" : "147,210,255";
           if (ripe) glow(gx, gy + bob, 10, "rgba(" + gc + ",A)", 0.3 + 0.25 * q * Min(1, (s.t - g.born - strew) * 3));
           if (left < MELT_WARN) l.globalAlpha = 0.3 + 0.7 * Abs(Cos(s.t * (left < 1 ? 13 : 6)));
+          if (shy > 0 && !g.mag && s.t - g.born > shy) { shyGem(s, g, name, gx, gy, X(s.hero.x), Y(s.hero.y)); l.globalAlpha = 1; continue; }
           spr(name, 0, gx, gy + bob);
           l.globalAlpha = 1;
           if (ripe && q > 0.35) {   // a small four-point glint over its shoulder, coming and going
