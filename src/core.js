@@ -78,6 +78,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    helms: [], helmN: 0, helmKicks: 0, helmRises: 0, helmHits: 0, helmKills: 0, helmChains: 0, helmBest: 0,   // Шлем латника: helmets that rolled aside, kicked, knights that stood again, foes struck by a helmet, felled, helmets sent on by another, most foes one struck
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
@@ -530,6 +531,7 @@ function stepGame(s, dt, input) {
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
   if (s.mill || s.t >= s.millT) millSystem(s, dt);
+  if (s.helms.length) helmSystem(s, dt);   // Шлем латника
   if (s.pend || s.t >= s.pendT) pendSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
@@ -3003,6 +3005,91 @@ function watchSystem(s, dt) {
   }
   s.dmgSrc = src;
   s.pickups.push({ kind: 'chest', x: f.x + 10, y: f.y - CONFIG.bog.foot + 2 });
+}
+
+// Шлем латника (CONFIG.helm): a felled knight's helmet that rolls aside, the ember in it alive
+function helmFall(s, e) {
+  const C = CONFIG.helm;
+  if (e.helmed || e.boss || e.elite || e.restless || e.swallowed || s.helms.length >= C.max || (s.finale && !s.endless) || s.rng() >= C.chance) return false;
+  const a = Math.atan2(e.y - s.hero.y, e.x - s.hero.x) + (s.rng() - 0.5) * 2, y = e.y + e.r * 0.6;   // more or less away from the hero
+  s.helms.push({ st: 'lie', type: e.type, x: e.x, y, px: e.x, py: y, vx: Math.cos(a) * C.roll, vy: Math.sin(a) * C.roll * 0.7, t: 0, rot: 0, run: 0, n: 0, hits: [], hp: e.maxHp, xp: e.xp, seed: (e.id * 13) % 97 });
+  s.helmN++; s.events.push('helmfall');
+  return true;
+}
+// a walker a helmet can strike: nobody in the air or out of reach, nor one on the hero's side
+const helmTarget = e => trapWalker(e, ENEMIES[e.type]) && !e.thrall && !e.calm;
+// off it goes along (ux, uy) at v, turned to the nearest walker close to that way; the knight stays down
+function helmKick(s, m, ux, uy, v) {
+  const C = CONFIG.helm;
+  let bx = ux, by = uy, bd = C.aim;
+  forEnemiesNear(s, m.x, m.y, C.aim, e => {
+    if (!helmTarget(e)) return;
+    const dx = e.x - m.x, dy = e.y + e.r * 0.5 - m.y, d = Math.hypot(dx, dy) || 0.01;
+    if (d < bd && (dx * ux + dy * uy) / d > C.cone) { bd = d; bx = dx / d; by = dy / d; }
+  });
+  m.st = 'fly'; m.t = 0; m.vx = bx * v; m.vy = by * v; m.n = 0; m.hits = [];
+  dropGem(s, m.px, m.py, m.xp * C.xp);
+  addFx(s, { type: 'helmkick', x: m.x, y: m.y, dx: bx, dy: by, t: 0, life: 0.3 });
+  s.helmKicks++; s.events.push('helmkick');
+}
+function helmSystem(s, dt) {
+  const C = CONFIG.helm, h = s.hero, hx = h.x, hy = h.y + CONFIG.bog.foot, src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  let gone = false;
+  for (let i = 0, n = s.helms.length; i < n; i++) {   // (one felled by a helmet may add another)
+    const m = s.helms[i];
+    m.t += dt;
+    let v = Math.hypot(m.vx, m.vy);
+    if (v > 0) {
+      m.x += m.vx * dt; m.y += m.vy * dt; m.run += v * dt; m.rot += v * dt / C.r * (m.vx < 0 ? -1 : 1);
+      const f = Math.exp(-(m.st === 'fly' ? C.drag : C.settle) * dt); m.vx *= f; m.vy *= f; v *= f;
+      if (v < (m.st === 'fly' ? C.min : 4)) { m.vx = m.vy = 0; v = 0; }
+    }
+    if (m.st === 'lie') {
+      const dx = m.x - hx, dy = m.y - hy, d = Math.hypot(dx, dy);
+      if (d > C.far) { m.st = 'gone'; gone = true; }
+      else if (m.t > C.wait && h.moving && h.hp > 0 && !s.over && d < C.r + h.r) {   // the hero runs into it: mostly the way he runs, a little the way it lies
+        const ux = h.dirX + (d > 0.01 ? dx / d : 0) * 0.5, uy = h.dirY + (d > 0.01 ? dy / d : 0) * 0.5, u = Math.hypot(ux, uy) || 1;
+        helmKick(s, m, ux / u, uy / u, C.speed * (h.dashT > 0 ? C.dash : 1));
+      } else if (m.t >= C.gather) {   // the plates have crept together: he stands again
+        const e = spawnEnemy(s, m.type, m.x, m.y - ENEMIES[m.type].r * 0.6);
+        e.hp = e.maxHp * C.back; e.xp = m.xp * C.xp; e.helmed = true; e.riseT = e.riseMax = C.rise;
+        addFx(s, { type: 'helmrise', x: m.x, y: m.y, t: 0, life: 0.7, seed: m.seed });
+        s.helmRises++; s.events.push('helmrise');
+        m.st = 'gone'; gone = true;
+      }
+    } else if (m.st === 'fly') {
+      if (v > 0) forEnemiesNear(s, m.x, m.y, C.wide + 10, e => {
+        if (!(v > 0) || !helmTarget(e) || m.hits.includes(e.id)) return;
+        const ex = e.x - m.x, ey = e.y + e.r * 0.5 - m.y;
+        if (Math.hypot(ex, ey) >= C.wide + e.r * 0.8) return;
+        m.hits.push(e.id); m.n++; s.helmHits++;
+        const side = ex * m.vy - ey * m.vx >= 0 ? 1 : -1, nx = -m.vy / v * side * 0.6 + m.vx / v * 0.8, ny = m.vx / v * side * 0.6 + m.vy / v * 0.8;
+        damageEnemy(s, e, m.hp * C.dmg, nx, ny, e.boss ? 0 : C.kb);
+        if (e.dead) s.helmKills++;
+        const k = e.boss ? C.stop : C.keep;
+        m.vx *= k; m.vy *= k; v *= k;
+        addFx(s, { type: 'helmhit', x: (m.x + e.x) / 2, y: (m.y + e.y) / 2, t: 0, life: 0.22, n: m.n });
+        s.events.push('helmhit');
+      });
+      if (v > 0) for (let j = 0; j < n; j++) {   // another helmet lying in the way goes on with it
+        const o = s.helms[j];
+        if (o === m || o.st !== 'lie' || o.t <= C.wait) continue;
+        const dx = o.x - m.x, dy = o.y - m.y, d = Math.hypot(dx, dy) || 0.01;
+        if (d >= C.r * 2.4) continue;
+        const ux = m.vx / v + dx / d * 0.5, uy = m.vy / v + dy / d * 0.5, u = Math.hypot(ux, uy) || 1;
+        helmKick(s, o, ux / u, uy / u, v * C.pass); s.helmChains++;
+        m.vx *= 0.7; m.vy *= 0.7; v *= 0.7;
+      }
+      if (m.n > s.helmBest) s.helmBest = m.n;
+      if (!(v > 0)) {
+        m.st = 'rest'; m.t = 0;
+        if (m.n > 2) addFx(s, { type: 'helmcount', x: m.x, y: m.y, n: m.n, t: 0, life: 1.1 });
+      }
+    } else if (m.t >= C.fade) { m.st = 'gone'; gone = true; }
+  }
+  s.dmgSrc = src;
+  if (gone) s.helms = s.helms.filter(m => m.st !== 'gone');
 }
 
 // Жернов (maps with `mill`): an old millstone comes to rest on its edge near the hero. m.x, m.y is where it stands on the
@@ -6254,7 +6341,8 @@ function killEnemy(s, e) {
   } else if (s.rng() < CONFIG.magnetChance) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
-  addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite: e.elite || undefined });   // a funnel's catch goes under
+  const apart = ENEMIES[e.type].plates && helmFall(s, e);   // Ржавый латник: falls apart, his helmet rolls aside
+  addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, apart: apart || undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite: e.elite || undefined });   // a funnel's catch goes under
   if (e.elite) addFx(s, { type: 'crown', x: e.x, y: e.y, sprite: e.spr || ENEMIES[e.type].sprite, trait: e.trait, t: 0, life: 0.9 });   // its crown pops off
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   if (e.boss) {   // a guardian falls: light breaks out of it in its own colour, and the screen flashes
@@ -6269,7 +6357,7 @@ function killEnemy(s, e) {
   const pw = chMod(s, 'powder', 0, (a, v) => Math.max(a, v));   // Пороховая ночь: some of the fallen leave a lit charge
   if (pw > 0 && !e.boss && !e.swallowed && s.rng() < pw) s.hazards.push({ kind: 'powder', x: e.x, y: e.y, vx: 0, vy: 0, r: CONFIG.powder.r, dmg: 0, t: 0, life: CONFIG.powder.fuse });
   if (e.restless) s.restlessDown++;   // «Неупокоенные»: a shade laid to rest for good
-  else if (s.challenges.length && !s.won && restlessOn(s) && restlessOk(e) && s.rng() < CONFIG.restless.chance) restlessQueue(s, e);
+  else if (!apart && s.challenges.length && !s.won && restlessOn(s) && restlessOk(e) && s.rng() < CONFIG.restless.chance) restlessQueue(s, e);
   s.events.push('kill');
 }
 
@@ -6280,7 +6368,7 @@ function winRun(s, lord) {
   if (again) s.lordsDown++;
   addGold(s, CONFIG.finale.gold);
   clearHazards(s, s.hero.x, s.hero.y, 1e9);
-  s.risers = [];
+  s.risers = []; s.helms = [];
   for (const e of s.enemies) {
     if (e === lord || e.dead) continue;
     e.dead = true;
@@ -10097,6 +10185,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.helms = s.helms || []; for (const k of ['helmN', 'helmKicks', 'helmRises', 'helmHits', 'helmKills', 'helmChains', 'helmBest']) s[k] = s[k] || 0;   // and before the knight's helmet (C276)
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
@@ -10144,7 +10233,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

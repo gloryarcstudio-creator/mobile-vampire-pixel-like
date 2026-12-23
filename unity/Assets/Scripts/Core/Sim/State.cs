@@ -486,6 +486,8 @@ namespace Twilight.Core
         public double heronFlights = double.NaN, heronJabs = double.NaN, heronHits = double.NaN, heronFoes = double.NaN, heronKills = double.NaN, heronGulps = double.NaN;   // Цапля
         public double tumbleN = double.NaN, tumbleHits = double.NaN, tumbleKills = double.NaN, tumbleBursts = double.NaN, tumbleBurstKills = double.NaN, tumbleBest = double.NaN, tumbleYoung = double.NaN;
         public double augerN = double.NaN, augerBores = double.NaN, augerKills = double.NaN, augerLine = double.NaN, augerLineKills = double.NaN, augerPulls = double.NaN, augerBest = double.NaN;   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one bush took, young bushes let go (Суховей)
+        public List<Helm> helms;                           // Шлем латника: the helmets of felled knights, lying, kicked or come to rest
+        public double helmN = double.NaN, helmKicks = double.NaN, helmRises = double.NaN, helmHits = double.NaN, helmKills = double.NaN, helmChains = double.NaN, helmBest = double.NaN;   // …rolled aside, kicked, knights that stood again, foes struck, felled, helmets sent on by another, most foes one struck
         public List<Stub> stubs;                           // Свечница: candle stubs burning in their pools of wax
         public double stubN = double.NaN, stubStuck = double.NaN, stubPricked = double.NaN;   // …how many were left, foes that got wax on them, foes pricked for the wax alone
         public double dollPins = double.NaN, dollHits = double.NaN, dollKills = double.NaN, dollKinds = double.NaN, dollBest = double.NaN;   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
@@ -1189,6 +1191,7 @@ namespace Twilight.Core
         public double hookCd = double.NaN;
         public double umbraAt = double.NaN;
         public bool called;
+        public bool helmed;   // Шлем латника: a knight that has stood up again once
         public double stx = double.NaN;
         public double sty = double.NaN;
         public double lungeV = double.NaN;
@@ -1693,6 +1696,7 @@ namespace Twilight.Core
         public double t = double.NaN;
         public double life = double.NaN;
         public string how;
+        public bool apart;   // die: a knight fell apart, his helmet rolled aside
         public string sprite;
         public bool flip;
         public bool elite;
@@ -1980,6 +1984,16 @@ namespace Twilight.Core
         public bool dead;
         public bool wild;     // «Забытые капканы»: an old one laid by the trial
         public bool hero;     // shut on the hero's leg
+    }
+
+    // s.helms[] (Шлем латника): 'lie', 'fly', 'rest' (or 'gone'); where the plates lie (px, py); how it rolls; whom this kick
+    // struck; the knight's full health and crystal
+    public sealed partial class Helm
+    {
+        public string st, type;
+        public double x = double.NaN, y = double.NaN, px = double.NaN, py = double.NaN, vx = double.NaN, vy = double.NaN;
+        public double t = double.NaN, rot = double.NaN, run = double.NaN, n = double.NaN, hp = double.NaN, xp = double.NaN, seed = double.NaN;
+        public List<double> hits;
     }
 
     // s.stubs[] (Свечница)

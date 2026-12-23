@@ -76,6 +76,7 @@ namespace Twilight.Core
         public CfgMurk murk;
         public CfgFunnel funnel;
         public CfgMill mill;
+        public CfgHelm helm;
         public CfgPendulum pendulum;
         public CfgSail sail;
         public CfgCaravan caravan;
@@ -1196,6 +1197,34 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double life = double.NaN;
         public double crack = double.NaN;
+        public double far = double.NaN;
+    }
+
+    public sealed partial class CfgHelm
+    {
+        public double chance = double.NaN;
+        public double max = double.NaN;
+        public double roll = double.NaN;
+        public double settle = double.NaN;
+        public double gather = double.NaN;
+        public double back = double.NaN;
+        public double rise = double.NaN;
+        public double wait = double.NaN;
+        public double r = double.NaN;
+        public double wide = double.NaN;
+        public double speed = double.NaN;
+        public double dash = double.NaN;
+        public double aim = double.NaN;
+        public double cone = double.NaN;
+        public double xp = double.NaN;
+        public double drag = double.NaN;
+        public double min = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double keep = double.NaN;
+        public double stop = double.NaN;
+        public double pass = double.NaN;
+        public double fade = double.NaN;
         public double far = double.NaN;
     }
 
@@ -2361,6 +2390,7 @@ namespace Twilight.Core
         public EnemyDefJab jab;
         public EnemyDefRise rise;
         public double armor = double.NaN;
+        public bool plates;
         public EnemyDefRaise raise;
         public double[] lamp;
         public EnemyDefWatch watch;

@@ -39,8 +39,12 @@ namespace Twilight.Parity
                     // loadRun lets go of a gem eater's chosen gem (a copy after the load): compare without them
                     var held = new List<KeyValuePair<Foe, Gem>>();
                     foreach (var e in s.enemies) if (e.gem != null) { held.Add(new KeyValuePair<Foe, Gem>(e, e.gem)); e.gem = null; }
+                    // two arrows in the air share the config's `stick`; loaded, each has its own copy: compare with copies here too
+                    var sticks = new List<KeyValuePair<Hazard, EnemyDefRangedStick>>();
+                    foreach (var z in s.hazards) if (z.stick != null) { sticks.Add(new KeyValuePair<Hazard, EnemyDefRangedStick>(z, z.stick)); z.stick = new EnemyDefRangedStick { mul = z.stick.mul, kb = z.stick.kb }; }
                     string before = StateDump.Canon(s);
                     foreach (var kv in held) kv.Key.gem = kv.Value;
+                    foreach (var kv in sticks) kv.Key.stick = kv.Value;
                     var diff = TopDiff(before, StateDump.Canon(l1));
                     diff.RemoveAll(Reset.Contains);
                     if (diff.Count > 0)

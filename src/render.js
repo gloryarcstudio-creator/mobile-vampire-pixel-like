@@ -414,7 +414,7 @@ function createRenderer(canvas) {
           z: feet + (r3 - 0.5) * 4, t: 0, life: (big ? 1.6 : 0.85) + r3 * 0.4 });
       });
     }
-    if (kind === 'debris') return;
+    if (kind === 'debris' || f.apart) return;   // (a knight whose helmet rolled aside: helmLie draws his plates)
     marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' || kind === 'rust' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
     if (marks.length > 80) marks.shift();
   }
@@ -3266,6 +3266,46 @@ function createRenderer(canvas) {
   // it sinks into the sand, the sail furled; under the hero (drawn with him, see the hero) under full sail
   // Жернов: the stone on its edge, turning as it rolls; at rest with the hero near, pale chevrons on the ground show which
   // way a push sends it; cracks run over its face in its last seconds
+  // Шлем латника: the plates of a felled knight in a heap, his helmet rolled aside with the ember in its slit. Twelve sparks
+  // round the helmet light one by one: when the ring is full he stands. In the last second and a half the plates rattle and
+  // creep to it
+  const PLATE_AT = [[-7, 0], [5, 2], [-1, -3], [10, -1]], PLATE_TO = [[-2, 1], [-7, 1], [6, 2], [8, -2]];
+  function helmTurned(m, x, y, dark, a) {   // the helmet turned by its roll, in eighths; stopped, it lies on a side
+    const sp = SP.helmet[dark ? 1 : 0], st = m.vx || m.vy ? Math.PI / 4 : Math.PI / 2;
+    l.globalAlpha = a; l.save(); l.translate(Math.round(x), Math.round(y)); l.rotate(Math.round(m.rot / st) * st); l.drawImage(sp.n, -Math.floor(sp.w / 2), -Math.floor(sp.h / 2)); l.restore(); l.globalAlpha = 1;
+  }
+  function helmLie(s, m, X, Y) {
+    const C = CONFIG.helm, cx = Math.round(X(m.x)), cy = Math.round(Y(m.y)), ax = X(m.px), ay = Y(m.py);
+    if (cx < -60 || cy < -60 || cx > W + 60 || cy > H + 60) return;
+    const q = Math.max(0, m.t - C.gather + 1.5) / 1.5, g = q * q, drop = m.t < 0.22 ? (1 - m.t / 0.22) * 12 : 0;
+    for (let i = 0; i < 4; i++) {
+      const r = q > 0 ? Math.round(Math.sin(s.t * 46 + i * 2 + m.seed) * 0.8) : 0;
+      const x = ax + PLATE_AT[i][0] + (cx + PLATE_TO[i][0] - ax - PLATE_AT[i][0]) * g + r, y = ay + PLATE_AT[i][1] + (cy + PLATE_TO[i][1] - ay - PLATE_AT[i][1]) * g - drop * (1 + i * 0.3);
+      l.globalAlpha = 0.35; l.fillStyle = '#0c0808'; l.fillRect(Math.round(x) - 4, Math.round(y) + 3, 8, 2); l.globalAlpha = 1;
+      spr('plates', i, x, y, i === 1);
+    }
+    const lit = m.t / C.gather * 12;
+    for (let i = 0; i < 12; i++) {
+      const b = -Math.PI / 2 + i * Math.PI / 6, on = i < lit;
+      l.fillStyle = on ? (q > 0 && Math.floor(s.t * 10) % 2 ? '#fff0b0' : '#ffb04a') : 'rgba(255,190,110,0.28)';
+      l.fillRect(Math.round(cx + Math.cos(b) * 12), Math.round(cy + Math.sin(b) * 6) + 1, on ? 2 : 1, 1);
+    }
+    pxEllipse(l, cx, cy + 3, 6, 2, 'rgba(8,4,4,0.45)');
+    const beat = 0.7 + 0.3 * Math.sin(s.t * (4 + 10 * q) + m.seed);
+    l.globalCompositeOperation = 'lighter'; glow(cx, cy - 2, 11 + 5 * q, 'rgba(255,140,50,A)', (0.3 + 0.3 * q) * beat); l.globalCompositeOperation = 'source-over';
+    helmTurned(m, cx, cy - 2 - drop - (q > 0 ? Math.floor(s.t * 14) % 2 : 0), false, 1);
+  }
+  function helmFly(s, m, cx, cy) {   // kicked, it goes in low hops, spinning, embers streaming off it; at rest it lies dark and fades
+    if (cx < -40 || cy < -40 || cx > W + 40 || cy > H + 40) return;
+    const fly = m.st === 'fly', v = Math.hypot(m.vx, m.vy), z = fly ? Math.abs(Math.sin(m.run / 17)) * Math.min(7, v / 24) : 0, a = fly ? 1 : Math.max(0, 1 - m.t / CONFIG.helm.fade);
+    l.globalAlpha = a; pxEllipse(l, Math.round(cx), Math.round(cy) + 3, 6 - z * 0.3, 2, 'rgba(8,4,4,0.45)'); l.globalAlpha = 1;
+    if (fly && v > 0) {
+      const ux = m.vx / v, uy = m.vy / v;
+      for (let k = 3; k >= 1; k--) helmTurned(m, cx - ux * k * 7, cy - 3 - z - uy * k * 7, false, 0.3 - k * 0.07);   // its ghosts behind it
+      for (let i = 0; i < 5; i++) { const q = (s.t * 5 + i / 5) % 1; l.fillStyle = i % 2 ? '#ffb04a' : '#ff7a24'; l.fillRect(Math.round(cx - ux * (8 + q * 20) + Math.sin(i * 2.4) * 3), Math.round(cy - 4 - z - uy * (8 + q * 20) + Math.cos(i * 3.1) * 3 - q * 4), 1, 1); }
+    }
+    helmTurned(m, cx, cy - 3 - z, !fly, a);
+  }
   function drawMill(s, m, X, Y) {
     const C = CONFIG.mill, h = s.hero, cx = X(m.x), gy = Y(m.y), v = Math.hypot(m.vx, m.vy);
     const drop = m.t < 0.22 ? Math.round((1 - m.t / 0.22) ** 2 * 34) : 0;
@@ -4356,6 +4396,7 @@ function createRenderer(canvas) {
 
     stepDeaths(s, fdt);
     drawMarks(X, Y, s);
+    for (const m of s.helms) if (m.st === 'lie') helmLie(s, m, X, Y);   // Шлем латника: the fallen knight's plates and helmet
     // Свечница: a foe her pin felled lies as a pool of wax with a candle stub burning in the middle: the pool runs out
     // over the first beat, the stub burns down, and at the end the flame goes out in a wisp and the wax sinks away
     if (s.stubs.length) for (const p of s.stubs) stubGround(s, p, X(p.x), Y(p.y));
@@ -5102,6 +5143,7 @@ function createRenderer(canvas) {
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.sail && !s.sail.ride && s.sail.end !== 'wreck') actors.push({ sailB: s.sail, x: s.sail.x, y: s.sail.y - CONFIG.bog.foot });
+    for (const m of s.helms) if (m.st !== 'lie') actors.push({ helmF: m, x: m.x, y: m.y - CONFIG.bog.foot });
     if (s.mill) actors.push({ millS: s.mill, x: s.mill.x, y: s.mill.y - CONFIG.bog.foot });
     if (s.plough && s.plough.end !== 'dust') actors.push({ ploughP: s.plough, x: s.plough.x, y: s.plough.y - CONFIG.bog.foot });
     if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
@@ -5504,6 +5546,7 @@ function createRenderer(canvas) {
       if (a.wispL) { drawWisp(s, a.wispL, X, Y); continue; }
       if (a.watchF) { drawWatch(s, a.watchF, X, Y); continue; }
       if (a.sailB) { drawSailBoat(s, a.sailB, X, Y); continue; }
+      if (a.helmF) { helmFly(s, a.helmF, X(a.helmF.x), Y(a.helmF.y)); continue; }
       if (a.millS) { drawMill(s, a.millS, X, Y); continue; }
       if (a.ploughP) { drawPlough(s, a.ploughP, X, Y); continue; }
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
@@ -6690,6 +6733,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind === 'jet') { const L = ENEMIES[z.by].jet.len, ux = Math.cos(z.a), uy = Math.sin(z.a); for (let i = 1; i <= 3; i++) light(X(z.x + ux * L * i / 3.5), Y(z.y + uy * L * i / 3.5), 22, 0.75); }   // Горнодув's jet lights the night
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun' && z.kind !== 'jet') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        for (const m of s.helms) if (m.st !== 'rest') light(X(m.x), Y(m.y) - 3, m.st === 'fly' ? 20 : 16, 0.6);   // the ember in a knight's helmet
         for (const p of s.stubs) if (CONFIG.hero.stub.life - p.t > 0.6) light(X(p.x), Y(p.y) - 6, 26, 0.55 * Math.min(1, p.t / 0.25));   // Свечница's candle stubs
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
@@ -8631,6 +8675,19 @@ function createRenderer(canvas) {
         }
         l.fillStyle = `rgba(255,170,90,${(1 - k).toFixed(3)})`;
         for (let i = 0; i < 4; i++) l.fillRect(Math.round(cx + f.dx * (8 + k * 18) + sx * (i - 1.5) * 4), Math.round(cy + f.dy * (8 + k * 18) + sy * (i - 1.5) * 3), 1, 1);
+      } else if (f.type === 'helmkick') {   // Шлем латника: the boot lands: dust back, a white arc ahead
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 2, a = Math.atan2(f.dy, f.dx);
+        l.strokeStyle = `rgba(255,244,214,${(0.9 * (1 - k)).toFixed(2)})`; l.lineWidth = 2; l.beginPath(); l.arc(cx, cy, 6 + k * 12, a - 0.9, a + 0.9); l.stroke();
+        for (let i = 0; i < 6; i++) { const b = a + Math.PI + (i - 2.5) * 0.3, d = 4 + k * (12 + (i % 3) * 5); l.fillStyle = `rgba(190,176,150,${(0.8 * (1 - k)).toFixed(2)})`; l.fillRect(Math.round(cx + Math.cos(b) * d), Math.round(cy + 4 + Math.sin(b) * d * 0.6), 2, 1); }
+      } else if (f.type === 'helmhit') {   // …it rings off a foe: a star and sparks
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)) - 4, r = Math.round(7 * (1 - k)) + 1;
+        l.fillStyle = k < 0.4 ? '#ffffff' : '#ffd27a'; l.fillRect(cx - r, cy, r * 2 + 1, 1); l.fillRect(cx, cy - r, 1, r * 2 + 1); l.fillRect(cx - 1, cy - 1, 3, 3);
+        for (let i = 0; i < 5; i++) { const b = i * 1.26 + f.n, d = 4 + k * 14; l.fillStyle = `rgba(255,170,80,${(1 - k).toFixed(2)})`; l.fillRect(Math.round(cx + Math.cos(b) * d), Math.round(cy + Math.sin(b) * d), 1, 1); }
+      } else if (f.type === 'helmrise') {   // …nobody kicked it: the plates snap together
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.strokeStyle = `rgba(255,160,70,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, 8 + k * 14, 3.5 + k * 6, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 8; i++) { const b = i * 0.785 + f.seed, d = 14 * (1 - k); l.fillStyle = i % 2 ? '#bb8858' : '#ffb04a'; l.globalAlpha = 1 - k * 0.6; l.fillRect(Math.round(cx + Math.cos(b) * d), Math.round(cy - 4 - k * 16 + Math.sin(b) * d * 0.5), 2, 1); }
+        l.globalAlpha = 1;
       } else if (f.type === 'millland' || f.type === 'millcrush') {   // Жернов: it drops on its edge (a ring of dust); it runs over a foe (grit and a flash)
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), land = f.type === 'millland';
         l.strokeStyle = `rgba(214,202,174,${(0.8 * (1 - k)).toFixed(2)})`; l.lineWidth = 1;
@@ -9098,6 +9155,10 @@ function createRenderer(canvas) {
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
       else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? '#a6ffe6' : f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
       l.globalAlpha = 1;
+    }
+    for (const f of s.fx) if (f.type === 'helmcount') {   // Шлем латника: how many one kick struck
+      const q = f.t / f.life;
+      l.globalAlpha = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4; digits(X(f.x), Y(f.y) - 12 - Math.round(q * 8), '×' + f.n, f.t < 0.08 ? '#ffffff' : f.n > 9 ? '#ff9a3c' : '#ffd54a', 2); l.globalAlpha = 1;
     }
     // Серия: a mark reached, «×100» swells in over the hero, rises and fades, a ring of its colour runs out at his feet
     for (const f of s.fx) if (f.type === 'streak') {

@@ -209,6 +209,7 @@ namespace Twilight.Core
             if (s.shackle != null) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
             if (s.chalk != null) chalkSystem(s, dt);
             if (s.mill != null || s.t >= s.millT) millSystem(s, dt);
+            if (s.helms.Count > 0) helmSystem(s, dt);   // Шлем латника
             if (s.pend != null || s.t >= s.pendT) pendSystem(s, dt);
             if (s.mirage != null) mirageSystem(s, dt);
             if (st.mark > 0 || !Undef(s.markId)) markSystem(s);

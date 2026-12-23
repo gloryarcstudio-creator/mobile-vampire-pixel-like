@@ -155,7 +155,7 @@ namespace Twilight.App
             ["icebreak"] = ("thinice", 0.3),
             ["carrion"] = ("carrion", 0.3),
             ["caravanup"] = ("caravan", 0.6),
-            ["millup"] = ("mill", 0.6),
+            ["millup"] = ("mill", 0.6), ["helmfall"] = ("helm", 0.5),
             ["pendup"] = ("pendulum", 0.6),
             ["riftcrack"] = ("rift", 0.3),
             ["raiseup"] = ("necro", 0.6),

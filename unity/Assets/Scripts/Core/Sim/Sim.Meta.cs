@@ -138,7 +138,7 @@ namespace Twilight.Core
                 ["magpies"] = Or(meta?.beasts?["magpie"] ?? double.NaN, 0) + Or(s.killsBy?["magpie"] ?? double.NaN, 0),
                 ["vows"] = Z(s.vowsKept), ["rainsDry"] = Z(s.rainsDry), ["herdBest"] = Z(s.herdBest),
                 ["thunderBest"] = Math.Max(Z(s.thunderBest), s.thunder != null && s.thunder.@out < 0 ? s.thunder.kills : 0),
-                ["caveBest"] = Z(s.caveBest), ["gasBest"] = Z(s.gasBest), ["veinDone"] = Z(s.veinDone), ["funnelBest"] = Z(s.funnelBest),
+                ["caveBest"] = Z(s.caveBest), ["helmBest"] = Z(s.helmBest), ["gasBest"] = Z(s.gasBest), ["veinDone"] = Z(s.veinDone), ["funnelBest"] = Z(s.funnelBest),
                 ["fairies"] = Z(s.fairyDone), ["wispChains"] = Z(s.wispChains),
                 ["murkBest"] = Math.Max(Z(s.murkBest), s.murk != null ? s.murk.most : 0), ["watchHeld"] = Z(s.watchHeld),
                 ["sailBest"] = Math.Max(Z(s.sailBest), s.sail != null && s.sail.ride ? s.sail.rams : 0),

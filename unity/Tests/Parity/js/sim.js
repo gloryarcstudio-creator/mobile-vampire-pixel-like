@@ -24,8 +24,13 @@ function loadSim() {
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
 // drained bar and its spill when it falls show up in a trace
 let plN = -1, plA = 0;
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm) {
   const h = s.hero;
+  if (toHelm && s.helms.length) {   // --to-helm: straight at the nearest helmet of a fallen knight (Шлем латника) within 120
+    let m = null, bd = 120;
+    for (const o of s.helms) if (o.st === 'lie') { const d = Math.hypot(o.x - s.hero.x, o.y - s.hero.y - 9); if (d < bd) { bd = d; m = o; } }
+    if (m && bd > 1) return { x: (m.x - s.hero.x) / bd, y: (m.y - s.hero.y - 9) / bd };
+  }
   if (toLeech) {
     let best = null, bd = 160;
     for (const e of s.enemies) { if (e.dead || e.trait !== 'leech') continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; best = e; } }

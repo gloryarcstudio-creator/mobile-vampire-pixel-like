@@ -102,6 +102,96 @@ namespace Twilight.Core
           s.pickups.Add(new Pickup { kind = "chest", x = f.x + 10, y = f.y - CONFIG.bog.foot + 2 });
         }
 
+        // Шлем латника (CONFIG.helm): a felled knight's helmet that rolls aside, the ember in it alive
+        static bool helmFall(Game s, Foe e)
+        {
+          var C = CONFIG.helm;
+          if (e.helmed || e.boss || e.elite || e.restless || e.swallowed || s.helms.Count >= C.max || (s.finale && !s.endless) || s.rng() >= C.chance) return false;
+          double a = Atan2(e.y - s.hero.y, e.x - s.hero.x) + (s.rng() - 0.5) * 2, y = e.y + e.r * 0.6;   // more or less away from the hero
+          s.helms.Add(new Helm { st = "lie", type = e.type, x = e.x, y = y, px = e.x, py = y, vx = Cos(a) * C.roll, vy = Sin(a) * C.roll * 0.7, t = 0, rot = 0, run = 0, n = 0, hits = new List<double>(), hp = e.maxHp, xp = e.xp, seed = (e.id * 13) % 97 });
+          s.helmN++; s.events.Add("helmfall");
+          return true;
+        }
+        // a walker a helmet can strike: nobody in the air or out of reach, nor one on the hero's side
+        static bool helmTarget(Foe e) => !e.prop && trapWalker(e, ENEMIES[e.type]) && e.thrall == null && !e.calm;
+        // off it goes along (ux, uy) at v, turned to the nearest walker close to that way; the knight stays down
+        static void helmKick(Game s, Helm m, double ux, double uy, double v)
+        {
+          var C = CONFIG.helm;
+          double bx = ux, by = uy, bd = C.aim;
+          forEnemiesNear(s, m.x, m.y, C.aim, e => {
+            if (!helmTarget(e)) return true;
+            double dx = e.x - m.x, dy = e.y + e.r * 0.5 - m.y, d = Or(Hypot(dx, dy), 0.01);
+            if (d < bd && (dx * ux + dy * uy) / d > C.cone) { bd = d; bx = dx / d; by = dy / d; }
+            return true;
+          });
+          m.st = "fly"; m.t = 0; m.vx = bx * v; m.vy = by * v; m.n = 0; m.hits = new List<double>();
+          dropGem(s, m.px, m.py, m.xp * C.xp);
+          addFx(s, new Fx { type = "helmkick", x = m.x, y = m.y, dx = bx, dy = by, t = 0, life = 0.3 });
+          s.helmKicks++; s.events.Add("helmkick");
+        }
+        internal static void helmSystem(Game s, double dt)
+        {
+          var C = CONFIG.helm; var h = s.hero; double hx = h.x, hy = h.y + CONFIG.bog.foot; var src = s.dmgSrc;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          bool gone = false;
+          for (int i = 0, n = s.helms.Count; i < n; i++) {   // (one felled by a helmet may add another)
+            var m = s.helms[i];
+            m.t += dt;
+            double v = Hypot(m.vx, m.vy);
+            if (v > 0) {
+              m.x += m.vx * dt; m.y += m.vy * dt; m.run += v * dt; m.rot += v * dt / C.r * (m.vx < 0 ? -1 : 1);
+              double f = Exp(-(m.st == "fly" ? C.drag : C.settle) * dt); m.vx *= f; m.vy *= f; v *= f;
+              if (v < (m.st == "fly" ? C.min : 4)) { m.vx = m.vy = 0; v = 0; }
+            }
+            if (m.st == "lie") {
+              double dx = m.x - hx, dy = m.y - hy, d = Hypot(dx, dy);
+              if (d > C.far) { m.st = "gone"; gone = true; }
+              else if (m.t > C.wait && h.moving && h.hp > 0 && !s.over && d < C.r + h.r) {   // the hero runs into it: mostly the way he runs, a little the way it lies
+                double ux = h.dirX + (d > 0.01 ? dx / d : 0) * 0.5, uy = h.dirY + (d > 0.01 ? dy / d : 0) * 0.5, u = Or(Hypot(ux, uy), 1);
+                helmKick(s, m, ux / u, uy / u, C.speed * (h.dashT > 0 ? C.dash : 1));
+              } else if (m.t >= C.gather) {   // the plates have crept together: he stands again
+                var e = spawnEnemy(s, m.type, m.x, m.y - ENEMIES[m.type].r * 0.6);
+                e.hp = e.maxHp * C.back; e.xp = m.xp * C.xp; e.helmed = true; e.riseT = e.riseMax = C.rise;
+                addFx(s, new Fx { type = "helmrise", x = m.x, y = m.y, t = 0, life = 0.7, seed = m.seed });
+                s.helmRises++; s.events.Add("helmrise");
+                m.st = "gone"; gone = true;
+              }
+            } else if (m.st == "fly") {
+              if (v > 0) forEnemiesNear(s, m.x, m.y, C.wide + 10, e => {
+                if (!(v > 0) || !helmTarget(e) || m.hits.Contains(e.id)) return true;
+                double ex = e.x - m.x, ey = e.y + e.r * 0.5 - m.y;
+                if (Hypot(ex, ey) >= C.wide + e.r * 0.8) return true;
+                m.hits.Add(e.id); m.n++; s.helmHits++;
+                double side = ex * m.vy - ey * m.vx >= 0 ? 1 : -1, nx = -m.vy / v * side * 0.6 + m.vx / v * 0.8, ny = m.vx / v * side * 0.6 + m.vy / v * 0.8;
+                damageEnemy(s, e, m.hp * C.dmg, nx, ny, e.boss ? 0 : C.kb);
+                if (e.dead) s.helmKills++;
+                double k = e.boss ? C.stop : C.keep;
+                m.vx *= k; m.vy *= k; v *= k;
+                addFx(s, new Fx { type = "helmhit", x = (m.x + e.x) / 2, y = (m.y + e.y) / 2, t = 0, life = 0.22, n = m.n });
+                s.events.Add("helmhit");
+                return true;
+              });
+              if (v > 0) for (int j = 0; j < n; j++) {   // another helmet lying in the way goes on with it
+                var o = s.helms[j];
+                if (o == m || o.st != "lie" || o.t <= C.wait) continue;
+                double dx = o.x - m.x, dy = o.y - m.y, d = Or(Hypot(dx, dy), 0.01);
+                if (d >= C.r * 2.4) continue;
+                double ux = m.vx / v + dx / d * 0.5, uy = m.vy / v + dy / d * 0.5, u = Or(Hypot(ux, uy), 1);
+                helmKick(s, o, ux / u, uy / u, v * C.pass); s.helmChains++;
+                m.vx *= 0.7; m.vy *= 0.7; v *= 0.7;
+              }
+              if (m.n > s.helmBest) s.helmBest = m.n;
+              if (!(v > 0)) {
+                m.st = "rest"; m.t = 0;
+                if (m.n > 2) addFx(s, new Fx { type = "helmcount", x = m.x, y = m.y, n = m.n, t = 0, life = 1.1 });
+              }
+            } else if (m.t >= C.fade) { m.st = "gone"; gone = true; }
+          }
+          s.dmgSrc = src;
+          if (gone) s.helms.RemoveAll(m => m.st == "gone");
+        }
+
         // Жернов (maps with `mill`): an old millstone comes to rest on its edge near the hero. m.x, m.y is where it stands on the
         // ground (level with the hero's feet). The hero walking (or dashing) into it pushes it off; it rolls, slowing, and crushes
         // the walkers it runs into while it is fast. Placed by a hash of the run's seed (no s.rng)

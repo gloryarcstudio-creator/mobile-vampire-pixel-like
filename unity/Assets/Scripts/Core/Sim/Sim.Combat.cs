@@ -547,7 +547,8 @@ namespace Twilight.Core
           } else if (s.rng() < CONFIG.magnetChance) {
             s.pickups.Add(new Pickup { kind = "magnet", x = e.x, y = e.y });
           }
-          addFx(s, new Fx { type = "die", how = e.swallowed ? "sink" : null, x = e.x, y = e.y, sprite = T(mi) ? mimicSprite(s) : Or(e.spr, ENEMIES[e.type].sprite), flip = s.hero.x < e.x, t = 0, life = e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite = e.elite });   // a funnel's catch goes under
+          bool apart = ENEMIES[e.type].plates && helmFall(s, e);   // Ржавый латник: falls apart, his helmet rolls aside
+          addFx(s, new Fx { type = "die", how = e.swallowed ? "sink" : null, apart = apart, x = e.x, y = e.y, sprite = T(mi) ? mimicSprite(s) : Or(e.spr, ENEMIES[e.type].sprite), flip = s.hero.x < e.x, t = 0, life = e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite = e.elite });   // a funnel's catch goes under
           if (e.elite) addFx(s, new Fx { type = "crown", x = e.x, y = e.y, sprite = Or(e.spr, ENEMIES[e.type].sprite), trait = e.trait, t = 0, life = 0.9 });   // its crown pops off
           addFx(s, new Fx { type = "puff", x = e.x, y = e.y + e.r * 0.6, r = e.r * (e.boss ? 2.5 : 1.4), t = 0, life = e.boss ? 0.7 : 0.4 });
           if (e.boss) {   // a guardian falls: light breaks out of it in its own colour, and the screen flashes
@@ -562,7 +563,7 @@ namespace Twilight.Core
           var pw = chMod(s, "powder", 0, (a, v) => Max(a, v));   // Пороховая ночь: some of the fallen leave a lit charge
           if (pw > 0 && !e.boss && !e.swallowed && s.rng() < pw) s.hazards.Add(new Hazard { kind = "powder", x = e.x, y = e.y, vx = 0, vy = 0, r = CONFIG.powder.r, dmg = 0, t = 0, life = CONFIG.powder.fuse });
           if (e.restless) s.restlessDown++;   // «Неупокоенные»: a shade laid to rest for good
-          else if (T(s.challenges.Count) && !s.won && restlessOn(s) && restlessOk(e) && s.rng() < CONFIG.restless.chance) restlessQueue(s, e);
+          else if (!apart && T(s.challenges.Count) && !s.won && restlessOn(s) && restlessOk(e) && s.rng() < CONFIG.restless.chance) restlessQueue(s, e);
           s.events.Add("kill");
         }
 
@@ -574,7 +575,7 @@ namespace Twilight.Core
           if (again) s.lordsDown++;
           addGold(s, CONFIG.finale.gold);
           clearHazards(s, s.hero.x, s.hero.y, 1e9);
-          s.risers = new List<Riser>();
+          s.risers = new List<Riser>(); s.helms = new List<Helm>();
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
             if (e == lord || e.dead) continue;
             e.dead = true;

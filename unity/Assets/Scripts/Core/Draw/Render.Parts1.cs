@@ -406,7 +406,7 @@ namespace Twilight.Core
               bits.Add(new DeathBit { name = f.sprite, flip = f.flip, c = c, zs = ek, x = f.x + ox / PPU, y = f.y + oy / PPU, vx = (ox * 1.1 + (r1 - 0.5) * 22) * pow, vy = (oy * 0.7 - 28 - r2 * 34) * pow, z = feet + (r3 - 0.5) * 4, t = 0, life = (big ? 1.6 : 0.85) + r3 * 0.4 });
             }
           }
-          if (kind == "debris") return;
+          if (kind == "debris" || f.apart) return;   // (a knight whose helmet rolled aside: helmLie draws his plates)
           marks.Add(new DeathMark { kind = kind, x = f.x, y = feet, t = 0, life = kind == "bones" || kind == "rust" ? 4.5 : 3, col = ENEMY_BLOOD.TryGetValue(f.sprite, out var bc) ? bc : "#c8c0b0", seed = hash(seed, 9), big = big });
           if (marks.Count > 80) marks.RemoveAt(0);
         }

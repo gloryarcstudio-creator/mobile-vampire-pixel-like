@@ -949,6 +949,10 @@ function createAudio() {
     // Жернов: a stone drops on its edge with a deep thump and a creak; a push grinds it off; it crunches the dead it rolls
     // over (a heavy thud on an elite or a guardian); in the end it splits with a crack and the pieces knock down
     millup:     [800, () => { tone(70, 38, 0.35, 'sine', 0.06); scrape(0.25, 0.02); tone(260, 180, 0.22, 'sawtooth', 0.006, 0.18); }],
+    helmfall:   [160, () => { tone(900, 520, 0.05, 'square', 0.006); tone(640, 400, 0.05, 'square', 0.006, 0.07); tone(1180, 860, 0.12, 'sine', 0.01, 0.13); scrape(0.12, 0.006); }],   // Шлем латника: plate clatters down, the helmet rolls aside
+    helmkick:   [90, () => { tone(180, 80, 0.07, 'sine', 0.035); tone(1320, 1180, 0.22, 'triangle', 0.02, 0.01); tone(1980, 1840, 0.14, 'sine', 0.008, 0.01); puff(0.06, 0.012); }],   // kicked: a boot's thump and a ringing pot
+    helmhit:    [50, () => { tone(980, 760, 0.09, 'triangle', 0.015); tone(240, 120, 0.05, 'square', 0.007); }],   // it strikes a foe
+    helmrise:   [300, () => { scrape(0.4, 0.01); tone(300, 520, 0.35, 'sawtooth', 0.005); tone(760, 1040, 0.1, 'triangle', 0.01, 0.34); }],   // the plates close up again
     millkick:   [250, () => { tone(95, 60, 0.12, 'sine', 0.035); scrape(0.3, 0.016); }],
     millkickbig:[250, () => { tone(80, 45, 0.18, 'sine', 0.05); scrape(0.45, 0.022); tone(170, 90, 0.12, 'square', 0.006, 0.02); }],
     millcrush:  [70, () => { tone(140, 60, 0.07, 'sine', 0.03); tone(620, 240, 0.04, 'square', 0.006, 0.01); }],

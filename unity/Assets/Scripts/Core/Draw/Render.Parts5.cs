@@ -233,6 +233,46 @@ namespace Twilight.Core
         // it sinks into the sand, the sail furled; under the hero (drawn with him, see the hero) under full sail
         // Жернов: the stone on its edge, turning as it rolls; at rest with the hero near, pale chevrons on the ground show which
         // way a push sends it; cracks run over its face in its last seconds
+        // Шлем латника: the plates of a felled knight in a heap, his helmet rolled aside with the ember in its slit. Twelve sparks
+        // round the helmet light one by one: when the ring is full he stands. In the last second and a half the plates rattle and
+        // creep to it
+        static readonly double[][] PLATE_AT = { new double[] { -7, 0 }, new double[] { 5, 2 }, new double[] { -1, -3 }, new double[] { 10, -1 } }, PLATE_TO = { new double[] { -2, 1 }, new double[] { -7, 1 }, new double[] { 6, 2 }, new double[] { 8, -2 } };
+        static void helmTurned(Helm m, double x, double y, bool dark, double a) {   // the helmet turned by its roll, in eighths; stopped, it lies on a side
+          var sp = SP["helmet"][dark ? 1 : 0]; double st = m.vx != 0 || m.vy != 0 ? PI / 4 : PI / 2;
+          l.globalAlpha = a; l.save(); l.translate(Round(x), Round(y)); l.rotate(Round(m.rot / st) * st); l.drawImage(sp.n, -Floor((double)sp.w / 2), -Floor((double)sp.h / 2)); l.restore(); l.globalAlpha = 1;
+        }
+        static void helmLie(Game s, Helm m, Func<double, double> X, Func<double, double> Y) {
+          var C = CONFIG.helm; double cx = Round(X(m.x)), cy = Round(Y(m.y)), ax = X(m.px), ay = Y(m.py);
+          if (cx < -60 || cy < -60 || cx > W + 60 || cy > H + 60) return;
+          double q = Max(0, m.t - C.gather + 1.5) / 1.5, g = q * q, drop = m.t < 0.22 ? (1 - m.t / 0.22) * 12 : 0;
+          for (int i = 0; i < 4; i++) {
+            double r = q > 0 ? Round(Sin(s.t * 46 + i * 2 + m.seed) * 0.8) : 0;
+            double x = ax + PLATE_AT[i][0] + (cx + PLATE_TO[i][0] - ax - PLATE_AT[i][0]) * g + r, y = ay + PLATE_AT[i][1] + (cy + PLATE_TO[i][1] - ay - PLATE_AT[i][1]) * g - drop * (1 + i * 0.3);
+            l.globalAlpha = 0.35; l.fillStyle = "#0c0808"; l.fillRect(Round(x) - 4, Round(y) + 3, 8, 2); l.globalAlpha = 1;
+            spr("plates", i, x, y, i == 1);
+          }
+          double lit = m.t / C.gather * 12;
+          for (int i = 0; i < 12; i++) {
+            double b = -PI / 2 + i * PI / 6; bool on = i < lit;
+            l.fillStyle = on ? (q > 0 && Floor(s.t * 10) % 2 != 0 ? "#fff0b0" : "#ffb04a") : "rgba(255,190,110,0.28)";
+            l.fillRect(Round(cx + Cos(b) * 12), Round(cy + Sin(b) * 6) + 1, on ? 2 : 1, 1);
+          }
+          pxEllipse(l, cx, cy + 3, 6, 2, "rgba(8,4,4,0.45)");
+          double beat = 0.7 + 0.3 * Sin(s.t * (4 + 10 * q) + m.seed);
+          l.globalCompositeOperation = "lighter"; glow(cx, cy - 2, 11 + 5 * q, "rgba(255,140,50,A)", (0.3 + 0.3 * q) * beat); l.globalCompositeOperation = "source-over";
+          helmTurned(m, cx, cy - 2 - drop - (q > 0 ? Floor(s.t * 14) % 2 : 0), false, 1);
+        }
+        static void helmFly(Game s, Helm m, double cx, double cy) {   // kicked, it goes in low hops, spinning, embers streaming off it; at rest it lies dark and fades
+          if (cx < -40 || cy < -40 || cx > W + 40 || cy > H + 40) return;
+          bool fly = m.st == "fly"; double v = Hypot(m.vx, m.vy), z = fly ? Abs(Sin(m.run / 17)) * Min(7, v / 24) : 0, a = fly ? 1 : Max(0, 1 - m.t / CONFIG.helm.fade);
+          l.globalAlpha = a; pxEllipse(l, Round(cx), Round(cy) + 3, 6 - z * 0.3, 2, "rgba(8,4,4,0.45)"); l.globalAlpha = 1;
+          if (fly && v > 0) {
+            double ux = m.vx / v, uy = m.vy / v;
+            for (int k = 3; k >= 1; k--) helmTurned(m, cx - ux * k * 7, cy - 3 - z - uy * k * 7, false, 0.3 - k * 0.07);   // its ghosts behind it
+            for (int i = 0; i < 5; i++) { double q = (s.t * 5 + i / 5.0) % 1; l.fillStyle = i % 2 != 0 ? "#ffb04a" : "#ff7a24"; l.fillRect(Round(cx - ux * (8 + q * 20) + Sin(i * 2.4) * 3), Round(cy - 4 - z - uy * (8 + q * 20) + Cos(i * 3.1) * 3 - q * 4), 1, 1); }
+          }
+          helmTurned(m, cx, cy - 3 - z, !fly, a);
+        }
         static void drawMill(Game s, Mill m, Func<double, double> X, Func<double, double> Y)
         {
           var C = CONFIG.mill; var h = s.hero; var cx = X(m.x); var gy = Y(m.y); double v = Hypot(m.vx, m.vy);

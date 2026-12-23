@@ -4677,6 +4677,29 @@ function mkArmored(f) {
   PF.line(p, 20, 12 + b, 20, 20 + b, R.steel[3]); PF.px(p, 18, 13 + b, R.steel[0]); PF.px(p, 22, 18 + b, R.steel[0]);
   return PF.outline(p);
 }
+// Шлем латника: the knight's great helm by itself (frame 0 the ember alive in its slit, 1 gone out), and his plates on the
+// ground: the breastplate, a pauldron, the gauntlet, the dented shield
+const HELMET = ['#241c1c', '#54464a', '#867a80', '#b6aeb2', '#e6e0dc'];   // worn iron, paler than the rusty plates, so it is seen in the heap
+function mkHelmet(v) {
+  const p = PF.create(14, 14);
+  PF.box(p, 2, 2.4, 9.4, 9.2, HELMET, { r: 2 });   // a great helm: flat top, straight sides
+  PF.box(p, 3, 1.2, 7.4, 2.4, HELMET.slice(1), { r: 1 });
+  for (const x of [2, 11]) PF.px(p, x, 11, null);   // narrower at the neck
+  PF.box(p, 2.6, 5.4, 8.2, 2, R.void, { r: 0, rim: false, flat: 0 });   // the slit
+  PF.line(p, 7, 2, 7, 4, R.gold[2]); PF.line(p, 7, 8, 7, 11, R.gold[1]); PF.line(p, 2, 4, 11, 4, R.gold[1]); PF.px(p, 7, 4, R.gold[3]);   // a brass cross over the face
+  if (!v) { PF.px(p, 5, 6, R.ember[2]); PF.px(p, 6, 6, R.ember[3]); PF.px(p, 7, 6, R.ember[4]); PF.px(p, 8, 6, R.ember[4]); PF.px(p, 9, 6, R.ember[3]); PF.px(p, 7, 5, R.ember[3]); PF.px(p, 8, 5, R.ember[2]); }
+  for (const [x, y] of [[4, 9], [4, 10], [9, 9], [9, 10]]) PF.px(p, x, y, HELMET[0]);   // breathing holes
+  for (const [x, y] of [[10, 8], [10, 9], [3, 8], [5, 11], [10, 3]]) PF.px(p, x, y, RUST[3]);   // rust running down it
+  return PF.outline(p);
+}
+function mkPlates(k) {
+  const p = PF.create(k === 3 ? 14 : 13, 10);
+  if (k === 0) { PF.box(p, 1.4, 2, 10, 6, RUST, { r: 2.4 }); PF.line(p, 6.4, 2.6, 6.4, 7, RUST[1]); PF.px(p, 3, 4, RUST[4]); PF.px(p, 9, 6, IRON[2]); }
+  else if (k === 1) { PF.ellipse(p, 6, 5, 4, 2.8, RUST, { bias: 0.4 }); PF.line(p, 3, 6, 9, 6, RUST[1]); PF.px(p, 5, 3, RUST[4]); }
+  else if (k === 2) { PF.box(p, 2, 3.4, 5, 3.4, RUST, { r: 1 }); for (const y of [3, 5, 6]) PF.line(p, 7, y, 9, y, RUST[3]); PF.px(p, 3, 4, RUST[4]); }
+  else { PF.ellipse(p, 6.6, 5, 5.6, 3.2, R.steel.slice(0, 4), { bias: 0.3 }); PF.ellipse(p, 6.6, 5, 3.6, 1.8, RUST.slice(1), { rim: false, flat: 0.3 }); PF.px(p, 6, 5, R.steel[3]); PF.px(p, 7, 5, R.steel[2]); }
+  return PF.outline(p);
+}
 // Павший знаменосец: a skeleton of the outpost's garrison in rusted mail and a crimson tabard, an iron sallet on his skull,
 // holding up the garrison's tattered crimson banner with a pale tower on it; the cloth ripples from frame to frame
 const BANNER = ['#2a0810', '#5e1420', '#962430', '#c8443e', '#f07a5e'];
@@ -7441,6 +7464,8 @@ const SPRITES = {
   sentryHorn: { n: 2, make: f => mkSentry(f, true) },
   worm:     { n: 4, make: mkWorm },
   armored:  { n: 4, make: mkArmored },
+  helmet:   { n: 2, make: mkHelmet },   // Шлем латника
+  plates:   { n: 4, make: mkPlates },
   irongolem:{ n: 4, make: f => mkGolem(f, { stone: IRON, moss: RUST.slice(1), rune: R.ember, shard: R.stone }) },
   column:   { n: 1, make: mkColumn },
   rubble:   { n: 2, make: mkRubble },

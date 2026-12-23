@@ -38,6 +38,10 @@ namespace Twilight.Core
           else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? "#a6ffe6" : f.snow ? "#b9efff" : f.charm ? "#7ff0c8" : f.ward ? "#9cc8ff" : f.bound ? "#f0a850" : f.plate ? "#b8bcc8" : f.tick ? (f.hot > s.t ? "#ff9a3c" : "#ffcf9e") : f.v >= 30 ? "#ffd54a" : "#ffffff");   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
           l.globalAlpha = 1;
         } }
+        foreach (var f in s.fx) if (f.type == "helmcount") {   // Шлем латника: how many one kick struck
+          double q = f.t / f.life;
+          l.globalAlpha = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4; digits(X(f.x), Y(f.y) - 12 - Round(q * 8), "×" + JsNum.ToString(f.n), f.t < 0.08 ? "#ffffff" : f.n > 9 ? "#ff9a3c" : "#ffd54a", 2); l.globalAlpha = 1;
+        }
         // Серия: a mark reached, «×100» swells in over the hero, rises and fades, a ring of its colour runs out at his feet
         for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "streak") {
           var q = f.t / f.life; var c = STREAK_TINT[(int)Min(STREAK_TINT.Length - 1, f.tier - 1)]; var hx = X(h.x); var hy = Y(h.y);

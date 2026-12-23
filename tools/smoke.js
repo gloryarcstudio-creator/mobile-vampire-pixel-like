@@ -6970,6 +6970,43 @@ const META = {
     wareT.four && wareT.seen === 6 && wareT.kinds >= 4 && wareT.b1 && !wareT.b2 && wareT.spent === wareT.p1 && wareT.m[0] === 1 && wareT.m[1] === 1.06 && wareT.m[2] === 1.12
       && wareT.whets === 2 && wareT.chest === 1 && wareT.pending === 1 && wareT.icons, JSON.stringify(wareT));
 
+  // Шлем латника: a felled knight falls apart, his helmet rolls aside. Left alone, after `gather` s he stands again with
+  // half his health and does so only once; a plain skeleton leaves no helmet. Kicked (the hero runs into it) it flies on,
+  // strikes the walkers in its way but not the bat over it, sends on another helmet lying there, and both knights stay
+  // down; standing still beside it does nothing. An elite knight leaves none
+  const helmT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.helm, mk = () => {
+      const g = createGame(5, { map: 'ruins', god: true });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.weapons.length = 0; g.stats.crit = -1; return g;
+    };
+    const was = C.chance; C.chance = 1;
+    const put = (g, t, x, y, hp) => { const e = S.spawnEnemy(g, t, g.hero.x + x, g.hero.y + y); if (hp) e.hp = e.maxHp = hp; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const run = (g, n, inp) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } return ev; };
+    const kill = (g, e) => S.damageEnemy(g, e, 1e6, 0, 0, 0);
+    // left alone
+    let g = mk(); const k1 = put(g, 'armored', 60, 0), hp = k1.maxHp; kill(g, k1); kill(g, put(g, 'skeleton', -60, 0));
+    const a = { helms: g.helms.length, fell: g.events.includes('helmfall') }; run(g, 30);
+    a.rolled = Math.hypot(g.helms[0].x - g.helms[0].px, g.helms[0].y - g.helms[0].py) > 5;
+    const evA = run(g, Math.round(C.gather * 60) - 28), up = g.enemies.find(e => e.type === 'armored' && !e.dead);
+    a.up = !!up && evA.includes('helmrise') && up.helmed && Math.abs(up.hp / hp - C.back) < 0.02 && up.riseT > 0 && g.helms.length === 0;
+    run(g, 70); if (up) { up.speed = 0; kill(g, up); } run(g, 2); a.once = g.helms.length === 0 && g.helmN === 1;
+    const el = put(g, 'armored', 40, 0); makeElite(g, el, 'ward'); el.trait = null; for (let i = 0; i < 9 && !el.dead; i++) kill(g, el); a.elite = el.dead && g.helms.length === 0;
+    // kicked
+    g = mk(); const h = g.hero, foot = S.CONFIG.bog.foot;
+    const lay = (x, y) => { kill(g, put(g, 'armored', x, y)); const m = g.helms[g.helms.length - 1]; m.vx = m.vy = 0; m.x = m.px = h.x + x; m.y = m.py = h.y + foot + y; return m; };
+    const m1 = lay(11, 0), m2 = lay(70, 0); run(g, 40);
+    const b = { still: m1.st + m2.st }, sk = [put(g, 'skeleton', 40, 4), put(g, 'rat', 52, 5)], bat = put(g, 'bat', 46, 6, 500), k2 = put(g, 'convict', 100, 4, 1e4);
+    const worth = () => g.xp + g.gems.reduce((v, q) => v + q.v, 0), had = worth(), evB = run(g, 6, { x: 1, y: 0 }); b.st = m1.st; b.dir = m1.vx > 100 && Math.abs(m1.vy) < m1.vx * 0.4; b.gem = worth() - had;
+    evB.push(...run(g, 150)); Object.assign(b, { felled: sk.every(e => e.dead), bat: bat.hp === 500, hurt: k2.hp < 1e4, kicks: g.helmKicks, chains: g.helmChains, best: g.helmBest, hits: g.helmHits,
+      ev: evB.includes('helmkick') && evB.includes('helmhit') });
+    run(g, Math.round(C.gather * 60)); b.down = !g.enemies.some(e => e.type === 'armored' && !e.dead) && g.helmRises === 0 && g.helms.length === 0;
+    C.chance = was;
+    return { a, b, spr: S.renderer.sprite('helmet', 1).width };
+  });
+  check('Ржавый латник: рассыпается, и если шлем не тронуть, через 4,5 с встаёт с половиной здоровья, но только раз; пнутый на бегу шлем летит, валит пеших, а не летучих, толкает другой шлем, и оба латника больше не встают; элита шлема не роняет',
+    helmT.a.helms === 1 && helmT.a.fell && helmT.a.rolled && helmT.a.up && helmT.a.once && helmT.a.elite && helmT.b.still === 'lielie' && helmT.b.st === 'fly' && helmT.b.dir && helmT.b.gem >= 3 && helmT.b.felled && helmT.b.bat
+      && helmT.b.hurt && helmT.b.kicks === 2 && helmT.b.chains === 1 && helmT.b.best >= 2 && helmT.b.ev && helmT.b.down && helmT.spr > 10, JSON.stringify(helmT));
   // Набат: the bell tolls, foes rush, an armored knight's plate soaks small hits, a kill drops double experience
   await game(() => { const S = window.__sr, g = S.game, h = g.hero; g.alarmT = g.t;
     const b = document.getElementById('banner'); window.__banners = [];   // every banner shown: a pickup's own banner may take its place

@@ -490,6 +490,16 @@ const CONFIG = {
   // for the last `crack` s); left `far` behind, it is lost. Placed by a hash of the run's seed, not s.rng. Not in the finale
   mill: { first: 330, every: 180, dist: [42, 60], r: 9, kick: 135, dash: 1.5, drag: 1.4, min: 10, crush: 40, slow: 0.95,
           elite: 0.3, eslow: 0.4, boss: 0.06, kb: 170, life: 30, crack: 6, far: 300 },
+  // Шлем латника (foes with `plates`): an empty suit of plate, felled, falls apart, and `chance` of the time its helmet rolls
+  // aside (`roll`) with the ember in its slit still alive; no more than `max` lie at once. The plates creep to it, and
+  // `gather` s later the knight stands again with `back` of his health, once. Run into the helmet (from `wait` s on) and it
+  // is kicked off the hero's way at `speed` (× `dash` in a dash), drawn to the nearest walker within `aim` whose bearing is
+  // within `cone` (cosine) of it: that knight never stands again and leaves `xp` of his crystal more. It flies on slowing
+  // (`drag` a second) till under `min`, and strikes every walker within `wide` of its way for `dmg` of the knight's own full health
+  // (thrown `kb`), keeping `keep` of its pace after each (`stop` after a guardian); another helmet lying in its way is sent
+  // on too (`pass` of the pace). Then it lies dark for `fade` s. Left `far` behind, nobody comes for it
+  helm: { chance: 0.5, max: 5, roll: 46, settle: 3, gather: 4.5, back: 0.5, rise: 0.9, wait: 0.35, r: 5, wide: 8, speed: 240, dash: 1.35, aim: 110, cone: 0.82,
+          xp: 0.5, drag: 1.4, min: 36, dmg: 0.6, kb: 120, keep: 0.93, stop: 0.2, pass: 0.9, fade: 1.2, far: 260 },
   // Маятник (maps with `pendulum`): every `every` s (from `first`) a great rusty blade on a chain drops from the ruins'
   // high arch and swings along a line across the hero's way: its middle `dist` ahead of him (anywhere if he stands), the
   // line square to his way (± `turn`), `amp` to each side. It comes down over `warn` s (harmless, its shadow and swing line
@@ -1685,7 +1695,7 @@ const ENEMIES = {
   // which takes `mul` × the arrow's damage, pushed `kb` along its flight: keep the crowd between you and the archers
   archer:   { name: 'Мёртвый стрелок',  sprite: 'archer',   hp: 18,  speed: 24, dmg: 6,  r: 5,  xp: 3, from: 220, weight: 2,
               ranged: { keep: 74, every: 3.6, windup: 0.6, speed: 85, dmg: 6, r: 2.5, life: 3, hand: [8, -2], arrow: true, stick: { mul: 2, kb: 40 } } },   // arrows fly faster than hexes
-  armored:  { name: 'Ржавый латник',    sprite: 'armored',  hp: 60,  speed: 16, dmg: 12, r: 7,  xp: 6, from: 200, weight: 3, armor: 3 },   // each hit loses `armor` damage (at least 1 gets through)
+  armored:  { name: 'Ржавый латник',    sprite: 'armored',  hp: 60,  speed: 16, dmg: 12, r: 7,  xp: 6, from: 200, weight: 3, armor: 3, plates: true },   // each hit loses `armor` damage (at least 1 gets through)
   // keeps his distance and every `every` s raises `n` of `type` around him (runes glow for `windup` s first, then they
   // climb out for `rise` s), never more than `max` at once; the raised give `xp` and crumble to dust when he falls
   necro:    { name: 'Костяной жрец',    sprite: 'necro',    hp: 34,  speed: 22, dmg: 6,  r: 5,  xp: 6, from: 320, weight: 1.4,
@@ -1936,7 +1946,7 @@ const LORE = {
   convict: 'Умер в подвале заставы, прикованный к чугунному ядру, и так и не снял кандалов. Волочит ядро за собой, а подойдя, раскручивает его на цепи вокруг себя: красный круг на земле показывает, где оно пролетит. Ядру всё равно, кого бить, и мертвецы на его пути разлетаются. Раскрутившись, он шатается и пропускает удары.',
   sentry: 'Стоял в дозоре, когда застава пала, и до сих пор обходит стены с фонарём. Идёт мимо, светя перед собой. Попадёшь в свет, он заметит, остановится и затрубит в рог, и из-под плит встанет гарнизон. Пока трубит, его можно успеть сразить.',
   necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
-  armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар.',
+  armored: 'Пустые латы, которые всё ещё несут дозор. Ржавая броня гасит часть каждого удара, так что мелкие удары почти не проходят. Против него нужен тяжёлый удар. Рассыпавшись, латы не всегда затихают: если в шлеме тлеет огонёк, они сползутся к нему и встанут ещё раз. Пни шлем, пока лежит.',
   irongolem: 'Страж заставы, окованный железом. Ударом оземь поднимает из-под плит двух скелетов. Приходит раз в три минуты и роняет сундук.',
   boggolem: 'Страж топи, весь в тине и коряжинах. Ударом оземь поднимает из трясины двух утопленников. Приходит раз в три минуты и роняет сундук.',
   dusklord: 'Хозяин сумерек. В 15:00 поднимается из лужи тени прямо на пути героя и, пока встаёт, неуязвим. Бросает кольца сгустков и зовёт духов. Раненый бросается напролом по прямой, а на последней трети сил впадает в ярость и крутит спираль из сгустков.',
@@ -2320,6 +2330,7 @@ const TIPS = {
   funnel: { run: true, text: 'Пески поют: рядом откроется воронка. Она тянет к середине и глотает врагов, а в самой середине жжёт и тебя. Держись края' },
   sail:   { run: true, text: 'Песчаная ладья! Встань на неё: 12 секунд она мчит тебя по дюнам и таранит врагов. Рули джойстиком, остановить её нельзя' },
   caravan: { run: true, text: 'Призрачный караван! Пройди сквозь верблюда, и с него упадёт тюк с добычей. Тебя призраки пропускают, а толпу нет: перейди караван, и враги застрянут за ним' },
+  helm:   { run: true, text: 'Латник рассыпался, но огонёк в шлеме ещё тлеет: скоро латы сползутся, и он встанет. Пни шлем с разбега: латник уже не поднимется, а шлем полетит в толпу' },
   mill:   { run: true, text: 'Жернов! Врежься в него с разбега, и он покатится, давя мертвецов на пути. Рывком толкнёшь сильнее, так что целься в толпу' },
   banks:  { run: true, text: 'Сугроб погасил выстрел! Встань в сугроб или за него, и сгустки шаманов и чары ворожей увязнут в снегу' },
   thinice: { run: true, text: 'Тонкий лёд проломился под тяжёлым врагом! Веди троллей, йети и щитоносцев по ледяным пятнам: кто тяжёл, провалится и застрянет в воде. Сам по открытой воде бредёшь медленно.' },
@@ -2409,6 +2420,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
+  helmBowl: { name: 'Кегли',            text: 'Сбей 10 врагов одним шлемом ржавого латника', stat: 'helmBest', goal: 10, gold: 120 },
   caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
   gasBlast:  { name: 'Гремучая смесь',   text: 'Пусть один взрыв газа унесёт 12 врагов',  stat: 'gasBest',    goal: 12,   gold: 120 },
   veinHeart: { name: 'Старатель',        text: 'Выработай до сердца три самоцветные жилы за один забег', stat: 'veinDone', goal: 3, gold: 120 },

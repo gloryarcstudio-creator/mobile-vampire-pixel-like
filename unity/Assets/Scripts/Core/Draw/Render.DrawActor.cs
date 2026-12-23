@@ -36,6 +36,7 @@ namespace Twilight.Core
         if (T(s.mirage)) actors.Add(new Foe { mirageD = s.mirage, x = s.mirage.x, y = s.mirage.y });
         if (T(s.watch)) actors.Add(new Foe { watchF = s.watch, x = s.watch.x, y = s.watch.y - 2 / PPU });
         if (T(s.sail) && !s.sail.ride && s.sail.end != "wreck") actors.Add(new Foe { sailB = s.sail, x = s.sail.x, y = s.sail.y - CONFIG.bog.foot });
+        foreach (var m in s.helms) if (m.st != "lie") actors.Add(new Foe { helmF = m, x = m.x, y = m.y - CONFIG.bog.foot });
         if (T(s.mill)) actors.Add(new Foe { millS = s.mill, x = s.mill.x, y = s.mill.y - CONFIG.bog.foot });
         if (s.plough != null && s.plough.end != "dust") actors.Add(new Foe { ploughP = s.plough, x = s.plough.x, y = s.plough.y - CONFIG.bog.foot });
         if (T(s.pend)) { var q = pendPose(s, s.pend); actors.Add(new Foe { pendB = s.pend, x = q.x, y = q.y - CONFIG.bog.foot + 0.02 }); }
@@ -414,6 +415,7 @@ namespace Twilight.Core
           if (T(a.wispL)) { drawWisp(s, a.wispL, X, Y); return; }
           if (T(a.watchF)) { drawWatch(s, a.watchF, X, Y); return; }
           if (T(a.sailB)) { drawSailBoat(s, a.sailB, X, Y); return; }
+          if (a.helmF != null) { helmFly(s, a.helmF, X(a.helmF.x), Y(a.helmF.y)); return; }
           if (T(a.millS)) { drawMill(s, a.millS, X, Y); return; }
           if (a.ploughP != null) { drawPlough(s, a.ploughP, X, Y); return; }
           if (T(a.pendB)) { drawPend(s, a.pendB, X, Y); return; }

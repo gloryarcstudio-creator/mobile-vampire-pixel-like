@@ -1819,6 +1819,19 @@ namespace Twilight.Core
             }
             l.fillStyle = "rgba(255,170,90," + (1 - k).toFixed(3) + ")";
             for (int i = 0; i < 4; i++) l.fillRect(Round(cx + f.dx * (8 + k * 18) + sx * (i - 1.5) * 4), Round(cy + f.dy * (8 + k * 18) + sy * (i - 1.5) * 3), 1, 1);
+          } else if (f.type == "helmkick") {   // Шлем латника: the boot lands: dust back, a white arc ahead
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 2, a = Atan2(f.dy, f.dx);
+            l.strokeStyle = "rgba(255,244,214," + ((0.9 * (1 - k))).toFixed(2) + ")"; l.lineWidth = 2; l.beginPath(); l.arc(cx, cy, 6 + k * 12, a - 0.9, a + 0.9); l.stroke();
+            for (int i = 0; i < 6; i++) { double b = a + PI + (i - 2.5) * 0.3, d = 4 + k * (12 + (i % 3) * 5); l.fillStyle = "rgba(190,176,150," + ((0.8 * (1 - k))).toFixed(2) + ")"; l.fillRect(Round(cx + Cos(b) * d), Round(cy + 4 + Sin(b) * d * 0.6), 2, 1); }
+          } else if (f.type == "helmhit") {   // …it rings off a foe: a star and sparks
+            double k = f.t / f.life, cx = Round(X(f.x)), cy = Round(Y(f.y)) - 4, r = Round(7 * (1 - k)) + 1;
+            l.fillStyle = k < 0.4 ? "#ffffff" : "#ffd27a"; l.fillRect(cx - r, cy, r * 2 + 1, 1); l.fillRect(cx, cy - r, 1, r * 2 + 1); l.fillRect(cx - 1, cy - 1, 3, 3);
+            for (int i = 0; i < 5; i++) { double b = i * 1.26 + f.n, d = 4 + k * 14; l.fillStyle = "rgba(255,170,80," + ((1 - k)).toFixed(2) + ")"; l.fillRect(Round(cx + Cos(b) * d), Round(cy + Sin(b) * d), 1, 1); }
+          } else if (f.type == "helmrise") {   // …nobody kicked it: the plates snap together
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+            l.strokeStyle = "rgba(255,160,70," + ((0.8 * (1 - k))).toFixed(2) + ")"; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, 8 + k * 14, 3.5 + k * 6, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 8; i++) { double b = i * 0.785 + f.seed, d = 14 * (1 - k); l.fillStyle = i % 2 != 0 ? "#bb8858" : "#ffb04a"; l.globalAlpha = 1 - k * 0.6; l.fillRect(Round(cx + Cos(b) * d), Round(cy - 4 - k * 16 + Sin(b) * d * 0.5), 2, 1); }
+            l.globalAlpha = 1;
           } else if (f.type == "millland" || f.type == "millcrush") {   // Жернов: it drops on its edge (a ring of dust); it runs over a foe (grit and a flash)
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var land = f.type == "millland";
             l.strokeStyle = ("rgba(214,202,174," + ((0.8 * (1 - k)).toFixed(2)) + ")"); l.lineWidth = 1;
