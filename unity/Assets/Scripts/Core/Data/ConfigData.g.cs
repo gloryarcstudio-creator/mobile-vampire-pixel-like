@@ -1049,6 +1049,42 @@ namespace Twilight.Core
                     speed = 1.2,
                     fade = 1.0,
                 },
+                snowman = new CfgSnowman
+                {
+                    first = 75.0,
+                    every = 140.0,
+                    dist = new double[] { 34.0, 50.0 },
+                    rise = 0.5,
+                    life = 40.0,
+                    r = new double[] { 4.5, 9.0 },
+                    full = 420.0,
+                    bank = 2.0,
+                    gale = 1.5,
+                    yeti = 0.3,
+                    heavy = 0.18,
+                    steer = 12.0,
+                    nudge = 8.0,
+                    shove = 95.0,
+                    chill = 1.2,
+                    again = 0.6,
+                    leave = 2.5,
+                    least = 0.2,
+                    up = 0.9,
+                    dur = new double[] { 12.0, 30.0 },
+                    gap = new double[] { 1.3, 0.6 },
+                    reach = new double[] { 90.0, 125.0 },
+                    dmg = new double[] { 14.0, 26.0 },
+                    splash = new double[] { 12.0, 18.0 },
+                    fly = 0.42,
+                    windup = 0.22,
+                    kb = 55.0,
+                    elite = 0.6,
+                    boss = 0.3,
+                    melt = 0.15,
+                    thaw = 4.0,
+                    gold = new double[] { 4.0, 12.0 },
+                    fade = 0.9,
+                },
                 drake = new CfgDrake
                 {
                     first = 45.0,
@@ -4907,6 +4943,7 @@ namespace Twilight.Core
                 "sundew",
                 "samovar",
                 "drake",
+                "snowman",
             };
         }
 
@@ -5014,6 +5051,7 @@ namespace Twilight.Core
                     hotspring = true,
                     banks = true,
                     thinice = true,
+                    snowman = true,
                     look = new MapDefLook
                     {
                         ambient = "snow",
@@ -6675,6 +6713,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов",
                 } },
+                { "snowman", new TipDef
+                {
+                    run = true,
+                    text = "Снежный ком! Иди прямо на него и кати перед собой: он растёт и гасит выстрелы. Оставь его в покое, и он встанет снеговиком. Чем больше ком, тем сильнее снеговик",
+                } },
                 { "drake", new TipDef
                 {
                     run = true,
@@ -7225,6 +7268,15 @@ namespace Twilight.Core
                     gold = 150.0,
                     maps = new string[] { "marsh" },
                 } },
+                { "snowmen", new AchDef
+                {
+                    name = "Снежных дел мастер",
+                    text = "Слепи трёх снеговиков в полный рост за один забег",
+                    stat = "smanBig",
+                    goal = 3.0,
+                    gold = 150.0,
+                    maps = new string[] { "pass" },
+                } },
                 { "drakes", new AchDef
                 {
                     name = "Драконья нянька",
@@ -7392,7 +7444,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 50.0,
+                    goal = 51.0,
                     gold = 200.0,
                 } },
             };

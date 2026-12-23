@@ -500,7 +500,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'samTea', 'drakes']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'samTea', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'daily3']],
 ];
@@ -508,7 +508,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
-  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', snowmen: 's:snowmanM', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -867,6 +867,9 @@ const MAP_EVENTS = {
   sundew:   { name: 'Росянка', map: 'marsh', sprite: 'sundew', ev: 'dewup', hurt: 'sundew',
               text: 'Раз в две с половиной минуты на твёрдой земле раскрывается огромная росянка. Каждую секунду она хватает того, кто к ней ближе всех: простого врага глотает целиком, даже мошку на лету, от элиты откусывает кусок, а тебя жалит. Стражи и духи ей не по вкусу. Дюжина съеденных, и она расцветёт: вылечит тебя и отдаст вдвое больше кристаллов, чем было во врагах. Не накормленная за 36 секунд, она вянет и роняет только то, что съела.',
               tip: 'Держись за пунктиром или пропусти врагов вперёд, чтобы к росянке они были ближе, чем ты. Красное кольцо у ног значит, что она тянется к тебе' },
+  snowman:  { name: 'Снеговик', map: 'pass', sprite: 'snowmanM', ev: 'smanfound',
+              text: 'Раз в две с лишним минуты рядом с тобой в снегу лежит ком. Подойди к нему вплотную и иди дальше: он покатится перед тобой и будет расти, по сугробам и в метель быстрее. Ком расталкивает врагов и гасит выстрелы, а ком йети к нему прилипает. Докати его до полного роста или оставь на пару секунд, и он встанет снеговиком. Снеговик кидает снежки: сперва в колдунов, которые плетут чары, потом во всех, кто стреляет. Чем больше был ком, тем он сильнее и тем дольше простоит, до 30 секунд. В горячем источнике тает.',
+              tip: 'Кати ком между собой и шаманами: он примет их сгустки на себя. Потом поставь снеговика и держись рядом с ним' },
   drake:    { name: 'Драконье яйцо', map: 'ash', sprite: 'dregg', ev: 'drakeup',
               text: 'Раз в две с половиной минуты в пепле попадается гнездо с драконьим яйцом. Подбери его и носи с собой: в руках яйцо греется само, а рядом с лавой, горящей землёй, разломом или бьющим гейзером впятеро быстрее. Лаву рядом обводят огненные кольца. Пока яйцо у тебя, огонь на земле жжёт вдвое слабее. Согретое яйцо лопается и разбрасывает врагов, и 40 секунд с тобой летает дракончик: дышит лазурным пламенем туда, где врагов гуще, и выпивает горящую землю у тебя под ногами. На прощание он роняет золотую чешуйку. Не подобранное яйцо через 40 секунд заносит пеплом.',
               tip: 'Лава не жжётся: встань с яйцом в кольцо вокруг неё, и за 12 секунд оно согреется. Два огня рядом греют ещё быстрее' },
@@ -2377,6 +2380,9 @@ function updateHud() {
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
     : g.dw && g.dw.st !== 'gone' ? (g.dw.st === 'log' ? ['deadtree', 'Ствол лежит', g.t - g.dw.stT + CONFIG.deadwood.log, CONFIG.deadwood.log] : ['deadtree', g.dw.st === 'stand' ? `Сухостой ${g.dw.hits}/${CONFIG.deadwood.hits}` : 'Сухостой падает', g.t - g.dw.t + CONFIG.deadwood.life, CONFIG.deadwood.life])   // Сухостой: blows so far and how long before it sinks back; how long the trunk lies
     : g.sundew && !g.sundew.end ? ['sundew', `Росянка ${g.sundew.ate}/${CONFIG.sundew.need}`, g.t - g.sundew.t + CONFIG.sundew.life, CONFIG.sundew.life]   // Росянка: foes it has had, how long before it withers
+    : g.sman && (g.sman.st === 'man' || g.sman.st === 'up' || g.sman.st === 'ball' && g.sman.run > 0 && (g.sman.q >= CONFIG.snowman.least || g.sman.idle < CONFIG.snowman.leave)) ? (g.sman.st === 'man' ? ['snowman', `Снеговик · ${g.sman.hits}`, g.t - g.sman.stT + smanK(CONFIG.snowman.dur, g.sman.q), smanK(CONFIG.snowman.dur, g.sman.q)]
+      : g.sman.st === 'up' || g.sman.q >= CONFIG.snowman.least && g.sman.idle > 0.4 ? ['snowman', 'Снеговик встаёт', g.t + (g.sman.st === 'up' ? CONFIG.snowman.up - g.sman.stT : CONFIG.snowman.leave + CONFIG.snowman.up - g.sman.idle), CONFIG.snowman.leave + CONFIG.snowman.up]
+      : ['snowman', `Снежный ком · ${Math.floor(g.sman.q * 100)}%`, g.t + g.sman.q, 1])   // Снеговик: foes he has hit, how long he stays; how soon the ball left alone stands up; how big it is
     : g.drake && g.drake.st !== 'gone' && g.drake.st !== 'lost' ? (g.drake.st === 'egg' ? ['drake', 'Драконье яйцо', g.t - g.drake.t + CONFIG.drake.life, CONFIG.drake.life]
       : g.drake.st === 'fly' ? ['drake', `Дракончик · ${g.drake.hits}`, g.t - g.drake.stT + CONFIG.drake.dur, CONFIG.drake.dur] : ['drake', g.drake.fires ? 'Яйцо греется у огня' : 'Яйцо греется', g.t + Math.max(0, CONFIG.drake.need - g.drake.heat), CONFIG.drake.need])   // Драконье яйцо: how long it lies yet; how long till it hatches in his hands alone; foes burnt, how long the dragon stays
     : g.samovar && g.samovar.st !== 'gone' ? (g.samovar.st === 'cold' ? ['samovar', `Самовар · шишек ${g.samovar.fed}/${CONFIG.samovar.cones}`, g.t - g.samovar.t + CONFIG.samovar.life, CONFIG.samovar.life]
@@ -2387,10 +2393,11 @@ function updateHud() {
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
+    : g.sman && g.sman.st === 'ball' ? ['snowman', 'Снежный ком', g.t - g.sman.idle + CONFIG.snowman.life, CONFIG.snowman.life]   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
     : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
-    const left = Math.max(0, ev[2] - g.t), txt = `${ev[1]} · ${Math.ceil(left)} с`;
+    const left = Math.max(0, ev[2] - g.t), txt = ev[1].endsWith('%') ? ev[1] : `${ev[1]} · ${Math.ceil(left)} с`;
     if ($('evtext').textContent !== txt) $('evtext').textContent = txt;
     if ($('evbar').className !== ev[0]) $('evbar').className = ev[0];
     $('evfill').style.width = Math.min(100, left / ev[3] * 100).toFixed(1) + '%';
@@ -2489,7 +2496,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -2560,6 +2567,8 @@ const BANNERS = {
   dewup: ['Раскрылась росянка: накорми её врагами, но не собой', 'good'],
   dewbloom: ['Росянка сыта и расцвела!', 'good'],
   dewgone: ['Росянка увяла', ''],
+  smanfound: ['Снежный ком! Кати его перед собой: он растёт', 'good'],
+  smanstand: ['Снеговик готов!', 'good'],
   drakeup: ['Драконье яйцо в пепле! Подбери и согрей его у лавы', 'good'],
   drakehatch: ['Вылупился дракончик!', 'good'],
   drakecold: ['Яйцо занесло пеплом', ''],
@@ -2758,6 +2767,7 @@ function handleEvents() {
     else if (ev === 'ploughup') wantTip('plough', 0.6);
     else if (ev === 'dewup') wantTip('sundew', 0.6);
     else if (ev === 'samup') wantTip('samovar', 0.6);
+    else if (ev === 'smanfound') wantTip('snowman', 0.6);
     else if (ev === 'drakeup') wantTip('drake', 0.6);
     else if (ev === 'rickup') wantTip('rick', 0.6);
     else if (ev === 'dwup') wantTip('deadwood', 0.6);

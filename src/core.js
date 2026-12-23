@@ -101,6 +101,7 @@ function createGame(seed, opts = {}) {
     cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+    smanT: 1e9, sman: null, smanBalls: [], smanN: 0, smanRolled: 0, smanUp: 0, smanBig: 0, smanLost: 0, smanShots: 0, smanYeti: 0, smanNudge: 0, smanThrows: 0, smanHits: 0, smanKills: 0, smanSpoilt: 0, smanBest: 0,   // Снеговик: the next, the ball or the snowman, his snowballs in flight; how many lay, how far rolled, stood up, of them full size, left; shots buried, yetis' balls stuck on, foes shoved; thrown, struck, felled, casters put off, the most felled by one
     drakeT: 1e9, drake: null, drakeN: 0, drakeTaken: 0, drakeLost: 0, drakeHatched: 0, drakeWarm: 0, drakeGulps: 0, drakeBlows: 0, drakeHits: 0, drakeKills: 0, drakeBest: 0, drakeSips: 0,   // Драконье яйцо: the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
     samT: 1e9, samovar: null, samN: 0, samCones: 0, samBoils: 0, samCold: 0, samHits: 0, samKills: 0, samBest: 0, samShots: 0, samTeas: 0, briskT: 0,   // Самовар: the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
     sundewT: 1e9, sundew: null, dewN: 0, dewEaten: 0, dewBites: 0, dewHits: 0, dewBlooms: 0, dewWithers: 0, dewXp: 0,   // Росянка: the next, the one now, how many unfolded, foes eaten, elites bitten, times it stung the hero, bloomed, withered, crystals' worth given back
@@ -178,6 +179,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].rick) s.rickT = CONFIG.rick.first;
   if (MAPS[s.mapId].samovar) s.samT = CONFIG.samovar.first;
   if (MAPS[s.mapId].drake) s.drakeT = CONFIG.drake.first;
+  if (MAPS[s.mapId].snowman) s.smanT = CONFIG.snowman.first;
   if (MAPS[s.mapId].sundew) s.sundewT = CONFIG.sundew.first;
   if (MAPS[s.mapId].deadwood) s.dwT = CONFIG.deadwood.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
@@ -430,6 +432,7 @@ function stepGame(s, dt, input) {
     * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
     * (s.plough && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
+    * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
     * (air ? CONFIG.props.mortar.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
@@ -545,6 +548,7 @@ function stepGame(s, dt, input) {
   if (s.rick || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
   if (s.samovar || s.t >= s.samT) samovarSystem(s, dt);   // Самовар
   if (s.drake || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
+  if (s.sman || s.smanBalls.length || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
   if (s.dw || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
   if (s.sundew || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
@@ -1617,11 +1621,11 @@ function toadSnap(s, z) {
   if (Math.abs(best.x - h.x) < s.view.w / 2 + 10 && Math.abs(best.y - h.y) < s.view.h / 2 + 10 && s.t - s.toadSndT >= T.gap) { s.toadSndT = s.t; s.events.push('toadsnap'); }
   return true;
 }
-function buryShot(s, z) {
+function buryShot(s, z, man) {   // `man`: in the snowman or his ball (Снеговик), not in a bank
   const C = CONFIG.snowbank, h = s.hero, fy = z.y + CONFIG.bog.foot;
-  z.dead = true; s.bankShots++;
+  z.dead = true; if (man) s.smanShots++; else s.bankShots++;
   addFx(s, { type: 'bankpuff', x: z.x, y: fy, t: 0, life: 0.6 });
-  if (Math.abs(z.x - h.x) < s.view.w / 2 + 10 && Math.abs(z.y - h.y) < s.view.h / 2 + 10 && !(s.t - s.bankSndT < C.gap)) { s.bankSndT = s.t; s.events.push('bankshot'); }
+  if (Math.abs(z.x - h.x) < s.view.w / 2 + 10 && Math.abs(z.y - h.y) < s.view.h / 2 + 10 && !(s.t - s.bankSndT < C.gap)) { s.bankSndT = s.t; s.events.push(man ? 'smanbury' : 'bankshot'); }
 }
 
 // ---------- spatial grid ----------
@@ -3741,6 +3745,170 @@ function drakeSystem(s, dt) {
     if (a === null) k.cd = 0.3;
     else { k.aim = k.a = a; k.blow = C.blow; k.tick = 0.1; k.face = Math.cos(a) < -0.01 ? -1 : 1; s.drakeBlows++; s.events.push('drakefire'); }
   }
+}
+// Снеговик (maps with `snowman`): a ball of snow the hero rolls before him till it is big enough, then leaves: it stands up as
+// a snowman and pelts the foes, casters first. Placed by a hash of the run's seed
+const smanK = (pair, q) => pair[0] + (pair[1] - pair[0]) * q;
+const smanSolid = k => k.st === 'ball' || k.st === 'up' || k.st === 'man';
+function smanStops(s, z) { const k = s.sman; return smanSolid(k) && Math.hypot(z.x - k.x, z.y + CONFIG.bog.foot - k.y) < smanK(CONFIG.snowman.r, k.q) + z.r * 0.5; }
+function smanCatch(s, z) {   // a yeti's ball runs into it: it sticks to the ball, on the snowman it breaks up
+  const C = CONFIG.snowman, k = s.sman;
+  if (!smanSolid(k) || Math.hypot(z.x - k.x, z.y + CONFIG.bog.foot - k.y) >= smanK(C.r, k.q) + z.r) return false;
+  z.dead = true; s.smanYeti++;
+  addFx(s, { type: 'smanhit', x: k.x, y: k.y, r: smanK(C.r, k.q) + 6, seed: k.seed, t: 0, life: 0.5 });
+  s.events.push('smanstick');
+  if (k.st === 'ball') { k.idle = 0; smanGrow(s, k, C.yeti); }
+  return true;
+}
+function smanGrow(s, k, dq) {
+  const a = Math.floor(k.q * 4);
+  k.q = Math.min(1, k.q + dq);
+  const b = Math.floor(k.q * 4);
+  if (b > a) { addFx(s, { type: 'smangrow', x: k.x, y: k.y, r: smanK(CONFIG.snowman.r, k.q), t: 0, life: 0.45 }); if (b < 4) s.events.push('smangrow' + b); }
+}
+const smanPrey = e => !(e.prop || e.dead || e.under || e.sleep || e.thrall || e.calm || e.riseT > 0);
+function smanAim(s, k) {   // a caster with a spell in his hand, else any foe that shoots, else the one nearest the hero
+  const h = s.hero; let best = null, bw = -1, bd = 0;
+  const reach = smanK(CONFIG.snowman.reach, k.q);
+  forEnemiesNear(s, k.x, k.y, reach, e => {
+    if (!smanPrey(e) || Math.hypot(e.x - k.x, e.y - k.y) > reach) return;
+    const R = ENEMIES[e.type].ranged, w = R ? e.state === 'cast' ? 2 : 1 : 0, d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (w > bw || w === bw && d < bd) { best = e; bw = w; bd = d; }
+  });
+  return best;
+}
+function smanStrike(s, e, dmg, nx, ny, kb) {
+  const C = CONFIG.snowman, D = ENEMIES[e.type], cast = e.state === 'cast' && D.ranged && !D.ranged.arrow;
+  damageEnemy(s, e, dmg * enemyHpMul(s) * (e.boss ? C.boss : e.elite ? C.elite : 1), nx, ny, e.boss ? 0 : kb);
+  if (cast && e.state !== 'cast') s.smanSpoilt++;
+  if (e.dead) return !e.illusion;
+  if (!e.boss) { e.slowT = Math.max(e.slowT || 0, C.chill); e.slowBy = 'ice'; }
+  return false;
+}
+function smanRoll(s, k, dt) {   // the hero against the ball: walking he rolls it before him, it swings round to his way
+  const C = CONFIG.snowman, h = s.hero, foot = CONFIG.bog.foot, R = smanK(C.r, k.q) + h.r, dx = k.x - h.x, dy = k.y - h.y - foot, d = Math.hypot(dx, dy);
+  k.push = false;
+  if (!(h.hp > 0) || s.over || h.fly || inMortar(s) || d >= R + 1) return;
+  const dash = h.dashT > 0, ux = dash ? h.dashX : h.dirX, uy = dash ? h.dashY : h.dirY, go = (dash || h.moving) && dx * ux + dy * uy > -0.3 * d;
+  if (!go && d >= R) return;
+  let a = d > 0.01 ? Math.atan2(dy, dx) : 0;
+  if (go) {
+    let da = Math.atan2(uy, ux) - a;
+    if (da > Math.PI) da -= Math.PI * 2; else if (da < -Math.PI) da += Math.PI * 2;
+    const st = C.steer * dt; a += Math.max(-st, Math.min(st, da));
+  }
+  const nx = h.x + Math.cos(a) * R, ny = h.y + foot + Math.sin(a) * R, mx = nx - k.x, my = ny - k.y, run = Math.hypot(mx, my);
+  k.x = nx; k.y = ny;
+  if (!go || run < 1e-6) return;
+  k.push = true; k.idle = 0; k.ux = mx / run; k.uy = my / run; k.roll += run / smanK(C.r, k.q); k.run += run; s.smanRolled += run;
+  if (k.run - k.mark >= 4) { k.mark = k.run; k.tr.push({ x: k.x, y: k.y, r: smanK(C.r, k.q), t: s.t }); if (k.tr.length > 70) k.tr.shift(); }
+  if (s.t >= k.sndT) { k.sndT = s.t + 0.24; s.events.push('smanroll'); }
+  smanGrow(s, k, run / C.full * (bankAt(s, k.x, k.y) ? C.bank : 1) * (s.wind ? C.gale : 1));
+  const m = run / dt;   // walkers in its way are shoved aside
+  if (m < 15) return;
+  const src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, k.x, k.y, R, e => {
+    if (!smanPrey(e) || e.blink || s.t < (e.smanAt || 0)) return;
+    const D = ENEMIES[e.type]; if (D.float || D.ghost || D.wobble) return;
+    const ex = e.x - k.x, ey = e.y + e.r * 0.5 - k.y, ed = Math.hypot(ex, ey) || 0.01;
+    if (ed >= smanK(C.r, k.q) + e.r) return;
+    e.smanAt = s.t + C.again; s.smanNudge++;
+    const side = ex * k.uy - ey * k.ux >= 0 ? 1 : -1, px = k.uy * side * 0.8 + k.ux * 0.6, py = -k.ux * side * 0.8 + k.uy * 0.6;
+    if (smanStrike(s, e, C.nudge, px, py, C.shove)) { k.kills++; s.smanKills++; }
+    addFx(s, { type: 'smanhit', x: e.x, y: e.y + e.r * 0.5, r: 7, seed: 0.3, t: 0, life: 0.35 });
+    s.events.push('smanbump');
+  });
+  s.dmgSrc = src;
+}
+function smanSystem(s, dt) {
+  const C = CONFIG.snowman, h = s.hero, foot = CONFIG.bog.foot;
+  if (s.smanBalls.length) smanFly(s, dt);
+  if (!s.sman && s.t >= s.smanT) {
+    s.smanT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.smanN, u = j => bogHash(s.bogSeed, 5100 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.2 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.sman = { n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, t: 0, st: 'ball', stT: 0, q: 0, roll: u(3) * 6, ux: 1, uy: 0, push: false, idle: 0, run: 0, mark: 0, sndT: 0, tr: [], face: 1, cd: 0, wind: 0, at: 0, hits: 0, kills: 0, drip: 0, seed: u(0) };
+    s.events.push('smanfound');
+  }
+  const k = s.sman;
+  if (!k) return;
+  k.t += dt; k.stT += dt;
+  while (k.tr.length && s.t - k.tr[0].t > 5) k.tr.shift();
+  if (k.st === 'gone' || k.st === 'lost') { if (k.stT >= C.fade) s.sman = null; return; }
+  const v = s.spring, hot = v && springWarm(v) > 0 && springIn(v, k.x, k.y);   // Горячий источник: it melts
+  if (hot && s.t >= k.drip) { k.drip = s.t + 0.3; addFx(s, { type: 'puff', x: k.x, y: k.y - 6, r: 4, t: 0, life: 0.6 }); }
+  if (k.st === 'ball') {
+    if (k.t < C.rise) return;
+    k.idle += dt;
+    smanRoll(s, k, dt);
+    if (hot) k.q = Math.max(0, k.q - C.melt * dt);
+    if (k.q >= 1 || k.q >= C.least && k.idle >= C.leave) {
+      k.st = 'up'; k.stT = 0; k.push = false; k.face = h.x < k.x ? -1 : 1; s.smanUp++; if (k.q >= 1) s.smanBig++;
+      s.events.push('smanup');
+    } else if (k.idle >= C.life) { k.st = 'lost'; k.stT = 0; s.smanLost++; s.events.push('smanlost'); }
+    return;
+  }
+  smanWall(s, k);
+  if (k.st === 'up') {
+    if (k.stT < C.up) return;
+    k.st = 'man'; k.stT = 0; k.cd = 0.25;
+    addFx(s, { type: 'smanup', x: k.x, y: k.y, r: smanK(C.r, k.q), seed: k.seed, t: 0, life: 0.7 });
+    s.events.push('smanstand');
+    return;
+  }
+  if (hot) k.stT += dt * (C.thaw - 1);
+  if (k.wind > 0) {
+    const e = s.enemies.find(o => o.id === k.at && !o.dead);
+    if (e) k.face = e.x < k.x ? -1 : 1;
+    if ((k.wind -= dt) <= 0) {
+      k.wind = 0; k.cd = smanK(C.gap, k.q) - C.windup;
+      if (e) {
+        s.smanThrows++;
+        s.smanBalls.push({ x0: k.x + k.face * (6 + 7 * k.q), y0: k.y, up: 9 + 13 * k.q, x: e.x, y: e.y + e.r * 0.5, at: e.id, q: k.q, n: k.n, t: 0 });
+        s.events.push('smanthrow');
+      }
+    }
+  } else if (k.stT >= smanK(C.dur, k.q)) {
+    s.smanBest = Math.max(s.smanBest, k.kills); k.st = 'gone'; k.stT = 0;
+    s.pickups.push({ kind: 'coin', x: k.x, y: k.y - foot, v: Math.round(smanK(C.gold, k.q)) });
+    s.events.push('smanbye');
+  } else if ((k.cd -= dt) <= 0) {
+    const e = smanAim(s, k);
+    if (!e) k.cd = 0.2; else { k.at = e.id; k.wind = C.windup; k.face = e.x < k.x ? -1 : 1; }
+  }
+}
+function smanWall(s, k) {   // walkers go round him
+  const r = smanK(CONFIG.snowman.r, k.q);
+  forEnemiesNear(s, k.x, k.y, r + 8, e => {
+    if (e.dead || e.boss || e.prop || e.sleep || e.under || e.blink || e.riseT > 0) return;
+    const D = ENEMIES[e.type]; if (D.float || D.wobble || D.ghost || e.state === 'sky') return;
+    const ex = e.x - k.x, ey = e.y + e.r * 0.5 - k.y, ed = Math.hypot(ex, ey) || 0.01, rr = r + e.r * 0.7;
+    if (ed < rr) { e.x = k.x + ex / ed * rr; e.y = k.y + ey / ed * rr - e.r * 0.5; }
+  });
+}
+function smanFly(s, dt) {   // his snowballs, each after its foe
+  const C = CONFIG.snowman, src = s.dmgSrc;
+  for (const b of s.smanBalls) {
+    b.t += dt;
+    const e = s.enemies.find(o => o.id === b.at && !o.dead);
+    if (e) { b.x = e.x; b.y = e.y + e.r * 0.5; }
+    if (b.t < C.fly) continue;
+    b.dead = true;
+    const r = smanK(C.splash, b.q), hit = [];
+    forEnemiesNear(s, b.x, b.y, r + 10, o => { if (smanPrey(o) && Math.hypot(o.x - b.x, o.y + o.r * 0.5 - b.y) < r + o.r * 0.5) hit.push(o); });
+    s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    for (const o of hit) {
+      if (o.dead) continue;
+      const dx = o.x - b.x0, dy = o.y - b.y0, d = Math.hypot(dx, dy) || 1, k = s.sman && s.sman.n === b.n ? s.sman : null;
+      s.smanHits++; if (k) k.hits++;
+      if (smanStrike(s, o, smanK(C.dmg, b.q), dx / d, dy / d, C.kb)) { s.smanKills++; if (k) k.kills++; }
+    }
+    s.dmgSrc = src;
+    addFx(s, { type: 'smanhit', x: b.x, y: b.y, r, seed: b.t + b.x * 0.01, t: 0, life: 0.4 });
+    s.events.push('smanhit');
+  }
+  s.smanBalls = s.smanBalls.filter(b => !b.dead);
 }
 // Росянка (maps with `sundew`): a giant sundew unfolds near the hero and every beat snaps at whoever is nearest to it, foe
 // or hero. Fed in time it blooms and gives the hero twice what it ate; not fed it withers. Placed by a hash of the run's seed
@@ -6605,7 +6773,7 @@ function hazardSystem(s, dt) {
     const k = s.stats.veil > 0 && !z.kind ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
     z.t += dt; z.x += z.vx * dt * k; z.y += z.vy * dt * k;
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
-    if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
+    if (z.kind === 'snowball') { if (!(s.sman && smanCatch(s, z))) rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'quarrel') { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
     if (z.kind === 'sun') { sunStep(s, z, dt); continue; }   // Солнцелов's spot of sunlight, creeping after the hero
@@ -6623,6 +6791,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'serp') { serpStep(s, z); continue; }   // Жница's sickle on its loop
     if (z.t >= z.life) { z.dead = true; continue; }
     if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
+    if (s.sman && !z.kind && (z.vx || z.vy) && smanStops(s, z)) { buryShot(s, z, true); continue; }   // Снеговик: buried in the ball or in him
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
     if (tongues && !z.kind && !z.arrow && !z.quill && !z.drop && (z.vx || z.vy) && toadSnap(s, z)) continue;   // Жабий язык: a toad snapped it up
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
@@ -11573,6 +11742,7 @@ function loadRun(json) {
   for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
   s.samT = s.samT ?? (MAPS[s.mapId].samovar ? s.t + 30 : 1e9); s.samovar = s.samovar || null; for (const k of ['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas', 'briskT']) s[k] = s[k] || 0;   // and before the samovar (C284)
+  s.smanT = s.smanT ?? (MAPS[s.mapId].snowman ? s.t + 30 : 1e9); s.sman = s.sman || null; s.smanBalls = s.smanBalls || []; for (const k of ['smanN', 'smanRolled', 'smanUp', 'smanBig', 'smanLost', 'smanShots', 'smanYeti', 'smanNudge', 'smanThrows', 'smanHits', 'smanKills', 'smanSpoilt', 'smanBest']) s[k] = s[k] || 0;   // and before the snowman (C297)
   s.drakeT = s.drakeT ?? (MAPS[s.mapId].drake ? s.t + 30 : 1e9); s.drake = s.drake || null; for (const k of ['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips']) s[k] = s[k] || 0;   // and before the dragon's egg (C288)
   s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
@@ -11613,7 +11783,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

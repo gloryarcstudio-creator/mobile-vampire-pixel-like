@@ -77,6 +77,7 @@ namespace Twilight.Core
                 * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES["trapper"].rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
                 * (s.plough != null && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
+                * (s.sman != null && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
                 * (air ? CONFIG.props.mortar.speed : 1);
             if (s.dashCd > 0) s.dashCd -= dt;
             if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore)
@@ -203,6 +204,7 @@ namespace Twilight.Core
             if (s.rick != null || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
             if (s.samovar != null || s.t >= s.samT) samovarSystem(s, dt);   // Самовар
             if (s.drake != null || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
+            if (s.sman != null || s.smanBalls.Count > 0 || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
             if (s.dw != null || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
             if (s.sundew != null || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
             if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд

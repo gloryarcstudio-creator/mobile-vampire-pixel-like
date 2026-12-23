@@ -14,6 +14,7 @@ namespace Twilight.Core
     {
         internal Foe charmS, veinS, gyreS, rickS, dwS;
         internal Drake eggS;   // Драконье яйцо
+        internal Sman smanS;   // Снеговик
         internal Samovar samS;   // Самовар
         internal Sundew dewS, dewH;   // Росянка: its leaves, and its head over the crowd
         internal bool hatS;   // Шапка-невидимка: his likeness where they last saw him

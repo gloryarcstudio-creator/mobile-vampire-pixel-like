@@ -172,7 +172,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.seine{--ev:#ffe2a0}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.seine{--ev:#ffe2a0}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1399,6 +1399,20 @@ const CONFIG = {
   // run's seed. Not in the finale
   samovar: { first: 110, every: 150, dist: [34, 48], squash: 0.75, rise: 0.6, life: 45, cones: 5, ring: [24, 46], take: 10, fly: 0.5, whistle: 0.9,
              boil: 8, jets: 4, len: 76, w: 9, spin: 1.1, tick: 0.25, dmg: 10, elite: 0.6, boss: 0.2, kb: 90, tea: 12, cup: 15, heal: 35, brisk: 8, speed: 1.2, fade: 1 },
+  // Снежный перевал: Снеговик. Every `every` s (from `first`) a ball of snow lies `dist` from the hero (ahead of him if he
+  // walks). Walking into it he rolls it before him: it follows his way (turning by `steer` rad a second), slowing him by up to
+  // `heavy`, and grows by the way it goes: full size (`r` [min, max]) after `full`, `bank` × as fast over a snowbank, `gale` ×
+  // in the blizzard; a yeti's ball that runs into it sticks to it (`yeti` of the size). It buries the foes' shots that fly
+  // into it and shoves walkers aside: `nudge` damage (× the foes' health growth), chilled for `chill` s, each no oftener than
+  // `again` s. At full size, or left alone for `leave` s once it is `least` big, it stands up over `up` s as a snowman; not
+  // touched for `life` s it settles into the snow. He stays for `dur` s, throws a snowball every `gap` s at a foe within
+  // `reach`: first at a caster with a spell in his hand, then at any foe that shoots, then at the one nearest the hero; it flies `fly` s and
+  // bursts `splash` wide for `dmg` (elites `elite` of it, guardians `boss`), chilling. All pairs are [smallest, full]. The hot
+  // spring melts the ball by `melt` a second and the snowman `thaw` × as fast. He leaves `gold` in his bucket. Placed by a
+  // hash of the run's seed. Not in the finale
+  snowman: { first: 75, every: 140, dist: [34, 50], rise: 0.5, life: 40, r: [4.5, 9], full: 420, bank: 2, gale: 1.5, yeti: 0.3, heavy: 0.18, steer: 12,
+             nudge: 8, shove: 95, chill: 1.2, again: 0.6, leave: 2.5, least: 0.2, up: 0.9, dur: [12, 30], gap: [1.3, 0.6], reach: [90, 125], dmg: [14, 26],
+             splash: [12, 18], fly: 0.42, windup: 0.22, kb: 55, elite: 0.6, boss: 0.3, melt: 0.15, thaw: 4, gold: [4, 12], fade: 0.9 },
   // Пепельная пустошь: Драконье яйцо. Every `every` s (from `first`) a dragon's egg lies in its nest `dist` from the hero
   // (ahead of him if he walks), up over `rise` s, for `life` s. Within `take` of it he picks it up and carries it: it warms by
   // `base` a second, and by `warm` more for each fire (an open pool of lava, `pool` across its glow, burning ground, the open rift, a geyser blowing) within `near` of him,
@@ -2913,7 +2927,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true,
@@ -2924,7 +2938,7 @@ const MAPS = {
   pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волки и седая волчица, ледяные огоньки, наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper', 'leopard', 'shewolf'], from: { wraith: 150, troll: 210 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true, banks: true, thinice: true,
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true, banks: true, thinice: true, snowman: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
@@ -3321,6 +3335,7 @@ const TIPS = {
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
   deadwood: { run: true, text: 'Сухостой! Ударь по мёртвому дереву трижды, и оно рухнет туда, где врагов гуще, придавив всех под стволом. Поваленный ствол ещё долго преграждает врагам путь, а ты через него перешагнёшь.' },
   sundew: { run: true, text: 'Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов' },
+  snowman: { run: true, text: 'Снежный ком! Иди прямо на него и кати перед собой: он растёт и гасит выстрелы. Оставь его в покое, и он встанет снеговиком. Чем больше ком, тем сильнее снеговик' },
   drake: { run: true, text: 'Драконье яйцо! Подбери его и постой у лавы или горящей земли: там оно греется впятеро быстрее. Пока несёшь его, огонь на земле жжёт тебя вдвое слабее' },
   samovar: { run: true, text: 'Самовар косарей! Пробеги по пяти шишкам вокруг: каждая сама летит в трубу. Закипит и восемь секунд будет хлестать врагов паром и сбивать их выстрелы, а потом подойди и выпей чаю' },
   rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
@@ -3417,6 +3432,7 @@ const ACHIEVEMENTS = {
   watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150, maps: ['ruins'] },
   murkGhost: { name: 'Призрак в тумане', text: 'Пусть в одном болотном мороке 250 врагов разом потеряют тебя из виду', stat: 'murkBest', goal: 250, gold: 120, maps: ['marsh'] },
   dewBloom:  { name: 'Цветовод',        text: 'Четырежды накорми росянку досыта за один забег', stat: 'dewBlooms', goal: 4, gold: 150, maps: ['marsh'] },
+  snowmen:   { name: 'Снежных дел мастер', text: 'Слепи трёх снеговиков в полный рост за один забег', stat: 'smanBig', goal: 3, gold: 150, maps: ['pass'] },
   drakes:    { name: 'Драконья нянька', text: 'Высиди трёх дракончиков за один забег', stat: 'drakeHatched', goal: 3, gold: 150, maps: ['ash'] },
   samTea:    { name: 'Чаепитие',        text: 'Трижды выпей чаю из самовара косарей за один забег', stat: 'samTeas', goal: 3, gold: 150, maps: ['field'] },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150, maps: ['marsh'] },
@@ -10164,6 +10180,48 @@ function mkDrakeling(f) {
   return PF.outline(p, { color: '#07141c' });
 }
 
+// Снеговик: three balls of snow one on another with a bucket on his head, in the three sizes he may be rolled to: SMAN holds
+// for each the sprite's size, the radii of the balls (base, middle, head) and how high above the ground their centres are
+// (the renderer builds him up from the same balls). The bigger two wear a scarf, the biggest holds a lantern. Frames: he
+// stands, screws up his eyes, swings his arm back with a snowball in it, has thrown it
+const SMAN = [{ w: 34, h: 38, r: [8, 6, 5], up: [8, 18, 26] }, { w: 44, h: 52, r: [11, 8.4, 6.6], up: [11, 25, 36] }, { w: 58, h: 68, r: [15, 11, 8.6], up: [15, 34, 49] }];
+const SMAN_SNOW = ['#5c70a6', '#93a7d2', '#c8d6ee', '#eef4fc', '#ffffff'], SMAN_PAIL = ['#1c222c', '#3a4454', '#66748a', '#9cacc0'], SMAN_SCARF = ['#5c1024', '#a01c34', '#d8384a', '#f47068'], SMAN_NOSE = ['#a83c10', '#f07a1c', '#ffb04a'], SMAN_TWIG = '#5a3620', SMAN_COAL = '#141020';
+function mkSnowman(size) {
+  return f => {
+    const G = SMAN[size], p = PF.create(G.w, G.h), cx = G.w / 2 - 1, gy = G.h - 2, [rb, rm, rh] = G.r, [yb, ym, yh] = G.up.map(u => gy - u), lean = f === 2 ? -1 : f === 3 ? 1.5 : 0, k = rb / 15, mx = cx + lean * 0.5, hx = cx + lean, tw = size > 1 ? 1.3 : 1;
+    const twig = (x0, y0, x1, y1, a) => {   // an arm: a twig with two sprigs for fingers
+      PF.capsule(p, x0, y0, x1, y1, tw, tw * 0.7, ['#3a2214', SMAN_TWIG, '#8a5a34']);
+      for (const d of [-0.7, 0.7]) PF.line(p, x1, y1, x1 + Math.cos(a + d) * 3.4, y1 + Math.sin(a + d) * 3.4, SMAN_TWIG);
+    };
+    twig(mx - rm + 2, ym - 1, mx - rm - 6 * k - 3, ym - 5 * k - 1, Math.PI * 1.2);   // the far arm, up and out
+    if (size === 2) {   // his lantern hangs on it
+      const lx = mx - rm - 10, ly = ym - 1;
+      PF.line(p, lx, ly - 5, lx, ly - 2, '#2a2430'); PF.box(p, lx - 3, ly - 2, 6, 2, SMAN_PAIL, { r: 1 }); PF.box(p, lx - 2.6, ly, 5.2, 6, ['#e08a20', '#ffc850', '#fff2b0', '#ffffff'], { r: 1 }); PF.line(p, lx - 3, ly + 6, lx + 2, ly + 6, '#2a2430'); PF.px(p, lx, ly + 2, '#ffffff'); PF.px(p, lx, ly + 3, '#ffffff');
+    }
+    PF.ellipse(p, cx, yb, rb, rb, SMAN_SNOW, { bias: 0.44 });
+    for (const [x, y] of [[-0.6, 0.3], [0.2, 0.66], [0.66, 0.1], [-0.2, -0.3]]) PF.line(p, cx + x * rb, yb + y * rb, cx + x * rb + 2, yb + y * rb, SMAN_SNOW[1]);   // packed snow
+    PF.ellipse(p, mx, ym, rm, rm * 0.96, SMAN_SNOW, { bias: 0.46 });
+    PF.ellipse(p, hx, yh, rh, rh * 0.96, SMAN_SNOW, { bias: 0.5 });
+    for (let i = 0; i < (size ? 3 : 2); i++) { const y = ym - rm * 0.3 + i * rm * 0.52; PF.box(p, mx + rm * 0.28 - (size ? 0.6 : 0), y, size ? 1.6 : 1, size ? 1.6 : 1, [SMAN_COAL, SMAN_COAL], { r: 0 }); }   // coal buttons
+    const ex = hx - rh * 0.12, ey = yh - rh * 0.2, eg = rh * 0.7, big = size > 0;   // eyes, cheeks, a grin of coals
+    for (const x of [ex, ex + eg]) if (f === 1 || f === 3) { PF.line(p, x - 1, ey + 0.5, x + 1, ey + 0.5, SMAN_COAL); if (f === 1) PF.px(p, x, ey - 0.6, SMAN_COAL); } else { const X0 = Math.round(x), Y0 = Math.round(ey) - 1; for (let j = 0; j < (big ? 3 : 2); j++) for (let i = 0; i < (big ? 2 : 1); i++) PF.px(p, X0 + i, Y0 + j, SMAN_COAL); if (big) PF.px(p, X0, Y0, '#8ea0c8'); }
+    const my = Math.round(yh + rh * 0.56), gx = Math.round(ex - (big ? 1 : 0)); for (let i = 0; i < (big ? 4 : 3); i++) PF.px(p, gx + i * (size > 1 ? 2 : 1), my + (i === 0 || i === (big ? 3 : 2) ? -1 : 0), SMAN_COAL);
+    PF.capsule(p, ex + eg * 0.9, yh + rh * 0.2, ex + eg * 0.9 + rh * 0.95, yh + rh * 0.2 + 1, big ? 1.4 : 1, 0.5, SMAN_NOSE);   // the carrot
+    if (size) {   // the scarf, an end of it blown back
+      const y = (ym - rm * 0.96 + yh + rh * 0.96) / 2 + 1.4;
+      PF.capsule(p, hx - rh * 0.72, y - 0.6, hx + rh * 0.74, y, 1.9 + k * 0.6, 1.9 + k * 0.6, SMAN_SCARF);
+      PF.poly(p, [[hx - rh * 0.4, y], [hx - rh * 0.4 - 4 * k - 2, y + 9 * k + 2], [hx - rh * 0.4 - 1, y + 10 * k + 2], [hx - rh * 0.05, y + 1]], SMAN_SCARF); PF.line(p, hx - rh * 0.4 - 4 * k - 1, y + 8 * k + 1, hx - rh * 0.4 - 2, y + 9 * k + 1, SMAN_SCARF[3]);
+    }
+    const by = yh - rh * 0.7, bw = rh * 0.92, bh = rh * 1.05;   // the bucket, a little askew, its handle hanging behind
+    PF.poly(p, [[hx - bw - 0.5, by + 0.6], [hx + bw - 0.5, by - 0.8], [hx + bw * 0.66 - 1, by - bh - 0.6], [hx - bw * 0.66 - 1, by - bh + 0.6]], SMAN_PAIL, { sideShade: 0.7 });
+    PF.line(p, hx - bw - 1, by + 0.6, hx + bw - 0.5, by - 1, SMAN_PAIL[3]); PF.line(p, hx - bw * 0.7 - 1, by - bh * 0.55, hx + bw * 0.7 - 1, by - bh * 0.55 - 1, SMAN_PAIL[0]); PF.line(p, hx - bw * 0.66 - 1, by - bh, hx + bw * 0.66 - 1, by - bh - 1, SMAN_PAIL[3]);
+    if (f === 2) { const x = mx + rm + 3 * k + 1, y = ym - 11 * k - 5; twig(mx + rm - 2, ym - 1, x, y, -1.2); PF.ellipse(p, x + 0.5, y - 3 * k - 1, 2.6 * k + 1.4, 2.6 * k + 1.4, SMAN_SNOW, { bias: 0.5 }); }   // the near arm: swung up with a snowball, flung forward, or held out
+    else if (f === 3) twig(mx + rm - 2, ym, mx + rm + 9 * k + 3, ym + 2, 0.2);
+    else twig(mx + rm - 2, ym - 1, mx + rm + 7 * k + 3, ym - 5 * k - 2, -0.7);
+    return PF.outline(p, { color: '#1c2448' });
+  };
+}
+
 // Росянка: a giant sundew. Its leaves lie in a rosette on the ground, spoon-shaped, red with sticky hairs, a drop of dew on
 // each; its head sits on a long neck (drawn by the renderer, so it can lean and dart), swelling and reddening as it is fed
 const SUNDEW_LEAF = ['#1c3a22', '#2e5c32', '#4a8440', '#74ac52'], SUNDEW_PAD = ['#4a1226', '#86223a', '#c03c4c', '#ea7466'], SUNDEW_DRY = ['#241812', '#443020', '#6a4c30', '#8e6e48'];
@@ -12080,6 +12138,9 @@ const SPRITES = {
   dregg:     { n: 4, make: mkDregg },
   dreggNest: { n: 2, make: mkDreggNest },
   drakeling: { n: 6, make: mkDrakeling },
+  snowmanS:  { n: 4, make: mkSnowman(0) },
+  snowmanM:  { n: 4, make: mkSnowman(1) },
+  snowmanL:  { n: 4, make: mkSnowman(2) },
   cuckoo:    { n: 4, make: mkCuckoo },
   hat:       { n: 4, make: mkHat },
   sundew:    { n: 1, make: mkSundew },
@@ -12432,6 +12493,7 @@ function createGame(seed, opts = {}) {
     cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+    smanT: 1e9, sman: null, smanBalls: [], smanN: 0, smanRolled: 0, smanUp: 0, smanBig: 0, smanLost: 0, smanShots: 0, smanYeti: 0, smanNudge: 0, smanThrows: 0, smanHits: 0, smanKills: 0, smanSpoilt: 0, smanBest: 0,   // Снеговик: the next, the ball or the snowman, his snowballs in flight; how many lay, how far rolled, stood up, of them full size, left; shots buried, yetis' balls stuck on, foes shoved; thrown, struck, felled, casters put off, the most felled by one
     drakeT: 1e9, drake: null, drakeN: 0, drakeTaken: 0, drakeLost: 0, drakeHatched: 0, drakeWarm: 0, drakeGulps: 0, drakeBlows: 0, drakeHits: 0, drakeKills: 0, drakeBest: 0, drakeSips: 0,   // Драконье яйцо: the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
     samT: 1e9, samovar: null, samN: 0, samCones: 0, samBoils: 0, samCold: 0, samHits: 0, samKills: 0, samBest: 0, samShots: 0, samTeas: 0, briskT: 0,   // Самовар: the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
     sundewT: 1e9, sundew: null, dewN: 0, dewEaten: 0, dewBites: 0, dewHits: 0, dewBlooms: 0, dewWithers: 0, dewXp: 0,   // Росянка: the next, the one now, how many unfolded, foes eaten, elites bitten, times it stung the hero, bloomed, withered, crystals' worth given back
@@ -12509,6 +12571,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].rick) s.rickT = CONFIG.rick.first;
   if (MAPS[s.mapId].samovar) s.samT = CONFIG.samovar.first;
   if (MAPS[s.mapId].drake) s.drakeT = CONFIG.drake.first;
+  if (MAPS[s.mapId].snowman) s.smanT = CONFIG.snowman.first;
   if (MAPS[s.mapId].sundew) s.sundewT = CONFIG.sundew.first;
   if (MAPS[s.mapId].deadwood) s.dwT = CONFIG.deadwood.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
@@ -12761,6 +12824,7 @@ function stepGame(s, dt, input) {
     * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
     * (s.plough && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
+    * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
     * (air ? CONFIG.props.mortar.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
@@ -12876,6 +12940,7 @@ function stepGame(s, dt, input) {
   if (s.rick || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
   if (s.samovar || s.t >= s.samT) samovarSystem(s, dt);   // Самовар
   if (s.drake || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
+  if (s.sman || s.smanBalls.length || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
   if (s.dw || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
   if (s.sundew || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
@@ -13948,11 +14013,11 @@ function toadSnap(s, z) {
   if (Math.abs(best.x - h.x) < s.view.w / 2 + 10 && Math.abs(best.y - h.y) < s.view.h / 2 + 10 && s.t - s.toadSndT >= T.gap) { s.toadSndT = s.t; s.events.push('toadsnap'); }
   return true;
 }
-function buryShot(s, z) {
+function buryShot(s, z, man) {   // `man`: in the snowman or his ball (Снеговик), not in a bank
   const C = CONFIG.snowbank, h = s.hero, fy = z.y + CONFIG.bog.foot;
-  z.dead = true; s.bankShots++;
+  z.dead = true; if (man) s.smanShots++; else s.bankShots++;
   addFx(s, { type: 'bankpuff', x: z.x, y: fy, t: 0, life: 0.6 });
-  if (Math.abs(z.x - h.x) < s.view.w / 2 + 10 && Math.abs(z.y - h.y) < s.view.h / 2 + 10 && !(s.t - s.bankSndT < C.gap)) { s.bankSndT = s.t; s.events.push('bankshot'); }
+  if (Math.abs(z.x - h.x) < s.view.w / 2 + 10 && Math.abs(z.y - h.y) < s.view.h / 2 + 10 && !(s.t - s.bankSndT < C.gap)) { s.bankSndT = s.t; s.events.push(man ? 'smanbury' : 'bankshot'); }
 }
 
 // ---------- spatial grid ----------
@@ -16072,6 +16137,170 @@ function drakeSystem(s, dt) {
     if (a === null) k.cd = 0.3;
     else { k.aim = k.a = a; k.blow = C.blow; k.tick = 0.1; k.face = Math.cos(a) < -0.01 ? -1 : 1; s.drakeBlows++; s.events.push('drakefire'); }
   }
+}
+// Снеговик (maps with `snowman`): a ball of snow the hero rolls before him till it is big enough, then leaves: it stands up as
+// a snowman and pelts the foes, casters first. Placed by a hash of the run's seed
+const smanK = (pair, q) => pair[0] + (pair[1] - pair[0]) * q;
+const smanSolid = k => k.st === 'ball' || k.st === 'up' || k.st === 'man';
+function smanStops(s, z) { const k = s.sman; return smanSolid(k) && Math.hypot(z.x - k.x, z.y + CONFIG.bog.foot - k.y) < smanK(CONFIG.snowman.r, k.q) + z.r * 0.5; }
+function smanCatch(s, z) {   // a yeti's ball runs into it: it sticks to the ball, on the snowman it breaks up
+  const C = CONFIG.snowman, k = s.sman;
+  if (!smanSolid(k) || Math.hypot(z.x - k.x, z.y + CONFIG.bog.foot - k.y) >= smanK(C.r, k.q) + z.r) return false;
+  z.dead = true; s.smanYeti++;
+  addFx(s, { type: 'smanhit', x: k.x, y: k.y, r: smanK(C.r, k.q) + 6, seed: k.seed, t: 0, life: 0.5 });
+  s.events.push('smanstick');
+  if (k.st === 'ball') { k.idle = 0; smanGrow(s, k, C.yeti); }
+  return true;
+}
+function smanGrow(s, k, dq) {
+  const a = Math.floor(k.q * 4);
+  k.q = Math.min(1, k.q + dq);
+  const b = Math.floor(k.q * 4);
+  if (b > a) { addFx(s, { type: 'smangrow', x: k.x, y: k.y, r: smanK(CONFIG.snowman.r, k.q), t: 0, life: 0.45 }); if (b < 4) s.events.push('smangrow' + b); }
+}
+const smanPrey = e => !(e.prop || e.dead || e.under || e.sleep || e.thrall || e.calm || e.riseT > 0);
+function smanAim(s, k) {   // a caster with a spell in his hand, else any foe that shoots, else the one nearest the hero
+  const h = s.hero; let best = null, bw = -1, bd = 0;
+  const reach = smanK(CONFIG.snowman.reach, k.q);
+  forEnemiesNear(s, k.x, k.y, reach, e => {
+    if (!smanPrey(e) || Math.hypot(e.x - k.x, e.y - k.y) > reach) return;
+    const R = ENEMIES[e.type].ranged, w = R ? e.state === 'cast' ? 2 : 1 : 0, d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (w > bw || w === bw && d < bd) { best = e; bw = w; bd = d; }
+  });
+  return best;
+}
+function smanStrike(s, e, dmg, nx, ny, kb) {
+  const C = CONFIG.snowman, D = ENEMIES[e.type], cast = e.state === 'cast' && D.ranged && !D.ranged.arrow;
+  damageEnemy(s, e, dmg * enemyHpMul(s) * (e.boss ? C.boss : e.elite ? C.elite : 1), nx, ny, e.boss ? 0 : kb);
+  if (cast && e.state !== 'cast') s.smanSpoilt++;
+  if (e.dead) return !e.illusion;
+  if (!e.boss) { e.slowT = Math.max(e.slowT || 0, C.chill); e.slowBy = 'ice'; }
+  return false;
+}
+function smanRoll(s, k, dt) {   // the hero against the ball: walking he rolls it before him, it swings round to his way
+  const C = CONFIG.snowman, h = s.hero, foot = CONFIG.bog.foot, R = smanK(C.r, k.q) + h.r, dx = k.x - h.x, dy = k.y - h.y - foot, d = Math.hypot(dx, dy);
+  k.push = false;
+  if (!(h.hp > 0) || s.over || h.fly || inMortar(s) || d >= R + 1) return;
+  const dash = h.dashT > 0, ux = dash ? h.dashX : h.dirX, uy = dash ? h.dashY : h.dirY, go = (dash || h.moving) && dx * ux + dy * uy > -0.3 * d;
+  if (!go && d >= R) return;
+  let a = d > 0.01 ? Math.atan2(dy, dx) : 0;
+  if (go) {
+    let da = Math.atan2(uy, ux) - a;
+    if (da > Math.PI) da -= Math.PI * 2; else if (da < -Math.PI) da += Math.PI * 2;
+    const st = C.steer * dt; a += Math.max(-st, Math.min(st, da));
+  }
+  const nx = h.x + Math.cos(a) * R, ny = h.y + foot + Math.sin(a) * R, mx = nx - k.x, my = ny - k.y, run = Math.hypot(mx, my);
+  k.x = nx; k.y = ny;
+  if (!go || run < 1e-6) return;
+  k.push = true; k.idle = 0; k.ux = mx / run; k.uy = my / run; k.roll += run / smanK(C.r, k.q); k.run += run; s.smanRolled += run;
+  if (k.run - k.mark >= 4) { k.mark = k.run; k.tr.push({ x: k.x, y: k.y, r: smanK(C.r, k.q), t: s.t }); if (k.tr.length > 70) k.tr.shift(); }
+  if (s.t >= k.sndT) { k.sndT = s.t + 0.24; s.events.push('smanroll'); }
+  smanGrow(s, k, run / C.full * (bankAt(s, k.x, k.y) ? C.bank : 1) * (s.wind ? C.gale : 1));
+  const m = run / dt;   // walkers in its way are shoved aside
+  if (m < 15) return;
+  const src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, k.x, k.y, R, e => {
+    if (!smanPrey(e) || e.blink || s.t < (e.smanAt || 0)) return;
+    const D = ENEMIES[e.type]; if (D.float || D.ghost || D.wobble) return;
+    const ex = e.x - k.x, ey = e.y + e.r * 0.5 - k.y, ed = Math.hypot(ex, ey) || 0.01;
+    if (ed >= smanK(C.r, k.q) + e.r) return;
+    e.smanAt = s.t + C.again; s.smanNudge++;
+    const side = ex * k.uy - ey * k.ux >= 0 ? 1 : -1, px = k.uy * side * 0.8 + k.ux * 0.6, py = -k.ux * side * 0.8 + k.uy * 0.6;
+    if (smanStrike(s, e, C.nudge, px, py, C.shove)) { k.kills++; s.smanKills++; }
+    addFx(s, { type: 'smanhit', x: e.x, y: e.y + e.r * 0.5, r: 7, seed: 0.3, t: 0, life: 0.35 });
+    s.events.push('smanbump');
+  });
+  s.dmgSrc = src;
+}
+function smanSystem(s, dt) {
+  const C = CONFIG.snowman, h = s.hero, foot = CONFIG.bog.foot;
+  if (s.smanBalls.length) smanFly(s, dt);
+  if (!s.sman && s.t >= s.smanT) {
+    s.smanT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.smanN, u = j => bogHash(s.bogSeed, 5100 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.2 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    s.sman = { n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d * 0.8, t: 0, st: 'ball', stT: 0, q: 0, roll: u(3) * 6, ux: 1, uy: 0, push: false, idle: 0, run: 0, mark: 0, sndT: 0, tr: [], face: 1, cd: 0, wind: 0, at: 0, hits: 0, kills: 0, drip: 0, seed: u(0) };
+    s.events.push('smanfound');
+  }
+  const k = s.sman;
+  if (!k) return;
+  k.t += dt; k.stT += dt;
+  while (k.tr.length && s.t - k.tr[0].t > 5) k.tr.shift();
+  if (k.st === 'gone' || k.st === 'lost') { if (k.stT >= C.fade) s.sman = null; return; }
+  const v = s.spring, hot = v && springWarm(v) > 0 && springIn(v, k.x, k.y);   // Горячий источник: it melts
+  if (hot && s.t >= k.drip) { k.drip = s.t + 0.3; addFx(s, { type: 'puff', x: k.x, y: k.y - 6, r: 4, t: 0, life: 0.6 }); }
+  if (k.st === 'ball') {
+    if (k.t < C.rise) return;
+    k.idle += dt;
+    smanRoll(s, k, dt);
+    if (hot) k.q = Math.max(0, k.q - C.melt * dt);
+    if (k.q >= 1 || k.q >= C.least && k.idle >= C.leave) {
+      k.st = 'up'; k.stT = 0; k.push = false; k.face = h.x < k.x ? -1 : 1; s.smanUp++; if (k.q >= 1) s.smanBig++;
+      s.events.push('smanup');
+    } else if (k.idle >= C.life) { k.st = 'lost'; k.stT = 0; s.smanLost++; s.events.push('smanlost'); }
+    return;
+  }
+  smanWall(s, k);
+  if (k.st === 'up') {
+    if (k.stT < C.up) return;
+    k.st = 'man'; k.stT = 0; k.cd = 0.25;
+    addFx(s, { type: 'smanup', x: k.x, y: k.y, r: smanK(C.r, k.q), seed: k.seed, t: 0, life: 0.7 });
+    s.events.push('smanstand');
+    return;
+  }
+  if (hot) k.stT += dt * (C.thaw - 1);
+  if (k.wind > 0) {
+    const e = s.enemies.find(o => o.id === k.at && !o.dead);
+    if (e) k.face = e.x < k.x ? -1 : 1;
+    if ((k.wind -= dt) <= 0) {
+      k.wind = 0; k.cd = smanK(C.gap, k.q) - C.windup;
+      if (e) {
+        s.smanThrows++;
+        s.smanBalls.push({ x0: k.x + k.face * (6 + 7 * k.q), y0: k.y, up: 9 + 13 * k.q, x: e.x, y: e.y + e.r * 0.5, at: e.id, q: k.q, n: k.n, t: 0 });
+        s.events.push('smanthrow');
+      }
+    }
+  } else if (k.stT >= smanK(C.dur, k.q)) {
+    s.smanBest = Math.max(s.smanBest, k.kills); k.st = 'gone'; k.stT = 0;
+    s.pickups.push({ kind: 'coin', x: k.x, y: k.y - foot, v: Math.round(smanK(C.gold, k.q)) });
+    s.events.push('smanbye');
+  } else if ((k.cd -= dt) <= 0) {
+    const e = smanAim(s, k);
+    if (!e) k.cd = 0.2; else { k.at = e.id; k.wind = C.windup; k.face = e.x < k.x ? -1 : 1; }
+  }
+}
+function smanWall(s, k) {   // walkers go round him
+  const r = smanK(CONFIG.snowman.r, k.q);
+  forEnemiesNear(s, k.x, k.y, r + 8, e => {
+    if (e.dead || e.boss || e.prop || e.sleep || e.under || e.blink || e.riseT > 0) return;
+    const D = ENEMIES[e.type]; if (D.float || D.wobble || D.ghost || e.state === 'sky') return;
+    const ex = e.x - k.x, ey = e.y + e.r * 0.5 - k.y, ed = Math.hypot(ex, ey) || 0.01, rr = r + e.r * 0.7;
+    if (ed < rr) { e.x = k.x + ex / ed * rr; e.y = k.y + ey / ed * rr - e.r * 0.5; }
+  });
+}
+function smanFly(s, dt) {   // his snowballs, each after its foe
+  const C = CONFIG.snowman, src = s.dmgSrc;
+  for (const b of s.smanBalls) {
+    b.t += dt;
+    const e = s.enemies.find(o => o.id === b.at && !o.dead);
+    if (e) { b.x = e.x; b.y = e.y + e.r * 0.5; }
+    if (b.t < C.fly) continue;
+    b.dead = true;
+    const r = smanK(C.splash, b.q), hit = [];
+    forEnemiesNear(s, b.x, b.y, r + 10, o => { if (smanPrey(o) && Math.hypot(o.x - b.x, o.y + o.r * 0.5 - b.y) < r + o.r * 0.5) hit.push(o); });
+    s.dmgSrc = null;   // not a weapon: stays out of the damage report
+    for (const o of hit) {
+      if (o.dead) continue;
+      const dx = o.x - b.x0, dy = o.y - b.y0, d = Math.hypot(dx, dy) || 1, k = s.sman && s.sman.n === b.n ? s.sman : null;
+      s.smanHits++; if (k) k.hits++;
+      if (smanStrike(s, o, smanK(C.dmg, b.q), dx / d, dy / d, C.kb)) { s.smanKills++; if (k) k.kills++; }
+    }
+    s.dmgSrc = src;
+    addFx(s, { type: 'smanhit', x: b.x, y: b.y, r, seed: b.t + b.x * 0.01, t: 0, life: 0.4 });
+    s.events.push('smanhit');
+  }
+  s.smanBalls = s.smanBalls.filter(b => !b.dead);
 }
 // Росянка (maps with `sundew`): a giant sundew unfolds near the hero and every beat snaps at whoever is nearest to it, foe
 // or hero. Fed in time it blooms and gives the hero twice what it ate; not fed it withers. Placed by a hash of the run's seed
@@ -18936,7 +19165,7 @@ function hazardSystem(s, dt) {
     const k = s.stats.veil > 0 && !z.kind ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
     z.t += dt; z.x += z.vx * dt * k; z.y += z.vy * dt * k;
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
-    if (z.kind === 'snowball') { rollSnowball(s, z); continue; }
+    if (z.kind === 'snowball') { if (!(s.sman && smanCatch(s, z))) rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
     if (z.kind === 'quarrel') { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
     if (z.kind === 'sun') { sunStep(s, z, dt); continue; }   // Солнцелов's spot of sunlight, creeping after the hero
@@ -18954,6 +19183,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'serp') { serpStep(s, z); continue; }   // Жница's sickle on its loop
     if (z.t >= z.life) { z.dead = true; continue; }
     if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
+    if (s.sman && !z.kind && (z.vx || z.vy) && smanStops(s, z)) { buryShot(s, z, true); continue; }   // Снеговик: buried in the ball or in him
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
     if (tongues && !z.kind && !z.arrow && !z.quill && !z.drop && (z.vx || z.vy) && toadSnap(s, z)) continue;   // Жабий язык: a toad snapped it up
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
@@ -23904,6 +24134,7 @@ function loadRun(json) {
   for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
   s.samT = s.samT ?? (MAPS[s.mapId].samovar ? s.t + 30 : 1e9); s.samovar = s.samovar || null; for (const k of ['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas', 'briskT']) s[k] = s[k] || 0;   // and before the samovar (C284)
+  s.smanT = s.smanT ?? (MAPS[s.mapId].snowman ? s.t + 30 : 1e9); s.sman = s.sman || null; s.smanBalls = s.smanBalls || []; for (const k of ['smanN', 'smanRolled', 'smanUp', 'smanBig', 'smanLost', 'smanShots', 'smanYeti', 'smanNudge', 'smanThrows', 'smanHits', 'smanKills', 'smanSpoilt', 'smanBest']) s[k] = s[k] || 0;   // and before the snowman (C297)
   s.drakeT = s.drakeT ?? (MAPS[s.mapId].drake ? s.t + 30 : 1e9); s.drake = s.drake || null; for (const k of ['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips']) s[k] = s[k] || 0;   // and before the dragon's egg (C288)
   s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
@@ -23944,7 +24175,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -27427,6 +27658,82 @@ function createRenderer(canvas) {
     if (gone) for (let i = 0; i < 8; i++) { const p = Math.max(0, q - i * 0.05), x = X(k.x) + k.face * 90 * p * p, y = Y(k.y) - C.up * PPU - 260 * p * p; l.globalAlpha = 0.8 * (1 - i / 8) * (1 - q); l.fillStyle = i % 2 ? '#ffd86a' : '#8ff4e4'; l.fillRect(Math.round(x + (hash(i, 3) - 0.5) * 10), Math.round(y + 8 + i * 2), 2, 2); }
     l.globalAlpha = 1;
   }
+  // Снеговик: the furrow the ball has rolled in the snow, its shadow; lying, a ring of frost that says come up to it; left
+  // alone big enough, a ring of dots closing round it till it stands up; the puddle he leaves
+  const smanPx = q => smanK(CONFIG.snowman.r, q) * PPU, smanSize = q => q >= 1 ? 2 : q >= 0.5 ? 1 : 0;
+  function smanGround(s, X, Y) {
+    const k = s.sman, C = CONFIG.snowman, cx = X(k.x), cy = Y(k.y), r = smanPx(k.q);
+    if (k.tr.length > 2) {   // one strip, its tail narrowing as the snow fills it in; pressed blue-grey, its rims heaped white
+      const n = k.tr.length, L = [], R = [];
+      for (let i = 0; i < n; i++) {
+        const o = k.tr[i], p = k.tr[Math.max(0, i - 1)], q = k.tr[Math.min(n - 1, i + 1)], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1;
+        const w = o.r * PPU * Math.min(1, Math.max(0, 1 - (s.t - o.t) / 5) * 2.5), x = X(o.x), y = Y(o.y), ox = -dy / d * w * 0.8, oy = dx / d * w * 0.4;
+        L.push([x + ox, y + oy]); R.push([x - ox, y - oy]);
+      }
+      l.globalAlpha = 0.38; l.fillStyle = '#56699c'; l.beginPath(); l.moveTo(L[0][0], L[0][1]);
+      for (let i = 1; i < n; i++) l.lineTo(L[i][0], L[i][1]);
+      for (let i = n - 1; i >= 0; i--) l.lineTo(R[i][0], R[i][1]);
+      l.closePath(); l.fill();
+      l.globalAlpha = 0.6; l.strokeStyle = '#ffffff'; l.lineWidth = 1;
+      for (const E of [L, R]) { l.beginPath(); l.moveTo(E[0][0], E[0][1]); for (let i = 1; i < n; i++) l.lineTo(E[i][0], E[i][1]); l.stroke(); }
+    }
+    const fd = k.st === 'gone' || k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : Math.min(1, k.t / C.rise);
+    l.globalAlpha = 0.4 * fd; pxEllipse(l, Math.round(cx + 2), Math.round(cy), r * 1.12, r * 0.42, '#101830');
+    if (k.st === 'gone') { l.globalAlpha = 0.6 * Math.sin(Math.min(1, k.stT / C.fade) * Math.PI); pxEllipse(l, Math.round(cx), Math.round(cy + 1), r * 1.5, r * 0.6, '#4a78b8'); pxEllipse(l, Math.round(cx - 2), Math.round(cy), r * 1.1, r * 0.38, '#9ccaf0'); }
+    if (k.st === 'ball' && !k.push && k.t > C.rise) {
+      const wait = k.q >= C.least, late = k.idle > C.life - 6 && Math.floor(s.t * 6) % 2 === 0, R = r + 9 + (wait ? 0 : Math.sin(s.t * 4) * 1.5), n = 36, on = wait ? Math.round(n * Math.min(1, k.idle / C.leave)) : n;
+      for (let i = 0; i < n; i++) {
+        if (!wait && i % 3 === 2) continue;
+        const a = i / n * Math.PI * 2 - Math.PI / 2 + (wait ? 0 : s.t * 0.6);
+        l.globalAlpha = i < on ? (late ? 0.35 : 0.95) : 0.3; l.fillStyle = i < on ? wait ? '#fff2b0' : '#1f6ea8' : '#3a4a78';
+        l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy - r * 0.2 + Math.sin(a) * R * 0.62), 2, 2);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // …the ball itself; standing up, the second and the third ball hop out of it one after the other in a whirl of snow; the
+  // snowman, his arm back and forward as he throws; near his end he drips and settles
+  function drawSman(s, k, X, Y) {
+    const C = CONFIG.snowman, sx = Math.round(X(k.x)), sy = Math.round(Y(k.y)), r = smanPx(k.q);
+    if (sx < -60 || sy < -30 || sx > W + 60 || sy > H + 90) return;
+    if (k.st === 'ball' || k.st === 'lost') {
+      const up = Math.min(1, k.t / C.rise), sink = k.st === 'lost' ? k.stT / C.fade : 1 - up;
+      l.save(); l.beginPath(); l.rect(sx - 40, sy - 60, 80, 62); l.clip();
+      snowball(sx, sy - r + 1 + sink * sink * r * 2.2, r, k.roll, k.ux, k.uy * 0.7);
+      l.restore();
+      if (k.push) for (let i = 0; i < 5; i++) { const q = (s.t * 2.6 + i / 5) % 1; l.globalAlpha = 0.9 * (1 - q); l.fillStyle = i % 2 ? '#ffffff' : '#c8d6ee'; l.fillRect(Math.round(sx - k.ux * r * 0.7 - k.uy * (i - 2) * r * 0.35 - k.ux * q * 9), Math.round(sy - 1 - k.uy * r * 0.4 + k.ux * (i - 2) * r * 0.2 - Math.sin(q * Math.PI) * 7), 2, 2); }   // snow flung up behind it
+      l.globalAlpha = 1;
+      return;
+    }
+    const z = smanSize(k.q), G = SMAN[z], name = ['snowmanS', 'snowmanM', 'snowmanL'][z];
+    if (k.st === 'up') {
+      const q = k.stT / C.up, hop = a => { const p = Math.max(0, Math.min(1, (q - a) / 0.3)); return p <= 0 ? 0 : p < 1 ? p + 0.35 * Math.sin(p * Math.PI) : 1; };
+      for (const [i, a] of [[2, 0.42], [1, 0.12], [0, -1]]) { const p = i ? hop(a) : 1; if (p > 0) snowball(sx, sy - G.up[0] - (G.up[i] - G.up[0]) * p + 1, G.r[i] * (i ? Math.min(1, 0.4 + p * 0.6) : 1), i ? undefined : k.roll, k.ux, k.uy); }
+      for (let i = 0; i < 26; i++) {   // the whirl
+        const p = (s.t * 1.3 + i / 26) % 1, a = i * 2.4 + s.t * 9, R = r * (1.7 - 0.7 * p);
+        l.globalAlpha = 0.95 * Math.min(1, q * 4) * Math.sin(p * Math.PI); l.fillStyle = i % 3 ? '#ffffff' : '#9cc4f0'; l.fillRect(Math.round(sx + Math.cos(a) * R), Math.round(sy + Math.sin(a) * R * 0.35 - p * (G.up[2] + 14)), i % 4 ? 2 : 3, 2);
+      }
+      l.globalAlpha = 1;
+      return;
+    }
+    const gone = k.st === 'gone', dur = smanK(C.dur, k.q), left = gone ? 0 : dur - k.stT, melt = gone ? 1 : Math.max(0, 1 - left / 3), sink = Math.round(gone ? 5 + k.stT / C.fade * G.h : melt * 5);
+    const thrown = !gone && !(k.wind > 0) && k.cd > smanK(C.gap, k.q) - C.windup - 0.2 && k.stT > 0.4, f = k.wind > 0 ? 2 : thrown ? 3 : gone || (s.t + k.seed * 4) % 2.6 < 0.16 ? 1 : 0, sway = k.wind > 0 || thrown ? 0 : Math.round(Math.sin(s.t * 2.2 + k.seed * 6) * 0.8);
+    l.save(); l.beginPath(); l.rect(sx - 50, sy - 90, 100, 92); l.clip();
+    spr(name, f, sx + sway + (k.face < 0 ? -1 : 1), sy - G.h / 2 + 2 + sink, k.face < 0);
+    l.restore();
+    if (z === 2 && !gone) { l.globalCompositeOperation = 'lighter'; glow(sx + sway - k.face * 21, sy - 31 + sink, 15, 'rgba(255,190,90,A)', 0.42 + 0.06 * Math.sin(s.t * 7)); l.globalCompositeOperation = 'source-over'; }
+    if (melt > 0) for (let i = 0; i < 6; i++) { const q = (s.t * 1.2 + i / 6) % 1; l.globalAlpha = 0.9 * (1 - q) * (gone ? Math.max(0, 1 - k.stT / C.fade) : melt); l.fillStyle = '#3a78c8'; l.fillRect(Math.round(sx + (hash(i, 3) - 0.5) * r * 2), Math.round(sy - G.up[2] * (1 - i / 7) + q * q * 22), 1, 3); }
+    l.globalAlpha = 1;
+  }
+  // …his snowballs on their way, each with flakes behind it
+  function drawSmanBalls(s, X, Y) {
+    const C = CONFIG.snowman;
+    for (const b of s.smanBalls) {
+      const at = p => [X(b.x0 + (b.x - b.x0) * p), Y(b.y0 + (b.y - b.y0) * p) - b.up * PPU * (1 - p) - 6 * p - Math.sin(p * Math.PI) * 16], p = Math.min(1, b.t / C.fly), r = 2.6 + 2 * b.q;
+      for (let i = 1; i < 6; i++) { const q = p - i * 0.05; if (q < 0) break; const [x, y] = at(q); l.globalAlpha = 0.8 - i * 0.13; l.fillStyle = i % 2 ? '#ffffff' : '#a6c4ee'; l.fillRect(Math.round(x + (hash(i, 5) - 0.5) * 4), Math.round(y + (hash(i, 8) - 0.5) * 4), 2, 2); }
+      l.globalAlpha = 1; const [x, y] = at(p); snowball(x, y, r);
+    }
+  }
   // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
   // the scorch fades with the smoke
   function rickGround(s, X, Y) {
@@ -30102,6 +30409,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.sman) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
     if (s.drake) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
     if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
     if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
@@ -30277,6 +30585,7 @@ function createRenderer(canvas) {
     if (s.sundew) { const k = s.sundew; actors.push({ dewS: k, x: k.x, y: k.y - CONFIG.bog.foot }, { dewH: k, x: k.x, y: 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
+    if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
@@ -30632,6 +30941,7 @@ function createRenderer(canvas) {
         if (k.lit) rickFlames(s, k, sx, sy, burnt);
         continue;
       }
+      if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -31501,7 +31811,8 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
+        if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -31960,6 +32271,7 @@ function createRenderer(canvas) {
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
         if (s.drake) { const k = s.drake, C = CONFIG.drake, q = Math.min(1, k.heat / C.need); if (k.st === 'held') light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st === 'fly') { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Math.cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Math.sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st !== 'gone') light(X(k.x), Y(k.y) - 10, k.st === 'hatch' ? 50 : 26, (k.st === 'hatch' ? 0.85 : 0.6) * (k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
+        if (s.sman && s.sman.st !== 'gone' && s.sman.st !== 'lost') { const k = s.sman, L = k.st === 'man' && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -32119,6 +32431,7 @@ function createRenderer(canvas) {
     drawFrights(s, X, Y);
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
+    if (s.smanBalls.length) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
@@ -33389,6 +33702,23 @@ function createRenderer(canvas) {
         l.strokeStyle = `rgba(255,150,40,${(0.8 * a).toFixed(3)})`; l.lineWidth = 2;
         l.beginPath(); l.ellipse(cx, cy, R, R * CONFIG.rick.squash, 0, 0, Math.PI * 2); l.stroke();
         for (let i = 0; i < 18; i++) { const b = i / 18 * Math.PI * 2; l.fillStyle = i % 2 ? '#ffd27a' : '#ff7a24'; l.globalAlpha = a; l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R * CONFIG.rick.squash) - 3, 1, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'smanhit') {   // Снеговик: a snowball bursts: a ring of snow running out to its reach, flakes thrown up and falling back
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU * Math.min(1, 0.35 + k * 1.3), t = f.t;
+        l.globalAlpha = 0.75 * (1 - k); l.fillStyle = '#ffffff'; l.beginPath(); l.ellipse(cx, cy, R * 0.7, R * 0.5, 0, 0, Math.PI * 2); l.fill();
+        l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#4a6cb0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 3, R, R * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + f.seed * 6, v = (30 + 34 * hash(i, 4)) * f.r / 14, x = Math.round(cx + Math.cos(a) * v * t), y = Math.round(cy + Math.sin(a) * v * 0.6 * t - 46 * t + 150 * t * t), z = i % 3 ? 2 : 3; l.globalAlpha = Math.min(1, 2 * (1 - k)); l.fillStyle = '#3f4a72'; l.fillRect(x - 1, y + 1, z + 1, z); l.fillStyle = i % 4 ? '#ffffff' : '#b9d4f6'; l.fillRect(x, y, z, z); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'smangrow') {   // …the ball a quarter bigger: a white ring springs off it
+        const k = f.t / f.life, r = f.r * PPU, K = s.sman, cx = K ? X(K.x) : X(f.x), cy = (K ? Y(K.y) : Y(f.y)) - r * 0.8;
+        l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, r + 2 + 12 * k, r + 2 + 12 * k, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = '#6fb4f0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r + 4 + 14 * k, r + 4 + 14 * k, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'smanup') {   // …he stands: the whirl bursts outward
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = f.r * PPU, t = f.t;
+        l.globalAlpha = 0.8 * Math.max(0, 1 - k * 2.2); pxEllipse(l, Math.round(cx), Math.round(cy - r * 1.8), r * (1.2 + k), r * (2 + k), '#ffffff');
+        l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, r * (1.2 + 2.2 * k), r * (0.5 + 1.1 * k), 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 28; i++) { const a = i * 2.4 + f.seed * 6, v = 30 + 60 * hash(i, 6), x = Math.round(cx + Math.cos(a) * (r * 0.8 + v * t)), y = Math.round(cy - r * 3.4 * hash(i, 2) + Math.sin(a) * v * 0.4 * t - 30 * t + 120 * t * t); l.globalAlpha = Math.min(1, 2 * (1 - k)); l.fillStyle = i % 3 ? '#ffffff' : '#8fb8ee'; l.fillRect(x, y, i % 4 ? 2 : 3, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'drakechip') {   // Драконье яйцо: a crack runs over it: light and chips fly off
         const k = f.t / f.life, cx = X(s.hero.x), cy = Y(s.hero.y) - 27;
@@ -34902,6 +35232,7 @@ function createRenderer(canvas) {
       for (const c of s.caravan.camels) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
       if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
     }
+    if (s.sman && s.sman.st === 'ball' && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, '#dff0ff', 24);   // the ball of snow off screen
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.pend && !s.over) edgeArrow(s.pend.x, s.pend.y - 10, '#c44a34', 24);   // the pendulum off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen
@@ -36133,6 +36464,20 @@ function createAudio() {
     dewfed:        [600, () => { tone(110, 240, 0.45, 'sine', 0.045); tone(330, 620, 0.42, 'triangle', 0.012); }],   // fed, it swells
     dewbloom:      [900, () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.018, i * 0.08)); puff(0.5, 0.025); }],   // and bursts into flower
     dewgone:       [600, () => { [494, 415, 330, 262].forEach((f, i) => tone(f, f * 0.94, 0.3, 'triangle', 0.009, i * 0.13)); scrape(0.5, 0.01); }],   // not fed, it withers
+    smanfound:     [800, () => { puff(0.35, 0.02); [1047, 1319, 1568].forEach((f, i) => tone(f, f * 1.002, 0.35, 'sine', 0.01, 0.08 + i * 0.1)); tone(140, 90, 0.16, 'sine', 0.04, 0.02); }],   // Снеговик: a ball of snow rolls up: a soft thump, three icy bells
+    smanroll:      [200, () => { scrape(0.16, 0.016); puff(0.1, 0.01); tone(120, 90, 0.1, 'sine', 0.014); }],   // it goes crunching over the snow
+    smanbump:      [140, () => { tone(210, 90, 0.09, 'sine', 0.035); puff(0.1, 0.024); }],   // a foe in its way is shoved off
+    smangrow1:     [300, () => { tone(392, 523, 0.14, 'triangle', 0.018); puff(0.12, 0.016); }],   // a quarter bigger, half, three quarters: higher each time
+    smangrow2:     [300, () => { tone(494, 659, 0.14, 'triangle', 0.018); puff(0.12, 0.016); }],
+    smangrow3:     [300, () => { tone(587, 784, 0.16, 'triangle', 0.018); tone(1175, 1568, 0.12, 'sine', 0.006, 0.06); puff(0.12, 0.016); }],
+    smanstick:     [300, () => { tone(130, 60, 0.2, 'sine', 0.05); puff(0.25, 0.04); scrape(0.2, 0.02); }],   // a yeti's ball runs into it
+    smanbury:      [120, () => { tone(190, 90, 0.08, 'sine', 0.028); puff(0.1, 0.014); }],   // a shot is buried in the snow
+    smanup:        [900, () => { hiss(0, 0.9, 'bandpass', 900, 0.03, 0.8, 0.3); [262, 392, 523].forEach((f, i) => { tone(f, f * 1.5, 0.12, 'triangle', 0.022, 0.12 + i * 0.27); tone(110 + i * 40, 70, 0.1, 'sine', 0.035, 0.24 + i * 0.27); }); }],   // it stands up, ball upon ball, in a whirl of snow
+    smanstand:     [600, () => { tone(720, 700, 0.09, 'square', 0.012); tone(1440, 1400, 0.16, 'triangle', 0.01, 0.01); puff(0.3, 0.03); [784, 988, 1175].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.014, 0.1 + i * 0.07)); }],   // the bucket clanks onto his head
+    smanthrow:     [90, () => { tone(280, 620, 0.09, 'sine', 0.018); hiss(0, 0.12, 'bandpass', 1500, 0.016, 0.8); }],   // off it flies
+    smanhit:       [90, () => { puff(0.12, 0.03); tone(240, 100, 0.07, 'sine', 0.026); }],   // a snowball bursts
+    smanbye:       [900, () => { [659, 523, 440, 349].forEach((f, i) => tone(f, f * 0.96, 0.3, 'triangle', 0.013, i * 0.14)); for (let i = 0; i < 5; i++) tone(1300 + (i % 3) * 260, 700, 0.05, 'sine', 0.01, 0.1 + i * 0.13); tone(700, 660, 0.14, 'square', 0.008, 0.72); }],   // he melts: drops, and the bucket falls
+    smanlost:      [600, () => { puff(0.5, 0.014); tone(330, 220, 0.4, 'triangle', 0.01); }],   // never rolled, it settles into the snow
     drakeup:       [800, () => { tone(98, 104, 0.9, 'sine', 0.035); tone(196, 208, 0.7, 'triangle', 0.012, 0.1); [784, 1175].forEach((f, i) => tone(f, f * 1.01, 0.35, 'sine', 0.008, 0.25 + i * 0.13)); tone(420, 300, 0.05, 'square', 0.008, 0.6); }],   // Драконье яйцо: a deep hum out of the ash, a knock from inside
     draketake:     [600, () => { scrape(0.12, 0.02); tone(260, 390, 0.14, 'triangle', 0.02); tone(1300, 1750, 0.09, 'sine', 0.01, 0.16); tone(1500, 1900, 0.08, 'sine', 0.008, 0.28); }],   // picked up; a peep in the shell
     drakecrack:    [200, () => { tone(1700, 500, 0.05, 'square', 0.014); tone(900, 300, 0.06, 'square', 0.01, 0.06); tone(1400, 1900, 0.1, 'sine', 0.01, 0.14); }],   // a crack runs over it
@@ -36384,9 +36729,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -37256,7 +37601,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'samTea', 'drakes']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'samTea', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'daily3']],
 ];
@@ -37264,7 +37609,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
-  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', snowmen: 's:snowmanM', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -37623,6 +37968,9 @@ const MAP_EVENTS = {
   sundew:   { name: 'Росянка', map: 'marsh', sprite: 'sundew', ev: 'dewup', hurt: 'sundew',
               text: 'Раз в две с половиной минуты на твёрдой земле раскрывается огромная росянка. Каждую секунду она хватает того, кто к ней ближе всех: простого врага глотает целиком, даже мошку на лету, от элиты откусывает кусок, а тебя жалит. Стражи и духи ей не по вкусу. Дюжина съеденных, и она расцветёт: вылечит тебя и отдаст вдвое больше кристаллов, чем было во врагах. Не накормленная за 36 секунд, она вянет и роняет только то, что съела.',
               tip: 'Держись за пунктиром или пропусти врагов вперёд, чтобы к росянке они были ближе, чем ты. Красное кольцо у ног значит, что она тянется к тебе' },
+  snowman:  { name: 'Снеговик', map: 'pass', sprite: 'snowmanM', ev: 'smanfound',
+              text: 'Раз в две с лишним минуты рядом с тобой в снегу лежит ком. Подойди к нему вплотную и иди дальше: он покатится перед тобой и будет расти, по сугробам и в метель быстрее. Ком расталкивает врагов и гасит выстрелы, а ком йети к нему прилипает. Докати его до полного роста или оставь на пару секунд, и он встанет снеговиком. Снеговик кидает снежки: сперва в колдунов, которые плетут чары, потом во всех, кто стреляет. Чем больше был ком, тем он сильнее и тем дольше простоит, до 30 секунд. В горячем источнике тает.',
+              tip: 'Кати ком между собой и шаманами: он примет их сгустки на себя. Потом поставь снеговика и держись рядом с ним' },
   drake:    { name: 'Драконье яйцо', map: 'ash', sprite: 'dregg', ev: 'drakeup',
               text: 'Раз в две с половиной минуты в пепле попадается гнездо с драконьим яйцом. Подбери его и носи с собой: в руках яйцо греется само, а рядом с лавой, горящей землёй, разломом или бьющим гейзером впятеро быстрее. Лаву рядом обводят огненные кольца. Пока яйцо у тебя, огонь на земле жжёт вдвое слабее. Согретое яйцо лопается и разбрасывает врагов, и 40 секунд с тобой летает дракончик: дышит лазурным пламенем туда, где врагов гуще, и выпивает горящую землю у тебя под ногами. На прощание он роняет золотую чешуйку. Не подобранное яйцо через 40 секунд заносит пеплом.',
               tip: 'Лава не жжётся: встань с яйцом в кольцо вокруг неё, и за 12 секунд оно согреется. Два огня рядом греют ещё быстрее' },
@@ -39133,6 +39481,9 @@ function updateHud() {
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
     : g.dw && g.dw.st !== 'gone' ? (g.dw.st === 'log' ? ['deadtree', 'Ствол лежит', g.t - g.dw.stT + CONFIG.deadwood.log, CONFIG.deadwood.log] : ['deadtree', g.dw.st === 'stand' ? `Сухостой ${g.dw.hits}/${CONFIG.deadwood.hits}` : 'Сухостой падает', g.t - g.dw.t + CONFIG.deadwood.life, CONFIG.deadwood.life])   // Сухостой: blows so far and how long before it sinks back; how long the trunk lies
     : g.sundew && !g.sundew.end ? ['sundew', `Росянка ${g.sundew.ate}/${CONFIG.sundew.need}`, g.t - g.sundew.t + CONFIG.sundew.life, CONFIG.sundew.life]   // Росянка: foes it has had, how long before it withers
+    : g.sman && (g.sman.st === 'man' || g.sman.st === 'up' || g.sman.st === 'ball' && g.sman.run > 0 && (g.sman.q >= CONFIG.snowman.least || g.sman.idle < CONFIG.snowman.leave)) ? (g.sman.st === 'man' ? ['snowman', `Снеговик · ${g.sman.hits}`, g.t - g.sman.stT + smanK(CONFIG.snowman.dur, g.sman.q), smanK(CONFIG.snowman.dur, g.sman.q)]
+      : g.sman.st === 'up' || g.sman.q >= CONFIG.snowman.least && g.sman.idle > 0.4 ? ['snowman', 'Снеговик встаёт', g.t + (g.sman.st === 'up' ? CONFIG.snowman.up - g.sman.stT : CONFIG.snowman.leave + CONFIG.snowman.up - g.sman.idle), CONFIG.snowman.leave + CONFIG.snowman.up]
+      : ['snowman', `Снежный ком · ${Math.floor(g.sman.q * 100)}%`, g.t + g.sman.q, 1])   // Снеговик: foes he has hit, how long he stays; how soon the ball left alone stands up; how big it is
     : g.drake && g.drake.st !== 'gone' && g.drake.st !== 'lost' ? (g.drake.st === 'egg' ? ['drake', 'Драконье яйцо', g.t - g.drake.t + CONFIG.drake.life, CONFIG.drake.life]
       : g.drake.st === 'fly' ? ['drake', `Дракончик · ${g.drake.hits}`, g.t - g.drake.stT + CONFIG.drake.dur, CONFIG.drake.dur] : ['drake', g.drake.fires ? 'Яйцо греется у огня' : 'Яйцо греется', g.t + Math.max(0, CONFIG.drake.need - g.drake.heat), CONFIG.drake.need])   // Драконье яйцо: how long it lies yet; how long till it hatches in his hands alone; foes burnt, how long the dragon stays
     : g.samovar && g.samovar.st !== 'gone' ? (g.samovar.st === 'cold' ? ['samovar', `Самовар · шишек ${g.samovar.fed}/${CONFIG.samovar.cones}`, g.t - g.samovar.t + CONFIG.samovar.life, CONFIG.samovar.life]
@@ -39143,10 +39494,11 @@ function updateHud() {
     : g.sail && !g.sail.end ? (g.sail.ride ? ['sail', 'Ладья', g.t - g.sail.rt + CONFIG.sail.ride, CONFIG.sail.ride] : ['sail', 'Ладья ждёт', g.t - g.sail.t + CONFIG.sail.wait, CONFIG.sail.wait])
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
+    : g.sman && g.sman.st === 'ball' ? ['snowman', 'Снежный ком', g.t - g.sman.idle + CONFIG.snowman.life, CONFIG.snowman.life]   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
     : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
-    const left = Math.max(0, ev[2] - g.t), txt = `${ev[1]} · ${Math.ceil(left)} с`;
+    const left = Math.max(0, ev[2] - g.t), txt = ev[1].endsWith('%') ? ev[1] : `${ev[1]} · ${Math.ceil(left)} с`;
     if ($('evtext').textContent !== txt) $('evtext').textContent = txt;
     if ($('evbar').className !== ev[0]) $('evbar').className = ev[0];
     $('evfill').style.width = Math.min(100, left / ev[3] * 100).toFixed(1) + '%';
@@ -39245,7 +39597,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -39316,6 +39668,8 @@ const BANNERS = {
   dewup: ['Раскрылась росянка: накорми её врагами, но не собой', 'good'],
   dewbloom: ['Росянка сыта и расцвела!', 'good'],
   dewgone: ['Росянка увяла', ''],
+  smanfound: ['Снежный ком! Кати его перед собой: он растёт', 'good'],
+  smanstand: ['Снеговик готов!', 'good'],
   drakeup: ['Драконье яйцо в пепле! Подбери и согрей его у лавы', 'good'],
   drakehatch: ['Вылупился дракончик!', 'good'],
   drakecold: ['Яйцо занесло пеплом', ''],
@@ -39514,6 +39868,7 @@ function handleEvents() {
     else if (ev === 'ploughup') wantTip('plough', 0.6);
     else if (ev === 'dewup') wantTip('sundew', 0.6);
     else if (ev === 'samup') wantTip('samovar', 0.6);
+    else if (ev === 'smanfound') wantTip('snowman', 0.6);
     else if (ev === 'drakeup') wantTip('drake', 0.6);
     else if (ev === 'rickup') wantTip('rick', 0.6);
     else if (ev === 'dwup') wantTip('deadwood', 0.6);

@@ -215,7 +215,8 @@ namespace Twilight.Core
           var fr = seenHero.fr; var sx = seenHero.sx; var sy = seenHero.sy; var blink = seenHero.blink; var hi = actors.IndexOf(heroActor);
           double over = 0;
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
-            var a = actors[i]; if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
+            var a = actors[i]; if (a.smanS != null) { if (a.smanS.st != "gone" && a.smanS.st != "lost" && Abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
+            if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
             if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -685,6 +686,7 @@ namespace Twilight.Core
             if (T(s.chalk)) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
             if (s.shaft != null && !s.shaft.end) foreach (var (x, y) in new[] { (s.shaft.ax, s.shaft.ay), (s.shaft.bx, s.shaft.by) }) light(X(x), Y(y) - 14, 22, 0.55 * Min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
             if (s.sundew != null) { var k = s.sundew; var H = dewHead(s, k, X, Y); var B = k.end == "bloom"; if (k.end != "wither") light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+            if (s.sman != null && s.sman.st != "gone" && s.sman.st != "lost") { var k = s.sman; bool L = k.st == "man" && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
             if (s.drake != null) { var k = s.drake; var C = CONFIG.drake; double q = Min(1, k.heat / C.need); if (k.st == "held") light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st == "fly") { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st != "gone") light(X(k.x), Y(k.y) - 10, k.st == "hatch" ? 50 : 26, (k.st == "hatch" ? 0.85 : 0.6) * (k.st == "lost" ? Max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
             if (s.samovar != null && s.samovar.st != "gone") { var k = s.samovar; bool hot = k.st == "whistle" || k.st == "boil"; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); foreach (var c in k.cones) if (c.ft < 0 && k.st == "cold") light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
             if (T(s.rick) && s.rick.lit && !T(s.rick.end)) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
@@ -848,6 +850,7 @@ namespace Twilight.Core
         drawFrights(s, X, Y);
         if (T(s.rick) && s.rick.embers.Count > 0) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
         if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
+        if (s.smanBalls.Count > 0) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
         if (s.drake != null) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
         if (s.samovar != null || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
         if (s.omens.Contains("cat")) { drawJinx(s, X, Y); if (s.cat != null) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across

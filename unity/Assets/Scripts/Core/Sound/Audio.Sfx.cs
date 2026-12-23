@@ -19,28 +19,29 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "glassjump", "glasshit", "harehit", "seinegrab", "seinehum", "veil", "harvcut", "augerbite",
-            "crownshot", "crownsplit", "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop",
-            "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip",
-            "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless",
-            "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit",
-            "coneup", "conethrow", "conebounce", "conerest", "blast", "twang", "soulin", "flint",
-            "millcrush", "pendcut", "pendswing", "twinpop", "sagedouble", "ram", "beego", "bsting",
-            "salamander", "hit", "crithit", "kill", "powder", "gem", "shoot", "coin",
-            "rune", "runeburst", "flare", "zap", "cast", "castup", "draw", "loose",
-            "throw", "bite", "leap", "pounce", "cut", "clank", "crush", "strew",
-            "cattrip", "zodstar1", "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot", "sling",
-            "ricochet", "meteor", "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing",
-            "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst",
-            "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap",
-            "disc", "discglance", "charmglance", "charmchip", "fright"
+            "smanroll", "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump", "glasshit", "harehit",
+            "seinegrab", "seinehum", "veil", "harvcut", "augerbite", "crownshot", "crownsplit", "lassogo",
+            "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit", "skate",
+            "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut",
+            "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip", "gyrebreak",
+            "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow", "conebounce",
+            "conerest", "blast", "twang", "soulin", "flint", "millcrush", "pendcut", "pendswing",
+            "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit",
+            "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare",
+            "zap", "cast", "castup", "draw", "loose", "throw", "bite", "leap",
+            "pounce", "cut", "clank", "crush", "strew", "cattrip", "zodstar1", "zodstar2",
+            "zodstar3", "zodstar4", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow",
+            "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer",
+            "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr",
+            "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance",
+            "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
-            ["seinehum"] = 0.09, ["seinegrab"] = 0.08, ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08,
-            ["ricochet"] = 0.06, ["hit"] = 0.07, ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05,
-            ["cut"] = 0.05, ["clank"] = 0.04, ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03,
-            ["throw"] = 0.04, ["propbreak"] = 0.05
+            ["smanroll"] = 0.1, ["smanbump"] = 0.06, ["smanthrow"] = 0.08, ["smanhit"] = 0.08, ["seinehum"] = 0.09, ["seinegrab"] = 0.08,
+            ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08, ["ricochet"] = 0.06, ["hit"] = 0.07,
+            ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05, ["cut"] = 0.05, ["clank"] = 0.04,
+            ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03, ["throw"] = 0.04, ["propbreak"] = 0.05
         };
         static readonly Dictionary<string, double> CUE = new Dictionary<string, double>
         {
@@ -583,6 +584,20 @@ namespace Twilight.Core.Sound
                 ["dewfed"] = (600, () => { tone(110, 240, 0.45, "sine", 0.045); tone(330, 620, 0.42, "triangle", 0.012); }),   // fed, it swells
                 ["dewbloom"] = (900, () => { Each(new double[] { 523, 659, 784, 1047, 1319 }, (f, i) => tone(f, f, 0.5, "triangle", 0.018, i * 0.08)); puff(0.5, 0.025); }),   // and bursts into flower
                 ["dewgone"] = (600, () => { Each(new double[] { 494, 415, 330, 262 }, (f, i) => tone(f, f * 0.94, 0.3, "triangle", 0.009, i * 0.13)); scrape(0.5, 0.01); }),   // not fed, it withers
+                ["smanfound"] = (800, () => { puff(0.35, 0.02); Each(new double[] { 1047, 1319, 1568 }, (f, i) => tone(f, f * 1.002, 0.35, "sine", 0.01, 0.08 + i * 0.1)); tone(140, 90, 0.16, "sine", 0.04, 0.02); }),   // Снеговик: a ball of snow rolls up: a soft thump, three icy bells
+                ["smanroll"] = (200, () => { scrape(0.16, 0.016); puff(0.1, 0.01); tone(120, 90, 0.1, "sine", 0.014); }),   // it goes crunching over the snow
+                ["smanbump"] = (140, () => { tone(210, 90, 0.09, "sine", 0.035); puff(0.1, 0.024); }),   // a foe in its way is shoved off
+                ["smangrow1"] = (300, () => { tone(392, 523, 0.14, "triangle", 0.018); puff(0.12, 0.016); }),   // a quarter bigger, half, three quarters: higher each time
+                ["smangrow2"] = (300, () => { tone(494, 659, 0.14, "triangle", 0.018); puff(0.12, 0.016); }),
+                ["smangrow3"] = (300, () => { tone(587, 784, 0.16, "triangle", 0.018); tone(1175, 1568, 0.12, "sine", 0.006, 0.06); puff(0.12, 0.016); }),
+                ["smanstick"] = (300, () => { tone(130, 60, 0.2, "sine", 0.05); puff(0.25, 0.04); scrape(0.2, 0.02); }),   // a yeti's ball runs into it
+                ["smanbury"] = (120, () => { tone(190, 90, 0.08, "sine", 0.028); puff(0.1, 0.014); }),   // a shot is buried in the snow
+                ["smanup"] = (900, () => { hiss(0, 0.9, "bandpass", 900, 0.03, 0.8, 0.3); Each(new double[] { 262, 392, 523 }, (f, i) => { tone(f, f * 1.5, 0.12, "triangle", 0.022, 0.12 + i * 0.27); tone(110 + i * 40, 70, 0.1, "sine", 0.035, 0.24 + i * 0.27); }); }),   // it stands up, ball upon ball, in a whirl of snow
+                ["smanstand"] = (600, () => { tone(720, 700, 0.09, "square", 0.012); tone(1440, 1400, 0.16, "triangle", 0.01, 0.01); puff(0.3, 0.03); Each(new double[] { 784, 988, 1175 }, (f, i) => tone(f, f, 0.2, "triangle", 0.014, 0.1 + i * 0.07)); }),   // the bucket clanks onto his head
+                ["smanthrow"] = (90, () => { tone(280, 620, 0.09, "sine", 0.018); hiss(0, 0.12, "bandpass", 1500, 0.016, 0.8); }),   // off it flies
+                ["smanhit"] = (90, () => { puff(0.12, 0.03); tone(240, 100, 0.07, "sine", 0.026); }),   // a snowball bursts
+                ["smanbye"] = (900, () => { Each(new double[] { 659, 523, 440, 349 }, (f, i) => tone(f, f * 0.96, 0.3, "triangle", 0.013, i * 0.14)); for (int i = 0; i < 5; i++) tone(1300 + (i % 3) * 260, 700, 0.05, "sine", 0.01, 0.1 + i * 0.13); tone(700, 660, 0.14, "square", 0.008, 0.72); }),   // he melts: drops, and the bucket falls
+                ["smanlost"] = (600, () => { puff(0.5, 0.014); tone(330, 220, 0.4, "triangle", 0.01); }),   // never rolled, it settles into the snow
                 ["drakeup"] = (800, () => { tone(98, 104, 0.9, "sine", 0.035); tone(196, 208, 0.7, "triangle", 0.012, 0.1); Each(new double[] { 784, 1175 }, (f, i) => tone(f, f * 1.01, 0.35, "sine", 0.008, 0.25 + i * 0.13)); tone(420, 300, 0.05, "square", 0.008, 0.6); }),   // Драконье яйцо: a deep hum out of the ash, a knock from inside
                 ["draketake"] = (600, () => { scrape(0.12, 0.02); tone(260, 390, 0.14, "triangle", 0.02); tone(1300, 1750, 0.09, "sine", 0.01, 0.16); tone(1500, 1900, 0.08, "sine", 0.008, 0.28); }),   // picked up; a peep in the shell
                 ["drakecrack"] = (200, () => { tone(1700, 500, 0.05, "square", 0.014); tone(900, 300, 0.06, "square", 0.01, 0.06); tone(1400, 1900, 0.1, "sine", 0.01, 0.14); }),   // a crack runs over it

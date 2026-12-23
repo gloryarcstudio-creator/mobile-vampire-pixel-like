@@ -6511,6 +6511,48 @@ function mkDrakeling(f) {
   return PF.outline(p, { color: '#07141c' });
 }
 
+// Снеговик: three balls of snow one on another with a bucket on his head, in the three sizes he may be rolled to: SMAN holds
+// for each the sprite's size, the radii of the balls (base, middle, head) and how high above the ground their centres are
+// (the renderer builds him up from the same balls). The bigger two wear a scarf, the biggest holds a lantern. Frames: he
+// stands, screws up his eyes, swings his arm back with a snowball in it, has thrown it
+const SMAN = [{ w: 34, h: 38, r: [8, 6, 5], up: [8, 18, 26] }, { w: 44, h: 52, r: [11, 8.4, 6.6], up: [11, 25, 36] }, { w: 58, h: 68, r: [15, 11, 8.6], up: [15, 34, 49] }];
+const SMAN_SNOW = ['#5c70a6', '#93a7d2', '#c8d6ee', '#eef4fc', '#ffffff'], SMAN_PAIL = ['#1c222c', '#3a4454', '#66748a', '#9cacc0'], SMAN_SCARF = ['#5c1024', '#a01c34', '#d8384a', '#f47068'], SMAN_NOSE = ['#a83c10', '#f07a1c', '#ffb04a'], SMAN_TWIG = '#5a3620', SMAN_COAL = '#141020';
+function mkSnowman(size) {
+  return f => {
+    const G = SMAN[size], p = PF.create(G.w, G.h), cx = G.w / 2 - 1, gy = G.h - 2, [rb, rm, rh] = G.r, [yb, ym, yh] = G.up.map(u => gy - u), lean = f === 2 ? -1 : f === 3 ? 1.5 : 0, k = rb / 15, mx = cx + lean * 0.5, hx = cx + lean, tw = size > 1 ? 1.3 : 1;
+    const twig = (x0, y0, x1, y1, a) => {   // an arm: a twig with two sprigs for fingers
+      PF.capsule(p, x0, y0, x1, y1, tw, tw * 0.7, ['#3a2214', SMAN_TWIG, '#8a5a34']);
+      for (const d of [-0.7, 0.7]) PF.line(p, x1, y1, x1 + Math.cos(a + d) * 3.4, y1 + Math.sin(a + d) * 3.4, SMAN_TWIG);
+    };
+    twig(mx - rm + 2, ym - 1, mx - rm - 6 * k - 3, ym - 5 * k - 1, Math.PI * 1.2);   // the far arm, up and out
+    if (size === 2) {   // his lantern hangs on it
+      const lx = mx - rm - 10, ly = ym - 1;
+      PF.line(p, lx, ly - 5, lx, ly - 2, '#2a2430'); PF.box(p, lx - 3, ly - 2, 6, 2, SMAN_PAIL, { r: 1 }); PF.box(p, lx - 2.6, ly, 5.2, 6, ['#e08a20', '#ffc850', '#fff2b0', '#ffffff'], { r: 1 }); PF.line(p, lx - 3, ly + 6, lx + 2, ly + 6, '#2a2430'); PF.px(p, lx, ly + 2, '#ffffff'); PF.px(p, lx, ly + 3, '#ffffff');
+    }
+    PF.ellipse(p, cx, yb, rb, rb, SMAN_SNOW, { bias: 0.44 });
+    for (const [x, y] of [[-0.6, 0.3], [0.2, 0.66], [0.66, 0.1], [-0.2, -0.3]]) PF.line(p, cx + x * rb, yb + y * rb, cx + x * rb + 2, yb + y * rb, SMAN_SNOW[1]);   // packed snow
+    PF.ellipse(p, mx, ym, rm, rm * 0.96, SMAN_SNOW, { bias: 0.46 });
+    PF.ellipse(p, hx, yh, rh, rh * 0.96, SMAN_SNOW, { bias: 0.5 });
+    for (let i = 0; i < (size ? 3 : 2); i++) { const y = ym - rm * 0.3 + i * rm * 0.52; PF.box(p, mx + rm * 0.28 - (size ? 0.6 : 0), y, size ? 1.6 : 1, size ? 1.6 : 1, [SMAN_COAL, SMAN_COAL], { r: 0 }); }   // coal buttons
+    const ex = hx - rh * 0.12, ey = yh - rh * 0.2, eg = rh * 0.7, big = size > 0;   // eyes, cheeks, a grin of coals
+    for (const x of [ex, ex + eg]) if (f === 1 || f === 3) { PF.line(p, x - 1, ey + 0.5, x + 1, ey + 0.5, SMAN_COAL); if (f === 1) PF.px(p, x, ey - 0.6, SMAN_COAL); } else { const X0 = Math.round(x), Y0 = Math.round(ey) - 1; for (let j = 0; j < (big ? 3 : 2); j++) for (let i = 0; i < (big ? 2 : 1); i++) PF.px(p, X0 + i, Y0 + j, SMAN_COAL); if (big) PF.px(p, X0, Y0, '#8ea0c8'); }
+    const my = Math.round(yh + rh * 0.56), gx = Math.round(ex - (big ? 1 : 0)); for (let i = 0; i < (big ? 4 : 3); i++) PF.px(p, gx + i * (size > 1 ? 2 : 1), my + (i === 0 || i === (big ? 3 : 2) ? -1 : 0), SMAN_COAL);
+    PF.capsule(p, ex + eg * 0.9, yh + rh * 0.2, ex + eg * 0.9 + rh * 0.95, yh + rh * 0.2 + 1, big ? 1.4 : 1, 0.5, SMAN_NOSE);   // the carrot
+    if (size) {   // the scarf, an end of it blown back
+      const y = (ym - rm * 0.96 + yh + rh * 0.96) / 2 + 1.4;
+      PF.capsule(p, hx - rh * 0.72, y - 0.6, hx + rh * 0.74, y, 1.9 + k * 0.6, 1.9 + k * 0.6, SMAN_SCARF);
+      PF.poly(p, [[hx - rh * 0.4, y], [hx - rh * 0.4 - 4 * k - 2, y + 9 * k + 2], [hx - rh * 0.4 - 1, y + 10 * k + 2], [hx - rh * 0.05, y + 1]], SMAN_SCARF); PF.line(p, hx - rh * 0.4 - 4 * k - 1, y + 8 * k + 1, hx - rh * 0.4 - 2, y + 9 * k + 1, SMAN_SCARF[3]);
+    }
+    const by = yh - rh * 0.7, bw = rh * 0.92, bh = rh * 1.05;   // the bucket, a little askew, its handle hanging behind
+    PF.poly(p, [[hx - bw - 0.5, by + 0.6], [hx + bw - 0.5, by - 0.8], [hx + bw * 0.66 - 1, by - bh - 0.6], [hx - bw * 0.66 - 1, by - bh + 0.6]], SMAN_PAIL, { sideShade: 0.7 });
+    PF.line(p, hx - bw - 1, by + 0.6, hx + bw - 0.5, by - 1, SMAN_PAIL[3]); PF.line(p, hx - bw * 0.7 - 1, by - bh * 0.55, hx + bw * 0.7 - 1, by - bh * 0.55 - 1, SMAN_PAIL[0]); PF.line(p, hx - bw * 0.66 - 1, by - bh, hx + bw * 0.66 - 1, by - bh - 1, SMAN_PAIL[3]);
+    if (f === 2) { const x = mx + rm + 3 * k + 1, y = ym - 11 * k - 5; twig(mx + rm - 2, ym - 1, x, y, -1.2); PF.ellipse(p, x + 0.5, y - 3 * k - 1, 2.6 * k + 1.4, 2.6 * k + 1.4, SMAN_SNOW, { bias: 0.5 }); }   // the near arm: swung up with a snowball, flung forward, or held out
+    else if (f === 3) twig(mx + rm - 2, ym, mx + rm + 9 * k + 3, ym + 2, 0.2);
+    else twig(mx + rm - 2, ym - 1, mx + rm + 7 * k + 3, ym - 5 * k - 2, -0.7);
+    return PF.outline(p, { color: '#1c2448' });
+  };
+}
+
 // Росянка: a giant sundew. Its leaves lie in a rosette on the ground, spoon-shaped, red with sticky hairs, a drop of dew on
 // each; its head sits on a long neck (drawn by the renderer, so it can lean and dart), swelling and reddening as it is fed
 const SUNDEW_LEAF = ['#1c3a22', '#2e5c32', '#4a8440', '#74ac52'], SUNDEW_PAD = ['#4a1226', '#86223a', '#c03c4c', '#ea7466'], SUNDEW_DRY = ['#241812', '#443020', '#6a4c30', '#8e6e48'];
@@ -8427,6 +8469,9 @@ const SPRITES = {
   dregg:     { n: 4, make: mkDregg },
   dreggNest: { n: 2, make: mkDreggNest },
   drakeling: { n: 6, make: mkDrakeling },
+  snowmanS:  { n: 4, make: mkSnowman(0) },
+  snowmanM:  { n: 4, make: mkSnowman(1) },
+  snowmanL:  { n: 4, make: mkSnowman(2) },
   cuckoo:    { n: 4, make: mkCuckoo },
   hat:       { n: 4, make: mkHat },
   sundew:    { n: 1, make: mkSundew },

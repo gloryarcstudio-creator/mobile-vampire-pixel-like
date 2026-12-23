@@ -23,6 +23,7 @@ function loadSim() {
 // 1.45 rad a second (kept here, out of the state), so its furrow and the rings it closes show up in a trace
 // `toBurr` (--to-burr): walk onto the nearest burr lying within 60, else toward a burr elite (Репейная элита) within 150
 // that is winding up, so burrs sticking, heavier wounds and burrs falling off show up in a trace
+// `toBall` (--to-ball): rolls the ball of snow (Снеговик) round in a ring
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
 // drained bar and its spill when it falls show up in a trace
 let plN = -1, plA = 0;
@@ -33,9 +34,15 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall) {
   const h = s.hero;
   if (s.stare && s.stare.st === 'look' && s.stares % 3) return { x: 0, y: 0 };   // «Око сумрака»: he stands still under two eyes of three
+  if (toBall && s.sman && (s.sman.st === 'ball' || s.sman.st === 'man' && s.sman.stT < 6)) {   // --to-ball: up to the ball of snow (Снеговик) and round with it in a wide ring; every second one is left at a third of its size; then he stands by a while
+    const k = s.sman, dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1;
+    if (k.st === 'man' || s.smanN % 2 === 0 && k.q > 0.33) return { x: 0, y: 0 };
+    if (!k.push) return { x: dx / d, y: dy / d };
+    const a = Math.atan2(dy, dx) + 0.12; return { x: Math.cos(a), y: Math.sin(a) };
+  }
   if (toDrake && s.drake && (s.drake.st === 'egg' || s.drake.st === 'held')) {   // --to-drake: up to the dragon's egg (Драконье яйцо), then with it to the edge of the nearest fire (every second egg: into it)
     const k = s.drake, h = s.hero; let to = { x: k.x, y: k.y - 5 }, near = 2;
     if (k.st === 'held') { to = null; let bd = 1e9; if (s.drakeN > 1 || k.heat > 20) for (const [x, y] of globalThis.__lava(s, h.x, h.y + 5, 120)) { const d = Math.hypot(x - h.x, y - 5 - h.y); if (d < bd) { bd = d; to = { x, y: y - 5 }; near = 14; } } for (const z of s.hazards) if (z.kind === 'ember' && !z.dead) { const d = Math.hypot(z.x - h.x, z.y - h.y); if (d < bd) { bd = d; to = z; near = s.drakeN % 2 ? z.r + 6 : 2; } } }

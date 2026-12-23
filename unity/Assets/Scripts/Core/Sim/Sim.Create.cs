@@ -453,6 +453,7 @@ namespace Twilight.Core
                 tabBeats = 0, tabSurged = 0, tabBites = 0, tabFalls = 0, tabDazed = 0,
                 leechXp = 0, leechT = 0, leechAt = -1e9, leechSpills = 0, leechBack = 0,
                 dwT = 1e9, dw = null, dwN = 0, dwHits = 0, dwFelled = 0, dwCrushed = 0, dwKills = 0, dwHero = 0, dwGone = 0, dwBest = 0,
+                smanT = 1e9, sman = null, smanBalls = new List<SmanBall>(), smanN = 0, smanRolled = 0, smanUp = 0, smanBig = 0, smanLost = 0, smanShots = 0, smanYeti = 0, smanNudge = 0, smanThrows = 0, smanHits = 0, smanKills = 0, smanSpoilt = 0, smanBest = 0,   // Снеговик
                 drakeT = 1e9, drake = null, drakeN = 0, drakeTaken = 0, drakeLost = 0, drakeHatched = 0, drakeWarm = 0, drakeGulps = 0, drakeBlows = 0, drakeHits = 0, drakeKills = 0, drakeBest = 0, drakeSips = 0,
                 samT = 1e9, samovar = null, samN = 0, samCones = 0, samBoils = 0, samCold = 0, samHits = 0, samKills = 0, samBest = 0, samShots = 0, samTeas = 0, briskT = 0,
                 sundewT = 1e9, sundew = null, dewN = 0, dewEaten = 0, dewBites = 0, dewHits = 0, dewBlooms = 0, dewWithers = 0, dewXp = 0,
@@ -727,6 +728,7 @@ namespace Twilight.Core
             if (M.rick) s.rickT = CONFIG.rick.first;
             if (M.samovar) s.samT = CONFIG.samovar.first;
             if (M.drake) s.drakeT = CONFIG.drake.first;
+            if (M.snowman) s.smanT = CONFIG.snowman.first;
             if (M.sundew) s.sundewT = CONFIG.sundew.first;
             if (M.deadwood) s.dwT = CONFIG.deadwood.first;
             if (M.cavein) s.caveT = CONFIG.cavein.first;

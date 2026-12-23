@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, samovar: 1, drake: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 50' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 51' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 30,Дары элиты · 1 из 20' && evCodex.cards === 30 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 31,Дары элиты · 1 из 20' && evCodex.cards === 31 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -2127,7 +2127,7 @@ const META = {
   // and no level-up or chest pauses the field through the four events: gems the magnet draws in, a chest underfoot,
   // or a level the real-time checks before have earned (its cards would hold the field still while the event is due)
   await game(() => { const g = window.__sr.game; g.nextElite = 1e9; for (const e of g.enemies) if (e.elite) e.dead = true;
-    window.__evKeep = { xpNext: g.xpNext, finds: g.pickups.splice(0) }; g.xpNext = 1e9; g.pendingLevels = 0; g.pendingChests = 0; g.offer = null;
+    window.__evKeep = { xpNext: g.xpNext, finds: g.pickups.splice(0) }; g.xpNext = 1e9; g.pendingLevels = 0; g.pendingChests = 0; g.offer = null; g.sman = null; g.smanT = 1e9;   // (the run is on the pass: its ball of snow would keep the event row)
     if (!document.getElementById('overlay').hidden) resume();
     g.rainT = g.t; });
   await wait(700);
@@ -5671,6 +5671,51 @@ const META = {
     lshT.first === 275 && lshT.up && lshT.east && lshT.len0 >= 55 && lshT.len0 <= 75 && lshT.grow > lshT.len0 && lshT.held <= 1 && lshT.bat > 5 && lshT.off > 5 && lshT.heldN === 1 && lshT.hold
       && lshT.still === 0 && lshT.free > 5 && lshT.boss > 0 && lshT.bossSlow === 'slow' && lshT.end && lshT.gone && lshT.next === 150
       && lshT.finale === null && lshT.forest === 1e9 && lshT.pic > 20, JSON.stringify(lshT));
+  // Снеговик (Снежный перевал, C297): from 1:15 a ball of snow lies 34–50 from the hero. Walked into it rolls before him and
+  // grows by the way, twice as fast over a snowbank; he turns, it swings round to stay ahead; walking off he leaves it. A
+  // skeleton in its way is shoved aside and chilled, a shaman's orb flying at the ball is buried, a yeti's ball sticks to it.
+  // Left alone it stands up after 2.5 s (small: 14 s, a throw each 1.2 s), at full size at once. The snowman throws at the
+  // shaman who casts first, though a skeleton is nearer the hero, and puts him off his spell; a guardian takes 0.3 of it. In
+  // the hot spring he melts four times as fast; at the end 12 gold. Not rolled, the ball is gone after 40 s; too small it
+  // does not stand up. None in the finale nor in the forest; a saved run keeps it
+  const smanCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.snowman, foot = S.CONFIG.bog.foot, r = {}, near = (a, b, e) => Math.abs(a - b) < e;
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'smanT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.xpNext = 1e9; g.props.length = 0; g.hero.hp = g.hero.maxHp = 1e4; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y) => { const e = S.spawnEnemy(g, t, x, y); e.riseT = 0; e.dmg = 0; e.speed = 0; e.hp = e.maxHp = 1e4; e.wob = 0; return e; }, lost = e => Math.round(1e4 - e.hp);
+    const shot = (g, x, y, vx) => { const z = { x, y, vx, vy: 0, r: 3, dmg: 9, t: 0, life: 5 }; g.hazards.push(z); return z; };
+    const up = q => { const g = mk('pass'); g.smanT = g.t; step(g, 40); const k = g.sman; k.x = 0; k.y = 0; g.hero.x = -40; g.hero.y = 60; k.q = q; k.idle = C.leave; step(g, 1); return g; };   // near the start: no banks there
+    const g = mk('pass'), h = g.hero, ev = [];
+    r.first = g.smanT; g.smanT = g.t; step(g, 1, ev);
+    const k = g.sman, d0 = Math.hypot(k.x - h.x, (k.y - h.y - foot) / 0.8);
+    r.up = [ev.includes('smanfound'), d0 >= C.dist[0] - 0.5 && d0 <= C.dist[1] + 0.5, k.st, k.q].join(':');
+    step(g, 40); k.x = 0; k.y = 0; h.x = -22; h.y = -foot; ev.length = 0; step(g, 60, ev, 1);
+    r.roll = [k.push, k.x > h.x + 9, near(k.y, 0, 0.1), near(k.run, 42, 9), near(k.q, k.run / C.full, 0.001), ev.includes('smanroll')].join(':');
+    step(g, 30, ev, 0, 1); r.turn = [k.push, Math.abs(k.x - h.x) < 5, k.y > h.y + 12].join(':');
+    const q0 = k.q; step(g, 20, ev, 0, -1); r.off = [k.push, k.q === q0].join(':');
+    let bk = null; for (let x = 1; !bk; x++) bk = snowBank(g, x, 2);   // straight over a bank
+    k.x = bk.x - bk.rx + 2; k.y = bk.y; h.x = k.x - 13; h.y = k.y - foot; k.q = 0.5; k.run = 0; step(g, 12, ev, 1); r.bank = near((k.q - 0.5) * C.full / k.run, C.bank, 0.05);
+    k.x = 0; k.y = 0; h.x = -14; h.y = -foot; k.q = 0.5; k.tr.length = 0; ev.length = 0; const w1 = foe(g, 'skeleton', 20, 3), wy = w1.y; step(g, 40, ev, 1);
+    r.shove = [lost(w1) > 0 && lost(w1) < 30, Math.abs(w1.y - wy) > 3, w1.slowT > 0, ev.includes('smanbump'), g.smanNudge > 0].join(':'); w1.dead = true;
+    ev.length = 0; const z1 = shot(g, k.x + 40, k.y - foot, -90), hp0 = h.hp; step(g, 40, ev); r.shot = [z1.dead, g.smanShots, g.bankShots, h.hp === hp0, ev.includes('smanbury')].join(':');
+    const q1 = k.q, z2 = { kind: 'snowball', by: 'yeti', from: 0, x: k.x + 30, y: k.y - foot, vx: -80, vy: 0, r: 6, dmg: 20, crush: 10, t: 0, life: 4, hit: [] }; g.hazards.push(z2); step(g, 30, ev); r.yeti = [z2.dead, near(k.q - q1, C.yeti, 1e-9), h.hp === hp0].join(':');
+    k.q = 0.999; k.x = h.x + 12; k.y = h.y + foot; ev.length = 0; step(g, 3, ev, 1); r.full = [k.st, g.smanBig, ev.includes('smanup')].join(':'); step(g, Math.round(C.up * 60) + 1, ev); r.man = [k.st, ev.includes('smanstand')].join(':');
+    const g2 = up(0.3), k2 = g2.sman, e2 = []; r.small = [k2.st, g2.smanBig, g2.smanUp].join(':'); step(g2, 55);
+    const sk = foe(g2, 'skeleton', -20, 40), sh = foe(g2, 'shaman', 50, 0), hp = sh.hp; sh.state = 'cast'; sh.stateT = 2; step(g2, 70, e2);
+    r.aim = [e2.includes('smanthrow'), e2.includes('smanhit'), lost(sh) > 0, lost(sk), g2.smanSpoilt, k2.face].join(':'); sh.dead = true; g2.hazards.length = 0;
+    const s0 = g2.smanThrows; k2.stT = 1; step(g2, 300); r.pace = g2.smanThrows - s0; r.near = lost(sk) > 0;
+    sk.boss = true; sk.hp = 1e4; k2.cd = 9; k2.wind = 0; g2.smanBalls.length = 0; smanStrike(g2, sk, 100, 1, 0, 0); r.boss = near(lost(sk) / (100 * enemyHpMul(g2)), C.boss, 0.1); sk.dead = true;
+    k2.stT = C.dur[0] + (C.dur[1] - C.dur[0]) * 0.3 - 0.01; e2.length = 0; step(g2, 2, e2); r.bye = [k2.st, e2.includes('smanbye'), g2.pickups.length && g2.pickups[g2.pickups.length - 1].v].join(':'); step(g2, 60); r.gone = g2.sman === null;
+    const g3 = up(1), k3 = g3.sman; step(g3, 60); g3.spring = { n: 1, x: k3.x, y: k3.y, t: 5, seed: 0.5, meltAt: 0, in: false, healAt: 0, left: 45 }; const t0 = k3.stT; step(g3, 60); r.thaw = near(k3.stT - t0, C.thaw, 0.1);
+    const g4 = up(0.1), e4 = []; r.tiny = g4.sman.st; g4.sman.idle = C.life; step(g4, 1, e4); r.lost = [g4.sman.st, e4.includes('smanlost'), g4.smanLost].join(':'); step(g4, 60); r.lost2 = g4.sman === null;
+    const g5 = mk('pass'); g5.finale = true; g5.smanT = g5.t; step(g5, 2); r.finale = g5.sman; r.forest = mk('forest').smanT;
+    const g6 = up(1); step(g6, 120); const L = loadRun(saveRun(g6)); r.save = L ? [L.sman.st, L.sman.q, L.smanBig].join(':') : 'none';
+    const sz = (n, f) => S.renderer.sprite(n, f).width + 'x' + S.renderer.sprite(n, f).height; r.pic = [sz('snowmanS', 0), sz('snowmanM', 2), sz('snowmanL', 3)].join();
+    return r;
+  });
+  check('Снеговик: ком катится перед героем, растёт, гасит выстрелы и липнет к кому йети; оставленный встаёт снеговиком, и тот кидает снежки сперва в колдунов',
+    JSON.stringify(smanCk) === '{"first":75,"up":"true:true:ball:0","roll":"true:true:true:true:true:true","turn":"true:true:true","off":"false:true","bank":true,"shove":"true:true:true:true:true","shot":"true:1:0:true:true","yeti":"true:true:true","full":"up:1:true","man":"man:true","small":"up:0:1","aim":"true:true:true:0:1:1","pace":5,"near":true,"boss":true,"bye":"gone:true:6","gone":true,"thaw":true,"tiny":"ball","lost":"lost:true:1","lost2":true,"finale":null,"forest":1000000000,"save":"man:1:1","pic":"34x38,44x52,58x68"}', JSON.stringify(smanCk));
   // Драконье яйцо (Пепельная пустошь, C288): from 0:45 an egg lies in its nest 42–60 from the hero. He steps on it and carries
   // it: it warms by 1 a second, by 5 with a fire near or an open pool of lava, by 9 with three (two count), and a burn at his feet is half as hard and
   // gives it 6. Each quarter it cracks; at 60 it leaps out and 0.9 s later bursts: a foe 30 off is thrown back, one 70 off is

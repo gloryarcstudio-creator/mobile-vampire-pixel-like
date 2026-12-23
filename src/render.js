@@ -3216,6 +3216,82 @@ function createRenderer(canvas) {
     if (gone) for (let i = 0; i < 8; i++) { const p = Math.max(0, q - i * 0.05), x = X(k.x) + k.face * 90 * p * p, y = Y(k.y) - C.up * PPU - 260 * p * p; l.globalAlpha = 0.8 * (1 - i / 8) * (1 - q); l.fillStyle = i % 2 ? '#ffd86a' : '#8ff4e4'; l.fillRect(Math.round(x + (hash(i, 3) - 0.5) * 10), Math.round(y + 8 + i * 2), 2, 2); }
     l.globalAlpha = 1;
   }
+  // Снеговик: the furrow the ball has rolled in the snow, its shadow; lying, a ring of frost that says come up to it; left
+  // alone big enough, a ring of dots closing round it till it stands up; the puddle he leaves
+  const smanPx = q => smanK(CONFIG.snowman.r, q) * PPU, smanSize = q => q >= 1 ? 2 : q >= 0.5 ? 1 : 0;
+  function smanGround(s, X, Y) {
+    const k = s.sman, C = CONFIG.snowman, cx = X(k.x), cy = Y(k.y), r = smanPx(k.q);
+    if (k.tr.length > 2) {   // one strip, its tail narrowing as the snow fills it in; pressed blue-grey, its rims heaped white
+      const n = k.tr.length, L = [], R = [];
+      for (let i = 0; i < n; i++) {
+        const o = k.tr[i], p = k.tr[Math.max(0, i - 1)], q = k.tr[Math.min(n - 1, i + 1)], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1;
+        const w = o.r * PPU * Math.min(1, Math.max(0, 1 - (s.t - o.t) / 5) * 2.5), x = X(o.x), y = Y(o.y), ox = -dy / d * w * 0.8, oy = dx / d * w * 0.4;
+        L.push([x + ox, y + oy]); R.push([x - ox, y - oy]);
+      }
+      l.globalAlpha = 0.38; l.fillStyle = '#56699c'; l.beginPath(); l.moveTo(L[0][0], L[0][1]);
+      for (let i = 1; i < n; i++) l.lineTo(L[i][0], L[i][1]);
+      for (let i = n - 1; i >= 0; i--) l.lineTo(R[i][0], R[i][1]);
+      l.closePath(); l.fill();
+      l.globalAlpha = 0.6; l.strokeStyle = '#ffffff'; l.lineWidth = 1;
+      for (const E of [L, R]) { l.beginPath(); l.moveTo(E[0][0], E[0][1]); for (let i = 1; i < n; i++) l.lineTo(E[i][0], E[i][1]); l.stroke(); }
+    }
+    const fd = k.st === 'gone' || k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : Math.min(1, k.t / C.rise);
+    l.globalAlpha = 0.4 * fd; pxEllipse(l, Math.round(cx + 2), Math.round(cy), r * 1.12, r * 0.42, '#101830');
+    if (k.st === 'gone') { l.globalAlpha = 0.6 * Math.sin(Math.min(1, k.stT / C.fade) * Math.PI); pxEllipse(l, Math.round(cx), Math.round(cy + 1), r * 1.5, r * 0.6, '#4a78b8'); pxEllipse(l, Math.round(cx - 2), Math.round(cy), r * 1.1, r * 0.38, '#9ccaf0'); }
+    if (k.st === 'ball' && !k.push && k.t > C.rise) {
+      const wait = k.q >= C.least, late = k.idle > C.life - 6 && Math.floor(s.t * 6) % 2 === 0, R = r + 9 + (wait ? 0 : Math.sin(s.t * 4) * 1.5), n = 36, on = wait ? Math.round(n * Math.min(1, k.idle / C.leave)) : n;
+      for (let i = 0; i < n; i++) {
+        if (!wait && i % 3 === 2) continue;
+        const a = i / n * Math.PI * 2 - Math.PI / 2 + (wait ? 0 : s.t * 0.6);
+        l.globalAlpha = i < on ? (late ? 0.35 : 0.95) : 0.3; l.fillStyle = i < on ? wait ? '#fff2b0' : '#1f6ea8' : '#3a4a78';
+        l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy - r * 0.2 + Math.sin(a) * R * 0.62), 2, 2);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // …the ball itself; standing up, the second and the third ball hop out of it one after the other in a whirl of snow; the
+  // snowman, his arm back and forward as he throws; near his end he drips and settles
+  function drawSman(s, k, X, Y) {
+    const C = CONFIG.snowman, sx = Math.round(X(k.x)), sy = Math.round(Y(k.y)), r = smanPx(k.q);
+    if (sx < -60 || sy < -30 || sx > W + 60 || sy > H + 90) return;
+    if (k.st === 'ball' || k.st === 'lost') {
+      const up = Math.min(1, k.t / C.rise), sink = k.st === 'lost' ? k.stT / C.fade : 1 - up;
+      l.save(); l.beginPath(); l.rect(sx - 40, sy - 60, 80, 62); l.clip();
+      snowball(sx, sy - r + 1 + sink * sink * r * 2.2, r, k.roll, k.ux, k.uy * 0.7);
+      l.restore();
+      if (k.push) for (let i = 0; i < 5; i++) { const q = (s.t * 2.6 + i / 5) % 1; l.globalAlpha = 0.9 * (1 - q); l.fillStyle = i % 2 ? '#ffffff' : '#c8d6ee'; l.fillRect(Math.round(sx - k.ux * r * 0.7 - k.uy * (i - 2) * r * 0.35 - k.ux * q * 9), Math.round(sy - 1 - k.uy * r * 0.4 + k.ux * (i - 2) * r * 0.2 - Math.sin(q * Math.PI) * 7), 2, 2); }   // snow flung up behind it
+      l.globalAlpha = 1;
+      return;
+    }
+    const z = smanSize(k.q), G = SMAN[z], name = ['snowmanS', 'snowmanM', 'snowmanL'][z];
+    if (k.st === 'up') {
+      const q = k.stT / C.up, hop = a => { const p = Math.max(0, Math.min(1, (q - a) / 0.3)); return p <= 0 ? 0 : p < 1 ? p + 0.35 * Math.sin(p * Math.PI) : 1; };
+      for (const [i, a] of [[2, 0.42], [1, 0.12], [0, -1]]) { const p = i ? hop(a) : 1; if (p > 0) snowball(sx, sy - G.up[0] - (G.up[i] - G.up[0]) * p + 1, G.r[i] * (i ? Math.min(1, 0.4 + p * 0.6) : 1), i ? undefined : k.roll, k.ux, k.uy); }
+      for (let i = 0; i < 26; i++) {   // the whirl
+        const p = (s.t * 1.3 + i / 26) % 1, a = i * 2.4 + s.t * 9, R = r * (1.7 - 0.7 * p);
+        l.globalAlpha = 0.95 * Math.min(1, q * 4) * Math.sin(p * Math.PI); l.fillStyle = i % 3 ? '#ffffff' : '#9cc4f0'; l.fillRect(Math.round(sx + Math.cos(a) * R), Math.round(sy + Math.sin(a) * R * 0.35 - p * (G.up[2] + 14)), i % 4 ? 2 : 3, 2);
+      }
+      l.globalAlpha = 1;
+      return;
+    }
+    const gone = k.st === 'gone', dur = smanK(C.dur, k.q), left = gone ? 0 : dur - k.stT, melt = gone ? 1 : Math.max(0, 1 - left / 3), sink = Math.round(gone ? 5 + k.stT / C.fade * G.h : melt * 5);
+    const thrown = !gone && !(k.wind > 0) && k.cd > smanK(C.gap, k.q) - C.windup - 0.2 && k.stT > 0.4, f = k.wind > 0 ? 2 : thrown ? 3 : gone || (s.t + k.seed * 4) % 2.6 < 0.16 ? 1 : 0, sway = k.wind > 0 || thrown ? 0 : Math.round(Math.sin(s.t * 2.2 + k.seed * 6) * 0.8);
+    l.save(); l.beginPath(); l.rect(sx - 50, sy - 90, 100, 92); l.clip();
+    spr(name, f, sx + sway + (k.face < 0 ? -1 : 1), sy - G.h / 2 + 2 + sink, k.face < 0);
+    l.restore();
+    if (z === 2 && !gone) { l.globalCompositeOperation = 'lighter'; glow(sx + sway - k.face * 21, sy - 31 + sink, 15, 'rgba(255,190,90,A)', 0.42 + 0.06 * Math.sin(s.t * 7)); l.globalCompositeOperation = 'source-over'; }
+    if (melt > 0) for (let i = 0; i < 6; i++) { const q = (s.t * 1.2 + i / 6) % 1; l.globalAlpha = 0.9 * (1 - q) * (gone ? Math.max(0, 1 - k.stT / C.fade) : melt); l.fillStyle = '#3a78c8'; l.fillRect(Math.round(sx + (hash(i, 3) - 0.5) * r * 2), Math.round(sy - G.up[2] * (1 - i / 7) + q * q * 22), 1, 3); }
+    l.globalAlpha = 1;
+  }
+  // …his snowballs on their way, each with flakes behind it
+  function drawSmanBalls(s, X, Y) {
+    const C = CONFIG.snowman;
+    for (const b of s.smanBalls) {
+      const at = p => [X(b.x0 + (b.x - b.x0) * p), Y(b.y0 + (b.y - b.y0) * p) - b.up * PPU * (1 - p) - 6 * p - Math.sin(p * Math.PI) * 16], p = Math.min(1, b.t / C.fly), r = 2.6 + 2 * b.q;
+      for (let i = 1; i < 6; i++) { const q = p - i * 0.05; if (q < 0) break; const [x, y] = at(q); l.globalAlpha = 0.8 - i * 0.13; l.fillStyle = i % 2 ? '#ffffff' : '#a6c4ee'; l.fillRect(Math.round(x + (hash(i, 5) - 0.5) * 4), Math.round(y + (hash(i, 8) - 0.5) * 4), 2, 2); }
+      l.globalAlpha = 1; const [x, y] = at(p); snowball(x, y, r);
+    }
+  }
   // Скирда: under a rick alight the rye scorches dark out to the flames' reach, an orange rim marking it; after it falls in
   // the scorch fades with the smoke
   function rickGround(s, X, Y) {
@@ -5891,6 +5967,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.sman) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
     if (s.drake) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
     if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
     if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
@@ -6066,6 +6143,7 @@ function createRenderer(canvas) {
     if (s.sundew) { const k = s.sundew; actors.push({ dewS: k, x: k.x, y: k.y - CONFIG.bog.foot }, { dewH: k, x: k.x, y: 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
+    if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
@@ -6421,6 +6499,7 @@ function createRenderer(canvas) {
         if (k.lit) rickFlames(s, k, sx, sy, burnt);
         continue;
       }
+      if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -7290,7 +7369,8 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
+        if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -7749,6 +7829,7 @@ function createRenderer(canvas) {
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
         if (s.drake) { const k = s.drake, C = CONFIG.drake, q = Math.min(1, k.heat / C.need); if (k.st === 'held') light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st === 'fly') { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Math.cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Math.sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st !== 'gone') light(X(k.x), Y(k.y) - 10, k.st === 'hatch' ? 50 : 26, (k.st === 'hatch' ? 0.85 : 0.6) * (k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
+        if (s.sman && s.sman.st !== 'gone' && s.sman.st !== 'lost') { const k = s.sman, L = k.st === 'man' && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -7908,6 +7989,7 @@ function createRenderer(canvas) {
     drawFrights(s, X, Y);
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
+    if (s.smanBalls.length) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
@@ -9178,6 +9260,23 @@ function createRenderer(canvas) {
         l.strokeStyle = `rgba(255,150,40,${(0.8 * a).toFixed(3)})`; l.lineWidth = 2;
         l.beginPath(); l.ellipse(cx, cy, R, R * CONFIG.rick.squash, 0, 0, Math.PI * 2); l.stroke();
         for (let i = 0; i < 18; i++) { const b = i / 18 * Math.PI * 2; l.fillStyle = i % 2 ? '#ffd27a' : '#ff7a24'; l.globalAlpha = a; l.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R * CONFIG.rick.squash) - 3, 1, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'smanhit') {   // Снеговик: a snowball bursts: a ring of snow running out to its reach, flakes thrown up and falling back
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU * Math.min(1, 0.35 + k * 1.3), t = f.t;
+        l.globalAlpha = 0.75 * (1 - k); l.fillStyle = '#ffffff'; l.beginPath(); l.ellipse(cx, cy, R * 0.7, R * 0.5, 0, 0, Math.PI * 2); l.fill();
+        l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#4a6cb0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 3, R, R * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + f.seed * 6, v = (30 + 34 * hash(i, 4)) * f.r / 14, x = Math.round(cx + Math.cos(a) * v * t), y = Math.round(cy + Math.sin(a) * v * 0.6 * t - 46 * t + 150 * t * t), z = i % 3 ? 2 : 3; l.globalAlpha = Math.min(1, 2 * (1 - k)); l.fillStyle = '#3f4a72'; l.fillRect(x - 1, y + 1, z + 1, z); l.fillStyle = i % 4 ? '#ffffff' : '#b9d4f6'; l.fillRect(x, y, z, z); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'smangrow') {   // …the ball a quarter bigger: a white ring springs off it
+        const k = f.t / f.life, r = f.r * PPU, K = s.sman, cx = K ? X(K.x) : X(f.x), cy = (K ? Y(K.y) : Y(f.y)) - r * 0.8;
+        l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, r + 2 + 12 * k, r + 2 + 12 * k, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = '#6fb4f0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r + 4 + 14 * k, r + 4 + 14 * k, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'smanup') {   // …he stands: the whirl bursts outward
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = f.r * PPU, t = f.t;
+        l.globalAlpha = 0.8 * Math.max(0, 1 - k * 2.2); pxEllipse(l, Math.round(cx), Math.round(cy - r * 1.8), r * (1.2 + k), r * (2 + k), '#ffffff');
+        l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, r * (1.2 + 2.2 * k), r * (0.5 + 1.1 * k), 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 28; i++) { const a = i * 2.4 + f.seed * 6, v = 30 + 60 * hash(i, 6), x = Math.round(cx + Math.cos(a) * (r * 0.8 + v * t)), y = Math.round(cy - r * 3.4 * hash(i, 2) + Math.sin(a) * v * 0.4 * t - 30 * t + 120 * t * t); l.globalAlpha = Math.min(1, 2 * (1 - k)); l.fillStyle = i % 3 ? '#ffffff' : '#8fb8ee'; l.fillRect(x, y, i % 4 ? 2 : 3, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'drakechip') {   // Драконье яйцо: a crack runs over it: light and chips fly off
         const k = f.t / f.life, cx = X(s.hero.x), cy = Y(s.hero.y) - 27;
@@ -10691,6 +10790,7 @@ function createRenderer(canvas) {
       for (const c of s.caravan.camels) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
       if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
     }
+    if (s.sman && s.sman.st === 'ball' && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, '#dff0ff', 24);   // the ball of snow off screen
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.pend && !s.over) edgeArrow(s.pend.x, s.pend.y - 10, '#c44a34', 24);   // the pendulum off screen
     if (s.wisps && !s.wisps.end && !s.wisps.flare && !s.over) { const p = wispPos(s.wisps); edgeArrow(p.x, p.y - CONFIG.bog.foot - CONFIG.wisps.hover, '#a8f0ff', 24); }   // a marsh light off screen   // a ring of mushrooms off screen

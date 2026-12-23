@@ -87,6 +87,7 @@ namespace Twilight.Core
         public CfgLongshade longshade;
         public CfgRick rick;
         public CfgSamovar samovar;
+        public CfgSnowman snowman;
         public CfgDrake drake;
         public CfgSundew sundew;
         public CfgDeadwood deadwood;
@@ -1532,6 +1533,43 @@ namespace Twilight.Core
         public double heal = double.NaN;
         public double brisk = double.NaN;
         public double speed = double.NaN;
+        public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgSnowman
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double[] r;
+        public double full = double.NaN;
+        public double bank = double.NaN;
+        public double gale = double.NaN;
+        public double yeti = double.NaN;
+        public double heavy = double.NaN;
+        public double steer = double.NaN;
+        public double nudge = double.NaN;
+        public double shove = double.NaN;
+        public double chill = double.NaN;
+        public double again = double.NaN;
+        public double leave = double.NaN;
+        public double least = double.NaN;
+        public double up = double.NaN;
+        public double[] dur;
+        public double[] gap;
+        public double[] reach;
+        public double[] dmg;
+        public double[] splash;
+        public double fly = double.NaN;
+        public double windup = double.NaN;
+        public double kb = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double melt = double.NaN;
+        public double thaw = double.NaN;
+        public double[] gold;
         public double fade = double.NaN;
     }
 
@@ -3662,6 +3700,7 @@ namespace Twilight.Core
         public bool hotspring;
         public bool banks;
         public bool thinice;
+        public bool snowman;
         public bool meteors;
         public bool rift;
         public bool geyser;

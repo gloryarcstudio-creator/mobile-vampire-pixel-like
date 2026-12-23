@@ -204,7 +204,7 @@ namespace Twilight.App
         // the colours of the event bars (#evbar.tide … in the CSS: --ev)
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
-            ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
+            ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
@@ -231,6 +231,9 @@ namespace Twilight.App
                 : g.caravan != null && !g.caravan.end ? new EvRow("caravan", "Караван " + JsNum.ToString(g.caravan.total - g.caravan.knocked) + "/" + JsNum.ToString(g.caravan.total), g.t - g.caravan.t + g.caravan.D / C.caravan.speed, g.caravan.D / C.caravan.speed)   // Призрачный караван: bundles still on, how long before it is gone
                 : g.dw != null && g.dw.st != "gone" ? (g.dw.st == "log" ? new EvRow("deadtree", "Ствол лежит", g.t - g.dw.stT + C.deadwood.log, C.deadwood.log) : new EvRow("deadtree", g.dw.st == "stand" ? "Сухостой " + JsNum.ToString(g.dw.hits) + "/" + JsNum.ToString(C.deadwood.hits) : "Сухостой падает", g.t - g.dw.t + C.deadwood.life, C.deadwood.life))   // Сухостой: blows so far and how long before it sinks back; how long the trunk lies
                 : g.sundew != null && !T(g.sundew.end) ? new EvRow("sundew", "Росянка " + JsNum.ToString(g.sundew.ate) + "/" + JsNum.ToString(C.sundew.need), g.t - g.sundew.t + C.sundew.life, C.sundew.life)   // Росянка: foes it has had, how long before it withers
+                : g.sman != null && (g.sman.st == "man" || g.sman.st == "up" || g.sman.st == "ball" && g.sman.run > 0 && (g.sman.q >= C.snowman.least || g.sman.idle < C.snowman.leave)) ? (g.sman.st == "man" ? new EvRow("snowman", "Снеговик · " + JsNum.ToString(g.sman.hits), g.t - g.sman.stT + smanK(C.snowman.dur, g.sman.q), smanK(C.snowman.dur, g.sman.q))
+                    : g.sman.st == "up" || g.sman.q >= C.snowman.least && g.sman.idle > 0.4 ? new EvRow("snowman", "Снеговик встаёт", g.t + (g.sman.st == "up" ? C.snowman.up - g.sman.stT : C.snowman.leave + C.snowman.up - g.sman.idle), C.snowman.leave + C.snowman.up)
+                    : new EvRow("snowman", "Снежный ком · " + JsNum.ToString(System.Math.Floor(g.sman.q * 100)) + "%", g.t + g.sman.q, 1))   // Снеговик: foes he has hit, how long he stays; how soon the ball left alone stands up; how big it is
                 : g.drake != null && g.drake.st != "gone" && g.drake.st != "lost" ? (g.drake.st == "egg" ? new EvRow("drake", "Драконье яйцо", g.t - g.drake.t + C.drake.life, C.drake.life)
                     : g.drake.st == "fly" ? new EvRow("drake", "Дракончик · " + JsNum.ToString(g.drake.hits), g.t - g.drake.stT + C.drake.dur, C.drake.dur) : new EvRow("drake", g.drake.fires > 0 ? "Яйцо греется у огня" : "Яйцо греется", g.t + System.Math.Max(0, C.drake.need - g.drake.heat), C.drake.need))   // Драконье яйцо: how long it lies yet; how long till it hatches in his hands alone; foes burnt, how long the dragon stays
                 : g.samovar != null && g.samovar.st != "gone" ? (g.samovar.st == "cold" ? new EvRow("samovar", "Самовар · шишек " + JsNum.ToString(g.samovar.fed) + "/" + JsNum.ToString(C.samovar.cones), g.t - g.samovar.t + C.samovar.life, C.samovar.life)
@@ -242,11 +245,12 @@ namespace Twilight.App
                 : g.sail != null && g.sail.end == null ? (g.sail.ride ? new EvRow("sail", "Ладья", g.t - g.sail.rt + C.sail.ride, C.sail.ride) : new EvRow("sail", "Ладья ждёт", g.t - g.sail.t + C.sail.wait, C.sail.wait))
                 : g.chalk != null ? new EvRow("chalk", "Меловой круг", g.t + g.chalk.t, C.props.chalk.t)   // Обережный мел: how long the circle holds yet
                 : g.cache != null ? new EvRow("cache", "Тайник", g.t + g.cache.t, C.props.key.t)   // Ржавый ключ: how long the cache waits yet
+                : g.sman != null && g.sman.st == "ball" ? new EvRow("snowman", "Снежный ком", g.t - g.sman.idle + C.snowman.life, C.snowman.life)   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
                 : moonHud(g) ?? closeHud(g);
             Show(evbar, ev != null);
             if (ev == null) return;
             double left = Math.Max(0, ev.end - g.t);
-            evText.text = ev.name + " · " + JsNum.ToString(Math.Ceiling(left)) + " с";
+            evText.text = ev.name.EndsWith("%") ? ev.name : ev.name + " · " + JsNum.ToString(Math.Ceiling(left)) + " с";
             if (ev.id != evShown)
             {
                 evShown = ev.id;

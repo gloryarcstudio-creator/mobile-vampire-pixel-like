@@ -468,6 +468,10 @@ namespace Twilight.Core
         public double bankShots = double.NaN, bankSndT = double.NaN;   // Сугробы: foes' shots buried in the snow, when the last one was heard
         public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
         public LShade lshade;
+        public double smanT = double.NaN;   // Снеговик (C297): the next, the ball or the snowman, his snowballs in flight, counters
+        public Sman sman;
+        public List<SmanBall> smanBalls;
+        public double smanN = double.NaN, smanRolled = double.NaN, smanUp = double.NaN, smanBig = double.NaN, smanLost = double.NaN, smanShots = double.NaN, smanYeti = double.NaN, smanNudge = double.NaN, smanThrows = double.NaN, smanHits = double.NaN, smanKills = double.NaN, smanSpoilt = double.NaN, smanBest = double.NaN;
         public double drakeT = double.NaN;   // Драконье яйцо (C288): the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
         public Plague plague;   // Саранча (C289): the one swarm there may be
         public double plagueN = double.NaN, plagueT = double.NaN, locNext = double.NaN, locLots = double.NaN, locStirs = double.NaN, locBreaks = double.NaN, locFlights = double.NaN, locHits = double.NaN, locBest = double.NaN, locFelled = double.NaN, locSwept = double.NaN, locHunts = double.NaN, locPecked = double.NaN;
@@ -1133,6 +1137,7 @@ namespace Twilight.Core
         public double tick = double.NaN, emberT = double.NaN, flung = double.NaN, @set = double.NaN;
         public List<Ember> embers;
         public double rickN = double.NaN;   // a foe the rick set alight: which rick
+        public double smanAt = double.NaN;   // Снеговик: when the rolling ball may shove it again
         public double drakeN = double.NaN;   // Драконье яйцо: which one's fire has burnt it
         public double steamN = double.NaN;   // Самовар: which one's steam has scalded it
         public bool deadwood;   // Сухостой: the dead tree itself (a prop): standing, creaking, falling, lying; the way it falls; foes under it, felled
@@ -1463,6 +1468,25 @@ namespace Twilight.Core
         public string st;
         public double t = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, len = double.NaN, n = double.NaN;
         public bool hit;
+    }
+    // s.sman (Снеговик): `st` ball, up, man, gone, lost; `q` its size 0…1, `roll` how far it has turned, `ux, uy` the way it
+    // last went, `idle` s since the hero touched it, `run` how far rolled, `tr` its furrow; the snowman's `cd` to the next
+    // throw, `wind` his arm back, `at` whom he throws at
+    public sealed partial class Sman
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
+        public string st;
+        public double stT = double.NaN, q = double.NaN, roll = double.NaN, ux = double.NaN, uy = double.NaN;
+        public bool push;
+        public double idle = double.NaN, run = double.NaN, mark = double.NaN, sndT = double.NaN;
+        public List<SmanTrack> tr;
+        public double face = double.NaN, cd = double.NaN, wind = double.NaN, at = double.NaN, hits = double.NaN, kills = double.NaN, drip = double.NaN, seed = double.NaN;
+    }
+    public sealed partial class SmanTrack { public double x = double.NaN, y = double.NaN, r = double.NaN, t = double.NaN; }
+    public sealed partial class SmanBall
+    {
+        public double x0 = double.NaN, y0 = double.NaN, up = double.NaN, x = double.NaN, y = double.NaN, at = double.NaN, q = double.NaN, n = double.NaN, t = double.NaN;
+        public bool dead;
     }
     // s.drake (Драконье яйцо): `st` egg, held, hatch, fly, gone, lost; `heat` so far, `fires` near, `part` how cracked; on the
     // wing `aim` where it breathes, `a` where the breath points now, `blow` s of it left, `cd` s to the next, `sip` to the next fire

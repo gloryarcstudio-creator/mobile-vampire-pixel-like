@@ -160,12 +160,12 @@ namespace Twilight.Core
           if (Abs(best.x - h.x) < s.view.w / 2 + 10 && Abs(best.y - h.y) < s.view.h / 2 + 10 && s.t - s.toadSndT >= T0.gap) { s.toadSndT = s.t; s.events.Add("toadsnap"); }
           return true;
         }
-        internal static void buryShot(Game s, Hazard z)
+        internal static void buryShot(Game s, Hazard z, bool man = false)   // `man`: in the snowman or his ball (Снеговик), not in a bank
         {
             var C = CONFIG.snowbank; var h = s.hero; double fy = z.y + CONFIG.bog.foot;
-            z.dead = true; s.bankShots++;
+            z.dead = true; if (man) s.smanShots++; else s.bankShots++;
             addFx(s, new Fx { type = "bankpuff", x = z.x, y = fy, t = 0, life = 0.6 });
-            if (Abs(z.x - h.x) < s.view.w / 2 + 10 && Abs(z.y - h.y) < s.view.h / 2 + 10 && !(s.t - s.bankSndT < C.gap)) { s.bankSndT = s.t; s.events.Add("bankshot"); }
+            if (Abs(z.x - h.x) < s.view.w / 2 + 10 && Abs(z.y - h.y) < s.view.h / 2 + 10 && !(s.t - s.bankSndT < C.gap)) { s.bankSndT = s.t; s.events.Add(man ? "smanbury" : "bankshot"); }
         }
 
         // ---------- spatial grid ----------

@@ -167,7 +167,7 @@ namespace Twilight.Core
             var k = s.stats.veil > 0 && !T(z.kind) ? veilK(s, z) : 1;   // Туманная вуаль: a shot in the mist flies slower
             z.t += dt; z.x += z.vx * dt * k; z.y += z.vy * dt * k;
             if (z.kind == "meteor") { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
-            if (z.kind == "snowball") { rollSnowball(s, z); continue; }
+            if (z.kind == "snowball") { if (!(s.sman != null && smanCatch(s, z))) rollSnowball(s, z); continue; }
             if (z.kind == "hook") { hookStep(s, z, dt); continue; }
             if (z.kind == "quarrel") { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
             if (z.kind == "sun") { sunStep(s, z, dt); continue; }   // Солнцелов's spot of sunlight, creeping after the hero
@@ -185,6 +185,7 @@ namespace Twilight.Core
             if (z.kind == "ringwave") { ringStep(s, z); if (z.t >= z.life + 0.25) z.dead = true; continue; }   // a ring of sound running out (it fades a moment at its reach)
             if (z.t >= z.life) { z.dead = true; continue; }
             if (banks && !T(z.kind) && (T(z.vx) || T(z.vy)) && bankAt(s, z.x, z.y + CONFIG.bog.foot) != null) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
+            if (s.sman != null && !T(z.kind) && (T(z.vx) || T(z.vy)) && smanStops(s, z)) { buryShot(s, z, true); continue; }   // Снеговик: buried in the ball or in him
             if (z.stick != null && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
             if (tongues && !T(z.kind) && !z.arrow && !z.quill && !z.drop && (T(z.vx) || T(z.vy)) && toadSnap(s, z)) continue;   // Жабий язык: a toad snapped it up
             var dx = z.x - h.x; var dy = z.y - h.y; var rr = z.r + h.r;

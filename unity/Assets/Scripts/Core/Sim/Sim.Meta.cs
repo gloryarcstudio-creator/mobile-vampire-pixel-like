@@ -154,7 +154,7 @@ namespace Twilight.Core
                 ["vows"] = Z(s.vowsKept), ["rainsDry"] = Z(s.rainsDry), ["herdBest"] = Z(s.herdBest),
                 ["thunderBest"] = Math.Max(Z(s.thunderBest), s.thunder != null && s.thunder.@out < 0 ? s.thunder.kills : 0),
                 ["caveBest"] = Z(s.caveBest), ["helmBest"] = Z(s.helmBest), ["gasBest"] = Z(s.gasBest), ["veinDone"] = Z(s.veinDone), ["funnelBest"] = Z(s.funnelBest),
-                ["fairies"] = Z(s.fairyDone), ["wispChains"] = Z(s.wispChains), ["dewBlooms"] = Z(s.dewBlooms), ["samTeas"] = Z(s.samTeas), ["drakeHatched"] = Z(s.drakeHatched),
+                ["fairies"] = Z(s.fairyDone), ["wispChains"] = Z(s.wispChains), ["dewBlooms"] = Z(s.dewBlooms), ["samTeas"] = Z(s.samTeas), ["drakeHatched"] = Z(s.drakeHatched), ["smanBig"] = Z(s.smanBig),
                 ["murkBest"] = Math.Max(Z(s.murkBest), s.murk != null ? s.murk.most : 0), ["watchHeld"] = Z(s.watchHeld),
                 ["sailBest"] = Math.Max(Z(s.sailBest), s.sail != null && s.sail.ride ? s.sail.rams : 0),
                 ["alarmBest"] = Math.Max(Z(s.alarmBest), s.alarmOn ? Z(s.alarmEv) : 0), ["tidesDry"] = Z(s.tidesDry), ["avalDry"] = Z(s.avalDry),
