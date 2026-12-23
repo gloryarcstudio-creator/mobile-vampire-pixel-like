@@ -1608,6 +1608,19 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * dd), Round(cy + Sin(a) * dd * 0.7 + k * 3), 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "packcrash") {   // Седая волчица: heads knock: a jagged white flash, sparks flying out, snow thrown up all round
+            double q = f.t / f.life, cx = Round(X(f.x)), cy = Round(Y(f.y));
+            if (q < 0.45) {
+              var R = 5 + q * 22;
+              for (int i = 0; i < 8; i++) {
+                double a = i / 8.0 * PI * 2 + 0.2, L = i % 2 != 0 ? R : R * 0.62;
+                for (double r = 2; r < L; r += 1) { l.fillStyle = r < L * 0.5 ? "#ffffff" : "#ffe27a"; l.fillRect(Round(cx + Cos(a) * r), Round(cy + Sin(a) * r * 0.8), r < L * 0.4 ? 2 : 1, r < L * 0.4 ? 2 : 1); }
+              }
+            }
+            for (int i = 0; i < 12; i++) {
+              double a = i / 12.0 * PI * 2, R = 8 + q * 20, y = Round(cy + 6 + Sin(a) * R * 0.5 - Sin(q * PI) * (4 + i % 3 * 2));
+              l.fillStyle = "rgba(255,255,255," + (0.9 * (1 - q)).toFixed(3) + ")"; l.fillRect(Round(cx + Cos(a) * R), y, 1 + i % 2, 1 + i % 2);
+            }
           } else if (f.type == "cattrip") {   // Чёрная кошка: a foe trips on her trail: a puff of dust at its feet, two little stars spinning up
             var q = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
             l.fillStyle = "rgba(150,130,110," + (0.7 * (1 - q)).toFixed(3) + ")";

@@ -103,6 +103,18 @@ namespace Twilight.Core.Sound
             src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
             tone(110, 160, dur * 0.8, "sine", vol * 0.25, 0.2);
         }
+        // Седая волчица: one voice of a howl, a tone that climbs from f0 to f1, holds and sinks to f2, swelling and dying away
+        void bay(double f0, double f1, double f2, double dur, double vol, double delay = 0)
+        {
+            if (ctx == null || !on) return;
+            double t = ctx.currentTime + delay; var o = ctx.createOscillator(); var g = ctx.createGain();
+            vol *= mixVol;
+            o.type = "triangle"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.28);
+            o.frequency.linearRampToValueAtTime(f1 * 0.97, t + dur * 0.65); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+            g.gain.exponentialRampToValueAtTime(vol * 0.7, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.05);
+        }
         // Лавина: a deep roar of snow, low-passed noise swelling and dying away
         void roar(double dur, double vol, double up = 0.3)
         {

@@ -228,6 +228,13 @@ namespace Twilight.App
             if (d.jet != null) traits.Add(("Струя", "обжигает на " + JsNum.ToString(d.jet.dmg) + ", врагов в веере на " + JsNum.ToString(d.jet.foe) + "; длиной " + JsNum.ToString(d.jet.len) + " шагов"));
             if (d.skate != null) traits.Add(("Брызги", "носится по прямой и у края экрана разворачивается на героя; проскочив мимо, брызжет назад: " + JsNum.ToString(d.skate.spray.n) + " капли по " + JsNum.ToString(d.skate.spray.dmg)));
             if (d.prowl != null) traits.Add(("Прыжок", "заходит со спины, припадает к земле и прыгает туда, куда ты идёшь: бьёт на " + JsNum.ToString(JsMath.Round(d.dmg * d.prowl.bite))));
+            if (d.howl != null)
+            {
+                var K = d.howl;
+                traits.Add(("Стая", "до " + JsNum.ToString(K.pack) + " волков кружат в " + JsNum.ToString(K.ring) + " шагах от тебя и не кусают, пока она не завоет; рядом с ней они " + (K.tough == 4 ? "вчетверо" : "в " + JsNum.ToString(K.tough) + " раза") + " крепче"));
+                traits.Add(("Вой", "через " + JsNum.ToString(K.tell).Replace(".", ",") + " с стая разом бросается туда, куда ты идёшь: укус " + JsNum.ToString(JsMath.Round(ENEMIES[K.kin].dmg * K.bite)) + ". Сверни, когда красный круг замер, и волки столкнутся: потеряют половину здоровья и " + JsNum.ToString(K.daze) + " с пролежат оглушённые"));
+                traits.Add(("Без вожачки", "сразишь её, и стая " + JsNum.ToString(K.scare) + " с бежит от тебя"));
+            }
             if (d.gaze != null) traits.Add(("Взгляд", "стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в " + JsNum.ToString(JsMath.Round(d.gaze.far)) + " шагах и ближе скачет к тебе"));
             if (d.tongue != null) traits.Add(("Язык", "сидя между прыжками, ловит колдовской сгусток в " + JsNum.ToString(d.tongue.reach) + " шагах от себя; потом " + JsNum.ToString(d.tongue.cd).Replace(".", ",") + " с переваривает"));
             if (d.jab != null) traits.Add(("Клюв", "ждёт в луже у тебя на пути; подойдёшь на " + JsNum.ToString(d.jab.reach) + " шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на " + JsNum.ToString(d.jab.dmg) + ". Кто первый на линии, тому и удар: врагу " + JsNum.ToString(d.jab.foe) + ", мелочь глотает целиком"));

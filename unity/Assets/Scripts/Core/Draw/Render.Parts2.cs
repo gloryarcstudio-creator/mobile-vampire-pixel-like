@@ -656,6 +656,12 @@ namespace Twilight.Core
         // frame: 0 standing still, 1 crouched on its pole, 2 in the air, 3 landing
         static double swimDip(Foe a) { var C = CONFIG.thinice; return Max(0, Min(1, Min((C.swim - a.swimT) / 0.25, a.swimT / 0.4))); }   // Тонкий лёд: how far under, going down and coming out
         static double crowLift(Foe a, EnemyDefGaze G) { double air = G.hop / (G.hop + G.rest); return a.hopP < air ? Round(Sin(PI * a.hopP / air) * 6) : 0; }
+        // Седая волчица: 0–3 trotting, 4–5 howling; her wolves run faster in the spring, and fidget crouched or stunned
+        static double packFrame(Foe a, EnemyDef d, bool ice, double t, double fr)
+        {
+          if (T(d.howl)) return a.state == "howl" && !ice ? 4 + (a.stateT > d.howl.tell - 0.2 ? 0 : Floor(t * 7) % 2) : fr % 4;
+          return !T(a.state) ? fr : ice ? 0 : Floor(t * (a.state == "ringrush" ? 16 : 5) + a.phase);
+        }
         static double crowFrame(Foe a, EnemyDefGaze G, bool ice)
         {
           if (ice || a.state != "hop") return 0;

@@ -637,6 +637,26 @@ namespace Twilight.Core
           l.fillStyle = "rgba(44,54,92," + (0.6 * (1 - k)).toFixed(3) + ")";
           l.fillRect(px - 1, py, 3, 2); l.fillRect(px + Round(f.dx * 3) - 1, py + Round(f.dy * 3) - 1, 1, 1); l.fillRect(px + Round(f.dx * 3) + 1, py + Round(f.dy * 3) - 1, 1, 1);
         }
+        // Седая волчица: once the pack crouches, paw prints run out from each wolf to the spot they have their eyes on, and a
+        // ring closes on it
+        foreach (var e in s.enemies) {
+          if (e.dead || !e.howlSet || s.freezeT > 0) continue;
+          var K = ENEMIES[e.type].howl; double k = Min(1, 1 - e.stateT / K.@lock), cx = Round(X(e.howlX)), cy = Round(Y(e.howlY + CONFIG.bog.foot));
+          var fixd = e.stateT <= K.fix; double rx = fixd ? 13 : 13 + e.stateT / K.@lock * 16;
+          foreach (var (dy, col) in new[] { (1.0, "rgba(24,30,58,0.7)"), (0.0, fixd ? "#ff5a50" : "rgba(255,150,130,0.75)") }) {   // it closes while it follows him, and burns red once it stands still
+            l.strokeStyle = col; l.lineWidth = fixd ? 2 : 1; l.beginPath(); l.ellipse(cx, cy + dy, rx, rx * 0.5, 0, 0, PI * 2); l.stroke();
+          }
+          foreach (var o in s.enemies) {
+            if (o.dead || o.den != e.id || o.state != "ringset") continue;
+            double fy = o.y + o.r * 0.8, dx = e.howlX - o.x, dy = e.howlY + CONFIG.bog.foot - fy, D = Or(Hypot(dx, dy), 1), ux = dx / D, uy = dy / D;
+            int i = 0;
+            for (double r = 8; r < 8 + (D - 12) * k; r += 5) {   // left, right, left: a pad and two toes each
+              double g = i++ % 2 != 0 ? 1.6 : -1.6, x = Round(X(o.x + ux * r - uy * g)), y = Round(Y(fy + uy * r + ux * g));
+              l.fillStyle = "rgba(38,48,92,0.8)";
+              l.fillRect(x - 1, y, 3, 2); l.fillRect(x + Round(ux * 3) - 1, y + Round(uy * 3) - 1, 1, 1); l.fillRect(x + Round(ux * 3) + 1, y + Round(uy * 3) - 1, 1, 1);
+            }
+          }
+        }
         // Слепыш: while one hears him, the hero's steps ring out on the ground round his feet
         foreach (var f in s.fx) {
           if (f.type != "molestep") continue;

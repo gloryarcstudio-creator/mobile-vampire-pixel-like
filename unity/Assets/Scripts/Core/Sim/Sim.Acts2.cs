@@ -937,6 +937,150 @@ namespace Twilight.Core
           }
           return (vx, vy);
         }
+        // Седая волчица (ENEMIES.shewolf.howl). A wolf may run with her: a plain snow wolf with its wits about it
+        static bool packFit(Foe o, EnemyDefHowl K) => o.type == K.kin && !o.dead && !o.elite && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0);
+        internal static bool packLed(List<Foe> leads, double den) { if (leads != null) foreach (var o in leads) if (o.id == den) return true; return false; }
+        internal static void packLeave(Foe o)
+        {   // on its own again
+          o.den = 0;
+          if (o.state == "ringset" || o.state == "ringrush" || o.state == "ringdown") o.state = null;
+        }
+        // before the foes move: who runs with her `L`, how evenly they stand round the hero (`ringG`: more room ahead than behind),
+        // and her howl. `howlSet`: the wolves crouch, their eyes on the spot `howlX/Y`; `rushT`: they are in the air toward it
+        internal static void packLead(Game s, Foe L, double dt)
+        {
+          var K = ENEMIES[L.type].howl; var h = s.hero; var pk = new List<Foe>();
+          for (int i = 0; i < s.enemies.Count; i++) { var o = s.enemies[i]; if (o.den == L.id && !o.dead) { if (packFit(o, K)) pk.Add(o); else packLeave(o); } }
+          var off = L.fearT > 0 || L.lost != null || L.thrall != null || L.dazeT > 0 || L.hurl != null || L.lasso != null || L.bub != null || L.riseT > 0;
+          if (off)
+          {   // she has other cares: the howl breaks off
+            if (L.state == "howl") { L.state = null; L.howlSet = false; L.howlCd = K.every * 0.5; foreach (var o in pk) if (o.state == "ringset") o.state = null; }
+          }
+          else if (!L.howlSet && !(L.rushT > 0))
+          {
+            for (int i = 0; i < s.enemies.Count; i++)
+            {   // more join while there is room
+              var o = s.enemies[i];
+              if (pk.Count >= K.pack) break;
+              if (T(o.den) || T(o.state) || !packFit(o, K) || Hypot(o.x - h.x, o.y - h.y) > K.call) continue;
+              o.den = L.id; pk.Add(o);
+              if (!o.led) { o.led = true; o.hp *= K.tough; o.maxHp *= K.tough; }   // at her side a wolf is bolder and harder to kill (once)
+            }
+          }
+          var by = new List<(double a, Foe o)>(); foreach (var o in pk) by.Add((Atan2(o.y - h.y, o.x - h.x), o));
+          by.Sort((a, b) => a.a != b.a ? a.a.CompareTo(b.a) : a.o.id.CompareTo(b.o.id));
+          int n = by.Count; double turn = PI * 2;
+          for (int i = 0; i < n; i++)
+          {
+            double a = by[i].a, ahead = n > 1 ? (by[(i + 1) % n].a - a + turn) % turn : 0, behind = n > 1 ? (a - by[(i + n - 1) % n].a + turn) % turn : 0;
+            by[i].o.ringG = ahead - behind;
+          }
+          if (L.state == "howl")
+          {
+            L.stateT -= dt;
+            if (!L.howlSet && L.stateT <= K.@lock)
+            {   // the pack crouches
+              L.howlSet = true; L.howlN = 0;
+              foreach (var o in pk) if (!T(o.state) && Hypot(h.x - o.x, h.y - o.y) < K.ring * 1.7) { o.state = "ringset"; L.howlN++; }
+              if (T(L.howlN)) s.events.Add("packset");
+              L.howlX = h.x; L.howlY = h.y;
+            }
+            if (L.howlSet && L.stateT > K.fix)
+            {   // eyes on the spot where he will be
+              double hs = h.moving ? CONFIG.hero.speed * Or(s.stats.speed, 1) * K.lead : 0;
+              L.howlX = h.x + h.dirX * hs; L.howlY = h.y + h.dirY * hs;
+              foreach (var o in pk) if (o.state == "ringset") { o.cdx = L.howlX < o.x ? -1 : 1; o.cdy = 0; }
+            }
+            if (L.stateT <= 0)
+            {   // and they spring, all at once
+              L.state = null; L.howlSet = false; L.howlCd = K.every * (0.85 + s.rng() * 0.3);
+              double k = 0;
+              foreach (var o in pk)
+              {
+                if (o.state != "ringset") continue;
+                double ox = L.howlX - o.x, oy = L.howlY - o.y, od = Or(Hypot(ox, oy), 1);
+                o.state = "ringrush"; o.stateT = K.fly + K.on; o.cdx = ox / od; o.cdy = oy / od; o.ringV = od / K.fly; k++;
+              }
+              if (T(k)) { L.rushT = K.fly; s.packRushes++; s.packSprung += k; s.events.Add("packrush"); }
+            }
+          }
+          else if (L.rushT > 0)
+          {
+            if ((L.rushT -= dt) <= 0) packMeet(s, L, K, pk.FindAll(o => o.state == "ringrush"));
+          }
+          else if (!off)
+          {
+            L.howlCd = (double.IsNaN(L.howlCd) ? K.first : L.howlCd) - dt;
+            if (L.howlCd <= 0 && h.hp > 0 && Abs(L.x - h.x) < s.view.w / 2 - 6 && Abs(L.y - h.y) < s.view.h / 2 - 6
+              && pk.FindAll(o => !T(o.state) && Abs(Hypot(o.x - h.x, o.y - h.y) - K.ring) < K.band).Count >= K.need)
+            {
+              L.state = "howl"; L.stateT = K.tell; L.howlSet = false; s.packHowls++; s.events.Add("shehowl");
+            }
+          }
+        }
+        // the pack comes together on the spot: with the hero gone from it they run into each other and lie stunned
+        static void packMeet(Game s, Foe L, EnemyDefHowl K, List<Foe> rs)
+        {
+          var h = s.hero;
+          if (Hypot(h.x - L.howlX, h.y - L.howlY) <= K.clear) return;   // on they run past him
+          rs = rs.FindAll(o => Hypot(o.x - L.howlX, o.y - L.howlY) < K.clear);   // (one slowed or knocked aside never got there)
+          if (rs.Count < 2) return;
+          s.packCrashes++; s.packDowned += rs.Count; s.packBest = Max(s.packBest, rs.Count);
+          foreach (var o in rs)
+          {
+            o.state = "ringdown"; o.stateT = K.daze; o.kbx = -o.cdx * 60; o.kby = -o.cdy * 60;
+            s.pureHit = true; damageEnemy(s, o, o.maxHp * K.crash, -o.cdx, -o.cdy, 0);
+          }
+          addFx(s, new Fx { type = "puff", x = L.howlX, y = L.howlY + 4, r = 9, t = 0, life = 0.5 });
+          addFx(s, new Fx { type = "packcrash", x = L.howlX, y = L.howlY, t = 0, life = 0.45 });
+          s.events.Add("packcrash");
+        }
+        // she fell: her wolves lose heart and run
+        internal static void packLost(Game s, Foe L)
+        {
+          var K = ENEMIES[L.type].howl;
+          double n = 0;
+          for (int i = 0; i < s.enemies.Count; i++) { var o = s.enemies[i]; if (o.den == L.id && !o.dead) { packLeave(o); o.fearT = Max(Or(o.fearT, 0), K.scare); n++; } }
+          s.packFelled++; s.packScared += n;
+          if (T(n)) s.events.Add("packlost");
+        }
+        // she herself: in from afar at her own pace, then `keep` off him, on the side where the screen is longer
+        internal static (double, double) shewolfAct(Game s, Foe e, double dx, double dy, double d, double slow)
+        {
+          var K = ENEMIES[e.type].howl;
+          if (e.state == "howl") { e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; return (0, 0); }
+          var v = K.trot * slow * (T(s.alarm) ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);
+          if (d > K.keep + K.band * 2) return (dx / d * v, dy / d * v);
+          double ux = -dx / d, uy = -dy / d; var tall = s.view.h > s.view.w;
+          var da = (tall ? (uy < 0 ? -PI / 2 : PI / 2) : ux < 0 ? PI : 0) - Atan2(uy, ux);
+          while (da > PI) da -= PI * 2; while (da <= -PI) da += PI * 2;
+          double tg = Max(-1, Min(1, da / 0.6)) * 0.6, rd = Max(-0.7, Min(1, (K.keep - d) / K.band));
+          double vx = -uy * tg + ux * rd, vy = ux * tg + uy * rd;
+          var vl = Hypot(vx, vy);
+          if (vl > 1) { vx /= vl; vy /= vl; }
+          return (vx * v, vy * v);
+        }
+        // a wolf that runs with her: round the hero, `ring` off; crouched (ringset); springing (ringrush); stunned (ringdown)
+        internal static (double, double) packAct(Game s, Foe e, double dt, double dx, double dy, double d, double slow)
+        {
+          var K = ENEMIES["shewolf"].howl;
+          if (e.state == "ringset") return (0, 0);
+          if (e.state == "ringdown") { if ((e.stateT -= dt) <= 0) e.state = null; return (0, 0); }
+          if (e.state == "ringrush")
+          {
+            if (Floor(e.stateT * 16) != Floor((e.stateT - dt) * 16)) addFx(s, new Fx { type = "puff", x = e.x - e.cdx * 4, y = e.y + e.r * 0.7, r = 3, t = 0, life = 0.3 });   // snow thrown up
+            if ((e.stateT -= dt) <= 0) e.state = null;
+            return (e.cdx * e.ringV * slow, e.cdy * e.ringV * slow);
+          }
+          double v = K.run * slow * (T(s.alarm) ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1), ux = -dx / d, uy = -dy / d;
+          if (d > K.ring + K.band * 2) return (-ux * v, -uy * v);
+          double tg = Max(-1, Min(1, K.spin + Or(e.ringG, 0) * K.even)), rd = Max(-1, Min(1, (K.ring - d) / K.band));
+          double vx = -uy * tg + ux * rd, vy = ux * tg + uy * rd;
+          var vl = Hypot(vx, vy);
+          if (vl > 1) { vx /= vl; vy /= vl; }
+          e.cdx = vx < 0 ? -1 : 1; e.cdy = 0;
+          return (vx * v, vy * v);
+        }
         // Слепыш (ENEMIES.mole.hear): blind, it hunts by ear. `e.state`: null (has not heard him: walks in like any foe), "run"
         // (heard him: runs for him, or for where it last heard him, e.earX/earY), "listen" (lost him: stands and listens),
         // "sniff" (creeps from spot to spot round where it last heard him, e.sniffX/sniffY). The hero is heard while he

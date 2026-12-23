@@ -2356,6 +2356,19 @@ const ENEMIES = {
   // draws them together when they stray past span
   trapper:  { name: 'Снежный ловчий',   sprite: 'trapper',  hp: 46,  speed: 23, dmg: 7,  r: 5,  xp: 3, from: 200, weight: 0.6,
               rope: { span: 58, max: 92, taut: 0.45, w: 3.5, mul: 0.85, slow: 0.5, t: 1.4, gap: 2.4, pass: 1.3, run: 1.15, near: 60, pull: 0.6 } },
+  // Седая волчица (C279, pass): comes with a `brood` of snow wolves (`kin`), at most `max` at once and `gap` s apart. She
+  // keeps `keep` (± `band`) off the hero at up to `trot`, above or below him where the screen is tall. Up to `pack` plain
+  // wolves within `call` of the hero run with her: they stop biting at his heels, are `tough` × as hard to kill and circle
+  // him `ring` off (at up to `run`, always the same way round, `spin`; `even` spreads them out). `first` s after she arrives,
+  // then every `every` s, once `need` of them are in place and she is on screen, she sits and howls for `tell` s. For its
+  // last `lock` s the wolves crouch, their eyes on the spot where he will be `lead` s on; `fix` s before the end the spot
+  // stops moving. At the end they all leap at once and come down there together `fly` s later. In the air they pass over
+  // him; one that touches him in the last `land` of the leap bites `bite` × as hard. If he is more than `clear` off the spot by then, those that got there (two or more) run into each other: `crash` of
+  // its max HP off each, and it lies stunned `daze` s; else they run on `on` s and circle again. A dead wolf leaves a gap
+  // in the ring. When she falls (or is driven off, charmed or lost) the pack breaks up; if she falls, it flees for `scare` s
+  shewolf:  { name: 'Седая волчица',    sprite: 'shewolf',  hp: 140, speed: 42, dmg: 9,  r: 6,  xp: 9, from: 270, weight: 0.6,
+              howl: { kin: 'wolf', max: 1, gap: 40, brood: 5, tough: 4, call: 130, pack: 6, ring: 46, run: 92, spin: 0.45, even: 0.5, keep: 80, band: 12, trot: 64,
+                      first: 2.5, every: 6, need: 3, tell: 1.25, lock: 0.6, fix: 0.25, lead: 0.55, fly: 0.42, land: 0.4, on: 0.24, bite: 1.8, clear: 15, crash: 0.5, daze: 2, scare: 4 } },
   // Снежный барс (C237, pass): walks in like any foe; within `ring` + 2 × `band` of the hero it prowls: keeps `ring` off him
   // (± `band`) and slinks round him at up to `run` (faster than he walks) toward the spot behind his back (opposite the way
   // he last went). Once there (within `behind` rad of it), or after `wait` s of prowling, if on screen and in its band, it
@@ -2665,6 +2678,7 @@ const LORE = {
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
   trapper: 'Охотники с перевала, что не вернулись с последней облавы. Ходят всегда вдвоём и держат между собой верёвку изо льда: заходят с двух сторон, и верёвка сама находит того, кто между ними. Кто в неё попал, тот спотыкается, а пока выпутывается, подоспевают остальные.',
+  shewolf: 'Вожачка перевала, седая ещё с той зимы, когда тропу замело насовсем. Сама не нападает: кружит поодаль и водит стаю кольцом вокруг тебя. Запрокинула голову и завыла — волки припадают к снегу и разом бросаются наперерез. Сверни в последний миг, и они столкнутся лбами. Без неё стая разбегается, поджав хвосты.',
   leopard: 'Белая кошка в дымчатых пятнах, с хвостом длиннее себя. На снегу её почти не видно: держится поодаль, обходит кругом и всё норовит зайти со спины. Перед прыжком припадает к земле и глухо рычит, а по снегу к тебе бегут следы когтей: туда она и прыгнет. Шагни вбок, и она пролетит мимо.',
   frostwitch: 'Отшельница с перевала, что разговаривает со стужей. Держится поодаль, а на конце её ледяного посоха медленно закручивается белый вихрь: она отпускает его туда, где стоит герой. Вихрь летит неспешно, ранит слабо, но морозит руки: несколько секунд всё оружие героя бьёт реже, клинки вокруг него кружат медленнее. Рывок проносит сквозь вихрь, рябиновый оберег принимает его целиком.',
   shieldman: 'Воин, вмёрзший в перевал. Идёт на героя за глыбой прозрачного льда: стрелы, копья, топоры и камни, летящие ему в лицо, разбиваются о неё. После шести таких ударов лёд трескается и рассыпается, и без щита он бежит в полтора раза быстрее. Святое пламя, Вихрь секир, Лунный серп, молнии и всё, что бьёт сбоку, его щит не держит.',
@@ -2737,9 +2751,9 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи, ледяные огоньки, скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и седая волчица, ледяные огоньки, скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper', 'leopard'], from: { wraith: 150, troll: 210 },
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper', 'leopard', 'shewolf'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true, banks: true, thinice: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
@@ -3038,6 +3052,7 @@ const TIPS = {
   strider: { run: true, text: 'Водомерка мчится по прямой, а у края экрана разворачивается на тебя. Проскочив мимо, она брызжет назад: шагни вбок с её линии, не стой у неё за спиной' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   trapper: { run: true, text: 'Снежные ловчие ходят парой и держат ледяную верёвку. Не стой между ними: верёвка ранит и путает ноги. Перескочи её рывком или убей одного, и верёвка упадёт' },
+  shewolf: { run: true, text: 'Седая волчица завыла: сейчас стая бросится разом туда, куда ты идёшь. Как только красный круг замер, сверни в просвет, и волки столкнутся лбами' },
   leopard: { run: true, text: 'Снежный барс подкрадывается со спины. Зарычал — значит, припал к земле, и следы когтей показывают, куда прыгнет: шагни вбок с этой линии или проскочи её рывком' },
   frostwitch: { run: true, text: 'Ледяная ворожея закручивает на посохе снежный вихрь. Попадёт — обморозит руки, и несколько секунд всё оружие будет бить реже. Сверни с пути вихря или проскочи его рывком' },
   shieldman: { run: true, text: 'Ледяной щитоносец закрывается щитом: выстрелы ему в лицо разбиваются. Шесть ударов, и щит рассыпется. Бей сбоку или тем, что бьёт вокруг тебя' },
@@ -7524,6 +7539,84 @@ function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   return PF.outline(p, outline ? { color: outline } : undefined);
 }
 
+// Седая волчица: a head taller than her wolves, silver grey with a dark saddle down her back, a deep white ruff, one ear torn
+// and amber eyes. 0–3 trotting, 4–5 sitting with her muzzle to the sky, howling
+const SHEWOLF = ['#1b1e30', '#5a607c', '#979cb4', '#cdd1de', '#f6f7fb'];
+const SADDLE = ['#14172a', '#2b304a', '#454b68', '#666d8c'];
+function mkShewolf(f) {
+  const p = PF.create(36, 27), W = SHEWOLF, dark = W.slice(0, 4), am = R.gold;
+  if (f >= 4) {
+    const u = f - 4;   // the jaws open wider, the head goes up a pixel
+    PF.capsule(p, 8, 22.5, 2.5, 23.5, 2.3, 1.7, W, { bias: 0.4 }); PF.px(p, 1, 23, W[4]);   // the tail, laid on the snow
+    PF.capsule(p, 17, 16, 16.5, 25, 1.3, 1.1, dark);   // the far foreleg
+    PF.ellipse(p, 11, 19.5, 5.6, 5.4, W, { bias: 0.36 });   // the haunch
+    PF.capsule(p, 11.5, 16.5, 18.5, 12, 4.8, 4.4, W, { bias: 0.36 });
+    PF.capsule(p, 9, 14.5, 15.5, 8.6, 1.9, 1.7, SADDLE, { bias: 0.4, rim: false });   // the dark saddle down her back
+    PF.capsule(p, 12, 22, 14.5, 25.4, 1.7, 1.3, W);   // the hind paw
+    PF.capsule(p, 19.5, 15, 20.5, 25, 1.7, 1.3, W); PF.box(p, 19.6, 24.6, 3.4, 1.6, W.slice(1), { r: 0.5 });
+    PF.ellipse(p, 21, 12, 4.2, 5, W.slice(1), { bias: 0.5 });   // the white ruff
+    for (const [x, y] of [[23, 15], [21, 17], [24, 12], [19, 15]]) PF.px(p, x, y, W[1]);
+    PF.poly(p, [[19.4, 7.6 - u], [15.6, 6.4 - u], [20, 4.8 - u]], dark);   // ears laid back
+    PF.ellipse(p, 22, 7.4 - u, 3.6, 3.3, W, { bias: 0.42 });
+    PF.capsule(p, 24.4, 7.6 - u * 0.4, 28.4 + u * 0.6, 5 + u * 0.8, 1.1, 0.8, dark);   // the lower jaw
+    PF.capsule(p, 23.6, 5.6 - u, 26.8, 1.8 - u * 0.4, 1.8, 1.2, W, { bias: 0.45 });   // the muzzle, straight up
+    PF.px(p, 27.4, 0.6, INK); PF.px(p, 28.2, 1.2, INK);
+    PF.line(p, 26, 5.4 - u, 28, 3.4, '#7a2a3a');   // the open throat
+    PF.line(p, 21.4, 6 - u, 23, 5.4 - u, W[0]);   // eyes shut
+    return PF.outline(p);
+  }
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 3, b = Math.cos(ph) > 0.3 ? 0 : 1;
+  PF.capsule(p, 8, 12 + b, 2.6, 9.4 + b - Math.sin(ph) * 1.2, 2.4, 1.6, W, { bias: 0.4 }); PF.px(p, 1.4, Math.round(9 + b - Math.sin(ph) * 1.2), W[4]);
+  PF.capsule(p, 11, 16 + b, 10.4 + sw, 24.4, 1.3, 1.1, dark); PF.capsule(p, 23, 16 + b, 24 - sw, 24.4, 1.3, 1.1, dark);   // far legs
+  PF.ellipse(p, 16.6, 13.6 + b, 9.4, 4.8, W, { bias: 0.36 });
+  PF.capsule(p, 9.5, 10.4 + b, 20, 9.6 + b, 1.7, 1.9, SADDLE, { bias: 0.4, rim: false });   // the dark saddle
+  for (let x = 9; x <= 21; x += 3) PF.px(p, x, Math.round(8.4 + b), SADDLE[1]);
+  PF.ellipse(p, 19, 16.4 + b, 5.4, 1.9, W.slice(3), { rim: false, dither: 0.55 });
+  PF.ellipse(p, 23.8, 12.4 + b, 4.4, 5.4, W.slice(1), { bias: 0.5 });   // the white ruff
+  for (const [x, y] of [[25, 16], [23, 17], [26, 14], [21, 15]]) PF.px(p, x, y + b, W[1]);
+  PF.capsule(p, 9.4, 16.4 + b, 8.4 - sw, 24.8, 1.6, 1.2, W); PF.capsule(p, 22, 16.6 + b, 22.6 + sw, 24.8, 1.6, 1.2, W);   // near legs
+  for (const x of [8.4 - sw, 22.6 + sw]) PF.px(p, Math.round(x) + 1, 25, W[0]);
+  PF.ellipse(p, 27, 9.6 + b, 4, 3.6, W, { bias: 0.42 });
+  PF.box(p, 29.2, 9.6 + b, 4.8, 2.9, W, { r: 1 });
+  PF.px(p, 33.8, 9.6 + b, INK); PF.px(p, 33.8, 10.6 + b, W[0]);
+  PF.poly(p, [[24, 7.6 + b], [24.4, 2.4 + b], [26.8, 6.4 + b]], W);
+  PF.poly(p, [[26.6, 6.4 + b], [27.4, 3.6 + b], [28.2, 4.4 + b], [29, 7 + b]], dark);   // the torn ear
+  PF.px(p, 27, 8.4 + b, am[4]); PF.px(p, 28, 8.4 + b, am[3]); PF.px(p, 26, 7.4 + b, W[1]); PF.px(p, 27, 7.4 + b, W[1]);
+  PF.line(p, 29.6, 12.2 + b, 33, 12.2 + b, W[0]);
+  return PF.outline(p);
+}
+// her wolves, waiting for the end of the howl: flat to the snow, hindquarters up, ears back, teeth bared
+function mkWolfSet(f) {
+  const p = PF.create(31, 20), W = R.wolf, dark = W.slice(0, 4), eye = R.ice, t = f % 2;
+  PF.capsule(p, 7, 10, 2.4, 6.4 + t * 2, 2, 1.3, W, { bias: 0.4 }); PF.px(p, 1.6, 6 + t * 2, W[4]);   // the tail lashes
+  PF.capsule(p, 9.5, 13, 8, 18.4, 1.2, 1, dark); PF.capsule(p, 19, 15.5, 23.5, 18.6, 1.1, 0.9, dark);
+  PF.ellipse(p, 10, 12, 4.6, 4, W, { bias: 0.38 });   // hindquarters up
+  PF.capsule(p, 11, 12.4, 19.5, 14.4, 3.7, 3, W, { bias: 0.36 });
+  for (let x = 8; x <= 19; x += 2) PF.px(p, x, Math.round(8 + (x - 8) * 0.26), W[1]);   // hackles
+  PF.capsule(p, 8, 14, 6.4, 18.6, 1.4, 1.1, W); PF.capsule(p, 18, 15.6, 22, 18.8, 1.3, 1, W); PF.px(p, 23, 19, W[0]); PF.px(p, 7, 19, W[0]);
+  PF.poly(p, [[20.4, 11.4], [17.8, 9.2], [22, 9.8]], dark);   // ears laid back
+  PF.ellipse(p, 22.6, 13, 3.5, 3, W, { bias: 0.42 });
+  PF.box(p, 24.6, 13, 4.6, 2.7, W, { r: 1 });
+  PF.px(p, 28.8, 13, INK); PF.px(p, 23.4, 12, eye[4]); PF.px(p, 24.4, 12, eye[3]);
+  PF.line(p, 25.4, 15.6, 28.4, 15.6, W[0]); PF.px(p, 26, 16, R.bone[4]); PF.px(p, 28, 16, R.bone[4]);
+  return PF.outline(p);
+}
+// and after they have run into each other: flat on its back, paws in the air, tongue out
+function mkWolfDown(f) {
+  const p = PF.create(31, 20), W = R.wolf, dark = W.slice(0, 4), t = f % 2;
+  PF.capsule(p, 8, 17, 2.6, 17.6, 1.9, 1.3, W, { bias: 0.4 }); PF.px(p, 1.6, 17, W[4]);
+  PF.capsule(p, 10.5, 13.5, 8.6 + t, 9, 1.1, 0.9, dark); PF.capsule(p, 18.5, 13.5, 20.6 - t, 9, 1.1, 0.9, dark);   // far paws
+  PF.ellipse(p, 14.5, 15.4, 8, 3.5, W, { bias: 0.4 });
+  PF.ellipse(p, 14.5, 13.4, 5.6, 1.6, W.slice(3), { rim: false, dither: 0.55 });   // the pale belly up
+  PF.capsule(p, 9, 14, 10.6 - t, 8.6, 1.3, 1, W); PF.capsule(p, 17, 14, 16.4 + t, 8.6, 1.3, 1, W);   // near paws
+  PF.ellipse(p, 23.2, 15.6, 3.4, 3, W, { bias: 0.42 });
+  PF.box(p, 25.2, 14, 4.4, 2.6, W, { r: 1 }); PF.px(p, 29, 16, INK);
+  PF.poly(p, [[21.4, 17.4], [20.2, 19.2], [23.4, 18.4]], dark);
+  PF.px(p, 24, 14.6, W[0]); PF.px(p, 25, 15.6, W[0]); PF.px(p, 25, 13.6, W[0]);   // the eyes crossed out
+  PF.line(p, 26.4, 13.4, 27.4, 12.2, '#e8788a');   // the tongue
+  return PF.outline(p);
+}
+
 // Снежный барс: a long low snow cat, smoke-pale with dark rosettes, a thick tail as long as itself curling up at the tip,
 // small round ears and pale jade eyes. 0–1 slinking, 2 crouched (hindquarters up, tail lashing), 3 in the air, stretched out
 const LEOPARD = ['#23263a', '#4d536e', '#868ca6', '#b9bdcc', '#e2e2e8'];
@@ -11020,6 +11113,9 @@ const SPRITES = {
   sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },
   cone: { n: 4, make: mkCone },
   tick:     { n: 4, make: mkTick },
+  shewolf:  { n: 6, make: mkShewolf },
+  wolfSet:  { n: 2, make: mkWolfSet },
+  wolfDown: { n: 2, make: mkWolfDown },
   leopard:  { n: 4, make: mkLeopard },
   blackcat: { n: 4, make: mkBlackcat },
   elk:      { n: 6, make: mkElk },              // Сохатый: 0–1 walking, 2 antlers lowered, 3–4 at the gallop, 5 snorting          // Снежный барс: 0–1 slinking, 2 crouched, 3 in the air
@@ -11516,6 +11612,7 @@ function createGame(seed, opts = {}) {
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
+    packNext: 0, packHowls: 0, packRushes: 0, packSprung: 0, packBites: 0, packCrashes: 0, packDowned: 0, packBest: 0, packFelled: 0, packScared: 0,   // Седая волчица: when another may come, howls, springs, wolves that sprang, bites landed, times they ran into each other, wolves stunned, the most at once, leaders felled, wolves scared off
     elkNext: 0, elkRages: 0, elkCharges: 0, elkGored: 0, elkKills: 0, elkHits: 0, elkLeft: 0, elkCalmed: 0,   // Сохатый: angered, charges, foes gored, felled by it, hero hit, gone off, calmed down
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
@@ -12103,6 +12200,10 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].jet && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jet.max) continue;   // so many nozzles about at once
     if (ENEMIES[type].skate && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].skate.max) continue;   // so many striders on the water at once
     if (ENEMIES[type].prowl && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].prowl.max) continue;   // so many snow leopards about at once
+    if (ENEMIES[type].howl) {   // Седая волчица: one pack at a time, and a while between them
+      if (s.t < s.packNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].howl.max) continue;
+      s.packNext = s.t + ENEMIES[type].howl.gap;
+    }
     if (ENEMIES[type].hear && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].hear.max) continue;   // so many blind diggers about at once
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
     if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
@@ -12123,6 +12224,7 @@ function spawnSystem(s, dt) {
     const e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
+    if (ENEMIES[type].howl) for (let i = 0; i < ENEMIES[type].howl.brood; i++) spawnEnemy(s, ENEMIES[type].howl.kin, e.x + (s.rng() - 0.5) * 30, e.y + (s.rng() - 0.5) * 30);   // her wolves
   }
   if (s.endless && nightMinute(s) > s.nightMin) {   // Ночь крепнет: it begins, then a toll at each full minute of it
     if (++s.nightMin === 1) s.events.push('nightdeep');
@@ -13095,6 +13197,8 @@ function enemySystem(s, dt) {
   s.latchN = 0; s.latchSlow = 0;   // Лесной клещ: counted afresh as they cling on
   let parts = null;   // Жильный многоног: its parts by id, gathered once the first one moves
   for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].banner && !(s.freezeT > 0)) rally(s, e);   // Павший знаменосец
+  const leads = s.enemies.filter(e => !e.dead && !e.illusion && ENEMIES[e.type].howl);   // Седая волчица: the leaders about, each with her pack
+  if (!(s.freezeT > 0)) for (const e of leads) packLead(s, e, dt);
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
@@ -13173,6 +13277,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost || e.thrall) && def.jab && e.state) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
     if ((e.fearT > 0 || e.lost || e.thrall) && def.elk && e.state) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
     if ((e.fearT > 0 || e.lost || e.thrall) && def.toss && e.state === 'wind') { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
+    if (e.den && !leads.some(o => o.id === e.den)) packLeave(e);   // its leader is gone
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
@@ -13246,6 +13351,10 @@ function enemySystem(s, dt) {
       [vx, vy] = striderAct(s, e, dt, dx, dy, d, slow);
     } else if (def.prowl) {
       [vx, vy] = leopardAct(s, e, dt, dx, dy, d, spd, slow);
+    } else if (def.howl) {
+      [vx, vy] = shewolfAct(s, e, dx, dy, d, slow);
+    } else if (e.den && !lure) {   // a wolf that runs with her
+      [vx, vy] = packAct(s, e, dt, dx, dy, d, slow);
     } else if (def.hear) {
       [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.gaze) {
@@ -13391,10 +13500,12 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
-      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
+      const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
+      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES.shewolf.howl.bite : e.dmg, spring ? 'shewolf' : e.type) !== false) {
+        if (spring) { s.packBites++; s.events.push('packbite'); }
         if (run) { s.moleBites++; s.events.push('molebite'); }
         if (def.gaze) s.crowBites++;
         if (def.skate) s.skateBites++;
@@ -16657,6 +16768,123 @@ function leopardAct(s, e, dt, dx, dy, d, spd, slow) {
   }
   return [vx, vy];
 }
+// Седая волчица (ENEMIES.shewolf.howl). A wolf may run with her: a plain snow wolf with its wits about it
+const packFit = (o, K) => o.type === K.kin && !o.dead && !o.elite && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0);
+function packLeave(o) {   // on its own again
+  o.den = 0;
+  if (o.state === 'ringset' || o.state === 'ringrush' || o.state === 'ringdown') o.state = null;
+}
+// before the foes move: who runs with her `L`, how evenly they stand round the hero (`ringG`: more room ahead than behind),
+// and her howl. `howlSet`: the wolves crouch, their eyes on the spot `howlX/Y`; `rushT`: they are in the air toward it
+function packLead(s, L, dt) {
+  const K = ENEMIES[L.type].howl, h = s.hero, pk = [];
+  for (const o of s.enemies) if (o.den === L.id && !o.dead) { if (packFit(o, K)) pk.push(o); else packLeave(o); }
+  const off = L.fearT > 0 || !!L.lost || !!L.thrall || L.dazeT > 0 || !!L.hurl || !!L.lasso || !!L.bub || L.riseT > 0;
+  if (off) {   // she has other cares: the howl breaks off
+    if (L.state === 'howl') { L.state = null; L.howlSet = false; L.howlCd = K.every * 0.5; for (const o of pk) if (o.state === 'ringset') o.state = null; }
+  } else if (!L.howlSet && !(L.rushT > 0)) {
+    for (const o of s.enemies) {   // more join while there is room
+      if (pk.length >= K.pack) break;
+      if (o.den || o.state || !packFit(o, K) || Math.hypot(o.x - h.x, o.y - h.y) > K.call) continue;
+      o.den = L.id; pk.push(o);
+      if (!o.led) { o.led = true; o.hp *= K.tough; o.maxHp *= K.tough; }   // at her side a wolf is bolder and harder to kill (once)
+    }
+  }
+  const by = pk.map(o => [Math.atan2(o.y - h.y, o.x - h.x), o]).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id), n = by.length, turn = Math.PI * 2;
+  for (let i = 0; i < n; i++) {
+    const a = by[i][0], ahead = n > 1 ? (by[(i + 1) % n][0] - a + turn) % turn : 0, behind = n > 1 ? (a - by[(i + n - 1) % n][0] + turn) % turn : 0;
+    by[i][1].ringG = ahead - behind;
+  }
+  if (L.state === 'howl') {
+    L.stateT -= dt;
+    if (!L.howlSet && L.stateT <= K.lock) {   // the pack crouches
+      L.howlSet = true; L.howlN = 0;
+      for (const o of pk) if (!o.state && Math.hypot(h.x - o.x, h.y - o.y) < K.ring * 1.7) { o.state = 'ringset'; L.howlN++; }
+      if (L.howlN) s.events.push('packset');
+      L.howlX = h.x; L.howlY = h.y;
+    }
+    if (L.howlSet && L.stateT > K.fix) {   // eyes on the spot where he will be
+      const hs = h.moving ? CONFIG.hero.speed * (s.stats.speed || 1) * K.lead : 0;
+      L.howlX = h.x + h.dirX * hs; L.howlY = h.y + h.dirY * hs;
+      for (const o of pk) if (o.state === 'ringset') { o.cdx = L.howlX < o.x ? -1 : 1; o.cdy = 0; }
+    }
+    if (L.stateT <= 0) {   // and they spring, all at once
+      L.state = null; L.howlSet = false; L.howlCd = K.every * (0.85 + s.rng() * 0.3);
+      let k = 0;
+      for (const o of pk) {
+        if (o.state !== 'ringset') continue;
+        const ox = L.howlX - o.x, oy = L.howlY - o.y, od = Math.hypot(ox, oy) || 1;
+        o.state = 'ringrush'; o.stateT = K.fly + K.on; o.cdx = ox / od; o.cdy = oy / od; o.ringV = od / K.fly; k++;
+      }
+      if (k) { L.rushT = K.fly; s.packRushes++; s.packSprung += k; s.events.push('packrush'); }
+    }
+  } else if (L.rushT > 0) {
+    if ((L.rushT -= dt) <= 0) packMeet(s, L, K, pk.filter(o => o.state === 'ringrush'));
+  } else if (!off) {
+    L.howlCd = (L.howlCd ?? K.first) - dt;
+    if (L.howlCd <= 0 && h.hp > 0 && Math.abs(L.x - h.x) < s.view.w / 2 - 6 && Math.abs(L.y - h.y) < s.view.h / 2 - 6
+      && pk.filter(o => !o.state && Math.abs(Math.hypot(o.x - h.x, o.y - h.y) - K.ring) < K.band).length >= K.need) {
+      L.state = 'howl'; L.stateT = K.tell; L.howlSet = false; s.packHowls++; s.events.push('shehowl');
+    }
+  }
+}
+// the pack comes together on the spot: with the hero gone from it they run into each other and lie stunned
+function packMeet(s, L, K, rs) {
+  const h = s.hero;
+  if (Math.hypot(h.x - L.howlX, h.y - L.howlY) <= K.clear) return;   // on they run past him
+  rs = rs.filter(o => Math.hypot(o.x - L.howlX, o.y - L.howlY) < K.clear);   // (one slowed or knocked aside never got there)
+  if (rs.length < 2) return;
+  s.packCrashes++; s.packDowned += rs.length; s.packBest = Math.max(s.packBest, rs.length);
+  for (const o of rs) {
+    o.state = 'ringdown'; o.stateT = K.daze; o.kbx = -o.cdx * 60; o.kby = -o.cdy * 60;
+    s.pureHit = true; damageEnemy(s, o, o.maxHp * K.crash, -o.cdx, -o.cdy, 0);
+  }
+  addFx(s, { type: 'puff', x: L.howlX, y: L.howlY + 4, r: 9, t: 0, life: 0.5 });
+  addFx(s, { type: 'packcrash', x: L.howlX, y: L.howlY, t: 0, life: 0.45 });
+  s.events.push('packcrash');
+}
+// she fell: her wolves lose heart and run
+function packLost(s, L) {
+  const K = ENEMIES[L.type].howl;
+  let n = 0;
+  for (const o of s.enemies) if (o.den === L.id && !o.dead) { packLeave(o); o.fearT = Math.max(o.fearT || 0, K.scare); n++; }
+  s.packFelled++; s.packScared += n;
+  if (n) s.events.push('packlost');
+}
+// she herself: in from afar at her own pace, then `keep` off him, on the side where the screen is longer
+function shewolfAct(s, e, dx, dy, d, slow) {
+  const K = ENEMIES[e.type].howl;
+  if (e.state === 'howl') { e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; return [0, 0]; }
+  const v = K.trot * slow * (s.alarm ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);
+  if (d > K.keep + K.band * 2) return [dx / d * v, dy / d * v];
+  const ux = -dx / d, uy = -dy / d, tall = s.view.h > s.view.w;
+  let da = (tall ? (uy < 0 ? -Math.PI / 2 : Math.PI / 2) : ux < 0 ? Math.PI : 0) - Math.atan2(uy, ux);
+  while (da > Math.PI) da -= Math.PI * 2; while (da <= -Math.PI) da += Math.PI * 2;
+  const tg = Math.max(-1, Math.min(1, da / 0.6)) * 0.6, rd = Math.max(-0.7, Math.min(1, (K.keep - d) / K.band));
+  let vx = -uy * tg + ux * rd, vy = ux * tg + uy * rd;
+  const vl = Math.hypot(vx, vy);
+  if (vl > 1) { vx /= vl; vy /= vl; }
+  return [vx * v, vy * v];
+}
+// a wolf that runs with her: round the hero, `ring` off; crouched (ringset); springing (ringrush); stunned (ringdown)
+function packAct(s, e, dt, dx, dy, d, slow) {
+  const K = ENEMIES.shewolf.howl;
+  if (e.state === 'ringset') return [0, 0];
+  if (e.state === 'ringdown') { if ((e.stateT -= dt) <= 0) e.state = null; return [0, 0]; }
+  if (e.state === 'ringrush') {
+    if (Math.floor(e.stateT * 16) !== Math.floor((e.stateT - dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.3 });   // snow thrown up
+    if ((e.stateT -= dt) <= 0) e.state = null;
+    return [e.cdx * e.ringV * slow, e.cdy * e.ringV * slow];
+  }
+  const v = K.run * slow * (s.alarm ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1), ux = -dx / d, uy = -dy / d;
+  if (d > K.ring + K.band * 2) return [-ux * v, -uy * v];
+  const tg = Math.max(-1, Math.min(1, K.spin + (e.ringG || 0) * K.even)), rd = Math.max(-1, Math.min(1, (K.ring - d) / K.band));
+  let vx = -uy * tg + ux * rd, vy = ux * tg + uy * rd;
+  const vl = Math.hypot(vx, vy);
+  if (vl > 1) { vx /= vl; vy /= vl; }
+  e.cdx = vx < 0 ? -1 : 1; e.cdy = 0;
+  return [vx * v, vy * v];
+}
 // Слепыш (ENEMIES.mole.hear): blind, it hunts by ear. `e.state`: null (has not heard him: walks in like any foe), 'run'
 // (heard him: runs for him, or for where it last heard him, `e.earX/earY`), 'listen' (lost him: stands and listens),
 // 'sniff' (creeps from spot to spot round where it last heard him, `e.sniffX/sniffY`). The hero is heard while he
@@ -17796,6 +18024,7 @@ function killEnemy(s, e) {
   }
   if (ENEMIES[e.type].raise) crumbleRaised(s, e);
   if (e.trait === 'burr') burrShed(s, e);
+  if (ENEMIES[e.type].howl) packLost(s, e);   // Седая волчица: her pack scatters
   if (ENEMIES[e.type].toss) serpDrop(s, e);   // Жница: her sickle in the air drops where it is
   if (e.state === 'horn') s.events.push('hornstop');   // Мёртвый дозорный cut down mid-blast: nobody comes
   if (e.chain != null && !e.split && !s.enemies.some(o => o !== e && !o.dead && o.chain === e.chain)) s.chainsClean = (s.chainsClean || 0) + 1;   // a многоног cut down from the head, never in two
@@ -21711,6 +21940,7 @@ function loadRun(json) {
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
+  for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
@@ -23589,6 +23819,11 @@ function createRenderer(canvas) {
   // 0 standing still, 1 crouched on its pole, 2 in the air, 3 landing
   function swimDip(a) { const C = CONFIG.thinice; return Math.max(0, Math.min(1, (C.swim - a.swimT) / 0.25, a.swimT / 0.4)); }   // Тонкий лёд: how far under, going down and coming out
   function crowLift(a, G) { const air = G.hop / (G.hop + G.rest); return a.hopP < air ? Math.round(Math.sin(Math.PI * a.hopP / air) * 6) : 0; }
+  // Седая волчица: 0–3 trotting, 4–5 howling; her wolves run faster in the spring, and fidget crouched or stunned
+  function packFrame(a, d, ice, t, fr) {
+    if (d.howl) return a.state === 'howl' && !ice ? 4 + (a.stateT > d.howl.tell - 0.2 ? 0 : Math.floor(t * 7) % 2) : fr % 4;
+    return !a.state ? fr : ice ? 0 : Math.floor(t * (a.state === 'ringrush' ? 16 : 5) + a.phase);
+  }
   function crowFrame(a, G, ice) {
     if (ice || a.state !== 'hop') return 0;
     const q = a.hopP / (G.hop / (G.hop + G.rest));
@@ -26346,6 +26581,26 @@ function createRenderer(canvas) {
       l.fillStyle = `rgba(44,54,92,${(0.6 * (1 - k)).toFixed(3)})`;
       l.fillRect(px - 1, py, 3, 2); l.fillRect(px + Math.round(f.dx * 3) - 1, py + Math.round(f.dy * 3) - 1, 1, 1); l.fillRect(px + Math.round(f.dx * 3) + 1, py + Math.round(f.dy * 3) - 1, 1, 1);
     }
+    // Седая волчица: once the pack crouches, paw prints run out from each wolf to the spot they have their eyes on, and a
+    // ring closes on it
+    for (const e of s.enemies) {
+      if (e.dead || !e.howlSet || s.freezeT > 0) continue;
+      const K = ENEMIES[e.type].howl, k = Math.min(1, 1 - e.stateT / K.lock), cx = Math.round(X(e.howlX)), cy = Math.round(Y(e.howlY + CONFIG.bog.foot));
+      const fixed = e.stateT <= K.fix, rx = fixed ? 13 : 13 + e.stateT / K.lock * 16;
+      for (const [dy, col] of [[1, 'rgba(24,30,58,0.7)'], [0, fixed ? '#ff5a50' : 'rgba(255,150,130,0.75)']]) {   // it closes while it follows him, and burns red once it stands still
+        l.strokeStyle = col; l.lineWidth = fixed ? 2 : 1; l.beginPath(); l.ellipse(cx, cy + dy, rx, rx * 0.5, 0, 0, Math.PI * 2); l.stroke();
+      }
+      for (const o of s.enemies) {
+        if (o.dead || o.den !== e.id || o.state !== 'ringset') continue;
+        const fy = o.y + o.r * 0.8, dx = e.howlX - o.x, dy = e.howlY + CONFIG.bog.foot - fy, D = Math.hypot(dx, dy) || 1, ux = dx / D, uy = dy / D;
+        let i = 0;
+        for (let r = 8; r < 8 + (D - 12) * k; r += 5) {   // left, right, left: a pad and two toes each
+          const g = i++ % 2 ? 1.6 : -1.6, x = Math.round(X(o.x + ux * r - uy * g)), y = Math.round(Y(fy + uy * r + ux * g));
+          l.fillStyle = 'rgba(38,48,92,0.8)';
+          l.fillRect(x - 1, y, 3, 2); l.fillRect(x + Math.round(ux * 3) - 1, y + Math.round(uy * 3) - 1, 1, 1); l.fillRect(x + Math.round(ux * 3) + 1, y + Math.round(uy * 3) - 1, 1, 1);
+        }
+      }
+    }
     // Слепыш: while one hears him, the hero's steps ring out on the ground round his feet
     for (const f of s.fx) {
       if (f.type !== 'molestep') continue;
@@ -27793,9 +28048,10 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
+        + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
@@ -27937,10 +28193,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -28012,7 +28268,7 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pose = a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
@@ -28070,6 +28326,25 @@ function createRenderer(canvas) {
         for (const k of s.traps) if (k.foe === a.id && !k.armed && !k.open && !k.dead) { jaw = k; break; }
         if (jaw) spr('trap', jaw.wild ? 3 : 1, X(jaw.x), Y(jaw.y) - 2);
         else boundCoils(sx, py, sz.w, sz.h);
+      }
+      if (d.howl && a.state === 'howl' && !ice) {   // Седая волчица: her howl goes out in thin rings from her muzzle to the sky
+        const mx = sx + (flip ? -1 : 1) * 10, my = py - Math.round(sz.h / 2) + 2;
+        for (let i = 0; i < 3; i++) {
+          const q = (s.t * 1.5 + i / 3) % 1, R = 4 + q * 26, m = flip ? Math.PI + 0.9 : -0.9;
+          l.strokeStyle = `rgba(24,30,58,${(0.5 * (1 - q)).toFixed(3)})`; l.lineWidth = 2;
+          l.beginPath(); l.arc(mx, my + 1, R, m - 0.75, m + 0.75); l.stroke();
+          l.strokeStyle = `rgba(240,246,255,${(0.95 * (1 - q)).toFixed(3)})`; l.lineWidth = q < 0.5 ? 2 : 1;
+          l.beginPath(); l.arc(mx, my, R, m - 0.75, m + 0.75); l.stroke();
+        }
+      }
+      if (a.state === 'ringset' && !ice) glow(sx + (flip ? -8 : 8), py + 2, 4, 'rgba(150,230,255,A)', 0.5 + 0.25 * Math.sin(s.t * 18));   // eyes alight, ready to spring
+      if (a.state === 'ringdown' && !ice) {   // seeing stars
+        for (let i = 0; i < 3; i++) {
+          const an = s.t * 5 + i / 3 * Math.PI * 2 + a.phase, x = Math.round(sx + (flip ? -8 : 8) + Math.cos(an) * 6), y = Math.round(py - 4 + Math.sin(an) * 2);
+          l.fillStyle = '#5a4210'; l.fillRect(x - 1, y + 1, 3, 1);
+          l.fillStyle = Math.sin(an) > 0 ? '#fff0a0' : '#e0b040';
+          l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+        }
       }
       if (d.chainBall) {
         convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
@@ -30580,6 +30855,19 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'packcrash') {   // Седая волчица: heads knock: a jagged white flash, sparks flying out, snow thrown up all round
+        const q = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
+        if (q < 0.45) {
+          const R = 5 + q * 22;
+          for (let i = 0; i < 8; i++) {
+            const a = i / 8 * Math.PI * 2 + 0.2, L = i % 2 ? R : R * 0.62;
+            for (let r = 2; r < L; r += 1) { l.fillStyle = r < L * 0.5 ? '#ffffff' : '#ffe27a'; l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.8), r < L * 0.4 ? 2 : 1, r < L * 0.4 ? 2 : 1); }
+          }
+        }
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2, R = 8 + q * 20, y = Math.round(cy + 6 + Math.sin(a) * R * 0.5 - Math.sin(q * Math.PI) * (4 + i % 3 * 2));
+          l.fillStyle = `rgba(255,255,255,${(0.9 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(cx + Math.cos(a) * R), y, 1 + i % 2, 1 + i % 2);
+        }
       } else if (f.type === 'cattrip') {   // Чёрная кошка: a foe trips on her trail: a puff of dust at its feet, two little stars spinning up
         const q = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.fillStyle = `rgba(150,130,110,${(0.7 * (1 - q)).toFixed(3)})`;
@@ -31846,6 +32134,18 @@ function createAudio() {
     tone(110, 160, dur * 0.8, 'sine', vol * 0.25, 0.2);
   }
 
+  // Седая волчица: one voice of a howl, a tone that climbs from f0 to f1, holds and sinks to f2, swelling and dying away
+  function bay(f0, f1, f2, dur, vol, delay = 0) {
+    if (!ctx || !on) return;
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    vol *= mixVol;
+    o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.28);
+    o.frequency.linearRampToValueAtTime(f1 * 0.97, t + dur * 0.65); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+    g.gain.exponentialRampToValueAtTime(vol * 0.7, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.05);
+  }
+
   // Лавина: a deep roar of snow, low-passed noise swelling and dying away
   function roar(dur, vol, up = 0.3) {
     if (!ctx || !on || !noise) return;
@@ -32281,6 +32581,12 @@ function createAudio() {
     skate:   [450, () => { tone(1500, 2300, 0.035, 'sine', 0.004); tone(700, 1100, 0.05, 'triangle', 0.003, 0.03); }],   // Водомерка: a flick of its oars on the water
     skatespray: [250, () => { puff(0.12, 0.012); tone(1100, 520, 0.09, 'sine', 0.006); }],   // ...and a splash flung back
     veil: [300, () => { puff(0.16, 0.005); tone(520, 300, 0.14, 'sine', 0.0035); }],   // Туманная вуаль: a soft hush as a shot sinks into the mist
+    shehowl: [900, () => { bay(300, 585, 400, 1.25, 0.05); bay(302, 588, 396, 1.25, 0.022, 0.03); bay(600, 1170, 800, 1.1, 0.008, 0.04); bay(225, 440, 330, 0.95, 0.016, 0.3); }],   // Седая волчица: a long howl, a wolf far off joins in
+    packset: [300, () => { for (let i = 0; i < 4; i++) tone(96 - i * 4, 78 - i * 4, 0.11, 'sawtooth', 0.016, i * 0.09); }],   // the pack crouches: a low growl all round
+    packrush: [300, () => { puff(0.22, 0.024); tone(420, 190, 0.14, 'triangle', 0.02); tone(360, 160, 0.16, 'triangle', 0.016, 0.05); }],
+    packbite: [200, () => { tone(260, 80, 0.08, 'square', 0.028); tone(1200, 500, 0.05, 'triangle', 0.014, 0.01); }],
+    packcrash: [300, () => { puff(0.2, 0.03); tone(150, 58, 0.16, 'sine', 0.06); tone(880, 520, 0.12, 'triangle', 0.024, 0.05); tone(990, 600, 0.12, 'triangle', 0.02, 0.13); tone(760, 440, 0.16, 'triangle', 0.02, 0.22); }],   // heads knock, yelps
+    packlost: [600, () => { for (let i = 0; i < 4; i++) tone(840 - i * 70, 560 - i * 60, 0.13, 'triangle', 0.018, i * 0.12); }],   // whimpering off
     leopardcrouch: [500, () => { for (let i = 0; i < 5; i++) tone(112 - i * 5, 92 - i * 5, 0.11, 'sawtooth', 0.017, i * 0.085); tone(58, 52, 0.45, 'square', 0.008, 0.02); }],   // Снежный барс: a low rolling growl as it crouches
     leopardleap: [300, () => { puff(0.18, 0.018); tone(380, 170, 0.16, 'triangle', 0.018); }],
     molerun:  [600, () => { tone(1500, 2300, 0.07, 'square', 0.006); tone(1900, 2700, 0.06, 'square', 0.005, 0.09); for (let i = 0; i < 4; i++) hiss(0.12 + i * 0.06, 0.05, 'bandpass', 2600 + i * 300, 0.03 - i * 0.004, 1.2); }],   // Слепыш: a thin squeak as it hears him, and claws scrabbling off
@@ -33928,6 +34234,9 @@ function showBeast(id, back) {
     ...(d.jet ? [['Струя', `обжигает на ${d.jet.dmg}, врагов в веере на ${d.jet.foe}; длиной ${d.jet.len} шагов`]] : []),
     ...(d.skate ? [['Брызги', `носится по прямой и у края экрана разворачивается на героя; проскочив мимо, брызжет назад: ${d.skate.spray.n} капли по ${d.skate.spray.dmg}`]] : []),
     ...(d.prowl ? [['Прыжок', `заходит со спины, припадает к земле и прыгает туда, куда ты идёшь: бьёт на ${Math.round(d.dmg * d.prowl.bite)}`]] : []),
+    ...(d.howl ? [['Стая', `до ${d.howl.pack} волков кружат в ${d.howl.ring} шагах от тебя и не кусают, пока она не завоет; рядом с ней они ${d.howl.tough === 4 ? 'вчетверо' : `в ${d.howl.tough} раза`} крепче`],
+      ['Вой', `через ${String(d.howl.tell).replace('.', ',')} с стая разом бросается туда, куда ты идёшь: укус ${Math.round(ENEMIES[d.howl.kin].dmg * d.howl.bite)}. Сверни, когда красный круг замер, и волки столкнутся: потеряют половину здоровья и ${d.howl.daze} с пролежат оглушённые`],
+      ['Без вожачки', `сразишь её, и стая ${d.howl.scare} с бежит от тебя`]] : []),
     ...(d.gaze ? [['Взгляд', `стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в ${Math.round(d.gaze.far)} шагах и ближе скачет к тебе`]] : []),
     ...(d.tongue ? [['Язык', `сидя между прыжками, ловит колдовской сгусток в ${d.tongue.reach} шагах от себя; потом ${String(d.tongue.cd).replace('.', ',')} с переваривает`]] : []),
     ...(d.jab ? [['Клюв', `ждёт в луже у тебя на пути; подойдёшь на ${d.jab.reach} шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на ${d.jab.dmg}. Кто первый на линии, тому и удар: врагу ${d.jab.foe}, мелочь глотает целиком`]] : []),
@@ -34893,6 +35202,7 @@ const HURT_TIP = {
   blower: 'Ветродуй дует по светлому клину на песке: пока он надувает щёки, уйди из клина вбок или проскочи порыв рывком',
   lensman: 'Пятно солнца ползёт за тобой медленнее шага: не стой в нём и не кружи через него. Сразишь Солнцелова, и свет погаснет',
   strider: 'Водомерка брызжет назад, когда проскочит мимо: шагни вбок с её линии (её показывают точки перед ней) и не держись у неё за спиной',
+  shewolf: 'Стая Седой волчицы бросается туда, куда ты идёшь: красный круг замер — сразу сворачивай в просвет между волками',
   leopard: 'Снежный барс прыгает туда, куда ты идёшь, и чаще со спины: услышал рык, сверни вбок с линии когтей, а не беги прямо',
   archer: 'Стрела летит туда, где ты стоял: натянул лук — шагни в сторону. А в толпе она застревает в первом враге на пути: держи толпу между собой и стрелком',
   heron: 'Цапля бьёт клювом туда, куда ты идёшь: втянула шею — сверни или встань, а лучше держи между вами другого врага, он примет удар',
@@ -35625,7 +35935,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { dewbite: 1.5, dewbloom: 1, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { dewbite: 1.5, dewbloom: 1, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -35929,6 +36239,7 @@ function handleEvents() {
     else if (ev === 'mothlit') wantTip('firemoth', 0.2);
     else if (ev === 'striderin') wantTip('strider', 0.6);
     else if (ev === 'leopardcrouch') wantTip('leopard', 0.1);
+    else if (ev === 'shehowl') wantTip('shewolf', 0.1);
     else if (ev === 'molerun') wantTip('mole', 0.2);
     else if (ev === 'crowhop') wantTip('scarecrow', 0.3);
     else if (ev === 'heronaim') wantTip('heron', 0.1);

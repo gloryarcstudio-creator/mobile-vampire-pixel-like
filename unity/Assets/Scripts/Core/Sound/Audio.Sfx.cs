@@ -206,6 +206,12 @@ namespace Twilight.Core.Sound
                 ["skate"] = (450, () => { tone(1500, 2300, 0.035, "sine", 0.004); tone(700, 1100, 0.05, "triangle", 0.003, 0.03); }),   // Водомерка: a flick of its oars on the water
                 ["skatespray"] = (250, () => { puff(0.12, 0.012); tone(1100, 520, 0.09, "sine", 0.006); }),   // ...and a splash flung back
                 ["veil"] = (300, () => { puff(0.16, 0.005); tone(520, 300, 0.14, "sine", 0.0035); }),   // Туманная вуаль: a soft hush as a shot sinks into the mist
+                ["shehowl"] = (900, () => { bay(300, 585, 400, 1.25, 0.05); bay(302, 588, 396, 1.25, 0.022, 0.03); bay(600, 1170, 800, 1.1, 0.008, 0.04); bay(225, 440, 330, 0.95, 0.016, 0.3); }),   // Седая волчица: a long howl, a wolf far off joins in
+                ["packset"] = (300, () => { for (int i = 0; i < 4; i++) tone(96 - i * 4, 78 - i * 4, 0.11, "sawtooth", 0.016, i * 0.09); }),   // the pack crouches: a low growl all round
+                ["packrush"] = (300, () => { puff(0.22, 0.024); tone(420, 190, 0.14, "triangle", 0.02); tone(360, 160, 0.16, "triangle", 0.016, 0.05); }),
+                ["packbite"] = (200, () => { tone(260, 80, 0.08, "square", 0.028); tone(1200, 500, 0.05, "triangle", 0.014, 0.01); }),
+                ["packcrash"] = (300, () => { puff(0.2, 0.03); tone(150, 58, 0.16, "sine", 0.06); tone(880, 520, 0.12, "triangle", 0.024, 0.05); tone(990, 600, 0.12, "triangle", 0.02, 0.13); tone(760, 440, 0.16, "triangle", 0.02, 0.22); }),   // heads knock, yelps
+                ["packlost"] = (600, () => { for (int i = 0; i < 4; i++) tone(840 - i * 70, 560 - i * 60, 0.13, "triangle", 0.018, i * 0.12); }),   // whimpering off
                 ["leopardcrouch"] = (500, () => { for (int i = 0; i < 5; i++) tone(112 - i * 5, 92 - i * 5, 0.11, "sawtooth", 0.017, i * 0.085); tone(58, 52, 0.45, "square", 0.008, 0.02); }),   // Снежный барс: a low rolling growl as it crouches
                 ["leopardleap"] = (300, () => { puff(0.18, 0.018); tone(380, 170, 0.16, "triangle", 0.018); }),
                 ["molerun"] = (600, () => { tone(1500, 2300, 0.07, "square", 0.006); tone(1900, 2700, 0.06, "square", 0.005, 0.09); for (int i = 0; i < 4; i++) hiss(0.12 + i * 0.06, 0.05, "bandpass", 2600 + i * 300, 0.03 - i * 0.004, 1.2); }),   // Слепыш: a thin squeak as it hears him, and claws scrabbling off

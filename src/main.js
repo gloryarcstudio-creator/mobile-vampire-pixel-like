@@ -748,6 +748,9 @@ function showBeast(id, back) {
     ...(d.jet ? [['Струя', `обжигает на ${d.jet.dmg}, врагов в веере на ${d.jet.foe}; длиной ${d.jet.len} шагов`]] : []),
     ...(d.skate ? [['Брызги', `носится по прямой и у края экрана разворачивается на героя; проскочив мимо, брызжет назад: ${d.skate.spray.n} капли по ${d.skate.spray.dmg}`]] : []),
     ...(d.prowl ? [['Прыжок', `заходит со спины, припадает к земле и прыгает туда, куда ты идёшь: бьёт на ${Math.round(d.dmg * d.prowl.bite)}`]] : []),
+    ...(d.howl ? [['Стая', `до ${d.howl.pack} волков кружат в ${d.howl.ring} шагах от тебя и не кусают, пока она не завоет; рядом с ней они ${d.howl.tough === 4 ? 'вчетверо' : `в ${d.howl.tough} раза`} крепче`],
+      ['Вой', `через ${String(d.howl.tell).replace('.', ',')} с стая разом бросается туда, куда ты идёшь: укус ${Math.round(ENEMIES[d.howl.kin].dmg * d.howl.bite)}. Сверни, когда красный круг замер, и волки столкнутся: потеряют половину здоровья и ${d.howl.daze} с пролежат оглушённые`],
+      ['Без вожачки', `сразишь её, и стая ${d.howl.scare} с бежит от тебя`]] : []),
     ...(d.gaze ? [['Взгляд', `стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в ${Math.round(d.gaze.far)} шагах и ближе скачет к тебе`]] : []),
     ...(d.tongue ? [['Язык', `сидя между прыжками, ловит колдовской сгусток в ${d.tongue.reach} шагах от себя; потом ${String(d.tongue.cd).replace('.', ',')} с переваривает`]] : []),
     ...(d.jab ? [['Клюв', `ждёт в луже у тебя на пути; подойдёшь на ${d.jab.reach} шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на ${d.jab.dmg}. Кто первый на линии, тому и удар: врагу ${d.jab.foe}, мелочь глотает целиком`]] : []),
@@ -1713,6 +1716,7 @@ const HURT_TIP = {
   blower: 'Ветродуй дует по светлому клину на песке: пока он надувает щёки, уйди из клина вбок или проскочи порыв рывком',
   lensman: 'Пятно солнца ползёт за тобой медленнее шага: не стой в нём и не кружи через него. Сразишь Солнцелова, и свет погаснет',
   strider: 'Водомерка брызжет назад, когда проскочит мимо: шагни вбок с её линии (её показывают точки перед ней) и не держись у неё за спиной',
+  shewolf: 'Стая Седой волчицы бросается туда, куда ты идёшь: красный круг замер — сразу сворачивай в просвет между волками',
   leopard: 'Снежный барс прыгает туда, куда ты идёшь, и чаще со спины: услышал рык, сверни вбок с линии когтей, а не беги прямо',
   archer: 'Стрела летит туда, где ты стоял: натянул лук — шагни в сторону. А в толпе она застревает в первом враге на пути: держи толпу между собой и стрелком',
   heron: 'Цапля бьёт клювом туда, куда ты идёшь: втянула шею — сверни или встань, а лучше держи между вами другого врага, он примет удар',
@@ -2445,7 +2449,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { dewbite: 1.5, dewbloom: 1, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { dewbite: 1.5, dewbloom: 1, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -2749,6 +2753,7 @@ function handleEvents() {
     else if (ev === 'mothlit') wantTip('firemoth', 0.2);
     else if (ev === 'striderin') wantTip('strider', 0.6);
     else if (ev === 'leopardcrouch') wantTip('leopard', 0.1);
+    else if (ev === 'shehowl') wantTip('shewolf', 0.1);
     else if (ev === 'molerun') wantTip('mole', 0.2);
     else if (ev === 'crowhop') wantTip('scarecrow', 0.3);
     else if (ev === 'heronaim') wantTip('heron', 0.1);

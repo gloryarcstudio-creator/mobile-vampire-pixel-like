@@ -4090,6 +4090,84 @@ function mkWolf(f, W = R.wolf, eye = R.ice, outline) {
   return PF.outline(p, outline ? { color: outline } : undefined);
 }
 
+// Седая волчица: a head taller than her wolves, silver grey with a dark saddle down her back, a deep white ruff, one ear torn
+// and amber eyes. 0–3 trotting, 4–5 sitting with her muzzle to the sky, howling
+const SHEWOLF = ['#1b1e30', '#5a607c', '#979cb4', '#cdd1de', '#f6f7fb'];
+const SADDLE = ['#14172a', '#2b304a', '#454b68', '#666d8c'];
+function mkShewolf(f) {
+  const p = PF.create(36, 27), W = SHEWOLF, dark = W.slice(0, 4), am = R.gold;
+  if (f >= 4) {
+    const u = f - 4;   // the jaws open wider, the head goes up a pixel
+    PF.capsule(p, 8, 22.5, 2.5, 23.5, 2.3, 1.7, W, { bias: 0.4 }); PF.px(p, 1, 23, W[4]);   // the tail, laid on the snow
+    PF.capsule(p, 17, 16, 16.5, 25, 1.3, 1.1, dark);   // the far foreleg
+    PF.ellipse(p, 11, 19.5, 5.6, 5.4, W, { bias: 0.36 });   // the haunch
+    PF.capsule(p, 11.5, 16.5, 18.5, 12, 4.8, 4.4, W, { bias: 0.36 });
+    PF.capsule(p, 9, 14.5, 15.5, 8.6, 1.9, 1.7, SADDLE, { bias: 0.4, rim: false });   // the dark saddle down her back
+    PF.capsule(p, 12, 22, 14.5, 25.4, 1.7, 1.3, W);   // the hind paw
+    PF.capsule(p, 19.5, 15, 20.5, 25, 1.7, 1.3, W); PF.box(p, 19.6, 24.6, 3.4, 1.6, W.slice(1), { r: 0.5 });
+    PF.ellipse(p, 21, 12, 4.2, 5, W.slice(1), { bias: 0.5 });   // the white ruff
+    for (const [x, y] of [[23, 15], [21, 17], [24, 12], [19, 15]]) PF.px(p, x, y, W[1]);
+    PF.poly(p, [[19.4, 7.6 - u], [15.6, 6.4 - u], [20, 4.8 - u]], dark);   // ears laid back
+    PF.ellipse(p, 22, 7.4 - u, 3.6, 3.3, W, { bias: 0.42 });
+    PF.capsule(p, 24.4, 7.6 - u * 0.4, 28.4 + u * 0.6, 5 + u * 0.8, 1.1, 0.8, dark);   // the lower jaw
+    PF.capsule(p, 23.6, 5.6 - u, 26.8, 1.8 - u * 0.4, 1.8, 1.2, W, { bias: 0.45 });   // the muzzle, straight up
+    PF.px(p, 27.4, 0.6, INK); PF.px(p, 28.2, 1.2, INK);
+    PF.line(p, 26, 5.4 - u, 28, 3.4, '#7a2a3a');   // the open throat
+    PF.line(p, 21.4, 6 - u, 23, 5.4 - u, W[0]);   // eyes shut
+    return PF.outline(p);
+  }
+  const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 3, b = Math.cos(ph) > 0.3 ? 0 : 1;
+  PF.capsule(p, 8, 12 + b, 2.6, 9.4 + b - Math.sin(ph) * 1.2, 2.4, 1.6, W, { bias: 0.4 }); PF.px(p, 1.4, Math.round(9 + b - Math.sin(ph) * 1.2), W[4]);
+  PF.capsule(p, 11, 16 + b, 10.4 + sw, 24.4, 1.3, 1.1, dark); PF.capsule(p, 23, 16 + b, 24 - sw, 24.4, 1.3, 1.1, dark);   // far legs
+  PF.ellipse(p, 16.6, 13.6 + b, 9.4, 4.8, W, { bias: 0.36 });
+  PF.capsule(p, 9.5, 10.4 + b, 20, 9.6 + b, 1.7, 1.9, SADDLE, { bias: 0.4, rim: false });   // the dark saddle
+  for (let x = 9; x <= 21; x += 3) PF.px(p, x, Math.round(8.4 + b), SADDLE[1]);
+  PF.ellipse(p, 19, 16.4 + b, 5.4, 1.9, W.slice(3), { rim: false, dither: 0.55 });
+  PF.ellipse(p, 23.8, 12.4 + b, 4.4, 5.4, W.slice(1), { bias: 0.5 });   // the white ruff
+  for (const [x, y] of [[25, 16], [23, 17], [26, 14], [21, 15]]) PF.px(p, x, y + b, W[1]);
+  PF.capsule(p, 9.4, 16.4 + b, 8.4 - sw, 24.8, 1.6, 1.2, W); PF.capsule(p, 22, 16.6 + b, 22.6 + sw, 24.8, 1.6, 1.2, W);   // near legs
+  for (const x of [8.4 - sw, 22.6 + sw]) PF.px(p, Math.round(x) + 1, 25, W[0]);
+  PF.ellipse(p, 27, 9.6 + b, 4, 3.6, W, { bias: 0.42 });
+  PF.box(p, 29.2, 9.6 + b, 4.8, 2.9, W, { r: 1 });
+  PF.px(p, 33.8, 9.6 + b, INK); PF.px(p, 33.8, 10.6 + b, W[0]);
+  PF.poly(p, [[24, 7.6 + b], [24.4, 2.4 + b], [26.8, 6.4 + b]], W);
+  PF.poly(p, [[26.6, 6.4 + b], [27.4, 3.6 + b], [28.2, 4.4 + b], [29, 7 + b]], dark);   // the torn ear
+  PF.px(p, 27, 8.4 + b, am[4]); PF.px(p, 28, 8.4 + b, am[3]); PF.px(p, 26, 7.4 + b, W[1]); PF.px(p, 27, 7.4 + b, W[1]);
+  PF.line(p, 29.6, 12.2 + b, 33, 12.2 + b, W[0]);
+  return PF.outline(p);
+}
+// her wolves, waiting for the end of the howl: flat to the snow, hindquarters up, ears back, teeth bared
+function mkWolfSet(f) {
+  const p = PF.create(31, 20), W = R.wolf, dark = W.slice(0, 4), eye = R.ice, t = f % 2;
+  PF.capsule(p, 7, 10, 2.4, 6.4 + t * 2, 2, 1.3, W, { bias: 0.4 }); PF.px(p, 1.6, 6 + t * 2, W[4]);   // the tail lashes
+  PF.capsule(p, 9.5, 13, 8, 18.4, 1.2, 1, dark); PF.capsule(p, 19, 15.5, 23.5, 18.6, 1.1, 0.9, dark);
+  PF.ellipse(p, 10, 12, 4.6, 4, W, { bias: 0.38 });   // hindquarters up
+  PF.capsule(p, 11, 12.4, 19.5, 14.4, 3.7, 3, W, { bias: 0.36 });
+  for (let x = 8; x <= 19; x += 2) PF.px(p, x, Math.round(8 + (x - 8) * 0.26), W[1]);   // hackles
+  PF.capsule(p, 8, 14, 6.4, 18.6, 1.4, 1.1, W); PF.capsule(p, 18, 15.6, 22, 18.8, 1.3, 1, W); PF.px(p, 23, 19, W[0]); PF.px(p, 7, 19, W[0]);
+  PF.poly(p, [[20.4, 11.4], [17.8, 9.2], [22, 9.8]], dark);   // ears laid back
+  PF.ellipse(p, 22.6, 13, 3.5, 3, W, { bias: 0.42 });
+  PF.box(p, 24.6, 13, 4.6, 2.7, W, { r: 1 });
+  PF.px(p, 28.8, 13, INK); PF.px(p, 23.4, 12, eye[4]); PF.px(p, 24.4, 12, eye[3]);
+  PF.line(p, 25.4, 15.6, 28.4, 15.6, W[0]); PF.px(p, 26, 16, R.bone[4]); PF.px(p, 28, 16, R.bone[4]);
+  return PF.outline(p);
+}
+// and after they have run into each other: flat on its back, paws in the air, tongue out
+function mkWolfDown(f) {
+  const p = PF.create(31, 20), W = R.wolf, dark = W.slice(0, 4), t = f % 2;
+  PF.capsule(p, 8, 17, 2.6, 17.6, 1.9, 1.3, W, { bias: 0.4 }); PF.px(p, 1.6, 17, W[4]);
+  PF.capsule(p, 10.5, 13.5, 8.6 + t, 9, 1.1, 0.9, dark); PF.capsule(p, 18.5, 13.5, 20.6 - t, 9, 1.1, 0.9, dark);   // far paws
+  PF.ellipse(p, 14.5, 15.4, 8, 3.5, W, { bias: 0.4 });
+  PF.ellipse(p, 14.5, 13.4, 5.6, 1.6, W.slice(3), { rim: false, dither: 0.55 });   // the pale belly up
+  PF.capsule(p, 9, 14, 10.6 - t, 8.6, 1.3, 1, W); PF.capsule(p, 17, 14, 16.4 + t, 8.6, 1.3, 1, W);   // near paws
+  PF.ellipse(p, 23.2, 15.6, 3.4, 3, W, { bias: 0.42 });
+  PF.box(p, 25.2, 14, 4.4, 2.6, W, { r: 1 }); PF.px(p, 29, 16, INK);
+  PF.poly(p, [[21.4, 17.4], [20.2, 19.2], [23.4, 18.4]], dark);
+  PF.px(p, 24, 14.6, W[0]); PF.px(p, 25, 15.6, W[0]); PF.px(p, 25, 13.6, W[0]);   // the eyes crossed out
+  PF.line(p, 26.4, 13.4, 27.4, 12.2, '#e8788a');   // the tongue
+  return PF.outline(p);
+}
+
 // Снежный барс: a long low snow cat, smoke-pale with dark rosettes, a thick tail as long as itself curling up at the tip,
 // small round ears and pale jade eyes. 0–1 slinking, 2 crouched (hindquarters up, tail lashing), 3 in the air, stretched out
 const LEOPARD = ['#23263a', '#4d536e', '#868ca6', '#b9bdcc', '#e2e2e8'];
@@ -7586,6 +7664,9 @@ const SPRITES = {
   sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },
   cone: { n: 4, make: mkCone },
   tick:     { n: 4, make: mkTick },
+  shewolf:  { n: 6, make: mkShewolf },
+  wolfSet:  { n: 2, make: mkWolfSet },
+  wolfDown: { n: 2, make: mkWolfDown },
   leopard:  { n: 4, make: mkLeopard },
   blackcat: { n: 4, make: mkBlackcat },
   elk:      { n: 6, make: mkElk },              // Сохатый: 0–1 walking, 2 antlers lowered, 3–4 at the gallop, 5 snorting          // Снежный барс: 0–1 slinking, 2 crouched, 3 in the air

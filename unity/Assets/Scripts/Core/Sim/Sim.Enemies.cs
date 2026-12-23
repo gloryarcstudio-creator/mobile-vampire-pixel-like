@@ -19,6 +19,9 @@ namespace Twilight.Core
             Dictionary<double, Foe> parts = null;   // Жильный многоног: its parts by id, gathered once the first one moves
             var list = s.enemies;
             for (int i = 0; i < list.Count; i++) { var e = list[i]; if (!e.dead && T(ENEMIES[e.type].banner) && !(s.freezeT > 0)) rally(s, e); }   // Павший знаменосец
+            List<Foe> leads = null;   // Седая волчица: the leaders about, each with her pack
+            for (int i = 0; i < list.Count; i++) { var e = list[i]; if (!e.dead && !T(e.illusion) && T(ENEMIES[e.type].howl)) (leads ??= new List<Foe>()).Add(e); }
+            if (leads != null && !(s.freezeT > 0)) foreach (var e in leads) packLead(s, e, dt);
             for (int i = 0; i < list.Count; i++)
             {
                 var e = list[i];
@@ -106,6 +109,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jab) && T(e.state)) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.elk) && T(e.state)) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.toss) && e.state == "wind") { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
+                if (T(e.den) && !packLed(leads, e.den)) packLeave(e);   // its leader is gone
                 if (T(def.peck) && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
                 if (e.thrall != null)
                 {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
@@ -178,6 +182,8 @@ namespace Twilight.Core
                 else if (T(def.jet)) (vx, vy) = bellowsAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.skate)) (vx, vy) = striderAct(s, e, dt, dx, dy, d, slow);
                 else if (T(def.prowl)) (vx, vy) = leopardAct(s, e, dt, dx, dy, d, spd, slow);
+                else if (T(def.howl)) (vx, vy) = shewolfAct(s, e, dx, dy, d, slow);
+                else if (T(e.den) && lure == null) (vx, vy) = packAct(s, e, dt, dx, dy, d, slow);   // a wolf that runs with her
                 else if (T(def.hear)) (vx, vy) = moleAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.gaze)) (vx, vy) = crowAct(s, e, dt, dx, dy, d, slow);
                 else if (T(def.toss)) (vx, vy) = harvAct(s, e, dt, dx, dy, d, spd);
@@ -359,12 +365,14 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run
-                    if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type))
+                    var spring = e.state == "ringrush";   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
+                    if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES["shewolf"].howl.bite : e.dmg, spring ? "shewolf" : e.type))
                     {
+                        if (spring) { s.packBites++; s.events.Add("packbite"); }
                         if (T(def.skate)) s.skateBites++;
                         if (run) { s.moleBites++; s.events.Add("molebite"); }
                         if (T(def.gaze)) s.crowBites++;

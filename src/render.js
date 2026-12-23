@@ -1566,6 +1566,11 @@ function createRenderer(canvas) {
   // 0 standing still, 1 crouched on its pole, 2 in the air, 3 landing
   function swimDip(a) { const C = CONFIG.thinice; return Math.max(0, Math.min(1, (C.swim - a.swimT) / 0.25, a.swimT / 0.4)); }   // Тонкий лёд: how far under, going down and coming out
   function crowLift(a, G) { const air = G.hop / (G.hop + G.rest); return a.hopP < air ? Math.round(Math.sin(Math.PI * a.hopP / air) * 6) : 0; }
+  // Седая волчица: 0–3 trotting, 4–5 howling; her wolves run faster in the spring, and fidget crouched or stunned
+  function packFrame(a, d, ice, t, fr) {
+    if (d.howl) return a.state === 'howl' && !ice ? 4 + (a.stateT > d.howl.tell - 0.2 ? 0 : Math.floor(t * 7) % 2) : fr % 4;
+    return !a.state ? fr : ice ? 0 : Math.floor(t * (a.state === 'ringrush' ? 16 : 5) + a.phase);
+  }
   function crowFrame(a, G, ice) {
     if (ice || a.state !== 'hop') return 0;
     const q = a.hopP / (G.hop / (G.hop + G.rest));
@@ -4323,6 +4328,26 @@ function createRenderer(canvas) {
       l.fillStyle = `rgba(44,54,92,${(0.6 * (1 - k)).toFixed(3)})`;
       l.fillRect(px - 1, py, 3, 2); l.fillRect(px + Math.round(f.dx * 3) - 1, py + Math.round(f.dy * 3) - 1, 1, 1); l.fillRect(px + Math.round(f.dx * 3) + 1, py + Math.round(f.dy * 3) - 1, 1, 1);
     }
+    // Седая волчица: once the pack crouches, paw prints run out from each wolf to the spot they have their eyes on, and a
+    // ring closes on it
+    for (const e of s.enemies) {
+      if (e.dead || !e.howlSet || s.freezeT > 0) continue;
+      const K = ENEMIES[e.type].howl, k = Math.min(1, 1 - e.stateT / K.lock), cx = Math.round(X(e.howlX)), cy = Math.round(Y(e.howlY + CONFIG.bog.foot));
+      const fixed = e.stateT <= K.fix, rx = fixed ? 13 : 13 + e.stateT / K.lock * 16;
+      for (const [dy, col] of [[1, 'rgba(24,30,58,0.7)'], [0, fixed ? '#ff5a50' : 'rgba(255,150,130,0.75)']]) {   // it closes while it follows him, and burns red once it stands still
+        l.strokeStyle = col; l.lineWidth = fixed ? 2 : 1; l.beginPath(); l.ellipse(cx, cy + dy, rx, rx * 0.5, 0, 0, Math.PI * 2); l.stroke();
+      }
+      for (const o of s.enemies) {
+        if (o.dead || o.den !== e.id || o.state !== 'ringset') continue;
+        const fy = o.y + o.r * 0.8, dx = e.howlX - o.x, dy = e.howlY + CONFIG.bog.foot - fy, D = Math.hypot(dx, dy) || 1, ux = dx / D, uy = dy / D;
+        let i = 0;
+        for (let r = 8; r < 8 + (D - 12) * k; r += 5) {   // left, right, left: a pad and two toes each
+          const g = i++ % 2 ? 1.6 : -1.6, x = Math.round(X(o.x + ux * r - uy * g)), y = Math.round(Y(fy + uy * r + ux * g));
+          l.fillStyle = 'rgba(38,48,92,0.8)';
+          l.fillRect(x - 1, y, 3, 2); l.fillRect(x + Math.round(ux * 3) - 1, y + Math.round(uy * 3) - 1, 1, 1); l.fillRect(x + Math.round(ux * 3) + 1, y + Math.round(uy * 3) - 1, 1, 1);
+        }
+      }
+    }
     // Слепыш: while one hears him, the hero's steps ring out on the ground round his feet
     for (const f of s.fx) {
       if (f.type !== 'molestep') continue;
@@ -5770,9 +5795,10 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
+        + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
@@ -5914,10 +5940,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -5989,7 +6015,7 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pose = a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
@@ -6047,6 +6073,25 @@ function createRenderer(canvas) {
         for (const k of s.traps) if (k.foe === a.id && !k.armed && !k.open && !k.dead) { jaw = k; break; }
         if (jaw) spr('trap', jaw.wild ? 3 : 1, X(jaw.x), Y(jaw.y) - 2);
         else boundCoils(sx, py, sz.w, sz.h);
+      }
+      if (d.howl && a.state === 'howl' && !ice) {   // Седая волчица: her howl goes out in thin rings from her muzzle to the sky
+        const mx = sx + (flip ? -1 : 1) * 10, my = py - Math.round(sz.h / 2) + 2;
+        for (let i = 0; i < 3; i++) {
+          const q = (s.t * 1.5 + i / 3) % 1, R = 4 + q * 26, m = flip ? Math.PI + 0.9 : -0.9;
+          l.strokeStyle = `rgba(24,30,58,${(0.5 * (1 - q)).toFixed(3)})`; l.lineWidth = 2;
+          l.beginPath(); l.arc(mx, my + 1, R, m - 0.75, m + 0.75); l.stroke();
+          l.strokeStyle = `rgba(240,246,255,${(0.95 * (1 - q)).toFixed(3)})`; l.lineWidth = q < 0.5 ? 2 : 1;
+          l.beginPath(); l.arc(mx, my, R, m - 0.75, m + 0.75); l.stroke();
+        }
+      }
+      if (a.state === 'ringset' && !ice) glow(sx + (flip ? -8 : 8), py + 2, 4, 'rgba(150,230,255,A)', 0.5 + 0.25 * Math.sin(s.t * 18));   // eyes alight, ready to spring
+      if (a.state === 'ringdown' && !ice) {   // seeing stars
+        for (let i = 0; i < 3; i++) {
+          const an = s.t * 5 + i / 3 * Math.PI * 2 + a.phase, x = Math.round(sx + (flip ? -8 : 8) + Math.cos(an) * 6), y = Math.round(py - 4 + Math.sin(an) * 2);
+          l.fillStyle = '#5a4210'; l.fillRect(x - 1, y + 1, 3, 1);
+          l.fillStyle = Math.sin(an) > 0 ? '#fff0a0' : '#e0b040';
+          l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+        }
       }
       if (d.chainBall) {
         convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
@@ -8557,6 +8602,19 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * dd), Math.round(cy + Math.sin(a) * dd * 0.7 + k * 3), 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'packcrash') {   // Седая волчица: heads knock: a jagged white flash, sparks flying out, snow thrown up all round
+        const q = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
+        if (q < 0.45) {
+          const R = 5 + q * 22;
+          for (let i = 0; i < 8; i++) {
+            const a = i / 8 * Math.PI * 2 + 0.2, L = i % 2 ? R : R * 0.62;
+            for (let r = 2; r < L; r += 1) { l.fillStyle = r < L * 0.5 ? '#ffffff' : '#ffe27a'; l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.8), r < L * 0.4 ? 2 : 1, r < L * 0.4 ? 2 : 1); }
+          }
+        }
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2, R = 8 + q * 20, y = Math.round(cy + 6 + Math.sin(a) * R * 0.5 - Math.sin(q * Math.PI) * (4 + i % 3 * 2));
+          l.fillStyle = `rgba(255,255,255,${(0.9 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(cx + Math.cos(a) * R), y, 1 + i % 2, 1 + i % 2);
+        }
       } else if (f.type === 'cattrip') {   // Чёрная кошка: a foe trips on her trail: a puff of dust at its feet, two little stars spinning up
         const q = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.fillStyle = `rgba(150,130,110,${(0.7 * (1 - q)).toFixed(3)})`;

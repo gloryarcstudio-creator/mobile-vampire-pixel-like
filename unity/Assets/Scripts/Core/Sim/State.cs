@@ -484,6 +484,7 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double packNext = double.NaN, packHowls = double.NaN, packRushes = double.NaN, packSprung = double.NaN, packBites = double.NaN, packCrashes = double.NaN, packDowned = double.NaN, packBest = double.NaN, packFelled = double.NaN, packScared = double.NaN;   // Седая волчица: when another may come, howls, springs, wolves that sprang, bites landed, times they ran into each other, wolves stunned, the most at once, leaders felled, wolves scared off
         public double elkNext = double.NaN, elkRages = double.NaN, elkCharges = double.NaN, elkGored = double.NaN, elkKills = double.NaN, elkHits = double.NaN, elkLeft = double.NaN, elkCalmed = double.NaN;   // Сохатый
         public double toadSnaps = double.NaN, toadSndT = double.NaN;   // Жабий язык
         public double heronFlights = double.NaN, heronJabs = double.NaN, heronHits = double.NaN, heronFoes = double.NaN, heronKills = double.NaN, heronGulps = double.NaN;   // Цапля
@@ -1103,6 +1104,9 @@ namespace Twilight.Core
         public double sdx = double.NaN, sdy = double.NaN, skT = double.NaN;   // Водомерка: its way, time into the stroke
         public bool skSeen;
         public double prowlT = double.NaN, pawT = double.NaN, leapL = double.NaN;   // Снежный барс: time prowling, to the next pawprint, length of the spring
+        public double den = double.NaN, ringG = double.NaN, ringV = double.NaN;   // Седая волчица: a wolf's leader (her id), more room ahead than behind in the ring, how fast it leaps
+        public bool led, howlSet;   // ...it has run with her once (and is tougher for it); her wolves crouch, their spot chosen
+        public double howlCd = double.NaN, howlX = double.NaN, howlY = double.NaN, howlN = double.NaN, rushT = double.NaN;   // ...till she may howl, the spot, how many crouched, till they meet on it
         public bool pawS, leapBack;   // which paw, and whether the spring began from behind the hero
         public double earX = double.NaN, earY = double.NaN, sniffX = double.NaN, sniffY = double.NaN;   // Слепыш: where it last heard the hero, the spot it sniffs toward
         public double hopP = double.NaN;   // Пугало: 0..1 through a hop and the rest after it

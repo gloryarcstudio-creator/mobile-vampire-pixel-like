@@ -4780,6 +4780,52 @@ const META = {
       && striderT.turnAt >= 6 && striderT.turnAt <= 12 && striderT.turnAim > 0.999 && striderT.turns === 1 && striderT.bite === Math.round(striderT.dmg) && striderT.bites === 1 && striderT.back
       && striderT.sprays >= 1 && striderT.wetHits >= 1 && striderT.sprayLost >= Math.round(striderT.shot) && striderT.ev === 'striderin,skate,skatespray' && striderT.ahead === 0
       && striderT.cap === 3 && striderT.where === 'marsh' && striderT.spr === '28x21,28x21,28x21', JSON.stringify(striderT));
+  // Седая волчица: her wolves circle the hero, evenly spread, and don't bite; at her howl they crouch, their eyes on the
+  // spot where he will be, and spring at once. Walking on he is bitten; turning off once the spot stands still he sends
+  // them into each other; when she falls they run
+  const shewolfT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.shewolf.howl, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'pass' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      return g;
+    };
+    // she stands off above him with six wolves; `walk(L, h)` gives the stick; steps until `stop(g, L)` or n steps
+    const run = (n, walk, stop) => {
+      const g = mk(), h = g.hero, L = S.spawnEnemy(g, 'shewolf', h.x, h.y - 84), pk = [], ev = [];
+      for (let i = 0; i < 6; i++) { const a = -2 + i * 0.3; pk.push(S.spawnEnemy(g, 'wolf', h.x + Math.cos(a) * 70, h.y + Math.sin(a) * 70)); }
+      const hp1 = pk[0].hp; let i = 0; const hp0 = h.hp;
+      for (; i < n; i++) {
+        g.events.length = 0; S.stepGame(g, 1 / 60, walk ? walk(L, h) : { x: 0, y: 0 });
+        for (const k of g.events) if (/^(shehowl|pack)/.test(k)) ev.push(k);
+        if (stop && stop(g, L)) break;
+      }
+      return { g, h, L, pk, ev: ev.join(), i, hp1, lost: Math.round(hp0 - h.hp) };
+    };
+    { const o = run(140, null, null), as = o.pk.map(e => Math.atan2(e.y - o.h.y, e.x - o.h.x)).sort((a, b) => a - b);   // 2.33 s: before the howl
+      const ds = o.pk.map(e => Math.hypot(e.x - o.h.x, e.y - o.h.y)), gaps = as.map((a, i) => i ? a - as[i - 1] : a + Math.PI * 2 - as[5]);
+      r.ring = [Math.round(Math.min(...ds)), Math.round(Math.max(...ds)), +Math.max(...gaps).toFixed(1), o.lost, o.pk.filter(e => e.den === o.L.id).length, Math.round(o.pk[0].hp / o.hp1), o.ev].join('/'); }
+    { let spot = null;   // he walks on to the right: they meet on him
+      const o = run(400, L => ({ x: L.state === 'howl' || L.rushT > 0 ? 1 : 0, y: 0 }), (g, L) => { if (L.howlSet && L.stateT > K.fix) spot = [L.howlX - g.hero.x, L.howlY - g.hero.y]; return L.rushT <= 0; });
+      r.bit = [o.ev, o.lost, o.g.packBites, o.g.packCrashes, Math.round(spot[0] / (S.CONFIG.hero.speed * o.g.stats.speed * K.lead) * 100), Math.round(spot[1])].join('/'); r.by = Object.keys(o.g.wounds || o.g.hurtBy || {}).join(); }
+    { const o = run(400, L => L.howlSet && L.stateT <= K.fix || L.rushT > 0 ? { x: -0.3, y: 1 } : { x: L.state === 'howl' ? 1 : 0, y: 0 }, (g, L) => L.rushT <= 0);   // he turns down once the spot stands still
+      r.turn = [o.g.packBites, o.g.packCrashes, o.g.packDowned, o.pk.filter(e => e.state === 'ringdown').length, Math.round(o.pk[0].hp / o.pk[0].maxHp * 100)].join('/');
+      for (let i = 0; i < K.daze * 60 + 5; i++) S.stepGame(o.g, 1 / 60, { x: 0, y: 0 });
+      r.up = o.pk.filter(e => !e.state && e.den === o.L.id).length;
+      o.g.events.length = 0; S.killEnemy(o.g, o.L);
+      r.fall = [o.pk.filter(e => !e.den && e.fearT === K.scare).length, o.g.packFelled, o.g.packScared, o.g.events.includes('packlost')].join('/'); }
+    { const o = run(400, null, (g, L) => L.howlSet); o.L.fearT = 1; S.stepGame(o.g, 1 / 60, { x: 0, y: 0 }); r.off = [o.L.state, o.pk.filter(e => e.state).length, o.g.packRushes].join('/'); }   // scared mid-howl: nobody springs
+    { const g = mk(); g.t = 600; g.spawnAcc = 0; const D = S.ENEMIES.shewolf, w = D.weight; D.weight = 1e6;   // one pack at a time
+      for (let i = 0; i < 30; i++) { g.spawnAcc += 1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); }
+      D.weight = w; r.cap = [g.enemies.filter(o => o.type === 'shewolf').length, g.enemies.filter(o => o.type === 'wolf').length].join('/'); }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('shewolf')).map(([id]) => id).join();
+    r.spr = [['shewolf', 0], ['shewolf', 5], ['wolfSet', 0], ['wolfDown', 1], ['wolf', 0]].map(([n, f]) => S.renderer.sprite(n, f).width + 'x' + S.renderer.sprite(n, f).height).join();
+    return r;
+  });
+  check('Седая волчица: шесть волков встают ровным кольцом, вчетверо крепче, и не кусают; завыла — припадают и разом бросаются туда, куда идёт герой; пошёл дальше — укусят, свернул — столкнутся и лежат оглушённые; без неё стая бежит; испуганная, вой обрывает; одна за раз, с пятью волками; только на перевале',
+    /^4[2-9]\/(4[6-9]|5[0-4])\/1\.[0-6]\/0\/6\/4\/$/.test(shewolfT.ring) && shewolfT.bit === 'shehowl,packset,packrush,packbite/9/1/0/100/0' && shewolfT.turn === '0/1/6/6/50' && shewolfT.up === 6
+      && shewolfT.fall === '6/1/6/true' && shewolfT.off === '/0/0' && shewolfT.cap === '1/5' && shewolfT.where === 'pass' && shewolfT.spr === '36x27,36x27,31x20,31x20,31x20', JSON.stringify(shewolfT));
   // Снежный барс: near the hero it keeps `ring` off him and slinks round to his back; there it crouches (the lane locked,
   // aimed where he will be), springs down it, bites `bite` × harder and stops on him; a step aside lets it fly by
   const leopardT = await game(() => {

@@ -74,6 +74,7 @@ function createGame(seed, opts = {}) {
     ice: [], iceN: 0, iceBreaks: 0, iceDunks: 0, iceKills: 0, iceSndT: -9,
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
+    packNext: 0, packHowls: 0, packRushes: 0, packSprung: 0, packBites: 0, packCrashes: 0, packDowned: 0, packBest: 0, packFelled: 0, packScared: 0,   // Седая волчица: when another may come, howls, springs, wolves that sprang, bites landed, times they ran into each other, wolves stunned, the most at once, leaders felled, wolves scared off
     elkNext: 0, elkRages: 0, elkCharges: 0, elkGored: 0, elkKills: 0, elkHits: 0, elkLeft: 0, elkCalmed: 0,   // Сохатый: angered, charges, foes gored, felled by it, hero hit, gone off, calmed down
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
@@ -661,6 +662,10 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].jet && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jet.max) continue;   // so many nozzles about at once
     if (ENEMIES[type].skate && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].skate.max) continue;   // so many striders on the water at once
     if (ENEMIES[type].prowl && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].prowl.max) continue;   // so many snow leopards about at once
+    if (ENEMIES[type].howl) {   // Седая волчица: one pack at a time, and a while between them
+      if (s.t < s.packNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].howl.max) continue;
+      s.packNext = s.t + ENEMIES[type].howl.gap;
+    }
     if (ENEMIES[type].hear && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].hear.max) continue;   // so many blind diggers about at once
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
     if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
@@ -681,6 +686,7 @@ function spawnSystem(s, dt) {
     const e = spawnEnemy(s, type), pack = ENEMIES[type].pack;
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
+    if (ENEMIES[type].howl) for (let i = 0; i < ENEMIES[type].howl.brood; i++) spawnEnemy(s, ENEMIES[type].howl.kin, e.x + (s.rng() - 0.5) * 30, e.y + (s.rng() - 0.5) * 30);   // her wolves
   }
   if (s.endless && nightMinute(s) > s.nightMin) {   // Ночь крепнет: it begins, then a toll at each full minute of it
     if (++s.nightMin === 1) s.events.push('nightdeep');
@@ -1653,6 +1659,8 @@ function enemySystem(s, dt) {
   s.latchN = 0; s.latchSlow = 0;   // Лесной клещ: counted afresh as they cling on
   let parts = null;   // Жильный многоног: its parts by id, gathered once the first one moves
   for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].banner && !(s.freezeT > 0)) rally(s, e);   // Павший знаменосец
+  const leads = s.enemies.filter(e => !e.dead && !e.illusion && ENEMIES[e.type].howl);   // Седая волчица: the leaders about, each with her pack
+  if (!(s.freezeT > 0)) for (const e of leads) packLead(s, e, dt);
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
@@ -1731,6 +1739,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost || e.thrall) && def.jab && e.state) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
     if ((e.fearT > 0 || e.lost || e.thrall) && def.elk && e.state) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
     if ((e.fearT > 0 || e.lost || e.thrall) && def.toss && e.state === 'wind') { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
+    if (e.den && !leads.some(o => o.id === e.den)) packLeave(e);   // its leader is gone
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
@@ -1804,6 +1813,10 @@ function enemySystem(s, dt) {
       [vx, vy] = striderAct(s, e, dt, dx, dy, d, slow);
     } else if (def.prowl) {
       [vx, vy] = leopardAct(s, e, dt, dx, dy, d, spd, slow);
+    } else if (def.howl) {
+      [vx, vy] = shewolfAct(s, e, dx, dy, d, slow);
+    } else if (e.den && !lure) {   // a wolf that runs with her
+      [vx, vy] = packAct(s, e, dt, dx, dy, d, slow);
     } else if (def.hear) {
       [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.gaze) {
@@ -1949,10 +1962,12 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
-      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : e.dmg, e.type) !== false) {
+      const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
+      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES.shewolf.howl.bite : e.dmg, spring ? 'shewolf' : e.type) !== false) {
+        if (spring) { s.packBites++; s.events.push('packbite'); }
         if (run) { s.moleBites++; s.events.push('molebite'); }
         if (def.gaze) s.crowBites++;
         if (def.skate) s.skateBites++;
@@ -5215,6 +5230,123 @@ function leopardAct(s, e, dt, dx, dy, d, spd, slow) {
   }
   return [vx, vy];
 }
+// Седая волчица (ENEMIES.shewolf.howl). A wolf may run with her: a plain snow wolf with its wits about it
+const packFit = (o, K) => o.type === K.kin && !o.dead && !o.elite && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0);
+function packLeave(o) {   // on its own again
+  o.den = 0;
+  if (o.state === 'ringset' || o.state === 'ringrush' || o.state === 'ringdown') o.state = null;
+}
+// before the foes move: who runs with her `L`, how evenly they stand round the hero (`ringG`: more room ahead than behind),
+// and her howl. `howlSet`: the wolves crouch, their eyes on the spot `howlX/Y`; `rushT`: they are in the air toward it
+function packLead(s, L, dt) {
+  const K = ENEMIES[L.type].howl, h = s.hero, pk = [];
+  for (const o of s.enemies) if (o.den === L.id && !o.dead) { if (packFit(o, K)) pk.push(o); else packLeave(o); }
+  const off = L.fearT > 0 || !!L.lost || !!L.thrall || L.dazeT > 0 || !!L.hurl || !!L.lasso || !!L.bub || L.riseT > 0;
+  if (off) {   // she has other cares: the howl breaks off
+    if (L.state === 'howl') { L.state = null; L.howlSet = false; L.howlCd = K.every * 0.5; for (const o of pk) if (o.state === 'ringset') o.state = null; }
+  } else if (!L.howlSet && !(L.rushT > 0)) {
+    for (const o of s.enemies) {   // more join while there is room
+      if (pk.length >= K.pack) break;
+      if (o.den || o.state || !packFit(o, K) || Math.hypot(o.x - h.x, o.y - h.y) > K.call) continue;
+      o.den = L.id; pk.push(o);
+      if (!o.led) { o.led = true; o.hp *= K.tough; o.maxHp *= K.tough; }   // at her side a wolf is bolder and harder to kill (once)
+    }
+  }
+  const by = pk.map(o => [Math.atan2(o.y - h.y, o.x - h.x), o]).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id), n = by.length, turn = Math.PI * 2;
+  for (let i = 0; i < n; i++) {
+    const a = by[i][0], ahead = n > 1 ? (by[(i + 1) % n][0] - a + turn) % turn : 0, behind = n > 1 ? (a - by[(i + n - 1) % n][0] + turn) % turn : 0;
+    by[i][1].ringG = ahead - behind;
+  }
+  if (L.state === 'howl') {
+    L.stateT -= dt;
+    if (!L.howlSet && L.stateT <= K.lock) {   // the pack crouches
+      L.howlSet = true; L.howlN = 0;
+      for (const o of pk) if (!o.state && Math.hypot(h.x - o.x, h.y - o.y) < K.ring * 1.7) { o.state = 'ringset'; L.howlN++; }
+      if (L.howlN) s.events.push('packset');
+      L.howlX = h.x; L.howlY = h.y;
+    }
+    if (L.howlSet && L.stateT > K.fix) {   // eyes on the spot where he will be
+      const hs = h.moving ? CONFIG.hero.speed * (s.stats.speed || 1) * K.lead : 0;
+      L.howlX = h.x + h.dirX * hs; L.howlY = h.y + h.dirY * hs;
+      for (const o of pk) if (o.state === 'ringset') { o.cdx = L.howlX < o.x ? -1 : 1; o.cdy = 0; }
+    }
+    if (L.stateT <= 0) {   // and they spring, all at once
+      L.state = null; L.howlSet = false; L.howlCd = K.every * (0.85 + s.rng() * 0.3);
+      let k = 0;
+      for (const o of pk) {
+        if (o.state !== 'ringset') continue;
+        const ox = L.howlX - o.x, oy = L.howlY - o.y, od = Math.hypot(ox, oy) || 1;
+        o.state = 'ringrush'; o.stateT = K.fly + K.on; o.cdx = ox / od; o.cdy = oy / od; o.ringV = od / K.fly; k++;
+      }
+      if (k) { L.rushT = K.fly; s.packRushes++; s.packSprung += k; s.events.push('packrush'); }
+    }
+  } else if (L.rushT > 0) {
+    if ((L.rushT -= dt) <= 0) packMeet(s, L, K, pk.filter(o => o.state === 'ringrush'));
+  } else if (!off) {
+    L.howlCd = (L.howlCd ?? K.first) - dt;
+    if (L.howlCd <= 0 && h.hp > 0 && Math.abs(L.x - h.x) < s.view.w / 2 - 6 && Math.abs(L.y - h.y) < s.view.h / 2 - 6
+      && pk.filter(o => !o.state && Math.abs(Math.hypot(o.x - h.x, o.y - h.y) - K.ring) < K.band).length >= K.need) {
+      L.state = 'howl'; L.stateT = K.tell; L.howlSet = false; s.packHowls++; s.events.push('shehowl');
+    }
+  }
+}
+// the pack comes together on the spot: with the hero gone from it they run into each other and lie stunned
+function packMeet(s, L, K, rs) {
+  const h = s.hero;
+  if (Math.hypot(h.x - L.howlX, h.y - L.howlY) <= K.clear) return;   // on they run past him
+  rs = rs.filter(o => Math.hypot(o.x - L.howlX, o.y - L.howlY) < K.clear);   // (one slowed or knocked aside never got there)
+  if (rs.length < 2) return;
+  s.packCrashes++; s.packDowned += rs.length; s.packBest = Math.max(s.packBest, rs.length);
+  for (const o of rs) {
+    o.state = 'ringdown'; o.stateT = K.daze; o.kbx = -o.cdx * 60; o.kby = -o.cdy * 60;
+    s.pureHit = true; damageEnemy(s, o, o.maxHp * K.crash, -o.cdx, -o.cdy, 0);
+  }
+  addFx(s, { type: 'puff', x: L.howlX, y: L.howlY + 4, r: 9, t: 0, life: 0.5 });
+  addFx(s, { type: 'packcrash', x: L.howlX, y: L.howlY, t: 0, life: 0.45 });
+  s.events.push('packcrash');
+}
+// she fell: her wolves lose heart and run
+function packLost(s, L) {
+  const K = ENEMIES[L.type].howl;
+  let n = 0;
+  for (const o of s.enemies) if (o.den === L.id && !o.dead) { packLeave(o); o.fearT = Math.max(o.fearT || 0, K.scare); n++; }
+  s.packFelled++; s.packScared += n;
+  if (n) s.events.push('packlost');
+}
+// she herself: in from afar at her own pace, then `keep` off him, on the side where the screen is longer
+function shewolfAct(s, e, dx, dy, d, slow) {
+  const K = ENEMIES[e.type].howl;
+  if (e.state === 'howl') { e.cdx = dx < 0 ? -1 : 1; e.cdy = 0; return [0, 0]; }
+  const v = K.trot * slow * (s.alarm ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1);
+  if (d > K.keep + K.band * 2) return [dx / d * v, dy / d * v];
+  const ux = -dx / d, uy = -dy / d, tall = s.view.h > s.view.w;
+  let da = (tall ? (uy < 0 ? -Math.PI / 2 : Math.PI / 2) : ux < 0 ? Math.PI : 0) - Math.atan2(uy, ux);
+  while (da > Math.PI) da -= Math.PI * 2; while (da <= -Math.PI) da += Math.PI * 2;
+  const tg = Math.max(-1, Math.min(1, da / 0.6)) * 0.6, rd = Math.max(-0.7, Math.min(1, (K.keep - d) / K.band));
+  let vx = -uy * tg + ux * rd, vy = ux * tg + uy * rd;
+  const vl = Math.hypot(vx, vy);
+  if (vl > 1) { vx /= vl; vy /= vl; }
+  return [vx * v, vy * v];
+}
+// a wolf that runs with her: round the hero, `ring` off; crouched (ringset); springing (ringrush); stunned (ringdown)
+function packAct(s, e, dt, dx, dy, d, slow) {
+  const K = ENEMIES.shewolf.howl;
+  if (e.state === 'ringset') return [0, 0];
+  if (e.state === 'ringdown') { if ((e.stateT -= dt) <= 0) e.state = null; return [0, 0]; }
+  if (e.state === 'ringrush') {
+    if (Math.floor(e.stateT * 16) !== Math.floor((e.stateT - dt) * 16)) addFx(s, { type: 'puff', x: e.x - e.cdx * 4, y: e.y + e.r * 0.7, r: 3, t: 0, life: 0.3 });   // snow thrown up
+    if ((e.stateT -= dt) <= 0) e.state = null;
+    return [e.cdx * e.ringV * slow, e.cdy * e.ringV * slow];
+  }
+  const v = K.run * slow * (s.alarm ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1), ux = -dx / d, uy = -dy / d;
+  if (d > K.ring + K.band * 2) return [-ux * v, -uy * v];
+  const tg = Math.max(-1, Math.min(1, K.spin + (e.ringG || 0) * K.even)), rd = Math.max(-1, Math.min(1, (K.ring - d) / K.band));
+  let vx = -uy * tg + ux * rd, vy = ux * tg + uy * rd;
+  const vl = Math.hypot(vx, vy);
+  if (vl > 1) { vx /= vl; vy /= vl; }
+  e.cdx = vx < 0 ? -1 : 1; e.cdy = 0;
+  return [vx * v, vy * v];
+}
 // Слепыш (ENEMIES.mole.hear): blind, it hunts by ear. `e.state`: null (has not heard him: walks in like any foe), 'run'
 // (heard him: runs for him, or for where it last heard him, `e.earX/earY`), 'listen' (lost him: stands and listens),
 // 'sniff' (creeps from spot to spot round where it last heard him, `e.sniffX/sniffY`). The hero is heard while he
@@ -6354,6 +6486,7 @@ function killEnemy(s, e) {
   }
   if (ENEMIES[e.type].raise) crumbleRaised(s, e);
   if (e.trait === 'burr') burrShed(s, e);
+  if (ENEMIES[e.type].howl) packLost(s, e);   // Седая волчица: her pack scatters
   if (ENEMIES[e.type].toss) serpDrop(s, e);   // Жница: her sickle in the air drops where it is
   if (e.state === 'horn') s.events.push('hornstop');   // Мёртвый дозорный cut down mid-blast: nobody comes
   if (e.chain != null && !e.split && !s.enemies.some(o => o !== e && !o.dead && o.chain === e.chain)) s.chainsClean = (s.chainsClean || 0) + 1;   // a многоног cut down from the head, never in two
@@ -10269,6 +10402,7 @@ function loadRun(json) {
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
+  for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)

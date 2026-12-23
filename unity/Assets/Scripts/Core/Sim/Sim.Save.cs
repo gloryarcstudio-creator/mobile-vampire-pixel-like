@@ -120,6 +120,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
+            if (double.IsNaN(s.packNext)) { s.packNext = 0; s.packHowls = 0; s.packRushes = 0; s.packSprung = 0; s.packBites = 0; s.packCrashes = 0; s.packDowned = 0; s.packBest = 0; s.packFelled = 0; s.packScared = 0; }   // C279
             if (double.IsNaN(s.elkNext)) s.elkNext = 0; if (double.IsNaN(s.elkRages)) s.elkRages = 0; if (double.IsNaN(s.elkCharges)) s.elkCharges = 0; if (double.IsNaN(s.elkGored)) s.elkGored = 0;
             if (double.IsNaN(s.elkKills)) s.elkKills = 0; if (double.IsNaN(s.elkHits)) s.elkHits = 0; if (double.IsNaN(s.elkLeft)) s.elkLeft = 0; if (double.IsNaN(s.elkCalmed)) s.elkCalmed = 0;   // and before Сохатый (C258)
             if (double.IsNaN(s.heronFlights)) { s.heronFlights = 0; s.heronJabs = 0; s.heronHits = 0; s.heronFoes = 0; s.heronKills = 0; s.heronGulps = 0; }   // and before Цапля (C256)

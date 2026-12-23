@@ -480,6 +480,7 @@ namespace Twilight.Core
           }
           if (T(ENEMIES[e.type].raise)) crumbleRaised(s, e);
           if (e.trait == "burr") burrShed(s, e);
+          if (T(ENEMIES[e.type].howl)) packLost(s, e);   // Седая волчица: her pack scatters
           if (T(ENEMIES[e.type].toss)) serpDrop(s, e);   // Жница: her sickle in the air drops where it is
           if (e.state == "horn") s.events.Add("hornstop");   // Мёртвый дозорный cut down mid-blast: nobody comes
           if (!double.IsNaN(e.chain) && !e.split && !s.enemies.Exists(o => o != e && !o.dead && o.chain == e.chain)) s.chainsClean = (Or(s.chainsClean, 0)) + 1;   // a многоног cut down from the head, never in two

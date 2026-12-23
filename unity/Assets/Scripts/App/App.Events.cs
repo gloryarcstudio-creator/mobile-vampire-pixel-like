@@ -199,6 +199,7 @@ namespace Twilight.App
             ["mothlit"] = ("firemoth", 0.2),
             ["striderin"] = ("strider", 0.6),
             ["leopardcrouch"] = ("leopard", 0.1),
+            ["shehowl"] = ("shewolf", 0.1),
             ["molerun"] = ("mole", 0.2),
             ["crowhop"] = ("scarecrow", 0.3),
             ["heronaim"] = ("heron", 0.1),

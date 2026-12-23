@@ -75,6 +75,11 @@ namespace Twilight.Core
                 if (T(D.jet) && countAlive(s, type) >= D.jet.max) continue;   // so many nozzles about at once
                 if (T(D.skate) && countAlive(s, type) >= D.skate.max) continue;   // so many striders on the water at once
                 if (T(D.prowl) && countAlive(s, type) >= D.prowl.max) continue;   // so many snow leopards about at once
+                if (T(D.howl))   // Седая волчица: one pack at a time, and a while between them
+                {
+                    if (s.t < s.packNext || countAlive(s, type) >= D.howl.max) continue;
+                    s.packNext = s.t + D.howl.gap;
+                }
                 if (T(D.hear) && countAlive(s, type) >= D.hear.max) continue;   // so many blind diggers about at once
                 if (T(D.gaze) && countAlive(s, type) >= D.gaze.max) continue;   // so many scarecrows about at once
                 if (T(D.jab) && countAlive(s, type) >= D.jab.max) continue;   // so many herons about at once
@@ -100,6 +105,7 @@ namespace Twilight.Core
                 var e = spawnEnemy(s, type); double pack = D.pack;
                 // pack hunters arrive together, fanned out around the first one
                 for (int i = 1; i < Or(pack, 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
+                if (T(D.howl)) for (int i = 0; i < D.howl.brood; i++) spawnEnemy(s, D.howl.kin, e.x + (s.rng() - 0.5) * 30, e.y + (s.rng() - 0.5) * 30);   // her wolves
             }
             if (s.endless && nightMinute(s) > s.nightMin)
             {   // Ночь крепнет: it begins, then a toll at each full minute of it

@@ -2398,6 +2398,7 @@ namespace Twilight.Core
         public EnemyDefShield shield;
         public EnemyDefNumb numb;
         public EnemyDefRope rope;
+        public EnemyDefHowl howl;
         public EnemyDefProwl prowl;
         public EnemyDefBurn burn;
         public EnemyDefBurrow burrow;
@@ -2615,6 +2616,39 @@ namespace Twilight.Core
         public double run = double.NaN;
         public double near = double.NaN;
         public double pull = double.NaN;
+    }
+
+    public sealed partial class EnemyDefHowl
+    {
+        public string kin;
+        public double max = double.NaN;
+        public double gap = double.NaN;
+        public double brood = double.NaN;
+        public double tough = double.NaN;
+        public double call = double.NaN;
+        public double pack = double.NaN;
+        public double ring = double.NaN;
+        public double run = double.NaN;
+        public double spin = double.NaN;
+        public double even = double.NaN;
+        public double keep = double.NaN;
+        public double band = double.NaN;
+        public double trot = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double need = double.NaN;
+        public double tell = double.NaN;
+        public double @lock = double.NaN;
+        public double fix = double.NaN;
+        public double lead = double.NaN;
+        public double fly = double.NaN;
+        public double land = double.NaN;
+        public double on = double.NaN;
+        public double bite = double.NaN;
+        public double clear = double.NaN;
+        public double crash = double.NaN;
+        public double daze = double.NaN;
+        public double scare = double.NaN;
     }
 
     public sealed partial class EnemyDefProwl

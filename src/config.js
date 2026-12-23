@@ -1594,6 +1594,19 @@ const ENEMIES = {
   // draws them together when they stray past span
   trapper:  { name: 'Снежный ловчий',   sprite: 'trapper',  hp: 46,  speed: 23, dmg: 7,  r: 5,  xp: 3, from: 200, weight: 0.6,
               rope: { span: 58, max: 92, taut: 0.45, w: 3.5, mul: 0.85, slow: 0.5, t: 1.4, gap: 2.4, pass: 1.3, run: 1.15, near: 60, pull: 0.6 } },
+  // Седая волчица (C279, pass): comes with a `brood` of snow wolves (`kin`), at most `max` at once and `gap` s apart. She
+  // keeps `keep` (± `band`) off the hero at up to `trot`, above or below him where the screen is tall. Up to `pack` plain
+  // wolves within `call` of the hero run with her: they stop biting at his heels, are `tough` × as hard to kill and circle
+  // him `ring` off (at up to `run`, always the same way round, `spin`; `even` spreads them out). `first` s after she arrives,
+  // then every `every` s, once `need` of them are in place and she is on screen, she sits and howls for `tell` s. For its
+  // last `lock` s the wolves crouch, their eyes on the spot where he will be `lead` s on; `fix` s before the end the spot
+  // stops moving. At the end they all leap at once and come down there together `fly` s later. In the air they pass over
+  // him; one that touches him in the last `land` of the leap bites `bite` × as hard. If he is more than `clear` off the spot by then, those that got there (two or more) run into each other: `crash` of
+  // its max HP off each, and it lies stunned `daze` s; else they run on `on` s and circle again. A dead wolf leaves a gap
+  // in the ring. When she falls (or is driven off, charmed or lost) the pack breaks up; if she falls, it flees for `scare` s
+  shewolf:  { name: 'Седая волчица',    sprite: 'shewolf',  hp: 140, speed: 42, dmg: 9,  r: 6,  xp: 9, from: 270, weight: 0.6,
+              howl: { kin: 'wolf', max: 1, gap: 40, brood: 5, tough: 4, call: 130, pack: 6, ring: 46, run: 92, spin: 0.45, even: 0.5, keep: 80, band: 12, trot: 64,
+                      first: 2.5, every: 6, need: 3, tell: 1.25, lock: 0.6, fix: 0.25, lead: 0.55, fly: 0.42, land: 0.4, on: 0.24, bite: 1.8, clear: 15, crash: 0.5, daze: 2, scare: 4 } },
   // Снежный барс (C237, pass): walks in like any foe; within `ring` + 2 × `band` of the hero it prowls: keeps `ring` off him
   // (± `band`) and slinks round him at up to `run` (faster than he walks) toward the spot behind his back (opposite the way
   // he last went). Once there (within `behind` rad of it), or after `wait` s of prowling, if on screen and in its band, it
@@ -1903,6 +1916,7 @@ const LORE = {
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
   trapper: 'Охотники с перевала, что не вернулись с последней облавы. Ходят всегда вдвоём и держат между собой верёвку изо льда: заходят с двух сторон, и верёвка сама находит того, кто между ними. Кто в неё попал, тот спотыкается, а пока выпутывается, подоспевают остальные.',
+  shewolf: 'Вожачка перевала, седая ещё с той зимы, когда тропу замело насовсем. Сама не нападает: кружит поодаль и водит стаю кольцом вокруг тебя. Запрокинула голову и завыла — волки припадают к снегу и разом бросаются наперерез. Сверни в последний миг, и они столкнутся лбами. Без неё стая разбегается, поджав хвосты.',
   leopard: 'Белая кошка в дымчатых пятнах, с хвостом длиннее себя. На снегу её почти не видно: держится поодаль, обходит кругом и всё норовит зайти со спины. Перед прыжком припадает к земле и глухо рычит, а по снегу к тебе бегут следы когтей: туда она и прыгнет. Шагни вбок, и она пролетит мимо.',
   frostwitch: 'Отшельница с перевала, что разговаривает со стужей. Держится поодаль, а на конце её ледяного посоха медленно закручивается белый вихрь: она отпускает его туда, где стоит герой. Вихрь летит неспешно, ранит слабо, но морозит руки: несколько секунд всё оружие героя бьёт реже, клинки вокруг него кружат медленнее. Рывок проносит сквозь вихрь, рябиновый оберег принимает его целиком.',
   shieldman: 'Воин, вмёрзший в перевал. Идёт на героя за глыбой прозрачного льда: стрелы, копья, топоры и камни, летящие ему в лицо, разбиваются о неё. После шести таких ударов лёд трескается и рассыпается, и без щита он бежит в полтора раза быстрее. Святое пламя, Вихрь секир, Лунный серп, молнии и всё, что бьёт сбоку, его щит не держит.',
@@ -1975,9 +1989,9 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи, ледяные огоньки, скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волчьи стаи и седая волчица, ледяные огоньки, скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper', 'leopard'], from: { wraith: 150, troll: 210 },
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper', 'leopard', 'shewolf'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true, banks: true, thinice: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
@@ -2276,6 +2290,7 @@ const TIPS = {
   strider: { run: true, text: 'Водомерка мчится по прямой, а у края экрана разворачивается на тебя. Проскочив мимо, она брызжет назад: шагни вбок с её линии, не стой у неё за спиной' },
   angler: { run: true, text: 'Болотный удильщик закидывает крючок по красной линии. Зацепит — подтянет к себе. Рывок срывает с крючка' },
   trapper: { run: true, text: 'Снежные ловчие ходят парой и держат ледяную верёвку. Не стой между ними: верёвка ранит и путает ноги. Перескочи её рывком или убей одного, и верёвка упадёт' },
+  shewolf: { run: true, text: 'Седая волчица завыла: сейчас стая бросится разом туда, куда ты идёшь. Как только красный круг замер, сверни в просвет, и волки столкнутся лбами' },
   leopard: { run: true, text: 'Снежный барс подкрадывается со спины. Зарычал — значит, припал к земле, и следы когтей показывают, куда прыгнет: шагни вбок с этой линии или проскочи её рывком' },
   frostwitch: { run: true, text: 'Ледяная ворожея закручивает на посохе снежный вихрь. Попадёт — обморозит руки, и несколько секунд всё оружие будет бить реже. Сверни с пути вихря или проскочи его рывком' },
   shieldman: { run: true, text: 'Ледяной щитоносец закрывается щитом: выстрелы ему в лицо разбиваются. Шесть ударов, и щит рассыпется. Бей сбоку или тем, что бьёт вокруг тебя' },
