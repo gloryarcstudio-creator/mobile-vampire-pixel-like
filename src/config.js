@@ -645,6 +645,11 @@ const CONFIG = {
           // none holds plain gold or a crystal (the roll is on the finds alone), a beaten Фонарь-обманка's neither. Arrows show
           // the lanterns off screen within `arrow` screens (sleeping false lanterns among them: they look like any other)
           lamps: { every: 0.5, max: 3, first: 2, arrow: 1.6 },
+          // Отсрочка: a foe's or a trap's blow does not take health at once: it is written down as a debt, due in `t` s. Each foe
+          // felled meanwhile strikes off `per` of the blow, in all at most `share` of it. A new blow calls the old debt in on the
+          // spot (whatever is left of it), then stands as the new one. The debt can fell him. With `per` 0.03 and `share` 0.35 the
+          // flee bot won 55 forest runs of 96 against 35 with no omen at all: too much
+          debt: { t: 5, per: 0.02, share: 0.2 },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -2251,6 +2256,7 @@ const OMENS = {
   place: { name: 'Место силы', icon: 'iOmenPlace', text: 'Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%' },
   strew: { name: 'Россыпь', icon: 'iOmenStrew', text: 'Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется' },
   year:  { name: 'Колесо года', icon: 'iOmenYear', text: 'Каждые 40 секунд меняется время года: весной здоровье +1 в секунду, летом урон +25%, осенью опыта +30%, зимой враги на 15% медленнее' },
+  debt:  { name: 'Отсрочка', icon: 'iOmenDebt', text: 'Рана отнимает здоровье не сразу, а через 5 секунд. Каждый враг, сражённый за это время, списывает с неё 2%, до 20%. Новая рана взыщет прежнюю сразу' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 

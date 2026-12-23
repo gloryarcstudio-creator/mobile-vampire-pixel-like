@@ -243,7 +243,7 @@ namespace Twilight.Core
             if (s.god) h.hp = h.maxHp;
             if (h.hp <= 0 && s.revivesUsed < s.stats.revives)
             {
-                s.revivesUsed++;
+                s.revivesUsed++; s.debt = null;   // (Отсрочка: death wipes the debt)
                 h.hp = h.maxHp * 0.5; h.iframes = 2.5;
                 for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
                     if (e.boss || e.sleep) continue;

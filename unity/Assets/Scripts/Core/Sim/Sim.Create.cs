@@ -473,6 +473,7 @@ namespace Twilight.Core
                 strewN = 0,
                 strewFoes = 0,
                 strewKills = 0,
+                debt = null, debtN = 0, debtSum = 0, debtCut = 0, debtPaid = 0, debtHalves = 0, debtCalled = 0,
                 cat = null, catAt = 0, catRuns = 0, catTrips = 0, catCrits = 0, catKills = 0, catSndT = -1e9,
                 veilHits = 0,
                 gyres = new List<Foe>(),

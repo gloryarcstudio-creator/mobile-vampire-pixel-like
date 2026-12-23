@@ -1507,6 +1507,7 @@ namespace Twilight.Core
         public CfgOmenRush rush;
         public CfgOmenUmbra umbra;
         public CfgOmenLamps lamps;
+        public CfgOmenDebt debt;
         public CfgOmenCat cat;
         public CfgOmenYear year;
         public CfgOmenPlace place;
@@ -1619,6 +1620,13 @@ namespace Twilight.Core
         public double max = double.NaN;
         public double first = double.NaN;
         public double arrow = double.NaN;
+    }
+
+    public sealed partial class CfgOmenDebt
+    {
+        public double t = double.NaN;
+        public double per = double.NaN;
+        public double share = double.NaN;
     }
 
     public sealed partial class CfgOmenCat

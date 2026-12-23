@@ -7190,6 +7190,20 @@ function mkChalk() {
   PF.px(p, 0, 9, CHALK[2]); PF.px(p, 12, 8, CHALK[2]); PF.px(p, 13, 7, CHALK[1]);   // crumbs
   return PF.outline(p);
 }
+// Отсрочка: the bill for a wound, a strip of parchment curled at the top with four lines of ink and a red wax seal; `f` lines
+// are struck off already (none left at 4: the seal has turned green)
+const BILL = ['#7a5a34', '#c9a870', '#ecd9a8', '#fff4d2'];
+function mkBill(f) {
+  const p = PF.create(12, 13), done = f >= 4;
+  for (let y = 2; y <= 11; y++) for (let x = 1; x <= 10; x++) PF.px(p, x, y, x === 10 || y === 11 ? BILL[1] : BILL[2]);
+  for (let x = 1; x <= 10; x++) { PF.px(p, x, 1, BILL[3]); PF.px(p, x, 2, BILL[1]); }   // the curl
+  PF.px(p, 0, 1, BILL[1]); PF.px(p, 11, 1, BILL[0]);
+  PF.px(p, 3, 11, null); PF.px(p, 1, 11, BILL[1]); PF.px(p, 6, 11, null);   // a ragged foot
+  for (let i = 0; i < 4; i++) if (i < 4 - f) for (let x = 2; x <= (i === 3 ? 5 : i === 1 ? 8 : 9); x++) PF.px(p, x, 4 + i * 2, x % 4 === 1 ? '#6a4a3a' : '#3a2030');
+  const S = done ? ['#1b7436', '#38ab4b', '#b8f0a0'] : ['#7a1420', '#d02a34', '#ff9a8a'];   // the wax
+  for (const [x, y, c] of [[7, 8, 1], [8, 8, 1], [6, 9, 1], [7, 9, 2], [8, 9, 1], [9, 9, 0], [6, 10, 1], [7, 10, 1], [8, 10, 0], [9, 10, 0], [7, 11, 0], [8, 11, 0]]) PF.px(p, x, y, S[c]);
+  return PF.outline(p);
+}
 // Тайник: a fresh mound of dark earth, the iron-banded corner of a buried chest poking out of it, a few clods round it
 const CACHE_SOIL = ['#1e130c', '#3a2616', '#5a3c22', '#7c5634'];
 function mkCache() {
@@ -7812,6 +7826,7 @@ const SPRITES = {
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
   chalk:    { n: 1, make: () => mkChalk() },
+  debtBill: { n: 5, make: mkBill },
   mortar:   { n: 2, make: mkMortar },
   mortarTub: { n: 2, make: mkMortarTub },
   mortarBroom: { n: 3, make: mkMortarBroom },
@@ -8070,6 +8085,12 @@ Object.assign(ICON_MAKERS, {
     PF.poly(p, [[5.8, 6.4], [6.2, 3.6], [7.6, 5.4]], [K]); PF.poly(p, [[8.4, 5.4], [9.8, 3.6], [10.2, 6.4]], [K]);
     for (const [x, y] of [[11, 13], [12, 12], [12, 11], [11, 10]]) PF.px(p, x, y, K);
     PF.px(p, 7, 7, '#ffe040'); PF.px(p, 9, 7, '#ffe040'); },
+  iOmenDebt: p => { omenSky(p);   // Отсрочка: a bill of parchment with a red wax seal, its corner smouldering away
+    for (let y = 3; y <= 12; y++) for (let x = 5; x <= 11; x++) if (x + y > 9) PF.px(p, x, y, x === 11 || y === 12 ? '#c9a870' : '#ecd9a8');
+    for (const [x, y] of [[5, 5], [6, 4], [7, 3], [5, 6], [6, 5]]) PF.px(p, x, y, (x + y) % 2 ? '#ff8a2a' : '#ffe08a');   // the burning edge
+    for (const [x, y] of [[4, 4], [5, 3], [3, 3]]) PF.px(p, x, y, '#c04a18');
+    for (const [y, a, b] of [[5, 8, 10], [7, 6, 10], [9, 6, 7]]) for (let x = a; x <= b; x++) PF.px(p, x, y, '#3a2030');
+    for (const [x, y, c] of [[9, 9, 1], [10, 9, 1], [8, 10, 1], [9, 10, 2], [10, 10, 1], [11, 10, 0], [8, 11, 1], [9, 11, 1], [10, 11, 0], [11, 11, 0], [9, 12, 0], [10, 12, 0]]) PF.px(p, x, y, ['#7a1420', '#d02a34', '#ff9a8a'][c]); },
   iOmenYear: p => { omenSky(p);   // Колесо года: a wheel in four quarters (spring green, summer gold, autumn rust, winter frost), spokes and a pale hub
     const Q = [['#5ec85a', '#9ae878'], ['#f0c040', '#ffe880'], ['#d8702a', '#f4a050'], ['#a8d8f8', '#f0faff']];
     for (let y = 2; y <= 14; y++) for (let x = 2; x <= 14; x++) {
@@ -8140,4 +8161,4 @@ const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
-const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101', '×': '000101010101000' };   // for «+12%» and «×100» over the hero
+const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101', '×': '000101010101000', '-': '000000111000000' };   // for «+12%» and «×100» over the hero

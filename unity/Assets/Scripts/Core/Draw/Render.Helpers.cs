@@ -94,7 +94,7 @@ namespace Twilight.Core
             "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
             "111100111001111", "111100111101111", "111001010010010", "111101111101111", "111101111001111",
         };
-        static readonly JsMap<string> GLYPH_SIGNS = new JsMap<string> { ["+"] = "000010111010000", ["%"] = "101001010100101", ["×"] = "000101010101000" };   // for «+12%» and «×100» over the hero
+        static readonly JsMap<string> GLYPH_SIGNS = new JsMap<string> { ["+"] = "000010111010000", ["%"] = "101001010100101", ["×"] = "000101010101000", ["-"] = "000000111000000" };   // for «+12%» and «×100» over the hero
         static readonly Dictionary<string, HtmlCanvas> glyphCache = new Dictionary<string, HtmlCanvas>();
         static HtmlCanvas glyph(string ch, string color, double k)
         {

@@ -27,10 +27,8 @@ namespace Twilight.Core
           }
           if (s.burrs.Count > 0) { double x = d * CONFIG.elite.traits["burr"].frail * s.burrs.Count; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
           if (!double.IsNaN(fx)) s.hurtFrom = new HurtFrom { x = fx, y = fy, t = s.t };
-          if (T(by)) { s.hurtBy[by] = (Or(s.hurtBy[by], 0)) + d; s.lastHurt = by; }
-          h.hp -= d; h.iframes = CONFIG.hero.iframes + (Or(s.stats.grace, 0)); h.hurt = 0.2;   // Медный колокольчик holds it longer
-          if (chMod(s, "scars", 0, MaxOf) > 0) scarWound(s, d);   // «Шрамы»
-          if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
+          h.iframes = CONFIG.hero.iframes + (Or(s.stats.grace, 0)); h.hurt = 0.2;   // Медный колокольчик holds it longer
+          if (hasOmen(s, "debt")) debtOpen(s, d, by); else takeWound(s, d, by);
           if (double.IsNaN(s.firstHurt)) s.firstHurt = s.t;
           if (hasOmen(s, "poise")) poiseBreak(s);
           if (T(s.streak)) streakEnd(s, true);   // Серия: a wound cuts it short
@@ -43,6 +41,42 @@ namespace Twilight.Core
             if (T(n)) s.events.Add("hiveup");
           } }
           return true;
+        }
+        // the wound comes off his health (`by` as in hurtHero)
+        static void takeWound(Game s, double d, string by)
+        {
+            if (T(by)) { s.hurtBy[by] = Or(s.hurtBy[by], 0) + d; s.lastHurt = by; }
+            s.hero.hp -= d;
+            if (chMod(s, "scars", 0, MaxOf) > 0) scarWound(s, d);   // «Шрамы»
+            if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
+        }
+        // Отсрочка (CONFIG.omen.debt): the wound is written down, due in `t` s; one still owed is called in first
+        static void debtOpen(Game s, double d, string by)
+        {
+            if (s.debt != null) debtPay(s, true);
+            s.debt = new Debt { d = d, left = d, t0 = s.t, by = T(by) ? by : null, n = 0 };
+            s.debtN++; s.debtSum += d;
+            s.events.Add("debt");
+        }
+        // a foe felled strikes off a part of it, until `share` of the blow is gone
+        static void debtKill(Game s)
+        {
+            var B = CONFIG.omen.debt; var b = s.debt; double floor = b.d * (1 - B.share);
+            if (b.left <= floor) return;
+            double x = Min(b.d * B.per, b.left - floor);
+            b.left -= x; b.n++; s.debtCut += x;
+            addFx(s, new Fx { type = "debtcut", x = s.hero.x, y = s.hero.y, n = b.n, t = 0, life = 0.4 });
+            if (b.left - floor < 1e-6) { b.left = floor; s.debtHalves++; s.events.Add("debthalf"); addFx(s, new Fx { type = "debthalf", x = s.hero.x, y = s.hero.y, t = 0, life = 0.6 }); }
+        }
+        // it falls due (or a new wound calls it in): what is left of it comes off his health
+        internal static void debtPay(Game s, bool called)
+        {
+            var b = s.debt; var h = s.hero;
+            s.debt = null; s.debtPaid += b.left; if (called) s.debtCalled++;
+            takeWound(s, b.left, b.by);
+            h.hurt = Max(h.hurt, 0.12);
+            addFx(s, new Fx { type = "debtpay", x = h.x, y = h.y, n = Max(1, Round(b.left)), t = 0, life = 0.7 });
+            if (!called) s.events.Add("debtpay");
         }
         // Подорожник: share + sharePer × (level − 1) of a wound goes into the pool, which never holds more than `cap` of the
         // hero's health or more than he is missing; the wound stops any mending and starts the wait again

@@ -61,6 +61,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.leopardLeaps)) { s.leopardLeaps = 0; s.leopardBack = 0; s.leopardHits = 0; }   // C237
             if (double.IsNaN(s.veilShots)) { s.veilShots = 0; s.veilHits = 0; }   // C238
             if (double.IsNaN(s.strewN)) { s.strewN = 0; s.strewFoes = 0; s.strewKills = 0; }   // C239
+            if (double.IsNaN(s.debtN)) { s.debt = null; s.debtN = 0; s.debtSum = 0; s.debtCut = 0; s.debtPaid = 0; s.debtHalves = 0; s.debtCalled = 0; }   // C281
             if (double.IsNaN(s.catRuns)) { s.cat = null; s.catAt = 0; s.catRuns = 0; s.catTrips = 0; s.catCrits = 0; s.catKills = 0; s.catSndT = -1e9; }   // C260
             // and before Частокол (C222)
             if (double.IsNaN(s.stakeN)) { s.stakeN = 0; s.stakeRows = 0; s.stakeHits = 0; s.stakeRisen = 0; s.stakeFoes = 0; s.stakeBroken = 0; s.stakeTrod = 0; s.stakeSplint = 0; }

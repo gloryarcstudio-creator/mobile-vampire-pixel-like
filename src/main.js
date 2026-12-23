@@ -2063,6 +2063,7 @@ function heroStats() {
     ...((g.omens || []).includes('umbra') ? [['iOmenUmbra', 'Урон тени', fmtNum(Math.round(g.umbraDmg || 0)), g.umbraHits || 0]] : []),
     ...((g.omens || []).includes('lamps') ? [['iOmenLamps', 'Находки из фонарей', String(g.lampFinds || 0), g.lampFinds || 0]] : []),
     ...((g.omens || []).includes('strew') ? [['iOmenStrew', 'Вспышки россыпи', String(g.strewN || 0), g.strewN || 0]] : []),
+    ...((g.omens || []).includes('debt') ? [['iOmenDebt', 'Списано с ран', String(Math.round(g.debtCut || 0)), g.debtCut || 0]] : []),
     ...((g.omens || []).includes('cat') ? [['iOmenCat', 'Споткнулись о кошку', String(g.catTrips || 0), g.catTrips || 0]] : []),
     ...((g.omens || []).includes('year') && g.yearSeason >= 0 ? [['iOmenYear', 'Время года', YEAR_NAMES[g.yearSeason], 1]] : []),
     ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),

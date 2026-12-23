@@ -148,6 +148,7 @@ namespace Twilight.Core
           }
           if (hasOmen(s, "umbra") && !s.over) umbraStep(s);
           if (hasOmen(s, "place") && !s.over) placeStep(s, dt);
+          if (s.debt != null && !s.over && s.t - s.debt.t0 >= O.debt.t) debtPay(s, false);   // Отсрочка: the debt falls due
           if (hasOmen(s, "cat") && !s.over) catStep(s, dt);
           if (hasOmen(s, "storm") && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
             var h = s.hero;
@@ -213,6 +214,7 @@ namespace Twilight.Core
         internal static void omenKill(Game s, Foe e)
         {
           var O = CONFIG.omen;
+          if (s.debt != null) debtKill(s);   // Отсрочка
           if (hasOmen(s, "wrath") && s.kills % O.wrath.per == 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
           if (hasOmen(s, "reap") && ++s.omenKills % O.reap.every == 0) {   // Жатва: this one bursts
             var src = s.dmgSrc;

@@ -822,6 +822,7 @@ namespace Twilight.Core
         drawFrights(s, X, Y);
         if (T(s.rick) && s.rick.embers.Count > 0) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
         if (s.omens.Contains("cat")) { drawJinx(s, X, Y); if (s.cat != null) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
+        if (s.debt != null && !s.over) drawBill(s, X, Y);   // Отсрочка
         if (T(s.thralls)) drawThralls(s, X, Y);
         if (T(s.murkN)) drawMurkMarks(s, X, Y);
         drawRings(s, X, Y);

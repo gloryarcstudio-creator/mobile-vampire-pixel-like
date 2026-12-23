@@ -206,6 +206,24 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Отсрочка: the bill floats at his front shoulder, smouldering away from left to right as its time runs out; the lines of ink
+  // go one by one as foes are felled, then the seal turns green. In the last second it shakes
+  const BILL_AT = [14, -10];
+  function drawBill(s, X, Y) {
+    const b = s.debt, B = CONFIG.omen.debt, h = s.hero, floor = b.d * (1 - B.share), q = Math.min(1, (s.t - b.t0) / B.t), left = B.t * (1 - q);
+    const fr = b.left - floor < 1e-6 ? 4 : Math.min(3, Math.floor(4 * (b.d - b.left) / (b.d - floor))), sp = SP.debtBill[fr];
+    const pop = Math.min(1, (s.t - b.t0) / 0.18), jit = left < 1 ? (Math.floor(s.t * 20) % 2 ? 1 : 0) : 0;
+    const cx = Math.round(X(h.x)) + (h.facing < 0 ? -1 : 1) * BILL_AT[0] + jit, cy = Math.round(Y(h.y) - heroUp(s)) + BILL_AT[1] - Math.round((1 - pop) * -8) + Math.round(Math.sin(s.t * 3) * 1.2);
+    const x0 = cx - Math.floor(sp.w / 2), y0 = cy - Math.floor(sp.h / 2), cut = Math.min(sp.w - 2, Math.round(q * (sp.w - 3)));
+    l.globalCompositeOperation = 'lighter'; glow(x0 + cut + 1, cy, 9, fr === 4 ? 'rgba(130,240,120,A)' : 'rgba(255,140,50,A)', 0.35 + (left < 1 ? 0.3 : 0)); l.globalCompositeOperation = 'source-over';
+    l.drawImage(sp.n, cut, 0, sp.w - cut, sp.h, x0 + cut, y0, sp.w - cut, sp.h);
+    if (cut > 0) for (let y = 1; y < sp.h - 1; y++) {   // the smouldering edge, ragged, and a wisp of ash off it
+      const k = (y * 5 + Math.floor(s.t * 9)) % 3;
+      l.fillStyle = k === 0 ? '#ffe08a' : k === 1 ? '#ff8a2a' : '#c03a14'; l.fillRect(x0 + cut + (k === 2 ? 1 : 0), y0 + y, 1, 1);
+    }
+    if (cut > 0) for (let i = 0; i < 2; i++) { const a = (s.t * 1.4 + i * 0.5) % 1; l.globalAlpha = 0.7 * (1 - a); l.fillStyle = i ? '#ffb060' : '#8a7a78'; l.fillRect(x0 + cut - Math.round(a * 4), y0 + 2 - Math.round(a * 8) + i * 4, 1, 1); }
+    l.globalAlpha = 1;
+  }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const full = s && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
     const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + (s && inMortar(s) ? 28 : 16);   // under the mortar's foot while he flies
@@ -229,6 +247,10 @@ function createRenderer(canvas) {
     if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
       const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / full)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
       if (x1 > x0) { l.fillStyle = on ? '#8ee07a' : '#4e8a46'; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? '#d8ffc8' : '#7cb86a'; l.fillRect(bx + x0, by, x1 - x0, 1); }
+    }
+    if (s && s.debt && h.hp > 0) {   // Отсрочка: the health already owed, at the end of what he has, amber with a light running along it
+      const x1 = Math.round(bw * frac), x0 = Math.min(Math.max(0, x1 - 1), Math.round(bw * Math.max(0, h.hp - s.debt.left) / full)), run = Math.floor(s.t * 5);
+      for (let x = x0; x < x1; x++) { const on = (x + run) % 3 === 0; l.fillStyle = on ? '#fff0b8' : '#ffa24a'; l.fillRect(bx + x, by, 1, 1); l.fillStyle = on ? '#ffb45a' : '#b0521c'; l.fillRect(bx + x, by + 1, 1, 1); }
     }
     if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
     if (s && hungerOn(s) && !s.over) {   // «Голодный край»: fullness, an amber bar just under the health; low, it flickers red; empty, its trough throbs
@@ -7060,6 +7082,7 @@ function createRenderer(canvas) {
     drawFrights(s, X, Y);
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
+    if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.thralls) drawThralls(s, X, Y);
     if (s.murkN) drawMurkMarks(s, X, Y);
     drawRings(s, X, Y);
@@ -9391,6 +9414,30 @@ function createRenderer(canvas) {
       if (f.gold || f.heal || f.starve) digits(X(f.x), Y(f.y) - 12, f.v, f.heal ? '#7be37f' : f.starve ? '#ff8a4a' : '#ffd54a');   // gold picked up, health back, health hunger took
       else if (f.crit) digits(X(f.x), Y(f.y) - 10 - Math.round(Math.max(0, 0.1 - f.t) * 30), f.v, f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : '#ff9a3c', 2);
       else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? '#a6ffe6' : f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
+      l.globalAlpha = 1;
+    }
+    for (const f of s.fx) if (f.type === 'debtcut' || f.type === 'debthalf' || f.type === 'debtpay') {   // Отсрочка: a line struck off, the half gone, the debt called in
+      const q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];
+      if (f.type === 'debtcut') {   // a scrap of parchment flies off
+        const x = Math.round(bx + side * (3 + q * 12)), y = Math.round(by - 2 + (f.n % 3) * 3 - 10 * q + 16 * q * q);
+        l.globalAlpha = 1 - q * q; l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, 4, 3); l.fillStyle = f.n % 2 ? '#fff4d2' : '#ecd9a8'; l.fillRect(x, y, 2, 1);
+      } else if (f.type === 'debthalf') {   // a green stamp of light round the bill
+        const r = 6 + q * 12;
+        l.globalCompositeOperation = 'lighter'; glow(bx, by, 14, 'rgba(130,240,120,A)', 0.7 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - q; l.strokeStyle = '#b8f0a0'; l.lineWidth = 1; l.beginPath(); l.arc(bx, by, r, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = '#e8ffd8'; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; l.fillRect(Math.round(bx + Math.cos(a) * (r + 2)), Math.round(by + Math.sin(a) * (r + 2)), 1, 1); }
+      } else {   // the bill bursts into red scraps, what was left of the wound rises off him
+        const k = Math.min(1, q * 1.6);
+        if (k < 1) {
+          l.globalCompositeOperation = 'lighter'; glow(X(f.x), Y(f.y), 16, 'rgba(255,60,50,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 8; i++) {
+            const a = i / 8 * Math.PI * 2 + 0.3, d = 4 + 13 * Math.sqrt(k), x = Math.round(bx + Math.cos(a) * d), y = Math.round(by + Math.sin(a) * d * 0.8 + 10 * k * k);
+            l.globalAlpha = 1 - k; l.fillStyle = i % 3 === 0 ? '#d02a34' : i % 3 === 1 ? '#ffb060' : '#ecd9a8'; l.fillRect(x, y, i % 2 ? 2 : 1, 1);
+          }
+        }
+        l.globalAlpha = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4;
+        digits(X(f.x), Y(f.y) - 25 - Math.round(q * 9), '-' + f.n, f.t < 0.08 ? '#ffffff' : '#ff5a4a', 2);
+      }
       l.globalAlpha = 1;
     }
     for (const f of s.fx) if (f.type === 'helmcount') {   // Шлем латника: how many one kick struck

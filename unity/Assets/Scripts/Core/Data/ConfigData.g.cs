@@ -1051,6 +1051,7 @@ namespace Twilight.Core
                     rush = new CfgOmenRush { every = 1.0, step = 0.02, cap = 15.0, grace = 0.4, cue = 4.0, hold = 1.5 },
                     umbra = new CfgOmenUmbra { lag = 0.7, r = 10.0, dmg = 18.0, every = 0.5, boss = 0.5 },
                     lamps = new CfgOmenLamps { every = 0.5, max = 3.0, first = 2.0, arrow = 1.6 },
+                    debt = new CfgOmenDebt { t = 5.0, per = 0.02, share = 0.2 },
                     cat = new CfgOmenCat
                     {
                         first = 2.0,
@@ -5769,6 +5770,12 @@ namespace Twilight.Core
                     name = "Колесо года",
                     icon = "iOmenYear",
                     text = "Каждые 40 секунд меняется время года: весной здоровье +1 в секунду, летом урон +25%, осенью опыта +30%, зимой враги на 15% медленнее",
+                } },
+                { "debt", new OmenDef
+                {
+                    name = "Отсрочка",
+                    icon = "iOmenDebt",
+                    text = "Рана отнимает здоровье не сразу, а через 5 секунд. Каждый враг, сражённый за это время, списывает с неё 2%, до 20%. Новая рана взыщет прежнюю сразу",
                 } },
                 { "cat", new OmenDef
                 {

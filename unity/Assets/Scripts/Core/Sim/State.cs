@@ -502,6 +502,8 @@ namespace Twilight.Core
         public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
         public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
+        public Debt debt;   // Отсрочка (C281): the wound written down, or null
+        public double debtN = double.NaN, debtSum = double.NaN, debtCut = double.NaN, debtPaid = double.NaN, debtHalves = double.NaN, debtCalled = double.NaN;   // wounds put off, their sum, struck off, paid, bills cut as far as they go, called in by the next wound
         public Cat cat;   // Чёрная кошка (C260): the cat running across and her trail, or null
         public double catAt = double.NaN, catRuns = double.NaN, catTrips = double.NaN, catCrits = double.NaN, catKills = double.NaN, catSndT = double.NaN;   // when the next comes, cats, foes tripped, blows doubled by bad luck, felled while jinxed, when a stumble was last heard
         public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero
@@ -2084,6 +2086,13 @@ namespace Twilight.Core
         public double d = double.NaN;
         public double dir = double.NaN;
         public List<double> hit;
+    }
+
+    // s.debt (Отсрочка): the blow, what is still owed of it, when it was written down, who struck, foes felled since
+    public sealed partial class Debt
+    {
+        public double d = double.NaN, left = double.NaN, t0 = double.NaN, n = double.NaN;
+        public string by;
     }
 
     // s.cat (Чёрная кошка): where she set off, which way she runs (u) and the way to the foes (n), how long her path is,

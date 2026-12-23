@@ -132,7 +132,7 @@ iOS на GitHub пока не собирается: для установки н
   вырезанные из переменного шрифта (`fonttools varLib.instancer`).
 - `Assets/Editor/` — только для редактора (сборка `Twilight.Editor`): настройка проекта и сборки (`ProjectSetup.cs`).
 - `Tests/` — лежит вне `Assets/`, Unity её не видит.
-  - `Tests/UnityCheck/` — собирает `App` с ядром против сборок UnityEngine (старой версии, с nuget.org), чтобы ловить
+  - `Tests/UnityCheck/` — собирает `App` против ядра (отдельной сборкой, как по asmdef в Unity) и сборок UnityEngine (старой версии, с nuget.org), чтобы ловить
     ошибки в коде под Unity без редактора; как скачать сборки — в начале `UnityCheck.csproj`.
   - `Tests/EditorCheck/` — то же для `Assets/Editor` против сборок UnityEditor (nuget-пакет `unity3d.sdk`; как
     скачать — в начале `EditorCheck.csproj`).

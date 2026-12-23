@@ -15,8 +15,12 @@
     <DefineConstants>$(DefineConstants);ENABLE_LEGACY_INPUT_MANAGER;UNITY_2021_3_OR_NEWER</DefineConstants>
     <UnityRefs Condition="'$(UnityRefs)' == ''">/tmp/unityref/lib/netstandard2.0</UnityRefs>
   </PropertyGroup>
+  <!-- the core is an assembly of its own, as its asmdef makes it in Unity: what is `internal` there must not be used here
+       (compiled together, that mistake of cycle 280 showed only in the phone build) -->
   <ItemGroup>
-    <Compile Include="../../Assets/Scripts/Core/**/*.cs" />
+    <ProjectReference Include="../Standard/Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="../../Assets/Scripts/App/**/*.cs" />
     <Reference Include="$(UnityRefs)/UnityEngine.CoreModule.dll" />
     <Reference Include="$(UnityRefs)/UnityEngine.UIElementsModule.dll" />

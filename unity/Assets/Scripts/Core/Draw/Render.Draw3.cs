@@ -38,6 +38,30 @@ namespace Twilight.Core
           else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? "#a6ffe6" : f.snow ? "#b9efff" : f.charm ? "#7ff0c8" : f.ward ? "#9cc8ff" : f.bound ? "#f0a850" : f.plate ? "#b8bcc8" : f.tick ? (f.hot > s.t ? "#ff9a3c" : "#ffcf9e") : f.v >= 30 ? "#ffd54a" : "#ffffff");   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
           l.globalAlpha = 1;
         } }
+        foreach (var f in s.fx) if (f.type == "debtcut" || f.type == "debthalf" || f.type == "debtpay") {   // Отсрочка: a line struck off, the half gone, the debt called in
+          double q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];
+          if (f.type == "debtcut") {   // a scrap of parchment flies off
+            double x = Round(bx + side * (3 + q * 12)), y = Round(by - 2 + (f.n % 3) * 3 - 10 * q + 16 * q * q);
+            l.globalAlpha = 1 - q * q; l.fillStyle = "#120a1c"; l.fillRect(x - 1, y - 1, 4, 3); l.fillStyle = f.n % 2 != 0 ? "#fff4d2" : "#ecd9a8"; l.fillRect(x, y, 2, 1);
+          } else if (f.type == "debthalf") {   // a green stamp of light round the bill
+            double r = 6 + q * 12;
+            l.globalCompositeOperation = "lighter"; glow(bx, by, 14, "rgba(130,240,120,A)", 0.7 * (1 - q)); l.globalCompositeOperation = "source-over";
+            l.globalAlpha = 1 - q; l.strokeStyle = "#b8f0a0"; l.lineWidth = 1; l.beginPath(); l.arc(bx, by, r, 0, PI * 2); l.stroke();
+            l.fillStyle = "#e8ffd8"; for (var i = 0; i < 6; i++) { double a = (double)i / 6 * PI * 2 + 0.4; l.fillRect(Round(bx + Cos(a) * (r + 2)), Round(by + Sin(a) * (r + 2)), 1, 1); }
+          } else {   // the bill bursts into red scraps, what was left of the wound rises off him
+            double k = Min(1, q * 1.6);
+            if (k < 1) {
+              l.globalCompositeOperation = "lighter"; glow(X(f.x), Y(f.y), 16, "rgba(255,60,50,A)", 0.55 * (1 - k)); l.globalCompositeOperation = "source-over";
+              for (var i = 0; i < 8; i++) {
+                double a = (double)i / 8 * PI * 2 + 0.3, d = 4 + 13 * Sqrt(k), x = Round(bx + Cos(a) * d), y = Round(by + Sin(a) * d * 0.8 + 10 * k * k);
+                l.globalAlpha = 1 - k; l.fillStyle = i % 3 == 0 ? "#d02a34" : i % 3 == 1 ? "#ffb060" : "#ecd9a8"; l.fillRect(x, y, i % 2 != 0 ? 2 : 1, 1);
+              }
+            }
+            l.globalAlpha = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4;
+            digits(X(f.x), Y(f.y) - 25 - Round(q * 9), "-" + JsNum.ToString(f.n), f.t < 0.08 ? "#ffffff" : "#ff5a4a", 2);
+          }
+          l.globalAlpha = 1;
+        }
         foreach (var f in s.fx) if (f.type == "helmcount") {   // Шлем латника: how many one kick struck
           double q = f.t / f.life;
           l.globalAlpha = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4; digits(X(f.x), Y(f.y) - 12 - Round(q * 8), "×" + JsNum.ToString(f.n), f.t < 0.08 ? "#ffffff" : f.n > 9 ? "#ff9a3c" : "#ffd54a", 2); l.globalAlpha = 1;

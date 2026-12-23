@@ -6375,6 +6375,33 @@ const META = {
       && strewT.on.before === '0,0,0' && /^1,(1[89]|2[0-2]),(1[89]|2[0-2]),0,true,true,true$/.test(strewT.on.flare) && strewT.on.kb
       && strewT.on.again.split(',')[0] === '1' && strewT.on.late === '2,true,true' && strewT.on.merged === 2 && strewT.on.merged2 === 3
       && !strewT.on.c && strewT.on.ev.split(' ').length === 3 && /^strew@5\.0/.test(strewT.on.ev) && strewT.icon, JSON.stringify(strewT));
+  // Отсрочка, the twenty-third omen: a wound is written down as a debt and falls due in 5 s; each foe felled meanwhile strikes
+  // 2% off it, 20% at most; a new wound calls the old debt in at once; the debt can fell him and is kept in a saved run
+  const debtT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(11, {}), h = g.hero, r = {}, ev = [];
+      g.spawnAcc = -1e9; g.propT = g.starT = g.nextBoss = g.nextElite = g.nextSwarm = g.herdT = g.fairyT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0; g.omenN = 9;
+      if (on) { g.omenOffer = ['debt']; takeOmen(g, 0); }
+      const step = n => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^debt/.test(v))); } };
+      const hit = d => { h.iframes = 0; return hurtHero(g, d, 'skeleton'); };
+      const kill = n => { for (let k = 0; k < n; k++) { const e = S.spawnEnemy(g, 'slime', h.x + 90, h.y); e.speed = 0; damageEnemy(g, e, 1e4, 1, 0, 0); } };
+      const left = () => g.debt ? +g.debt.left.toFixed(2) : null;
+      step(2); r.hit = [hit(20), h.hp, left(), g.hurtBy.skeleton || 0].join();
+      step(60 * 4 + 54); r.wait = h.hp; step(10); r.due = [h.hp, left(), g.hurtBy.skeleton || 0, g.fx.some(f => f.type === 'debtpay' && f.n === 20)].join();
+      hit(20); kill(5); r.five = [h.hp, left()].join(); kill(15); r.most = left(); kill(5); r.more = [left(), g.debtHalves].join();
+      const c = loadRun(saveRun(g)); r.saved = c && c.debt ? +c.debt.left.toFixed(2) : null;
+      hit(10); r.called = [h.hp, left(), g.debtCalled].join();
+      h.hp = 4; step(60 * 6); r.over = [g.over, g.lastHurt].join();
+      r.ev = ev.join(' ');
+      return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenDebt', 2)) };
+  });
+  check('Отсрочка: рана отнимает здоровье через 5 с, каждый сражённый враг списывает с неё 2%, не больше 20%; новая рана взыскивает прежнюю сразу; долг может добить и переживает сохранение; без знамения рана бьёт сразу',
+    debtT.off.hit === 'true,80,,20' && debtT.off.ev === '' && debtT.on.hit === 'true,100,20,0' && debtT.on.wait === 100 && debtT.on.due === '80,,20,true'
+      && debtT.on.five === '80,18' && debtT.on.most === 16 && debtT.on.more === '16,1' && debtT.on.saved === 16 && debtT.on.called === '64,10,1'
+      && debtT.on.over === 'true,skeleton' && debtT.on.ev === 'debtpay debtpay' && debtT.icon, JSON.stringify(debtT));
   // Чёрная кошка, the twenty-first omen: 2 s after it is taken (then every 15 s) a black cat runs across the whole screen
   // along a line 30 from the hero toward the nearest foe; a foe on the part she has run (not ahead of her) stumbles and is
   // jinxed for 6 s: every blow on it lands double; once a cat; a guardian is let be; the trail lies 4 s after she is gone

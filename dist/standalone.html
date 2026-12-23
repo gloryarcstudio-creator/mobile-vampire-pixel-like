@@ -1407,6 +1407,11 @@ const CONFIG = {
           // none holds plain gold or a crystal (the roll is on the finds alone), a beaten Фонарь-обманка's neither. Arrows show
           // the lanterns off screen within `arrow` screens (sleeping false lanterns among them: they look like any other)
           lamps: { every: 0.5, max: 3, first: 2, arrow: 1.6 },
+          // Отсрочка: a foe's or a trap's blow does not take health at once: it is written down as a debt, due in `t` s. Each foe
+          // felled meanwhile strikes off `per` of the blow, in all at most `share` of it. A new blow calls the old debt in on the
+          // spot (whatever is left of it), then stands as the new one. The debt can fell him. With `per` 0.03 and `share` 0.35 the
+          // flee bot won 55 forest runs of 96 against 35 with no omen at all: too much
+          debt: { t: 5, per: 0.02, share: 0.2 },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -3013,6 +3018,7 @@ const OMENS = {
   place: { name: 'Место силы', icon: 'iOmenPlace', text: 'Раз в 24 секунды рядом загорается золотой круг: в нём и ещё 5 секунд после урон +40%' },
   strew: { name: 'Россыпь', icon: 'iOmenStrew', text: 'Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется' },
   year:  { name: 'Колесо года', icon: 'iOmenYear', text: 'Каждые 40 секунд меняется время года: весной здоровье +1 в секунду, летом урон +25%, осенью опыта +30%, зимой враги на 15% медленнее' },
+  debt:  { name: 'Отсрочка', icon: 'iOmenDebt', text: 'Рана отнимает здоровье не сразу, а через 5 секунд. Каждый враг, сражённый за это время, списывает с неё 2%, до 20%. Новая рана взыщет прежнюю сразу' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 
@@ -10650,6 +10656,20 @@ function mkChalk() {
   PF.px(p, 0, 9, CHALK[2]); PF.px(p, 12, 8, CHALK[2]); PF.px(p, 13, 7, CHALK[1]);   // crumbs
   return PF.outline(p);
 }
+// Отсрочка: the bill for a wound, a strip of parchment curled at the top with four lines of ink and a red wax seal; `f` lines
+// are struck off already (none left at 4: the seal has turned green)
+const BILL = ['#7a5a34', '#c9a870', '#ecd9a8', '#fff4d2'];
+function mkBill(f) {
+  const p = PF.create(12, 13), done = f >= 4;
+  for (let y = 2; y <= 11; y++) for (let x = 1; x <= 10; x++) PF.px(p, x, y, x === 10 || y === 11 ? BILL[1] : BILL[2]);
+  for (let x = 1; x <= 10; x++) { PF.px(p, x, 1, BILL[3]); PF.px(p, x, 2, BILL[1]); }   // the curl
+  PF.px(p, 0, 1, BILL[1]); PF.px(p, 11, 1, BILL[0]);
+  PF.px(p, 3, 11, null); PF.px(p, 1, 11, BILL[1]); PF.px(p, 6, 11, null);   // a ragged foot
+  for (let i = 0; i < 4; i++) if (i < 4 - f) for (let x = 2; x <= (i === 3 ? 5 : i === 1 ? 8 : 9); x++) PF.px(p, x, 4 + i * 2, x % 4 === 1 ? '#6a4a3a' : '#3a2030');
+  const S = done ? ['#1b7436', '#38ab4b', '#b8f0a0'] : ['#7a1420', '#d02a34', '#ff9a8a'];   // the wax
+  for (const [x, y, c] of [[7, 8, 1], [8, 8, 1], [6, 9, 1], [7, 9, 2], [8, 9, 1], [9, 9, 0], [6, 10, 1], [7, 10, 1], [8, 10, 0], [9, 10, 0], [7, 11, 0], [8, 11, 0]]) PF.px(p, x, y, S[c]);
+  return PF.outline(p);
+}
 // Тайник: a fresh mound of dark earth, the iron-banded corner of a buried chest poking out of it, a few clods round it
 const CACHE_SOIL = ['#1e130c', '#3a2616', '#5a3c22', '#7c5634'];
 function mkCache() {
@@ -11272,6 +11292,7 @@ const SPRITES = {
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
   chalk:    { n: 1, make: () => mkChalk() },
+  debtBill: { n: 5, make: mkBill },
   mortar:   { n: 2, make: mkMortar },
   mortarTub: { n: 2, make: mkMortarTub },
   mortarBroom: { n: 3, make: mkMortarBroom },
@@ -11530,6 +11551,12 @@ Object.assign(ICON_MAKERS, {
     PF.poly(p, [[5.8, 6.4], [6.2, 3.6], [7.6, 5.4]], [K]); PF.poly(p, [[8.4, 5.4], [9.8, 3.6], [10.2, 6.4]], [K]);
     for (const [x, y] of [[11, 13], [12, 12], [12, 11], [11, 10]]) PF.px(p, x, y, K);
     PF.px(p, 7, 7, '#ffe040'); PF.px(p, 9, 7, '#ffe040'); },
+  iOmenDebt: p => { omenSky(p);   // Отсрочка: a bill of parchment with a red wax seal, its corner smouldering away
+    for (let y = 3; y <= 12; y++) for (let x = 5; x <= 11; x++) if (x + y > 9) PF.px(p, x, y, x === 11 || y === 12 ? '#c9a870' : '#ecd9a8');
+    for (const [x, y] of [[5, 5], [6, 4], [7, 3], [5, 6], [6, 5]]) PF.px(p, x, y, (x + y) % 2 ? '#ff8a2a' : '#ffe08a');   // the burning edge
+    for (const [x, y] of [[4, 4], [5, 3], [3, 3]]) PF.px(p, x, y, '#c04a18');
+    for (const [y, a, b] of [[5, 8, 10], [7, 6, 10], [9, 6, 7]]) for (let x = a; x <= b; x++) PF.px(p, x, y, '#3a2030');
+    for (const [x, y, c] of [[9, 9, 1], [10, 9, 1], [8, 10, 1], [9, 10, 2], [10, 10, 1], [11, 10, 0], [8, 11, 1], [9, 11, 1], [10, 11, 0], [11, 11, 0], [9, 12, 0], [10, 12, 0]]) PF.px(p, x, y, ['#7a1420', '#d02a34', '#ff9a8a'][c]); },
   iOmenYear: p => { omenSky(p);   // Колесо года: a wheel in four quarters (spring green, summer gold, autumn rust, winter frost), spokes and a pale hub
     const Q = [['#5ec85a', '#9ae878'], ['#f0c040', '#ffe880'], ['#d8702a', '#f4a050'], ['#a8d8f8', '#f0faff']];
     for (let y = 2; y <= 14; y++) for (let x = 2; x <= 14; x++) {
@@ -11600,7 +11627,7 @@ const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
-const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101', '×': '000101010101000' };   // for «+12%» and «×100» over the hero
+const GLYPH_SIGNS = { '+': '000010111010000', '%': '101001010100101', '×': '000101010101000', '-': '000000111000000' };   // for «+12%» and «×100» over the hero
 // ---- core.js ----
 // core.js — the whole simulation. Pure logic: no DOM, no canvas, no audio.
 // Renderer reads `state`; input is a plain {x, y} vector; side effects go to state.events.
@@ -11632,7 +11659,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -12172,7 +12199,7 @@ function stepGame(s, dt, input) {
 
   if (s.god) h.hp = h.maxHp;
   if (h.hp <= 0 && s.revivesUsed < s.stats.revives) {
-    s.revivesUsed++;
+    s.revivesUsed++; s.debt = null;   // (Отсрочка: death wipes the debt)
     h.hp = h.maxHp * 0.5; h.iframes = 2.5;
     for (const e of s.enemies) {
       if (e.boss || e.sleep) continue;
@@ -17581,10 +17608,8 @@ function hurtHero(s, dmg, by, fx, fy) {
   }
   if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
-  if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
-  h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
-  if (chMod(s, 'scars', 0, Math.max) > 0) scarWound(s, d);   // «Шрамы»
-  if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
+  h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
+  if (hasOmen(s, 'debt')) debtOpen(s, d, by); else takeWound(s, d, by);
   if (s.firstHurt === null) s.firstHurt = s.t;
   if (hasOmen(s, 'poise')) poiseBreak(s);
   if (s.streak) streakEnd(s, true);   // Серия: a wound cuts it short
@@ -17597,6 +17622,38 @@ function hurtHero(s, dmg, by, fx, fy) {
     if (n) s.events.push('hiveup');
   }
   return true;
+}
+// the wound comes off his health (`by` as in hurtHero)
+function takeWound(s, d, by) {
+  if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
+  s.hero.hp -= d;
+  if (chMod(s, 'scars', 0, Math.max) > 0) scarWound(s, d);   // «Шрамы»
+  if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
+}
+// Отсрочка (CONFIG.omen.debt): the wound is written down, due in `t` s; one still owed is called in first
+function debtOpen(s, d, by) {
+  if (s.debt) debtPay(s, true);
+  s.debt = { d, left: d, t0: s.t, by: by || null, n: 0 };
+  s.debtN++; s.debtSum += d;
+  s.events.push('debt');
+}
+// a foe felled strikes off a part of it, until `share` of the blow is gone
+function debtKill(s) {
+  const B = CONFIG.omen.debt, b = s.debt, floor = b.d * (1 - B.share);
+  if (b.left <= floor) return;
+  const x = Math.min(b.d * B.per, b.left - floor);
+  b.left -= x; b.n++; s.debtCut += x;
+  addFx(s, { type: 'debtcut', x: s.hero.x, y: s.hero.y, n: b.n, t: 0, life: 0.4 });
+  if (b.left - floor < 1e-6) { b.left = floor; s.debtHalves++; s.events.push('debthalf'); addFx(s, { type: 'debthalf', x: s.hero.x, y: s.hero.y, t: 0, life: 0.6 }); }
+}
+// it falls due (or a new wound calls it in): what is left of it comes off his health
+function debtPay(s, called) {
+  const b = s.debt, h = s.hero;
+  s.debt = null; s.debtPaid += b.left; if (called) s.debtCalled++;
+  takeWound(s, b.left, b.by);
+  h.hurt = Math.max(h.hurt, 0.12);
+  addFx(s, { type: 'debtpay', x: h.x, y: h.y, n: Math.max(1, Math.round(b.left)), t: 0, life: 0.7 });
+  if (!called) s.events.push('debtpay');
 }
 // «Шрамы»: `share` × the wound comes off the greatest health as well, the scars together never more than `cap` of it;
 // the next level heals them all (gainXp)
@@ -21589,6 +21646,7 @@ function omenSystem(s, dt) {
   }
   if (hasOmen(s, 'umbra') && !s.over) umbraStep(s);
   if (hasOmen(s, 'place') && !s.over) placeStep(s, dt);
+  if (s.debt && !s.over && s.t - s.debt.t0 >= O.debt.t) debtPay(s, false);   // Отсрочка: the debt falls due
   if (hasOmen(s, 'cat') && !s.over) catStep(s, dt);
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
@@ -21649,6 +21707,7 @@ function poiseBreak(s) {
 }
 function omenKill(s, e) {
   const O = CONFIG.omen;
+  if (s.debt) debtKill(s);   // Отсрочка
   if (hasOmen(s, 'wrath') && s.kills % O.wrath.per === 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
   if (hasOmen(s, 'reap') && ++s.omenKills % O.reap.every === 0) {   // Жатва: this one bursts
     const src = s.dmgSrc;
@@ -22001,6 +22060,7 @@ function loadRun(json) {
   s.arrowStuck = s.arrowStuck || 0; s.arrowKills = s.arrowKills || 0;   // and before arrows stuck in foes (C245) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.cat = s.cat || null; s.catAt = s.catAt || 0; s.catRuns = s.catRuns || 0; s.catTrips = s.catTrips || 0; s.catCrits = s.catCrits || 0; s.catKills = s.catKills || 0; s.catSndT = s.catSndT ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
+  s.debt = s.debt || null; for (const k of ['debtN', 'debtSum', 'debtCut', 'debtPaid', 'debtHalves', 'debtCalled']) s[k] = s[k] || 0;   // Отсрочка (C281)
   s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
   for (const k of ['leechXp', 'leechT', 'leechSpills', 'leechBack']) s[k] = s[k] || 0;
@@ -22578,6 +22638,24 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Отсрочка: the bill floats at his front shoulder, smouldering away from left to right as its time runs out; the lines of ink
+  // go one by one as foes are felled, then the seal turns green. In the last second it shakes
+  const BILL_AT = [14, -10];
+  function drawBill(s, X, Y) {
+    const b = s.debt, B = CONFIG.omen.debt, h = s.hero, floor = b.d * (1 - B.share), q = Math.min(1, (s.t - b.t0) / B.t), left = B.t * (1 - q);
+    const fr = b.left - floor < 1e-6 ? 4 : Math.min(3, Math.floor(4 * (b.d - b.left) / (b.d - floor))), sp = SP.debtBill[fr];
+    const pop = Math.min(1, (s.t - b.t0) / 0.18), jit = left < 1 ? (Math.floor(s.t * 20) % 2 ? 1 : 0) : 0;
+    const cx = Math.round(X(h.x)) + (h.facing < 0 ? -1 : 1) * BILL_AT[0] + jit, cy = Math.round(Y(h.y) - heroUp(s)) + BILL_AT[1] - Math.round((1 - pop) * -8) + Math.round(Math.sin(s.t * 3) * 1.2);
+    const x0 = cx - Math.floor(sp.w / 2), y0 = cy - Math.floor(sp.h / 2), cut = Math.min(sp.w - 2, Math.round(q * (sp.w - 3)));
+    l.globalCompositeOperation = 'lighter'; glow(x0 + cut + 1, cy, 9, fr === 4 ? 'rgba(130,240,120,A)' : 'rgba(255,140,50,A)', 0.35 + (left < 1 ? 0.3 : 0)); l.globalCompositeOperation = 'source-over';
+    l.drawImage(sp.n, cut, 0, sp.w - cut, sp.h, x0 + cut, y0, sp.w - cut, sp.h);
+    if (cut > 0) for (let y = 1; y < sp.h - 1; y++) {   // the smouldering edge, ragged, and a wisp of ash off it
+      const k = (y * 5 + Math.floor(s.t * 9)) % 3;
+      l.fillStyle = k === 0 ? '#ffe08a' : k === 1 ? '#ff8a2a' : '#c03a14'; l.fillRect(x0 + cut + (k === 2 ? 1 : 0), y0 + y, 1, 1);
+    }
+    if (cut > 0) for (let i = 0; i < 2; i++) { const a = (s.t * 1.4 + i * 0.5) % 1; l.globalAlpha = 0.7 * (1 - a); l.fillStyle = i ? '#ffb060' : '#8a7a78'; l.fillRect(x0 + cut - Math.round(a * 4), y0 + 2 - Math.round(a * 8) + i * 4, 1, 1); }
+    l.globalAlpha = 1;
+  }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const full = s && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
     const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + (s && inMortar(s) ? 28 : 16);   // under the mortar's foot while he flies
@@ -22601,6 +22679,10 @@ function createRenderer(canvas) {
     if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
       const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / full)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
       if (x1 > x0) { l.fillStyle = on ? '#8ee07a' : '#4e8a46'; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? '#d8ffc8' : '#7cb86a'; l.fillRect(bx + x0, by, x1 - x0, 1); }
+    }
+    if (s && s.debt && h.hp > 0) {   // Отсрочка: the health already owed, at the end of what he has, amber with a light running along it
+      const x1 = Math.round(bw * frac), x0 = Math.min(Math.max(0, x1 - 1), Math.round(bw * Math.max(0, h.hp - s.debt.left) / full)), run = Math.floor(s.t * 5);
+      for (let x = x0; x < x1; x++) { const on = (x + run) % 3 === 0; l.fillStyle = on ? '#fff0b8' : '#ffa24a'; l.fillRect(bx + x, by, 1, 1); l.fillStyle = on ? '#ffb45a' : '#b0521c'; l.fillRect(bx + x, by + 1, 1, 1); }
     }
     if (throb) { l.fillStyle = 'rgba(255,90,80,0.45)'; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
     if (s && hungerOn(s) && !s.over) {   // «Голодный край»: fullness, an amber bar just under the health; low, it flickers red; empty, its trough throbs
@@ -29432,6 +29514,7 @@ function createRenderer(canvas) {
     drawFrights(s, X, Y);
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
+    if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.thralls) drawThralls(s, X, Y);
     if (s.murkN) drawMurkMarks(s, X, Y);
     drawRings(s, X, Y);
@@ -31765,6 +31848,30 @@ function createRenderer(canvas) {
       else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? '#a6ffe6' : f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
       l.globalAlpha = 1;
     }
+    for (const f of s.fx) if (f.type === 'debtcut' || f.type === 'debthalf' || f.type === 'debtpay') {   // Отсрочка: a line struck off, the half gone, the debt called in
+      const q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];
+      if (f.type === 'debtcut') {   // a scrap of parchment flies off
+        const x = Math.round(bx + side * (3 + q * 12)), y = Math.round(by - 2 + (f.n % 3) * 3 - 10 * q + 16 * q * q);
+        l.globalAlpha = 1 - q * q; l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, 4, 3); l.fillStyle = f.n % 2 ? '#fff4d2' : '#ecd9a8'; l.fillRect(x, y, 2, 1);
+      } else if (f.type === 'debthalf') {   // a green stamp of light round the bill
+        const r = 6 + q * 12;
+        l.globalCompositeOperation = 'lighter'; glow(bx, by, 14, 'rgba(130,240,120,A)', 0.7 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - q; l.strokeStyle = '#b8f0a0'; l.lineWidth = 1; l.beginPath(); l.arc(bx, by, r, 0, Math.PI * 2); l.stroke();
+        l.fillStyle = '#e8ffd8'; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; l.fillRect(Math.round(bx + Math.cos(a) * (r + 2)), Math.round(by + Math.sin(a) * (r + 2)), 1, 1); }
+      } else {   // the bill bursts into red scraps, what was left of the wound rises off him
+        const k = Math.min(1, q * 1.6);
+        if (k < 1) {
+          l.globalCompositeOperation = 'lighter'; glow(X(f.x), Y(f.y), 16, 'rgba(255,60,50,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 8; i++) {
+            const a = i / 8 * Math.PI * 2 + 0.3, d = 4 + 13 * Math.sqrt(k), x = Math.round(bx + Math.cos(a) * d), y = Math.round(by + Math.sin(a) * d * 0.8 + 10 * k * k);
+            l.globalAlpha = 1 - k; l.fillStyle = i % 3 === 0 ? '#d02a34' : i % 3 === 1 ? '#ffb060' : '#ecd9a8'; l.fillRect(x, y, i % 2 ? 2 : 1, 1);
+          }
+        }
+        l.globalAlpha = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4;
+        digits(X(f.x), Y(f.y) - 25 - Math.round(q * 9), '-' + f.n, f.t < 0.08 ? '#ffffff' : '#ff5a4a', 2);
+      }
+      l.globalAlpha = 1;
+    }
     for (const f of s.fx) if (f.type === 'helmcount') {   // Шлем латника: how many one kick struck
       const q = f.t / f.life;
       l.globalAlpha = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4; digits(X(f.x), Y(f.y) - 12 - Math.round(q * 8), '×' + f.n, f.t < 0.08 ? '#ffffff' : f.n > 9 ? '#ff9a3c' : '#ffd54a', 2); l.globalAlpha = 1;
@@ -33258,6 +33365,9 @@ function createAudio() {
     burrup:   [400, () => { scrape(0.22, 0.012); for (let i = 0; i < 3; i++) tone(1800 + i * 300, 1500 + i * 300, 0.025, 'square', 0.0025, i * 0.07); }],   // Репейная элита bristles: a dry crackle of spines
     burrthrow: [300, () => { puff(0.14, 0.016); tone(700, 260, 0.16, 'triangle', 0.006); tone(900, 340, 0.14, 'triangle', 0.004, 0.05); }],   // the fan of burrs flies: a soft whoosh
     burrstick: [200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, 'square', 0.004); tone(180, 120, 0.06, 'sine', 0.01); }],   // a burr catches on the hero: a scratchy snag
+    debt:    [200, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(2300 + i * 180, 1700 + i * 120, 0.035, 'sawtooth', 0.004, 0.06 + d)); tone(170, 90, 0.09, 'sine', 0.03, 0.26); }],   // Отсрочка: a quill scratches the wound down, the seal is pressed
+    debthalf: [250, () => { roar(0.12, 0.02, 0.1); [880, 1319, 1760].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.012, 0.05 + i * 0.06)); }],   // half of it struck off: the sheet tears, a bright little chime
+    debtpay: [250, () => { tone(420, 180, 0.12, 'square', 0.014); tone(150, 60, 0.22, 'sine', 0.05); roar(0.16, 0.03, 0.05); }],   // it falls due
     yearturn: [600, () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.008, i * 0.06)); puff(0.2, 0.006); }],   // Колесо года turns: a rising chime and a breath of wind
     scarheal: [600, () => { [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.3, 'sine', 0.014, i * 0.07)); tone(1568, 1568, 0.25, 'triangle', 0.004, 0.2); }],   // «Шрамы»: a new level heals the scars: a warm rising chime
     pouchheavy: [800, () => { tone(110, 70, 0.14, 'sine', 0.02); puff(0.12, 0.012); tone(1900, 1700, 0.05, 'triangle', 0.004, 0.06); tone(2300, 2100, 0.05, 'triangle', 0.003, 0.11); }],   // «Тяжёлая сума» grows heavy: a dull sack thump and a clink of crystals
@@ -35767,6 +35877,7 @@ function heroStats() {
     ...((g.omens || []).includes('umbra') ? [['iOmenUmbra', 'Урон тени', fmtNum(Math.round(g.umbraDmg || 0)), g.umbraHits || 0]] : []),
     ...((g.omens || []).includes('lamps') ? [['iOmenLamps', 'Находки из фонарей', String(g.lampFinds || 0), g.lampFinds || 0]] : []),
     ...((g.omens || []).includes('strew') ? [['iOmenStrew', 'Вспышки россыпи', String(g.strewN || 0), g.strewN || 0]] : []),
+    ...((g.omens || []).includes('debt') ? [['iOmenDebt', 'Списано с ран', String(Math.round(g.debtCut || 0)), g.debtCut || 0]] : []),
     ...((g.omens || []).includes('cat') ? [['iOmenCat', 'Споткнулись о кошку', String(g.catTrips || 0), g.catTrips || 0]] : []),
     ...((g.omens || []).includes('year') && g.yearSeason >= 0 ? [['iOmenYear', 'Время года', YEAR_NAMES[g.yearSeason], 1]] : []),
     ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),

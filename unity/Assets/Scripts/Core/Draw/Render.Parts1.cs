@@ -191,6 +191,25 @@ namespace Twilight.Core
             l.fillStyle = tw ? "#ffffff" : "#7ad4ff"; l.fillRect(Round(x), y - 1, 1, 1);
           }
         }
+        // Отсрочка: the bill floats at his front shoulder, smouldering away from left to right as its time runs out; the lines of ink
+        // go one by one as foes are felled, then the seal turns green. In the last second it shakes
+        static readonly double[] BILL_AT = { 14, -10 };
+        static void drawBill(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var b = s.debt; var B = CONFIG.omen.debt; var h = s.hero; double floor = b.d * (1 - B.share), q = Min(1, (s.t - b.t0) / B.t), left = B.t * (1 - q);
+          double fr = b.left - floor < 1e-6 ? 4 : Min(3, Floor(4 * (b.d - b.left) / (b.d - floor))); var sp = SP["debtBill"][(int)fr];
+          double pop = Min(1, (s.t - b.t0) / 0.18), jit = left < 1 ? (Floor(s.t * 20) % 2 != 0 ? 1 : 0) : 0;
+          double cx = Round(X(h.x)) + (h.facing < 0 ? -1 : 1) * BILL_AT[0] + jit, cy = Round(Y(h.y) - heroUp(s)) + BILL_AT[1] - Round((1 - pop) * -8) + Round(Sin(s.t * 3) * 1.2);
+          double x0 = cx - Floor((double)sp.w / 2), y0 = cy - Floor((double)sp.h / 2), cut = Min(sp.w - 2, Round(q * (sp.w - 3)));
+          l.globalCompositeOperation = "lighter"; glow(x0 + cut + 1, cy, 9, fr == 4 ? "rgba(130,240,120,A)" : "rgba(255,140,50,A)", 0.35 + (left < 1 ? 0.3 : 0)); l.globalCompositeOperation = "source-over";
+          l.drawImage(sp.n, cut, 0, sp.w - cut, sp.h, x0 + cut, y0, sp.w - cut, sp.h);
+          if (cut > 0) for (double y = 1; y < sp.h - 1; y++) {   // the smouldering edge, ragged, and a wisp of ash off it
+            double k = (y * 5 + Floor(s.t * 9)) % 3;
+            l.fillStyle = k == 0 ? "#ffe08a" : k == 1 ? "#ff8a2a" : "#c03a14"; l.fillRect(x0 + cut + (k == 2 ? 1 : 0), y0 + y, 1, 1);
+          }
+          if (cut > 0) for (var i = 0; i < 2; i++) { double a = (s.t * 1.4 + i * 0.5) % 1; l.globalAlpha = 0.7 * (1 - a); l.fillStyle = i != 0 ? "#ffb060" : "#8a7a78"; l.fillRect(x0 + cut - Round(a * 4), y0 + 2 - Round(a * 8) + i * 4, 1, 1); }
+          l.globalAlpha = 1;
+        }
         static void heroBar(Hero h, double sx, double sy, Game s)
         {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
           double full = s != null && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
@@ -215,6 +234,10 @@ namespace Twilight.Core
           if (s != null && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
             double x0 = Round(bw * frac), x1 = Min(bw, Round(bw * (h.hp + s.leafPool) / full)); var on = s.leafOn && Floor(s.t * 6) % 2 == 0;
             if (x1 > x0) { l.fillStyle = on ? "#8ee07a" : "#4e8a46"; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? "#d8ffc8" : "#7cb86a"; l.fillRect(bx + x0, by, x1 - x0, 1); }
+          }
+          if (s != null && s.debt != null && h.hp > 0) {   // Отсрочка: the health already owed, at the end of what he has, amber with a light running along it
+            double x1 = Round(bw * frac), x0 = Min(Max(0, x1 - 1), Round(bw * Max(0, h.hp - s.debt.left) / full)), run = Floor(s.t * 5);
+            for (var x = x0; x < x1; x++) { var on = (x + run) % 3 == 0; l.fillStyle = on ? "#fff0b8" : "#ffa24a"; l.fillRect(bx + x, by, 1, 1); l.fillStyle = on ? "#ffb45a" : "#b0521c"; l.fillRect(bx + x, by + 1, 1, 1); }
           }
           if (throb) { l.fillStyle = "rgba(255,90,80,0.45)"; l.fillRect(bx - 2, by - 2, bw + 4, 1); l.fillRect(bx - 2, by + 3, bw + 4, 1); l.fillRect(bx - 2, by - 1, 1, 4); l.fillRect(bx + bw + 1, by - 1, 1, 4); }
           if (T(s) && hungerOn(s) && !s.over) {   // «Голодный край»: fullness, an amber bar just under the health; low, it flickers red; empty, its trough throbs

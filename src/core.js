@@ -28,7 +28,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -568,7 +568,7 @@ function stepGame(s, dt, input) {
 
   if (s.god) h.hp = h.maxHp;
   if (h.hp <= 0 && s.revivesUsed < s.stats.revives) {
-    s.revivesUsed++;
+    s.revivesUsed++; s.debt = null;   // (Отсрочка: death wipes the debt)
     h.hp = h.maxHp * 0.5; h.iframes = 2.5;
     for (const e of s.enemies) {
       if (e.boss || e.sleep) continue;
@@ -5977,10 +5977,8 @@ function hurtHero(s, dmg, by, fx, fy) {
   }
   if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
-  if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
-  h.hp -= d; h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
-  if (chMod(s, 'scars', 0, Math.max) > 0) scarWound(s, d);   // «Шрамы»
-  if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
+  h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
+  if (hasOmen(s, 'debt')) debtOpen(s, d, by); else takeWound(s, d, by);
   if (s.firstHurt === null) s.firstHurt = s.t;
   if (hasOmen(s, 'poise')) poiseBreak(s);
   if (s.streak) streakEnd(s, true);   // Серия: a wound cuts it short
@@ -5993,6 +5991,38 @@ function hurtHero(s, dmg, by, fx, fy) {
     if (n) s.events.push('hiveup');
   }
   return true;
+}
+// the wound comes off his health (`by` as in hurtHero)
+function takeWound(s, d, by) {
+  if (by) { s.hurtBy[by] = (s.hurtBy[by] || 0) + d; s.lastHurt = by; }
+  s.hero.hp -= d;
+  if (chMod(s, 'scars', 0, Math.max) > 0) scarWound(s, d);   // «Шрамы»
+  if (s.stats.plantain > 0) leafWound(s, d);   // Подорожник: part of the wound waits to mend
+}
+// Отсрочка (CONFIG.omen.debt): the wound is written down, due in `t` s; one still owed is called in first
+function debtOpen(s, d, by) {
+  if (s.debt) debtPay(s, true);
+  s.debt = { d, left: d, t0: s.t, by: by || null, n: 0 };
+  s.debtN++; s.debtSum += d;
+  s.events.push('debt');
+}
+// a foe felled strikes off a part of it, until `share` of the blow is gone
+function debtKill(s) {
+  const B = CONFIG.omen.debt, b = s.debt, floor = b.d * (1 - B.share);
+  if (b.left <= floor) return;
+  const x = Math.min(b.d * B.per, b.left - floor);
+  b.left -= x; b.n++; s.debtCut += x;
+  addFx(s, { type: 'debtcut', x: s.hero.x, y: s.hero.y, n: b.n, t: 0, life: 0.4 });
+  if (b.left - floor < 1e-6) { b.left = floor; s.debtHalves++; s.events.push('debthalf'); addFx(s, { type: 'debthalf', x: s.hero.x, y: s.hero.y, t: 0, life: 0.6 }); }
+}
+// it falls due (or a new wound calls it in): what is left of it comes off his health
+function debtPay(s, called) {
+  const b = s.debt, h = s.hero;
+  s.debt = null; s.debtPaid += b.left; if (called) s.debtCalled++;
+  takeWound(s, b.left, b.by);
+  h.hurt = Math.max(h.hurt, 0.12);
+  addFx(s, { type: 'debtpay', x: h.x, y: h.y, n: Math.max(1, Math.round(b.left)), t: 0, life: 0.7 });
+  if (!called) s.events.push('debtpay');
 }
 // «Шрамы»: `share` × the wound comes off the greatest health as well, the scars together never more than `cap` of it;
 // the next level heals them all (gainXp)
@@ -9985,6 +10015,7 @@ function omenSystem(s, dt) {
   }
   if (hasOmen(s, 'umbra') && !s.over) umbraStep(s);
   if (hasOmen(s, 'place') && !s.over) placeStep(s, dt);
+  if (s.debt && !s.over && s.t - s.debt.t0 >= O.debt.t) debtPay(s, false);   // Отсрочка: the debt falls due
   if (hasOmen(s, 'cat') && !s.over) catStep(s, dt);
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
@@ -10045,6 +10076,7 @@ function poiseBreak(s) {
 }
 function omenKill(s, e) {
   const O = CONFIG.omen;
+  if (s.debt) debtKill(s);   // Отсрочка
   if (hasOmen(s, 'wrath') && s.kills % O.wrath.per === 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
   if (hasOmen(s, 'reap') && ++s.omenKills % O.reap.every === 0) {   // Жатва: this one bursts
     const src = s.dmgSrc;
@@ -10397,6 +10429,7 @@ function loadRun(json) {
   s.arrowStuck = s.arrowStuck || 0; s.arrowKills = s.arrowKills || 0;   // and before arrows stuck in foes (C245) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.cat = s.cat || null; s.catAt = s.catAt || 0; s.catRuns = s.catRuns || 0; s.catTrips = s.catTrips || 0; s.catCrits = s.catCrits || 0; s.catKills = s.catKills || 0; s.catSndT = s.catSndT ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
+  s.debt = s.debt || null; for (const k of ['debtN', 'debtSum', 'debtCut', 'debtPaid', 'debtHalves', 'debtCalled']) s[k] = s[k] || 0;   // Отсрочка (C281)
   s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
   for (const k of ['leechXp', 'leechT', 'leechSpills', 'leechBack']) s[k] = s[k] || 0;
