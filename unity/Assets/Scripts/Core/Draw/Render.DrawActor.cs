@@ -48,7 +48,8 @@ namespace Twilight.Core
         if (T(s.heel)) actors.Add(new Foe { heel = s.heel, x = s.heel.x, y = s.heel.y - 0.01 });
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.balls) && WEAPONS[w.id].kind == "flail" && !s.over) for (int i = 0; i < w.balls.Count; i++) { var b = w.balls[i]; actors.Add(new Foe { ball = b, w = w, i = i, x = b.x, y = b.y }); } }   // just behind the hero when they stand on one spot
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "idol" && p.life > 0) actors.Add(new Foe { idol = p, x = p.x, y = p.y }); }
-        heroActor.x = h.x; heroActor.y = h.y; actors.Add(heroActor);
+        aloft = Sim.inMortar(s) && !s.over;   // Летучая ступа: he flies over everyone's heads
+        heroActor.x = h.x; heroActor.y = aloft ? 1e9 : h.y; actors.Add(heroActor);
         frozen = s.freezeT > 0; propSpr = Or(G.look.prop, "lantern"); lampsOn = s.omens.Contains("lamps");   // Свет фонарей: lanterns marked
         StableSort(actors, (a, b) => Cmp(a.y - b.y));
           for (var (l_a, i_a) = (actors, 0); i_a < l_a.Count; i_a++) { var a = l_a[i_a]; drawActor(s, a); }
@@ -60,10 +61,11 @@ namespace Twilight.Core
         {
           if (a == heroActor) {
             if (s.shaft != null && s.shaft.ride != null) return;   // Старая штольня: underground (the mound is drawn with the floor)
-            var fly = T(h.fly) ? Sin(PI * Min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
+            var fly = T(h.fly) && !h.fly.mortar ? Sin(PI * Min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
             var foxK = (s.t - s.foxAt) / 0.24; var hop = foxK >= 0 && foxK < 1 ? Round(Sin(foxK * PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * 30); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
-            if (T(h.fly)) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
+            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * 30) - (aloft ? heroUp(s) : 0); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
+            if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
+            else if (T(h.fly) && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
               shadow(sx, Y(h.y) + 12, Round(12 - fly * 6));
               for (int i = 0; i < 4; i++) {
                 var q = (s.t * 5 + (double)i / 4) % 1;
@@ -83,7 +85,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -96,18 +98,19 @@ namespace Twilight.Core
               }
               l.globalAlpha = 1;
             }
-            var fr = h.moving && !T(sail) ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2;   // aboard he stands
-            if (!T(sail)) rushWind(s, sx, sy, h);
+            var fr = h.moving && !T(sail) && !aloft ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2;   // aboard he stands
+            if (!T(sail) && !aloft) rushWind(s, sx, sy, h);
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
             if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
             if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
             if (!blink) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
             if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+            if (aloft) mortarTub(s, sx, sy, true);
             heroCrown(s, sx, sy);
             poiseRing(s, sx, sy, false);
             wardBerries(s, X, Y, false);
-            if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
+            if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
               double k = Min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)); var R = 10 + (1 - k) * 5;
               l.globalAlpha = 0.2 + 0.5 * k; l.strokeStyle = "#ffd27a"; l.lineWidth = 1;
               l.beginPath(); l.ellipse(sx, sy + 1, R, R * 0.92, 0, 0, PI * 2); l.stroke();

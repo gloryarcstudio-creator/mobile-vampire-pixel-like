@@ -91,7 +91,7 @@ namespace Twilight.Core
         internal static void pickupSystem(Game s, double dt)
         {
           var h = s.hero;
-          var magR = CONFIG.hero.magnet * s.stats.magnet;
+          var magR = CONFIG.hero.magnet * s.stats.magnet * (inMortar(s) ? CONFIG.props.mortar.gather : 1);   // Летучая ступа: the broom sweeps them up
           bool pull(Loot o)
           {
             var dx = h.x - o.x; var dy = h.y - o.y; var d = Or(Hypot(dx, dy), 1);
@@ -131,6 +131,7 @@ namespace Twilight.Core
           }
           for (int i = s.pickups.Count - 1; i >= 0; i--) {
             var p = s.pickups[i];
+            if (p.kind == "mortar" && !mortarFree(s)) continue;   // it waits on the ground while he can't climb in
             if (pull(p)) {
               s.pickups.RemoveAt(i);
               if (p.kind == "potion") { h.hp = Min(h.maxHp, h.hp + 30); s.events.Add("heal"); }
@@ -169,6 +170,7 @@ namespace Twilight.Core
                 s.wardT = CONFIG.props.ward.t; s.wardN = CONFIG.props.ward.n; s.wardsPicked++;
                 s.events.Add("ward");
               }
+              if (p.kind == "mortar") mortarUp(s);   // Летучая ступа
               if (p.kind == "mirage") {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
                 var M = CONFIG.props.mirage;
                 if (T(s.mirage)) mirageBurst(s);
@@ -683,6 +685,54 @@ namespace Twilight.Core
             addFx(s, new Fx { type = "spark", x = p.x, y = p.y - 6, vx = Cos(a) * v, vy = Sin(a) * v - 35, c = chips[i % chips.Length], t = 0, life = 0.45 + s.rng() * 0.3 });
           }
           s.events.Add("propbreak");
+        }
+
+        // ---------- Летучая ступа: the flying mortar ----------
+        // Aboard it `h.fly` is { mortar, t0 (took off), end (comes down), told }, so all that lets a hero thrown up by a geyser pass
+        // lets him pass too; the stick steers him as on foot
+        internal static bool inMortar(Game s) => s.hero.fly != null && s.hero.fly.mortar;
+        internal static bool mortarFree(Game s) => !(s.sail != null && s.sail.ride) && !(s.shaft != null && s.shaft.ride != null) && !(s.plough != null && s.plough.held);   // his hands and feet are free
+        internal static void mortarUp(Game s)
+        {
+          var h = s.hero; var M = CONFIG.props.mortar;
+          s.mortarN++;
+          if (inMortar(s)) { h.fly.end = s.t + M.t; h.fly.told = false; s.events.Add("mortarmore"); return; }   // already up: the time winds back
+          if (T(s.latchN)) shakeTicks(s, false);
+          h.fly = new HeroFly { mortar = true, t0 = s.t, end = s.t + M.t, told = false };
+          h.dashT = 0; h.vx = h.vy = 0; h.slip = 0; s.ropeT = 0; h.iframes = Max(h.iframes, 0.1);
+          addFx(s, new Fx { type = "mortarup", x = h.x, y = h.y + CONFIG.bog.foot, t = 0, life = 0.6 });
+          s.events.Add("mortarup");
+        }
+        internal static void mortarSystem(Game s)
+        {
+          var h = s.hero; var M = CONFIG.props.mortar; var f = h.fly;
+          h.iframes = Max(h.iframes, 0.1);   // out of every foe's reach
+          h.snareT = 0; h.pullT = 0; h.chillT = 0;
+          if (!f.told && f.end - s.t <= M.warn) { f.told = true; s.events.Add("mortarwarn"); }
+          if (s.t >= f.end) mortarLand(s);
+        }
+        // it comes down with a crash and flies to staves: the foes in the ring are struck, thrown out and dazed
+        internal static void mortarLand(Game s)
+        {
+          var h = s.hero; var M = CONFIG.props.mortar; var foot = CONFIG.bog.foot; var src = s.dmgSrc; var dmg = M.dmg * enemyHpMul(s);
+          double n = 0, k = 0;
+          h.fly = null; h.dashT = 0; h.iframes = Max(h.iframes, M.grace);
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          forEnemiesNear(s, h.x, h.y + foot, M.r + 12, e => {
+            if (e.dead || e.under || T(e.blink) || e.riseT > 0) return;
+            double ex = e.x - h.x, ey = e.y + e.r * 0.5 - h.y - foot, q = Hypot(ex, ey / M.squash);
+            if (q >= M.r + e.r * 0.5) return;
+            double L = Hypot(ex, ey), nx = L > 0.5 ? ex / L : 1, ny = L > 0.5 ? ey / L : 0;
+            damageEnemy(s, e, dmg, nx, ny, e.boss || e.prop ? 0 : M.kb * (1 - 0.5 * q / (M.r + e.r * 0.5)));   // hardest right under him
+            if (e.prop) return;
+            n++;
+            if (e.dead) k++;
+            else if (!e.boss) e.dazeT = Max(Or(e.dazeT, 0), M.daze);
+          });
+          s.dmgSrc = src;
+          s.mortarLands++; s.mortarHits += n; s.mortarKills += k; s.mortarBest = Max(s.mortarBest, n);
+          addFx(s, new Fx { type = "mortarland", x = h.x, y = h.y + foot, r = M.r, n = n, t = 0, life = 0.9 });
+          s.events.Add("mortarland");
         }
 
         // Рябиновый оберег: where berry `i` is now, circling the hero's waist (a flattened ring), evenly spaced

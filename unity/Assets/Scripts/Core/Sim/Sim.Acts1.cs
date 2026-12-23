@@ -175,7 +175,7 @@ namespace Twilight.Core
           }
           if (e.leapT > 0) e.leapT -= dt;
           if (e.state == "shook") { if ((e.stateT -= dt) <= 0) e.state = null; return (0, 0); }   // dazed on its back
-          if (d < e.r + h.r && !(h.dashT > 0) && s.latchN < L.max) {
+          if (d < e.r + h.r && !(h.dashT > 0) && h.fly == null && s.latchN < L.max) {
             var a = (e.id * 2.39996) % (PI * 2);
             e.state = "latch"; e.ox = Cos(a) * h.r * 0.9; e.oy = Sin(a) * h.r * 0.8 - 3;
             s.latchN++;

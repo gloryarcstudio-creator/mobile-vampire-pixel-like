@@ -5994,6 +5994,44 @@ const META = {
     keyT.go.dist >= 180 && keyT.go.dist <= 260 && keyT.go.ev === 'key cacheopen' && keyT.go.chest && keyT.go.coins >= 4 && keyT.go.coins <= 7 && keyT.go.open === 1
       && keyT.wait.ev === 'key cachelost@30' && keyT.wait.lost === 1 && keyT.again.ev === 'key key cachelost@50' && keyT.again.keys === 2 && keyT.again.lost === 1
       && keyT.hud === 'Тайник · 13 с' && keyT.lantern === 'key' && keyT.sprites === '13,17', JSON.stringify(keyT));
+  // Летучая ступа, a find in the lanterns (C280): he climbs in and for 6 s flies over the crowd: skeletons under him and a
+  // shot through him do no harm, he goes 1.35 times as fast, a mire doesn't slow him, a crystal 60 away comes to him, his weapons
+  // run at 0.3 of their pace. 2 s before the end the ring shows; then it comes down: the two in the ring are struck and dazed,
+  // the lantern there breaks, one further off is untouched, and he is safe 0.8 s more. A second one in the air winds the
+  // time back; aboard the sand yacht it stays lying; a saved run goes on flying. All of it draws (own state)
+  const mortarT = await game(() => {
+    const S = window.__sr, M = S.CONFIG.props.mortar, r = { err: '' };
+    const mk = (map = 'forest') => { const g = createGame(4, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events); } };
+    const see = g => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const g = mk(), h = g.hero, ev = [], foe = (x, y) => { const e = S.spawnEnemy(g, 'skeleton', h.x + x, h.y + y); e.hp = e.maxHp = 500; e.speed = 0; return e; };
+    const a = foe(4, 2), b = foe(-20, 10), far = foe(0, -75), hp0 = h.hp; h.iframes = 0.02;
+    const lamp = { prop: true, type: 'slime', x: h.x + 25, y: h.y + 4, r: 5, hp: 1, maxHp: 1, seed: 0, kbx: 0, kby: 0 }; g.props.push(lamp);
+    g.gems.push({ x: h.x + 60, y: h.y, v: 1, born: g.t });
+    g.pickups.push({ kind: 'mortar', x: h.x, y: h.y }); step(g, 1, ev); r.up = ev.join(); see(g);
+    g.hazards.push({ x: h.x - 20, y: h.y, vx: 60, vy: 0, r: 3, dmg: 9, t: 0, life: 3, by: 'shaman' });
+    step(g, 60, ev); r.hurt = hp0 - h.hp; r.shot = g.hazards.length; r.hit = hurtHero(g, 50, 'troll'); see(g);
+    const x0 = h.x; step(g, 30, ev, 1); r.go = +((h.x - x0) / (S.CONFIG.hero.speed * g.stats.speed * 0.5)).toFixed(2); step(g, 30, ev, -1);
+    r.gem = g.gems.length + '/' + +(g.xp > 0);
+    for (let i = 0; i < 400 && !g.mortarLands; i++) step(g, 1, ev);
+    see(g);
+    r.seq = ev.filter(e => /^mortar/.test(e)).join(); r.struck = [a, b, far].map(e => +(e.hp < 500)).join(''); r.dazed = [a, b, far].map(e => +(e.dazeT > 0)).join(''); r.lamp = !!lamp.dead;
+    r.n = [g.mortarN, g.mortarLands, g.mortarHits, g.mortarBest, h.fly === null].join(); r.hp = hp0 - h.hp;
+    const at = (n, more) => { const g2 = mk(), e2 = []; g2.pickups.push({ kind: 'mortar', x: g2.hero.x, y: g2.hero.y }); step(g2, n, e2); if (more) { g2.pickups.push({ kind: 'mortar', x: g2.hero.x, y: g2.hero.y }); step(g2, 1, e2); } return [g2, e2]; };
+    const [g3, e3] = at(359), t3 = e3.includes('mortarland'); step(g3, 3, e3); r.time = +t3 + '' + +e3.includes('mortarland') + '/' + (g3.hero.iframes > 0.7);
+    const [g4, e4] = at(300, true); step(g4, 340, e4); r.more = [e4.includes('mortarmore'), e4.includes('mortarland')].join(); step(g4, 30, e4); r.more += ',' + e4.includes('mortarland');
+    const [g5] = at(100), g6 = loadRun(saveRun(g5)); r.save = inMortar(g6) + '/' + (g6.hero.fly.end === g5.hero.fly.end);
+    const g7 = mk('dunes'); g7.sail = { ride: true, x: g7.hero.x, y: g7.hero.y }; r.sail = mortarFree(g7); g7.sail = null; r.free = mortarFree(g7);
+    const g8 = mk(); S.applyUpgrade(g8, { kind: 'weapon', id: 'bolt' }); const w8 = g8.weapons[0]; w8.cd = 5; step(g8, 60); const slow = 5 - w8.cd; g8.pickups.push({ kind: 'mortar', x: g8.hero.x, y: g8.hero.y }); step(g8, 1); w8.cd = 5; step(g8, 60); r.arms = +((5 - w8.cd) / slow).toFixed(2);
+    const lg = createGame(3, {}); lg.rng = () => 0.09; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join();
+    r.pic = ['mortar', 'mortarTub', 'mortarBroom'].map(n => S.renderer.sprite(n, 1).width).join();
+    return r;
+  });
+  check('Летучая ступа: 6 секунд над толпой невредим, метла тянет кристаллы, оружие втрое реже; рухнув, бьёт и глушит всех в круге',
+    mortarT.up === 'mortarup' && mortarT.hurt === 0 && mortarT.hit === false && mortarT.go === 1.35 && mortarT.gem === '0/1' && mortarT.seq === 'mortarup,mortarwarn,mortarland' && mortarT.struck === '110' && mortarT.dazed === '110' && mortarT.lamp
+      && mortarT.n === '1,1,2,2,true' && mortarT.hp === 0 && mortarT.time === '01/true' && mortarT.more === 'true,false,true' && mortarT.save === 'true/true' && mortarT.sail === false && mortarT.free === true && mortarT.arms === 0.3
+      && mortarT.lantern === 'mortar' && mortarT.pic === '17,27,26' && !mortarT.err, JSON.stringify(mortarT));
   // Морок, a find in the lanterns: the hero's double stands where he drank it for 7 s; walkers within 120 of it go for it
   // and stand at it (though he is nearer them), one further off still comes for him; then it bursts and slows the ones about it 2.5 s (own state)
   const mirageT = await game(() => {

@@ -194,7 +194,7 @@ namespace Twilight.Core
         static void heroBar(Hero h, double sx, double sy, Game s)
         {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
           double full = s != null && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
-          double bw = 20; double frac = Max(0, h.hp / full); var bx = sx - bw / 2; var by = sy + 16;
+          double bw = 20; double frac = Max(0, h.hp / full); var bx = sx - bw / 2; var by = sy + (s != null && Sim.inMortar(s) ? 28 : 16);   // under the mortar's foot while he flies
           l.fillStyle = "#120a1c"; l.fillRect(bx - 1, by - 1, bw + 2, 4);
           l.fillStyle = "#5a1020"; l.fillRect(bx, by, bw, 2);
           if (full != h.maxHp) {   // the scarred end: a dark welt with pale stitches across it, which nothing heals
@@ -829,6 +829,55 @@ namespace Twilight.Core
         {
           var list = SP[heroSprite(s)]; var sp = list[(int)(fr % list.Count)];
           return hazy(flip ? sp.f : sp.n);
+        }
+        // Летучая ступа: how many pixels up he is now: up with a bounce, bobbing on the air, down like a stone
+        static double heroUp(Game s)
+        {
+          if (!Sim.inMortar(s)) return 0;
+          var M = CONFIG.props.mortar; var f = s.hero.fly; double a = Min(1, (s.t - f.t0) / M.up), b = Max(0, Min(1, (f.end - s.t) / M.down));
+          double rise = a < 1 ? 1 - (1 - a) * (1 - a) + 0.18 * Sin(a * PI) : 1, k = rise * (1 - (1 - b) * (1 - b));
+          return Round((M.lift * PPU + Sin(s.t * 3.1) * 2) * k);
+        }
+        // …on the ground beneath: his small shadow, and for the last `warn` s the green ring where it will come down, a second ring
+        // closing in on it as the time runs out (`over`: once more, thin, over the crowd's heads)
+        static void mortarRing(Game s, Func<double, double> X, Func<double, double> Y, bool over)
+        {
+          var M = CONFIG.props.mortar; var h = s.hero; double left = h.fly.end - s.t, cx = X(h.x), cy = Y(h.y) + 12;
+          if (!over) shadow(cx, cy, Round(12 - 4 * Min(1, heroUp(s) / (M.lift * PPU))));
+          if (left > M.warn) return;
+          double k = 1 - Max(0, left) / M.warn, R = M.r * PPU, S = M.squash, fade = Min(1, (M.warn - left) / 0.25), beat = 0.5 + 0.5 * Sin(s.t * (8 + 10 * k));
+          if (!over) {
+            pxEllipse(l, cx, cy, R, R * S, $"rgba(90,230,110,{(fade * (0.08 + 0.12 * k)).toFixed(3)})");
+            l.lineWidth = 3; l.strokeStyle = $"rgba(10,40,20,{(0.5 * fade).toFixed(3)})";
+            l.beginPath(); l.ellipse(cx, cy, R, R * S, 0, 0, PI * 2); l.stroke();
+          }
+          l.lineWidth = 1; l.strokeStyle = $"rgba(170,255,150,{(fade * (over ? 0.35 : 0.65 + 0.35 * beat)).toFixed(3)})";
+          l.beginPath(); l.ellipse(cx, cy, R, R * S, 0, 0, PI * 2); l.stroke();
+          if (k < 1) {
+            var q = R * (1 - k);
+            l.strokeStyle = $"rgba(236,255,208,{(fade * (over ? 0.5 : 0.8)).toFixed(3)})";
+            l.beginPath(); l.ellipse(cx, cy, q, q * S, 0, 0, PI * 2); l.stroke();
+          }
+          l.fillStyle = $"rgba(236,255,208,{(fade * (over ? 0.5 : 0.9)).toFixed(3)})";
+          for (int i = 0; i < 12; i++) { var a = (double)i / 12 * PI * 2 + s.t * 0.8; l.fillRect(Round(cx + Cos(a) * R) - 1, Round(cy + Sin(a) * R * S) - 1, 2, 2); }
+        }
+        // the tub under him: green witch-fire streams from its foot, the besom sweeps behind (front = the near wall, over his legs)
+        static void mortarTub(Game s, double sx, double sy, bool front)
+        {
+          var h = s.hero; var fl = h.facing < 0; double bx = sx, by = sy + 12;
+          if (front) { spr("mortarTub", 1, bx, by, fl); return; }
+          var down = h.fly.end - s.t < CONFIG.props.mortar.down;
+          l.globalCompositeOperation = "lighter"; glow(bx, by + 12, 18, "rgba(110,255,130,A)", 0.4 + 0.1 * Sin(s.t * 17)); l.globalCompositeOperation = "source-over";
+          for (int i = 0; i < 14; i++) {
+            double q = (s.t * 2.4 + (double)i / 14 * 3.7) % 1, side = Sin(i * 2.4) * (6 - 3 * q), dir = down ? -1 : 1;
+            double x = bx + side - (h.moving ? h.dirX * q * 13 : 0), y = by + 11 + dir * q * 15 - (h.moving ? h.dirY * q * 6 : 0), r = q < 0.35 ? 3 : q < 0.7 ? 2 : 1;
+            l.globalAlpha = 1 - q * q; l.fillStyle = q < 0.2 ? "#ecffd0" : q < 0.45 ? "#9ff58c" : q < 0.75 ? "#4fc96a" : "#1f7a44";
+            l.fillRect(Round(x - r / 2), Round(y - r / 2), r, r);
+          }
+          l.globalAlpha = 1;
+          double sw = Sin(s.t * 7), bf = sw < -0.4 ? 0 : sw < 0.4 ? 1 : 2, back = fl ? 1 : -1;
+          spr("mortarBroom", bf, bx + back * 11, by - 2, fl);
+          spr("mortarTub", 0, bx, by, fl);
         }
         // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
         static void mirageGround(Game s, Func<double, double> X, Func<double, double> Y)

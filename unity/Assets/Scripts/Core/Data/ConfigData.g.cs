@@ -356,7 +356,8 @@ namespace Twilight.Core
                     gem = 5.0,
                     drops = new CfgPropsDrop[]
                     {
-                        new CfgPropsDrop { _0 = "coin", _1 = 12.0 },
+                        new CfgPropsDrop { _0 = "coin", _1 = 6.0 },
+                        new CfgPropsDrop { _0 = "mortar", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "mirage", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "ward", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "potion", _1 = 16.0 },
@@ -396,6 +397,23 @@ namespace Twilight.Core
                         flare = 26.0,
                         flareKb = 220.0,
                         slow = 2.0,
+                    },
+                    mortar = new CfgPropsMortar
+                    {
+                        t = 6.0,
+                        up = 0.45,
+                        lift = 17.0,
+                        speed = 1.35,
+                        gather = 2.5,
+                        arms = 0.3,
+                        warn = 2.0,
+                        down = 0.25,
+                        r = 42.0,
+                        squash = 0.7,
+                        dmg = 45.0,
+                        kb = 240.0,
+                        daze = 1.2,
+                        grace = 0.8,
                     },
                     mimic = new CfgPropsMimic { from = 120.0, chance = 0.18 },
                 },
@@ -4619,7 +4637,7 @@ namespace Twilight.Core
                     name = "Снежный перевал",
                     dawn = "над перевалом светает",
                     difficulty = 2.0,
-                    desc = "Волчьи стаи и седая волчица, ледяные огоньки, скользкая наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.",
+                    desc = "Волки и седая волчица, ледяные огоньки, наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.",
                     cost = 200.0,
                     unlockAt = 600.0,
                     roster = new string[]
@@ -5811,6 +5829,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха",
                 } },
+                { "mortar", new TipDef
+                {
+                    run = true,
+                    text = "Летучая ступа: никто не достанет, метла сметает кристаллы, но оружие бьёт втрое реже. Собери толпу под собой: в зелёном круге ступа рухнет и оглушит всех",
+                } },
                 { "mirage", new TipDef { run = true, text = "Морок: пока двойник стоит, враги рядом идут к нему, а не к тебе. Лопнув, он их замедлит" } },
                 { "bog", new TipDef { run = true, text = "В трясине ты вязнешь, а болотным тварям хоть бы что. Обходи её" } },
                 { "shot", new TipDef
@@ -6667,6 +6690,14 @@ namespace Twilight.Core
                     goal = 120.0,
                     gold = 120.0,
                     maps = new string[] { "forest" },
+                } },
+                { "mortarDrop", new AchDef
+                {
+                    name = "Мягкой посадки",
+                    text = "Рухни в летучей ступе сразу на 25 врагов",
+                    stat = "mortarBest",
+                    goal = 25.0,
+                    gold = 120.0,
                 } },
                 { "helmBowl", new AchDef
                 {

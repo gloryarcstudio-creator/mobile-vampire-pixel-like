@@ -13,6 +13,7 @@ namespace Twilight.Core
         internal static bool hurtHero(Game s, double dmg, string by, double fx = double.NaN, double fy = double.NaN)
         {
           if (s.shaft != null && s.shaft.ride != null) return false;   // Старая штольня: underground, out of reach of every blow
+          if (inMortar(s)) return false;   // Летучая ступа: and so high up
           if (s.moonUp && T(ENEMIES[by])) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
           if (s.stats.evade > 0 && T(ENEMIES[by]) && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
           var h = s.hero; double d = Max(1, dmg - s.stats.armor);

@@ -383,6 +383,7 @@ namespace Twilight.Core
           if (p.kind == "flies") glow(px, py, 18, "rgba(210,255,120,A)", 0.35 + Sin(s.t * 5) * 0.12);
           if (p.kind == "ward") glow(px, py, 18, "rgba(255,90,70,A)", 0.32 + Sin(s.t * 4) * 0.12);
           if (p.kind == "mirage") glow(px, py, 18, "rgba(200,140,255,A)", 0.34 + Sin(s.t * 3) * 0.12);
+          if (p.kind == "mortar") glow(px, py + 2, 20, "rgba(120,255,130,A)", 0.36 + Sin(s.t * 4) * 0.12);
           if (p.kind == "chalk") glow(px, py, 18, "rgba(255,246,220,A)", 0.3 + Sin(s.t * 3.5) * 0.12);
           if (p.kind == "starshard") {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
             var end = p.life < 5 ? 0.5 + 0.5 * Cos(p.life * 14) : 1;
@@ -397,7 +398,7 @@ namespace Twilight.Core
           }
           if (p.kind == "coin") { shadow(px, py + 5, 5); spr("coin", Floor(s.t * 8 + p.x), px, py); continue; }
           shadow(px, py + 8, p.big ? 15 : 12);
-          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : 0, px, py + Round(Sin(s.t * 3) * 1.5));
+          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" || p.kind == "mortar" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : 0, px, py + Round(Sin(s.t * 3) * 1.5));
         }
 
         }
@@ -1382,6 +1383,7 @@ namespace Twilight.Core
         if (T(s.rick)) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
         if (T(s.dw)) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
         if (s.omens.Contains("thick") && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
+        if (Sim.inMortar(s) && !s.over) mortarRing(s, X, Y, false);   // Летучая ступа
         if (T(s.mirage)) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
         if (s.omens.Contains("umbra") && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
         if (s.cat != null) catGround(s, X, Y);   // Чёрная кошка: her paw prints

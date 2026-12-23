@@ -618,6 +618,7 @@ namespace Twilight.Core
         public CfgPropsMirage mirage;
         public CfgPropsKey key;
         public CfgPropsChalk chalk;
+        public CfgPropsMortar mortar;
         public CfgPropsMimic mimic;
     }
 
@@ -686,6 +687,24 @@ namespace Twilight.Core
         public double flare = double.NaN;
         public double flareKb = double.NaN;
         public double slow = double.NaN;
+    }
+
+    public sealed partial class CfgPropsMortar
+    {
+        public double t = double.NaN;
+        public double up = double.NaN;
+        public double lift = double.NaN;
+        public double speed = double.NaN;
+        public double gather = double.NaN;
+        public double arms = double.NaN;
+        public double warn = double.NaN;
+        public double down = double.NaN;
+        public double r = double.NaN;
+        public double squash = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double grace = double.NaN;
     }
 
     public sealed partial class CfgPropsMimic

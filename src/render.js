@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -208,7 +208,7 @@ function createRenderer(canvas) {
   }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const full = s && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
-    const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + 16;
+    const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + (s && inMortar(s) ? 28 : 16);   // under the mortar's foot while he flies
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
     l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
     if (full !== h.maxHp) {   // the scarred end: a dark welt with pale stitches across it, which nothing heals
@@ -849,6 +849,52 @@ function createRenderer(canvas) {
   }
   const mirageImg = (s, flip, fr) => { const list = SP[heroSprite(s)], sp = list[fr % list.length]; return hazy(flip ? sp.f : sp.n); };
   // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
+  // Летучая ступа: how many pixels up he is now: up with a bounce, bobbing on the air, down like a stone
+  function heroUp(s) {
+    if (!inMortar(s)) return 0;
+    const M = CONFIG.props.mortar, f = s.hero.fly, a = Math.min(1, (s.t - f.t0) / M.up), b = Math.max(0, Math.min(1, (f.end - s.t) / M.down));
+    const rise = a < 1 ? 1 - (1 - a) * (1 - a) + 0.18 * Math.sin(a * Math.PI) : 1, k = rise * (1 - (1 - b) * (1 - b));
+    return Math.round((M.lift * PPU + Math.sin(s.t * 3.1) * 2) * k);
+  }
+  // …on the ground beneath: his small shadow, and for the last `warn` s the green ring where it will come down, a second ring
+  // closing in on it as the time runs out (`over`: once more, thin, over the crowd's heads)
+  function mortarRing(s, X, Y, over) {
+    const M = CONFIG.props.mortar, h = s.hero, left = h.fly.end - s.t, cx = X(h.x), cy = Y(h.y) + 12;
+    if (!over) shadow(cx, cy, Math.round(12 - 4 * Math.min(1, heroUp(s) / (M.lift * PPU))));
+    if (left > M.warn) return;
+    const k = 1 - Math.max(0, left) / M.warn, R = M.r * PPU, S = M.squash, fade = Math.min(1, (M.warn - left) / 0.25), beat = 0.5 + 0.5 * Math.sin(s.t * (8 + 10 * k));
+    if (!over) {
+      pxEllipse(l, cx, cy, R, R * S, `rgba(90,230,110,${(fade * (0.08 + 0.12 * k)).toFixed(3)})`);
+      l.lineWidth = 3; l.strokeStyle = `rgba(10,40,20,${(0.5 * fade).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, R, R * S, 0, 0, Math.PI * 2); l.stroke();
+    }
+    l.lineWidth = 1; l.strokeStyle = `rgba(170,255,150,${(fade * (over ? 0.35 : 0.65 + 0.35 * beat)).toFixed(3)})`;
+    l.beginPath(); l.ellipse(cx, cy, R, R * S, 0, 0, Math.PI * 2); l.stroke();
+    if (k < 1) {
+      const q = R * (1 - k);
+      l.strokeStyle = `rgba(236,255,208,${(fade * (over ? 0.5 : 0.8)).toFixed(3)})`;
+      l.beginPath(); l.ellipse(cx, cy, q, q * S, 0, 0, Math.PI * 2); l.stroke();
+    }
+    l.fillStyle = `rgba(236,255,208,${(fade * (over ? 0.5 : 0.9)).toFixed(3)})`;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + s.t * 0.8; l.fillRect(Math.round(cx + Math.cos(a) * R) - 1, Math.round(cy + Math.sin(a) * R * S) - 1, 2, 2); }
+  }
+  // the tub under him: green witch-fire streams from its foot, the besom sweeps behind (front = the near wall, over his legs)
+  function mortarTub(s, sx, sy, front) {
+    const h = s.hero, fl = h.facing < 0, bx = sx, by = sy + 12;
+    if (front) { spr('mortarTub', 1, bx, by, fl); return; }
+    const down = h.fly.end - s.t < CONFIG.props.mortar.down;
+    l.globalCompositeOperation = 'lighter'; glow(bx, by + 12, 18, 'rgba(110,255,130,A)', 0.4 + 0.1 * Math.sin(s.t * 17)); l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 14; i++) {
+      const q = (s.t * 2.4 + i / 14 * 3.7) % 1, side = Math.sin(i * 2.4) * (6 - 3 * q), dir = down ? -1 : 1;
+      const x = bx + side - (h.moving ? h.dirX * q * 13 : 0), y = by + 11 + dir * q * 15 - (h.moving ? h.dirY * q * 6 : 0), r = q < 0.35 ? 3 : q < 0.7 ? 2 : 1;
+      l.globalAlpha = 1 - q * q; l.fillStyle = q < 0.2 ? '#ecffd0' : q < 0.45 ? '#9ff58c' : q < 0.75 ? '#4fc96a' : '#1f7a44';
+      l.fillRect(Math.round(x - r / 2), Math.round(y - r / 2), r, r);
+    }
+    l.globalAlpha = 1;
+    const sw = Math.sin(s.t * 7), bf = sw < -0.4 ? 0 : sw < 0.4 ? 1 : 2, side = fl ? 1 : -1;
+    spr('mortarBroom', bf, bx + side * 11, by - 2, fl);
+    spr('mortarTub', 0, bx, by, fl);
+  }
   function mirageGround(s, X, Y) {
     const m = s.mirage, M = CONFIG.props.mirage, sx = X(m.x), sy = Y(m.y) + 12, age = M.t - m.t, inK = Math.min(1, age / 0.35);
     const R = M.r * PPU;
@@ -1135,7 +1181,7 @@ function createRenderer(canvas) {
   // the rope from his hand: flying out to the foe with the noose open, then taut as he swings it up, let go a third of
   // the way through the throw
   function drawLassos(s, X, Y) {
-    const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1;
+    const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
       if (!L || e.dead) continue;
@@ -1185,7 +1231,7 @@ function createRenderer(canvas) {
       l.globalAlpha = 0.06 * k;
       l.fillRect(0, 0, W, t); l.fillRect(0, H - t, W, t); l.fillRect(0, t, t, H - 2 * t); l.fillRect(W - t, t, t, H - 2 * t);
     }
-    const h = s.hero, cx = X(h.x), cy = Y(h.y) - 34, n = 16, lit = Math.ceil(n * s.stasisT / (s.stasisDur || 1));
+    const h = s.hero, cx = X(h.x), cy = Y(h.y) - 34 - heroUp(s), n = 16, lit = Math.ceil(n * s.stasisT / (s.stasisDur || 1));
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + i / n * Math.PI * 2;
       l.globalAlpha = k; l.fillStyle = i < lit ? '#e6f4ff' : '#4a6a90';
@@ -1222,7 +1268,7 @@ function createRenderer(canvas) {
     }
   }
   function drawKites(s, X, Y) {
-    const h = s.hero, reel = (HEROES[s.heroId] || {}).sprite === 'flyer', hx = X(h.x) + (h.facing < 0 ? -1 : 1) * (reel ? 8 : 4), hy = Y(h.y) - (reel ? 4 : 1);   // Летунья holds it from her reel
+    const h = s.hero, reel = (HEROES[s.heroId] || {}).sprite === 'flyer', hx = X(h.x) + (h.facing < 0 ? -1 : 1) * (reel ? 8 : 4), hy = Y(h.y) - (reel ? 4 : 1) - heroUp(s);   // Летунья holds it from her reel
     for (const w of s.weapons) {
       if (!w.kites || WEAPONS[w.id].kind !== 'kite') continue;
       const dragon = !!WEAPONS[w.id].evolved, lift = 6;
@@ -1924,7 +1970,7 @@ function createRenderer(canvas) {
   // pixels over its shadow, spinning, and leaves fading copies behind it when it whips round fast. Цепь возмездия's
   // chain glows red-hot and its balls burn while they rage after a wound
   function drawFlail(s, w, b, i, X, Y) {
-    const h = s.hero, hx = Math.round(X(h.x)) + h.facing * 3, hy = Math.round(Y(h.y)) + 1, gx = Math.round(X(b.x)), gy = Math.round(Y(b.y));
+    const h = s.hero, hx = Math.round(X(h.x)) + h.facing * 3, hy = Math.round(Y(h.y)) + 1 - heroUp(s), gx = Math.round(X(b.x)), gy = Math.round(Y(b.y));
     if (gx < -20 || gy < -20 || gx > W + 20 || gy > H + 20) return;
     const wrath = !!w.st.wrath, rage = w.rage > 0, lift = Math.round(FLAIL.lift * PPU), bx = gx, by = gy - lift, name = wrath ? 'flailBallW' : 'flailBall';
     const fr = Math.floor(s.t * 14 + i) % 4, fast = Math.max(0, Math.min(1, (b.f - 1.1) / 0.4));
@@ -2186,7 +2232,7 @@ function createRenderer(canvas) {
     if (s.over) return;
     for (const w of s.weapons) {
       if (!w.vines || WEAPONS[w.id].kind !== 'vine') continue;
-      const C = VINE_LOOK[w.st.ramp ? 'gorge' : 'vine'], cx = X(h.x), cy = Y(h.y) + 4;
+      const C = VINE_LOOK[w.st.ramp ? 'gorge' : 'vine'], cx = X(h.x), cy = Y(h.y) + 4 - heroUp(s);
       w.vines.forEach((v, vi) => {
         const live = !!v.id, k = live ? v.k : (v.fk || 0) * (v.fall / VINE.fall);
         if (k <= 0.02) return;
@@ -4078,6 +4124,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'mortar') glow(px, py + 2, 20, 'rgba(120,255,130,A)', 0.36 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'chalk') glow(px, py, 18, 'rgba(255,246,220,A)', 0.3 + Math.sin(s.t * 3.5) * 0.12);
       if (p.kind === 'starshard') {   // Падающая звезда: it shines and twinkles, and flickers in its last seconds
         const end = p.life < 5 ? 0.5 + 0.5 * Math.cos(p.life * 14) : 1;
@@ -4092,7 +4139,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -5063,6 +5110,7 @@ function createRenderer(canvas) {
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
     if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
+    if (inMortar(s) && !s.over) mortarRing(s, X, Y, false);   // Летучая ступа
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
@@ -5257,16 +5305,18 @@ function createRenderer(canvas) {
     if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });
     for (const w of s.weapons) if (w.balls && WEAPONS[w.id].kind === 'flail' && !s.over) w.balls.forEach((b, i) => actors.push({ ball: b, w, i, x: b.x, y: b.y }));   // just behind the hero when they stand on one spot
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
-    actors.push(h);
+    const aloft = inMortar(s) && !s.over;   // Летучая ступа: he flies over everyone's heads
+    actors.push(aloft ? { flyer: true, x: h.x, y: 1e9 } : h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern', lampsOn = s.omens.includes('lamps');   // Свет фонарей: lanterns marked
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
-      if (a === h) {
+      if (a === h || a.flyer) {
         if (s.shaft && s.shaft.ride) continue;   // Старая штольня: underground (the mound is drawn with the floor)
-        const fly = h.fly ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
+        const fly = h.fly && !h.fly.mortar ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * 30), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
-        if (h.fly) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
+        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * 30) - (aloft ? heroUp(s) : 0), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
+        else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
           shadow(sx, Y(h.y) + 12, Math.round(12 - fly * 6));
           for (let i = 0; i < 4; i++) {
             const q = (s.t * 5 + i / 4) % 1;
@@ -5286,7 +5336,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -5299,18 +5349,19 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
-        const fr = h.moving && !sail ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
-        if (!sail) rushWind(s, sx, sy, h);
+        const fr = h.moving && !sail && !aloft ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
+        if (!sail && !aloft) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
         if (!blink) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
         if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (aloft) mortarTub(s, sx, sy, true);
         heroCrown(s, sx, sy);
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
-        if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0)) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
+        if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
           const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
           l.globalAlpha = 0.2 + 0.5 * k; l.strokeStyle = '#ffd27a'; l.lineWidth = 1;
           l.beginPath(); l.ellipse(sx, sy + 1, R, R * 0.92, 0, 0, Math.PI * 2); l.stroke();
@@ -6408,7 +6459,8 @@ function createRenderer(canvas) {
 
     // a crowd in front of the hero (drawn after him, below his feet) hides him and his health: then he shows through
     // it, half seen and ringed in warm light, his bar on top. It fades in and out, so a foe passing by doesn't flicker it
-    if (seenHero) {
+    if (aloft) heroHid = 0;   // Летучая ступа: above them all
+    else if (seenHero) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
@@ -6910,6 +6962,7 @@ function createRenderer(canvas) {
         if (s.altar) light(X(s.altar.x), Y(s.altar.y) - 14, s.vow ? 46 : 34, 0.8);
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
+        if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
         if (s.mirage) light(X(s.mirage.x), Y(s.mirage.y), 30, 0.6);   // the double glimmers in the dark
         for (const c of s.gas) light(X(c.x), Y(c.y), c.r * PPU * (c.lit ? 1.4 : 0.8), c.lit ? 0.8 : 0.16 * Math.min(1, c.t / CONFIG.gas.rise));   // Гремучий газ glows faintly; a lit one burns bright
         if (s.wisps) {   // the marsh light shows from afar in the dark; the burning path lights its way
@@ -7378,6 +7431,45 @@ function createRenderer(canvas) {
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         for (let i = 0; i < 3; i++) { l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, cx + (i - 1) * 4, cy - 3 - k * (10 + i * 4), 2 + k * 4, 1.5 + k * 3, '#dfe8ec'); }
         l.globalAlpha = 1;
+      } else if (f.type === 'mortarup') {   // Летучая ступа: it leaps off the ground: a green ring runs out, dust and leaves whirl up after it
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 8 + 34 * Math.sqrt(k);
+        l.strokeStyle = `rgba(160,255,140,${(0.9 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;
+        l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2 + k * 3, d = 6 + 16 * k + (i % 3) * 2;
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 === 0 ? '#ecffd0' : i % 3 === 1 ? '#7fdc6a' : '#8a7a5a';
+          l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.45 - k * (14 + (i * 7) % 12)), i % 2 ? 2 : 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'mortarland') {   // …and comes down: a flash of witch-fire, dust running out to the ring, the ground cracked, its staves flying
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), S = CONFIG.props.mortar.squash, R1 = f.r * PPU, q = Math.min(1, k / 0.45), R = R1 * (0.25 + 0.75 * Math.sqrt(q));
+        l.globalAlpha = 0.75 * (1 - k); l.strokeStyle = '#1a1410'; l.lineWidth = 1;   // cracks
+        for (let i = 0; i < 9; i++) {
+          const a = i / 9 * Math.PI * 2 + 0.3, n = 4;
+          l.beginPath(); l.moveTo(cx, cy);
+          for (let j = 1; j <= n; j++) { const d = R1 * (0.5 + 0.35 * hash(i, 5)) * j / n * Math.min(1, k * 7), b = a + (hash(i * 7 + j, 11) - 0.5) * 0.5; l.lineTo(cx + Math.cos(b) * d, cy + Math.sin(b) * d * S); }
+          l.stroke();
+        }
+        l.globalAlpha = 1;
+        if (k < 0.25) { l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, 46, 'rgba(150,255,140,A)', 0.8 * (1 - k / 0.25)); l.globalCompositeOperation = 'source-over'; }
+        if (q < 1) {
+          l.strokeStyle = `rgba(30,24,16,${(0.6 * (1 - q)).toFixed(3)})`; l.lineWidth = 4;
+          l.beginPath(); l.ellipse(cx, cy, R, R * S, 0, 0, Math.PI * 2); l.stroke();
+          l.strokeStyle = `rgba(200,255,170,${(0.95 * (1 - q)).toFixed(3)})`; l.lineWidth = 2;
+          l.beginPath(); l.ellipse(cx, cy, R, R * S, 0, 0, Math.PI * 2); l.stroke();
+        }
+        for (let i = 0; i < 14; i++) {   // dust
+          const a = i / 14 * Math.PI * 2 + hash(i, 3), d = R1 * (0.35 + 0.5 * hash(i, 8)) * Math.sqrt(Math.min(1, k * 1.6));
+          l.globalAlpha = 0.55 * (1 - k); pxEllipse(l, cx + Math.cos(a) * d, cy + Math.sin(a) * d * S - k * 9, 3 + k * 5, 2 + k * 3.5, i % 2 ? '#b8ab92' : '#8f8472');
+        }
+        for (let i = 0; i < 12; i++) {   // staves and hoops
+          const a = Math.PI * 2 * (i + hash(i, 21)) / 12, v = 40 + 50 * hash(i, 4), tt = k * f.life, z = Math.max(0, (70 + 50 * hash(i, 9)) * tt - 190 * tt * tt), x = cx + Math.cos(a) * v * tt, y = cy + Math.sin(a) * v * tt * S - z, w = Math.floor(f.t * 14 + i) % 4;
+          l.globalAlpha = Math.min(1, (1 - k) * 2.5); l.fillStyle = i % 4 === 3 ? '#8b98a8' : i % 2 ? '#a8754a' : '#5c3a22';
+          if (w === 0) l.fillRect(Math.round(x) - 3, Math.round(y), 6, 2); else if (w === 2) l.fillRect(Math.round(x), Math.round(y) - 3, 2, 6);
+          else for (let j = -2; j <= 2; j++) l.fillRect(Math.round(x) + j, Math.round(y) + (w === 1 ? j : -j), 2, 1);
+        }
+        l.globalAlpha = 1;
+        if (f.n >= 5) { const z = Math.round(Math.min(1, k * 5) * 8); l.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4; digits(cx, cy - 46 - z, '×' + f.n, f.t < 0.08 ? '#ffffff' : '#c8ff9a', 2); l.globalAlpha = 1; }   // how many it fell on
       } else if (f.type === 'geyserland') {   // he comes down: a ring of ash runs out over the reach of the thud, dust kicks up
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU * (0.35 + 0.65 * Math.sqrt(k));
         l.strokeStyle = `rgba(30,22,24,${(0.6 * (1 - k)).toFixed(2)})`; l.lineWidth = 3;

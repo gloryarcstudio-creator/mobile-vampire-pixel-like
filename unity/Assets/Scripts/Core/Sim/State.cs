@@ -484,6 +484,7 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double mortarN = double.NaN, mortarLands = double.NaN, mortarHits = double.NaN, mortarKills = double.NaN, mortarBest = double.NaN;   // Летучая ступа
         public double packNext = double.NaN, packHowls = double.NaN, packRushes = double.NaN, packSprung = double.NaN, packBites = double.NaN, packCrashes = double.NaN, packDowned = double.NaN, packBest = double.NaN, packFelled = double.NaN, packScared = double.NaN;   // Седая волчица: when another may come, howls, springs, wolves that sprang, bites landed, times they ran into each other, wolves stunned, the most at once, leaders felled, wolves scared off
         public double elkNext = double.NaN, elkRages = double.NaN, elkCharges = double.NaN, elkGored = double.NaN, elkKills = double.NaN, elkHits = double.NaN, elkLeft = double.NaN, elkCalmed = double.NaN;   // Сохатый
         public double toadSnaps = double.NaN, toadSndT = double.NaN;   // Жабий язык
@@ -2378,6 +2379,8 @@ namespace Twilight.Core
     // s.hero.fly
     public sealed partial class HeroFly
     {
+        public bool mortar, told;   // Летучая ступа: aboard the flying mortar; the ring where it comes down has shown
+        public double end = double.NaN;   // …when it comes down
         public double v = double.NaN;
         public double t0 = double.NaN;
         public double air = double.NaN;

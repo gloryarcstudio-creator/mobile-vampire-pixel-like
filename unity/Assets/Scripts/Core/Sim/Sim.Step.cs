@@ -62,7 +62,8 @@ namespace Twilight.Core
             if (il > 1) { ix /= il; iy /= il; }
             s.pace = Min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
             if (h.chillT > 0) h.chillT -= dt;
-            h.wade = T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot))) || iceOpenAt(s, h.x, h.y + CONFIG.bog.foot);   // knee-deep in the mire (or in a puddle a Кикимора threw)
+            bool air = inMortar(s);   // Летучая ступа: up in the air nothing on the ground holds him
+            h.wade = !air && (T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot))) || iceOpenAt(s, h.x, h.y + CONFIG.bog.foot));   // knee-deep in the mire (or in a puddle a Кикимора threw)
             var B = CONFIG.omen.beast; bool beast = hasOmen(s, "beast") && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
             if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.Add("beast"); }   // the growl, not again while health hovers at the line
             s.beastOn = beast;
@@ -74,14 +75,15 @@ namespace Twilight.Core
             }
             double sp = CONFIG.hero.speed * (1 - CONFIG.pouch.slow * load) * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - Or(s.latchSlow, 0))   // Лесной клещ: ticks weigh him down
                 * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES["trapper"].rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
-                * (s.plough != null && s.plough.held ? CONFIG.plough.slow : 1);   // Обережная борозда: dragging the plough
+                * (s.plough != null && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
+                * (air ? CONFIG.props.mortar.speed : 1);
             if (s.dashCd > 0) s.dashCd -= dt;
             if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore)
             {   // Ветер в сапогах: a stored dash is back
                 s.dashSpare++; s.events.Add("dashback");
                 if (s.dashSpare < st.dashMore) s.spareCd += s.spareMax;   // and the next one starts to fill (two in store: the herald with the boots)
             }
-            double grip = iceGrip(s);
+            double grip = air ? 0 : iceGrip(s);
             Foe puller = null;
             if (h.pullT > 0)
             {   // on a marsh angler's line: a dash tears free, and so does his death
@@ -111,7 +113,7 @@ namespace Twilight.Core
             }
             else if (h.dashT > 0)
             {   // mid-dash the stick, the mire and the wind do not count
-                var D = CONFIG.dash; double k = Min(dt, h.dashT), v = h.fly != null ? h.fly.v : D.dist / D.dur;   // Гейзеры: thrown by the steam, slower and longer
+                var D = CONFIG.dash; double k = Min(dt, h.dashT), v = h.fly != null && !air ? h.fly.v : D.dist / D.dur;   // Гейзеры: thrown by the steam, slower and longer
                 h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
                 if (T(grip)) { h.vx = h.dashX * sp; h.vy = h.dashY * sp; h.slip = 0; }   // on ice the dash goes on as a skid
                 if (s.stats.feather > 0 && h.fly == null) dashCut(s, h);
@@ -132,8 +134,8 @@ namespace Twilight.Core
                 h.x += vx * dt + Or(s.wind, 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
             }
             else if (T(grip)) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
-            if (s.mounds.Count > 0 && !under && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
-            if (s.vein != null && !under) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
+            if (s.mounds.Count > 0 && !under && !air && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
+            if (s.vein != null && !under && !air) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
             h.moving = il > 0.05 || riding || under;
             s.stillT = h.moving || h.dashT > 0 || (T(grip) && Hypot(h.vx, h.vy) > 5) ? 0 : Or(s.stillT, 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
             bool lull = hasOmen(s, "lull") && s.stillT >= CONFIG.omen.lull.still;
@@ -186,6 +188,7 @@ namespace Twilight.Core
             if (s.gas.Count > 0 || s.t >= s.gasT) gasSystem(s, dt);
             if (s.vein != null || s.t >= s.veinT) veinSystem(s, dt);
             if (s.shaft != null || s.t >= s.shaftT) shaftSystem(s, dt);
+            if (inMortar(s)) mortarSystem(s);   // Летучая ступа
             if (s.geysers.Count > 0 || s.t >= s.geyserT || s.hero.fly != null) geyserSystem(s, dt);
             if (s.spring != null || s.t >= s.springT) springSystem(s, dt);
             funnelSystem(s, dt);
@@ -214,7 +217,7 @@ namespace Twilight.Core
             if (s.pend != null || s.t >= s.pendT) pendSystem(s, dt);
             if (s.mirage != null) mirageSystem(s, dt);
             if (st.mark > 0 || !Undef(s.markId)) markSystem(s);
-            weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
+            weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
             if (s.fliesT > 0) fliesSystem(s, dt);
             if (s.cache != null) cacheSystem(s, dt);
             captiveSystem(s, dt);

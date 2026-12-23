@@ -209,7 +209,7 @@ namespace Twilight.Core
         // chain glows red-hot and its balls burn while they rage after a wound
         static void drawFlail(Game s, Weapon w, WeaponBall b, double i, Func<double, double> X, Func<double, double> Y)
         {
-          var h = s.hero; double hx = Round(X(h.x)) + h.facing * 3; double hy = Round(Y(h.y)) + 1; double gx = Round(X(b.x)); double gy = Round(Y(b.y));
+          var h = s.hero; double hx = Round(X(h.x)) + h.facing * 3; double hy = Round(Y(h.y)) + 1 - heroUp(s); double gx = Round(X(b.x)); double gy = Round(Y(b.y));
           if (gx < -20 || gy < -20 || gx > W + 20 || gy > H + 20) return;
           var wrath = T(w.st.wrath); var rage = w.rage > 0; double lift = Round(FLAIL.lift * PPU); var bx = gx; var by = gy - lift; var name = wrath ? "flailBallW" : "flailBall";
           double fr = Floor(s.t * 14 + i) % 4; double fast = Max(0, Min(1, (b.f - 1.1) / 0.4));
@@ -545,7 +545,7 @@ namespace Twilight.Core
           if (s.over) return;
           for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
             if (!T(w.vines) || WEAPONS[w.id].kind != "vine") continue;
-            var C = VINE_LOOK[T(w.st.ramp) ? "gorge" : "vine"]; var cx = X(h.x); var cy = Y(h.y) + 4;
+            var C = VINE_LOOK[T(w.st.ramp) ? "gorge" : "vine"]; var cx = X(h.x); var cy = Y(h.y) + 4 - heroUp(s);
             for (int vi = 0; vi < w.vines.Count; vi++) { var v = w.vines[vi];
               var live = T(v.id); var k = live ? v.k : (Or(v.fk, 0)) * (v.fall / VINE.fall);
               if (k <= 0.02) continue;

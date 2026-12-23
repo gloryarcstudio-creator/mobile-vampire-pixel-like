@@ -206,7 +206,8 @@ namespace Twilight.Core
 
         // a crowd in front of the hero (drawn after him, below his feet) hides him and his health: then he shows through
         // it, half seen and ringed in warm light, his bar on top. It fades in and out, so a foe passing by doesn't flicker it
-        if (T(seenHero)) {
+        if (aloft) heroHid = 0;   // Летучая ступа: above them all
+        else if (T(seenHero)) {
           var fr = seenHero.fr; var sx = seenHero.sx; var sy = seenHero.sy; var blink = seenHero.blink; var hi = actors.IndexOf(heroActor);
           double over = 0;
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
@@ -720,6 +721,7 @@ namespace Twilight.Core
             if (T(s.altar)) light(X(s.altar.x), Y(s.altar.y) - 14, T(s.vow) ? 46 : 34, 0.8);
             if (T(s.trader)) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
             if (T(s.captive)) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
+            if (Sim.inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
             if (T(s.mirage)) light(X(s.mirage.x), Y(s.mirage.y), 30, 0.6);   // the double glimmers in the dark
             for (var (l_c, i_c) = (s.gas, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; light(X(c.x), Y(c.y), c.r * PPU * (c.lit ? 1.4 : 0.8), c.lit ? 0.8 : 0.16 * Min(1, c.t / CONFIG.gas.rise)); }   // Гремучий газ glows faintly; a lit one burns bright
             if (T(s.wisps)) {   // the marsh light shows from afar in the dark; the burning path lights its way

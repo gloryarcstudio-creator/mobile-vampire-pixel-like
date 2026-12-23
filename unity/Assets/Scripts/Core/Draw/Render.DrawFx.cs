@@ -423,6 +423,45 @@ namespace Twilight.Core
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y);
             for (int i = 0; i < 3; i++) { l.globalAlpha = 0.45 * (1 - k); pxEllipse(l, cx + (i - 1) * 4, cy - 3 - k * (10 + i * 4), 2 + k * 4, 1.5 + k * 3, "#dfe8ec"); }
             l.globalAlpha = 1;
+          } else if (f.type == "mortarup") {   // Летучая ступа: it leaps off the ground: a green ring runs out, dust and leaves whirl up after it
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 8 + 34 * Sqrt(k);
+            l.strokeStyle = $"rgba(160,255,140,{(0.9 * (1 - k)).toFixed(3)})"; l.lineWidth = 2;
+            l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 12; i++) {
+              double a = (double)i / 12 * PI * 2 + k * 3, d = 6 + 16 * k + (i % 3) * 2;
+              l.globalAlpha = 1 - k; l.fillStyle = i % 3 == 0 ? "#ecffd0" : i % 3 == 1 ? "#7fdc6a" : "#8a7a5a";
+              l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.45 - k * (14 + (i * 7) % 12)), i % 2 != 0 ? 2 : 1, 1);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "mortarland") {   // …and comes down: a flash of witch-fire, dust running out to the ring, the ground cracked, its staves flying
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y), S = CONFIG.props.mortar.squash, R1 = f.r * PPU, q = Min(1, k / 0.45), R = R1 * (0.25 + 0.75 * Sqrt(q));
+            l.globalAlpha = 0.75 * (1 - k); l.strokeStyle = "#1a1410"; l.lineWidth = 1;   // cracks
+            for (int i = 0; i < 9; i++) {
+              double a = (double)i / 9 * PI * 2 + 0.3; int n = 4;
+              l.beginPath(); l.moveTo(cx, cy);
+              for (int j = 1; j <= n; j++) { double d = R1 * (0.5 + 0.35 * hash(i, 5)) * j / n * Min(1, k * 7), b = a + (hash(i * 7 + j, 11) - 0.5) * 0.5; l.lineTo(cx + Cos(b) * d, cy + Sin(b) * d * S); }
+              l.stroke();
+            }
+            l.globalAlpha = 1;
+            if (k < 0.25) { l.globalCompositeOperation = "lighter"; glow(cx, cy - 4, 46, "rgba(150,255,140,A)", 0.8 * (1 - k / 0.25)); l.globalCompositeOperation = "source-over"; }
+            if (q < 1) {
+              l.strokeStyle = $"rgba(30,24,16,{(0.6 * (1 - q)).toFixed(3)})"; l.lineWidth = 4;
+              l.beginPath(); l.ellipse(cx, cy, R, R * S, 0, 0, PI * 2); l.stroke();
+              l.strokeStyle = $"rgba(200,255,170,{(0.95 * (1 - q)).toFixed(3)})"; l.lineWidth = 2;
+              l.beginPath(); l.ellipse(cx, cy, R, R * S, 0, 0, PI * 2); l.stroke();
+            }
+            for (int i = 0; i < 14; i++) {   // dust
+              double a = (double)i / 14 * PI * 2 + hash(i, 3), d = R1 * (0.35 + 0.5 * hash(i, 8)) * Sqrt(Min(1, k * 1.6));
+              l.globalAlpha = 0.55 * (1 - k); pxEllipse(l, cx + Cos(a) * d, cy + Sin(a) * d * S - k * 9, 3 + k * 5, 2 + k * 3.5, i % 2 != 0 ? "#b8ab92" : "#8f8472");
+            }
+            for (int i = 0; i < 12; i++) {   // staves and hoops
+              double a = PI * 2 * (i + hash(i, 21)) / 12, v = 40 + 50 * hash(i, 4), tt = k * f.life, z = Max(0, (70 + 50 * hash(i, 9)) * tt - 190 * tt * tt), x = cx + Cos(a) * v * tt, y = cy + Sin(a) * v * tt * S - z, w = Floor(f.t * 14 + i) % 4;
+              l.globalAlpha = Min(1, (1 - k) * 2.5); l.fillStyle = i % 4 == 3 ? "#8b98a8" : i % 2 != 0 ? "#a8754a" : "#5c3a22";
+              if (w == 0) l.fillRect(Round(x) - 3, Round(y), 6, 2); else if (w == 2) l.fillRect(Round(x), Round(y) - 3, 2, 6);
+              else for (int j = -2; j <= 2; j++) l.fillRect(Round(x) + j, Round(y) + (w == 1 ? j : -j), 2, 1);
+            }
+            l.globalAlpha = 1;
+            if (f.n >= 5) { var z = Round(Min(1, k * 5) * 8); l.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4; digits(cx, cy - 46 - z, "×" + JsNum.ToString(f.n), f.t < 0.08 ? "#ffffff" : "#c8ff9a", 2); l.globalAlpha = 1; }   // how many it fell on
           } else if (f.type == "geyserland") {   // he comes down: a ring of ash runs out over the reach of the thud, dust kicks up
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var R = f.r * PPU * (0.35 + 0.65 * Sqrt(k));
             l.strokeStyle = ("rgba(30,22,24," + ((0.6 * (1 - k)).toFixed(2)) + ")"); l.lineWidth = 3;

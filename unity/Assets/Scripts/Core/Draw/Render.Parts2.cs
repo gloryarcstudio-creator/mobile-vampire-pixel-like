@@ -216,7 +216,7 @@ namespace Twilight.Core
         // the way through the throw
         static void drawLassos(Game s, Func<double, double> X, Func<double, double> Y)
         {
-          var h = s.hero; double hx = X(h.x) + Or(h.facing, 1) * 5, hy = Y(h.y) + 1;
+          var h = s.hero; double hx = X(h.x) + Or(h.facing, 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
           foreach (var e in s.enemies)
           {
             var L = e.lasso;
@@ -276,7 +276,7 @@ namespace Twilight.Core
             l.globalAlpha = 0.06 * k;
             l.fillRect(0, 0, W, t); l.fillRect(0, H - t, W, t); l.fillRect(0, t, t, H - 2 * t); l.fillRect(W - t, t, t, H - 2 * t);
           }
-          var h = s.hero; double cx = X(h.x), cy = Y(h.y) - 34, n = 16, lit = Math.Ceiling(n * s.stasisT / Or(s.stasisDur, 1));
+          var h = s.hero; double cx = X(h.x), cy = Y(h.y) - 34 - heroUp(s), n = 16, lit = Math.Ceiling(n * s.stasisT / Or(s.stasisDur, 1));
           for (int i = 0; i < n; i++)
           {
             double a = -PI / 2 + i / n * PI * 2;
@@ -302,7 +302,7 @@ namespace Twilight.Core
         }
         static void drawKites(Game s, Func<double, double> X, Func<double, double> Y)
         {
-          var h = s.hero; var reel = HEROES[s.heroId]?.sprite == "flyer"; var hx = X(h.x) + (h.facing < 0 ? -1 : 1) * (reel ? 8 : 4); var hy = Y(h.y) - (reel ? 4 : 1);   // Летунья holds it from her reel
+          var h = s.hero; var reel = HEROES[s.heroId]?.sprite == "flyer"; var hx = X(h.x) + (h.facing < 0 ? -1 : 1) * (reel ? 8 : 4); var hy = Y(h.y) - (reel ? 4 : 1) - heroUp(s);   // Летунья holds it from her reel
           for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
             if (!T(w.kites) || WEAPONS[w.id].kind != "kite") continue;
             var dragon = T(WEAPONS[w.id].evolved); double lift = 6;

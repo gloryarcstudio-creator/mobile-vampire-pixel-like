@@ -120,6 +120,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
+            if (double.IsNaN(s.mortarN)) { s.mortarN = 0; s.mortarLands = 0; s.mortarHits = 0; s.mortarKills = 0; s.mortarBest = 0; }   // C280
             if (double.IsNaN(s.packNext)) { s.packNext = 0; s.packHowls = 0; s.packRushes = 0; s.packSprung = 0; s.packBites = 0; s.packCrashes = 0; s.packDowned = 0; s.packBest = 0; s.packFelled = 0; s.packScared = 0; }   // C279
             if (double.IsNaN(s.elkNext)) s.elkNext = 0; if (double.IsNaN(s.elkRages)) s.elkRages = 0; if (double.IsNaN(s.elkCharges)) s.elkCharges = 0; if (double.IsNaN(s.elkGored)) s.elkGored = 0;
             if (double.IsNaN(s.elkKills)) s.elkKills = 0; if (double.IsNaN(s.elkHits)) s.elkHits = 0; if (double.IsNaN(s.elkLeft)) s.elkLeft = 0; if (double.IsNaN(s.elkCalmed)) s.elkCalmed = 0;   // and before Сохатый (C258)
@@ -149,7 +150,8 @@ namespace Twilight.Core
             s.boss = s.enemies.Find(e => e.id == bossId);
             s.props = (s.props ?? new List<Foe>()).FindAll(p => !p.dead);
             s.risers = (s.risers ?? new List<Riser>()).FindAll(r => r.e != null && ENEMIES.Has(r.e.type));
-            s.hero.fly = null; s.hero.dashT = 0;
+            if (!inMortar(s)) s.hero.fly = null;
+            s.hero.dashT = 0;
             if (s.wisps != null && s.wisps.flare != null) s.wisps = null;
             s.murkCue = -1e9;
             s.killsSeen = s.kills;

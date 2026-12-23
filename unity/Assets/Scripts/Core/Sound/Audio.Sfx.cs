@@ -45,10 +45,10 @@ namespace Twilight.Core.Sound
             ["hurt"] = 250, ["heal"] = 200, ["levelup"] = 450, ["pick"] = 250, ["chest"] = 350, ["chestopen"] = 700,
             ["evoopen"] = 900, ["evolve"] = 700, ["elite"] = 450, ["elitedown"] = 600, ["boss"] = 700, ["bossin"] = 600,
             ["bossdown"] = 900, ["starshard"] = 500, ["magnet"] = 400, ["freeze"] = 450, ["drum"] = 450, ["flies"] = 400,
-            ["ward"] = 400, ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450, ["revive"] = 600, ["omen"] = 600,
-            ["vowkept"] = 600, ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300, ["lorddown"] = 900, ["enrage"] = 600,
-            ["guardrage"] = 600, ["dewbloom"] = 500, ["finale"] = 900, ["cavein"] = 500, ["gasboom"] = 350, ["avalhit"] = 450,
-            ["siegelock"] = 250, ["shackle"] = 300, ["gameover"] = 900, ["victory"] = 1000
+            ["ward"] = 400, ["mortarup"] = 500, ["mortarland"] = 500, ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450,
+            ["revive"] = 600, ["omen"] = 600, ["vowkept"] = 600, ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300,
+            ["lorddown"] = 900, ["enrage"] = 600, ["guardrage"] = 600, ["dewbloom"] = 500, ["finale"] = 900, ["cavein"] = 500,
+            ["gasboom"] = 350, ["avalhit"] = 450, ["siegelock"] = 250, ["shackle"] = 300, ["gameover"] = 900, ["victory"] = 1000
         };
 
         Dictionary<string, (double ms, Action fn)> SFX;
@@ -379,6 +379,13 @@ namespace Twilight.Core.Sound
                 ["mirage"] = (400, () => { tone(820, 420, 0.06, "square", 0.012); Each(new double[] { 622, 740, 932, 1245 }, (f, i) => { tone(f, f * 1.02, 0.4, "sine", 0.014, 0.05 + i * 0.07); tone(f * 1.007, f * 0.99, 0.4, "triangle", 0.007, 0.06 + i * 0.07); }); }),
                 // Свет фонарей: a lantern lights somewhere near: a soft two-note chime, like a wick catching
                 ["lampup"] = (800, () => { tone(1319, 1319, 0.25, "sine", 0.009); tone(1976, 1976, 0.3, "sine", 0.007, 0.09); tone(660, 680, 0.2, "triangle", 0.004, 0.02); }),
+                // Летучая ступа: old wood creaks, a gust swells and a crooked little tune hops up as it leaves the ground; the same hop alone
+                // for a fresh one in the air; the time running out (two knocks on the tub, a whistle starting to fall); the crash: a deep
+                // thud, staves clattering apart and a last cackle of witch-fire
+                ["mortarup"] = (400, () => { tone(190, 130, 0.14, "sawtooth", 0.016); tone(150, 240, 0.16, "sawtooth", 0.012, 0.1); roar(0.7, 0.05, 0.6); Each(new double[] { 392, 466, 587, 740, 932 }, (f, i) => tone(f, f * 1.03, 0.13, "triangle", 0.02, 0.12 + i * 0.075)); tone(220, 700, 0.6, "sine", 0.018, 0.1); }),
+                ["mortarmore"] = (300, () => { Each(new double[] { 587, 740, 932 }, (f, i) => tone(f, f * 1.03, 0.12, "triangle", 0.018, i * 0.07)); roar(0.3, 0.03, 0.5); }),
+                ["mortarwarn"] = (600, () => { tone(240, 170, 0.07, "square", 0.022); tone(240, 170, 0.07, "square", 0.022, 0.16); tone(1480, 620, 1.5, "sine", 0.012, 0.3); tone(1492, 612, 1.5, "triangle", 0.005, 0.3); }),
+                ["mortarland"] = (400, () => { tone(120, 30, 0.5, "sine", 0.11); tone(260, 55, 0.18, "square", 0.035); roar(0.45, 0.07, 0.05); Each(new double[] { 0.05, 0.11, 0.16, 0.24, 0.33 }, (d, i) => tone(520 - i * 60, 240 - i * 20, 0.05, "square", 0.018 - i * 0.002, d)); Each(new double[] { 932, 740, 988 }, (f, i) => tone(f, f * 0.94, 0.12, "triangle", 0.012, 0.2 + i * 0.08)); }),
                 // Обережный мел: a dry scratch running round as the circle is drawn, then a low hum and a soft bell; a shot crumbling on
                 // the line (a dull tick and a sift of grit); the circle wearing out (the line flares up with a bright note and a low thump,
                 // dust sifts down, the hum sinks away)

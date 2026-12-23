@@ -336,7 +336,7 @@ namespace Twilight.Core
           if (p.end != null) { if ((p.endT += dt) >= C.fade) s.plough = null; return; }
           p.t += dt;
           if (!p.held) {
-            if (h.hp > 0 && !s.over && Hypot(h.x - p.x, (h.y + foot - p.y) / 0.8) < C.take) {   // he takes its handles
+            if (h.hp > 0 && !s.over && h.fly == null && Hypot(h.x - p.x, (h.y + foot - p.y) / 0.8) < C.take) {   // he takes its handles
               p.held = true; p.ht = 0; s.ploughTaken++;
               p.pts.Add(new FurrowPt { x = p.x, y = p.y });
               addFx(s, new Fx { type = "puff", x = p.x, y = p.y, r = 6, t = 0, life = 0.45 });
@@ -733,7 +733,7 @@ namespace Twilight.Core
           if (T(b.end)) { if ((b.endT += dt) >= C.fade) s.sail = null; return; }
           b.t += dt;
           if (!b.ride) {
-            if (h.hp > 0 && !s.over && Hypot(h.x - b.x, (h.y + foot - b.y) / 0.8) < C.board) {   // aboard: she sets off the way he was going
+            if (h.hp > 0 && !s.over && h.fly == null && Hypot(h.x - b.x, (h.y + foot - b.y) / 0.8) < C.board) {   // aboard: she sets off the way he was going
               b.ride = true; b.rt = 0; s.sailRides++;
               if (h.moving) b.a = Atan2(h.dirY, h.dirX);
               h.x = b.x; h.y = b.y - foot; h.dashT = 0; h.snareT = 0; h.vx = h.vy = 0;

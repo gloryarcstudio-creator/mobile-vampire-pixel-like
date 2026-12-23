@@ -7124,6 +7124,58 @@ function mkKey() {
   PF.px(p, 1, 6, R.red[2]); PF.px(p, 0, 7, R.red[1]); PF.px(p, 1, 8, R.red[2]);   // the cord
   return PF.outline(p);
 }
+// Летучая ступа: a witch's mortar, a tub of dark old staves narrow at the waist and flared at the foot, two iron hoops, a
+// carved eye on its belly that glows green. `mortarTub` part 0: the whole of it, dark inside (drawn behind him who stands in
+// it); part 1: its front from the rim's near edge down (drawn over his legs). `mortarBroom`: her besom, f = where it is in its sweep.
+// `mortar`: the small one lying in wait by a broken lantern, its broom stuck in it
+const MORTAR_WOOD = ['#1c110c', '#3a2417', '#5c3a22', '#815433', '#a8754a'], WITCH_FIRE = ['#0f3a24', '#1f7a44', '#4fc96a', '#9ff58c', '#ecffd0'];
+function mortarBody(p, cx, y0, H, R0, front) {
+  const half = q => R0 * (q < 0.72 ? 1 - 0.34 * Math.sin(q / 0.72 * Math.PI / 2) : 0.66 + 0.22 * (q - 0.72) / 0.28), rim = R0 * 0.3;
+  if (!front) { PF.ellipse(p, cx, y0, R0, rim, MORTAR_WOOD, { bias: 0.6, rim: false }); PF.ellipse(p, cx, y0 + 0.4, R0 - 1.6, rim - 0.9, MORTAR_WOOD, { flat: 0, rim: false }); }
+  PF.fill(p, cx - R0 - 1, y0 - 1, cx + R0 + 1, y0 + H + rim, (x, y) => {
+    const u = (x - cx) / R0, top = y0 + rim * Math.sqrt(Math.max(0, 1 - u * u)), q = (y - y0) / H;
+    if (y < top || q < 0) return null;
+    const w = half(Math.min(1, q)), v = (x - cx) / w;
+    if (Math.abs(v) > 1 || y > y0 + H + rim * 0.6 * Math.sqrt(Math.max(0, 1 - v * v))) return null;
+    return [v * 0.9, -0.1, Math.sqrt(Math.max(0, 1 - v * v * 0.8))];
+  }, MORTAR_WOOD, { bias: 0.4, rim: false });
+  for (let y = Math.floor(y0); y <= y0 + H + rim; y++) for (const a of [-0.78, -0.42, 0, 0.42, 0.78]) {   // the seams between the staves
+    const q = (y - y0) / H; if (q < 0.16) continue;
+    const x = Math.floor(cx + half(Math.min(1, q)) * a); if (PF.get(p, x, y)) PF.px(p, x, y, MORTAR_WOOD[1]);
+  }
+  for (const q of [0.24, 0.8]) {   // the hoops
+    const w = half(q);
+    for (let x = Math.ceil(cx - w); x < cx + w; x++) { const u = (x + 0.5 - cx) / w, y = Math.floor(y0 + q * H + rim * 0.8 * Math.sqrt(Math.max(0, 1 - u * u))); if (PF.get(p, x, y)) PF.px(p, x, y, R.steel[u < -0.35 && u > -0.75 ? 3 : u > 0.6 ? 0 : 1]); }
+  }
+}
+function mkMortarTub(f) {
+  const p = PF.create(27, 25);
+  mortarBody(p, 13.5, 5, 15, 11.5, f === 1);
+  const g = WITCH_FIRE;   // the carved eye
+  for (const [x, y, c] of [[10, 14, 2], [11, 13, 3], [12, 12, 3], [13, 12, 3], [14, 12, 3], [15, 13, 3], [16, 14, 2], [11, 15, 2], [12, 16, 2], [13, 16, 2], [14, 16, 2], [15, 15, 2], [13, 13, 4], [13, 14, 4], [13, 15, 3]]) PF.px(p, x, y, g[c]);
+  return PF.outline(p);
+}
+function mkMortarBroom(f) {   // the handle up in her hand at (15, 3), the twigs swinging behind: f 0 far back, 1 down, 2 forward
+  const p = PF.create(26, 30), [ex, ey] = [[5, 21], [10, 25], [16, 26]][f], hx = 19, hy = 3;
+  PF.line(p, hx, hy, ex, ey, MORTAR_WOOD[4]); PF.line(p, hx + 1, hy, ex + 1, ey, MORTAR_WOOD[2]);
+  const dx = ex - hx, dy = ey - hy, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, straw = ['#5a4018', '#8a6526', '#c09a40', '#e8cc78'];
+  for (let i = -3; i <= 3; i++) for (let j = 0; j < 8; j++) {
+    const s = i * (0.35 + j * 0.13), x = ex - ux * 3 + ux * j - uy * s, y = ey - uy * 3 + uy * j + ux * s;
+    if (j === 7 && i % 2) continue;
+    PF.px(p, x, y, straw[(i + 3 + j) % 3 + (i < 0 ? 1 : 0)]);
+  }
+  for (let i = -1; i <= 1; i++) PF.px(p, ex - ux * 2 - uy * i, ey - uy * 2 + ux * i, R.red[2]);   // the binding
+  return PF.outline(p);
+}
+function mkMortar(f) {
+  const p = PF.create(17, 20);
+  PF.line(p, 9, 8, 14, 1, MORTAR_WOOD[4]); PF.line(p, 10, 8, 15, 1, MORTAR_WOOD[2]);   // the broom's handle
+  mortarBody(p, 7.5, 8, 8, 6.5, false);
+  PF.line(p, 9, 8, 11, 5, MORTAR_WOOD[4]);
+  const g = WITCH_FIRE;
+  for (const [x, y, c] of [[5, 13, 2], [6, 12, 3], [7, 12, 3], [8, 12, 3], [9, 13, 2], [6, 14, 2], [7, 14, 2], [8, 14, 2], [7, 13, 4]]) PF.px(p, x, y, g[Math.min(4, c + (f ? 1 : 0))]);
+  return PF.outline(p);
+}
 // Обережный мел: a thick stick of white chalk lying aslant, its writing end worn round, tied about the middle with a red
 // thread whose ends hang loose; a ward sign scratched near its end, crumbs of chalk dust by it
 const CHALK = ['#6d6656', '#b4ab94', '#e4dece', '#f7f4ea', '#ffffff'];
@@ -7760,6 +7812,9 @@ const SPRITES = {
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
   chalk:    { n: 1, make: () => mkChalk() },
+  mortar:   { n: 2, make: mkMortar },
+  mortarTub: { n: 2, make: mkMortarTub },
+  mortarBroom: { n: 3, make: mkMortarBroom },
   cache:    { n: 1, make: () => mkCache() },
   charmStone: { n: 4, make: f => mkCharmStone(f) },
   vein:      { n: 6, make: f => mkVein(f) },
