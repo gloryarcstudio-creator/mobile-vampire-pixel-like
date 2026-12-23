@@ -102,6 +102,11 @@ namespace Twilight.Core.Sound
                 // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
                 // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
                 ["leafmend"] = (900, () => { puff(0.18, 0.025); tone(523, 659, 0.22, "triangle", 0.02, 0.03); tone(784, 880, 0.3, "sine", 0.016, 0.12); }),   // Подорожник: a leafy rustle and a soft rising chime as the wound mends
+                // Шапка-невидимка: a breath of air and four notes running up as he goes; running down and muffled as he comes back; a small
+                // chime when the cap is ready again
+                ["haton"] = (250, () => { puff(0.22, 0.02); Each(new double[] { 660, 880, 1175, 1568 }, (f, i) => tone(f, f * 1.03, 0.13, "sine", 0.02 - i * 0.003, i * 0.045)); tone(240, 900, 0.2, "triangle", 0.012); }),
+                ["hatoff"] = (250, () => { puff(0.14, 0.014); Each(new double[] { 1175, 880, 659 }, (f, i) => tone(f, f * 0.97, 0.11, "sine", 0.014, i * 0.05)); tone(700, 260, 0.16, "triangle", 0.009); }),
+                ["hatready"] = (400, () => { tone(1319, 1319, 0.09, "sine", 0.007); tone(1760, 1760, 0.16, "sine", 0.007, 0.08); }),
                 // Часы с кукушкой: a wooden tick, a tock, then the call itself, a falling third over a puff of bellows
                 ["cucktick"] = (120, () => { tone(1900, 1500, 0.025, "square", 0.009); tone(760, 700, 0.03, "triangle", 0.016); }),
                 ["cucktock"] = (120, () => { tone(1400, 1100, 0.03, "square", 0.009); tone(560, 510, 0.035, "triangle", 0.018); }),

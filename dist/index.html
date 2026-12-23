@@ -792,6 +792,11 @@ const CONFIG = {
           // hero, then the cuckoo calls once a level, `beat` s apart; at each call every weapon works `extra` times more on top
           // of its own pace for `rush` s. With no foe within `near` the hands wait. `shut` s it takes to fade
           cuckoo: { first: 5, every: 15, warn: 1.2, beat: 0.7, rush: 0.3, extra: 4, near: 130, shut: 0.5 },
+          // Шапка-невидимка: when it is rested, a foe's blow that would wound the hero lands on thin air (`grace` s nothing else
+          // can wound him either) and the cap hides him for dur + durPer × (level − 1) s: all but guardians, elites and the Lord
+          // lose him, rush (`rush` × their pace) to where they last saw him and mill about there within `claw`, doing nothing
+          // else, and he walks right through them. Then it rests rest + restPer × (level − 1) s
+          hat: { dur: 2, durPer: 0.5, rest: 24, restPer: -2, first: 2, grace: 0.4, rush: 1.25, claw: 9 },
           // Охотничий рог: every need + needPer × (level − 1) foes felled in one streak (Серия: no wound, no pause over
           // CONFIG.streak.gap) the horn sounds, though never again within rest + restPer × (level − 1) s of the last call
           // (the count runs on meanwhile): every foe within (r + rPer × level) × area is thrown back kb (elites a third of
@@ -2368,10 +2373,13 @@ const PASSIVES = {
   // Часы с кукушкой: every so often a cuckoo calls, and at each call every weapon strikes several times over (CONFIG.hero.cuckoo,
   // cuckooSystem in core.js)
   cuckoo:  { name: 'Часы с кукушкой', icon: 'iCuckoo', max: 5, stat: 'cuckoo', per: 1, text: 'Раз в 15 секунд кукует кукушка, и на каждое «ку-ку» всё твоё оружие бьёт наперебой. С уровнем кукует дольше' },
+  // Шапка-невидимка: a blow finds nobody there, the hero has vanished for a while, and the crowd rushes to where it last saw him
+  // (CONFIG.hero.hat, hurtHero → hatOn and hatSystem in core.js)
+  hat:     { name: 'Шапка-невидимка', icon: 'iHat', max: 5, stat: 'hat', per: 1, text: 'Раз в 24 секунды удар по тебе приходится по пустому месту: шапка прячет тебя на 2 секунды, и враги бросаются туда, где видели тебя. С уровнем прячет дольше и чаще' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { hat: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -7544,6 +7552,15 @@ const ICON_MAKERS = {
     PF.ellipse(p, 8, 9.6, 3, 3, ['#c8b088', '#f4e8c8', '#fffaea']); PF.line(p, 8, 9, 8, 7.6, '#3a1a10'); PF.line(p, 8, 9, 9.4, 9.8, '#3a1a10');
     PF.line(p, 8, 13, 8, 14, W[1]); PF.ellipse(p, 8, 14.8, 1.6, 1.4, ['#a06a10', '#ffc83a', '#fff0a0']);   // the pendulum
     PF.box(p, 5, 3, 6, 4, ['#120808', '#1c0e0c', '#241210']); PF.ellipse(p, 8, 4.8, 2.4, 2.2, ['#3a5a86', '#6a9cd4', '#d4ecff'], { bias: 0.5 }); PF.px(p, 9, 4, '#101018'); PF.px(p, 10, 4, '#ffc23a'); PF.px(p, 11, 4, '#ffb030'); PF.px(p, 10, 5, '#ff8a1c'); },
+  iHat: p => {   // Шапка-невидимка: a tall starry cap with a fur brim, its tip bent over, and under it nobody: a dotted outline of a face
+    const F = ['#0e1238', '#1e2870', '#3446a8', '#5a78d8', '#9cc0ff'];
+    PF.poly(p, [[2, 9], [4, 4.6], [6.6, 1], [10, 0], [13.4, 2], [14.4, 5.4], [12, 4.2], [11, 4.6], [12.2, 9]], F, { bias: 0.42 }); PF.line(p, 10, 4, 11, 8, F[0]); PF.line(p, 6, 2, 4, 7, F[3]);
+    PF.ellipse(p, 7.2, 9.4, 6.6, 1.9, ['#54586c', '#a4aabc', '#dce2ec', '#ffffff'], { bias: 0.5 });
+    PF.px(p, 7, 4, '#ffffff'); PF.px(p, 8, 7, '#ffffff'); PF.px(p, 5, 7, '#c8d8ff'); PF.px(p, 10, 2, '#c8d8ff');
+    PF.ellipse(p, 14, 6.6, 1.6, 1.6, ['#c88a10', '#ffd040', '#fff6b0']);
+    for (const [x, y] of [[3, 12], [4, 14], [6, 15], [8, 15], [10, 14], [11, 12]]) PF.px(p, x, y, '#bfe0ff');   // nobody there
+    PF.px(p, 5, 12, '#e8f6ff'); PF.px(p, 9, 12, '#e8f6ff');
+  },
   iHorn: p => {   // Охотничий рог: a curved cow-horn hunting horn, from its small mouthpiece low on the left up to the wide bell on
     // the right, two brass bands round it and a leather strap slung under it; the bell's dark mouth faces right
     const HN = ['#3a2210', '#8a5a2a', '#c89452', '#ecc888', '#fff2d0'], BR = ['#4a2e08', '#a06a1a', '#e8b040', '#fff4a8'];
@@ -9995,6 +10012,22 @@ function mkCuckoo(f) {
   return PF.outline(p, { color: '#141018' });
 }
 
+// Шапка-невидимка: a tall felt cap of midnight blue sewn with silver stars, a grey fur brim, its tip bent over with a gold star
+// on the end. Four frames: the tip swings, the stars twinkle in turn
+const HATFELT = ['#0e1238', '#1e2870', '#3446a8', '#5a78d8', '#9cc0ff'], HATFUR = ['#54586c', '#8c92a8', '#c4cad8', '#f4f8ff'], HATSTAR = ['#c88a10', '#ffd040', '#fff6b0'];
+function mkHat(f) {
+  const p = PF.create(22, 19), sw = [0, 1, 0, -1][f];
+  PF.poly(p, [[4, 14], [6, 8], [9.4, 2.6], [13, 1.2], [17 + sw, 4], [18.4 + sw, 8], [16 + sw * 0.5, 6.4], [14.4, 6.4], [15.8, 14]], HATFELT, { bias: 0.42 });
+  PF.line(p, 13, 6, 14, 12, HATFELT[0]); PF.line(p, 9, 4, 7, 10, HATFELT[3]);   // a fold, and the light down the near side
+  PF.ellipse(p, 10, 14.6, 8, 2.7, HATFUR, { bias: 0.5 });
+  for (const [x, y, c] of [[4, 14, 1], [7, 15, 1], [10, 14, 3], [13, 15, 1], [16, 14, 1], [6, 13, 3], [12, 13, 3], [9, 16, 0], [14, 16, 0]]) PF.px(p, x, y, HATFUR[c]);
+  const st = [[8, 11], [11, 8], [12, 11], [10, 5]];
+  st.forEach(([x, y], i) => { PF.px(p, x, y, i === f ? '#ffffff' : '#a8b8f0'); if (i === f) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + u, y + v, '#c8d8ff'); });
+  const tx = 18 + sw, ty = 10;   // the gold star on the tip
+  PF.ellipse(p, tx + 0.5, ty + 0.5, 1.6, 1.6, HATSTAR); for (const [u, v] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) PF.px(p, tx + u, ty + v, HATSTAR[1]);
+  return PF.outline(p, { color: '#0a0a1c' });
+}
+
 // Самовар: the mowers' samovar on a sawn stump, a white cloth with a red woven hem over it. A pot-bellied brass body with
 // two handles and a tap, a crown on top and the pipe through the middle; the firebox shows through four vents at its foot.
 // Frame 0 cold, 1 with a fire in it, 2 at the boil (red-hot, its lid up), 3 the tea ready: a painted teapot on its crown, a
@@ -12023,6 +12056,7 @@ const SPRITES = {
   dreggNest: { n: 2, make: mkDreggNest },
   drakeling: { n: 6, make: mkDrakeling },
   cuckoo:    { n: 4, make: mkCuckoo },
+  hat:       { n: 4, make: mkHat },
   sundew:    { n: 1, make: mkSundew },
   sundewBase: { n: 2, make: mkSundewBase },
   sundewHead: { n: 8, make: mkSundewHead },
@@ -12368,6 +12402,7 @@ function createGame(seed, opts = {}) {
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    hatT: 0, hatCd: CONFIG.hero.hat.first, hatX: 0, hatY: 0, hatFace: 1, hatAt: -1e9, hatOff: -1e9, hatN: 0, hatLost: 0, hatBest: 0, hatHid: 0,   // Шапка-невидимка: s it still hides the hero, s it rests, where they last saw him and which way he faced, when it came down and flew off; times worn, foes fooled in all and at most by one, s hidden in all
     cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
@@ -12824,6 +12859,7 @@ function stepGame(s, dt, input) {
   if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
   if (s.leaves.length) leafSystem(s, dt);   // Метельщица's smouldering leaves
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
+  if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
   enemySystem(s, fdt);
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
@@ -14039,7 +14075,8 @@ function enemySystem(s, dt) {
     }
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
-    if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
+    if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
+    else if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
     const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
@@ -14094,7 +14131,7 @@ function enemySystem(s, dt) {
     } else if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
-      [vx, vy] = murkWander(s, e, dt, spd);
+      [vx, vy] = s.hatT > 0 && e.hatN === s.hatN ? hatRush(s, e, spd) : murkWander(s, e, dt, spd);   // (or under Шапка-невидимка)
     } else if (def.moth) {
       [vx, vy] = mothAct(s, e, dt, dx, dy, d, spd);
       if (e.dead) continue;
@@ -14312,7 +14349,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -18634,6 +18671,7 @@ function hurtHero(s, dmg, by, fx, fy) {
     s.events.push(s.wardN ? 'wardblock' : 'wardgone');
     return false;
   }
+  if (s.stats.hat > 0 && ENEMIES[by] && !(s.hatT > 0) && !(s.hatCd > 0) && !h.fly) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
   if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
@@ -22048,6 +22086,49 @@ function stasisSystem(s, dt) {
   return s.stasisT > 0 ? dt * C.slow : dt;
 }
 
+// Шапка-невидимка: a blow that would have wounded the hero finds nobody there (hurtHero → hatOn), he goes unseen for a while;
+// whoever can be fooled runs to where he was last seen and claws at the air there. Those in the middle of a blow finish it first; a tick lets go of him
+function hatSystem(s, dt) {
+  const C = CONFIG.hero.hat, h = s.hero;
+  if (s.hatT > 0) {
+    s.hatT -= dt; s.hatHid += dt;
+    if (s.hatT > 0 && h.hp > 0) return;
+    s.hatT = 0; s.hatOff = s.t; s.hatCd = Math.max(1, C.rest + C.restPer * (s.stats.hat - 1));
+    let n = 0;
+    for (const e of s.enemies) if (e.lost) { e.lost = null; e.foundAt = s.t; if (e.hatN === s.hatN && !e.dead) n++; }
+    s.hatBest = Math.max(s.hatBest, n);
+    addFx(s, { type: 'hatoff', x: s.hatX, y: s.hatY, t: 0, life: 0.45 });
+    s.events.push('hatoff');
+    return;
+  }
+  if (s.hatCd > 0) {
+    if ((s.hatCd -= dt) > 0) return;
+    s.hatCd = 0; s.events.push('hatready');
+  }
+}
+function hatOn(s) {
+  const C = CONFIG.hero.hat, h = s.hero;
+  h.iframes = Math.max(h.iframes, C.grace);
+  s.hatT = C.dur + C.durPer * (s.stats.hat - 1); s.hatX = h.x; s.hatY = h.y; s.hatFace = h.facing; s.hatAt = s.t; s.hatN++;
+  addFx(s, { type: 'hat', x: h.x, y: h.y, t: 0, life: 0.5 });
+  s.events.push('haton');
+}
+function hatFools(s, e, def) {   // does the cap hide him from this one? (and it loses him, if it hasn't yet)
+  if (e.lost && e.hatN === s.hatN) return true;
+  if (!murkBlind(e, def) || e.fearT > 0 || e.thrall) return false;
+  if (e.state === 'latch') e.state = null;
+  if (e.state) return false;
+  e.lost = { x: s.hatX, y: s.hatY, wait: 0 }; e.lostAt = s.t; e.hatN = s.hatN; s.hatLost++;
+  return true;
+}
+function hatRush(s, e, spd) {
+  const C = CONFIG.hero.hat, lx = s.hatX - e.x, ly = s.hatY - e.y, ld = Math.hypot(lx, ly) || 1;
+  e.cdx = lx / ld; e.cdy = ly / ld;
+  if (ld > C.claw) return [lx / ld * spd * C.rush, ly / ld * spd * C.rush];
+  const a = s.t * 9 + e.phase;   // there: it snatches at the air, this way and that
+  return [Math.cos(a) * spd * 0.5, Math.sin(a * 1.3) * spd * 0.5];
+}
+
 function cuckooSystem(s, dt) {   // Часы с кукушкой: true while the weapons hurry
   const C = CONFIG.hero.cuckoo, h = s.hero, t0 = s.cuckT;
   s.cuckRush = Math.max(0, s.cuckRush - dt);
@@ -23679,6 +23760,7 @@ function loadRun(json) {
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  s.hatCd = s.hatCd ?? CONFIG.hero.hat.first; s.hatFace = s.hatFace || 1; s.hatAt = s.hatAt ?? -1e9; s.hatOff = s.hatOff ?? -1e9; for (const k of ['hatT', 'hatX', 'hatY', 'hatN', 'hatLost', 'hatBest', 'hatHid']) s[k] = s[k] || 0;   // and before Шапка-невидимка (C294)
   s.cuckT = s.cuckT ?? CONFIG.hero.cuckoo.first; s.cuckAt = s.cuckAt ?? -1e9; for (const k of ['cuckLeft', 'cuckBeat', 'cuckRush', 'cuckTk', 'cuckN', 'cuckCalls']) s[k] = s[k] || 0;   // and before the cuckoo clock (C285)
   for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
@@ -25117,17 +25199,18 @@ function createRenderer(canvas) {
   }
 
   // the hero's outline, for when a crowd closes over him: a 1-px warm ring round the sprite, nothing inside
-  const lineCache = new WeakMap();
+  const lineCache = new WeakMap(), veilCache = new WeakMap();
   const moteTrail = new WeakMap();   // Пчелиный рой: each bee's last few places on screen
-  function outlined(img) {
-    let c = lineCache.get(img);
+  function outlined(img, pale) {   // `pale`: the blue-white line of a hero under Шапка-невидимка
+    const cache = pale ? veilCache : lineCache;
+    let c = cache.get(img);
     if (!c) {
       c = document.createElement('canvas'); c.width = img.width + 2; c.height = img.height + 2;
       const g = c.getContext('2d');
       for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(img, dx, dy);
-      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff0b0'; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = pale ? '#cfe8ff' : '#fff0b0'; g.fillRect(0, 0, c.width, c.height);
       g.globalCompositeOperation = 'destination-out'; g.drawImage(img, 1, 1);
-      lineCache.set(img, c);
+      cache.set(img, c);
     }
     return c;
   }
@@ -26886,6 +26969,40 @@ function createRenderer(canvas) {
       l.globalAlpha = al; l.fillStyle = '#1a0e06'; l.fillRect(x, y, 5, 6); l.fillStyle = on ? '#ff9a30' : '#6a5a48'; l.fillRect(x + 1, y + 1, 3, 4); if (on) { l.fillStyle = '#ffe6a0'; l.fillRect(x + 1, y + 1, 1, 2); }
     }
     l.globalAlpha = 1;
+  }
+  // Шапка-невидимка: how far the hero is out of sight (0..1): he fades as the cap comes down over him and comes back as it flies off
+  function hatVeil(s) {
+    if (!(s.hatN > 0) || s.hero.hp <= 0 || s.over) return 0;
+    return s.hatT > 0 ? Math.min(1, (s.t - s.hatAt) / 0.22) : Math.max(0, 1 - (s.t - s.hatOff) / 0.3);
+  }
+  // he shows as a pale outline with the cap afloat on it, over the crowd and the night, so he is never lost; under his health a
+  // blue bar runs out with the time he has left
+  function drawHat(s, X, Y) {
+    const C = CONFIG.hero.hat, h = s.hero, k = hatVeil(s), on = s.hatT > 0;
+    if (!(k > 0)) return;
+    const sx = X(h.x), sy = Y(h.y) - heroUp(s), fl = h.facing < 0, fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, list = SP[heroSprite(s)], sp = list[fr % list.length], img = fl ? sp.f : sp.n;
+    l.globalAlpha = k * (0.7 + 0.2 * Math.sin(s.t * 7)); l.drawImage(outlined(img, true), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1);
+    if (on) {
+      const by = sy + (hungerOn(s) ? 21 : 18), w = Math.ceil(20 * s.hatT / (C.dur + C.durPer * (s.stats.hat - 1)));
+      l.globalAlpha = k; l.fillStyle = '#0e1430'; l.fillRect(sx - 11, by, 22, 3); l.fillStyle = '#8ab8ff'; l.fillRect(sx - 10, by + 1, w, 1);
+    }
+    l.globalAlpha = 1;
+    const e = 1 - k, lift = on ? e * e * 26 : (1 - (1 - e) * (1 - e)) * 26;
+    spr('hat', Math.floor(s.t * 6) % 4, sx + (fl ? -1 : 1), Math.round(sy - sp.h / 2 + 2 - lift + (h.moving ? Math.floor(s.t * 9) % 2 : 0)), fl, false, on ? Math.min(1, k * 2) : k);
+    for (let i = 0; i < 5; i++) {   // star dust sifts off the cap
+      const q = (s.t * 0.9 + i / 5) % 1, x = Math.round(sx - 8 + ((i * 7) % 17) + Math.sin(q * 6 + i) * 2), y = Math.round(sy - sp.h / 2 + 6 + q * 22);
+      l.globalAlpha = k * (1 - q); l.fillStyle = i % 2 ? '#ffffff' : '#9cc0ff'; l.fillRect(x, y, 1, 1);
+    }
+    l.globalAlpha = 1;
+  }
+  // where the foes think he still is: a pale likeness of him that shakes as they snatch at it
+  function drawHatGhost(s, X, Y) {
+    const x = X(s.hatX), y = Y(s.hatY), k = Math.min(1, (s.t - s.hatAt) / 0.15, s.hatT / 0.25), jig = Math.floor(s.t * 14) % 3 - 1;
+    shadow(x, y + 12, 10);
+    l.strokeStyle = '#9cc0ff'; l.lineWidth = 1;
+    for (let i = 0; i < 2; i++) { const q = (s.t * 0.8 + i / 2) % 1; l.globalAlpha = 0.6 * (1 - q) * k; l.beginPath(); l.ellipse(x, y + 12, 26 - q * 18, (26 - q * 18) * 0.45, 0, 0, Math.PI * 2); l.stroke(); }
+    l.globalAlpha = 1;
+    spr(heroSprite(s), 4, x + jig, y, s.hatFace < 0, 'ice', k * (0.62 + 0.14 * Math.sin(s.t * 11)));
   }
   // Часы с кукушкой: the clock comes down over the hero's head a moment before the hour, its pendulum going; at each call the
   // doors stand open and the bird sings out, the hero aglow while his weapons hurry; then it is gone
@@ -29921,6 +30038,7 @@ function createRenderer(canvas) {
     if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     if (s.glasses.length && !s.over) for (const p of s.glasses) actors.push({ glass: p, x: p.x, y: p.y });   // Зеркальщица's mirrors
+    if (s.hatT > 0 && !s.over) actors.push({ hatS: true, x: s.hatX, y: s.hatY });   // Шапка-невидимка: his likeness where they last saw him
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
@@ -29977,11 +30095,13 @@ function createRenderer(canvas) {
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
-        if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
-        if (!blink) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
-        if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
+        if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
+        if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
+        if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
+        else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
         if (aloft) mortarTub(s, sx, sy, true);
-        heroCrown(s, sx, sy);
+        if (veil < 0.5) heroCrown(s, sx, sy);
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
@@ -30312,6 +30432,7 @@ function createRenderer(canvas) {
       }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.glass) { drawGlass(s, a.glass, X, Y); continue; }
+      if (a.hatS) { drawHatGhost(s, X, Y); continue; }
       if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[a.i] && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
@@ -31114,7 +31235,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.samS || a.dewS || a.dewH || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -31122,8 +31243,8 @@ function createRenderer(canvas) {
       heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Math.min(1, fdt * 9);
       if (heroHid > 0.03) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
         const name = heroSprite(s), list = SP[name], sp = list[fr % list.length], img = h.facing < 0 ? sp.f : sp.n;
-        if (!blink) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
-        l.globalAlpha = heroHid; l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1); l.globalAlpha = 1;
+        if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
+        l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1); l.globalAlpha = 1;
       }
       if (heroHid > 0.03) heroBar(h, sx, sy, s);
     } else heroHid = 0;
@@ -31647,6 +31768,7 @@ function createRenderer(canvas) {
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
+        if (s.hatT > 0) light(X(s.hatX), Y(s.hatY), 26, 0.6);   // Шапка-невидимка: the likeness glimmers
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
@@ -31688,6 +31810,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+          else if (f.type === 'hat' || f.type === 'hatoff') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
           else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
@@ -31731,7 +31854,8 @@ function createRenderer(canvas) {
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.zodiac && !s.over) zodiacStars(s, X, Y);   // Созвездие
     if (s.thralls) drawThralls(s, X, Y);
-    if (s.murkN) drawMurkMarks(s, X, Y);
+    if (s.murkN || s.hatN) drawMurkMarks(s, X, Y);
+    if (s.hatN) drawHat(s, X, Y);   // Шапка-невидимка
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
 
@@ -33379,6 +33503,23 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 - 9 * k), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'hat') {   // Шапка-невидимка: a ring closes in on him and he is gone in a whirl of stars
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 30 * (1 - k) + 4;
+        l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#9cc0ff'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2 + k * 5, r = 6 + (1 - (1 - k) * (1 - k)) * 20, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy - 2 + Math.sin(a) * r * 0.75 - k * 6);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#cfe8ff' : '#ffd860'; l.fillRect(x, y, 1, 1);
+          if (i % 2 === 0) { l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3); }
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'hatoff') {   // …and when it wears off his likeness comes apart like smoke
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 14 + k * 12, 'rgba(150,190,255,A)', 0.4 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 20; i++) {
+          const a = i * 2.4, r = (3 + (i % 5) * 2) + k * (10 + (i % 4) * 5), z = i % 3 ? 2 : 3;
+          l.globalAlpha = 0.9 * (1 - k); l.fillStyle = ['#cfe8ff', '#9cc0ff', '#5a78d8'][i % 3]; l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy - 2 + Math.sin(a) * r * 0.9 - k * 10), z, z);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'cuckoo') {   // Часы с кукушкой: a gold ring runs out from the hero, two notes fly up off the clock
         const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), cx = X(f.x), cy = Y(f.y), R = 10 + e * 46;
         l.globalAlpha = 0.85 * (1 - k); l.strokeStyle = '#ffd86a'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.62, 0, 0, Math.PI * 2); l.stroke();
@@ -34824,6 +34965,8 @@ function createAudio() {
     if (amb) { ambBuild(); ambReset(); }
   }
 
+  // Every envelope sets gain.value to its first level too: a new gain is 1, and now and then (one burst of noise in a thousand)
+  // the source starts a sample before the envelope's first event, which let one full-loud sample through, a click
   function tone(f0, f1, dur, type, vol, delay = 0, out = bus) {
     if (!ctx || !on) return;
     const t = ctx.currentTime + delay;
@@ -34831,7 +34974,7 @@ function createAudio() {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = vol; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02);
   }
 
@@ -34847,7 +34990,7 @@ function createAudio() {
     src.buffer = noise; src.loop = true;
     f.type = 'bandpass'; f.Q.value = 6;
     f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.4); f.frequency.linearRampToValueAtTime(500, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
     tone(110, 160, dur * 0.8, 'sine', vol * 0.25, 0.2);
   }
@@ -34859,7 +35002,7 @@ function createAudio() {
     vol *= mixVol;
     o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.28);
     o.frequency.linearRampToValueAtTime(f1 * 0.97, t + dur * 0.65); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
     g.gain.exponentialRampToValueAtTime(vol * 0.7, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.05);
   }
@@ -34871,7 +35014,7 @@ function createAudio() {
     src.buffer = noise; src.loop = true;
     f.type = 'lowpass'; f.Q.value = 0.8;
     f.frequency.setValueAtTime(220, t); f.frequency.linearRampToValueAtTime(760, t + dur * up); f.frequency.linearRampToValueAtTime(260, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
   }
 
@@ -34882,7 +35025,7 @@ function createAudio() {
     src.buffer = noise; src.loop = true;
     f.type = 'bandpass'; f.Q.value = 2.5;
     f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(2200, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
   }
 
@@ -34893,7 +35036,7 @@ function createAudio() {
     src.buffer = noise; src.loop = true;
     f.type = 'lowpass'; f.Q.value = 0.8;
     f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(380, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
   }
 
@@ -34940,7 +35083,7 @@ function createAudio() {
   function hiss(d, dur, type, f, vol, q = 1, attack = 0) {   // a breath of filtered noise `d` s from now
     const t = ctx.currentTime + d, src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
     src.buffer = ambBuf(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
-    g.gain.setValueAtTime(attack ? 0.0001 : vol, t);
+    g.gain.value = attack ? 0.0001 : vol; g.gain.setValueAtTime(attack ? 0.0001 : vol, t);
     if (attack) g.gain.exponentialRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(fl).connect(g).connect(ambBus); src.start(t, Math.random() * 2); src.stop(t + dur + 0.05);
@@ -34948,7 +35091,7 @@ function createAudio() {
   function hum(d, f, dur, vol) {   // a soft tone that swells in and out
     const t = ctx.currentTime + d, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.99, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(ambBus); o.start(t); o.stop(t + dur + 0.05);
   }
   const at = (d, f0, f1, dur, type, vol) => tone(f0, f1, dur, type, vol, d, ambBus);
@@ -34986,7 +35129,7 @@ function createAudio() {
       const l2 = ctx.createOscillator(), g2 = ctx.createGain();
       l2.frequency.value = rnd(0.04, 0.08); g2.gain.value = B[1] * 0.4; l2.connect(g2).connect(fl.frequency); nodes.push(l2);
     }
-    fade.gain.setValueAtTime(0.0001, t); fade.gain.exponentialRampToValueAtTime(1, t + 1.5);
+    fade.gain.value = 0.0001; fade.gain.setValueAtTime(0.0001, t); fade.gain.exponentialRampToValueAtTime(1, t + 1.5);
     src.connect(fl).connect(sw).connect(fade).connect(ambBus);
     for (const n of nodes) n.start(t, n === src ? Math.random() * 2 : 0);
     return { nodes, fade };
@@ -35059,7 +35202,7 @@ function createAudio() {
   function note(m, t, dur, type, vol, attack = 0.01) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(hz(m), t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(musicBus); o.start(t); o.stop(t + dur + 0.02);
   }
@@ -35068,14 +35211,14 @@ function createAudio() {
       const o = ctx.createOscillator(), g = ctx.createGain(), tom = kind === 'tom', len = tom ? 0.26 : 0.08;
       o.type = tom ? 'triangle' : 'sine';
       o.frequency.setValueAtTime(tom ? 190 : 1500, t); o.frequency.exponentialRampToValueAtTime(tom ? 70 : 480, t + len * 0.8);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      g.gain.value = vol; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
       o.connect(g).connect(musicBus); o.start(t); o.stop(t + len + 0.02);
       return;
     }
     if (kind === 'kick') {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      g.gain.value = 0.16; g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
       o.connect(g).connect(musicBus); o.start(t); o.stop(t + 0.18);
       return;
     }
@@ -35083,7 +35226,7 @@ function createAudio() {
     src.buffer = noise;
     f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 7000 : 1800;
     const len = kind === 'hat' ? 0.04 : 0.12;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    g.gain.value = vol; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     src.connect(f).connect(g).connect(musicBus); src.start(t); src.stop(t + len + 0.02);
   }
   function playStep(T, st, t, sd) {
@@ -35192,6 +35335,11 @@ function createAudio() {
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
     leafmend: [900, () => { puff(0.18, 0.025); tone(523, 659, 0.22, 'triangle', 0.02, 0.03); tone(784, 880, 0.3, 'sine', 0.016, 0.12); }],   // Подорожник: a leafy rustle and a soft rising chime as the wound mends
+    // Шапка-невидимка: a breath of air and four notes running up as he goes; running down and muffled as he comes back; a small
+    // chime when the cap is ready again
+    haton: [250, () => { puff(0.22, 0.02); [660, 880, 1175, 1568].forEach((f, i) => tone(f, f * 1.03, 0.13, 'sine', 0.02 - i * 0.003, i * 0.045)); tone(240, 900, 0.2, 'triangle', 0.012); }],
+    hatoff: [250, () => { puff(0.14, 0.014); [1175, 880, 659].forEach((f, i) => tone(f, f * 0.97, 0.11, 'sine', 0.014, i * 0.05)); tone(700, 260, 0.16, 'triangle', 0.009); }],
+    hatready: [400, () => { tone(1319, 1319, 0.09, 'sine', 0.007); tone(1760, 1760, 0.16, 'sine', 0.007, 0.08); }],
     // Часы с кукушкой: a wooden tick, a tock, then the call itself, a falling third over a puff of bellows
     cucktick: [120, () => { tone(1900, 1500, 0.025, 'square', 0.009); tone(760, 700, 0.03, 'triangle', 0.016); }],
     cucktock: [120, () => { tone(1400, 1100, 0.03, 'square', 0.009); tone(560, 510, 0.035, 'triangle', 0.018); }],
@@ -38176,6 +38324,7 @@ const CARD_STAT = {
   revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
   shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
   plantain: ['Заживает', st => leafText(st), 'swap'],
+  hat: ['Шапка', st => hatText(st), 'swap'],   // Шапка-невидимка: how long she hides him, how often
   cuckoo: ['Кукушка', st => cuckText(st), 'swap'],   // Часы с кукушкой: calls an hour, and how often
   horn: ['Рог', st => hornText(st), 'swap'],   // Охотничий рог: how many foes of one streak sound it   // Подорожник: the share of each wound that mends back
   veil: ['Туман', st => veilText(st), 'swap'],   // Туманная вуаль: how much slower shots fly in the mist
@@ -38191,6 +38340,7 @@ const CARD_STAT = {
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
+function hatText(st) { const C = CONFIG.hero.hat, n = st.hat; return n ? String(C.dur + C.durPer * (n - 1)).replace('.', ',') + ' с раз в ' + (C.rest + C.restPer * (n - 1)) + ' с' : '0'; }   // Шапка-невидимка
 function cuckText(st) { const n = st.cuckoo; return n ? n + (n > 1 && n < 5 ? ' раза' : ' раз') + ' за ' + CONFIG.hero.cuckoo.every + ' с' : '0'; }   // Часы с кукушкой
 function hornText(st) { const H = CONFIG.hero.horn; return st.horn ? 'за ' + Math.max(1, H.need + H.needPer * (st.horn - 1)) + ' подряд' : '0'; }   // Охотничий рог
 function leafText(st) { const C = CONFIG.hero.plantain; return st.plantain ? Math.round((C.share + C.sharePer * (st.plantain - 1)) * 100) + '%' : '0'; }   // Подорожник
@@ -38283,6 +38433,7 @@ function heroStats() {
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.plantain ? [['iPlantain', 'Заживает', leafText(st), st.plantain]] : []),
+    ...(st.hat ? [['iHat', 'Шапка прячет', hatText(st), st.hat]] : []),
     ...(st.cuckoo ? [['iCuckoo', 'Кукушка кукует', cuckText(st), st.cuckoo]] : []),
     ...(st.horn ? [['iHorn', 'Рог трубит', hornText(st), st.horn]] : []),
     ...(st.veil ? [['iVeil', 'Туман', veilText(st), st.veil]] : []),

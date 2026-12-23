@@ -481,6 +481,7 @@ namespace Twilight.Core
         public double dewN = double.NaN, dewEaten = double.NaN, dewBites = double.NaN, dewHits = double.NaN, dewBlooms = double.NaN, dewWithers = double.NaN, dewXp = double.NaN;
         public double rickT = double.NaN;   // Скирда (C262): the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
         public Foe rick;
+        public double hatT = double.NaN, hatCd = double.NaN, hatX = double.NaN, hatY = double.NaN, hatFace = double.NaN, hatAt = double.NaN, hatOff = double.NaN, hatN = double.NaN, hatLost = double.NaN, hatBest = double.NaN, hatHid = double.NaN;   // Шапка-невидимка (C294): s it still hides the hero, s it rests, where they last saw him and which way he faced, when it came down and flew off; times worn, foes fooled in all and at most by one, s hidden in all
         public double cuckT = double.NaN, cuckLeft = double.NaN, cuckBeat = double.NaN, cuckRush = double.NaN, cuckTk = double.NaN, cuckAt = double.NaN, cuckN = double.NaN, cuckCalls = double.NaN;   // Часы с кукушкой (C285): s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
         public double hornN = double.NaN, hornAt = double.NaN, hornBlows = double.NaN, hornFoes = double.NaN, hornFrights = double.NaN, hornBest = double.NaN;   // Охотничий рог (C271): foes of this streak since the horn last sounded, when it last sounded, calls, foes thrown back, scared off, most in one call
         public double tabBeats = double.NaN, tabSurged = double.NaN, tabBites = double.NaN, tabFalls = double.NaN, tabDazed = double.NaN;   // Элита с бубном (C286): beats, foes sent bounding, bites by them in the bound, fallen, foes dazed by its fall
@@ -1238,6 +1239,7 @@ namespace Twilight.Core
         public FoeLost lost;
         public double lostAt = double.NaN;
         public double foundAt = double.NaN;
+        public double hatN = double.NaN;   // Шапка-невидимка: which wearing of it fooled this foe
         public double damCd = double.NaN;
         public FoeDam dam;
         public double muckCd = double.NaN;

@@ -25,6 +25,7 @@ namespace Twilight.Core
             s.events.Add(T(s.wardN) ? "wardblock" : "wardgone");
             return false;
           }
+          if (s.stats.hat > 0 && T(ENEMIES[by]) && !(s.hatT > 0) && !(s.hatCd > 0) && !T(h.fly)) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
           if (s.burrs.Count > 0) { double x = d * CONFIG.elite.traits["burr"].frail * s.burrs.Count; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
           if (!double.IsNaN(fx)) s.hurtFrom = new HurtFrom { x = fx, y = fy, t = s.t };
           h.iframes = CONFIG.hero.iframes + (Or(s.stats.grace, 0)); h.hurt = 0.2;   // Медный колокольчик holds it longer

@@ -96,6 +96,7 @@ function createGame(seed, opts = {}) {
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    hatT: 0, hatCd: CONFIG.hero.hat.first, hatX: 0, hatY: 0, hatFace: 1, hatAt: -1e9, hatOff: -1e9, hatN: 0, hatLost: 0, hatBest: 0, hatHid: 0,   // Шапка-невидимка: s it still hides the hero, s it rests, where they last saw him and which way he faced, when it came down and flew off; times worn, foes fooled in all and at most by one, s hidden in all
     cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
@@ -552,6 +553,7 @@ function stepGame(s, dt, input) {
   if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
   if (s.leaves.length) leafSystem(s, dt);   // Метельщица's smouldering leaves
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
+  if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
   enemySystem(s, fdt);
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
@@ -1767,7 +1769,8 @@ function enemySystem(s, dt) {
     }
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
-    if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
+    if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
+    else if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
     const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
@@ -1822,7 +1825,7 @@ function enemySystem(s, dt) {
     } else if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
-      [vx, vy] = murkWander(s, e, dt, spd);
+      [vx, vy] = s.hatT > 0 && e.hatN === s.hatN ? hatRush(s, e, spd) : murkWander(s, e, dt, spd);   // (or under Шапка-невидимка)
     } else if (def.moth) {
       [vx, vy] = mothAct(s, e, dt, dx, dy, d, spd);
       if (e.dead) continue;
@@ -2040,7 +2043,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -6362,6 +6365,7 @@ function hurtHero(s, dmg, by, fx, fy) {
     s.events.push(s.wardN ? 'wardblock' : 'wardgone');
     return false;
   }
+  if (s.stats.hat > 0 && ENEMIES[by] && !(s.hatT > 0) && !(s.hatCd > 0) && !h.fly) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
   if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
@@ -9776,6 +9780,49 @@ function stasisSystem(s, dt) {
   return s.stasisT > 0 ? dt * C.slow : dt;
 }
 
+// Шапка-невидимка: a blow that would have wounded the hero finds nobody there (hurtHero → hatOn), he goes unseen for a while;
+// whoever can be fooled runs to where he was last seen and claws at the air there. Those in the middle of a blow finish it first; a tick lets go of him
+function hatSystem(s, dt) {
+  const C = CONFIG.hero.hat, h = s.hero;
+  if (s.hatT > 0) {
+    s.hatT -= dt; s.hatHid += dt;
+    if (s.hatT > 0 && h.hp > 0) return;
+    s.hatT = 0; s.hatOff = s.t; s.hatCd = Math.max(1, C.rest + C.restPer * (s.stats.hat - 1));
+    let n = 0;
+    for (const e of s.enemies) if (e.lost) { e.lost = null; e.foundAt = s.t; if (e.hatN === s.hatN && !e.dead) n++; }
+    s.hatBest = Math.max(s.hatBest, n);
+    addFx(s, { type: 'hatoff', x: s.hatX, y: s.hatY, t: 0, life: 0.45 });
+    s.events.push('hatoff');
+    return;
+  }
+  if (s.hatCd > 0) {
+    if ((s.hatCd -= dt) > 0) return;
+    s.hatCd = 0; s.events.push('hatready');
+  }
+}
+function hatOn(s) {
+  const C = CONFIG.hero.hat, h = s.hero;
+  h.iframes = Math.max(h.iframes, C.grace);
+  s.hatT = C.dur + C.durPer * (s.stats.hat - 1); s.hatX = h.x; s.hatY = h.y; s.hatFace = h.facing; s.hatAt = s.t; s.hatN++;
+  addFx(s, { type: 'hat', x: h.x, y: h.y, t: 0, life: 0.5 });
+  s.events.push('haton');
+}
+function hatFools(s, e, def) {   // does the cap hide him from this one? (and it loses him, if it hasn't yet)
+  if (e.lost && e.hatN === s.hatN) return true;
+  if (!murkBlind(e, def) || e.fearT > 0 || e.thrall) return false;
+  if (e.state === 'latch') e.state = null;
+  if (e.state) return false;
+  e.lost = { x: s.hatX, y: s.hatY, wait: 0 }; e.lostAt = s.t; e.hatN = s.hatN; s.hatLost++;
+  return true;
+}
+function hatRush(s, e, spd) {
+  const C = CONFIG.hero.hat, lx = s.hatX - e.x, ly = s.hatY - e.y, ld = Math.hypot(lx, ly) || 1;
+  e.cdx = lx / ld; e.cdy = ly / ld;
+  if (ld > C.claw) return [lx / ld * spd * C.rush, ly / ld * spd * C.rush];
+  const a = s.t * 9 + e.phase;   // there: it snatches at the air, this way and that
+  return [Math.cos(a) * spd * 0.5, Math.sin(a * 1.3) * spd * 0.5];
+}
+
 function cuckooSystem(s, dt) {   // Часы с кукушкой: true while the weapons hurry
   const C = CONFIG.hero.cuckoo, h = s.hero, t0 = s.cuckT;
   s.cuckRush = Math.max(0, s.cuckRush - dt);
@@ -11407,6 +11454,7 @@ function loadRun(json) {
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  s.hatCd = s.hatCd ?? CONFIG.hero.hat.first; s.hatFace = s.hatFace || 1; s.hatAt = s.hatAt ?? -1e9; s.hatOff = s.hatOff ?? -1e9; for (const k of ['hatT', 'hatX', 'hatY', 'hatN', 'hatLost', 'hatBest', 'hatHid']) s[k] = s[k] || 0;   // and before Шапка-невидимка (C294)
   s.cuckT = s.cuckT ?? CONFIG.hero.cuckoo.first; s.cuckAt = s.cuckAt ?? -1e9; for (const k of ['cuckLeft', 'cuckBeat', 'cuckRush', 'cuckTk', 'cuckN', 'cuckCalls']) s[k] = s[k] || 0;   // and before the cuckoo clock (C285)
   for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)

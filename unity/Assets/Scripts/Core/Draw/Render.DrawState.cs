@@ -16,6 +16,7 @@ namespace Twilight.Core
         internal Drake eggS;   // Драконье яйцо
         internal Samovar samS;   // Самовар
         internal Sundew dewS, dewH;   // Росянка: its leaves, and its head over the crowd
+        internal bool hatS;   // Шапка-невидимка: his likeness where they last saw him
         internal Camel camelS;   // Призрачный караван
         internal Mound mound;
         internal Stake stakeK, stakeRope, next;   // Частокол: a stake, and the rope from it to the next one

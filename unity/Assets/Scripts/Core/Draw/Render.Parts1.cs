@@ -1234,16 +1234,17 @@ namespace Twilight.Core
         }
 
         // the hero's outline, for when a crowd closes over him: a 1-px warm ring round the sprite, nothing inside
-        static readonly Dictionary<HtmlCanvas, HtmlCanvas> lineCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
-        static HtmlCanvas outlined(HtmlCanvas img)
+        static readonly Dictionary<HtmlCanvas, HtmlCanvas> lineCache = new Dictionary<HtmlCanvas, HtmlCanvas>(), veilCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
+        static HtmlCanvas outlined(HtmlCanvas img, bool pale = false)   // `pale`: the blue-white line of a hero under Шапка-невидимка
         {
-          if (!lineCache.TryGetValue(img, out var c)) {
+          var cache = pale ? veilCache : lineCache;
+          if (!cache.TryGetValue(img, out var c)) {
             c = new HtmlCanvas(); c.width = img.width + 2; c.height = img.height + 2;
             var g = c.getContext("2d");
             foreach (var (dx, dy) in new (double, double)[] { (0, 1), (2, 1), (1, 0), (1, 2) }) g.drawImage(img, dx, dy);
-            g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff0b0"; g.fillRect(0, 0, c.width, c.height);
+            g.globalCompositeOperation = "source-in"; g.fillStyle = pale ? "#cfe8ff" : "#fff0b0"; g.fillRect(0, 0, c.width, c.height);
             g.globalCompositeOperation = "destination-out"; g.drawImage(img, 1, 1);
-            lineCache[img] = c;
+            cache[img] = c;
           }
           return c;
         }

@@ -215,7 +215,7 @@ namespace Twilight.Core
           var fr = seenHero.fr; var sx = seenHero.sx; var sy = seenHero.sy; var blink = seenHero.blink; var hi = actors.IndexOf(heroActor);
           double over = 0;
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
-            var a = actors[i]; if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
+            var a = actors[i]; if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
             if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -223,8 +223,8 @@ namespace Twilight.Core
           heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Min(1, fdt * 9);
           if (heroHid > 0.03) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
             var name = heroSprite(s); var list = SP[name]; var sp = list[fr % list.Count]; var img = h.facing < 0 ? sp.f : sp.n;
-            if (!blink) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
-            l.globalAlpha = heroHid; l.drawImage(outlined(img), Round(sx - (double)sp.w / 2) - 1, Round(sy - (double)sp.h / 2) - 1); l.globalAlpha = 1;
+            if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
+            l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Round(sx - (double)sp.w / 2) - 1, Round(sy - (double)sp.h / 2) - 1); l.globalAlpha = 1;
           }
           if (heroHid > 0.03) heroBar(h, sx, sy, s);
         } else heroHid = 0;
@@ -760,6 +760,7 @@ namespace Twilight.Core
             } }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
             if (T(s.herd) && T(s.herd.deer)) for (var (l_d, i_d) = (s.herd.deer, 0); i_d < l_d.Count; i_d++) { var dd = l_d[i_d]; light(X(dd.x), Y(dd.y) - 8, 24, 0.7); }   // the stags shine in the dark
             for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.pets)) for (var (l_p, i_p) = (w.pets, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; light(X(p.x), Y(p.y) - 4, 18, 0.5); } }
+            if (s.hatT > 0) light(X(s.hatX), Y(s.hatY), 26, 0.6);   // Шапка-невидимка: the likeness glimmers
             foreach (var p in s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
             foreach (var w in s.weapons) if (w.echoes != null) foreach (var c in w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
             foreach (var w in s.weapons) if (w.hares != null) { foreach (var c in w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns != null) foreach (var p in w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
@@ -801,6 +802,7 @@ namespace Twilight.Core
               else if (f.type == "mirageburst") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "tabfall") light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
               else if (f.type == "leechspill") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+              else if (f.type == "hat" || f.type == "hatoff") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
               else if (f.type == "cuckoo") light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
               else if (f.type == "hornblow") light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
               else if (f.type == "revenge") light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
@@ -847,7 +849,8 @@ namespace Twilight.Core
         if (s.debt != null && !s.over) drawBill(s, X, Y);   // Отсрочка
         if (s.zodiac != null && !s.over) zodiacStars(s, X, Y);   // Созвездие
         if (T(s.thralls)) drawThralls(s, X, Y);
-        if (T(s.murkN)) drawMurkMarks(s, X, Y);
+        if (T(s.murkN) || T(s.hatN)) drawMurkMarks(s, X, Y);
+        if (T(s.hatN)) drawHat(s, X, Y);   // Шапка-невидимка
         drawRings(s, X, Y);
         drawBlasts(s, X, Y);
 

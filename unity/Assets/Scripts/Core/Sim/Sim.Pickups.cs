@@ -47,6 +47,54 @@ namespace Twilight.Core
             return s.stasisT > 0 ? dt * C.slow : dt;
         }
 
+        // Шапка-невидимка: a blow that would have wounded the hero finds nobody there (hurtHero → hatOn), he goes unseen for a while;
+        // whoever can be fooled runs to where he was last seen and claws at the air there. Those in the middle of a blow finish it
+        // first; a tick lets go of him
+        internal static void hatSystem(Game s, double dt)
+        {
+          var C = CONFIG.hero.hat; var h = s.hero;
+          if (s.hatT > 0) {
+            s.hatT -= dt; s.hatHid += dt;
+            if (s.hatT > 0 && h.hp > 0) return;
+            s.hatT = 0; s.hatOff = s.t; s.hatCd = Max(1, C.rest + C.restPer * (s.stats.hat - 1));
+            double n = 0;
+            foreach (var e in s.enemies) if (e.lost != null) { e.lost = null; e.foundAt = s.t; if (e.hatN == s.hatN && !e.dead) n++; }
+            s.hatBest = Max(s.hatBest, n);
+            addFx(s, new Fx { type = "hatoff", x = s.hatX, y = s.hatY, t = 0, life = 0.45 });
+            s.events.Add("hatoff");
+            return;
+          }
+          if (s.hatCd > 0) {
+            if ((s.hatCd -= dt) > 0) return;
+            s.hatCd = 0; s.events.Add("hatready");
+          }
+        }
+        internal static void hatOn(Game s)
+        {
+          var C = CONFIG.hero.hat; var h = s.hero;
+          h.iframes = Max(h.iframes, C.grace);
+          s.hatT = C.dur + C.durPer * (s.stats.hat - 1); s.hatX = h.x; s.hatY = h.y; s.hatFace = h.facing; s.hatAt = s.t; s.hatN++;
+          addFx(s, new Fx { type = "hat", x = h.x, y = h.y, t = 0, life = 0.5 });
+          s.events.Add("haton");
+        }
+        internal static bool hatFools(Game s, Foe e, EnemyDef def)   // does the cap hide him from this one? (and it loses him, if it hasn't yet)
+        {
+          if (e.lost != null && e.hatN == s.hatN) return true;
+          if (!murkBlind(e, def) || e.fearT > 0 || e.thrall != null) return false;
+          if (e.state == "latch") e.state = null;
+          if (T(e.state)) return false;
+          e.lost = new FoeLost { x = s.hatX, y = s.hatY, wait = 0 }; e.lostAt = s.t; e.hatN = s.hatN; s.hatLost++;
+          return true;
+        }
+        internal static (double, double) hatRush(Game s, Foe e, double spd)
+        {
+          var C = CONFIG.hero.hat; double lx = s.hatX - e.x, ly = s.hatY - e.y, ld = Or(Hypot(lx, ly), 1);
+          e.cdx = lx / ld; e.cdy = ly / ld;
+          if (ld > C.claw) return (lx / ld * spd * C.rush, ly / ld * spd * C.rush);
+          double a = s.t * 9 + e.phase;   // there: it snatches at the air, this way and that
+          return (Cos(a) * spd * 0.5, Sin(a * 1.3) * spd * 0.5);
+        }
+
         internal static bool cuckooSystem(Game s, double dt)   // Часы с кукушкой: true while the weapons hurry
         {
           var C = CONFIG.hero.cuckoo; var h = s.hero; double t0 = s.cuckT;

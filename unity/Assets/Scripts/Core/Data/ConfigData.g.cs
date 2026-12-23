@@ -46,6 +46,7 @@ namespace Twilight.Core
                     veil = new CfgHeroVeil { r = 26.0, rPer = 3.0, slow = 0.25, slowPer = 0.07 },
                     plantain = new CfgHeroPlantain { share = 0.25, sharePer = 0.07, wait = 1.0, rate = 8.0, cap = 0.3 },
                     cuckoo = new CfgHeroCuckoo { first = 5.0, every = 15.0, warn = 1.2, beat = 0.7, rush = 0.3, extra = 4.0, near = 130.0, shut = 0.5 },
+                    hat = new CfgHeroHat { dur = 2.0, durPer = 0.5, rest = 24.0, restPer = -2.0, first = 2.0, grace = 0.4, rush = 1.25, claw = 9.0 },
                     horn = new CfgHeroHorn { need = 30.0, needPer = -4.0, rest = 6.0, restPer = -0.5, r = 54.0, rPer = 6.0, kb = 150.0, fear = 4.0 },
                     paw = new CfgHeroPaw
                     {
@@ -2817,6 +2818,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Раз в 15 секунд кукует кукушка, и на каждое «ку-ку» всё твоё оружие бьёт наперебой. С уровнем кукует дольше",
                 } },
+                { "hat", new PassiveDef
+                {
+                    name = "Шапка-невидимка",
+                    icon = "iHat",
+                    max = 5.0,
+                    stat = "hat",
+                    per = 1.0,
+                    text = "Раз в 24 секунды удар по тебе приходится по пустому месту: шапка прячет тебя на 2 секунды, и враги бросаются туда, где видели тебя. С уровнем прячет дольше и чаще",
+                } },
                 { "feather", new PassiveDef
                 {
                     name = "Перо буревестника",
@@ -2835,6 +2845,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                hat = 0.0,
                 glass = 0.0,
                 cuckoo = 0.0,
                 leafHeap = 0.0,

@@ -1127,17 +1127,18 @@ function createRenderer(canvas) {
   }
 
   // the hero's outline, for when a crowd closes over him: a 1-px warm ring round the sprite, nothing inside
-  const lineCache = new WeakMap();
+  const lineCache = new WeakMap(), veilCache = new WeakMap();
   const moteTrail = new WeakMap();   // Пчелиный рой: each bee's last few places on screen
-  function outlined(img) {
-    let c = lineCache.get(img);
+  function outlined(img, pale) {   // `pale`: the blue-white line of a hero under Шапка-невидимка
+    const cache = pale ? veilCache : lineCache;
+    let c = cache.get(img);
     if (!c) {
       c = document.createElement('canvas'); c.width = img.width + 2; c.height = img.height + 2;
       const g = c.getContext('2d');
       for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(img, dx, dy);
-      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff0b0'; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = pale ? '#cfe8ff' : '#fff0b0'; g.fillRect(0, 0, c.width, c.height);
       g.globalCompositeOperation = 'destination-out'; g.drawImage(img, 1, 1);
-      lineCache.set(img, c);
+      cache.set(img, c);
     }
     return c;
   }
@@ -2896,6 +2897,40 @@ function createRenderer(canvas) {
       l.globalAlpha = al; l.fillStyle = '#1a0e06'; l.fillRect(x, y, 5, 6); l.fillStyle = on ? '#ff9a30' : '#6a5a48'; l.fillRect(x + 1, y + 1, 3, 4); if (on) { l.fillStyle = '#ffe6a0'; l.fillRect(x + 1, y + 1, 1, 2); }
     }
     l.globalAlpha = 1;
+  }
+  // Шапка-невидимка: how far the hero is out of sight (0..1): he fades as the cap comes down over him and comes back as it flies off
+  function hatVeil(s) {
+    if (!(s.hatN > 0) || s.hero.hp <= 0 || s.over) return 0;
+    return s.hatT > 0 ? Math.min(1, (s.t - s.hatAt) / 0.22) : Math.max(0, 1 - (s.t - s.hatOff) / 0.3);
+  }
+  // he shows as a pale outline with the cap afloat on it, over the crowd and the night, so he is never lost; under his health a
+  // blue bar runs out with the time he has left
+  function drawHat(s, X, Y) {
+    const C = CONFIG.hero.hat, h = s.hero, k = hatVeil(s), on = s.hatT > 0;
+    if (!(k > 0)) return;
+    const sx = X(h.x), sy = Y(h.y) - heroUp(s), fl = h.facing < 0, fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, list = SP[heroSprite(s)], sp = list[fr % list.length], img = fl ? sp.f : sp.n;
+    l.globalAlpha = k * (0.7 + 0.2 * Math.sin(s.t * 7)); l.drawImage(outlined(img, true), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1);
+    if (on) {
+      const by = sy + (hungerOn(s) ? 21 : 18), w = Math.ceil(20 * s.hatT / (C.dur + C.durPer * (s.stats.hat - 1)));
+      l.globalAlpha = k; l.fillStyle = '#0e1430'; l.fillRect(sx - 11, by, 22, 3); l.fillStyle = '#8ab8ff'; l.fillRect(sx - 10, by + 1, w, 1);
+    }
+    l.globalAlpha = 1;
+    const e = 1 - k, lift = on ? e * e * 26 : (1 - (1 - e) * (1 - e)) * 26;
+    spr('hat', Math.floor(s.t * 6) % 4, sx + (fl ? -1 : 1), Math.round(sy - sp.h / 2 + 2 - lift + (h.moving ? Math.floor(s.t * 9) % 2 : 0)), fl, false, on ? Math.min(1, k * 2) : k);
+    for (let i = 0; i < 5; i++) {   // star dust sifts off the cap
+      const q = (s.t * 0.9 + i / 5) % 1, x = Math.round(sx - 8 + ((i * 7) % 17) + Math.sin(q * 6 + i) * 2), y = Math.round(sy - sp.h / 2 + 6 + q * 22);
+      l.globalAlpha = k * (1 - q); l.fillStyle = i % 2 ? '#ffffff' : '#9cc0ff'; l.fillRect(x, y, 1, 1);
+    }
+    l.globalAlpha = 1;
+  }
+  // where the foes think he still is: a pale likeness of him that shakes as they snatch at it
+  function drawHatGhost(s, X, Y) {
+    const x = X(s.hatX), y = Y(s.hatY), k = Math.min(1, (s.t - s.hatAt) / 0.15, s.hatT / 0.25), jig = Math.floor(s.t * 14) % 3 - 1;
+    shadow(x, y + 12, 10);
+    l.strokeStyle = '#9cc0ff'; l.lineWidth = 1;
+    for (let i = 0; i < 2; i++) { const q = (s.t * 0.8 + i / 2) % 1; l.globalAlpha = 0.6 * (1 - q) * k; l.beginPath(); l.ellipse(x, y + 12, 26 - q * 18, (26 - q * 18) * 0.45, 0, 0, Math.PI * 2); l.stroke(); }
+    l.globalAlpha = 1;
+    spr(heroSprite(s), 4, x + jig, y, s.hatFace < 0, 'ice', k * (0.62 + 0.14 * Math.sin(s.t * 11)));
   }
   // Часы с кукушкой: the clock comes down over the hero's head a moment before the hour, its pendulum going; at each call the
   // doors stand open and the bird sings out, the hero aglow while his weapons hurry; then it is gone
@@ -5931,6 +5966,7 @@ function createRenderer(canvas) {
     if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
     if (s.glasses.length && !s.over) for (const p of s.glasses) actors.push({ glass: p, x: p.x, y: p.y });   // Зеркальщица's mirrors
+    if (s.hatT > 0 && !s.over) actors.push({ hatS: true, x: s.hatX, y: s.hatY });   // Шапка-невидимка: his likeness where they last saw him
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
@@ -5987,11 +6023,13 @@ function createRenderer(canvas) {
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
-        if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
-        if (!blink) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
-        if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
+        if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
+        if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
+        if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
+        else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
         if (aloft) mortarTub(s, sx, sy, true);
-        heroCrown(s, sx, sy);
+        if (veil < 0.5) heroCrown(s, sx, sy);
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
@@ -6322,6 +6360,7 @@ function createRenderer(canvas) {
       }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.glass) { drawGlass(s, a.glass, X, Y); continue; }
+      if (a.hatS) { drawHatGhost(s, X, Y); continue; }
       if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[a.i] && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
@@ -7124,7 +7163,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
-        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.samS || a.dewS || a.dewH || a.dwS || a.camelS || a.stakeK || a.stakeRope) continue;
+        const a = actors[i]; if (a.dead || a.prop || a.mound || a.under || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -7132,8 +7171,8 @@ function createRenderer(canvas) {
       heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Math.min(1, fdt * 9);
       if (heroHid > 0.03) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
         const name = heroSprite(s), list = SP[name], sp = list[fr % list.length], img = h.facing < 0 ? sp.f : sp.n;
-        if (!blink) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
-        l.globalAlpha = heroHid; l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1); l.globalAlpha = 1;
+        if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
+        l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1); l.globalAlpha = 1;
       }
       if (heroHid > 0.03) heroBar(h, sx, sy, s);
     } else heroHid = 0;
@@ -7657,6 +7696,7 @@ function createRenderer(canvas) {
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
+        if (s.hatT > 0) light(X(s.hatX), Y(s.hatY), 26, 0.6);   // Шапка-невидимка: the likeness glimmers
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
@@ -7698,6 +7738,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+          else if (f.type === 'hat' || f.type === 'hatoff') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
           else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
@@ -7741,7 +7782,8 @@ function createRenderer(canvas) {
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.zodiac && !s.over) zodiacStars(s, X, Y);   // Созвездие
     if (s.thralls) drawThralls(s, X, Y);
-    if (s.murkN) drawMurkMarks(s, X, Y);
+    if (s.murkN || s.hatN) drawMurkMarks(s, X, Y);
+    if (s.hatN) drawHat(s, X, Y);   // Шапка-невидимка
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
 
@@ -9387,6 +9429,23 @@ function createRenderer(canvas) {
           const a = i / 10 * 6.283 + f.seed * 7, d = 3 + 15 * Math.sqrt(k) * (0.7 + 0.3 * hash(i, 5));
           l.fillStyle = i % 2 ? '#e8ffff' : '#7fe0f0'; l.globalAlpha = 1 - k;
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 - 9 * k), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'hat') {   // Шапка-невидимка: a ring closes in on him and he is gone in a whirl of stars
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = 30 * (1 - k) + 4;
+        l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#9cc0ff'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2 + k * 5, r = 6 + (1 - (1 - k) * (1 - k)) * 20, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy - 2 + Math.sin(a) * r * 0.75 - k * 6);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#cfe8ff' : '#ffd860'; l.fillRect(x, y, 1, 1);
+          if (i % 2 === 0) { l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3); }
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'hatoff') {   // …and when it wears off his likeness comes apart like smoke
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, 14 + k * 12, 'rgba(150,190,255,A)', 0.4 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 20; i++) {
+          const a = i * 2.4, r = (3 + (i % 5) * 2) + k * (10 + (i % 4) * 5), z = i % 3 ? 2 : 3;
+          l.globalAlpha = 0.9 * (1 - k); l.fillStyle = ['#cfe8ff', '#9cc0ff', '#5a78d8'][i % 3]; l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy - 2 + Math.sin(a) * r * 0.9 - k * 10), z, z);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'cuckoo') {   // Часы с кукушкой: a gold ring runs out from the hero, two notes fly up off the clock

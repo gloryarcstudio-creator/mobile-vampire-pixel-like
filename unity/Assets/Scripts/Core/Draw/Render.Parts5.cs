@@ -600,6 +600,64 @@ namespace Twilight.Core
           } else spr("sundewHead", dry ? 7 : g + (open ? 3 : 0), hx, hy, false, false, al);
           l.globalAlpha = 1;
         }
+        // Шапка-невидимка: how far the hero is out of sight (0..1): he fades as the cap comes down over him and comes back as it flies off
+        static double hatVeil(Game s)
+        {
+          if (!(s.hatN > 0) || s.hero.hp <= 0 || s.over) return 0;
+          return s.hatT > 0 ? Min(1, (s.t - s.hatAt) / 0.22) : Max(0, 1 - (s.t - s.hatOff) / 0.3);
+        }
+        // he shows as a pale outline with the cap afloat on it, over the crowd and the night, so he is never lost; under his health a
+        // blue bar runs out with the time he has left
+        static void drawHat(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.hero.hat; var h = s.hero; double k = hatVeil(s); bool on = s.hatT > 0;
+          if (!(k > 0)) return;
+          double sx = X(h.x), sy = Y(h.y) - heroUp(s); bool fl = h.facing < 0; int fr = (int)(h.moving ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2);
+          var list = SP[heroSprite(s)]; var sp = list[fr % list.Count]; var img = fl ? sp.f : sp.n;
+          l.globalAlpha = k * (0.7 + 0.2 * Sin(s.t * 7)); l.drawImage(outlined(img, true), Round(sx - sp.w / 2.0) - 1, Round(sy - sp.h / 2.0) - 1);
+          if (on) {
+            double by = sy + (hungerOn(s) ? 21 : 18), w = Ceil(20 * s.hatT / (C.dur + C.durPer * (s.stats.hat - 1)));
+            l.globalAlpha = k; l.fillStyle = "#0e1430"; l.fillRect(sx - 11, by, 22, 3); l.fillStyle = "#8ab8ff"; l.fillRect(sx - 10, by + 1, w, 1);
+          }
+          l.globalAlpha = 1;
+          double e = 1 - k, lift = on ? e * e * 26 : (1 - (1 - e) * (1 - e)) * 26;
+          spr("hat", (int)(Floor(s.t * 6) % 4), sx + (fl ? -1 : 1), Round(sy - sp.h / 2.0 + 2 - lift + (h.moving ? Floor(s.t * 9) % 2 : 0)), fl, false, on ? Min(1, k * 2) : k);
+          for (int i = 0; i < 5; i++) {   // star dust sifts off the cap
+            double q = (s.t * 0.9 + i / 5.0) % 1, x = Round(sx - 8 + ((i * 7) % 17) + Sin(q * 6 + i) * 2), y = Round(sy - sp.h / 2.0 + 6 + q * 22);
+            l.globalAlpha = k * (1 - q); l.fillStyle = i % 2 != 0 ? "#ffffff" : "#9cc0ff"; l.fillRect(x, y, 1, 1);
+          }
+          l.globalAlpha = 1;
+        }
+        // where the foes think he still is: a pale likeness of him that shakes as they snatch at it
+        static void drawHatGhost(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          double x = X(s.hatX), y = Y(s.hatY), k = Min(1, Min((s.t - s.hatAt) / 0.15, s.hatT / 0.25)), jig = Floor(s.t * 14) % 3 - 1;
+          shadow(x, y + 12, 10);
+          l.strokeStyle = "#9cc0ff"; l.lineWidth = 1;
+          for (int i = 0; i < 2; i++) { double q = (s.t * 0.8 + i / 2.0) % 1; l.globalAlpha = 0.6 * (1 - q) * k; l.beginPath(); l.ellipse(x, y + 12, 26 - q * 18, (26 - q * 18) * 0.45, 0, 0, PI * 2); l.stroke(); }
+          l.globalAlpha = 1;
+          spr(heroSprite(s), 4, x + jig, y, s.hatFace < 0, "ice", k * (0.62 + 0.14 * Sin(s.t * 11)));
+        }
+        static void hatFx(Fx f, Func<double, double> X, Func<double, double> Y)
+        {
+          double k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+          if (f.type == "hat") {   // a ring closes in on him and he is gone in a whirl of stars
+            double R = 30 * (1 - k) + 4;
+            l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = "#9cc0ff"; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.6, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 12; i++) {
+              double a = i / 12.0 * PI * 2 + k * 5, r = 6 + (1 - (1 - k) * (1 - k)) * 20, x = Round(cx + Cos(a) * r), y = Round(cy - 2 + Sin(a) * r * 0.75 - k * 6);
+              l.globalAlpha = 1 - k; l.fillStyle = i % 3 != 0 ? "#cfe8ff" : "#ffd860"; l.fillRect(x, y, 1, 1);
+              if (i % 2 == 0) { l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3); }
+            }
+          } else {   // …and when it wears off his likeness comes apart like smoke
+            l.globalCompositeOperation = "lighter"; glow(cx, cy, 14 + k * 12, "rgba(150,190,255,A)", 0.4 * (1 - k)); l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 20; i++) {
+              double a = i * 2.4, r = (3 + (i % 5) * 2) + k * (10 + (i % 4) * 5), z = i % 3 != 0 ? 2 : 3;
+              l.globalAlpha = 0.9 * (1 - k); l.fillStyle = i % 3 == 0 ? "#cfe8ff" : i % 3 == 1 ? "#9cc0ff" : "#5a78d8"; l.fillRect(Round(cx + Cos(a) * r), Round(cy - 2 + Sin(a) * r * 0.9 - k * 10), z, z);
+            }
+          }
+          l.globalAlpha = 1;
+        }
         // Часы с кукушкой: the clock comes down over the hero's head a moment before the hour, its pendulum going; at each call the
         // doors stand open and the bird sings out, the hero aglow while his weapons hurry; then it is gone
         static void drawCuckoo(Game s, Func<double, double> X, Func<double, double> Y)

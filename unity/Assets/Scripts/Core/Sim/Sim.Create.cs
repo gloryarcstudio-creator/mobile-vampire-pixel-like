@@ -447,6 +447,7 @@ namespace Twilight.Core
                 arrowStuck = 0, arrowKills = 0,
                 bankShots = 0, bankSndT = -9,
                 lshadeT = 1e9, lshade = null, lshadeN = 0, lshadeHeld = 0, lshadeBest = 0, lshadeSndT = -9,
+                hatT = 0, hatCd = CONFIG.hero.hat.first, hatX = 0, hatY = 0, hatFace = 1, hatAt = -1e9, hatOff = -1e9, hatN = 0, hatLost = 0, hatBest = 0, hatHid = 0,
                 cuckT = CONFIG.hero.cuckoo.first, cuckLeft = 0, cuckBeat = 0, cuckRush = 0, cuckTk = 0, cuckAt = -1e9, cuckN = 0, cuckCalls = 0,
                 hornN = 0, hornAt = -1e9, hornBlows = 0, hornFoes = 0, hornFrights = 0, hornBest = 0,
                 tabBeats = 0, tabSurged = 0, tabBites = 0, tabFalls = 0, tabDazed = 0,

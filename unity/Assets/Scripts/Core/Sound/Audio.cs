@@ -81,7 +81,7 @@ namespace Twilight.Core.Sound
             var o = ctx.createOscillator(); var g = ctx.createGain();
             o.type = type; o.frequency.setValueAtTime(f0, t);
             o.frequency.exponentialRampToValueAtTime(Math.Max(20, f1), t + dur);
-            g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            g.gain.value = vol; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
             o.connect(g).connect(@out); o.start(t); o.stop(t + dur + 0.02);
         }
 
@@ -99,7 +99,7 @@ namespace Twilight.Core.Sound
             src.buffer = noise; src.loop = true;
             f.type = "bandpass"; f.Q.value = 6;
             f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.4); f.frequency.linearRampToValueAtTime(500, t + dur);
-            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
             src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
             tone(110, 160, dur * 0.8, "sine", vol * 0.25, 0.2);
         }
@@ -111,7 +111,7 @@ namespace Twilight.Core.Sound
             vol *= mixVol;
             o.type = "triangle"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.28);
             o.frequency.linearRampToValueAtTime(f1 * 0.97, t + dur * 0.65); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+            g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
             g.gain.exponentialRampToValueAtTime(vol * 0.7, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
             o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.05);
         }
@@ -123,7 +123,7 @@ namespace Twilight.Core.Sound
             src.buffer = noise; src.loop = true;
             f.type = "lowpass"; f.Q.value = 0.8;
             f.frequency.setValueAtTime(220, t); f.frequency.linearRampToValueAtTime(760, t + dur * up); f.frequency.linearRampToValueAtTime(260, t + dur);
-            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
             src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
         }
         // «Гололёд»: boots skidding on ice, a bright hiss that slides down as he slows
@@ -134,7 +134,7 @@ namespace Twilight.Core.Sound
             src.buffer = noise; src.loop = true;
             f.type = "bandpass"; f.Q.value = 2.5;
             f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(2200, t + dur);
-            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
             src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
         }
         // Гриб-пылевик: a soft «pff», low-passed noise that opens and closes at once
@@ -145,7 +145,7 @@ namespace Twilight.Core.Sound
             src.buffer = noise; src.loop = true;
             f.type = "lowpass"; f.Q.value = 0.8;
             f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(380, t + dur);
-            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
             src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
         }
         // drumming hooves: gallop triplets that swell from v0 to v1 over `dur` seconds
@@ -186,7 +186,7 @@ namespace Twilight.Core.Sound
         {   // a breath of filtered noise `d` s from now
             double t = ctx.currentTime + d; var src = ctx.createBufferSource(); var fl = ctx.createBiquadFilter(); var g = ctx.createGain();
             src.buffer = ambBuf(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
-            g.gain.setValueAtTime(attack != 0 ? 0.0001 : vol, t);
+            g.gain.value = attack != 0 ? 0.0001 : vol; g.gain.setValueAtTime(attack != 0 ? 0.0001 : vol, t);
             if (attack != 0) g.gain.exponentialRampToValueAtTime(vol, t + attack);
             g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
             src.connect(fl).connect(g).connect(ambBus); src.start(t, Rand() * 2); src.stop(t + dur + 0.05);
@@ -195,7 +195,7 @@ namespace Twilight.Core.Sound
         {   // a soft tone that swells in and out
             double t = ctx.currentTime + d; var o = ctx.createOscillator(); var g = ctx.createGain();
             o.type = "sine"; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.99, t + dur);
-            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
             o.connect(g).connect(ambBus); o.start(t); o.stop(t + dur + 0.05);
         }
         void at(double d, double f0, double f1, double dur, string type, double vol) => tone(f0, f1, dur, type, vol, d, ambBus);
@@ -241,7 +241,7 @@ namespace Twilight.Core.Sound
                 var l2 = ctx.createOscillator(); var g2 = ctx.createGain();
                 l2.frequency.value = rnd(0.04, 0.08); g2.gain.value = B.bedHz * 0.4; l2.connect(g2).connect(fl.frequency); nodes.Add(l2);
             }
-            fade.gain.setValueAtTime(0.0001, t); fade.gain.exponentialRampToValueAtTime(1, t + 1.5);
+            fade.gain.value = 0.0001; fade.gain.setValueAtTime(0.0001, t); fade.gain.exponentialRampToValueAtTime(1, t + 1.5);
             src.connect(fl).connect(sw).connect(fade).connect(ambBus);
             foreach (var n in nodes) if (n == src) src.start(t, Rand() * 2); else n.start(t);
             return new Bed { nodes = nodes, fade = fade };
@@ -313,7 +313,7 @@ namespace Twilight.Core.Sound
         {
             var o = ctx.createOscillator(); var g = ctx.createGain();
             o.type = type; o.frequency.setValueAtTime(hz(m), t);
-            g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+            g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
             g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
             o.connect(g).connect(musicBus); o.start(t); o.stop(t + dur + 0.02);
         }
@@ -324,7 +324,7 @@ namespace Twilight.Core.Sound
                 var o = ctx.createOscillator(); var g = ctx.createGain(); bool tom = kind == "tom"; double len = tom ? 0.26 : 0.08;
                 o.type = tom ? "triangle" : "sine";
                 o.frequency.setValueAtTime(tom ? 190 : 1500, t); o.frequency.exponentialRampToValueAtTime(tom ? 70 : 480, t + len * 0.8);
-                g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+                g.gain.value = vol; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
                 o.connect(g).connect(musicBus); o.start(t); o.stop(t + len + 0.02);
                 return;
             }
@@ -332,7 +332,7 @@ namespace Twilight.Core.Sound
             {
                 var o = ctx.createOscillator(); var g = ctx.createGain();
                 o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-                g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+                g.gain.value = 0.16; g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
                 o.connect(g).connect(musicBus); o.start(t); o.stop(t + 0.18);
                 return;
             }
@@ -340,7 +340,7 @@ namespace Twilight.Core.Sound
             src.buffer = noise;
             f.type = kind == "hat" ? "highpass" : "bandpass"; f.frequency.value = kind == "hat" ? 7000 : 1800;
             double l = kind == "hat" ? 0.04 : 0.12;
-            gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + l);
+            gn.gain.value = vol; gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + l);
             src.connect(f).connect(gn).connect(musicBus); src.start(t); src.stop(t + l + 0.02);
         }
         static bool Has(double[] a, double v) => a != null && Array.IndexOf(a, v) >= 0;

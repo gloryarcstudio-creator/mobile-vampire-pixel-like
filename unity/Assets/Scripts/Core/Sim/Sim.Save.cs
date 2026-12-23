@@ -91,6 +91,11 @@ namespace Twilight.Core
             if (double.IsNaN(s.lshadeT)) s.lshadeT = MAPS[s.mapId].longshade ? s.t + 30 : 1e9;
             if (double.IsNaN(s.lshadeSndT)) s.lshadeSndT = -9;   // and before the long shadow (C248)
             if (double.IsNaN(s.lshadeN)) { s.lshadeN = 0; s.lshadeHeld = 0; s.lshadeBest = 0; }
+            if (double.IsNaN(s.hatCd)) s.hatCd = CONFIG.hero.hat.first;   // and before Шапка-невидимка (C294)
+            if (double.IsNaN(s.hatFace) || s.hatFace == 0) s.hatFace = 1;
+            if (double.IsNaN(s.hatAt)) s.hatAt = -1e9;
+            if (double.IsNaN(s.hatOff)) s.hatOff = -1e9;
+            if (double.IsNaN(s.hatN)) { s.hatT = 0; s.hatX = 0; s.hatY = 0; s.hatN = 0; s.hatLost = 0; s.hatBest = 0; s.hatHid = 0; }
             if (double.IsNaN(s.cuckT)) s.cuckT = CONFIG.hero.cuckoo.first;   // and before the cuckoo clock (C285)
             if (double.IsNaN(s.cuckAt)) s.cuckAt = -1e9;
             if (double.IsNaN(s.cuckN)) { s.cuckLeft = 0; s.cuckBeat = 0; s.cuckRush = 0; s.cuckTk = 0; s.cuckN = 0; s.cuckCalls = 0; }

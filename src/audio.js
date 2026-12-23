@@ -152,6 +152,8 @@ function createAudio() {
     if (amb) { ambBuild(); ambReset(); }
   }
 
+  // Every envelope sets gain.value to its first level too: a new gain is 1, and now and then (one burst of noise in a thousand)
+  // the source starts a sample before the envelope's first event, which let one full-loud sample through, a click
   function tone(f0, f1, dur, type, vol, delay = 0, out = bus) {
     if (!ctx || !on) return;
     const t = ctx.currentTime + delay;
@@ -159,7 +161,7 @@ function createAudio() {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = vol; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02);
   }
 
@@ -175,7 +177,7 @@ function createAudio() {
     src.buffer = noise; src.loop = true;
     f.type = 'bandpass'; f.Q.value = 6;
     f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.4); f.frequency.linearRampToValueAtTime(500, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
     tone(110, 160, dur * 0.8, 'sine', vol * 0.25, 0.2);
   }
@@ -187,7 +189,7 @@ function createAudio() {
     vol *= mixVol;
     o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.28);
     o.frequency.linearRampToValueAtTime(f1 * 0.97, t + dur * 0.65); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
     g.gain.exponentialRampToValueAtTime(vol * 0.7, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.05);
   }
@@ -199,7 +201,7 @@ function createAudio() {
     src.buffer = noise; src.loop = true;
     f.type = 'lowpass'; f.Q.value = 0.8;
     f.frequency.setValueAtTime(220, t); f.frequency.linearRampToValueAtTime(760, t + dur * up); f.frequency.linearRampToValueAtTime(260, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
   }
 
@@ -210,7 +212,7 @@ function createAudio() {
     src.buffer = noise; src.loop = true;
     f.type = 'bandpass'; f.Q.value = 2.5;
     f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(2200, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
   }
 
@@ -221,7 +223,7 @@ function createAudio() {
     src.buffer = noise; src.loop = true;
     f.type = 'lowpass'; f.Q.value = 0.8;
     f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(380, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + 0.05);
   }
 
@@ -268,7 +270,7 @@ function createAudio() {
   function hiss(d, dur, type, f, vol, q = 1, attack = 0) {   // a breath of filtered noise `d` s from now
     const t = ctx.currentTime + d, src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
     src.buffer = ambBuf(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
-    g.gain.setValueAtTime(attack ? 0.0001 : vol, t);
+    g.gain.value = attack ? 0.0001 : vol; g.gain.setValueAtTime(attack ? 0.0001 : vol, t);
     if (attack) g.gain.exponentialRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(fl).connect(g).connect(ambBus); src.start(t, Math.random() * 2); src.stop(t + dur + 0.05);
@@ -276,7 +278,7 @@ function createAudio() {
   function hum(d, f, dur, vol) {   // a soft tone that swells in and out
     const t = ctx.currentTime + d, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.99, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(ambBus); o.start(t); o.stop(t + dur + 0.05);
   }
   const at = (d, f0, f1, dur, type, vol) => tone(f0, f1, dur, type, vol, d, ambBus);
@@ -314,7 +316,7 @@ function createAudio() {
       const l2 = ctx.createOscillator(), g2 = ctx.createGain();
       l2.frequency.value = rnd(0.04, 0.08); g2.gain.value = B[1] * 0.4; l2.connect(g2).connect(fl.frequency); nodes.push(l2);
     }
-    fade.gain.setValueAtTime(0.0001, t); fade.gain.exponentialRampToValueAtTime(1, t + 1.5);
+    fade.gain.value = 0.0001; fade.gain.setValueAtTime(0.0001, t); fade.gain.exponentialRampToValueAtTime(1, t + 1.5);
     src.connect(fl).connect(sw).connect(fade).connect(ambBus);
     for (const n of nodes) n.start(t, n === src ? Math.random() * 2 : 0);
     return { nodes, fade };
@@ -387,7 +389,7 @@ function createAudio() {
   function note(m, t, dur, type, vol, attack = 0.01) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(hz(m), t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(musicBus); o.start(t); o.stop(t + dur + 0.02);
   }
@@ -396,14 +398,14 @@ function createAudio() {
       const o = ctx.createOscillator(), g = ctx.createGain(), tom = kind === 'tom', len = tom ? 0.26 : 0.08;
       o.type = tom ? 'triangle' : 'sine';
       o.frequency.setValueAtTime(tom ? 190 : 1500, t); o.frequency.exponentialRampToValueAtTime(tom ? 70 : 480, t + len * 0.8);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      g.gain.value = vol; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
       o.connect(g).connect(musicBus); o.start(t); o.stop(t + len + 0.02);
       return;
     }
     if (kind === 'kick') {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      g.gain.value = 0.16; g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
       o.connect(g).connect(musicBus); o.start(t); o.stop(t + 0.18);
       return;
     }
@@ -411,7 +413,7 @@ function createAudio() {
     src.buffer = noise;
     f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 7000 : 1800;
     const len = kind === 'hat' ? 0.04 : 0.12;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    g.gain.value = vol; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     src.connect(f).connect(g).connect(musicBus); src.start(t); src.stop(t + len + 0.02);
   }
   function playStep(T, st, t, sd) {
@@ -520,6 +522,11 @@ function createAudio() {
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
     leafmend: [900, () => { puff(0.18, 0.025); tone(523, 659, 0.22, 'triangle', 0.02, 0.03); tone(784, 880, 0.3, 'sine', 0.016, 0.12); }],   // Подорожник: a leafy rustle and a soft rising chime as the wound mends
+    // Шапка-невидимка: a breath of air and four notes running up as he goes; running down and muffled as he comes back; a small
+    // chime when the cap is ready again
+    haton: [250, () => { puff(0.22, 0.02); [660, 880, 1175, 1568].forEach((f, i) => tone(f, f * 1.03, 0.13, 'sine', 0.02 - i * 0.003, i * 0.045)); tone(240, 900, 0.2, 'triangle', 0.012); }],
+    hatoff: [250, () => { puff(0.14, 0.014); [1175, 880, 659].forEach((f, i) => tone(f, f * 0.97, 0.11, 'sine', 0.014, i * 0.05)); tone(700, 260, 0.16, 'triangle', 0.009); }],
+    hatready: [400, () => { tone(1319, 1319, 0.09, 'sine', 0.007); tone(1760, 1760, 0.16, 'sine', 0.007, 0.08); }],
     // Часы с кукушкой: a wooden tick, a tock, then the call itself, a falling third over a puff of bellows
     cucktick: [120, () => { tone(1900, 1500, 0.025, 'square', 0.009); tone(760, 700, 0.03, 'triangle', 0.016); }],
     cucktock: [120, () => { tone(1400, 1100, 0.03, 'square', 0.009); tone(560, 510, 0.035, 'triangle', 0.018); }],

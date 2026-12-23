@@ -3145,6 +3145,38 @@ const META = {
     leafCk.none[0] === 80 && leafCk.none[1] === 0 && leafCk.pool === 5 && leafCk.wait[0] === 80 && leafCk.wait[1] === 5 && leafCk.wait[2] === false && leafCk.mending[0] && leafCk.mending[1]
       && leafCk.one[0] === 85 && leafCk.one[1] === 0 && leafCk.one[2] === 5 && leafCk.one[3] === 1 && leafCk.again[0] === 60 && leafCk.again[1] === 10 && leafCk.againEnd[0] === 70 && leafCk.againEnd[1] === 10
       && leafCk.capped === 30 && leafCk.five === 50 && leafCk.pool5 === 15.9 && leafCk.potion[0] === 100 && leafCk.potion[1] === 5 && leafCk.ev === 4 && leafCk.card === '25%|53%' && leafCk.icon, JSON.stringify(leafCk));
+  // Шапка-невидимка: once rested (2 s after it is found, then 24 s) a foe's blow finds nobody: no wound, the hero is hidden 2 s.
+  // Meanwhile plain foes run to where he was and bite nobody, even with him among them, a shaman casts nothing; an elite isn't
+  // fooled, nor does it save from what is no foe's blow. At level 5: 4 s hidden, 16 s of rest. Without the item nothing runs
+  const hatCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.hero.hat, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero, ev = {};
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.props.length = 0; g.weapons.length = 0;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'hat', level: L });
+      h.hp = h.maxHp = 1000;
+      const put = (t, x, y, el) => { const e = S.spawnEnemy(g, t, h.x + x, h.y + y); e.hp = e.maxHp = 1e9; e.riseT = 0; if (el) e.elite = true; return e; };
+      const step = (n, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); for (const v of g.events) ev[v] = (ev[v] || 0) + 1; g.events.length = 0; } };
+      return { g, h, ev, put, step };
+    };
+    const r = {};
+    { const { g, h, ev, put, step } = mk(1); const e = put('skeleton', 4, 0); step(30); r.early = [g.hatN, h.hp < 1000]; step(90); const hp = h.hp; h.iframes = 0; step(1);
+      r.on = [g.hatN, h.hp === hp, +g.hatT.toFixed(1), h.iframes > 0.35, !!e.lost, ev.haton, ev.hatready, g.fx.some(f => f.type === 'hat')];
+      put('slime', -5, 2); put('skeleton', 0, 6); step(110); r.among = [h.hp === hp, g.enemies.every(o => !!o.lost)];
+      step(12); r.off = [g.hatT, ev.hatoff, !e.lost, g.t - e.foundAt < 0.3, g.hatBest, +g.hatCd.toFixed(1)]; h.iframes = 0; step(20); r.bit = [h.hp < hp, g.hatN]; }
+    { const { g, h, put, step } = mk(1); g.hatCd = 0; put('skeleton', 4, 0); const e = put('skeleton', -70, 0); step(1); const x0 = g.hatX; step(100, 1, 0); r.gone = [g.hatN, Math.round(h.x - x0) > 80, Math.hypot(e.x - x0, e.y - g.hatY) < 40]; }
+    { const { g, h, put, step } = mk(1); g.hatCd = 0; put('skeleton', 4, 0); const e = put('skeleton', 0, 5, true); step(1); const hp = h.hp; h.iframes = 0; step(30); r.elite = [g.hatN, h.hp < hp, !!e.lost]; }
+    { const cast = n => { const { g, h, put, step } = mk(5); g.hatCd = n ? 0 : 1e9; put('skeleton', 4, 0); for (let i = 0; i < 6; i++) put('shaman', 60 + i * 6, i * 8 - 20).actCd = 0.5; step(200); return g.hazards.length + (g.hero.hp < 990 ? 100 : 0); }; r.cast = [cast(1), cast(0) > 0]; }
+    { const { g, h, step } = mk(5); g.hatCd = 0; const a = hurtHero(g, 10, 'meteor'), hp = h.hp; h.iframes = 0; const b = hurtHero(g, 10, 'skeleton'); r.five = [a !== false, hp < 1000, b, h.hp === hp, g.hatT]; step(245); r.rest = [g.hatT, Math.round(g.hatCd)]; }
+    { const { g, h, put, step } = mk(0); g.hatCd = 0; put('skeleton', 4, 0); step(60); r.none = [g.hatN, h.hp < 1000]; }
+    { const live = (S.game || {}).stats; r.card = live ? [0, 1, 2, 5].map(n => hatText({ ...live, hat: n })).join('|') : '-'; }
+    r.icon = !!S.renderer.iconURL('iHat', 3); r.pic = S.renderer.sprite('hat', 0).width + 'x' + S.renderer.sprite('hat', 0).height;
+    return r;
+  });
+  check('Шапка-невидимка: удар врага приходится по пустому месту, героя 2 с не видно (на пятом уровне 4), враги бегут туда, где он был, и не кусают, даже когда он среди них, шаман не колдует; элиту не обманет и от чужого огня не спасёт; потом отдых 24 с (16); без предмета ничего не идёт',
+    hatCk.early.join() === '0,true' && hatCk.on.join() === '1,true,2,true,false,1,1,true' && hatCk.among.join() === 'true,true' && hatCk.off.slice(0, 5).join() === '0,1,true,true,3' && hatCk.off[5] >= 23.7 && hatCk.off[5] <= 24
+      && hatCk.bit.join() === 'true,1' && hatCk.gone.join() === '1,true,true' && hatCk.elite.join() === '1,true,false' && hatCk.cast.join() === '0,true' && hatCk.five.join() === 'true,true,false,true,4' && hatCk.rest.join() === '0,16'
+      && hatCk.none.join() === '0,true' && hatCk.card === '0|2 с раз в 24 с|2,5 с раз в 22 с|4 с раз в 16 с' && hatCk.icon && hatCk.pic === '22x19', JSON.stringify(hatCk));
   // Часы с кукушкой: 5 s after they are found, then every 15 s, the clock ticks four times in 1.2 s and the cuckoo calls once
   // a level, 0.7 s apart; for 0.3 s after each call the weapons work five times as fast (1.2 s more of their work a call). With no foe within 130 the hands wait. Without the item nothing runs
   const cuckT = await game(() => {

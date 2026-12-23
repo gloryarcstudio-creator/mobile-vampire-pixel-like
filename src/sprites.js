@@ -3920,6 +3920,15 @@ const ICON_MAKERS = {
     PF.ellipse(p, 8, 9.6, 3, 3, ['#c8b088', '#f4e8c8', '#fffaea']); PF.line(p, 8, 9, 8, 7.6, '#3a1a10'); PF.line(p, 8, 9, 9.4, 9.8, '#3a1a10');
     PF.line(p, 8, 13, 8, 14, W[1]); PF.ellipse(p, 8, 14.8, 1.6, 1.4, ['#a06a10', '#ffc83a', '#fff0a0']);   // the pendulum
     PF.box(p, 5, 3, 6, 4, ['#120808', '#1c0e0c', '#241210']); PF.ellipse(p, 8, 4.8, 2.4, 2.2, ['#3a5a86', '#6a9cd4', '#d4ecff'], { bias: 0.5 }); PF.px(p, 9, 4, '#101018'); PF.px(p, 10, 4, '#ffc23a'); PF.px(p, 11, 4, '#ffb030'); PF.px(p, 10, 5, '#ff8a1c'); },
+  iHat: p => {   // Шапка-невидимка: a tall starry cap with a fur brim, its tip bent over, and under it nobody: a dotted outline of a face
+    const F = ['#0e1238', '#1e2870', '#3446a8', '#5a78d8', '#9cc0ff'];
+    PF.poly(p, [[2, 9], [4, 4.6], [6.6, 1], [10, 0], [13.4, 2], [14.4, 5.4], [12, 4.2], [11, 4.6], [12.2, 9]], F, { bias: 0.42 }); PF.line(p, 10, 4, 11, 8, F[0]); PF.line(p, 6, 2, 4, 7, F[3]);
+    PF.ellipse(p, 7.2, 9.4, 6.6, 1.9, ['#54586c', '#a4aabc', '#dce2ec', '#ffffff'], { bias: 0.5 });
+    PF.px(p, 7, 4, '#ffffff'); PF.px(p, 8, 7, '#ffffff'); PF.px(p, 5, 7, '#c8d8ff'); PF.px(p, 10, 2, '#c8d8ff');
+    PF.ellipse(p, 14, 6.6, 1.6, 1.6, ['#c88a10', '#ffd040', '#fff6b0']);
+    for (const [x, y] of [[3, 12], [4, 14], [6, 15], [8, 15], [10, 14], [11, 12]]) PF.px(p, x, y, '#bfe0ff');   // nobody there
+    PF.px(p, 5, 12, '#e8f6ff'); PF.px(p, 9, 12, '#e8f6ff');
+  },
   iHorn: p => {   // Охотничий рог: a curved cow-horn hunting horn, from its small mouthpiece low on the left up to the wide bell on
     // the right, two brass bands round it and a leather strap slung under it; the bell's dark mouth faces right
     const HN = ['#3a2210', '#8a5a2a', '#c89452', '#ecc888', '#fff2d0'], BR = ['#4a2e08', '#a06a1a', '#e8b040', '#fff4a8'];
@@ -6371,6 +6380,22 @@ function mkCuckoo(f) {
   return PF.outline(p, { color: '#141018' });
 }
 
+// Шапка-невидимка: a tall felt cap of midnight blue sewn with silver stars, a grey fur brim, its tip bent over with a gold star
+// on the end. Four frames: the tip swings, the stars twinkle in turn
+const HATFELT = ['#0e1238', '#1e2870', '#3446a8', '#5a78d8', '#9cc0ff'], HATFUR = ['#54586c', '#8c92a8', '#c4cad8', '#f4f8ff'], HATSTAR = ['#c88a10', '#ffd040', '#fff6b0'];
+function mkHat(f) {
+  const p = PF.create(22, 19), sw = [0, 1, 0, -1][f];
+  PF.poly(p, [[4, 14], [6, 8], [9.4, 2.6], [13, 1.2], [17 + sw, 4], [18.4 + sw, 8], [16 + sw * 0.5, 6.4], [14.4, 6.4], [15.8, 14]], HATFELT, { bias: 0.42 });
+  PF.line(p, 13, 6, 14, 12, HATFELT[0]); PF.line(p, 9, 4, 7, 10, HATFELT[3]);   // a fold, and the light down the near side
+  PF.ellipse(p, 10, 14.6, 8, 2.7, HATFUR, { bias: 0.5 });
+  for (const [x, y, c] of [[4, 14, 1], [7, 15, 1], [10, 14, 3], [13, 15, 1], [16, 14, 1], [6, 13, 3], [12, 13, 3], [9, 16, 0], [14, 16, 0]]) PF.px(p, x, y, HATFUR[c]);
+  const st = [[8, 11], [11, 8], [12, 11], [10, 5]];
+  st.forEach(([x, y], i) => { PF.px(p, x, y, i === f ? '#ffffff' : '#a8b8f0'); if (i === f) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + u, y + v, '#c8d8ff'); });
+  const tx = 18 + sw, ty = 10;   // the gold star on the tip
+  PF.ellipse(p, tx + 0.5, ty + 0.5, 1.6, 1.6, HATSTAR); for (const [u, v] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) PF.px(p, tx + u, ty + v, HATSTAR[1]);
+  return PF.outline(p, { color: '#0a0a1c' });
+}
+
 // Самовар: the mowers' samovar on a sawn stump, a white cloth with a red woven hem over it. A pot-bellied brass body with
 // two handles and a tap, a crown on top and the pipe through the middle; the firebox shows through four vents at its foot.
 // Frame 0 cold, 1 with a fire in it, 2 at the boil (red-hot, its lid up), 3 the tea ready: a painted teapot on its crown, a
@@ -8399,6 +8424,7 @@ const SPRITES = {
   dreggNest: { n: 2, make: mkDreggNest },
   drakeling: { n: 6, make: mkDrakeling },
   cuckoo:    { n: 4, make: mkCuckoo },
+  hat:       { n: 4, make: mkHat },
   sundew:    { n: 1, make: mkSundew },
   sundewBase: { n: 2, make: mkSundewBase },
   sundewHead: { n: 8, make: mkSundewHead },

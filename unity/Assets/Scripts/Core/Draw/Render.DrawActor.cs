@@ -46,6 +46,7 @@ namespace Twilight.Core
         if (T(s.pend)) { var q = pendPose(s, s.pend); actors.Add(new Foe { pendB = s.pend, x = q.x, y = q.y - CONFIG.bog.foot + 0.02 }); }
         if (T(s.wisps) && !T(s.wisps.flare)) { var p = wispPos(s.wisps); actors.Add(new Foe { wispL = s.wisps, x = p.x, y = p.y - CONFIG.bog.foot }); }
         if (!s.over) foreach (var p in s.glasses) actors.Add(new Foe { glass = p, x = p.x, y = p.y });   // Зеркальщица's mirrors
+        if (s.hatT > 0 && !s.over) actors.Add(new Foe { hatS = true, x = s.hatX, y = s.hatY });   // Шапка-невидимка: his likeness where they last saw him
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.pets) && WEAPONS[w.id].kind == "familiar") for (var (l_p, i_p) = (w.pets, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; actors.Add(new Foe { pet = p, moon = w.id == "moonpack", x = p.x, y = p.y }); } }
         if (T(s.herd) && T(s.herd.deer)) for (var (l_d, i_d) = (s.herd.deer, 0); i_d < l_d.Count; i_d++) { var d = l_d[i_d]; actors.Add(new Foe { stag = d, x = d.x, y = d.y }); }
         if (T(s.aval)) for (int i = 0; i < s.aval.crags.Count; i++) { var c = s.aval.crags[i]; actors.Add(new Foe { crag = c, i = i, x = c.x, y = c.y }); }
@@ -108,11 +109,13 @@ namespace Twilight.Core
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
             if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
-            if (!blink && pouchOn(s)) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
-            if (!blink) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
-            if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+            double veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
+            if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
+            if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
+            if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
+            else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
             if (aloft) mortarTub(s, sx, sy, true);
-            heroCrown(s, sx, sy);
+            if (veil < 0.5) heroCrown(s, sx, sy);
             poiseRing(s, sx, sy, false);
             wardBerries(s, X, Y, false);
             if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
@@ -407,6 +410,7 @@ namespace Twilight.Core
           }
           if (T(a.ball)) { drawFlail(s, a.w, a.ball, a.i, X, Y); return; }
           if (a.glass != null) { drawGlass(s, a.glass, X, Y); return; }
+          if (a.hatS) { drawHatGhost(s, X, Y); return; }
           if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[(int)a.i] > 0 && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, (int)a.i, X, Y); return; }
           if (T(a.crag)) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); return; }   // Лавина: a crag the snow will part round
           if (T(a.stag)) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it

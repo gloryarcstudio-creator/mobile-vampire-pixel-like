@@ -1646,6 +1646,8 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.7 - 9 * k), T(i % 3) ? 1 : 2, T(i % 3) ? 1 : 2);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "hat" || f.type == "hatoff") {   // Шапка-невидимка
+            hatFx(f, X, Y);
           } else if (f.type == "cuckoo") {   // Часы с кукушкой
             cuckFx(f, X, Y);
           } else if (f.type == "hornblow") {   // Охотничий рог: he lifts the horn to his lips, its bell toward where he faces, and three
