@@ -7058,6 +7058,77 @@ const TRAPRUST = '#7a3e1e';
 // Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
 // bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
 const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+// Зеркальщица: a maker of mirrors who carries her best one on her back: a tall oval of silvered glass in a carved gold
+// frame that stands up behind her head and flashes as she walks. A teal jacket sewn with round bits of mirror, a plum
+// skirt, a crimson band round black hair; in her near hand a small looking glass held up to the sun. 31 high, like Метельщица
+const GLASSJACKET = ['#0a2a30', '#125058', '#1e8084', '#4cbcb0'];
+const GLASSSKIRT = ['#22122e', '#42245a', '#643c84', '#9068b0'];
+const GLASSHAIR = ['#0c0a14', '#1c1828', '#322c44', '#544c6c'];
+const GLASSPANE = ['#3c5a86', '#6c98c8', '#a4d0ee', '#d8f2ff', '#ffffff'];
+function mirrorOval(p, cx, cy, rx, ry, glint, dim) {   // a gold frame, the glass in it, a slanting glint `glint` along it
+  PF.ellipse(p, cx, cy, rx + 1.5, ry + 1.5, R.gold, { bias: 0.5 });
+  PF.fill(p, Math.floor(cx - rx), Math.floor(cy - ry), Math.ceil(cx + rx), Math.ceil(cy + ry), (x, y) => {
+    const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry;
+    return u * u + v * v <= 1 ? [0, 0, 1] : null;
+  }, [GLASSPANE[1], GLASSPANE[1]], { bias: 0.5 });
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry;
+    if (u * u + v * v > 1) continue;
+    const q = x - cx + (y - cy) * 0.8 + glint, d = Math.abs(q);
+    PF.px(p, x, y, GLASSPANE[d < 0.9 ? (dim ? 3 : 4) : d < 2 ? 3 : Math.abs(q - 4) < 0.8 ? 3 : u * u + v * v > 0.7 && u + v > 0 ? 0 : v < -0.1 ? 2 : 1]);
+  }
+}
+function mkGlazier(f) {
+  const p = PF.create(23, 31);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 2, j = GLASSJACKET, h = GLASSHAIR;
+  // the great mirror strapped to her back, its top above her head
+  mirrorOval(p, 6.5, 11 + b, 4.4, 7.4, walk ? [-3, -1, 1, 3][f] : f === 5 ? 1 : -1);
+  PF.px(p, 6, 1 + b, R.gold[4]); PF.px(p, 7, 1 + b, R.gold[2]);
+  // laced boots
+  PF.capsule(p, 9.6 - sw * 0.6, 24, 9.4 - sw * 0.6, 26.2, 1.5, 1.7, R.leather.slice(0, 3));
+  PF.capsule(p, 12.8 + sw * 0.6, 24, 13 + sw * 0.6, 26.2 - (walk && sw > 1 ? 0.6 : 0), 1.6, 1.8, R.leather.slice(0, 3));
+  // the plum skirt, a silver border
+  PF.poly(p, [[8.8, 16.4 + b], [14, 16.4 + b], [16 + flow * 0.4, 24.2], [11.4, 24.6], [7.2 - flow * 0.5, 24.2]], GLASSSKIRT, { vShade: 0.45, bias: 0.42 });
+  for (let x = 8; x <= 15; x++) PF.px(p, x, 22.8, x % 2 ? GLASSPANE[3] : GLASSSKIRT[1]);
+  // the teal jacket, belted, bits of mirror sewn on it
+  PF.poly(p, [[8.8, 11 + b], [14, 11 + b], [14.8, 18.2 + b], [8, 18.2 + b]], j, { vShade: 0.4, bias: 0.42 });
+  PF.line(p, 8.4, 15.6 + b, 14.4, 15.6 + b, R.red[1]); PF.px(p, 13, 15.6 + b, R.gold[3]);
+  PF.capsule(p, 9.4, 12.4 + b, 9 - sw * 0.2, 15.4 + b, 1.3, 1.1, j.slice(0, 3));   // the far arm behind
+  // the strap that holds the mirror
+  PF.line(p, 9.4, 11.6 + b, 13, 15 + b, R.leather[2]);
+  // the face; black hair in a plait looped at her nape, the crimson band
+  PF.capsule(p, 8.8, 8 + b, 8.4, 11.6 + b, 1.7, 1.3, h, { bias: 0.35 });
+  PF.ellipse(p, 12.3, 8.4 + b, 3.1, 3, R.skin, { bias: 0.68, rim: false });
+  PF.px(p, 13.6, 8 + b, ink); PF.px(p, 15.2, 9 + b, R.skin[2]); PF.px(p, 13.4, 10 + b, '#e08a7a'); PF.px(p, 13.8, 10.8 + b, R.skin[1]);
+  PF.poly(p, [[8.4, 9 + b], [8.6, 5.6 + b], [10.4, 3.6 + b], [13.4, 3.6 + b], [15, 6 + b], [11.4, 6.2 + b], [9.8, 8.8 + b]], h, { bias: 0.4 });
+  PF.line(p, 9, 5.8 + b, 14.8, 5.8 + b, R.red[2]); PF.px(p, 10, 5.8 + b, R.red[3]);
+  // the near arm raised, the little looking glass in her hand
+  const hx = 17.6 + (walk ? -sw * 0.12 : 0), hy = 12 + b;
+  PF.capsule(p, 13.6, 12.6 + b, hx - 1.4, hy + 1.6, 1.4, 1.2, j.slice(1, 4)); PF.ellipse(p, hx - 0.4, hy + 1.2, 1.1, 1, R.skin);
+  const q = PF.outline(p);
+  const X = Math.round(hx - 0.6), Y = Math.round(hy - 6.4), lit = f === 1 || f === 3 || f === 5;   // the looking glass: a round pane in a gold rim, a short handle
+  ['.ooo.', 'oWwwo', 'owwbo', 'owbbo', '.ooo.', '..o..'].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(q, X + x, Y + y, c === 'o' ? R.gold[y < 2 ? 3 : 2] : c === 'W' ? '#ffffff' : GLASSPANE[(c === 'w' ? 3 : 2) + (lit ? 1 : 0)]); }));
+  PF.px(q, 14, Math.round(5.8 + b), GLASSPANE[4]);   // a round of mirror on the band…
+  for (const [x, y] of [[10, 13], [12, 12], [13, 17], [10, 17]]) PF.px(q, x, Math.round(y + b), GLASSPANE[x % 2 ? 3 : 4]);   // …and on the jacket
+  if (lit) { const x = X + 4, y = Y; PF.px(q, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(q, x + dx, y + dy, '#fff2a8'); }   // the sun caught in it
+  return q;
+}
+// …a mirror she has set down: the oval glass in its gold frame on two carved feet, a silver hare looking out of it. Frames
+// 0–3 whole, the glint going over it; 4–7 cracked; 8–11 cracked through, ready to fall apart
+function mkGlassStand(f) {
+  const p = PF.create(20, 30), g = f % 4, k = f >> 2, cx = 9.5, cy = 12.5;
+  for (const d of [-1, 1]) { PF.capsule(p, cx + d * 3, 22, cx + d * 7, 26.4, 1.3, 1.2, R.gold); PF.px(p, cx + d * 8, 25.4, R.gold[3]); }
+  PF.line(p, cx - 4, 23.4, cx + 4, 23.4, R.gold[1]); PF.line(p, cx - 4, 22.6, cx + 4, 22.6, R.gold[3]);
+  mirrorOval(p, cx, cy, 5.6, 8.8, [-6, -2, 2, 6][g], k === 2);
+  PF.ellipse(p, cx, 2, 1.6, 1.4, R.gold, { bias: 0.6 }); PF.px(p, cx, 1.4, R.red[3]);   // a red stone at its crown
+  const q = PF.outline(p, { ink: '#1c1006', amount: 0.7 });
+  // the hare in the glass: ears, head, two eyes
+  ['.w..w.', '.w..w.', '.w..w.', '.wwww.', 'wwwwww', 'wowwow', 'wwwwww', '.wwww.'].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(q, x + 7, y + 10, c === 'w' ? (y < 3 ? GLASSPANE[3] : GLASSPANE[4]) : GLASSPANE[0]); }));
+  const crack = L => { for (const [x, y] of L) PF.px(q, x, y, '#22304e'); };
+  if (k > 0) crack([[13, 7], [12, 8], [12, 9], [11, 10], [11, 11], [10, 11], [13, 9], [14, 10]]);
+  if (k > 1) crack([[9, 12], [8, 13], [8, 14], [7, 15], [6, 16], [9, 14], [10, 15], [11, 16], [11, 17], [12, 18], [7, 13], [6, 12], [5, 12], [10, 5], [10, 6], [11, 7]]);
+  return q;
+}
 // Солнечный зайчик: a hare made of light, a white heart and a gold rim (0 sits, 1 pricks up its ears, 2 springs, 3 flies
 // stretched out, 4 comes down paws first; +5: made of moonlight, by night)
 const HARE_SUN = ['#c06c10', '#f0a020', '#ffcf48', '#ffec98', '#ffffff'], HARE_MOON = ['#3c5cb4', '#6f9cea', '#a8ccff', '#dcecff', '#ffffff'];
@@ -8267,6 +8338,8 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  glazier:  { n: 6, make: mkGlazier },
+  glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   hare: { n: 10, make: mkHare },   // Солнечный зайчик
   weasel: { n: 6, make: mkWeasel },   // Свисток ласки
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
@@ -8554,7 +8627,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],

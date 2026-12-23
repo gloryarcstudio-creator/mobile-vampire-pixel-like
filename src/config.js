@@ -104,6 +104,12 @@ const CONFIG = {
           // for `burn` s, `k` of the broom's damage a tick. A heap the broom passes over goes along with the pile: it counts
           // for `as` foes more, and the whole pile catches fire
           leaf: { min: 3, r: 14, flat: 0.62, life: 7, max: 8, burn: 2, k: 0.4, as: 3 },
+          // Зеркальщица's mirrors (stat glass): every `every` s she sets one down behind her (not within `apart` of another, `max`
+          // at once). When a hare of light lands within `reach` of one, its reflection leaps out of the glass to the spot
+          // across from there, onto the thickest of the foes within `aim` of it (if there is anybody), and burns them for `share`
+          // of the hare's blow. `gap`: s between two reflections out of one mirror, `open`: s before a new one works. After
+          // `uses` reflections, or `life` s, it shatters: the splinters strike all within `burst` for `burstK` of the blow
+          glass: { every: 4, apart: 40, max: 3, reach: 100, aim: 40, share: 0.7, gap: 0.25, open: 0.3, uses: 5, life: 14, burst: 28, burstK: 1.2 },
           // Застывший миг: once the hero is below `low` of his health, time all but stops for the foes for `dur` s
           // (+ `durPer` a level): they, their shots and all they throw move at `slow` of their pace (enemySystem and
           // hazardSystem run on that much of the step). Then it rests `every` s (`everyPer` a level). `fade`: the veil's
@@ -1278,8 +1284,8 @@ const WEAPONS = {
     ],
   },
   // Солнечный зайчик: a spot of light in the shape of a hare hops over the ground, once in `cd` s, mirroring the hero: he runs
-  // left, it goes `range` to his right, so it lands among those who chase him (on the foe nearest that spot, if one is near).
-  // While he stands it hops from foe to foe by itself. Where it lands every foe within `r` takes `dmg`. `count`: hares, fanned
+  // left, it goes to his right, among those who chase him, to the foe with the most others round it (`range` off, if nobody is
+  // there). While he stands it hops about the thickest places round him. Where it lands every foe within `r` takes `dmg`. `count`: hares, fanned
   // out behind him. Солнцеворот (`cross`): they mirror him on every side at once, and the ground where one lands goes on
   // burning `glow` s, `after` of the blow each `tick` s
   hare: {
@@ -1604,7 +1610,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2362,6 +2368,13 @@ const HEROES = {
   sweeper:   { name: 'Метельщица',    sprite: 'sweeper',   weapon: 'broom', cost: 400, alt: 150,
                perks: [['+', 'На месте кучи тлеют сухие листья: кто в них наступит, загорится'], ['+', 'Листья, снова попав под помело, идут в счёт за троих, и вся куча вспыхивает'], ['-', 'Здоровья на 15 меньше']],
                mods: { leafHeap: 1, maxHp: -15 } },
+  // Зеркальщица goes from village to village with mirrors on her back, and starts with Солнечный зайчик. She sets a mirror
+  // down behind her (`glass`; CONFIG.hero.glass): the hare's reflection leaps out of it to the other side, till it shatters
+  glazier: { name: 'Зеркальщица', sprite: 'glazier', weapon: 'hare', cost: 400, alt: 140,
+             perks: [['+', 'Ставит за собой зеркала: зайчик скачет в одну сторону, отражение в другую'],
+                     ['+', 'Отдав пять отражений, зеркало бьётся и ранит осколками всех рядом'],
+                     ['-', 'Здоровья на 15 меньше']],
+             mods: { glass: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

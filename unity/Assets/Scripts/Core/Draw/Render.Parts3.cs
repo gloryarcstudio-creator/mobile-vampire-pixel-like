@@ -117,6 +117,28 @@ namespace Twilight.Core
           }
           l.globalAlpha = 1;
         }
+        // Зеркальщица: a mirror drops into place, the hare looking out of it; it flashes when a reflection leaps out, cracks as they
+        // are spent, and trembles before it falls apart
+        static void drawGlass(Game s, Glass p, Func<double, double> X, Func<double, double> Y)
+        {
+          var G = CONFIG.hero.glass; double x = X(p.x), y = Y(p.y), k = Min(1, p.t / 0.18), left = Min(G.life - p.t, p.n > 0 ? 9 : 0), used = G.uses - p.n;
+          if (x < -20 || y < -40 || x > W + 20 || y > H + 40) return;
+          l.globalAlpha = 0.35 * k; pxEllipse(l, x, y + 2, 9, 3, "#0a0f18"); l.globalAlpha = 1;
+          double jig = left < 1 ? Round(Sin(s.t * 50)) : 0, f = (used < 2 ? 0 : used < G.uses - 1 ? 4 : 8) + Floor(s.t * 3 + p.seed) % 4;
+          spr("glassStand", f, x + jig, y - 11 - Round((1 - k) * 12), false, p.rest > G.gap - 0.08, k);
+          if (p.rest > 0) { l.globalCompositeOperation = "lighter"; glow(x, y - 13, 22, HARE_RIM[1 - hareMoon(s)][2], 0.7 * p.rest / G.gap); l.globalCompositeOperation = "source-over"; }
+        }
+        // …the reflections: silver by day, gold by night, always the other light than the hare's own
+        static void drawEcho(Game s, WeaponHare c, Func<double, double> X, Func<double, double> Y)
+        {
+          double m = (1 - hareMoon(s)) * 5, k = Min(1, c.t / HARE.fly), h = hareHigh(c), left = HARE.fly + 0.3 - c.t;
+          if (k >= 1) { spr("hare", m, X(c.x), Y(c.y) - 7, c.flip, false, Max(0, Min(1, left / 0.2)) * 0.9); return; }
+          for (int i = 2; i >= 0; i--) {
+            double u = k - i * 0.16;
+            if (u < 0) continue;
+            spr("hare", m + (u < 0.33 ? 2 : u < 0.68 ? 3 : 4), X(c.x0 + (c.x1 - c.x0) * u), Y(c.y0 + (c.y1 - c.y0) * u) - 7 - (1 - u) * 5 - Sin(PI * u) * h, c.flip, false, i != 0 ? 0.42 / i : 1);
+          }
+        }
         static double hareHigh(WeaponHare c) => 7 + Min(17, Hypot(c.x1 - c.x0, c.y1 - c.y0) * 0.28);
         // the hare: it springs, flies stretched out with two fading copies behind it, comes down; then sits, and pricks its ears before the next hop
         static void drawHare(Game s, Weapon w, WeaponHare c, Func<double, double> X, Func<double, double> Y)

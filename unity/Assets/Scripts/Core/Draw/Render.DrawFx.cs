@@ -462,7 +462,7 @@ namespace Twilight.Core
             }
             l.globalAlpha = 1;
           } else if (f.type == "hareland") {   // Солнечный зайчик: where it lands the light splashes out: a flash, a pixel ring, rays that jump up
-            double k = f.t / f.life, x = Round(X(f.x)), y = Round(Y(f.y)), R1 = f.r * PPU, q = Min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Sqrt(q)), b = f.n != 0 ? 1 : 0.55; var C = HARE_RIM[hareMoon(s)];
+            double k = f.t / f.life, x = Round(X(f.x)), y = Round(Y(f.y)), R1 = f.r * PPU, q = Min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Sqrt(q)), b = f.n != 0 ? 1 : 0.55; var C = HARE_RIM[f.moon ? 1 - hareMoon(s) : hareMoon(s)];
             l.globalCompositeOperation = "lighter";
             glow(x, y, R1 * 1.25, C[2], 0.6 * b * (1 - k));
             if (k < 0.4) { l.globalAlpha = 0.34 * b * (1 - k / 0.4); pxEllipse(l, x, y, Round(R), Round(R), C[0]); }
@@ -478,6 +478,17 @@ namespace Twilight.Core
               double a = (i + hash(i, 17)) / 10 * PI * 2, d = R1 * (0.35 + 0.6 * Sqrt(k)), z = Sin(PI * Min(1, k * 1.15)) * (8 + 9 * hash(i, 23));
               l.globalAlpha = 1 - k; l.fillStyle = i % 2 != 0 ? C[1] : "#ffffff";
               l.fillRect(Round(x + Cos(a) * d), Round(y + Sin(a) * d - z), 1, i % 2 != 0 ? 3 : 4);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "glassbreak") {   // Зеркальщица: a mirror shatters: a white flash, a ring where the splinters reach, splinters of glass and gilt that fly out, turn and glint
+            double k = f.t / f.life, x = X(f.x), y = Y(f.y), R1 = f.r * PPU, q = Min(1, k / 0.3);
+            l.globalCompositeOperation = "lighter"; glow(x, y - 8, R1 * 1.1, "rgba(150,205,255,A)", 0.7 * Max(0, 1 - k / 0.45)); l.globalCompositeOperation = "source-over";
+            if (q < 1) for (int i = 0; i < 44; i++) { double a = i / 44.0 * PI * 2, R = R1 * (0.3 + 0.7 * Sqrt(q)); l.globalAlpha = 1 - q; l.fillStyle = i % 2 != 0 ? "#dff4ff" : "#8ec4f0"; l.fillRect(Round(x + Cos(a) * R), Round(y + Sin(a) * R), 2, 1); }
+            for (int i = 0; i < 30; i++) {
+              double a = (i + hash(i, f.seed)) / 30 * PI * 2, v = R1 * (0.5 + 0.6 * hash(i + 30, f.seed)), e = 1 - (1 - k) * (1 - k), z = Max(0, (14 + 40 * hash(i + 60, f.seed)) * k * 2 - 62 * k * k + 10 * (1 - k)), gx = Round(x + Cos(a) * v * e), gy = Round(y + Sin(a) * v * e - z), t = Floor(f.t * 16 + i) % 4;
+              l.globalAlpha = Min(1, (1 - k) * 2.2); bool g = i % 5 == 0;
+              l.fillStyle = g ? "#e09a1a" : t == 0 ? "#ffffff" : i % 2 != 0 ? "#a4d0ee" : "#d8f2ff";
+              if (t == 0) l.fillRect(gx - 1, gy, 3, 1); else if (t == 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t == 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
             }
             l.globalAlpha = 1;
           } else if (f.type == "zodiac") {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star

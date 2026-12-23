@@ -4135,6 +4135,39 @@ const META = {
   });
   check('Восковая кукла: булавка ранит всех врагов того вида, которых рядом больше всего (пять слизней, а не двух скелетов ближе), они становятся восковыми; при равенстве — вид, чей ближе; дальше 150 не считается; на 4 уровне два вида; на 6 вторая булавка через 0,45 с, потом 2 с; спящие обманки не тронуты; с Туманной вуалью — Кукловод: три вида повисают на нитях',
     dollT.ok, JSON.stringify(dollT));
+  // Зеркальщица: starts with Солнечный зайчик and 85 health. After 1 s a mirror stands 14 behind her. The hare lands among three
+  // slimes on one side of a mirror (15 each), its reflection leaps out to the two skeletons as far off on the other side
+  // (0.7 of it) and the mirror has four left in it; with nobody there it keeps all five. Its last one spent, it shatters: the
+  // splinters strike a slime beside it (18), not one 60 off. Left alone it falls apart after 14 s. A fourth mirror breaks the
+  // oldest; none is set within 40 of another. The Странник with the same hare sets none
+  const glazeT = await game(() => {
+    const S = window.__sr, mk = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && k !== 'glassT' && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      if (hero !== 'glazier') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'hare', level: 1 }); }
+      g.stats.crit = -1;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } return ev.filter(e => /^glass/.test(e)).join('+'); };
+    const lost = e => Math.round(e.maxHp - e.hp), r = {}, stand = (g, h, x, y, n) => { const p = { x: h.x + x, y: h.y + y, t: 1, n, rest: 0, seed: 1 }; g.glasses.push(p); g.glassT = 1e9; return p; };
+    { const g0 = createGame(4, { hero: 'glazier' }); r.start = g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp; }
+    { const { g, h } = mk('glazier'), ev = step(g, 58), n0 = g.glasses.length, ev2 = step(g, 4), p = g.glasses[0]; r.set = [ev, n0, ev2, g.glasses.length, Math.round(Math.hypot(p.x - h.x, p.y - h.y)), p.n].join('/'); }
+    { const { g, h, w } = mk('glazier'), a = [foe(g, 'slime', 30, 0), foe(g, 'slime', 33, 7), foe(g, 'slime', 32, -7)], b = [foe(g, 'skeleton', 90, 0), foe(g, 'skeleton', 92, 6)], p = stand(g, h, 60, 0, 5); step(g, 8); const ev = step(g, 36); w.hares[0].t = -9;
+      r.echo = [g.hareHits, g.glassEchoes, g.glassHits, p.n, a.every(e => lost(e) >= 13 && lost(e) <= 17), b.every(e => lost(e) >= 9 && lost(e) <= 12), ev].join('/'); }
+    { const { g, h, w } = mk('glazier'); foe(g, 'slime', 30, 0); const p = stand(g, h, 60, 0, 5); step(g, 44); r.none = [g.hareHits, g.glassEchoes, p.n].join('/'); }
+    { const { g, h, w } = mk('glazier'); foe(g, 'slime', 30, 0); foe(g, 'slime', 32, 6); foe(g, 'slime', 90, 0); const by = foe(g, 'slime', 60, 20), off = foe(g, 'slime', 60, 60); stand(g, h, 60, 0, 1); step(g, 30); w.hares[0].t = -9; const ev = step(g, 40);
+      r.shatter = [g.glasses.length, g.glassBroke, g.glassEchoes, lost(by) >= 16 && lost(by) <= 20, lost(off), ev].join('/'); }
+    { const { g, h } = mk('glazier'), p = stand(g, h, 60, 0, 5); p.t = 13.5; step(g, 27); const on = g.glasses.length; step(g, 5); r.life = [on, g.glasses.length, g.glassBroke].join('/'); }
+    { const { g, h } = mk('glazier'), at = []; for (let i = 0; i < 4; i++) { g.glassT = 0; h.x += 60; step(g, 1); at.push(g.glasses.length); } g.glassT = 0; h.x += 20; step(g, 1); r.max = [at.join(), g.glassN, g.glassBroke].join('/'); }
+    { const { g } = mk('wanderer'); foe(g, 'slime', 30, 0); step(g, 300); r.other = [g.glassN, g.hareN > 4].join('/'); }
+    r.frames = [S.renderer.sprite('glazier', 5).width, S.renderer.sprite('glazierAlt', 0).width, S.renderer.sprite('glassStand', 11).height].join(); r.card = S.HEROES.glazier.perks.length;
+    return r;
+  });
+  check('Зеркальщица: с Солнечным зайчиком и 85 здоровья; за ней через секунду встаёт зеркало; зайчик приземлился по одну сторону, отражение прыгает на двоих по другую (0,7 урона), в пустоту не прыгает; отдав последнее, зеркало бьётся и ранит рядом стоящего, само падает через 14 с; четвёртое разбивает самое старое, ближе 40 шагов не ставит; у Странника с тем же зайчиком зеркал нет',
+    glazeT.start === 'hare/85' && glazeT.set === '/0/glassset/1/14/5' && glazeT.echo === '3/1/2/4/true/true/glassjump+glasshit' && glazeT.none === '1/0/5' && glazeT.shatter === '0/1/1/true/0/glassbreak+glasshit' && glazeT.life === '1/0/1' && glazeT.max === '1,2,3,3/4/1' && glazeT.other === '0/true'
+      && glazeT.frames.split(',').every(v => v > 15) && glazeT.card === 3, JSON.stringify(glazeT));
   // Солнечный зайчик: the hero runs left with a slime ahead and three behind him: the hare lands among the three (15 each),
   // the one ahead is not touched; with nobody about it hops to the spot 52 across from his way. He stands: it goes to the
   // knot of three, not to the nearer single slime. Two hares never aim at one knot. A sleeping mimic is not woken. With the

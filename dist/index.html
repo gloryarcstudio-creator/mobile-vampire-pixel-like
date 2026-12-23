@@ -865,6 +865,12 @@ const CONFIG = {
           // for `burn` s, `k` of the broom's damage a tick. A heap the broom passes over goes along with the pile: it counts
           // for `as` foes more, and the whole pile catches fire
           leaf: { min: 3, r: 14, flat: 0.62, life: 7, max: 8, burn: 2, k: 0.4, as: 3 },
+          // Зеркальщица's mirrors (stat glass): every `every` s she sets one down behind her (not within `apart` of another, `max`
+          // at once). When a hare of light lands within `reach` of one, its reflection leaps out of the glass to the spot
+          // across from there, onto the thickest of the foes within `aim` of it (if there is anybody), and burns them for `share`
+          // of the hare's blow. `gap`: s between two reflections out of one mirror, `open`: s before a new one works. After
+          // `uses` reflections, or `life` s, it shatters: the splinters strike all within `burst` for `burstK` of the blow
+          glass: { every: 4, apart: 40, max: 3, reach: 100, aim: 40, share: 0.7, gap: 0.25, open: 0.3, uses: 5, life: 14, burst: 28, burstK: 1.2 },
           // Застывший миг: once the hero is below `low` of his health, time all but stops for the foes for `dur` s
           // (+ `durPer` a level): they, their shots and all they throw move at `slow` of their pace (enemySystem and
           // hazardSystem run on that much of the step). Then it rests `every` s (`everyPer` a level). `fade`: the veil's
@@ -2039,8 +2045,8 @@ const WEAPONS = {
     ],
   },
   // Солнечный зайчик: a spot of light in the shape of a hare hops over the ground, once in `cd` s, mirroring the hero: he runs
-  // left, it goes `range` to his right, so it lands among those who chase him (on the foe nearest that spot, if one is near).
-  // While he stands it hops from foe to foe by itself. Where it lands every foe within `r` takes `dmg`. `count`: hares, fanned
+  // left, it goes to his right, among those who chase him, to the foe with the most others round it (`range` off, if nobody is
+  // there). While he stands it hops about the thickest places round him. Where it lands every foe within `r` takes `dmg`. `count`: hares, fanned
   // out behind him. Солнцеворот (`cross`): they mirror him on every side at once, and the ground where one lands goes on
   // burning `glow` s, `after` of the blow each `tick` s
   hare: {
@@ -2365,7 +2371,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3123,6 +3129,13 @@ const HEROES = {
   sweeper:   { name: 'Метельщица',    sprite: 'sweeper',   weapon: 'broom', cost: 400, alt: 150,
                perks: [['+', 'На месте кучи тлеют сухие листья: кто в них наступит, загорится'], ['+', 'Листья, снова попав под помело, идут в счёт за троих, и вся куча вспыхивает'], ['-', 'Здоровья на 15 меньше']],
                mods: { leafHeap: 1, maxHp: -15 } },
+  // Зеркальщица goes from village to village with mirrors on her back, and starts with Солнечный зайчик. She sets a mirror
+  // down behind her (`glass`; CONFIG.hero.glass): the hare's reflection leaps out of it to the other side, till it shatters
+  glazier: { name: 'Зеркальщица', sprite: 'glazier', weapon: 'hare', cost: 400, alt: 140,
+             perks: [['+', 'Ставит за собой зеркала: зайчик скачет в одну сторону, отражение в другую'],
+                     ['+', 'Отдав пять отражений, зеркало бьётся и ранит осколками всех рядом'],
+                     ['-', 'Здоровья на 15 меньше']],
+             mods: { glass: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -10669,6 +10682,77 @@ const TRAPRUST = '#7a3e1e';
 // Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
 // bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
 const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+// Зеркальщица: a maker of mirrors who carries her best one on her back: a tall oval of silvered glass in a carved gold
+// frame that stands up behind her head and flashes as she walks. A teal jacket sewn with round bits of mirror, a plum
+// skirt, a crimson band round black hair; in her near hand a small looking glass held up to the sun. 31 high, like Метельщица
+const GLASSJACKET = ['#0a2a30', '#125058', '#1e8084', '#4cbcb0'];
+const GLASSSKIRT = ['#22122e', '#42245a', '#643c84', '#9068b0'];
+const GLASSHAIR = ['#0c0a14', '#1c1828', '#322c44', '#544c6c'];
+const GLASSPANE = ['#3c5a86', '#6c98c8', '#a4d0ee', '#d8f2ff', '#ffffff'];
+function mirrorOval(p, cx, cy, rx, ry, glint, dim) {   // a gold frame, the glass in it, a slanting glint `glint` along it
+  PF.ellipse(p, cx, cy, rx + 1.5, ry + 1.5, R.gold, { bias: 0.5 });
+  PF.fill(p, Math.floor(cx - rx), Math.floor(cy - ry), Math.ceil(cx + rx), Math.ceil(cy + ry), (x, y) => {
+    const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry;
+    return u * u + v * v <= 1 ? [0, 0, 1] : null;
+  }, [GLASSPANE[1], GLASSPANE[1]], { bias: 0.5 });
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry;
+    if (u * u + v * v > 1) continue;
+    const q = x - cx + (y - cy) * 0.8 + glint, d = Math.abs(q);
+    PF.px(p, x, y, GLASSPANE[d < 0.9 ? (dim ? 3 : 4) : d < 2 ? 3 : Math.abs(q - 4) < 0.8 ? 3 : u * u + v * v > 0.7 && u + v > 0 ? 0 : v < -0.1 ? 2 : 1]);
+  }
+}
+function mkGlazier(f) {
+  const p = PF.create(23, 31);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 2, j = GLASSJACKET, h = GLASSHAIR;
+  // the great mirror strapped to her back, its top above her head
+  mirrorOval(p, 6.5, 11 + b, 4.4, 7.4, walk ? [-3, -1, 1, 3][f] : f === 5 ? 1 : -1);
+  PF.px(p, 6, 1 + b, R.gold[4]); PF.px(p, 7, 1 + b, R.gold[2]);
+  // laced boots
+  PF.capsule(p, 9.6 - sw * 0.6, 24, 9.4 - sw * 0.6, 26.2, 1.5, 1.7, R.leather.slice(0, 3));
+  PF.capsule(p, 12.8 + sw * 0.6, 24, 13 + sw * 0.6, 26.2 - (walk && sw > 1 ? 0.6 : 0), 1.6, 1.8, R.leather.slice(0, 3));
+  // the plum skirt, a silver border
+  PF.poly(p, [[8.8, 16.4 + b], [14, 16.4 + b], [16 + flow * 0.4, 24.2], [11.4, 24.6], [7.2 - flow * 0.5, 24.2]], GLASSSKIRT, { vShade: 0.45, bias: 0.42 });
+  for (let x = 8; x <= 15; x++) PF.px(p, x, 22.8, x % 2 ? GLASSPANE[3] : GLASSSKIRT[1]);
+  // the teal jacket, belted, bits of mirror sewn on it
+  PF.poly(p, [[8.8, 11 + b], [14, 11 + b], [14.8, 18.2 + b], [8, 18.2 + b]], j, { vShade: 0.4, bias: 0.42 });
+  PF.line(p, 8.4, 15.6 + b, 14.4, 15.6 + b, R.red[1]); PF.px(p, 13, 15.6 + b, R.gold[3]);
+  PF.capsule(p, 9.4, 12.4 + b, 9 - sw * 0.2, 15.4 + b, 1.3, 1.1, j.slice(0, 3));   // the far arm behind
+  // the strap that holds the mirror
+  PF.line(p, 9.4, 11.6 + b, 13, 15 + b, R.leather[2]);
+  // the face; black hair in a plait looped at her nape, the crimson band
+  PF.capsule(p, 8.8, 8 + b, 8.4, 11.6 + b, 1.7, 1.3, h, { bias: 0.35 });
+  PF.ellipse(p, 12.3, 8.4 + b, 3.1, 3, R.skin, { bias: 0.68, rim: false });
+  PF.px(p, 13.6, 8 + b, ink); PF.px(p, 15.2, 9 + b, R.skin[2]); PF.px(p, 13.4, 10 + b, '#e08a7a'); PF.px(p, 13.8, 10.8 + b, R.skin[1]);
+  PF.poly(p, [[8.4, 9 + b], [8.6, 5.6 + b], [10.4, 3.6 + b], [13.4, 3.6 + b], [15, 6 + b], [11.4, 6.2 + b], [9.8, 8.8 + b]], h, { bias: 0.4 });
+  PF.line(p, 9, 5.8 + b, 14.8, 5.8 + b, R.red[2]); PF.px(p, 10, 5.8 + b, R.red[3]);
+  // the near arm raised, the little looking glass in her hand
+  const hx = 17.6 + (walk ? -sw * 0.12 : 0), hy = 12 + b;
+  PF.capsule(p, 13.6, 12.6 + b, hx - 1.4, hy + 1.6, 1.4, 1.2, j.slice(1, 4)); PF.ellipse(p, hx - 0.4, hy + 1.2, 1.1, 1, R.skin);
+  const q = PF.outline(p);
+  const X = Math.round(hx - 0.6), Y = Math.round(hy - 6.4), lit = f === 1 || f === 3 || f === 5;   // the looking glass: a round pane in a gold rim, a short handle
+  ['.ooo.', 'oWwwo', 'owwbo', 'owbbo', '.ooo.', '..o..'].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(q, X + x, Y + y, c === 'o' ? R.gold[y < 2 ? 3 : 2] : c === 'W' ? '#ffffff' : GLASSPANE[(c === 'w' ? 3 : 2) + (lit ? 1 : 0)]); }));
+  PF.px(q, 14, Math.round(5.8 + b), GLASSPANE[4]);   // a round of mirror on the band…
+  for (const [x, y] of [[10, 13], [12, 12], [13, 17], [10, 17]]) PF.px(q, x, Math.round(y + b), GLASSPANE[x % 2 ? 3 : 4]);   // …and on the jacket
+  if (lit) { const x = X + 4, y = Y; PF.px(q, x, y, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(q, x + dx, y + dy, '#fff2a8'); }   // the sun caught in it
+  return q;
+}
+// …a mirror she has set down: the oval glass in its gold frame on two carved feet, a silver hare looking out of it. Frames
+// 0–3 whole, the glint going over it; 4–7 cracked; 8–11 cracked through, ready to fall apart
+function mkGlassStand(f) {
+  const p = PF.create(20, 30), g = f % 4, k = f >> 2, cx = 9.5, cy = 12.5;
+  for (const d of [-1, 1]) { PF.capsule(p, cx + d * 3, 22, cx + d * 7, 26.4, 1.3, 1.2, R.gold); PF.px(p, cx + d * 8, 25.4, R.gold[3]); }
+  PF.line(p, cx - 4, 23.4, cx + 4, 23.4, R.gold[1]); PF.line(p, cx - 4, 22.6, cx + 4, 22.6, R.gold[3]);
+  mirrorOval(p, cx, cy, 5.6, 8.8, [-6, -2, 2, 6][g], k === 2);
+  PF.ellipse(p, cx, 2, 1.6, 1.4, R.gold, { bias: 0.6 }); PF.px(p, cx, 1.4, R.red[3]);   // a red stone at its crown
+  const q = PF.outline(p, { ink: '#1c1006', amount: 0.7 });
+  // the hare in the glass: ears, head, two eyes
+  ['.w..w.', '.w..w.', '.w..w.', '.wwww.', 'wwwwww', 'wowwow', 'wwwwww', '.wwww.'].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(q, x + 7, y + 10, c === 'w' ? (y < 3 ? GLASSPANE[3] : GLASSPANE[4]) : GLASSPANE[0]); }));
+  const crack = L => { for (const [x, y] of L) PF.px(q, x, y, '#22304e'); };
+  if (k > 0) crack([[13, 7], [12, 8], [12, 9], [11, 10], [11, 11], [10, 11], [13, 9], [14, 10]]);
+  if (k > 1) crack([[9, 12], [8, 13], [8, 14], [7, 15], [6, 16], [9, 14], [10, 15], [11, 16], [11, 17], [12, 18], [7, 13], [6, 12], [5, 12], [10, 5], [10, 6], [11, 7]]);
+  return q;
+}
 // Солнечный зайчик: a hare made of light, a white heart and a gold rim (0 sits, 1 pricks up its ears, 2 springs, 3 flies
 // stretched out, 4 comes down paws first; +5: made of moonlight, by night)
 const HARE_SUN = ['#c06c10', '#f0a020', '#ffcf48', '#ffec98', '#ffffff'], HARE_MOON = ['#3c5cb4', '#6f9cea', '#a8ccff', '#dcecff', '#ffffff'];
@@ -11878,6 +11962,8 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  glazier:  { n: 6, make: mkGlazier },
+  glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   hare: { n: 10, make: mkHare },   // Солнечный зайчик
   weasel: { n: 6, make: mkWeasel },   // Свисток ласки
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
@@ -12165,7 +12251,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -12273,6 +12359,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
@@ -21181,6 +21268,7 @@ function hareAct(s, w, ws, dt) {
     } else if (c.t >= cd) hareHop(s, w, ws, c, i, R);
   }
   if (w.suns) hareGlow(s, w, ws, dt);
+  if (s.stats.glass > 0 || s.glasses.length || w.echoes) glassSystem(s, w, ws, dt, R);
 }
 // the foe with the most others round it (within `R`), of those within `H.seek` of the hero that lie on the bearing (ux, uy),
 // `side` the cosine it may be off by, and where no other hare is bound; null: nobody there
@@ -21211,19 +21299,86 @@ function hareHop(s, w, ws, c, i, R) {
   if (Math.abs(dx) > 2) c.flip = dx < 0;
 }
 function hareLand(s, w, ws, c, R) {
-  const k0 = s.kills;
-  let n = 0;
-  forEnemiesNear(s, c.x, c.y, R + 12, e => {
-    if (e.dead || e.sleep || e.thrall || e.calm || e.under) return;
-    const dx = e.x - c.x, dy = e.y - c.y, d = Math.hypot(dx, dy);
-    if (d >= R + e.r) return;
-    if (!e.prop) n++;
-    damageEnemy(s, e, ws.dmg, dx / (d || 1), dy / (d || 1), ws.kb);
-  });
+  const k0 = s.kills, n = hareBurn(s, c.x, c.y, R, ws.dmg, ws.kb);
   s.hareN++; s.hareHits += n; s.hareKills += s.kills - k0; s.hareBest = Math.max(s.hareBest, n);
   addFx(s, { type: 'hareland', x: c.x, y: c.y, r: R, n, t: 0, life: 0.4 });
   if (n) s.events.push(n >= 6 ? 'harebig' : 'harehit');
   if (ws.glow) (w.suns || (w.suns = [])).push({ x: c.x, y: c.y, r: R, t: 0, next: ws.tick });
+  if (s.glasses.length) glassEcho(s, w, c, R);
+}
+// every foe within R of the spot takes `dmg`; how many there were
+function hareBurn(s, x, y, R, dmg, kb) {
+  let n = 0;
+  forEnemiesNear(s, x, y, R + 12, e => {
+    if (e.dead || e.sleep || e.thrall || e.calm || e.under) return;
+    const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy);
+    if (d >= R + e.r) return;
+    if (!e.prop) n++;
+    damageEnemy(s, e, dmg, dx / (d || 1), dy / (d || 1), kb);
+  });
+  return n;
+}
+// Зеркальщица: her mirrors stand in s.glasses, each {x, y, t it has stood, n reflections left in it, rest before the next};
+// the reflections in the air are w.echoes, each a hop from x0, y0 (the glass) to x1, y1
+function glassSystem(s, w, ws, dt, R) {
+  const G = CONFIG.hero.glass, h = s.hero;
+  if (s.stats.glass > 0) {
+    s.glassT -= dt;
+    const x = h.x - h.dirX * 14, y = h.y - h.dirY * 14;
+    if (s.glassT <= 0 && !s.glasses.some(p => Math.hypot(p.x - x, p.y - y) < G.apart)) {
+      s.glassT = G.every * s.stats.cd;
+      if (s.glasses.length >= G.max) glassBreak(s, ws, s.glasses.shift());
+      s.glasses.push({ x, y, t: 0, n: G.uses, rest: 0, seed: ++s.glassN * 7 % 89 });
+      s.events.push('glassset');
+    }
+  }
+  let gone = false;
+  for (const p of s.glasses) {
+    p.t += dt; p.rest -= dt;
+    if (p.t >= G.life || (p.n <= 0 && p.rest <= 0)) { p.t = 1e9; gone = true; glassBreak(s, ws, p); }
+  }
+  if (gone) s.glasses = s.glasses.filter(p => p.t < 1e9);
+  if (!w.echoes) return;
+  for (const c of w.echoes) {
+    c.t += dt;
+    const k = Math.min(1, c.t / HARE.fly);
+    c.x = c.x0 + (c.x1 - c.x0) * k; c.y = c.y0 + (c.y1 - c.y0) * k;
+    if (k < 1 || !c.up) continue;
+    c.up = false;
+    const k0 = s.kills, n = hareBurn(s, c.x, c.y, R, ws.dmg * G.share, ws.kb);
+    s.glassHits += n; s.glassKills += s.kills - k0;
+    addFx(s, { type: 'hareland', x: c.x, y: c.y, r: R, n, moon: true, t: 0, life: 0.4 });
+    if (n) s.events.push('glasshit');
+  }
+  w.echoes = w.echoes.filter(c => c.t < HARE.fly + 0.3);
+}
+// a hare has landed: its reflection leaps out of every mirror near enough, to the spot across, if there is anybody to burn
+function glassEcho(s, w, c, R) {
+  const G = CONFIG.hero.glass;
+  for (const p of s.glasses) {
+    if (p.t < G.open || p.rest > 0 || p.n <= 0 || Math.hypot(p.x - c.x, p.y - c.y) > G.reach) continue;
+    const x = 2 * p.x - c.x, y = 2 * p.y - c.y;
+    let best = null, top = 0, bd = 1e9;
+    forEnemiesNear(s, x, y, G.aim, e => {
+      if (e.dead || e.prop || e.sleep || e.thrall || e.calm || e.under) return;
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (d > G.aim) return;
+      let n = 0;
+      forEnemiesNear(s, e.x, e.y, R, o => { if (!o.dead && !o.prop && Math.hypot(o.x - e.x, o.y - e.y) < R + o.r) n++; });
+      if (n > top || (n === top && d < bd)) { best = e; top = n; bd = d; }
+    });
+    if (!best) continue;
+    p.n--; p.rest = G.gap; s.glassEchoes++;
+    (w.echoes || (w.echoes = [])).push({ x: p.x, y: p.y, x0: p.x, y0: p.y, x1: best.x, y1: best.y, t: 0, up: true, flip: best.x < p.x });
+    s.events.push('glassjump');
+  }
+}
+// a mirror shatters: its splinters strike all round it
+function glassBreak(s, ws, p) {
+  const G = CONFIG.hero.glass, k0 = s.kills, r = G.burst * s.stats.area;
+  s.glassHits += hareBurn(s, p.x, p.y, r, ws.dmg * G.burstK, ws.kb); s.glassKills += s.kills - k0; s.glassBroke++;
+  addFx(s, { type: 'glassbreak', x: p.x, y: p.y, r, seed: p.seed, t: 0, life: 0.7 });
+  s.events.push('glassbreak');
 }
 // Солнцеворот: the lit ground burns on
 function hareGlow(s, w, ws, dt) {
@@ -23422,7 +23577,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
   s.jolts = []; s.joltN = s.joltN || 0; s.joltDmg = s.joltDmg || 0; s.joltKills = s.joltKills || 0; s.joltLost = s.joltLost || 0; s.joltBest = s.joltBest || 0; s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
@@ -23508,6 +23663,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
   for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
   for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
   s.helms = s.helms || []; for (const k of ['helmN', 'helmKicks', 'helmRises', 'helmHits', 'helmKills', 'helmChains', 'helmBest']) s[k] = s[k] || 0;   // and before the knight's helmet (C276)
@@ -25860,6 +26016,26 @@ function createRenderer(canvas) {
       }
     }
     l.globalAlpha = 1;
+  }
+  // Зеркальщица: a mirror drops into place, the hare looking out of it; it flashes when a reflection leaps out, cracks as they
+  // are spent, and trembles before it falls apart
+  function drawGlass(s, p, X, Y) {
+    const G = CONFIG.hero.glass, x = X(p.x), y = Y(p.y), k = Math.min(1, p.t / 0.18), left = Math.min(G.life - p.t, p.n > 0 ? 9 : 0), used = G.uses - p.n;
+    if (x < -20 || y < -40 || x > W + 20 || y > H + 40) return;
+    l.globalAlpha = 0.35 * k; pxEllipse(l, x, y + 2, 9, 3, '#0a0f18'); l.globalAlpha = 1;
+    const jig = left < 1 ? Math.round(Math.sin(s.t * 50)) : 0, f = (used < 2 ? 0 : used < G.uses - 1 ? 4 : 8) + Math.floor(s.t * 3 + p.seed) % 4;
+    spr('glassStand', f, x + jig, y - 11 - Math.round((1 - k) * 12), false, p.rest > G.gap - 0.08, k);
+    if (p.rest > 0) { l.globalCompositeOperation = 'lighter'; glow(x, y - 13, 22, HARE_RIM[1 - hareMoon(s)][2], 0.7 * p.rest / G.gap); l.globalCompositeOperation = 'source-over'; }
+  }
+  // …the reflections: silver by day, gold by night, always the other light than the hare's own
+  function drawEcho(s, c, X, Y) {
+    const m = (1 - hareMoon(s)) * 5, k = Math.min(1, c.t / HARE.fly), h = hareHigh(c), left = HARE.fly + 0.3 - c.t;
+    if (k >= 1) { spr('hare', m, X(c.x), Y(c.y) - 7, c.flip, false, Math.max(0, Math.min(1, left / 0.2)) * 0.9); return; }
+    for (let i = 2; i >= 0; i--) {
+      const u = k - i * 0.16;
+      if (u < 0) continue;
+      spr('hare', m + (u < 0.33 ? 2 : u < 0.68 ? 3 : 4), X(c.x0 + (c.x1 - c.x0) * u), Y(c.y0 + (c.y1 - c.y0) * u) - 7 - (1 - u) * 5 - Math.sin(Math.PI * u) * h, c.flip, false, i ? 0.42 / i : 1);
+    }
   }
   const hareHigh = c => 7 + Math.min(17, Math.hypot(c.x1 - c.x0, c.y1 - c.y0) * 0.28);
   // the hare: it springs, flies stretched out with two fading copies behind it, comes down; then sits, and pricks its ears before the next hop
@@ -29744,6 +29920,7 @@ function createRenderer(canvas) {
     if (s.plough && s.plough.end !== 'dust') actors.push({ ploughP: s.plough, x: s.plough.x, y: s.plough.y - CONFIG.bog.foot });
     if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
+    if (s.glasses.length && !s.over) for (const p of s.glasses) actors.push({ glass: p, x: p.x, y: p.y });   // Зеркальщица's mirrors
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
@@ -30134,6 +30311,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
+      if (a.glass) { drawGlass(s, a.glass, X, Y); continue; }
       if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[a.i] && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
@@ -31469,6 +31647,8 @@ function createRenderer(canvas) {
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
+        for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
+        for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
         for (const p of s.projectiles) {
@@ -31502,6 +31682,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'zodiac') light(X(f.x), Y(f.y), Math.min(110, 20 + Math.max(...f.pts.map(p => Math.hypot(p.x - f.x, p.y - f.y))) * PPU), 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'glassbreak') light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
@@ -31942,7 +32123,7 @@ function createRenderer(canvas) {
         }
         l.globalAlpha = 1;
       } else if (f.type === 'hareland') {   // Солнечный зайчик: where it lands the light splashes out: a flash, a pixel ring, rays that jump up
-        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), R1 = f.r * PPU, q = Math.min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Math.sqrt(q)), C = HARE_RIM[hareMoon(s)], b = f.n ? 1 : 0.55;
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), R1 = f.r * PPU, q = Math.min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Math.sqrt(q)), C = HARE_RIM[f.moon ? 1 - hareMoon(s) : hareMoon(s)], b = f.n ? 1 : 0.55;
         l.globalCompositeOperation = 'lighter';
         glow(x, y, R1 * 1.25, C[2], 0.6 * b * (1 - k));
         if (k < 0.4) { l.globalAlpha = 0.34 * b * (1 - k / 0.4); pxEllipse(l, x, y, Math.round(R), Math.round(R), C[0]); }
@@ -31958,6 +32139,17 @@ function createRenderer(canvas) {
           const a = (i + hash(i, 17)) / 10 * Math.PI * 2, d = R1 * (0.35 + 0.6 * Math.sqrt(k)), z = Math.sin(Math.PI * Math.min(1, k * 1.15)) * (8 + 9 * hash(i, 23));
           l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? C[1] : '#ffffff';
           l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - z), 1, i % 2 ? 3 : 4);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'glassbreak') {   // Зеркальщица: a mirror shatters: a white flash, a ring where the splinters reach, splinters of glass and gilt that fly out, turn and glint
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y), R1 = f.r * PPU, q = Math.min(1, k / 0.3);
+        l.globalCompositeOperation = 'lighter'; glow(x, y - 8, R1 * 1.1, 'rgba(150,205,255,A)', 0.7 * Math.max(0, 1 - k / 0.45)); l.globalCompositeOperation = 'source-over';
+        if (q < 1) for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, R = R1 * (0.3 + 0.7 * Math.sqrt(q)); l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#dff4ff' : '#8ec4f0'; l.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R), 2, 1); }
+        for (let i = 0; i < 30; i++) {
+          const a = (i + hash(i, f.seed)) / 30 * Math.PI * 2, v = R1 * (0.5 + 0.6 * hash(i + 30, f.seed)), e = 1 - (1 - k) * (1 - k), z = Math.max(0, (14 + 40 * hash(i + 60, f.seed)) * k * 2 - 62 * k * k + 10 * (1 - k)), gx = Math.round(x + Math.cos(a) * v * e), gy = Math.round(y + Math.sin(a) * v * e - z), t = Math.floor(f.t * 16 + i) % 4;
+          l.globalAlpha = Math.min(1, (1 - k) * 2.2); const g = i % 5 === 0;
+          l.fillStyle = g ? '#e09a1a' : t === 0 ? '#ffffff' : i % 2 ? '#a4d0ee' : '#d8f2ff';
+          if (t === 0) l.fillRect(gx - 1, gy, 3, 1); else if (t === 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t === 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
         }
         l.globalAlpha = 1;
       } else if (f.type === 'zodiac') {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star
@@ -34054,6 +34246,7 @@ function createRenderer(canvas) {
       else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? '#a6ffe6' : f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
       l.globalAlpha = 1;
     }
+    for (const w of s.weapons) if (w.echoes && !s.over) for (const c of w.echoes) drawEcho(s, c, X, Y);
     for (const w of s.weapons) if (w.hares && !s.over) for (const c of w.hares) drawHare(s, w, c, X, Y);   // Солнечный зайчик: light, so nothing hides it, the numbers neither
     for (const f of s.fx) if (f.type === 'debtcut' || f.type === 'debthalf' || f.type === 'debtpay') {   // Отсрочка: a line struck off, the half gone, the debt called in
       const q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];
@@ -35599,6 +35792,10 @@ function createAudio() {
     tumbleburst: [120, () => { puff(0.1, 0.01); tone(900, 500, 0.04, 'square', 0.004); tone(700, 380, 0.04, 'square', 0.004, 0.04); tone(1100, 600, 0.03, 'square', 0.003, 0.08); }],   // it falls apart: a crackle of snapping twigs
     auger:      [220, () => { tone(200, 520, 0.16, 'sawtooth', 0.0035); tone(300, 760, 0.14, 'triangle', 0.004, 0.03); puff(0.1, 0.004); }],   // Гномий бурав: a whirr that winds up as it is thrown
     augerbite:  [140, () => { tone(118, 92, 0.13, 'square', 0.0045); tone(170, 128, 0.1, 'sawtooth', 0.0035, 0.03); puff(0.07, 0.008); }],   // it bites in: a short grinding growl
+    glassset:   [200, () => { tone(1760, 1740, 0.16, 'sine', 0.004); tone(2640, 2620, 0.1, 'sine', 0.002, 0.02); tone(210, 150, 0.06, 'triangle', 0.008); }],   // Зеркальщица sets a mirror down: a soft knock and the glass rings
+    glassjump:  [140, () => { tone(980, 1960, 0.08, 'sine', 0.0045); tone(1480, 2940, 0.07, 'sine', 0.0022, 0.03); }],   // a reflection leaps out of the glass: a thin rising chime
+    glasshit:   [150, () => { tone(930, 1470, 0.07, 'sine', 0.005); tone(1860, 2900, 0.06, 'triangle', 0.002, 0.02); }],   // …and lands: the hare's ping a fifth higher
+    glassbreak: [180, () => { puff(0.12, 0.012); tone(2900, 2300, 0.05, 'square', 0.0035); tone(3600, 2700, 0.06, 'triangle', 0.005, 0.03); tone(2200, 1500, 0.07, 'square', 0.003, 0.06); tone(4100, 3500, 0.08, 'triangle', 0.003, 0.1); tone(1700, 1200, 0.09, 'triangle', 0.003, 0.15); }],   // the mirror shatters: a crack and splinters tinkling down
     harehit:    [150, () => { tone(620, 980, 0.07, 'sine', 0.008); tone(1240, 1960, 0.06, 'triangle', 0.0035, 0.02); puff(0.05, 0.004); }],   // Солнечный зайчик: it lands: a light springy ping
     harebig:    [170, () => { tone(190, 110, 0.13, 'sine', 0.014); tone(660, 1050, 0.09, 'sine', 0.009); tone(1320, 2100, 0.1, 'triangle', 0.005, 0.03); tone(1980, 2100, 0.22, 'sine', 0.0025, 0.07); puff(0.14, 0.008); }],   // …in the thick of six or more: a bump under it and a ringing afterwards
     broom:      [160, () => { puff(0.3, 0.012); tone(420, 760, 0.16, 'triangle', 0.004); tone(760, 380, 0.2, 'triangle', 0.003, 0.14); }],   // Помело: the twigs go over the ground, a dry swish up and down
@@ -35711,7 +35908,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -38142,6 +38339,7 @@ function heroStats() {
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
     ...(st.tumbleMore ? [['iTumble', 'Кусты', '+' + st.tumbleMore, st.tumbleMore]] : []),
     ...(st.tumbleHead ? [['iDryrush', 'Куст подрос', 'как после ' + st.tumbleHead, st.tumbleHead]] : []),
+    ...(st.glass ? [['iHare', 'Зеркала', 'отражений в каждом: ' + CONFIG.hero.glass.uses, st.glass]] : []),
     ...(st.leafHeap ? [['iBroom', 'Куча листьев', 'тлеет ' + CONFIG.hero.leaf.life + ' с', st.leafHeap]] : []),
     ...(st.dollMelt ? [['iDoll', 'Лужицы воска', 'от булавки', st.dollMelt]] : []),
     ...(st.augerMore ? [['iAuger', 'Буравы', '+' + st.augerMore, st.augerMore]] : []),

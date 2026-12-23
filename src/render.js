@@ -2027,6 +2027,26 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Зеркальщица: a mirror drops into place, the hare looking out of it; it flashes when a reflection leaps out, cracks as they
+  // are spent, and trembles before it falls apart
+  function drawGlass(s, p, X, Y) {
+    const G = CONFIG.hero.glass, x = X(p.x), y = Y(p.y), k = Math.min(1, p.t / 0.18), left = Math.min(G.life - p.t, p.n > 0 ? 9 : 0), used = G.uses - p.n;
+    if (x < -20 || y < -40 || x > W + 20 || y > H + 40) return;
+    l.globalAlpha = 0.35 * k; pxEllipse(l, x, y + 2, 9, 3, '#0a0f18'); l.globalAlpha = 1;
+    const jig = left < 1 ? Math.round(Math.sin(s.t * 50)) : 0, f = (used < 2 ? 0 : used < G.uses - 1 ? 4 : 8) + Math.floor(s.t * 3 + p.seed) % 4;
+    spr('glassStand', f, x + jig, y - 11 - Math.round((1 - k) * 12), false, p.rest > G.gap - 0.08, k);
+    if (p.rest > 0) { l.globalCompositeOperation = 'lighter'; glow(x, y - 13, 22, HARE_RIM[1 - hareMoon(s)][2], 0.7 * p.rest / G.gap); l.globalCompositeOperation = 'source-over'; }
+  }
+  // …the reflections: silver by day, gold by night, always the other light than the hare's own
+  function drawEcho(s, c, X, Y) {
+    const m = (1 - hareMoon(s)) * 5, k = Math.min(1, c.t / HARE.fly), h = hareHigh(c), left = HARE.fly + 0.3 - c.t;
+    if (k >= 1) { spr('hare', m, X(c.x), Y(c.y) - 7, c.flip, false, Math.max(0, Math.min(1, left / 0.2)) * 0.9); return; }
+    for (let i = 2; i >= 0; i--) {
+      const u = k - i * 0.16;
+      if (u < 0) continue;
+      spr('hare', m + (u < 0.33 ? 2 : u < 0.68 ? 3 : 4), X(c.x0 + (c.x1 - c.x0) * u), Y(c.y0 + (c.y1 - c.y0) * u) - 7 - (1 - u) * 5 - Math.sin(Math.PI * u) * h, c.flip, false, i ? 0.42 / i : 1);
+    }
+  }
   const hareHigh = c => 7 + Math.min(17, Math.hypot(c.x1 - c.x0, c.y1 - c.y0) * 0.28);
   // the hare: it springs, flies stretched out with two fading copies behind it, comes down; then sits, and pricks its ears before the next hop
   function drawHare(s, w, c, X, Y) {
@@ -5910,6 +5930,7 @@ function createRenderer(canvas) {
     if (s.plough && s.plough.end !== 'dust') actors.push({ ploughP: s.plough, x: s.plough.x, y: s.plough.y - CONFIG.bog.foot });
     if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
+    if (s.glasses.length && !s.over) for (const p of s.glasses) actors.push({ glass: p, x: p.x, y: p.y });   // Зеркальщица's mirrors
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
     if (s.herd && s.herd.deer) for (const d of s.herd.deer) actors.push({ stag: d, x: d.x, y: d.y });
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
@@ -6300,6 +6321,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
+      if (a.glass) { drawGlass(s, a.glass, X, Y); continue; }
       if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[a.i] && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, a.i, X, Y); continue; }
       if (a.crag) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); continue; }   // Лавина: a crag the snow will part round
       if (a.stag) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it
@@ -7635,6 +7657,8 @@ function createRenderer(canvas) {
         }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
+        for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
+        for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
         for (const p of s.projectiles) {
@@ -7668,6 +7692,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'zodiac') light(X(f.x), Y(f.y), Math.min(110, 20 + Math.max(...f.pts.map(p => Math.hypot(p.x - f.x, p.y - f.y))) * PPU), 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'glassbreak') light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
@@ -8108,7 +8133,7 @@ function createRenderer(canvas) {
         }
         l.globalAlpha = 1;
       } else if (f.type === 'hareland') {   // Солнечный зайчик: where it lands the light splashes out: a flash, a pixel ring, rays that jump up
-        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), R1 = f.r * PPU, q = Math.min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Math.sqrt(q)), C = HARE_RIM[hareMoon(s)], b = f.n ? 1 : 0.55;
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), R1 = f.r * PPU, q = Math.min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Math.sqrt(q)), C = HARE_RIM[f.moon ? 1 - hareMoon(s) : hareMoon(s)], b = f.n ? 1 : 0.55;
         l.globalCompositeOperation = 'lighter';
         glow(x, y, R1 * 1.25, C[2], 0.6 * b * (1 - k));
         if (k < 0.4) { l.globalAlpha = 0.34 * b * (1 - k / 0.4); pxEllipse(l, x, y, Math.round(R), Math.round(R), C[0]); }
@@ -8124,6 +8149,17 @@ function createRenderer(canvas) {
           const a = (i + hash(i, 17)) / 10 * Math.PI * 2, d = R1 * (0.35 + 0.6 * Math.sqrt(k)), z = Math.sin(Math.PI * Math.min(1, k * 1.15)) * (8 + 9 * hash(i, 23));
           l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? C[1] : '#ffffff';
           l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - z), 1, i % 2 ? 3 : 4);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'glassbreak') {   // Зеркальщица: a mirror shatters: a white flash, a ring where the splinters reach, splinters of glass and gilt that fly out, turn and glint
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y), R1 = f.r * PPU, q = Math.min(1, k / 0.3);
+        l.globalCompositeOperation = 'lighter'; glow(x, y - 8, R1 * 1.1, 'rgba(150,205,255,A)', 0.7 * Math.max(0, 1 - k / 0.45)); l.globalCompositeOperation = 'source-over';
+        if (q < 1) for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, R = R1 * (0.3 + 0.7 * Math.sqrt(q)); l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#dff4ff' : '#8ec4f0'; l.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R), 2, 1); }
+        for (let i = 0; i < 30; i++) {
+          const a = (i + hash(i, f.seed)) / 30 * Math.PI * 2, v = R1 * (0.5 + 0.6 * hash(i + 30, f.seed)), e = 1 - (1 - k) * (1 - k), z = Math.max(0, (14 + 40 * hash(i + 60, f.seed)) * k * 2 - 62 * k * k + 10 * (1 - k)), gx = Math.round(x + Math.cos(a) * v * e), gy = Math.round(y + Math.sin(a) * v * e - z), t = Math.floor(f.t * 16 + i) % 4;
+          l.globalAlpha = Math.min(1, (1 - k) * 2.2); const g = i % 5 === 0;
+          l.fillStyle = g ? '#e09a1a' : t === 0 ? '#ffffff' : i % 2 ? '#a4d0ee' : '#d8f2ff';
+          if (t === 0) l.fillRect(gx - 1, gy, 3, 1); else if (t === 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t === 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
         }
         l.globalAlpha = 1;
       } else if (f.type === 'zodiac') {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star
@@ -10220,6 +10256,7 @@ function createRenderer(canvas) {
       else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? '#a6ffe6' : f.snow ? '#b9efff' : f.charm ? '#7ff0c8' : f.ward ? '#9cc8ff' : f.bound ? '#f0a850' : f.plate ? '#b8bcc8' : f.tick ? (f.hot > s.t ? '#ff9a3c' : '#ffcf9e') : f.v >= 30 ? '#ffd54a' : '#ffffff');   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
       l.globalAlpha = 1;
     }
+    for (const w of s.weapons) if (w.echoes && !s.over) for (const c of w.echoes) drawEcho(s, c, X, Y);
     for (const w of s.weapons) if (w.hares && !s.over) for (const c of w.hares) drawHare(s, w, c, X, Y);   // Солнечный зайчик: light, so nothing hides it, the numbers neither
     for (const f of s.fx) if (f.type === 'debtcut' || f.type === 'debthalf' || f.type === 'debtpay') {   // Отсрочка: a line struck off, the half gone, the debt called in
       const q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];

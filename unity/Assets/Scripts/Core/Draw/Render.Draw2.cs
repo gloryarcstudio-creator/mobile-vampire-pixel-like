@@ -760,6 +760,8 @@ namespace Twilight.Core
             } }   // the marked foe is never lost in the dark   // the captive archer stays in sight in the dark
             if (T(s.herd) && T(s.herd.deer)) for (var (l_d, i_d) = (s.herd.deer, 0); i_d < l_d.Count; i_d++) { var dd = l_d[i_d]; light(X(dd.x), Y(dd.y) - 8, 24, 0.7); }   // the stags shine in the dark
             for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.pets)) for (var (l_p, i_p) = (w.pets, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; light(X(p.x), Y(p.y) - 4, 18, 0.5); } }
+            foreach (var p in s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
+            foreach (var w in s.weapons) if (w.echoes != null) foreach (var c in w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
             foreach (var w in s.weapons) if (w.hares != null) { foreach (var c in w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns != null) foreach (var p in w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
             for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.wells)) for (var (l_p, i_p) = (w.wells, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Min(1, p.t / WELL.open)); } }   // a pool of dusk glows faintly at its rim
             for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p];
@@ -793,6 +795,7 @@ namespace Twilight.Core
               else if (f.type == "mothlight") light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
               else if (f.type == "misfire") light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
               else if (f.type == "zodiac") { double far = -1e300; foreach (var p in f.pts) far = Max(far, Hypot(p.x - f.x, p.y - f.y)); light(X(f.x), Y(f.y), Min(110, 20 + far * PPU), 0.9 * (1 - f.t / f.life)); }
+              else if (f.type == "glassbreak") light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
               else if (f.type == "hareland") light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
               else if (f.type == "seineburst") light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
               else if (f.type == "mirageburst") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));

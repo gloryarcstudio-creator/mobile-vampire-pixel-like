@@ -19,21 +19,21 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "harehit", "seinegrab", "seinehum", "veil", "harvcut", "augerbite", "crownshot", "crownsplit",
-            "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit",
-            "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim",
-            "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip",
-            "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow",
-            "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush", "pendcut",
-            "pendswing", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit",
-            "crithit", "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst",
-            "flare", "zap", "cast", "castup", "draw", "loose", "throw", "bite",
-            "leap", "pounce", "cut", "clank", "crush", "strew", "cattrip", "zodstar1",
-            "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot", "sling", "ricochet", "meteor",
-            "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism", "hammerup",
-            "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit",
-            "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance",
-            "charmglance", "charmchip", "fright"
+            "glassjump", "glasshit", "harehit", "seinegrab", "seinehum", "veil", "harvcut", "augerbite",
+            "crownshot", "crownsplit", "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop",
+            "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip",
+            "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless",
+            "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit",
+            "coneup", "conethrow", "conebounce", "conerest", "blast", "twang", "soulin", "flint",
+            "millcrush", "pendcut", "pendswing", "twinpop", "sagedouble", "ram", "beego", "bsting",
+            "salamander", "hit", "crithit", "kill", "powder", "gem", "shoot", "coin",
+            "rune", "runeburst", "flare", "zap", "cast", "castup", "draw", "loose",
+            "throw", "bite", "leap", "pounce", "cut", "clank", "crush", "strew",
+            "cattrip", "zodstar1", "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot", "sling",
+            "ricochet", "meteor", "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing",
+            "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst",
+            "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap",
+            "disc", "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -702,6 +702,10 @@ namespace Twilight.Core.Sound
                 ["tumbleburst"] = (120, () => { puff(0.1, 0.01); tone(900, 500, 0.04, "square", 0.004); tone(700, 380, 0.04, "square", 0.004, 0.04); tone(1100, 600, 0.03, "square", 0.003, 0.08); }),   // it falls apart: a crackle of snapping twigs
                 ["auger"] = (220, () => { tone(200, 520, 0.16, "sawtooth", 0.0035); tone(300, 760, 0.14, "triangle", 0.004, 0.03); puff(0.1, 0.004); }),   // Гномий бурав: a whirr that winds up as it is thrown
                 ["augerbite"] = (140, () => { tone(118, 92, 0.13, "square", 0.0045); tone(170, 128, 0.1, "sawtooth", 0.0035, 0.03); puff(0.07, 0.008); }),   // it bites in: a short grinding growl
+                ["glassset"] = (200, () => { tone(1760, 1740, 0.16, "sine", 0.004); tone(2640, 2620, 0.1, "sine", 0.002, 0.02); tone(210, 150, 0.06, "triangle", 0.008); }),   // Зеркальщица sets a mirror down: a soft knock and the glass rings
+                ["glassjump"] = (140, () => { tone(980, 1960, 0.08, "sine", 0.0045); tone(1480, 2940, 0.07, "sine", 0.0022, 0.03); }),   // a reflection leaps out of the glass: a thin rising chime
+                ["glasshit"] = (150, () => { tone(930, 1470, 0.07, "sine", 0.005); tone(1860, 2900, 0.06, "triangle", 0.002, 0.02); }),   // …and lands: the hare's ping a fifth higher
+                ["glassbreak"] = (180, () => { puff(0.12, 0.012); tone(2900, 2300, 0.05, "square", 0.0035); tone(3600, 2700, 0.06, "triangle", 0.005, 0.03); tone(2200, 1500, 0.07, "square", 0.003, 0.06); tone(4100, 3500, 0.08, "triangle", 0.003, 0.1); tone(1700, 1200, 0.09, "triangle", 0.003, 0.15); }),   // the mirror shatters: a crack and splinters tinkling down
                 ["harehit"] = (150, () => { tone(620, 980, 0.07, "sine", 0.008); tone(1240, 1960, 0.06, "triangle", 0.0035, 0.02); puff(0.05, 0.004); }),   // Солнечный зайчик: it lands: a light springy ping
                 ["harebig"] = (170, () => { tone(190, 110, 0.13, "sine", 0.014); tone(660, 1050, 0.09, "sine", 0.009); tone(1320, 2100, 0.1, "triangle", 0.005, 0.03); tone(1980, 2100, 0.22, "sine", 0.0025, 0.07); puff(0.14, 0.008); }),   // …in the thick of six or more: a bump under it and a ringing afterwards
                 ["broom"] = (160, () => { puff(0.3, 0.012); tone(420, 760, 0.16, "triangle", 0.004); tone(760, 380, 0.2, "triangle", 0.003, 0.14); }),   // Помело: the twigs go over the ground, a dry swish up and down

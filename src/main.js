@@ -2059,6 +2059,7 @@ function heroStats() {
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
     ...(st.tumbleMore ? [['iTumble', 'Кусты', '+' + st.tumbleMore, st.tumbleMore]] : []),
     ...(st.tumbleHead ? [['iDryrush', 'Куст подрос', 'как после ' + st.tumbleHead, st.tumbleHead]] : []),
+    ...(st.glass ? [['iHare', 'Зеркала', 'отражений в каждом: ' + CONFIG.hero.glass.uses, st.glass]] : []),
     ...(st.leafHeap ? [['iBroom', 'Куча листьев', 'тлеет ' + CONFIG.hero.leaf.life + ' с', st.leafHeap]] : []),
     ...(st.dollMelt ? [['iDoll', 'Лужицы воска', 'от булавки', st.dollMelt]] : []),
     ...(st.augerMore ? [['iAuger', 'Буравы', '+' + st.augerMore, st.augerMore]] : []),

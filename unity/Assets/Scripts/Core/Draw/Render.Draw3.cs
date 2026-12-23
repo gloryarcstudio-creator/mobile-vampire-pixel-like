@@ -38,6 +38,7 @@ namespace Twilight.Core
           else digits(X(f.x), Y(f.y) - 6, f.v, f.jolt ? "#a6ffe6" : f.snow ? "#b9efff" : f.charm ? "#7ff0c8" : f.ward ? "#9cc8ff" : f.bound ? "#f0a850" : f.plate ? "#b8bcc8" : f.tick ? (f.hot > s.t ? "#ff9a3c" : "#ffcf9e") : f.v >= 30 ? "#ffd54a" : "#ffffff");   // peach: the flame's ticks, counted up (orange a moment after a double one)   // blue: the hit went into a ward; grey: into rusty plate; jade: it glanced off a charm
           l.globalAlpha = 1;
         } }
+        foreach (var w in s.weapons) if (w.echoes != null && !s.over) foreach (var c in w.echoes) drawEcho(s, c, X, Y);
         foreach (var w in s.weapons) if (w.hares != null && !s.over) foreach (var c in w.hares) drawHare(s, w, c, X, Y);   // Солнечный зайчик: light, so nothing hides it, the numbers neither
         foreach (var f in s.fx) if (f.type == "debtcut" || f.type == "debthalf" || f.type == "debtpay") {   // Отсрочка: a line struck off, the half gone, the debt called in
           double q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];

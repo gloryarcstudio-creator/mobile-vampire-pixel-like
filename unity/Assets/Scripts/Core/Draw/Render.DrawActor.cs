@@ -45,6 +45,7 @@ namespace Twilight.Core
         if (s.plough != null && s.plough.end != "dust") actors.Add(new Foe { ploughP = s.plough, x = s.plough.x, y = s.plough.y - CONFIG.bog.foot });
         if (T(s.pend)) { var q = pendPose(s, s.pend); actors.Add(new Foe { pendB = s.pend, x = q.x, y = q.y - CONFIG.bog.foot + 0.02 }); }
         if (T(s.wisps) && !T(s.wisps.flare)) { var p = wispPos(s.wisps); actors.Add(new Foe { wispL = s.wisps, x = p.x, y = p.y - CONFIG.bog.foot }); }
+        if (!s.over) foreach (var p in s.glasses) actors.Add(new Foe { glass = p, x = p.x, y = p.y });   // Зеркальщица's mirrors
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.pets) && WEAPONS[w.id].kind == "familiar") for (var (l_p, i_p) = (w.pets, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; actors.Add(new Foe { pet = p, moon = w.id == "moonpack", x = p.x, y = p.y }); } }
         if (T(s.herd) && T(s.herd.deer)) for (var (l_d, i_d) = (s.herd.deer, 0); i_d < l_d.Count; i_d++) { var d = l_d[i_d]; actors.Add(new Foe { stag = d, x = d.x, y = d.y }); }
         if (T(s.aval)) for (int i = 0; i < s.aval.crags.Count; i++) { var c = s.aval.crags[i]; actors.Add(new Foe { crag = c, i = i, x = c.x, y = c.y }); }
@@ -405,6 +406,7 @@ namespace Twilight.Core
             return;
           }
           if (T(a.ball)) { drawFlail(s, a.w, a.ball, a.i, X, Y); return; }
+          if (a.glass != null) { drawGlass(s, a.glass, X, Y); return; }
           if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[(int)a.i] > 0 && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, (int)a.i, X, Y); return; }
           if (T(a.crag)) { drawCrag(s, a.crag, a.i, s.aval.t, X, Y); return; }   // Лавина: a crag the snow will part round
           if (T(a.stag)) {   // a twilight stag at full gallop: see-through, glowing, an afterimage and dust behind it

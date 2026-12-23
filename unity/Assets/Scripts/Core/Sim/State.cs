@@ -509,6 +509,8 @@ namespace Twilight.Core
         public double leafN = double.NaN, leafLit = double.NaN, leafSwept = double.NaN, leafBlazed = double.NaN;   // …how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
         public List<Stub> stubs;                           // Свечница: candle stubs burning in their pools of wax
         public double stubN = double.NaN, stubStuck = double.NaN, stubPricked = double.NaN;   // …how many were left, foes that got wax on them, foes pricked for the wax alone
+        public List<Glass> glasses;                        // Зеркальщица: her mirrors on the ground
+        public double glassT = double.NaN, glassN = double.NaN, glassEchoes = double.NaN, glassHits = double.NaN, glassKills = double.NaN, glassBroke = double.NaN;   // s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
         public double hareN = double.NaN, hareHits = double.NaN, hareKills = double.NaN, hareBest = double.NaN;   // Солнечный зайчик: landings, foes struck, felled, most by one landing
         public double broomN = double.NaN, broomCarried = double.NaN, broomHits = double.NaN, broomKills = double.NaN, broomGems = double.NaN, broomBest = double.NaN, broomMend = double.NaN;   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
         public double dollPins = double.NaN, dollHits = double.NaN, dollKills = double.NaN, dollKinds = double.NaN, dollBest = double.NaN;   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
@@ -828,6 +830,7 @@ namespace Twilight.Core
         public double flareT = double.NaN;
         public WeaponGust gust;
         public List<WeaponHare> hares;                     // Солнечный зайчик
+        public List<WeaponHare> echoes;                    // Зеркальщица: the reflections in the air
         public List<HareSun> suns;                         // Солнцеворот: the ground still burning where they landed
         public WeaponSweep sweep;                          // Помело: the sweep under way
         public double dir = double.NaN;                    // …and the way round the last one went
@@ -2010,6 +2013,12 @@ namespace Twilight.Core
     {
         public double x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, t = double.NaN;
         public bool up, flip;
+    }
+
+    // s.glasses (Зеркальщица): n reflections left in it, rest before the next
+    public sealed partial class Glass
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN, n = double.NaN, rest = double.NaN, seed = double.NaN;
     }
 
     // s.weapons[].suns (Солнцеворот)

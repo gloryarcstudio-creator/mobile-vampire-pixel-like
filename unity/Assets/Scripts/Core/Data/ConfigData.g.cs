@@ -101,6 +101,21 @@ namespace Twilight.Core
                     shatter = new CfgHeroShatter { a = 0.45, dmg = 0.6, life = 0.5 },
                     stub = new CfgHeroStub { r = 14.0, flat = 0.6, life = 6.0, max = 14.0, slow = 0.4, tag = 3.0 },
                     leaf = new CfgHeroLeaf { min = 3.0, r = 14.0, flat = 0.62, life = 7.0, max = 8.0, burn = 2.0, k = 0.4, @as = 3.0 },
+                    glass = new CfgHeroGlass
+                    {
+                        every = 4.0,
+                        apart = 40.0,
+                        max = 3.0,
+                        reach = 100.0,
+                        aim = 40.0,
+                        share = 0.7,
+                        gap = 0.25,
+                        open = 0.3,
+                        uses = 5.0,
+                        life = 14.0,
+                        burst = 28.0,
+                        burstK = 1.2,
+                    },
                     stasis = new CfgHeroStasis { low = 0.4, dur = 2.5, durPer = 0.25, every = 60.0, everyPer = -6.0, slow = 0.3, fade = 0.25 },
                 },
                 graze = 7.0,
@@ -2820,6 +2835,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                glass = 0.0,
                 cuckoo = 0.0,
                 leafHeap = 0.0,
                 dollMelt = 0.0,
@@ -5963,6 +5979,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { leafHeap = 1.0, maxHp = -15.0 },
                 } },
+                { "glazier", new HeroDef
+                {
+                    name = "Зеркальщица",
+                    sprite = "glazier",
+                    weapon = "hare",
+                    cost = 400.0,
+                    alt = 140.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Ставит за собой зеркала: зайчик скачет в одну сторону, отражение в другую" },
+                        new string[] { "+", "Отдав пять отражений, зеркало бьётся и ранит осколками всех рядом" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { glass = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -6845,7 +6876,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 37.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 38.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

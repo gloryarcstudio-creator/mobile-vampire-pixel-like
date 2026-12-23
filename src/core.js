@@ -87,6 +87,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
@@ -8995,6 +8996,7 @@ function hareAct(s, w, ws, dt) {
     } else if (c.t >= cd) hareHop(s, w, ws, c, i, R);
   }
   if (w.suns) hareGlow(s, w, ws, dt);
+  if (s.stats.glass > 0 || s.glasses.length || w.echoes) glassSystem(s, w, ws, dt, R);
 }
 // the foe with the most others round it (within `R`), of those within `H.seek` of the hero that lie on the bearing (ux, uy),
 // `side` the cosine it may be off by, and where no other hare is bound; null: nobody there
@@ -9025,19 +9027,86 @@ function hareHop(s, w, ws, c, i, R) {
   if (Math.abs(dx) > 2) c.flip = dx < 0;
 }
 function hareLand(s, w, ws, c, R) {
-  const k0 = s.kills;
-  let n = 0;
-  forEnemiesNear(s, c.x, c.y, R + 12, e => {
-    if (e.dead || e.sleep || e.thrall || e.calm || e.under) return;
-    const dx = e.x - c.x, dy = e.y - c.y, d = Math.hypot(dx, dy);
-    if (d >= R + e.r) return;
-    if (!e.prop) n++;
-    damageEnemy(s, e, ws.dmg, dx / (d || 1), dy / (d || 1), ws.kb);
-  });
+  const k0 = s.kills, n = hareBurn(s, c.x, c.y, R, ws.dmg, ws.kb);
   s.hareN++; s.hareHits += n; s.hareKills += s.kills - k0; s.hareBest = Math.max(s.hareBest, n);
   addFx(s, { type: 'hareland', x: c.x, y: c.y, r: R, n, t: 0, life: 0.4 });
   if (n) s.events.push(n >= 6 ? 'harebig' : 'harehit');
   if (ws.glow) (w.suns || (w.suns = [])).push({ x: c.x, y: c.y, r: R, t: 0, next: ws.tick });
+  if (s.glasses.length) glassEcho(s, w, c, R);
+}
+// every foe within R of the spot takes `dmg`; how many there were
+function hareBurn(s, x, y, R, dmg, kb) {
+  let n = 0;
+  forEnemiesNear(s, x, y, R + 12, e => {
+    if (e.dead || e.sleep || e.thrall || e.calm || e.under) return;
+    const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy);
+    if (d >= R + e.r) return;
+    if (!e.prop) n++;
+    damageEnemy(s, e, dmg, dx / (d || 1), dy / (d || 1), kb);
+  });
+  return n;
+}
+// Зеркальщица: her mirrors stand in s.glasses, each {x, y, t it has stood, n reflections left in it, rest before the next};
+// the reflections in the air are w.echoes, each a hop from x0, y0 (the glass) to x1, y1
+function glassSystem(s, w, ws, dt, R) {
+  const G = CONFIG.hero.glass, h = s.hero;
+  if (s.stats.glass > 0) {
+    s.glassT -= dt;
+    const x = h.x - h.dirX * 14, y = h.y - h.dirY * 14;
+    if (s.glassT <= 0 && !s.glasses.some(p => Math.hypot(p.x - x, p.y - y) < G.apart)) {
+      s.glassT = G.every * s.stats.cd;
+      if (s.glasses.length >= G.max) glassBreak(s, ws, s.glasses.shift());
+      s.glasses.push({ x, y, t: 0, n: G.uses, rest: 0, seed: ++s.glassN * 7 % 89 });
+      s.events.push('glassset');
+    }
+  }
+  let gone = false;
+  for (const p of s.glasses) {
+    p.t += dt; p.rest -= dt;
+    if (p.t >= G.life || (p.n <= 0 && p.rest <= 0)) { p.t = 1e9; gone = true; glassBreak(s, ws, p); }
+  }
+  if (gone) s.glasses = s.glasses.filter(p => p.t < 1e9);
+  if (!w.echoes) return;
+  for (const c of w.echoes) {
+    c.t += dt;
+    const k = Math.min(1, c.t / HARE.fly);
+    c.x = c.x0 + (c.x1 - c.x0) * k; c.y = c.y0 + (c.y1 - c.y0) * k;
+    if (k < 1 || !c.up) continue;
+    c.up = false;
+    const k0 = s.kills, n = hareBurn(s, c.x, c.y, R, ws.dmg * G.share, ws.kb);
+    s.glassHits += n; s.glassKills += s.kills - k0;
+    addFx(s, { type: 'hareland', x: c.x, y: c.y, r: R, n, moon: true, t: 0, life: 0.4 });
+    if (n) s.events.push('glasshit');
+  }
+  w.echoes = w.echoes.filter(c => c.t < HARE.fly + 0.3);
+}
+// a hare has landed: its reflection leaps out of every mirror near enough, to the spot across, if there is anybody to burn
+function glassEcho(s, w, c, R) {
+  const G = CONFIG.hero.glass;
+  for (const p of s.glasses) {
+    if (p.t < G.open || p.rest > 0 || p.n <= 0 || Math.hypot(p.x - c.x, p.y - c.y) > G.reach) continue;
+    const x = 2 * p.x - c.x, y = 2 * p.y - c.y;
+    let best = null, top = 0, bd = 1e9;
+    forEnemiesNear(s, x, y, G.aim, e => {
+      if (e.dead || e.prop || e.sleep || e.thrall || e.calm || e.under) return;
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (d > G.aim) return;
+      let n = 0;
+      forEnemiesNear(s, e.x, e.y, R, o => { if (!o.dead && !o.prop && Math.hypot(o.x - e.x, o.y - e.y) < R + o.r) n++; });
+      if (n > top || (n === top && d < bd)) { best = e; top = n; bd = d; }
+    });
+    if (!best) continue;
+    p.n--; p.rest = G.gap; s.glassEchoes++;
+    (w.echoes || (w.echoes = [])).push({ x: p.x, y: p.y, x0: p.x, y0: p.y, x1: best.x, y1: best.y, t: 0, up: true, flip: best.x < p.x });
+    s.events.push('glassjump');
+  }
+}
+// a mirror shatters: its splinters strike all round it
+function glassBreak(s, ws, p) {
+  const G = CONFIG.hero.glass, k0 = s.kills, r = G.burst * s.stats.area;
+  s.glassHits += hareBurn(s, p.x, p.y, r, ws.dmg * G.burstK, ws.kb); s.glassKills += s.kills - k0; s.glassBroke++;
+  addFx(s, { type: 'glassbreak', x: p.x, y: p.y, r, seed: p.seed, t: 0, life: 0.7 });
+  s.events.push('glassbreak');
 }
 // Солнцеворот: the lit ground burns on
 function hareGlow(s, w, ws, dt) {
@@ -11236,7 +11305,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
   s.jolts = []; s.joltN = s.joltN || 0; s.joltDmg = s.joltDmg || 0; s.joltKills = s.joltKills || 0; s.joltLost = s.joltLost || 0; s.joltBest = s.joltBest || 0; s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
@@ -11322,6 +11391,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
   for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
   for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
   s.helms = s.helms || []; for (const k of ['helmN', 'helmKicks', 'helmRises', 'helmHits', 'helmKills', 'helmChains', 'helmBest']) s[k] = s[k] || 0;   // and before the knight's helmet (C276)

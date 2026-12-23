@@ -434,6 +434,7 @@ namespace Twilight.App
             opt(st.crownSplit, "iDiadem", "Раскол осколка", () => "на " + JsNum.ToString(st.crownSplit));
             opt(st.tumbleMore, "iTumble", "Кусты", () => "+" + JsNum.ToString(st.tumbleMore));
             opt(st.tumbleHead, "iDryrush", "Куст подрос", () => "как после " + JsNum.ToString(st.tumbleHead));
+            opt(st.glass, "iHare", "Зеркала", () => "отражений в каждом: " + JsNum.ToString(CONFIG.hero.glass.uses));
             opt(st.leafHeap, "iBroom", "Куча листьев", () => "тлеет " + JsNum.ToString(CONFIG.hero.leaf.life) + " с");
             opt(st.dollMelt, "iDoll", "Лужицы воска", () => "от булавки");
             opt(st.augerMore, "iAuger", "Буравы", () => "+" + JsNum.ToString(st.augerMore));
