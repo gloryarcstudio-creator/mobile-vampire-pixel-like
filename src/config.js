@@ -1995,6 +1995,22 @@ const ENEMIES = {
   lensman:  { name: 'Солнцелов',        sprite: 'lensman',  hp: 40,  speed: 19, dmg: 6,  r: 6,  xp: 6, from: 270, weight: 1.1,
               lens: { keep: 90, near: 160, first: 2.5, every: 7, gap: 2, set: 0.8, hold: 5, cool: 0.7, start: 46, speed: 30, acc: 70,
                       reach: 190, r0: 3, r: 11, grow: 0.7, sq: 0.6, grace: 0.35, tick: 0.5, dmg: 5, foe: 12, max: 2 } },
+  // Шальной ковёр (C298): a flying carpet that lost its master. It hovers `keep` off the hero and never bites. `first` s after it
+  // comes and about `every` s after each go it looks (every `retry` s) for a knot of walkers `see` from the hero, within
+  // `gather` of one another, who fill `least` of its `seats` (`kin`: how many seats each kind takes), slides to them
+  // at `slip` (gives up after `give` s), takes them on in `load` s, rises (`up` s, to `high`) and flies at `fly` past the hero
+  // to set them down in his way: `ahead` of a walking one, `beside` one who stands. The place is set `lock` s before it
+  // lands (`long` s in the air at most) and shows on the ground; they hop off in `hop` s. Riders are out of reach and bite nobody. Shot
+  // down in the air it drops them: they fall for `drop` s, lose `fall` of their full health and lie dazed `daze` s, and the carpet
+  // lies where it fell for `rug.life` s, tame: a hero who steps on it (`take` from its middle) is flown the way he goes at `v`
+  // for `air` s, over the crowd and untouchable, turning after the stick at up to `steer` rad/s; where he lands the foes within `land`
+  // are thrown back (`kb`, `dmg`). At most `max` of them about, `gap` s between arrivals
+  carpet:   { name: 'Шальной ковёр',    sprite: 'carpet',   hp: 34,  speed: 40, dmg: 0,  r: 8,  xp: 6, from: 130, weight: 1.6, float: true,
+              rides: { max: 2, gap: 14, keep: 78, first: 2.5, every: 8, retry: 0.7, see: [55, 230], gather: 22, least: 2, seats: 3,
+                       kin: { sandling: 1, skeleton: 1, scorpion: 1, boar: 2, troll: 3 },
+                       slip: 120, give: 3.5, near: 4, load: 0.7, up: 0.5, high: 15, fly: 125, long: 5, ahead: 74, beside: 36, lock: 0.95, down: 0.3, hop: 0.4,
+                       drop: 0.35, fall: 0.5, daze: 1.6,
+                       rug: { life: 9, take: 11, v: 135, air: 1.6, steer: 3.4, land: 26, kb: 120, dmg: 12 } } },
   scorpion: { name: 'Барханный скорпион', sprite: 'scorpion', hp: 44, speed: 21, dmg: 9,  r: 6,  xp: 5, from: 190, weight: 3,
               sting: { near: 20, reach: 30, lead: 0.8, lunge: 0.15, stop: 6, r: 8, windup: 0.6, rest: 0.45, every: 3, first: 0.8, mul: 1.8 } },
   // Закатная нива (C243): field voles running in litters, rooks wheeling over the rye, sheaves that walk off the field.
@@ -2133,6 +2149,7 @@ const LORE = {
   face: 'Голова забытого колосса, засыпанная по подбородок. Таких по пескам много, но у этой на лбу золотой знак. Подойдёшь, и она открывает глаза и поёт: песня идёт по кругу, как луч маяка, и режет всё на своём пути. Пока лик молчит, его можно разбить.',
   vulture: 'Лысый гриф с крыльями шире всадника. Кружит высоко над головой, и стрелы его не достают: видна только тень на песке. Зависнув, высматривает, куда ты идёшь, а на песке ложится его путь. Потом падает камнем вдоль него и снова набирает высоту. Пока пикирует, он низко, и его можно сбить. Бросившись вниз раз, дальше довольствуется падалью: завидев убитого тролля, вепря или скорпиона, садится клевать и забывает обо всём.',
   blower: 'Пустынный дух из красной глины, приземистый и пузатый, в обрывках выцветшего кушака. Близко не подходит: держится поодаль, а потом упирается ногами, набирает полные щёки и дует. Песок летит клином, сбивает с ног и сечёт лицо. Кто попал в порыв, того относит прочь, иной раз прямо в толпу. Уйди вбок, пока он надувается, или проскочи порыв рывком.',
+  carpet: 'Ковёр-самолёт из каравана, который не дошёл. Хозяина он потерял, а летать не разучился и теперь катает кого попало: подстелется под пыльников или скелетов, поднимет их над песками и высадит у тебя на дороге. Сам он не дерётся. Собьёшь его в полёте, и седоки посыплются на песок, а ковёр ляжет смирно и унесёт любого, кто на него встанет.',
   lensman: 'Отшельник в выгоревшем балахоне с огромной линзой на посохе. Говорят, он когда-то шлифовал стёкла для маяка, который так и не построили. Близко не подходит: втыкает посох в песок, поднимает линзу, и на песке у тебя под ногами вспыхивает пятно солнца. Оно ползёт за тобой, медленнее шага, и жжёт, если в нём задержаться. Враги в пятне горят тоже. Линза держит солнце даже ночью.',
   scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
@@ -2213,7 +2230,7 @@ const MAPS = {
             sunset: '200,150,255', night: '10,6,28' } },
   dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба, если не нашли падали. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Порой мимо бредёт призрачный караван: тебя призраки пропускают, а толпу нет, и с верблюдов можно сбить тюки с добычей. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
-    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower', 'lensman'], from: { wraith: 160, troll: 250 },
+    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower', 'lensman', 'carpet'], from: { wraith: 160, troll: 250 },
     swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true, caravan: true, carrion: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', prints: ['#86622f', '#d9b67e'], ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
@@ -2532,6 +2549,8 @@ const TIPS = {
   vulture: { run: true, text: 'Гриф пикирует! Полоса на песке показывает, где он пролетит. Сойди с неё. В небе его не достать, а пока он пикирует, оружие его бьёт' },
   blower: { run: true, text: 'Ветродуй надувает щёки: светлый клин на песке показывает, куда он дунет. Уйди из клина вбок, иначе порыв отнесёт тебя прочь' },
   guardthrow: { run: true, text: 'Страж вырывает из земли глыбу: если держаться от него подальше, он швырнёт её в тебя. Где темнеет круг его цвета, туда она и упадёт: не стой на месте' },
+  carpet: { run: true, text: 'Шальной ковёр поднял врагов и несёт их тебе наперерез! Где на песке лёг красный узор, там они и сойдут: сверни. Или сбей ковёр, пока он в воздухе' },
+  rug: { run: true, text: 'Ковёр сбит и лежит смирно. Встань на него, и он унесёт тебя над толпой, а стиком ты будешь править' },
   lensman: { run: true, text: 'Солнцелов поднял линзу: по песку за тобой ползёт пятно солнца. Не стой в нём, оно медленнее тебя. Заведи его в толпу: враги в нём горят' },
   scorpion: { run: true, text: 'Барханный скорпион бьёт на упреждение: круг загорается там, куда ты идёшь. Сверни, пока не упало жало' },
   gemeater: { run: true, text: 'Рудоед глотает кристаллы опыта с земли и растёт. Убей его, и он вернёт всё проглоченное с лихвой' },
@@ -2674,6 +2693,7 @@ const ACHIEVEMENTS = {
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150, maps: ['marsh'] },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150, maps: ['dunes'] },
   sailRam:    { name: 'Лихой кормчий', text: 'Протарань песчаной ладьёй 30 врагов за одну поездку', stat: 'sailBest', goal: 30, gold: 150, maps: ['dunes'] },
+  rugRide:   { name: 'Чужой ковёр',      text: 'Трижды за забег прокатись на сбитом шальном ковре', stat: 'rugRides', goal: 3, gold: 150, maps: ['dunes'] },
   starfall:  { name: 'Звездопад',        text: 'Подбери три звёздных осколка за один забег', stat: 'shards', goal: 3, gold: 150 },
   rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120, maps: ['ash'] },
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind

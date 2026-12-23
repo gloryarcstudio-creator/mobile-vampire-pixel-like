@@ -209,6 +209,7 @@ namespace Twilight.Core
             if (s.sundew != null || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
             if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
             if (s.carrion.Count > 0) carrionSystem(s, dt);   // Падаль
+            if (s.rugs.Count > 0 || (s.hero.fly != null && s.hero.fly.rug)) rugSystem(s, dt);   // Шальной ковёр: shot down, it serves the hero
             fairySystem(s, dt);
             wispSystem(s, dt);
             if (s.watch != null || s.t >= s.watchT) watchSystem(s, dt);

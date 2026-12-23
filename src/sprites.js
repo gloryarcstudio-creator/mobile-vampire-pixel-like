@@ -7862,6 +7862,39 @@ function mkFreeze() {
 // fur, a black bead of an eye and a short tail; 0–3 scurrying (the body bobs, the feet patter)
 const VOLE = ['#24160e', '#4e3220', '#7a5434', '#a47a4e', '#c8a070'];
 const VOLE_BELLY = ['#7a6a50', '#b8a684', '#e2d6b8'];
+// Шальной ковёр: a rug 40 × 13 seen from above and a little to the front, crimson with a gold border, a teal medallion and a
+// diamond on either side, fringed at both ends. 0–5 a wave runs along it as it flies, 6 lies flat on the sand
+const RUG_RED = ['#4a0c1e', '#7c1730', '#b02a3c', '#d8504c'], RUG_GOLD = ['#6e4412', '#b47a26', '#e4b448', '#ffe694'], RUG_TEAL = ['#103a44', '#1d6a70', '#36a89e', '#9cf0d8'];
+function mkCarpet(f) {
+  const p = PF.create(50, 24), flat = f === 6, x0 = 5, n = 40, m = 13, y0 = 5;
+  const wave = x => flat ? 0 : Math.sin(x / n * 7.2 - f / 6 * Math.PI * 2) * 2.3, off = x => Math.round(wave(x)) + (flat ? 2 : 0);
+  for (let i = -4; i < n + 4; i++) {
+    const o = off(Math.max(0, Math.min(n - 1, i)));
+    if (i < 0 || i >= n) {   // the fringe, thread by thread, swaying
+      const far = i < 0 ? -i : i - n + 1, sw = flat || far < 3 ? 0 : f % 3 - 1;
+      for (let v = 1; v < m; v += 2) if (far < 4 || v % 4 === 1) PF.px(p, x0 + i, y0 + v + o + (far > 2 ? sw : 0), far > 2 ? '#c89a5a' : '#f8e8bc');
+      continue;
+    }
+    const tilt = flat ? 0 : wave(i + 1) - wave(i - 1), lit = tilt > 0.35 ? -1 : tilt < -0.35 ? 1 : 0;   // the slopes turned to the light and from it
+    for (let v = 0; v < m; v++) {
+      const mx = (i - 19.5) / 8.5, my = (v - 6) / 4.2, q = Math.abs(mx) + Math.abs(my), dia = Math.min(Math.abs(i - 7.5), Math.abs(i - 31.5)) + Math.abs(v - 6) * 1.1;
+      let R = RUG_RED, k = 2;
+      if (i < 2 || i >= n - 2 || v < 1 || v >= m - 1) { R = RUG_GOLD; k = 2; }
+      else if (i === 2 || i === n - 3 || v === 1 || v === m - 2) { R = RUG_RED; k = 0; }
+      else if (i === 3 || i === n - 4) { R = v % 2 ? RUG_GOLD : RUG_RED; k = 1; }
+      else if (q < 0.4) { R = RUG_GOLD; k = 3; }
+      else if (q < 0.95) { R = RUG_TEAL; k = 2; }
+      else if (q < 1.25) { R = RUG_GOLD; k = 2; }
+      else if (dia < 1.6) { R = RUG_TEAL; k = 3; }
+      else if (dia < 3.4) { R = RUG_GOLD; k = 1; }
+      else if ((i + v * 3) % 7 === 0) k = 1;
+      PF.px(p, x0 + i, y0 + v + o, R[Math.max(0, Math.min(3, k + lit))]);
+    }
+    PF.px(p, x0 + i, y0 + m + o, RUG_GOLD[0]);   // its edge, and its dark underside where it lifts
+    if (!flat) PF.px(p, x0 + i, y0 + m + 1 + o, '#2a0814');
+  }
+  return PF.outline(p);
+}
 // Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
 // sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
 // eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
@@ -8450,6 +8483,7 @@ const SPRITES = {
   scorpionSting: { n: 2, make: f => mkScorpion(f, 1) },
   sandgolem: { n: 4, make: f => mkGolem(f, { stone: R.ochre, moss: DUNE.slice(1), rune: TURQ, shard: R.ochre }) },
   vole:      { n: 4, make: mkVole },
+  carpet:    { n: 7, make: mkCarpet },
   locust:    { n: 3, make: f => mkLocust(f) },
   locustDark: { n: 2, make: f => mkLocust(f, LOC_DARK, true) },
   locustFly: { n: 4, make: mkLocustFly },

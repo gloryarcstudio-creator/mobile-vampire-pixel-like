@@ -210,13 +210,13 @@ namespace Twilight.Core
 
         // a crowd in front of the hero (drawn after him, below his feet) hides him and his health: then he shows through
         // it, half seen and ringed in warm light, his bar on top. It fades in and out, so a foe passing by doesn't flicker it
-        if (aloft) heroHid = 0;   // Летучая ступа: above them all
+        if (aloft || onRug) heroHid = 0;   // Летучая ступа (or Шальной ковёр): above them all
         else if (T(seenHero)) {
           var fr = seenHero.fr; var sx = seenHero.sx; var sy = seenHero.sy; var blink = seenHero.blink; var hi = actors.IndexOf(heroActor);
           double over = 0;
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
             var a = actors[i]; if (a.smanS != null) { if (a.smanS.st != "gone" && a.smanS.st != "lost" && Abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
-            if (a.dead || a.prop || T(a.mound) || a.under || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
+            if (a.dead || a.prop || T(a.mound) || a.under || a.rugS != null || a.rugFlat != null || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
             if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -755,6 +755,7 @@ namespace Twilight.Core
             }
             if (T(s.rift) && s.rift.t > CONFIG.rift.warn * 0.5) for (int i = 0; i < s.rift.pts.Count; i += 2) light(X(s.rift.pts[i][0]), Y(s.rift.pts[i][1]), 30, s.rift.t < CONFIG.rift.warn ? 0.35 : 0.8 * Max(0, 1 - Max(0, s.rift.t - CONFIG.rift.warn - CONFIG.rift.open) / CONFIG.rift.cool));   // the lava lights the night
             if (!double.IsNaN(s.markId)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; } }
+            foreach (var r in s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
             for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6); }   // Заговорённая элита: the stone's rune glows in the dark
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "tabor" && !e.dead && !e.under && e.blink == null) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits["tabor"].hush ? 0.6 : 0.35); }   // Элита с бубном: the gleam of its jingles
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "leech" && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5); }   // Элита-пиявка: the light it drank glows in it

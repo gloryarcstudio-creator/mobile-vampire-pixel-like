@@ -15,6 +15,8 @@ namespace Twilight.Core
         internal Foe charmS, veinS, gyreS, rickS, dwS;
         internal Drake eggS;   // Драконье яйцо
         internal Sman smanS;   // Снеговик
+        internal Rug rugS;   // Шальной ковёр, tame
+        internal Foe rugFlat;   // …and one spread on the ground
         internal Samovar samS;   // Самовар
         internal Sundew dewS, dewH;   // Росянка: its leaves, and its head over the crowd
         internal bool hatS;   // Шапка-невидимка: his likeness where they last saw him
@@ -93,7 +95,7 @@ namespace Twilight.Core
         static SeenHero seenHero;
         static readonly List<Foe> actors = new List<Foe>();
         static readonly Foe heroActor = new Foe();   // the hero's place among the actors
-        static bool frozen, lampsOn, aloft;   // aloft: he flies in the mortar, over everyone's heads
+        static bool frozen, lampsOn, onRug, aloft;   // aloft: he flies in the mortar, over everyone's heads
         static string propSpr;
 
         // one frame of the run: the field, everyone on it, the effects, the night and the arrows at the edges.

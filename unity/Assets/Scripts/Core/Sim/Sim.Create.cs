@@ -463,6 +463,7 @@ namespace Twilight.Core
                 mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
                 seine = null, seineN = 0, seineCaught = 0, seineFelled = 0, seineStored = 0, seineGems = 0, seineBest = 0, seineHauls = 0,
                 mortarN = 0, mortarLands = 0, mortarHits = 0, mortarKills = 0, mortarBest = 0,
+                rugs = new List<Rug>(), rugN = 0, rugNext = 0, rugLoads = 0, rugFlights = 0, rugDrops = 0, rugBrought = 0, rugShot = 0, rugFell = 0, rugFellKills = 0, rugShed = 0, rugRides = 0, rugLandHits = 0,   // Шальной ковёр
                 plague = null, plagueN = 0, plagueT = 0, locNext = 0, locLots = 0, locStirs = 0, locBreaks = 0, locFlights = 0, locHits = 0, locBest = 0, locFelled = 0, locSwept = 0, locHunts = 0, locPecked = 0,   // Саранча
                 packNext = 0, packHowls = 0, packRushes = 0, packSprung = 0, packBites = 0, packCrashes = 0, packDowned = 0, packBest = 0, packFelled = 0, packScared = 0,
                 elkNext = 0, elkRages = 0, elkCharges = 0, elkGored = 0, elkKills = 0, elkHits = 0, elkLeft = 0, elkCalmed = 0,

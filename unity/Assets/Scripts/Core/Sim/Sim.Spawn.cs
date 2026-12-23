@@ -80,6 +80,11 @@ namespace Twilight.Core
                     if (s.t < s.packNext || countAlive(s, type) >= D.howl.max) continue;
                     s.packNext = s.t + D.howl.gap;
                 }
+                if (T(D.rides))   // Шальной ковёр: so many about at once, a while between them
+                {
+                    if (s.t < s.rugNext || countAlive(s, type) >= D.rides.max) continue;
+                    s.rugNext = s.t + D.rides.gap;
+                }
                 if (T(D.hear) && countAlive(s, type) >= D.hear.max) continue;   // so many blind diggers about at once
                 if (T(D.gaze) && countAlive(s, type) >= D.gaze.max) continue;   // so many scarecrows about at once
                 if (T(D.jab) && countAlive(s, type) >= D.jab.max) continue;   // so many herons about at once
@@ -169,7 +174,7 @@ namespace Twilight.Core
             {
                 s.nextElite += CONFIG.elite.every * (hasOmen(s, "hunt") ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
                 var et = pickEnemyType(s);
-                while (T(ENEMIES[et].elk) || T(ENEMIES[et].plague)) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust
+                while (T(ENEMIES[et].elk) || T(ENEMIES[et].plague) || T(ENEMIES[et].rides)) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, nor a carpet
                 makeElite(s, spawnEnemy(s, et));
                 s.events.Add("elite");
             }

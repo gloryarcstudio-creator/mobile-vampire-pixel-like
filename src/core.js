@@ -93,6 +93,7 @@ function createGame(seed, opts = {}) {
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
+    rugs: [], rugN: 0, rugNext: 0, rugLoads: 0, rugFlights: 0, rugDrops: 0, rugBrought: 0, rugShot: 0, rugFell: 0, rugFellKills: 0, rugShed: 0, rugRides: 0, rugLandHits: 0,   // Шальной ковёр: the tame ones lying about, their number, when the next may come; times one took riders on, rose, set them down, how many it brought, shot down loaded, riders who fell, who died of it, let go; the hero's rides, foes thrown back where he landed
     plague: null, plagueN: 0, plagueT: 0, locNext: 0, locLots: 0, locStirs: 0, locBreaks: 0, locFlights: 0, locHits: 0, locBest: 0, locFelled: 0, locSwept: 0, locHunts: 0, locPecked: 0,   // Саранча: the swarm there is, its number, when to look for one, when another lot may come; lots, times they darkened, lost heart, rose, struck him, the most at once, swarms felled to the last, swept along, rooks after one, rooks that got one
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -553,6 +554,7 @@ function stepGame(s, dt, input) {
   if (s.sundew || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
   if (s.carrion.length) carrionSystem(s, dt);   // Падаль
+  if (s.rugs.length || (s.hero.fly && s.hero.fly.rug)) rugSystem(s, dt);   // Шальной ковёр: shot down, it serves the hero
   fairySystem(s, dt);
   wispSystem(s, dt);
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
@@ -702,6 +704,10 @@ function spawnSystem(s, dt) {
       if (s.t < s.packNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].howl.max) continue;
       s.packNext = s.t + ENEMIES[type].howl.gap;
     }
+    if (ENEMIES[type].rides) {   // Шальной ковёр: so many about at once, a while between them
+      if (s.t < s.rugNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].rides.max) continue;
+      s.rugNext = s.t + ENEMIES[type].rides.gap;
+    }
     if (ENEMIES[type].hear && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].hear.max) continue;   // so many blind diggers about at once
     if (ENEMIES[type].gaze && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].gaze.max) continue;   // so many scarecrows about at once
     if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
@@ -777,7 +783,7 @@ function spawnSystem(s, dt) {
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
     let et = pickEnemyType(s);
-    while (ENEMIES[et].elk || ENEMIES[et].plague) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust
+    while (ENEMIES[et].elk || ENEMIES[et].plague || ENEMIES[et].rides) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, nor a carpet
     makeElite(s, spawnEnemy(s, et));
     s.events.push('elite');
   }
@@ -1794,6 +1800,7 @@ function enemySystem(s, dt) {
     if (e.lasso) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
     if (e.bub) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
     if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
+    if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -1821,7 +1828,7 @@ function enemySystem(s, dt) {
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way)
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && !(ENEMIES[e.type].rides && e.state) && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -1876,6 +1883,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost || e.thrall) && def.jab && e.state) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
     if ((e.fearT > 0 || e.lost || e.thrall) && def.elk && e.state) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
     if ((e.fearT > 0 || e.lost || e.thrall) && def.toss && e.state === 'wind') { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
+    if ((e.fearT > 0 || e.lost || e.thrall) && def.rides && e.state) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
     if (e.den && !leads.some(o => o.id === e.den)) packLeave(e);   // its leader is gone
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
@@ -1962,6 +1970,8 @@ function enemySystem(s, dt) {
       [vx, vy] = crowAct(s, e, dt, dx, dy, d, slow);
     } else if (def.toss) {
       [vx, vy] = harvAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.rides) {
+      [vx, vy] = carpetAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.jab) {
       [vx, vy] = heronAct(s, e, dt, dx, dy, d, spd);
     } else if (def.elk) {
@@ -2117,6 +2127,7 @@ function enemySystem(s, dt) {
       if (e.state === 'dive') s.diveHits = (s.diveHits || 0) + 1;   // Пустынный гриф: counted for the balance runs and «Песчаный вихрь»
     }
   }
+  if (MAPS[s.mapId].roster.includes('carpet')) rideSystem(s, dt);   // Шальной ковёр: those aboard one
 }
 
 // Набат (maps with `alarm`): every CONFIG.alarm.every seconds the outpost's bell tolls for a while. Foes run faster
@@ -3048,7 +3059,7 @@ function geyserPhase(v) {   // where a vent is in its round: k (which blow), q (
 }
 function geyserSystem(s, dt) {
   const C = CONFIG.geyser, h = s.hero, foot = CONFIG.bog.foot;
-  if (h.fly && !h.fly.mortar && !h.fly.swap && !(h.dashT > 0)) geyserLand(s);
+  if (h.fly && !h.fly.mortar && !h.fly.swap && !h.fly.rug && !(h.dashT > 0)) geyserLand(s);
   if (s.t >= s.geyserT) {
     s.geyserT = s.t + C.every;
     if (!(s.finale && !s.endless)) {
@@ -6185,6 +6196,190 @@ function heronSpearable(o) {
   const od = ENEMIES[o.type];
   return !(o.sleep || o.riseT > 0 || o.under || o.illusion || o.hurl || o.lasso || o.bub || o.net || od.float || od.ghost || od.wobble || od.dive || od.jab || o.state === 'hide' || o.state === 'sky');
 }
+// ---------- Шальной ковёр (ENEMIES.carpet.rides) ----------
+// The carpet: `state` null (hovers round the hero, `rideCd` s to its next go), 'seek' (slides to the foe `pick`), 'load', 'fly',
+// 'land' (the place `landX`, `landY` is set) or 'off' (they hop down). A foe it has taken: `ride` (the carpet's id), `rideP`
+// 'up' (hopping on), 'on', 'off' (hopping down) or 'fall' (it was shot down under them), `rideT` s left of that, its seat
+// `rideI` of `rideN`, and `rideX`, `rideY` where it will stand. All that while it is `under`: out of reach and of the crowd
+const rideFit = (o, K) => !!K.kin[o.type] && !o.dead && !o.elite && !o.sleep && !o.illusion && !o.under && !o.blink && !o.state && !o.ride && !o.hurl && !o.lasso && !o.bub && !o.net && !o.thrall && !o.lost
+  && !(o.fearT > 0) && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
+const rideSeat = o => (o.rideI - (o.rideN - 1) / 2) * (o.rideN === 2 ? 11 : 8.5);
+// the knot of walkers it goes for: the most seats filled, those behind the hero's back first, then the nearest to it
+function ridePick(s, e, K) {
+  const h = s.hero;
+  let best = null, bs = -Infinity;
+  for (const o of s.enemies) {
+    if (!rideFit(o, K)) continue;
+    const ox = o.x - h.x, oy = o.y - h.y, od = Math.hypot(ox, oy);
+    if (od < K.see[0] || od > K.see[1]) continue;
+    let n = 0;
+    forEnemiesNear(s, o.x, o.y, K.gather - 4, q => { if (rideFit(q, K)) n += K.kin[q.type]; });
+    if (n < K.least) continue;
+    const v = Math.min(n, K.seats) * 60 - Math.hypot(o.x - e.x, o.y - e.y) * 0.4 - (h.moving ? (ox * h.dirX + oy * h.dirY) / od * 30 : 0);
+    if (v > bs) { bs = v; best = o; }
+  }
+  return best;
+}
+// those at hand hop on, the heaviest first, then the nearest, while there are seats
+function rideBoard(s, e, K) {
+  const by = [];
+  for (const o of s.enemies) if (rideFit(o, K) && Math.hypot(o.x - e.x, o.y - e.y) <= K.gather) by.push(o);
+  by.sort((a, b) => K.kin[b.type] - K.kin[a.type] || Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y));
+  let left = K.seats;
+  const own = by.filter(o => { if (K.kin[o.type] > left) return false; left -= K.kin[o.type]; return true; });
+  if (!own.length) return false;
+  own.sort((a, b) => a.x - b.x);   // each to the seat on its own side
+  own.forEach((o, i) => { o.ride = e.id; o.rideI = i; o.rideN = own.length; o.rideP = 'up'; o.rideT = K.load; o.rideX = o.x; o.rideY = o.y; o.under = true; o.kbx = o.kby = 0; });
+  e.state = 'load'; e.stateT = K.load; s.rugLoads++; s.events.push('rugload');
+  return true;
+}
+function rideFree(o) { o.ride = 0; o.rideP = null; o.under = false; }
+function rideSystem(s, dt) {
+  const K = ENEMIES.carpet.rides, ice = s.freezeT > 0;
+  for (const o of s.enemies) {
+    if (!o.ride || o.dead) continue;
+    if (o.rideP === 'up' || o.rideP === 'on') {
+      const c = s.enemies.find(q => q.id === o.ride && !q.dead);
+      if (!c || !c.state || c.hurl || c.lasso || c.bub || c.net) { rideFree(o); s.rugShed++; continue; }   // it let them go
+      if (ice) continue;
+      const tx = c.x + rideSeat(o), ty = c.y + 0.5;
+      if (o.rideP === 'on') { o.x = tx; o.y = ty; continue; }
+      const k = Math.min(1, dt / Math.max(o.rideT, dt));
+      o.x += (tx - o.x) * k; o.y += (ty - o.y) * k;
+      if ((o.rideT -= dt) <= 0) o.rideP = 'on';
+      continue;
+    }
+    if (ice) continue;
+    const k = Math.min(1, dt / Math.max(o.rideT, dt));
+    o.x += (o.rideX - o.x) * k; o.y += (o.rideY - o.y) * k;
+    if ((o.rideT -= dt) > 0) continue;
+    const fell = o.rideP === 'fall';
+    rideFree(o);
+    if (!fell) continue;
+    const src = s.dmgSrc;
+    s.dmgSrc = null; s.rugFell++;
+    addFx(s, { type: 'puff', x: o.x, y: o.y + o.r * 0.6, r: o.r * 1.6, t: 0, life: 0.45 });
+    damageEnemy(s, o, o.maxHp * K.fall, 0, 0, 0);
+    if (o.dead) s.rugFellKills++; else o.dazeT = Math.max(o.dazeT || 0, K.daze);
+    s.dmgSrc = src;
+    s.events.push('rugthud');
+  }
+}
+function carpetAct(s, e, dt, dx, dy, d, spd, slow) {
+  const h = s.hero, K = ENEMIES[e.type].rides;
+  if (e.rideCd === undefined) e.rideCd = K.first;
+  if (e.state === 'seek') {
+    const P = s.enemies.find(o => o.id === e.pick);
+    if (!P || !rideFit(P, K) || (e.stateT -= dt) <= 0) { e.state = null; e.rideCd = K.retry; return [0, 0]; }
+    const px = P.x - e.x, py = P.y - e.y, pd = Math.hypot(px, py) || 1;
+    if (pd < K.near) { if (!rideBoard(s, e, K)) { e.state = null; e.rideCd = K.retry; } return [0, 0]; }
+    e.cdx = px / pd; e.cdy = py / pd;
+    return [e.cdx * K.slip * slow, e.cdy * K.slip * slow];
+  }
+  if (e.state === 'load') {
+    if (slow > 0 && (e.stateT -= dt) <= 0) { e.state = 'fly'; e.stateT = K.long; e.cdx = dx / d; e.cdy = dy / d; s.rugFlights++; s.events.push('rugup'); }
+    return [0, 0];
+  }
+  if (e.state === 'fly') {
+    if (slow > 0) e.stateT -= dt;
+    const a = h.moving ? K.ahead : K.beside, tx = h.x + (h.moving ? h.dirX : e.cdx) * a - e.x, ty = h.y + (h.moving ? h.dirY : e.cdy) * a - e.y, L = Math.hypot(tx, ty) || 1, near = K.fly * K.lock;
+    if (L <= near || e.stateT <= 0) {   // from here on the place stays where it is
+      const q = Math.min(1, near / L);
+      e.landX = e.x + tx * q; e.landY = e.y + ty * q; e.state = 'land'; e.stateT = K.lock;
+      s.events.push('ruglock');
+      return [0, 0];
+    }
+    return [tx / L * K.fly * slow, ty / L * K.fly * slow];
+  }
+  if (e.state === 'land') {
+    if (!(slow > 0)) return [0, 0];   // dazed: it hangs where it is
+    const k = 1 / Math.max(e.stateT, dt);
+    if ((e.stateT -= dt) <= 0) rideDrop(s, e, K);
+    return [(e.landX - e.x) * k, (e.landY - e.y) * k];
+  }
+  if (e.state === 'off') {
+    if ((e.stateT -= dt) <= 0) { e.state = null; e.rideCd = K.every * (0.85 + s.rng() * 0.3); }
+    return [0, 0];
+  }
+  if (slow > 0 && (e.rideCd -= dt) <= 0) {
+    const P = h.hp > 0 && !s.over ? ridePick(s, e, K) : null;
+    if (P) { e.state = 'seek'; e.pick = P.id; e.stateT = K.give; return [0, 0]; }
+    e.rideCd = K.retry;
+  }
+  // idle: round the hero at `keep`, never at him
+  const q = d < K.keep * 0.85 ? -1 : d > K.keep * 1.2 ? 1 : 0, sd = (e.id % 2 ? 0.6 : -0.6) * (q ? 0.5 : 1);
+  e.cdx = dx / d * q - dy / d * sd; e.cdy = dy / d * q + dx / d * sd;
+  return [e.cdx * spd, e.cdy * spd];
+}
+// down: they hop off, spread out before it
+function rideDrop(s, e, K) {
+  let n = 0;
+  for (const o of s.enemies) {
+    if (o.dead || o.ride !== e.id || (o.rideP !== 'up' && o.rideP !== 'on')) continue;
+    o.rideP = 'off'; o.rideT = K.hop; o.rideX = e.x + rideSeat(o) * 1.5; o.rideY = e.y + (o.rideI % 2 ? 9 : 5); n++;
+  }
+  e.state = 'off'; e.stateT = K.hop; s.rugDrops++; s.rugBrought += n;
+  addFx(s, { type: 'rugland', x: e.x, y: e.y, t: 0, life: 0.45 });
+  s.events.push('rugland');
+}
+// felled: in the air with riders on, they fall, and it comes down tame (true: it is not gone, so it leaves no body)
+function rideDown(s, e) {
+  const K = ENEMIES[e.type].rides, own = s.enemies.filter(o => !o.dead && o.ride === e.id && (o.rideP === 'up' || o.rideP === 'on'));
+  if (!own.length) return false;
+  if (e.state !== 'fly' && e.state !== 'land') { for (const o of own) { rideFree(o); s.rugShed++; } return false; }
+  for (const o of own) { o.rideP = 'fall'; o.rideT = K.drop; o.rideX = e.x + rideSeat(o) * 2.6; o.rideY = e.y + (o.rideN === 1 ? 20 : o.rideI % 2 ? 19 : 5); }
+  s.rugShot++;
+  s.rugs.push({ n: ++s.rugN, x: e.x, y: e.y + CONFIG.bog.foot, t: 0, flip: e.cdx < 0 });
+  s.events.push('rugfall');
+  return true;
+}
+// the tame ones on the ground, and the hero's flight on one: `h.fly` is { rug, v, t0, air }, like the flight off a geyser, but he steers
+function rugSystem(s, dt) {
+  const R = ENEMIES.carpet.rides.rug, h = s.hero, foot = CONFIG.bog.foot;
+  if (h.fly && h.fly.rug) {
+    if (!(h.dashT > 0)) rugLand(s, R);
+    else if (h.moving) {
+      const a = Math.atan2(h.dashY, h.dashX);
+      let w = Math.atan2(h.dirY, h.dirX) - a;
+      if (w > Math.PI) w -= Math.PI * 2; else if (w < -Math.PI) w += Math.PI * 2;
+      const b = a + Math.max(-R.steer * dt, Math.min(R.steer * dt, w));
+      h.dashX = Math.cos(b); h.dashY = Math.sin(b);
+    }
+  }
+  for (const r of s.rugs) {
+    r.t += dt;
+    if (r.t < ENEMIES.carpet.rides.drop || h.fly || h.dashT > 0 || h.hp <= 0 || s.over || (s.sail && s.sail.ride && !s.sail.end) || Math.hypot(h.x - r.x, (h.y + foot - r.y) / 0.7) >= R.take) continue;
+    let dx = h.moving ? h.dirX : h.facing || 1, dy = h.moving ? h.dirY : 0;
+    const l = Math.hypot(dx, dy) || 1;
+    dx /= l; dy /= l;
+    h.dashX = dx; h.dashY = dy; h.dashT = R.air; h.fly = { rug: true, v: R.v, t0: s.t, air: R.air };
+    h.iframes = Math.max(h.iframes, R.air + 0.1); h.snareT = 0; h.pullT = 0;
+    if (Math.abs(dx) > 0.1) h.facing = dx > 0 ? 1 : -1;
+    r.t = 1e9; s.rugRides++;
+    s.events.push('rugride');
+  }
+  if (s.rugs.some(r => r.t >= R.life)) {
+    for (const r of s.rugs) if (r.t >= R.life && r.t < 1e9) addFx(s, { type: 'rugfade', x: r.x, y: r.y, flip: r.flip, t: 0, life: 0.7 });
+    s.rugs = s.rugs.filter(r => r.t < R.life);
+  }
+}
+function rugLand(s, R) {
+  const h = s.hero, foot = CONFIG.bog.foot, src = s.dmgSrc;
+  h.fly = null;
+  s.dmgSrc = null;
+  forEnemiesNear(s, h.x, h.y + foot, R.land + 10, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0) return;
+    const ex = e.x - h.x, ey = e.y - h.y, q = Math.hypot(ex, ey);
+    if (q >= R.land + e.r * 0.5) return;
+    damageEnemy(s, e, R.dmg, q > 0.5 ? ex / q : 1, q > 0.5 ? ey / q : 0, e.boss ? 0 : R.kb);
+    s.rugLandHits++;
+  });
+  s.dmgSrc = src;
+  addFx(s, { type: 'rugfade', x: h.x, y: h.y + foot, flip: h.dashX < 0, t: 0, life: 0.7 });
+  addFx(s, { type: 'rugland', x: h.x, y: h.y, t: 0, life: 0.45 });
+  s.events.push('rugend');
+}
+
 // ---------- Жница (ENEMIES.harvester.toss) ----------
 // `e.state` null (walks in), 'wind' (stands with her sickle up; the loop's tip e.aimX/aimY follows the hero till `lock`),
 // 'toss' (the sickle flies its loop while she walks on slowly; once it is back she walks in and waits `every` s)
@@ -7214,6 +7409,7 @@ function killEnemy(s, e) {
   if (e.trait === 'burr') burrShed(s, e);
   if (ENEMIES[e.type].howl) packLost(s, e);   // Седая волчица: her pack scatters
   if (ENEMIES[e.type].toss) serpDrop(s, e);   // Жница: her sickle in the air drops where it is
+  const tame = ENEMIES[e.type].rides && rideDown(s, e);   // Шальной ковёр shot down with its riders on
   if (e.state === 'horn') s.events.push('hornstop');   // Мёртвый дозорный cut down mid-blast: nobody comes
   if (e.chain != null && !e.split && !s.enemies.some(o => o !== e && !o.dead && o.chain === e.chain)) s.chainsClean = (s.chainsClean || 0) + 1;   // a многоног cut down from the head, never in two
   if (ENEMIES[e.type].song && (e.state === 'wake' || e.state === 'sing')) {   // Поющий лик broken before its song was done
@@ -7282,7 +7478,7 @@ function killEnemy(s, e) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
   const apart = ENEMIES[e.type].plates && helmFall(s, e);   // Ржавый латник: falls apart, his helmet rolls aside
-  addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, apart: apart || undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite: e.elite || undefined });   // a funnel's catch goes under
+  if (!tame) addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, apart: apart || undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite: e.elite || undefined });   // a funnel's catch goes under
   if (e.elite) addFx(s, { type: 'crown', x: e.x, y: e.y, sprite: e.spr || ENEMIES[e.type].sprite, trait: e.trait, t: 0, life: 0.9 });   // its crown pops off
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   if (e.boss) {   // a guardian falls: light breaks out of it in its own colour, and the screen flashes
@@ -7335,7 +7531,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { carpet: '#e0b04a', convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -8908,7 +9104,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.rides || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -11733,6 +11929,7 @@ function loadRun(json) {
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
+  s.rugs = s.rugs || []; for (const k of ['rugN', 'rugNext', 'rugLoads', 'rugFlights', 'rugDrops', 'rugBrought', 'rugShot', 'rugFell', 'rugFellKills', 'rugShed', 'rugRides', 'rugLandHits']) s[k] = s[k] || 0;   // and before Шальной ковёр (C298)
   s.plague = s.plague || null; for (const k of ['plagueN', 'plagueT', 'locNext', 'locLots', 'locStirs', 'locBreaks', 'locFlights', 'locHits', 'locBest', 'locFelled', 'locSwept', 'locHunts', 'locPecked']) s[k] = s[k] || 0;   // and before Саранча (C289)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
@@ -11783,7 +11980,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

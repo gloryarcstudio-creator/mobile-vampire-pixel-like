@@ -2744,6 +2744,7 @@ namespace Twilight.Core
         public EnemyDefSong song;
         public EnemyDefBlow blow;
         public EnemyDefLens lens;
+        public EnemyDefRides rides;
         public EnemyDefSting sting;
         public EnemyDefPeck peck;
         public EnemyDefPlague plague;
@@ -3469,6 +3470,59 @@ namespace Twilight.Core
         public double dmg = double.NaN;
         public double foe = double.NaN;
         public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefRides
+    {
+        public double max = double.NaN;
+        public double gap = double.NaN;
+        public double keep = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double retry = double.NaN;
+        public double[] see;
+        public double gather = double.NaN;
+        public double least = double.NaN;
+        public double seats = double.NaN;
+        public EnemyDefRidesKin kin;
+        public double slip = double.NaN;
+        public double give = double.NaN;
+        public double near = double.NaN;
+        public double load = double.NaN;
+        public double up = double.NaN;
+        public double high = double.NaN;
+        public double fly = double.NaN;
+        public double @long = double.NaN;
+        public double ahead = double.NaN;
+        public double beside = double.NaN;
+        public double @lock = double.NaN;
+        public double down = double.NaN;
+        public double hop = double.NaN;
+        public double drop = double.NaN;
+        public double fall = double.NaN;
+        public double daze = double.NaN;
+        public EnemyDefRidesRug rug;
+    }
+
+    public sealed partial class EnemyDefRidesKin
+    {
+        public double sandling = double.NaN;
+        public double skeleton = double.NaN;
+        public double scorpion = double.NaN;
+        public double boar = double.NaN;
+        public double troll = double.NaN;
+    }
+
+    public sealed partial class EnemyDefRidesRug
+    {
+        public double life = double.NaN;
+        public double take = double.NaN;
+        public double v = double.NaN;
+        public double air = double.NaN;
+        public double steer = double.NaN;
+        public double land = double.NaN;
+        public double kb = double.NaN;
+        public double dmg = double.NaN;
     }
 
     public sealed partial class EnemyDefSting

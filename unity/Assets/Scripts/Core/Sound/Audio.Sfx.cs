@@ -238,6 +238,16 @@ namespace Twilight.Core.Sound
                 ["heronup"] = (400, () => { hiss(0, 0.07, "lowpass", 700, 0.02, 0.7); hiss(0.11, 0.07, "lowpass", 650, 0.018, 0.7); hiss(0.22, 0.06, "lowpass", 600, 0.012, 0.7); }),   // Цапля: heavy slow wingbeats as she takes off
                 ["heronaim"] = (300, () => { tone(260, 190, 0.13, "sawtooth", 0.008); tone(268, 196, 0.13, "square", 0.004, 0.01); hiss(0, 0.1, "bandpass", 900, 0.006, 1.5); }),   // ...a harsh croak as she draws her neck back
                 ["heronjab"] = (150, () => { hiss(0, 0.06, "bandpass", 2600, 0.016, 1.2); tone(1100, 1500, 0.025, "square", 0.004, 0.045); }),   // ...and the swish of the beak, a click at its end
+                // Шальной ковёр: it slaps open under them and they hop on; off it goes with a run up a desert scale; the place is set; down with a slap;
+                // shot down: threads tear, a fall; riders hitting the sand; it carries the hero off; it comes apart under him
+                ["rugload"] = (300, () => { hiss(0, 0.16, "bandpass", 700, 0.04, 0.9); puff(0.12, 0.03); Each(new double[] { 0, 1, 2 }, i => tone(220 + i * 40, 330 + i * 60, 0.07, "triangle", 0.018, 0.14 + i * 0.13)); }),
+                ["rugup"] = (500, () => { hiss(0, 0.6, "bandpass", 500, 0.04, 0.7, 0.2); Each(new double[] { 294, 311, 370, 392, 440, 466 }, (f, i) => tone(f, f * 1.01, 0.1, "triangle", 0.016, 0.04 + i * 0.06)); }),
+                ["ruglock"] = (400, () => { Each(new double[] { 466, 440, 370 }, (f, i) => { tone(f, f * 0.99, 0.12, "square", 0.009, i * 0.1); tone(f * 0.5, f * 0.5, 0.12, "triangle", 0.018, i * 0.1); }); }),
+                ["rugland"] = (300, () => { puff(0.2, 0.05); tone(130, 60, 0.14, "sine", 0.045); hiss(0.02, 0.1, "bandpass", 900, 0.03, 0.9); }),
+                ["rugfall"] = (400, () => { for (int i = 0; i < 6; i++) hiss(i * 0.04, 0.03, "highpass", 2400 - i * 200, 0.016, 1); tone(880, 220, 0.34, "triangle", 0.024); hiss(0.1, 0.3, "bandpass", 600, 0.03, 0.8); }),
+                ["rugthud"] = (90, () => { tone(170, 70, 0.1, "sine", 0.04); puff(0.1, 0.03); }),
+                ["rugride"] = (600, () => { hiss(0, 1.4, "bandpass", 620, 0.045, 0.7, 0.3); Each(new double[] { 294, 370, 440, 587, 740, 880 }, (f, i) => tone(f, f * 1.005, 0.2, "triangle", 0.022, i * 0.08)); tone(1175, 1180, 0.4, "sine", 0.008, 0.5); }),
+                ["rugend"] = (500, () => { puff(0.3, 0.05); tone(120, 60, 0.16, "sine", 0.045); Each(new double[] { 880, 740, 587 }, (f, i) => tone(f, f * 0.98, 0.16, "triangle", 0.012, 0.05 + i * 0.07)); }),
                 // Саранча: a dry rattle that thickens and climbs as the heap darkens; the swarm up and whirring past; its bites; pattering down
                 // into the rye; a rattle that falls apart when too few are left; a rook's beak snapping one up
                 ["locstir"] = (600, () => { for (int i = 0; i < 10; i++) { double t = i * 0.12; hiss(t, 0.04, "highpass", 3000 + i * 200, 0.004 + i * 0.001, 1); tone(1500 + i * 80, 1700 + i * 90, 0.03, "square", 0.0012 + i * 0.0004, t + 0.02); } }),

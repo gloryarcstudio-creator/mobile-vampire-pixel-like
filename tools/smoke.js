@@ -5133,6 +5133,55 @@ const META = {
   check('Саранча: меньше семи не сбиваются в рой и не кусают; восемь темнеют, полоса идёт за героем и замирает, рой летит по ней и жалит раз, по числу; сошёл вбок — цел; осталось меньше пяти — разбегаются; грач склёвывает одну; приходят по восемь, не больше 32; только на ниве',
     locT.few === '0/100/' && locT.stir === 'true/stir/8/true' && locT.aim === 'true/true/true/true' && locT.up && locT.hit === 'locstir,locfly,lochit,locland/1/10.2/8' && locT.down === 'true/true' && locT.calm === 60
       && locT.aside === '1/0/100' && locT.thin === 'locbreak/1/0/4/100' && locT.rook === '1/1/0/1/5//locpeck' && locT.lot === '8/8/32' && locT.where === 'field' && locT.spr === '23x16,23x16,23x19', JSON.stringify(locT));
+  // Шальной ковёр: it never bites; two skeletons or more behind the hero it slides under, takes three at most (a troll alone,
+  // a boar with one more; no shaman, no elite), out of reach aboard, and sets them down on the spot marked, ahead of him; one alone
+  // is not worth it; shot down in the air it drops them (half their health, dazed) and lies tame: it carries him over the
+  // crowd, untouchable, turning after the stick, and throws back those where he lands; shot down while they board, it just lets go
+  const carpetT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.carpet.rides, R = K.rug, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'dunes' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      g.view = { w: 172, h: 372 };
+      return g;
+    };
+    const put = (g, t, x, y) => { const e = S.spawnEnemy(g, t, g.hero.x + x, g.hero.y + y); e.hp = e.maxHp = 40; e.speed = t === 'carpet' ? 40 : 0.001; return e; };
+    const crowd = (g, ts) => ts.map((t, i) => put(g, t, (i - (ts.length - 1) / 2) * 7, 90));
+    const up = { x: 0, y: -1 }, stay = { x: 0, y: 0 };
+    const run = (g, n, inp, stop) => { const ev = []; let i = 0; for (; i < n && !(stop && stop(g)); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, typeof inp === 'function' ? inp(g) : inp); for (const k of g.events) if (/^rug/.test(k)) ev.push(k); } return { i, ev: ev.join() }; };
+    const aboard = g => g.enemies.filter(e => e.ride && !e.dead);
+    { const g = mk(), own = crowd(g, ['skeleton', 'skeleton', 'skeleton', 'skeleton', 'skeleton']), c = put(g, 'carpet', 40, 40); c.rideCd = 0;
+      let o = run(g, 300, up, () => c.state === 'load'), ev = o.ev; r.load = [aboard(g).length, aboard(g).every(e => e.under && e.rideP === 'up'), own.filter(e => !e.ride).length].join('/');
+      o = run(g, 300, up, () => c.state === 'land'); ev += '|' + o.ev; const ly = c.landY, lx = c.landX, from = aboard(g).map(e => e.y); r.ahead = Math.round(g.hero.y - ly);
+      const h0 = own.filter(e => e.ride)[0]; S.damageEnemy(g, h0, 5, 0, 0, 0); let near = 0; S.CONFIG && (near = aboard(g).every(e => e.rideP === 'on' && Math.abs(e.y - c.y) < 1));
+      o = run(g, 300, up, () => c.state === 'off'); ev += '|' + o.ev; r.set = [near, c.landX === lx && c.landY === ly, Math.round(Math.hypot(c.x - lx, c.y - ly)) <= 1, from.length].join('/');
+      o = run(g, 60, stay, () => !c.state); r.off = [aboard(g).length, own.every(e => !e.under), g.rugDrops, g.rugBrought, Math.round(g.hero.hp), own.filter(e => Math.hypot(e.x - lx, e.y - ly) < 30).length, c.rideCd > K.every * 0.8].join('/'); r.ev = ev; }
+    const takes = ts => { const g = mk(); crowd(g, ts); const c = put(g, 'carpet', 40, 40); c.rideCd = 0; run(g, 240, up, () => c.state === 'load'); return aboard(g).map(e => e.type[0] + e.type[1]).sort().join('') || '-'; };
+    r.takes = [takes(['troll', 'skeleton']), takes(['boar', 'sandling', 'boar']), takes(['skeleton']), takes(['shaman', 'shaman', 'bat']), takes(['sandling', 'scorpion', 'shaman'])].join('/');
+    const flying = (ts = ['skeleton', 'skeleton', 'skeleton']) => { const g = mk(), own = crowd(g, ts), c = put(g, 'carpet', 40, 40); c.rideCd = 0; run(g, 300, up, () => c.state === 'fly'); run(g, 40, up); return { g, own, c }; };
+    { const { g, own, c } = flying(); S.damageEnemy(g, c, 1e4, 0, 0, 0); const die = g.fx.some(f => f.type === 'die'), o = run(g, 60, stay, () => !aboard(g).length);
+      r.shot = [o.ev, own.every(e => e.hp > 15 && e.hp < 25), own.every(e => e.dazeT > K.daze - 0.1 && !e.under), g.rugs.length, die, g.rugShot, Math.round(o.i / 60 * 100) / 100].join('/');
+      const q = run(g, 60 * 12, stay, () => !g.rugs.length).i; r.life = Math.round(q / 60 * 10) / 10; }
+    { const { g, c } = flying(); S.damageEnemy(g, c, 1e4, 0, 0, 0); run(g, 40, stay); const h = g.hero, k = g.rugs[0]; for (const e of g.enemies) e.x += 300; for (let i = 0; i < 6; i++) put(g, 'skeleton', k.x - h.x - 60 + i * 5, k.y - h.y - 5);
+      h.x = k.x; h.y = k.y - S.CONFIG.bog.foot; const x0 = h.x, y0 = h.y; let o = run(g, 1, { x: -1, y: 0 }); r.on = [o.ev, !!(h.fly && h.fly.rug), g.rugs.length, h.iframes > R.air].join('/');
+      let len = 0, px = h.x, py = h.y; o = run(g, 200, g => { len += Math.hypot(h.x - px, h.y - py); px = h.x; py = h.y; return { x: 0, y: -1 }; }, () => !h.fly);
+      r.ride = [Math.abs(len / (R.v * R.air) - 1) < 0.03, h.x < x0 - 20, h.y < y0 - 100, h.dashY < -0.99, Math.round(h.hp), o.ev, Math.abs(o.i / 60 - R.air) < 0.05].join('/'); }
+    { const { g } = flying(); const h = g.hero, e = put(g, 'skeleton', 0, -30); h.dashT = 0.01; h.dashX = 0; h.dashY = -1; h.fly = { rug: true, v: 1, t0: g.t, air: 0.01 }; run(g, 3, stay); r.land = [h.fly, e.hp].join('/'); const f = put(g, 'skeleton', 12, 0); h.dashT = 0.01; h.iframes = 9; h.fly = { rug: true, v: 1, t0: g.t, air: 0.01 }; run(g, 3, stay); r.land += '/' + [f.hp < 32 && f.hp > 22, f.kbx > 40].join('/'); }
+    { const g = mk(), own = crowd(g, ['skeleton', 'skeleton', 'skeleton']), c = put(g, 'carpet', 40, 40); c.rideCd = 0; run(g, 300, up, () => c.state === 'load'); run(g, 12, up); S.damageEnemy(g, c, 1e4, 0, 0, 0); run(g, 2, up); r.early = [own.every(e => e.hp === 40 && !e.under && !e.ride), g.rugs.length, g.rugShot].join('/'); }
+    { const { g, own, c } = flying(); c.fearT = 1; run(g, 2, up); r.fear = [own.every(e => !e.ride && !e.under), c.state, g.rugs.length].join('/'); }
+    { const { g, c } = flying(); g.freezeT = 1; const y = c.y; run(g, 20, up); r.ice = [c.y === y, aboard(g).length, aboard(g).every(e => Math.abs(e.y - y) < 1)].join('/'); }
+    { const { g } = flying(); const s2 = loadRun(JSON.parse(JSON.stringify(saveRun(g)))), go = x => { run(x, 240, up); return [Math.round(x.hero.x * 1e4), x.rugDrops, x.enemies.map(e => Math.round(e.x * 1e4) + ',' + Math.round(e.y * 1e4)).join()].join(); }; r.save = go(g) === go(s2); }
+    { const g = mk(), D = S.ENEMIES.carpet, w = D.weight; D.weight = 1e6; g.t = 600; const n = () => g.enemies.filter(o => !o.dead && o.type === 'carpet').length, sp = () => { g.spawnAcc = 5; S.stepGame(g, 1 / 60, stay); return n(); };
+      r.cap = [sp(), sp()]; g.rugNext = 0; r.cap.push(sp()); g.rugNext = 0; r.cap.push(sp()); r.cap = r.cap.join('/'); g.enemies.length = 0; g.nextElite = g.t; D.weight = 5; g.spawnAcc = -1e9; S.stepGame(g, 1 / 60, stay); r.elite = g.enemies.some(e => e.elite && e.type !== 'carpet'); D.weight = w; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('carpet')).map(([id]) => id).join();
+    const ga = mk(); ga.rugRides = 3; r.ach = checkAchievements(ga, { ach: [], gold: 0 }).includes('rugRide'); r.spr = S.renderer.sprite('carpet', 6).width + 'x' + S.renderer.sprite('carpet', 6).height;
+    return r;
+  });
+  check('Шальной ковёр: берёт до трёх пеших, тролля одного, вепря с кем-то; на борту их не достать; высаживает на отмеченном месте впереди; сбитый роняет седоков (половина здоровья, оглушены) и лежит смирно; несёт героя над толпой, слушаясь стика',
+    carpetT.load === '3/true/2' && carpetT.ahead === 74 && carpetT.set === 'true/true/true/3' && carpetT.off === '0/true/1/3/92/3/true' && carpetT.ev === 'rugload|rugup,ruglock|rugland' && carpetT.takes === 'tr/bosa/-/-/sasc'
+      && carpetT.shot === 'rugthud,rugthud,rugthud/true/true/1/false/1/0.37' && carpetT.life === 8.6 && carpetT.on === 'rugride/true/0/true' && carpetT.ride === 'true/true/true/true/100/rugend/true' && carpetT.land === '/40/true/true'
+      && carpetT.early === 'true/0/0' && carpetT.fear === 'true//0' && carpetT.ice === 'true/3/true' && carpetT.save && carpetT.cap === '1/1/2/2' && carpetT.elite && carpetT.where === 'dunes' && carpetT.ach && carpetT.spr === '50x24', JSON.stringify(carpetT));
   // Снежный барс: near the hero it keeps `ring` off him and slinks round to his back; there it crouches (the lane locked,
   // aimed where he will be), springs down it, bites `bite` × harder and stops on him; a step aside lets it fly by
   const leopardT = await game(() => {
@@ -9082,10 +9131,11 @@ const META = {
       Math.abs(first.under) <= 1 && first.below >= 0 && first.textW >= 220, JSON.stringify(first));
     // narrow phones: in the pause no weapon name, tab or hero stat is cut short (long names wrap, on the hero tab each
     // value stands under its name); from 380 px up the hero tab keeps value and name on one line. Застывший миг and
-    // Свисток ласки give the longest values («2,5 с раз в 60 с» was cut when a level-up happened to take it)
+    // Свисток ласки give the longest values («2,5 с раз в 60 с» was cut when a level-up happened to take it),
+    // Охотничий рог and Волчий капкан the widest rows (cut at 390 until C298)
     await sp.evaluate(() => { const S = window.__sr, g = S.game; g.offer = null; g.pendingLevels = 0; closePanel(); resume();
       for (const id of ['axe', 'spear', 'sling', 'gust']) S.applyUpgrade(g, { kind: 'weapon', id, level: 1 });
-      for (const [id, n] of [['tome', 2], ['bell', 2], ['regen', 2], ['stasis', 1], ['weasel', 1]]) for (let l = 1; l <= n; l++) S.applyUpgrade(g, { kind: 'passive', id, level: l });
+      for (const [id, n] of [['tome', 2], ['bell', 2], ['regen', 2], ['stasis', 1], ['weasel', 1], ['horn', 1], ['trap', 1]]) for (let l = 1; l <= n; l++) S.applyUpgrade(g, { kind: 'passive', id, level: l });
       g.dmgBy = { bolt: 12000, axe: 8000, spear: 7000, sling: 3000, gust: 900 }; showPause(); });
     const narrow = {};
     for (const [w, h] of [[320, 568], [360, 740], [375, 667], [390, 844]]) {

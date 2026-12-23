@@ -238,6 +238,11 @@ namespace Twilight.App
             if (d.gaze != null) traits.Add(("Взгляд", "стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в " + JsNum.ToString(JsMath.Round(d.gaze.far)) + " шагах и ближе скачет к тебе"));
             if (d.tongue != null) traits.Add(("Язык", "сидя между прыжками, ловит колдовской сгусток в " + JsNum.ToString(d.tongue.reach) + " шагах от себя; потом " + JsNum.ToString(d.tongue.cd).Replace(".", ",") + " с переваривает"));
             if (d.jab != null) traits.Add(("Клюв", "ждёт в луже у тебя на пути; подойдёшь на " + JsNum.ToString(d.jab.reach) + " шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на " + JsNum.ToString(d.jab.dmg) + ". Кто первый на линии, тому и удар: врагу " + JsNum.ToString(d.jab.foe) + ", мелочь глотает целиком"));
+            if (d.rides != null)
+            {
+                traits.Add(("Седоки", "берёт до трёх пыльников, скелетов или скорпионов, вепря с одним из них либо одного тролля и высаживает их там, куда ты идёшь; место за " + JsNum.ToString(d.rides.@lock).Replace('.', ',') + " с проступит на песке"));
+                traits.Add(("Сбитый", "седоки падают: теряют половину здоровья и " + JsNum.ToString(d.rides.daze).Replace('.', ',') + " с лежат. Ковёр " + JsNum.ToString(d.rides.rug.life) + " с ждёт на песке: встань на него, и он " + JsNum.ToString(d.rides.rug.air).Replace('.', ',') + " с понесёт тебя над толпой"));
+            }
             if (d.plague != null)
             {
                 traits.Add(("Поодиночке", "мирная: скачет поодаль, не кусается и сама от тебя отпрыгивает"));

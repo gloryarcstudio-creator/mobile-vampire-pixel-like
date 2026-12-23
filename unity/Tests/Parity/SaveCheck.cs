@@ -44,7 +44,10 @@ namespace Twilight.Parity
                     foreach (var z in s.hazards) if (z.stick != null) { sticks.Add(new KeyValuePair<Hazard, EnemyDefRangedStick>(z, z.stick)); z.stick = new EnemyDefRangedStick { mul = z.stick.mul, kb = z.stick.kb }; }
                     var numbs = new List<KeyValuePair<Hazard, EnemyDefNumb>>();
                     foreach (var z in s.hazards) if (z.numb != null) { numbs.Add(new KeyValuePair<Hazard, EnemyDefNumb>(z, z.numb)); z.numb = new EnemyDefNumb { t = z.numb.t, rate = z.numb.rate }; }
+                    // a lantern broken in this very step still lies in the list until the next one; loadRun leaves it out
+                    var props = s.props; if (props.Exists(p => p.dead)) s.props = props.FindAll(p => !p.dead);
                     string before = StateDump.Canon(s);
+                    s.props = props;
                     foreach (var kv in held) kv.Key.gem = kv.Value;
                     foreach (var kv in sticks) kv.Key.stick = kv.Value;
                     foreach (var kv in numbs) kv.Key.numb = kv.Value;

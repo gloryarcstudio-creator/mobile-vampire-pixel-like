@@ -33,6 +33,7 @@ namespace Twilight.Core
                 if (e.lasso != null) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
                 if (e.bub != null) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
                 if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
+                if (T(e.ride)) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
                 if (s.freezeT > 0 && !e.boss)
                 {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
                     if (e.state == "latch") e.state = null;   // a frozen tick lets go
@@ -63,7 +64,7 @@ namespace Twilight.Core
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
                 // enemies left far behind wrap around to the front
-                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && (Abs(dx) > farX || Abs(dy) > farY))
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !(T(ENEMIES[e.type].rides) && T(e.state)) && (Abs(dx) > farX || Abs(dy) > farY))
                 {   // (a statue head stays put)
                     e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
                     dx = h.x - e.x; dy = h.y - e.y;
@@ -123,6 +124,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jab) && T(e.state)) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.elk) && T(e.state)) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.toss) && e.state == "wind") { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rides) && T(e.state)) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
                 if (T(e.den) && !packLed(leads, e.den)) packLeave(e);   // its leader is gone
                 if (T(def.peck) && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
                 if (e.thrall != null)
@@ -202,6 +204,7 @@ namespace Twilight.Core
                 else if (T(def.hear)) (vx, vy) = moleAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.gaze)) (vx, vy) = crowAct(s, e, dt, dx, dy, d, slow);
                 else if (T(def.toss)) (vx, vy) = harvAct(s, e, dt, dx, dy, d, spd);
+                else if (T(def.rides)) (vx, vy) = carpetAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.jab)) (vx, vy) = heronAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.elk))
                 {
@@ -398,6 +401,7 @@ namespace Twilight.Core
                     if (e.state == "dive") s.diveHits = Or(s.diveHits, 0) + 1;   // Пустынный гриф: counted for the balance runs and «Песчаный вихрь»
                 }
             }
+            if (Array.IndexOf(MAPS[s.mapId].roster, "carpet") >= 0) rideSystem(s, dt);   // Шальной ковёр: those aboard one
         }
     }
 }

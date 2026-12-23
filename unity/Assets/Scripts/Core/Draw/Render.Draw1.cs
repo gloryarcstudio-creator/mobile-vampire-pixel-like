@@ -671,6 +671,8 @@ namespace Twilight.Core
         }
         // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
         if (s.plague != null && !(s.freezeT > 0)) plagueLane(s, X, Y);
+        // Шальной ковёр: where one is about to set its riders down
+        foreach (var e in s.enemies) if (e.state == "land" && !e.dead && T(ENEMIES[e.type].rides)) rugMark(s, e, ENEMIES[e.type].rides, X, Y);
         // Седая волчица: once the pack crouches, paw prints run out from each wolf to the spot they have their eyes on, and a
         // ring closes on it
         foreach (var e in s.enemies) {

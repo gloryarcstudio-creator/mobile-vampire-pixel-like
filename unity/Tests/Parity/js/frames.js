@@ -4,7 +4,7 @@
 // of the low-res frame at the steps asked for. The clock (performance.now) moves 1000/60 ms a step; Math.random is 0.5.
 //   node js/frames.js OUT.json --seed 1 --map forest --hero wanderer --steps 1800 --frames 300,600,…
 //                    [--every 300] [--size 390x844] [--dpr 3] [--draw-every 1] [--chal a,b] [--give bolt:1] [--god] [--dump K]
-//                    [--from K] (frames of --every from step K on) [--if-hazard sun] (keep a frame only while such a hazard is about; a flag works too: --if-hazard drop; so does a clock of the state: --if-hazard hatT)
+//                    [--from K] (frames of --every from step K on) [--if-hazard sun] (keep a frame only while such a hazard is about; a flag works too: --if-hazard drop; so does a clock of the state: --if-hazard hatT, a list: rugs, a foe's state: load; several: rugs,load,fly)
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -64,7 +64,7 @@ const sc = {
       for (const [o, k, v] of kept) o[k] = v;
       return h;
     };
-    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush}; window.__toPlough = ${toPlough}; window.__toBurr = ${toBurr}; window.__toLeech = ${toLeech}; window.__toHelm = ${toHelm}; window.__toTea = ${toTea}; window.__toDrake = ${toDrake}; window.__toBall = ${process.argv.includes('--to-ball')}; window.__dash = ${process.argv.includes('--dash')} ? botDash : () => false;` });
+    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush}; window.__toPlough = ${toPlough}; window.__toBurr = ${toBurr}; window.__toLeech = ${toLeech}; window.__toHelm = ${toHelm}; window.__toTea = ${toTea}; window.__toDrake = ${toDrake}; window.__toBall = ${process.argv.includes('--to-ball')}; window.__toRug = ${process.argv.includes('--to-rug')}; window.__dash = ${process.argv.includes('--dash')} ? botDash : () => false;` });
   if (errors.length) throw new Error(errors.join('\n'));
   await page.evaluate(sc => {
     const S = window.__S;
@@ -88,7 +88,7 @@ const sc = {
       const S = window.__S, s = window.__s;
       while (window.__k < K && !s.over) {
         const k = ++window.__k;
-        const inp = window.__botInput(s, window.__toShaft, window.__toEcho, window.__hush, window.__toPlough, window.__toBurr, window.__toLeech, window.__toHelm, window.__toTea, window.__toDrake, window.__toBall);
+        const inp = window.__botInput(s, window.__toShaft, window.__toEcho, window.__hush, window.__toPlough, window.__toBurr, window.__toLeech, window.__toHelm, window.__toTea, window.__toDrake, window.__toBall, window.__toRug);
         if (window.__dash(s)) inp.dash = true;
         window.__inputs.push(inp.dash ? [inp.x, inp.y, 1] : [inp.x, inp.y]);
         S.stepGame(s, 1 / 60, inp);
@@ -102,7 +102,7 @@ const sc = {
       }
       const c = document.getElementById('c'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       let bin = ''; for (let i = 0; i < d.length; i += 8192) bin += String.fromCharCode.apply(null, d.subarray(i, i + 8192));
-      return { k: window.__k, w: c.width, h: c.height, rgba: btoa(bin), over: s.over, has: !ifHazard || s[ifHazard] > 0 || s.hazards.some(z => !z.dead && (z.kind === ifHazard || z[ifHazard] === true)) };
+      return { k: window.__k, w: c.width, h: c.height, rgba: btoa(bin), over: s.over, has: !ifHazard || ifHazard.split(',').some(w => s[w] > 0 || Array.isArray(s[w]) && s[w].length > 0 || s.enemies.some(e => !e.dead && e.state === w) || s.hazards.some(z => !z.dead && (z.kind === w || z[w] === true))) };
     }, { K, sc, ifHazard });
     at = res.k;
     if (frames.includes(K) && res.k === K && res.has) out.frames.push({ k: res.k, w: res.w, h: res.h, rgba: res.rgba });

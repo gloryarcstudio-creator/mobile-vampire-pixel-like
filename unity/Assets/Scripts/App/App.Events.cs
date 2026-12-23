@@ -224,7 +224,7 @@ namespace Twilight.App
             ["crowhop"] = ("scarecrow", 0.3),
             ["heronaim"] = ("heron", 0.1),
             ["harvup"] = ("harvester", 0.1),
-            ["locstir"] = ("locust", 0.1),
+            ["locstir"] = ("locust", 0.1), ["rugup"] = ("carpet", 0.4), ["rugfall"] = ("rug", 0.5),
             ["elkrage"] = ("elk", 0.3),
             ["toadsnap"] = ("toadsnap", 0.3),
             ["lay"] = ("brooder", 0.6),

@@ -474,6 +474,8 @@ namespace Twilight.Core
         public double smanN = double.NaN, smanRolled = double.NaN, smanUp = double.NaN, smanBig = double.NaN, smanLost = double.NaN, smanShots = double.NaN, smanYeti = double.NaN, smanNudge = double.NaN, smanThrows = double.NaN, smanHits = double.NaN, smanKills = double.NaN, smanSpoilt = double.NaN, smanBest = double.NaN;
         public double drakeT = double.NaN;   // Драконье яйцо (C288): the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
         public Plague plague;   // Саранча (C289): the one swarm there may be
+        public List<Rug> rugs;   // Шальной ковёр: the tame ones lying about
+        public double rugN = double.NaN, rugNext = double.NaN, rugLoads = double.NaN, rugFlights = double.NaN, rugDrops = double.NaN, rugBrought = double.NaN, rugShot = double.NaN, rugFell = double.NaN, rugFellKills = double.NaN, rugShed = double.NaN, rugRides = double.NaN, rugLandHits = double.NaN;
         public double plagueN = double.NaN, plagueT = double.NaN, locNext = double.NaN, locLots = double.NaN, locStirs = double.NaN, locBreaks = double.NaN, locFlights = double.NaN, locHits = double.NaN, locBest = double.NaN, locFelled = double.NaN, locSwept = double.NaN, locHunts = double.NaN, locPecked = double.NaN;
         public Drake drake;
         public double drakeN = double.NaN, drakeTaken = double.NaN, drakeLost = double.NaN, drakeHatched = double.NaN, drakeWarm = double.NaN, drakeGulps = double.NaN, drakeBlows = double.NaN, drakeHits = double.NaN, drakeKills = double.NaN, drakeBest = double.NaN, drakeSips = double.NaN;
@@ -1174,6 +1176,8 @@ namespace Twilight.Core
         public double aimX = double.NaN, aimY = double.NaN;   // Жница: the tip of her sickle's loop
         public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
         public double swapCd = double.NaN, swapT = double.NaN;   // Элита-подменыш: s to its next try, what is left of its winding up
+        public double rideCd = double.NaN, pick = double.NaN, landX = double.NaN, landY = double.NaN;   // Шальной ковёр: s to its next go, whom it slides to, where it comes down
+        public double ride = double.NaN, rideI = double.NaN, rideN = double.NaN, rideT = double.NaN, rideX = double.NaN, rideY = double.NaN; public string rideP;   // …and one aboard it: the carpet's id, its seat, of how many, s left of the hop, where to, which (up, on, off, fall)
         public bool swapFly;   // …it is in the air
         public double hushT = double.NaN, surgeT = double.NaN, surge = double.NaN;   // …a foe holding still before the beat, bounding on it, at how many times its pace
         public double rallyT = double.NaN;
@@ -1461,6 +1465,11 @@ namespace Twilight.Core
         public double dy = double.NaN;
     }
 
+    // s.rugs[] (Шальной ковёр shot down, tame): its number, where it lies, how long
+    public sealed partial class Rug
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; public bool flip;
+    }
     // s.plague (Саранча): `st` stir or fly, `t` s left of it, its middle, its lane (ux, uy, `len`), `n` of them, `hit`: it has struck him
     public sealed partial class Plague
     {
@@ -2559,6 +2568,7 @@ namespace Twilight.Core
     {
         public bool mortar, told;   // Летучая ступа: aboard the flying mortar; the ring where it comes down has shown
         public bool swap;   // Элита-подменыш: flying to its place
+        public bool rug;   // Шальной ковёр: on a tame one, he steers
         public double end = double.NaN;   // …when it comes down
         public double v = double.NaN;
         public double t0 = double.NaN;

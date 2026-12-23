@@ -14,6 +14,7 @@
 //                                                         --crow-blind never turns to keep a scarecrow in sight (Пугало on the field)
 //                                                         --helm runs into the helmets of fallen knights lying near (Шлем латника, ruins)
 //                                                         --dew keeps a sundew just out of its reach between himself and the crowd (Росянка, marsh)
+//                                                         --rug steps on a wild carpet shot down near him and flies off (Шальной ковёр, dunes); --rug-blind does not turn aside from the place where one sets its riders down
 //                                                         --roll goes for the ball of snow, rolls it before him and keeps near the snowman (Снеговик, pass)
 //                                                         --drake picks up a dragon's egg and keeps by the fires with it (Драконье яйцо, ash)
 //                                                         --tea goes for the samovar's cones, stays by it at the boil and drinks (Самовар, field)
@@ -148,6 +149,31 @@ function harvDodge(S, s, inp) {
     inp.x = mx / ml; inp.y = my / ml;
     return;
   }
+}
+// Шальной ковёр: a carpet is about to set its riders down on his way: turn aside from the place; --rug-blind runs on.
+// --rug goes for one that lies tame near him
+function rugDodge(S, s, inp) {
+  const h = s.hero, il = Math.hypot(inp.x, inp.y);
+  if (il < 0.05 || h.fly) return;
+  for (const e of s.enemies) {
+    if (e.dead || !S.ENEMIES[e.type].rides || (e.state !== 'land' && e.state !== 'off')) continue;
+    const cx = (e.state === 'off' ? e.x : e.landX) - h.x, cy = (e.state === 'off' ? e.y : e.landY) - h.y, along = (cx * inp.x + cy * inp.y) / il, side = (cy * inp.x - cx * inp.y) / il;
+    if (along < -6 || along > 80 || Math.abs(side) > 26) continue;
+    const sg = side >= 0 ? -1 : 1, mx = inp.x * 0.5 - inp.y * sg, my = inp.y * 0.5 + inp.x * sg, ml = Math.hypot(mx, my) || 1;
+    inp.x = mx / ml; inp.y = my / ml;
+    return;
+  }
+}
+function rugGo(S, s, inp) {
+  const h = s.hero;
+  if (h.fly || h.dashT > 0) return;
+  let r = null, bd = 80;
+  for (const q of s.rugs) { const d = Math.hypot(q.x - h.x, q.y - h.y - S.CONFIG.bog.foot); if (d < bd) { bd = d; r = q; } }
+  if (!r) return;
+  let n = 0; for (const e of s.enemies) if (!e.dead && !e.prop && !e.under && Math.hypot(e.x - r.x, e.y - r.y) < 20) n++;
+  if (n > 4) return;
+  const dx = r.x - h.x, dy = r.y - h.y - S.CONFIG.bog.foot, d = Math.hypot(dx, dy) || 1, mx = inp.x * 0.4 + dx / d, my = inp.y * 0.4 + dy / d, ml = Math.hypot(mx, my) || 1;
+  inp.x = mx / ml; inp.y = my / ml;
 }
 // Саранча: once the lane of a swarm is set, or the swarm is on its way along it, step off it sideways; --loc-blind does not
 function locDodge(S, s, inp) {
@@ -796,6 +822,8 @@ function runJob(job) {
     if (!job.burrBlind && s.burrThrown) burrDodge(S, s, inp);
     if (!job.harvBlind && s.harvThrows) harvDodge(S, s, inp);
     if (!job.locBlind && s.plague) locDodge(S, s, inp);
+    if (!job.rugBlind) rugDodge(S, s, inp);
+    if (job.rug && s.rugs.length) rugGo(S, s, inp);
     if (job.dash) {
       const cut = cutDash(S, s);
       if (cut) { inp.x = cut.x; inp.y = cut.y; inp.dash = true; } else if (wantDash(S, s)) inp.dash = true;
@@ -848,6 +876,7 @@ function runJob(job) {
     ...Object.fromEntries(['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp'].map(k => [k, s[k] || 0])),
+    ...Object.fromEntries(['rugN', 'rugLoads', 'rugFlights', 'rugDrops', 'rugBrought', 'rugShot', 'rugFell', 'rugFellKills', 'rugShed', 'rugRides', 'rugLandHits'].map(k => [k, s[k] || 0])), rugKills: (s.killsBy || {}).carpet || 0,
     ...Object.fromEntries(['smanN', 'smanRolled', 'smanUp', 'smanBig', 'smanLost', 'smanShots', 'smanYeti', 'smanNudge', 'smanThrows', 'smanHits', 'smanKills', 'smanSpoilt', 'smanBest'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas'].map(k => [k, s[k] || 0])),
@@ -909,7 +938,7 @@ async function solo(runs, only) {
 async function mix(runs, opts) {
   const jobs = [];
   for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1 + (opts.seed0 || 0), hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee', smart: opts.smart,
-    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, captives: opts.captives, stareBlind: opts.stareBlind, keys: opts.keys, charm: opts.charm, wisps: opts.wisps, sail: opts.sail, mill: opts.mill, geyser: opts.geyser, spring: opts.spring, chalk: opts.chalk, lamps: opts.lamps, vein: opts.vein, caravan: opts.caravan, shaft: opts.shaft, snareBlind: opts.snareBlind, burrBlind: opts.burrBlind, harvBlind: opts.harvBlind, locBlind: opts.locBlind, hurlBlind: opts.hurlBlind, leopardBlind: opts.leopardBlind, place: opts.place, pendBlind: opts.pendBlind, moleBlind: opts.moleBlind, crowBlind: opts.crowBlind, plough: opts.plough, bank: opts.bank, shade: opts.shade, helm: opts.helm, dew: opts.dew, dewBlind: opts.dewBlind, wolfBlind: opts.wolfBlind, tea: opts.tea, drake: opts.drake, roll: opts.roll, mortar: opts.mortar, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen, meta: opts.meta });
+    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, captives: opts.captives, stareBlind: opts.stareBlind, rug: opts.rug, rugBlind: opts.rugBlind, keys: opts.keys, charm: opts.charm, wisps: opts.wisps, sail: opts.sail, mill: opts.mill, geyser: opts.geyser, spring: opts.spring, chalk: opts.chalk, lamps: opts.lamps, vein: opts.vein, caravan: opts.caravan, shaft: opts.shaft, snareBlind: opts.snareBlind, burrBlind: opts.burrBlind, harvBlind: opts.harvBlind, locBlind: opts.locBlind, hurlBlind: opts.hurlBlind, leopardBlind: opts.leopardBlind, place: opts.place, pendBlind: opts.pendBlind, moleBlind: opts.moleBlind, crowBlind: opts.crowBlind, plough: opts.plough, bank: opts.bank, shade: opts.shade, helm: opts.helm, dew: opts.dew, dewBlind: opts.dewBlind, wolfBlind: opts.wolfBlind, tea: opts.tea, drake: opts.drake, roll: opts.roll, mortar: opts.mortar, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen, meta: opts.meta });
   const res = await runAll(jobs);
   if (opts.endless) {
     const n = res.filter(r => r.night !== null), ts = n.map(r => r.night);
@@ -993,6 +1022,7 @@ async function mix(runs, opts) {
   if (sum('bankShots')) console.log(`snowbanks (Сугробы): foes' shots buried ${sum('bankShots')} (per run, sorted: ${res.map(r => r.bankShots).sort((x, y) => x - y).join(' ')})`);
   if (sum('dwN')) console.log(`dead trees (Сухостой): stood ${sum('dwN')}  blows ${sum('dwHits')}  felled ${sum('dwFelled')}  sank back ${sum('dwGone')}  foes under a trunk ${sum('dwCrushed')} (${(sum('dwCrushed') / Math.max(1, sum('dwFelled'))).toFixed(1)} a tree)  felled there ${sum('dwKills')}  hero under one ${sum('dwHero')}  best from one ${Math.max(...res.map(r => r.dwBest))}`);
   if (sum('dewN')) console.log(`sundews (Росянка): unfolded ${sum('dewN')}  bloomed ${sum('dewBlooms')}  withered ${sum('dewWithers')}  foes eaten ${sum('dewEaten')}  elites bitten ${sum('dewBites')}  hero stung ${sum('dewHits')}  gave back ${Math.round(sum('dewXp'))} xp  blooms per run, sorted: ${res.map(r => r.dewBlooms).sort((x, y) => x - y).join(' ')}`);
+  if (sum('rugLoads')) console.log(`wild carpets (Шальной ковёр): took riders ${sum('rugLoads')} times, rose ${sum('rugFlights')}, set down ${sum('rugDrops')} (${sum('rugBrought')} foes), shot down loaded ${sum('rugShot')}, felled ${sum('rugKills')} in all, riders fell ${sum('rugFell')} (${sum('rugFellKills')} died of it), let go ${sum('rugShed')}, the hero's rides ${sum('rugRides')} (runs with 3+: ${res.filter(r => r.rugRides >= 3).length}), thrown back ${sum('rugLandHits')}`);
   if (sum('smanN')) console.log(`snowmen (Снеговик): balls ${sum('smanN')}  rolled ${Math.round(sum('smanRolled'))}  stood up ${sum('smanUp')} (full size ${sum('smanBig')}, runs with 3+: ${res.filter(r => r.smanBig >= 3).length})  left ${sum('smanLost')}  shots buried ${sum('smanShots')}  yeti balls ${sum('smanYeti')}  shoved ${sum('smanNudge')}  thrown ${sum('smanThrows')}  hits ${sum('smanHits')}  felled ${sum('smanKills')} (best ${Math.max(...res.map(r => r.smanBest))})  casters put off ${sum('smanSpoilt')}`);
   if (sum('drakeN')) console.log(`dragon eggs (Драконье яйцо): lay ${sum('drakeN')}  picked up ${sum('drakeTaken')}  left ${sum('drakeLost')}  hatched ${sum('drakeHatched')} (runs with 3+: ${res.filter(r => r.drakeHatched >= 3).length})  warmed by a fire ${(sum('drakeWarm') / Math.max(1, sum('drakeTaken'))).toFixed(1)} s an egg, burns into the shell ${sum('drakeGulps')}  breaths ${sum('drakeBlows')}  foes burnt ${sum('drakeHits')} (${(sum('drakeHits') / Math.max(1, sum('drakeHatched'))).toFixed(1)} a dragon)  felled ${sum('drakeKills')} (best ${Math.max(...res.map(r => r.drakeBest))})  fires drunk ${sum('drakeSips')}`);
   if (sum('samN')) console.log(`samovars (Самовар): stood ${sum('samN')}  boiled ${sum('samBoils')} (runs with 3+: ${res.filter(r => r.samBoils >= 3).length})  gone cold ${sum('samCold')}  cones ${sum('samCones')}  foes scalded ${sum('samHits')} (${(sum('samHits') / Math.max(1, sum('samBoils'))).toFixed(1)} a boil)  felled ${sum('samKills')} (best ${Math.max(...res.map(r => r.samBest))})  shots blown ${sum('samShots')}  teas ${sum('samTeas')} (runs with 3+: ${res.filter(r => r.samTeas >= 3).length})`);
@@ -1126,7 +1156,7 @@ if (argv[0] === '--job') {
 } else if (argv[0] === 'solo') {
   solo(+arg('runs', 6), (arg('weapons', '') || '').split(',').filter(Boolean));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), stareBlind: argv.includes('--stare-blind'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), meta: (arg('meta', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), captives: argv.includes('--captives'), keys: argv.includes('--keys'), charm: argv.includes('--charm'), wisps: argv.includes('--wisps'), sail: argv.includes('--sail'), mill: argv.includes('--mill'), geyser: argv.includes('--geyser'), spring: argv.includes('--spring'), chalk: argv.includes('--chalk'), lamps: argv.includes('--lamps'), vein: argv.includes('--vein'), shaft: argv.includes('--shaft'), caravan: argv.includes('--caravan'), snareBlind: argv.includes('--snare-blind'), burrBlind: argv.includes('--burr-blind'), harvBlind: argv.includes('--harv-blind'), locBlind: argv.includes('--loc-blind'), hurlBlind: argv.includes('--hurl-blind'), leopardBlind: argv.includes('--leopard-blind'), place: argv.includes('--place'), pendBlind: argv.includes('--pend-blind'), moleBlind: argv.includes('--mole-blind'), crowBlind: argv.includes('--crow-blind'), plough: argv.includes('--plough'), bank: argv.includes('--bank'), shade: argv.includes('--shade'), helm: argv.includes('--helm'), dew: argv.includes('--dew'), dewBlind: argv.includes('--dew-blind'), wolfBlind: argv.includes('--wolf-blind'), tea: argv.includes('--tea'), drake: argv.includes('--drake'), roll: argv.includes('--roll'), mortar: argv.includes('--mortar'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')), seed0: +arg('seed0', 0) });
+  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), stareBlind: argv.includes('--stare-blind'), rug: argv.includes('--rug'), rugBlind: argv.includes('--rug-blind'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), meta: (arg('meta', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), captives: argv.includes('--captives'), keys: argv.includes('--keys'), charm: argv.includes('--charm'), wisps: argv.includes('--wisps'), sail: argv.includes('--sail'), mill: argv.includes('--mill'), geyser: argv.includes('--geyser'), spring: argv.includes('--spring'), chalk: argv.includes('--chalk'), lamps: argv.includes('--lamps'), vein: argv.includes('--vein'), shaft: argv.includes('--shaft'), caravan: argv.includes('--caravan'), snareBlind: argv.includes('--snare-blind'), burrBlind: argv.includes('--burr-blind'), harvBlind: argv.includes('--harv-blind'), locBlind: argv.includes('--loc-blind'), hurlBlind: argv.includes('--hurl-blind'), leopardBlind: argv.includes('--leopard-blind'), place: argv.includes('--place'), pendBlind: argv.includes('--pend-blind'), moleBlind: argv.includes('--mole-blind'), crowBlind: argv.includes('--crow-blind'), plough: argv.includes('--plough'), bank: argv.includes('--bank'), shade: argv.includes('--shade'), helm: argv.includes('--helm'), dew: argv.includes('--dew'), dewBlind: argv.includes('--dew-blind'), wolfBlind: argv.includes('--wolf-blind'), tea: argv.includes('--tea'), drake: argv.includes('--drake'), roll: argv.includes('--roll'), mortar: argv.includes('--mortar'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')), seed0: +arg('seed0', 0) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
 }

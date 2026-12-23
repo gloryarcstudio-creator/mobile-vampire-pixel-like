@@ -474,7 +474,7 @@ namespace Twilight.App
             row("iSeal", "Изгнание", "×" + JsNum.ToString(banishesLeft(g)), 0);
             var ul = Div("hstats");
             foreach (var (ic, name, v, d) in rows)
-                ul.Add(Div(v.Length > 12 ? "li long" : "li", Pic(icon(ic)), Text("n", name), Text("v" + (d > 0.004 ? " up" : d < -0.004 ? " down" : ""), v)));   // a value that reads as a phrase takes the whole line
+                ul.Add(Div(name.Length * 6.5 + v.Length * 8 > 118 ? "li long" : "li", Pic(icon(ic)), Text("n", name), Text("v" + (d > 0.004 ? " up" : d < -0.004 ? " down" : ""), v)));   // a row whose name and value would not fit half the card takes the whole line
             var box = Div(null, ul);
             if (g.dusk && T(st.duskMight)) box.Add(Text("hnote", "В урон входит бонус сумерек"));
             return box;
