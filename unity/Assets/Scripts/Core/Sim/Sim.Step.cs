@@ -202,6 +202,7 @@ namespace Twilight.Core
             if (s.watch != null || s.t >= s.watchT) watchSystem(s, dt);
             if (s.stats.dread > 0) dreadSystem(s);
             if (s.stakes.Count > 0) stakeSystem(s, dt);   // Частокол
+            if (s.stubs.Count > 0) stubSystem(s, dt);   // Свечница's pools of wax
             if (s.stats.trap > 0 || s.traps.Count > 0 || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
             double fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
             enemySystem(s, fdt);

@@ -1539,9 +1539,10 @@ const META = {
     out.back = v.state === 'sky' && v.under;
     // again, and this time the hero steps off the lane as soon as it shows
     h.iframes = 0; v.diveCd = 0; for (let i = 0; i < 300 && v.state !== 'aim'; i++) step(1);
-    h.x += -v.cdy * 24; h.y += v.cdx * 24; const hp1 = h.hp;
+    // (counted by the vulture's own bites: late in the run something else left over on the field can hurt him meanwhile)
+    h.x += -v.cdy * 24; h.y += v.cdx * 24; const hp1 = h.hp, bites = g.diveHits, by1 = g.hurtBy.vulture || 0; g.lastHurt = null;
     for (let i = 0; i < 200 && v.state !== 'sky'; i++) step(1);
-    out.missed = h.hp === hp1;
+    out.missed = g.diveHits === bites && (g.hurtBy.vulture || 0) === by1; out.other = h.hp === hp1 ? '' : g.lastHurt + ' ' + (h.hp - hp1).toFixed(1);
     v.dead = true;
     Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.iframes = 0; g.god = god; Object.assign(g.stats, { regen, crit, armor }); g.events.length = 0;
     g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
@@ -2942,6 +2943,39 @@ const META = {
   check('Рудознатец: с Гномьим буравом, пускает два бурава в двух разных врагов, и каждый вылетает уже раскрученным: первый укус вдвое сильнее, чем у Странника; ходит на 6% медленнее',
     prospT.start === 'auger/100' && prospT.p.count === 2 && prospT.p.tids === 2 && /^1(\.02)?,1(\.02)?$/.test(prospT.p.spun) && prospT.p.first >= 10 && prospT.p.first <= 13 && prospT.p.speed === 0.94
       && prospT.w.count === 1 && /^0(\.02)?$/.test(prospT.w.spun) && prospT.w.first >= 5 && prospT.w.first <= 7 && prospT.w.speed === 1 && prospT.frames > 15 && prospT.alt > 15 && prospT.card === 3, JSON.stringify(prospT));
+  // Свечница: starts with Восковая кукла and 85 health. Her pin fells two slimes and each lies as a pool of wax with a stub:
+  // a skeleton standing in one gets waxed and slowed, one standing off is not, a bat flies over it clean. The next pin goes
+  // for the bats (three of them), and the waxed skeleton is pricked with them though it is of another kind; the dry one is
+  // not. A pool lies 6 s. The Странник with the same doll leaves none
+  const chandT = await game(() => {
+    const S = window.__sr, run = hero => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero, C = S.CONFIG.hero.stub;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9;
+      if (hero !== 'chandler') { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'doll', level: 1 }); }
+      g.stats.crit = -1; g.weapons[0].cd = 0;
+      const put = (t, x, y, hp) => { const e = S.spawnEnemy(g, t, h.x + x, h.y + y); e.hp = e.maxHp = hp; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+      const step = n => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (g.events.includes('stub')) evs++; g.events.length = 0; } };
+      let evs = 0;
+      put('slime', 0, 60, 3); put('slime', 30, 60, 3); put('slime', -60, 40, 1e4);
+      const wet = put('skeleton', 0, 66, 1e4), dry = put('skeleton', 60, -60, 1e4);
+      step(3);
+      const first = { stubs: g.stubs.length, by: wet.slowBy || '', slow: +(wet.slowT || 0).toFixed(2), wax: wet.waxTill > g.t, dryWax: dry.waxTill > g.t, hurt: 1e4 - wet.hp };
+      for (const x of [-40, 0, 40]) put('bat', x, -40, 1e4);
+      const over = put('bat', 30, 62, 1e4);
+      step(160);
+      const second = { wet: Math.round(1e4 - wet.hp), dry: Math.round(1e4 - dry.hp), bat: over.waxTill > g.t, pricked: g.stubPricked };
+      const lay = g.stubs.length; step(Math.round(C.life * 60) - 163 + 4);
+      return { ...first, ...second, lay, gone: g.stubs.filter(p => p.t > C.life).length + g.stubs.length, evs, n: g.stubN };
+    };
+    const g0 = createGame(4, { hero: 'chandler' });
+    return { start: g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp, c: run('chandler'), w: run('wanderer'),
+      frames: S.renderer.sprite('chandler', 5).width, alt: S.renderer.sprite('chandlerAlt', 0).width, card: S.HEROES.chandler.perks.length };
+  });
+  check('Свечница: с Восковой куклой и 85 здоровья; сражённые булавкой оплывают лужицами воска с огарком, в них вязнут пешие, но не летучие, и увязшего колют вместе с чужим видом; лужица остывает за 6 с, у Странника их нет',
+    chandT.start === 'doll/85' && chandT.c.stubs === 2 && chandT.c.by === 'wax' && chandT.c.slow > 0.3 && chandT.c.wax && !chandT.c.dryWax && chandT.c.hurt === 0 && chandT.c.wet >= 8 && chandT.c.wet <= 10 && chandT.c.dry === 0
+      && !chandT.c.bat && chandT.c.pricked === 1 && chandT.c.lay === 2 && chandT.c.gone === 0 && chandT.c.evs === 1 && chandT.c.n === 2
+      && chandT.w.stubs === 0 && chandT.w.n === 0 && !chandT.w.by && chandT.w.wet === 0 && chandT.w.evs === 0 && chandT.frames > 15 && chandT.alt > 15 && chandT.card === 3, JSON.stringify(chandT));
   // Свисток ласки: no weasel without the whistle. With it (first level) the weasel trots at the hero's heels; a gem 30 off
   // (inside the magnet's reach) is no errand, a red gem 150 off and a blue one 12 from it are: after 6 s it runs off, both
   // fly to him; a gem 300 off (beyond its reach) stays. At the fifth level it goes every 3.6 s and scoops 48 wide

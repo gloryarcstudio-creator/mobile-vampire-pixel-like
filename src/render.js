@@ -910,8 +910,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
       const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
@@ -926,7 +926,7 @@ function createRenderer(canvas) {
     for (let i = 0; i < 4; i++) {
       const q = (t * (a.slowBy === 'star' ? 0.9 : 0.7) + i / 4 + a.phase * 0.37) % 1, ox = Math.round((hash(i, Math.floor(a.phase * 97)) - 0.5) * w);
       let x = sx + ox, y;
-      if (a.slowBy === 'ice' || a.slowBy === 'dusk') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
+      if (a.slowBy === 'ice' || a.slowBy === 'dusk' || a.slowBy === 'wax') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
       else if (a.slowBy === 'rune' || a.slowBy === 'mirage' || a.slowBy === 'steam') y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
       else if (a.slowBy === 'kite') { x = sx + (q - 0.5) * w * 1.5; y = sy - hgt * 0.3 + i * hgt * 0.2; }   // gusts off the kite blow past it
       else { y = sy + hgt / 2 - 1 - Math.round(Math.abs(Math.sin(q * Math.PI)) * 3); x += Math.round(Math.sin(q * 6.28 + i) * 2); }   // dust at its feet
@@ -1768,6 +1768,44 @@ function createRenderer(canvas) {
       l.fillStyle = '#b5783c'; l.fillRect(cx - 5, by, 11, 1); l.fillRect(cx, by - 2, 1, 5);
     }
     spr(evo ? 'dollEvo' : 'doll', pin ? 1 : 0, x, y, false);
+  }
+  // Свечница's candle stub in its pool of wax: an uneven spill, each side of it running out its own way
+  function waxPool(x, y, rx, ry, seed, col) {
+    l.fillStyle = col;
+    for (let i = -Math.floor(ry); i <= Math.floor(ry); i++) {
+      const q = i / ry, w = rx * Math.sqrt(Math.max(0, 1 - q * q)), a = Math.round(w * (1 + 0.16 * Math.sin(q * 3.1 + seed * 2.1))), b = Math.round(w * (1 + 0.16 * Math.sin(q * 3.9 + seed * 1.3)));
+      if (a + b > 0) l.fillRect(x - a, y + i, a + b, 1);
+    }
+  }
+  function stubGround(s, p, x, y) {
+    const C = CONFIG.hero.stub, R = C.r * s.stats.area * PPU;
+    if (x < -R || y < -R || x > W + R || y > H + R) return;
+    const k = Math.min(1, p.t / 0.25), left = C.life - p.t, a = Math.min(1, left / 0.8), rx = Math.round(R * (0.35 + 0.65 * k)), ry = Math.round(R * C.flat * (0.35 + 0.65 * k));
+    x = Math.round(x); y = Math.round(y);
+    l.globalAlpha = 0.4 * a; waxPool(x, y + 1, rx, ry, p.seed, '#2e1c0c');   // its dark edge on the ground
+    l.globalAlpha = 0.6 * a; waxPool(x, y, rx - 1, ry - 1, p.seed, '#c89244');
+    l.globalAlpha = 0.55 * a; waxPool(x, y - 1, rx - 2, ry - 2, p.seed, '#f6dc9a');
+    if (rx > 8) {   // paler where it is thick, wet light on the lit side
+      l.globalAlpha = 0.6 * a; waxPool(x, y, rx * 0.5, ry * 0.5, p.seed + 1, '#fdf0c8');
+      l.globalAlpha = 0.8 * a; l.fillStyle = '#fffbea'; const gy = y - Math.round(ry * 0.55), gx = x - Math.round(rx * 0.55);
+      l.fillRect(gx, gy, 4, 1); l.fillRect(gx - 2, gy + 1, 2, 1); l.fillRect(x + Math.round(rx * 0.4), y + Math.round(ry * 0.5), 3, 1);
+    }
+    const hgt = 3 + Math.ceil(5 * Math.max(0, left - 1) / C.life);
+    l.globalAlpha = a;
+    l.fillStyle = '#8a5a24'; l.fillRect(x - 3, y - hgt, 1, hgt + 1); l.fillRect(x + 2, y - hgt + 1, 1, hgt); l.fillRect(x - 4, y + 1, 8, 1); l.fillRect(x - 2, y - hgt - 1, 4, 1);
+    l.fillStyle = '#d9b06a'; l.fillRect(x - 2, y - hgt, 4, hgt + 1); l.fillStyle = '#fff4d4'; l.fillRect(x - 2, y - hgt, 2, hgt + 1); l.fillRect(x - 3, y, 1, 1);
+    l.fillStyle = '#ffffff'; l.fillRect(x + 1, y - hgt, 1, 2);   // a run of wax down its side
+    l.fillStyle = '#2a1a0c'; l.fillRect(x, y - hgt - 2, 1, 2);   // the wick
+    if (left > 0.6) {
+      const fl = Math.floor(s.t * 9 + p.seed) % 3, fx = fl === 1 ? 1 : fl === 2 ? -1 : 0;
+      l.globalCompositeOperation = 'lighter'; glow(x, y - hgt - 4, 10 + fl * 0.5, 'rgba(255,160,60,A)', 0.4 * k); l.globalCompositeOperation = 'source-over';
+      l.fillStyle = '#e8641c'; l.fillRect(x - 1, y - hgt - 5, 3, 3); l.fillRect(x + fx, y - hgt - 7, 1, 2);
+      l.fillStyle = '#ffc04a'; l.fillRect(x, y - hgt - 6, 1, 4); l.fillRect(x - 1, y - hgt - 4, 2, 2); l.fillStyle = '#fffbe0'; l.fillRect(x, y - hgt - 4, 1, 2);
+    } else {   // out: a grey wisp rises off the wick
+      l.fillStyle = '#c8c0b8';
+      for (let i = 0; i < 4; i++) { l.globalAlpha = a * (0.7 - i * 0.15); l.fillRect(x + (Math.floor(s.t * 6 + i) & 1), y - hgt - 4 - i * 2 - Math.round((0.6 - left) * 6), 1, 2); }
+    }
+    l.globalAlpha = 1;
   }
   // a pin stands in a foe of the pricked kind while it is waxen: driven in from the upper right over the first beat, the
   // bead red, fading at the end
@@ -4318,6 +4356,9 @@ function createRenderer(canvas) {
 
     stepDeaths(s, fdt);
     drawMarks(X, Y, s);
+    // Свечница: a foe her pin felled lies as a pool of wax with a candle stub burning in the middle: the pool runs out
+    // over the first beat, the stub burns down, and at the end the flame goes out in a wisp and the wax sinks away
+    if (s.stubs.length) for (const p of s.stubs) stubGround(s, p, X(p.x), Y(p.y));
     drawQuakes(X, Y, s);
 
     // thorn thickets grow on the ground, under everyone
@@ -6649,6 +6690,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind === 'jet') { const L = ENEMIES[z.by].jet.len, ux = Math.cos(z.a), uy = Math.sin(z.a); for (let i = 1; i <= 3; i++) light(X(z.x + ux * L * i / 3.5), Y(z.y + uy * L * i / 3.5), 22, 0.75); }   // Горнодув's jet lights the night
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun' && z.kind !== 'jet') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        for (const p of s.stubs) if (CONFIG.hero.stub.life - p.t > 0.6) light(X(p.x), Y(p.y) - 6, 26, 0.55 * Math.min(1, p.t / 0.25));   // Свечница's candle stubs
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it

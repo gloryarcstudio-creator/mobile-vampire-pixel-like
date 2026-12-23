@@ -820,6 +820,11 @@ const CONFIG = {
           // smaller ones, fanned `a` either side of its way on; each carries `dmg` of its blow, stops in the first foe it meets
           // and flies `life` of the whole shard's way. They do not burst again
           shatter: { a: 0.45, dmg: 0.6, life: 0.5 },
+          // Свечница's stubs (stat dollMelt): each foe a pin of hers fells leaves a pool of wax `r` wide (`flat` of it deep)
+          // for `life` s, at most `max` at once (the oldest goes). A walker in it is slowed for `slow` s at a time and has
+          // wax on it for `tag` s after it is out: the doll pricks it along with the kinds it chose. A guardian only gets
+          // the wax on it
+          stub: { r: 14, flat: 0.6, life: 6, max: 14, slow: 0.4, tag: 3 },
           // Застывший миг: once the hero is below `low` of his health, time all but stops for the foes for `dur` s
           // (+ `durPer` a level): they, their shots and all they throw move at `slow` of their pace (enemySystem and
           // hazardSystem run on that much of the step). Then it rests `every` s (`everyPer` a level). `fade`: the veil's
@@ -2183,7 +2188,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2899,6 +2904,12 @@ const HEROES = {
   prospector: { name: 'Рудознатец',  sprite: 'prospector', weapon: 'auger', cost: 400, alt: 150,
                perks: [['+', 'Пускает на 1 бурав больше'], ['+', 'Буравы вылетают уже раскрученными'], ['-', 'Ходит чуть медленнее']],
                mods: { augerMore: 1, augerSpin: 1, speed: -0.06 } },
+  // Свечница (C275): a candle-maker who works wax, and her Восковая кукла with it. A foe her pin fells melts down into a
+  // candle stub in a pool of wax (`dollMelt`; CONFIG.hero.stub): walkers that step in it stick, and while the wax is on
+  // them her pins take them too, whatever kind they are
+  chandler:  { name: 'Свечница',      sprite: 'chandler',  weapon: 'doll', cost: 400, alt: 200,
+               perks: [['+', 'Сражённый булавкой оплывает огарком в лужице воска: враги в ней вязнут'], ['+', 'Кто в воске, того булавка колет тоже, какого бы вида он ни был'], ['-', 'Здоровья на 15 меньше']],
+               mods: { dollMelt: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -6258,6 +6269,61 @@ function mkDoll(f, evo) {
     PF.px(p, o + 9, 4, '#e8344a'); PF.px(p, o + 10, 3, '#ffb0b8'); PF.px(p, o + 10, 4, '#a01828'); PF.px(p, o + 9, 3, '#ff6a78');
   }
   return PF.outline(p, { ink: evo ? '#140c22' : '#1c1008', amount: 0.55 });
+}
+
+// Свечница: a candle-maker in a russet dress and a linen apron spotted with wax. On the brim of her flat black hat a lit
+// candle stands, its wax run down over the brim, its flame leaning with her step (she works by it); a chestnut plait
+// hangs down her back. Her near hand holds out a dipping rod: two fresh candles hang from it by their wicks and swing
+// as she walks. 31 high: two rows above a common hero's for the flame, two spare below, so her feet stand where theirs do
+const CHANDDRESS = ['#2c0e0c', '#58211a', '#86382a', '#b0583c', '#d88a60'];
+const CHANDHAIR = ['#3a1a0c', '#6a3418', '#9a5426', '#c47c40'];
+const CHANDHAT = ['#0e0c14', '#1e1a28', '#34303f', '#524c60'];
+function mkChandler(f) {
+  const p = PF.create(23, 31);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 2, w = CHANDDRESS;
+  // the plait down her back, tied off with a red thread
+  PF.capsule(p, 8.2, 9 + b, 6.4 - flow * 0.5, 16.4 + b, 1.5, 1, CHANDHAIR, { bias: 0.35 });
+  PF.px(p, 6 - flow * 0.5, 16.4 + b, R.red[2]); PF.px(p, 6 - flow * 0.6, 17.6 + b, CHANDHAIR[2]);
+  // dark shoes under the hem
+  PF.ellipse(p, 9.2 - sw * 0.6, 26.6, 1.8, 1, R.peat);
+  PF.ellipse(p, 12.4 + sw * 0.6, 26.6 - (walk && sw > 1 ? 0.5 : 0), 1.9, 1.1, R.peat);
+  // the russet dress to the ankles, full in the skirt, swaying
+  PF.poly(p, [[8, 11 + b], [13.4, 11 + b], [14, 16 + b], [15.8 + flow * 0.5, 25.8], [11, 25.6], [6 - flow * 0.5, 25.8], [7.4, 16 + b]], w, { vShade: 0.5, bias: 0.4 });
+  // the linen apron in front, a bow of its strings at the back, drops of wax run down it
+  PF.poly(p, [[10.2, 12.6 + b], [13.6, 12.6 + b], [14, 16 + b], [15.2 + flow * 0.4, 24], [10.6, 24.2], [10.2, 16 + b]], LINEN.slice(0, 4), { vShade: 0.3, bias: 0.5 });
+  PF.line(p, 7.4, 15.6 + b, 14, 15.6 + b, LINEN[1]); PF.px(p, 7, 16.4 + b, LINEN[2]); PF.px(p, 6.8, 17.4 + b, LINEN[1]);
+  for (const [x, y, n] of [[11.4, 17.4, 2], [13.2, 18.6, 3], [12.2, 21, 1]]) for (let i = 0; i <= n; i++) PF.px(p, x, y + i, WAX[i === n ? 2 : 3]);
+  // the far arm, sleeve rolled to the elbow, a hand on her apron
+  PF.capsule(p, 8.8, 12.2 + b, 8.4 - sw * 0.2, 14.8 + b, 1.4, 1.2, w.slice(1, 4)); PF.ellipse(p, 9 - sw * 0.2, 16 + b, 1.1, 1, R.skin);
+  // head: a round face with a rosy cheek, hair showing under the hat
+  PF.ellipse(p, 11.6, 8 + b, 2.9, 2.9, R.skin, { bias: 0.55, rim: false });
+  PF.ellipse(p, 11.8, 9 + b, 2.8, 2.6, R.skin, { bias: 0.6, rim: false });
+  PF.px(p, 13, 8 + b, ink); PF.px(p, 15, 9 + b, R.skin[2]); PF.px(p, 13, 11 + b, R.skin[1]); PF.px(p, 13, 10 + b, '#e08a7a');
+  PF.poly(p, [[8, 10.4 + b], [8.2, 5.6 + b], [12, 5.4 + b], [10.6, 7 + b], [9.8, 10 + b]], CHANDHAIR, { bias: 0.4 });
+  PF.px(p, 11.6, 6.2 + b, CHANDHAIR[2]);
+  // the flat hat: a low crown, a wide brim
+  PF.poly(p, [[8.2, 5 + b], [8.8, 2.6 + b], [12.6, 2.6 + b], [13.2, 5 + b]], CHANDHAT, { bias: 0.4 });
+  PF.line(p, 6.6, 5 + b, 15.8, 5 + b, CHANDHAT[2]); PF.line(p, 7.2, 6 + b, 11.4, 6 + b, CHANDHAT[1]);
+  PF.line(p, 8.4, 4.2 + b, 13, 4.2 + b, w[3]);   // its russet band
+  // the near arm held out, the dipping rod in her hand
+  const hx = 17 + (walk ? -sw * 0.15 : 0), hy = 12.6 + b;
+  PF.capsule(p, 13, 12 + b, hx - 1.6, hy + 0.4, 1.4, 1.2, w.slice(1, 4)); PF.ellipse(p, hx - 0.6, hy, 1.2, 1.1, R.skin);
+  const q = PF.outline(p);
+  // after the outline, so they stay fine. The candle on the brim, its wax down over the edge, the flame leaning back
+  const cx = 14, cy = Math.round(4 + b), lean = walk ? -(f & 1) : f === 5 ? 1 : 0;
+  for (let y = cy - 2; y <= cy; y++) { PF.px(q, cx, y, WAX[4]); PF.px(q, cx + 1, y, WAX[2]); }
+  PF.px(q, cx + 1, cy + 1, WAX[3]); PF.px(q, cx + 1, cy + 2, WAX[2]); PF.px(q, cx - 1, cy, WAX[2]);
+  PF.px(q, cx, cy - 3, R.ember[2]); PF.px(q, cx + 1, cy - 3, R.ember[2]); PF.px(q, cx, cy - 4, R.ember[4]); PF.px(q, cx + 1, cy - 4, R.ember[3]);
+  PF.px(q, cx - 1, cy - 4, R.ember[1]); PF.px(q, cx + 2, cy - 4, R.ember[1]); PF.px(q, cx + (lean < 0 ? 0 : 1), cy - 5, R.ember[3]); PF.px(q, cx + (lean > 0 ? 2 : lean < 0 ? -1 : 0), cy - 6 + (f & 1), R.ember[2]);
+  // the rod and two candles hanging from it by their wicks, the second swinging a beat after the first
+  const rx = Math.round(hx), ry = Math.round(hy) - 1;
+  PF.line(q, rx - 3, ry, rx + 5, ry, R.wood[3]); PF.px(q, rx + 5, ry, R.wood[4]); PF.px(q, rx - 1, ry, R.skin[3]);
+  for (let k = 0; k < 2; k++) {
+    const x = rx + 1 + k * 3, d = walk ? [0, 1, 0, 0][(f + k) & 3] : 0;
+    PF.px(q, x, ry + 1, '#3a2a18');
+    for (let y = ry + 2; y <= ry + 6 - k; y++) { const o = d && y > ry + 3 ? 1 : 0; PF.px(q, x - o, y, WAX[y === ry + 2 ? 4 : 3]); PF.px(q, x + 1 - o, y, WAX[y === ry + 6 - k ? 0 : 1]); }
+  }
+  return q;
 }
 
 function mkStar() {
@@ -10716,6 +10782,7 @@ const SPRITES = {
   piper: { n: 6, make: mkPiper },
   kovyl: { n: 6, make: mkKovyl },
   prospector: { n: 6, make: mkProspector },
+  chandler: { n: 6, make: mkChandler },
   bowman:      { n: 6, make: f => mkBowman(f, 'walk') },
   bowmanShoot: { n: 1, make: () => mkBowman(0, 'shoot') },
   captiveTied: { n: 2, make: f => mkBowman(f, 'tied') },
@@ -11194,7 +11261,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -11293,6 +11360,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
@@ -11737,6 +11805,7 @@ function stepGame(s, dt, input) {
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   if (s.stats.dread > 0) dreadSystem(s);
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
+  if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
   enemySystem(s, fdt);
@@ -19389,6 +19458,31 @@ function dollKinds(s, r, n) {
   });
   return [...by.values()].sort((a, b) => b.n - a.n || a.d - b.d || (a.t < b.t ? -1 : a.t > b.t ? 1 : 0)).slice(0, n).map(k => k.t);
 }
+// Свечница: the foe a pin felled melts down into a candle stub in a pool of wax
+function stubLeave(s, e) {
+  const C = CONFIG.hero.stub;
+  s.stubs.push({ x: e.x, y: e.y + e.r * 0.6, t: 0, seed: (e.id * 7) % 89 });
+  if (s.stubs.length > C.max) s.stubs.shift();
+  s.stubN++;
+}
+// the pools: a walker with its feet in one sticks (slowed) and has wax on it a while (e.waxTill, read by dollAct)
+function stubSystem(s, dt) {
+  const C = CONFIG.hero.stub, r = C.r * s.stats.area;
+  let gone = false;
+  for (const p of s.stubs) {
+    p.t += dt;
+    if (p.t >= C.life) { gone = true; continue; }
+    forEnemiesNear(s, p.x, p.y, r + 12, e => {
+      if (!trapWalker(e, ENEMIES[e.type]) || e.thrall || e.calm) return;
+      const dx = (e.x - p.x) / (r + e.r * 0.5), dy = (e.y + e.r * 0.6 - p.y) / (r * C.flat + e.r * 0.5);
+      if (dx * dx + dy * dy >= 1) return;
+      if (!(e.waxTill > s.t)) s.stubStuck++;
+      e.waxTill = s.t + C.tag;
+      if (!e.boss) { e.slowT = Math.max(e.slowT || 0, C.slow); e.slowBy = 'wax'; }
+    });
+  }
+  if (gone) s.stubs = s.stubs.filter(p => p.t < C.life);
+}
 function dollAct(s, w, ws, dt) {
   const h = s.hero;
   if ((w.cd -= dt) > 0) return;
@@ -19396,13 +19490,19 @@ function dollAct(s, w, ws, dt) {
   if (!kinds.length) { w.cd = 0.1; w.left = 0; return; }
   if (!(w.left > 0)) w.left = 1 + (ws.twice || 0);   // a new volley
   const hit = [];
-  forEnemiesNear(s, h.x, h.y, r, e => { if (dollable(e) && inSight(s, e) && kinds.includes(e.type)) hit.push(e); });
-  let felled = 0;
+  forEnemiesNear(s, h.x, h.y, r, e => {
+    if (!dollable(e) || !inSight(s, e)) return;
+    const own = kinds.includes(e.type);
+    if (!own && !(e.waxTill > s.t)) return;   // Свечница: one with her wax on it is pricked too
+    if (!own) s.stubPricked++;
+    hit.push(e);
+  });
+  let felled = 0; const stubs = s.stubN;
   for (const e of hit) {
     if (e.dead) continue;
     e.waxAt = s.t;
     damageEnemy(s, e, ws.dmg, 0, 0, 0);
-    if (e.dead) felled++;
+    if (e.dead) { felled++; if (s.stats.dollMelt > 0 && !e.illusion) stubLeave(s, e); }
     else if (ws.hold > 0 && !e.boss) { e.slowT = Math.max(e.slowT || 0, ws.hold); e.slowBy = 'doll'; }
   }
   w.left--;
@@ -19411,6 +19511,7 @@ function dollAct(s, w, ws, dt) {
   s.dollPins++; s.dollHits += hit.length; s.dollKills += felled; s.dollKinds += kinds.length;
   if (hit.length > s.dollBest) s.dollBest = hit.length;
   s.events.push('dollpin');
+  if (s.stubN > stubs) s.events.push('stub');
 }
 
 // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
@@ -21278,6 +21379,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
@@ -22471,8 +22573,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)' };
+  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
       const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
@@ -22487,7 +22589,7 @@ function createRenderer(canvas) {
     for (let i = 0; i < 4; i++) {
       const q = (t * (a.slowBy === 'star' ? 0.9 : 0.7) + i / 4 + a.phase * 0.37) % 1, ox = Math.round((hash(i, Math.floor(a.phase * 97)) - 0.5) * w);
       let x = sx + ox, y;
-      if (a.slowBy === 'ice' || a.slowBy === 'dusk') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
+      if (a.slowBy === 'ice' || a.slowBy === 'dusk' || a.slowBy === 'wax') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
       else if (a.slowBy === 'rune' || a.slowBy === 'mirage' || a.slowBy === 'steam') y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
       else if (a.slowBy === 'kite') { x = sx + (q - 0.5) * w * 1.5; y = sy - hgt * 0.3 + i * hgt * 0.2; }   // gusts off the kite blow past it
       else { y = sy + hgt / 2 - 1 - Math.round(Math.abs(Math.sin(q * Math.PI)) * 3); x += Math.round(Math.sin(q * 6.28 + i) * 2); }   // dust at its feet
@@ -23329,6 +23431,44 @@ function createRenderer(canvas) {
       l.fillStyle = '#b5783c'; l.fillRect(cx - 5, by, 11, 1); l.fillRect(cx, by - 2, 1, 5);
     }
     spr(evo ? 'dollEvo' : 'doll', pin ? 1 : 0, x, y, false);
+  }
+  // Свечница's candle stub in its pool of wax: an uneven spill, each side of it running out its own way
+  function waxPool(x, y, rx, ry, seed, col) {
+    l.fillStyle = col;
+    for (let i = -Math.floor(ry); i <= Math.floor(ry); i++) {
+      const q = i / ry, w = rx * Math.sqrt(Math.max(0, 1 - q * q)), a = Math.round(w * (1 + 0.16 * Math.sin(q * 3.1 + seed * 2.1))), b = Math.round(w * (1 + 0.16 * Math.sin(q * 3.9 + seed * 1.3)));
+      if (a + b > 0) l.fillRect(x - a, y + i, a + b, 1);
+    }
+  }
+  function stubGround(s, p, x, y) {
+    const C = CONFIG.hero.stub, R = C.r * s.stats.area * PPU;
+    if (x < -R || y < -R || x > W + R || y > H + R) return;
+    const k = Math.min(1, p.t / 0.25), left = C.life - p.t, a = Math.min(1, left / 0.8), rx = Math.round(R * (0.35 + 0.65 * k)), ry = Math.round(R * C.flat * (0.35 + 0.65 * k));
+    x = Math.round(x); y = Math.round(y);
+    l.globalAlpha = 0.4 * a; waxPool(x, y + 1, rx, ry, p.seed, '#2e1c0c');   // its dark edge on the ground
+    l.globalAlpha = 0.6 * a; waxPool(x, y, rx - 1, ry - 1, p.seed, '#c89244');
+    l.globalAlpha = 0.55 * a; waxPool(x, y - 1, rx - 2, ry - 2, p.seed, '#f6dc9a');
+    if (rx > 8) {   // paler where it is thick, wet light on the lit side
+      l.globalAlpha = 0.6 * a; waxPool(x, y, rx * 0.5, ry * 0.5, p.seed + 1, '#fdf0c8');
+      l.globalAlpha = 0.8 * a; l.fillStyle = '#fffbea'; const gy = y - Math.round(ry * 0.55), gx = x - Math.round(rx * 0.55);
+      l.fillRect(gx, gy, 4, 1); l.fillRect(gx - 2, gy + 1, 2, 1); l.fillRect(x + Math.round(rx * 0.4), y + Math.round(ry * 0.5), 3, 1);
+    }
+    const hgt = 3 + Math.ceil(5 * Math.max(0, left - 1) / C.life);
+    l.globalAlpha = a;
+    l.fillStyle = '#8a5a24'; l.fillRect(x - 3, y - hgt, 1, hgt + 1); l.fillRect(x + 2, y - hgt + 1, 1, hgt); l.fillRect(x - 4, y + 1, 8, 1); l.fillRect(x - 2, y - hgt - 1, 4, 1);
+    l.fillStyle = '#d9b06a'; l.fillRect(x - 2, y - hgt, 4, hgt + 1); l.fillStyle = '#fff4d4'; l.fillRect(x - 2, y - hgt, 2, hgt + 1); l.fillRect(x - 3, y, 1, 1);
+    l.fillStyle = '#ffffff'; l.fillRect(x + 1, y - hgt, 1, 2);   // a run of wax down its side
+    l.fillStyle = '#2a1a0c'; l.fillRect(x, y - hgt - 2, 1, 2);   // the wick
+    if (left > 0.6) {
+      const fl = Math.floor(s.t * 9 + p.seed) % 3, fx = fl === 1 ? 1 : fl === 2 ? -1 : 0;
+      l.globalCompositeOperation = 'lighter'; glow(x, y - hgt - 4, 10 + fl * 0.5, 'rgba(255,160,60,A)', 0.4 * k); l.globalCompositeOperation = 'source-over';
+      l.fillStyle = '#e8641c'; l.fillRect(x - 1, y - hgt - 5, 3, 3); l.fillRect(x + fx, y - hgt - 7, 1, 2);
+      l.fillStyle = '#ffc04a'; l.fillRect(x, y - hgt - 6, 1, 4); l.fillRect(x - 1, y - hgt - 4, 2, 2); l.fillStyle = '#fffbe0'; l.fillRect(x, y - hgt - 4, 1, 2);
+    } else {   // out: a grey wisp rises off the wick
+      l.fillStyle = '#c8c0b8';
+      for (let i = 0; i < 4; i++) { l.globalAlpha = a * (0.7 - i * 0.15); l.fillRect(x + (Math.floor(s.t * 6 + i) & 1), y - hgt - 4 - i * 2 - Math.round((0.6 - left) * 6), 1, 2); }
+    }
+    l.globalAlpha = 1;
   }
   // a pin stands in a foe of the pricked kind while it is waxen: driven in from the upper right over the first beat, the
   // bead red, fading at the end
@@ -25879,6 +26019,9 @@ function createRenderer(canvas) {
 
     stepDeaths(s, fdt);
     drawMarks(X, Y, s);
+    // Свечница: a foe her pin felled lies as a pool of wax with a candle stub burning in the middle: the pool runs out
+    // over the first beat, the stub burns down, and at the end the flame goes out in a wisp and the wax sinks away
+    if (s.stubs.length) for (const p of s.stubs) stubGround(s, p, X(p.x), Y(p.y));
     drawQuakes(X, Y, s);
 
     // thorn thickets grow on the ground, under everyone
@@ -28210,6 +28353,7 @@ function createRenderer(canvas) {
         for (const z of s.hazards) if (!z.dead && z.kind === 'jet') { const L = ENEMIES[z.by].jet.len, ux = Math.cos(z.a), uy = Math.sin(z.a); for (let i = 1; i <= 3; i++) light(X(z.x + ux * L * i / 3.5), Y(z.y + uy * L * i / 3.5), 22, 0.75); }   // Горнодув's jet lights the night
         for (const z of s.hazards) if (!z.dead && z.kind && z.kind !== 'meteor' && z.kind !== 'sun' && z.kind !== 'jet') light(X(z.x), Y(z.y), z.r * PPU + (z.kind === 'ember' ? 8 : 2), z.kind === 'ember' ? 0.7 : 0.3);   // orbs glow on top anyway
         for (const z of s.hazards) if (!z.dead && z.kind === 'meteor') { const q = 1 - z.t / z.life; light(X(z.x) - q * 60, Y(z.y) - q * 150, 26, 0.9); }
+        for (const p of s.stubs) if (CONFIG.hero.stub.life - p.t > 0.6) light(X(p.x), Y(p.y) - 6, 26, 0.55 * Math.min(1, p.t / 0.25));   // Свечница's candle stubs
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
@@ -32058,6 +32202,7 @@ function createAudio() {
     auger:      [220, () => { tone(200, 520, 0.16, 'sawtooth', 0.0035); tone(300, 760, 0.14, 'triangle', 0.004, 0.03); puff(0.1, 0.004); }],   // Гномий бурав: a whirr that winds up as it is thrown
     augerbite:  [140, () => { tone(118, 92, 0.13, 'square', 0.0045); tone(170, 128, 0.1, 'sawtooth', 0.0035, 0.03); puff(0.07, 0.008); }],   // it bites in: a short grinding growl
     dollpin:    [200, () => { tone(2100, 1700, 0.04, 'square', 0.0028); tone(560, 240, 0.12, 'triangle', 0.0055, 0.025); tone(1180, 1120, 0.18, 'sine', 0.0022, 0.05); }],   // Восковая кукла: a pin goes in: a tiny click, a soft waxen thud, a thin ring after
+    stub:       [160, () => { tone(300, 170, 0.12, 'sine', 0.007, 0.05); tone(210, 330, 0.06, 'sine', 0.005, 0.15); puff(0.12, 0.003); }],   // Свечница: a foe melts down: a soft drop of wax, and the stub's wick catches
     augerburst: [120, () => { puff(0.07, 0.012); tone(1300, 880, 0.06, 'square', 0.0035); tone(640, 300, 0.11, 'triangle', 0.006, 0.02); }],   // it bursts out through a felled foe: a crack and a dull ring
     lassoland:  [160, () => { tone(110, 50, 0.14, 'square', 0.02); puff(0.12, 0.014); }],   // it comes down in the crowd: a thud and dust
     bubble:   [220, () => { tone(360, 640, 0.09, 'sine', 0.012); tone(720, 980, 0.05, 'sine', 0.004, 0.03); }],   // Зачарованные пузыри: a soft bloop as they float out
@@ -34474,6 +34619,7 @@ function heroStats() {
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
     ...(st.tumbleMore ? [['iTumble', 'Кусты', '+' + st.tumbleMore, st.tumbleMore]] : []),
     ...(st.tumbleHead ? [['iDryrush', 'Куст подрос', 'как после ' + st.tumbleHead, st.tumbleHead]] : []),
+    ...(st.dollMelt ? [['iDoll', 'Лужицы воска', 'от булавки', st.dollMelt]] : []),
     ...(st.augerMore ? [['iAuger', 'Буравы', '+' + st.augerMore, st.augerMore]] : []),
     ...(st.augerSpin ? [['iEverauger', 'Бурав раскручен', 'как за ' + String(st.augerSpin).replace('.', ',') + ' с', st.augerSpin]] : []),
     ...(st.pipeMore ? [['iPipe', 'Зачарует', '+' + st.pipeMore, st.pipeMore]] : []),

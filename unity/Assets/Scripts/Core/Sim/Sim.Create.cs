@@ -458,6 +458,7 @@ namespace Twilight.Core
                 toadSnaps = 0, toadSndT = -9,
                 heronFlights = 0, heronJabs = 0, heronHits = 0, heronFoes = 0, heronKills = 0, heronGulps = 0,
                 tumbleN = 0, tumbleHits = 0, tumbleKills = 0, tumbleBursts = 0, tumbleBurstKills = 0, tumbleBest = 0, tumbleYoung = 0,
+                stubs = new List<Stub>(), stubN = 0, stubStuck = 0, stubPricked = 0,
                 dollPins = 0, dollHits = 0, dollKills = 0, dollKinds = 0, dollBest = 0,
                 augerN = 0, augerBores = 0, augerKills = 0, augerLine = 0, augerLineKills = 0, augerPulls = 0, augerBest = 0,
                 pipeN = 0, thralls = 0, thrallBites = 0, thrallKills = 0, thrallPassed = 0, pipeFed = 0,

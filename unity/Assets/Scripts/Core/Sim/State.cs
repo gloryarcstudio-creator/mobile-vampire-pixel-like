@@ -486,6 +486,8 @@ namespace Twilight.Core
         public double heronFlights = double.NaN, heronJabs = double.NaN, heronHits = double.NaN, heronFoes = double.NaN, heronKills = double.NaN, heronGulps = double.NaN;   // Цапля
         public double tumbleN = double.NaN, tumbleHits = double.NaN, tumbleKills = double.NaN, tumbleBursts = double.NaN, tumbleBurstKills = double.NaN, tumbleBest = double.NaN, tumbleYoung = double.NaN;
         public double augerN = double.NaN, augerBores = double.NaN, augerKills = double.NaN, augerLine = double.NaN, augerLineKills = double.NaN, augerPulls = double.NaN, augerBest = double.NaN;   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one bush took, young bushes let go (Суховей)
+        public List<Stub> stubs;                           // Свечница: candle stubs burning in their pools of wax
+        public double stubN = double.NaN, stubStuck = double.NaN, stubPricked = double.NaN;   // …how many were left, foes that got wax on them, foes pricked for the wax alone
         public double dollPins = double.NaN, dollHits = double.NaN, dollKills = double.NaN, dollKinds = double.NaN, dollBest = double.NaN;   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
         public double pipeN = double.NaN, thralls = double.NaN, thrallBites = double.NaN, thrallKills = double.NaN, thrallPassed = double.NaN, pipeFed = double.NaN;   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
         public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
@@ -1006,6 +1008,7 @@ namespace Twilight.Core
         public double quillCd = double.NaN;
         public double slowT = double.NaN;
         public string slowBy;
+        public double waxTill = double.NaN;                // Свечница: till when it has her wax on it (her pin finds it whatever its kind)
         public double waxAt = double.NaN;                  // Восковая кукла: when a pin last struck it (it goes waxen a moment)
         public bool rage;
         public List<double> twins;
@@ -1977,6 +1980,12 @@ namespace Twilight.Core
         public bool dead;
         public bool wild;     // «Забытые капканы»: an old one laid by the trial
         public bool hero;     // shut on the hero's leg
+    }
+
+    // s.stubs[] (Свечница)
+    public sealed partial class Stub
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN, seed = double.NaN;
     }
 
     // s.place (Место силы)

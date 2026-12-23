@@ -607,6 +607,34 @@ namespace Twilight.Core
           for (int i = 0; i < order.Count && i < n; i++) res.Add(order[i].t);
           return res;
         }
+        // Свечница: the foe a pin felled melts down into a candle stub in a pool of wax
+        static void stubLeave(Game s, Foe e)
+        {
+          var C = CONFIG.hero.stub;
+          s.stubs.Add(new Stub { x = e.x, y = e.y + e.r * 0.6, t = 0, seed = (e.id * 7) % 89 });
+          if (s.stubs.Count > C.max) s.stubs.RemoveAt(0);
+          s.stubN++;
+        }
+        // the pools: a walker with its feet in one sticks (slowed) and has wax on it a while (e.waxTill, read by dollAct)
+        internal static void stubSystem(Game s, double dt)
+        {
+          var C = CONFIG.hero.stub; double r = C.r * s.stats.area;
+          bool gone = false;
+          foreach (var p in s.stubs) {
+            p.t += dt;
+            if (p.t >= C.life) { gone = true; continue; }
+            forEnemiesNear(s, p.x, p.y, r + 12, e => {
+              if (!trapWalker(e, ENEMIES[e.type]) || e.thrall != null || e.calm) return true;
+              double dx = (e.x - p.x) / (r + e.r * 0.5), dy = (e.y + e.r * 0.6 - p.y) / (r * C.flat + e.r * 0.5);
+              if (dx * dx + dy * dy >= 1) return true;
+              if (!(e.waxTill > s.t)) s.stubStuck++;
+              e.waxTill = s.t + C.tag;
+              if (!e.boss) { e.slowT = Max(Or(e.slowT, 0), C.slow); e.slowBy = "wax"; }
+              return true;
+            });
+          }
+          if (gone) s.stubs.RemoveAll(p => !(p.t < C.life));
+        }
         internal static void dollAct(Game s, Weapon w, WNums ws, double dt)
         {
           var h = s.hero;
@@ -615,13 +643,20 @@ namespace Twilight.Core
           if (kinds.Count == 0) { w.cd = 0.1; w.left = 0; return; }
           if (!(w.left > 0)) w.left = 1 + Or(ws.twice, 0);   // a new volley
           var hit = new List<Foe>();
-          forEnemiesNear(s, h.x, h.y, r, e => { if (dollable(e) && inSight(s, e) && kinds.Contains(e.type)) hit.Add(e); return true; });
-          double felled = 0;
+          forEnemiesNear(s, h.x, h.y, r, e => {
+            if (!dollable(e) || !inSight(s, e)) return true;
+            bool own = kinds.Contains(e.type);
+            if (!own && !(e.waxTill > s.t)) return true;   // Свечница: one with her wax on it is pricked too
+            if (!own) s.stubPricked++;
+            hit.Add(e);
+            return true;
+          });
+          double felled = 0, stubs = s.stubN;
           foreach (var e in hit) {
             if (e.dead) continue;
             e.waxAt = s.t;
             damageEnemy(s, e, ws.dmg, 0, 0, 0);
-            if (e.dead) felled++;
+            if (e.dead) { felled++; if (s.stats.dollMelt > 0 && !T(e.illusion)) stubLeave(s, e); }
             else if (ws.hold > 0 && !e.boss) { e.slowT = Max(Or(e.slowT, 0), ws.hold); e.slowBy = "doll"; }
           }
           w.left--;
@@ -630,6 +665,7 @@ namespace Twilight.Core
           s.dollPins++; s.dollHits += hit.Count; s.dollKills += felled; s.dollKinds += kinds.Count;
           if (hit.Count > s.dollBest) s.dollBest = hit.Count;
           s.events.Add("dollpin");
+          if (s.stubN > stubs) s.events.Add("stub");
         }
 
         // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one

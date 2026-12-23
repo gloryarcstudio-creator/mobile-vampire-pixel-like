@@ -635,6 +635,7 @@ namespace Twilight.Core.Sound
                 ["auger"] = (220, () => { tone(200, 520, 0.16, "sawtooth", 0.0035); tone(300, 760, 0.14, "triangle", 0.004, 0.03); puff(0.1, 0.004); }),   // Гномий бурав: a whirr that winds up as it is thrown
                 ["augerbite"] = (140, () => { tone(118, 92, 0.13, "square", 0.0045); tone(170, 128, 0.1, "sawtooth", 0.0035, 0.03); puff(0.07, 0.008); }),   // it bites in: a short grinding growl
                 ["dollpin"] = (200, () => { tone(2100, 1700, 0.04, "square", 0.0028); tone(560, 240, 0.12, "triangle", 0.0055, 0.025); tone(1180, 1120, 0.18, "sine", 0.0022, 0.05); }),   // Восковая кукла: a pin goes in: a tiny click, a soft waxen thud, a thin ring after
+                ["stub"] = (160, () => { tone(300, 170, 0.12, "sine", 0.007, 0.05); tone(210, 330, 0.06, "sine", 0.005, 0.15); puff(0.12, 0.003); }),   // Свечница: a foe melts down: a soft drop of wax, and the stub's wick catches
                 ["augerburst"] = (120, () => { puff(0.07, 0.012); tone(1300, 880, 0.06, "square", 0.0035); tone(640, 300, 0.11, "triangle", 0.006, 0.02); }),   // it bursts out through a felled foe: a crack and a dull ring
                 ["lassoland"] = (160, () => { tone(110, 50, 0.14, "square", 0.02); puff(0.12, 0.014); }),   // it comes down in the crowd: a thud and dust
                 ["bubble"] = (220, () => { tone(360, 640, 0.09, "sine", 0.012); tone(720, 980, 0.05, "sine", 0.004, 0.03); }),   // Зачарованные пузыри: a soft bloop as they float out

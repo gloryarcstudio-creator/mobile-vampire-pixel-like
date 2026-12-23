@@ -116,6 +116,7 @@ namespace Twilight.Core
         public CfgHeroWeasel weasel;
         public CfgHeroSpin spin;
         public CfgHeroShatter shatter;
+        public CfgHeroStub stub;
         public CfgHeroStasis stasis;
     }
 
@@ -282,6 +283,16 @@ namespace Twilight.Core
         public double a = double.NaN;
         public double dmg = double.NaN;
         public double life = double.NaN;
+    }
+
+    public sealed partial class CfgHeroStub
+    {
+        public double r = double.NaN;
+        public double flat = double.NaN;
+        public double life = double.NaN;
+        public double max = double.NaN;
+        public double slow = double.NaN;
+        public double tag = double.NaN;
     }
 
     public sealed partial class CfgHeroStasis
@@ -1991,6 +2002,7 @@ namespace Twilight.Core
 
     public sealed partial class Stats
     {
+        public double dollMelt = double.NaN;
         public double horn = double.NaN;
         public double augerMore = double.NaN;
         public double augerSpin = double.NaN;
@@ -2084,7 +2096,7 @@ namespace Twilight.Core
         public double shove = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "horn", "augerMore", "augerSpin", "plantain", "tumbleMore", "tumbleHead", "pipeMore", "pipeFeed", "veil", "crownSelf", "crownSplit", "stasis", "lassoMore", "lassoSpin", "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
+        public static readonly string[] Keys = { "dollMelt", "horn", "augerMore", "augerSpin", "plantain", "tumbleMore", "tumbleHead", "pipeMore", "pipeFeed", "veil", "crownSelf", "crownSplit", "stasis", "lassoMore", "lassoSpin", "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -2093,6 +2105,7 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "dollMelt": return dollMelt;
                     case "horn": return horn;
                     case "augerMore": return augerMore;
                     case "augerSpin": return augerSpin;
@@ -2191,6 +2204,7 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "dollMelt": dollMelt = value; return;
                     case "horn": horn = value; return;
                     case "augerMore": augerMore = value; return;
                     case "augerSpin": augerSpin = value; return;

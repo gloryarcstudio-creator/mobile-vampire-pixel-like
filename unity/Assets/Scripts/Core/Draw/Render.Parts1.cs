@@ -894,8 +894,8 @@ namespace Twilight.Core
         }
         // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
         // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-        static readonly JsMap<string[]> SLOW_SPECKS = new JsMap<string[]> { ["ice"] = new[] { "#eaf8ff", "#a6dcff" }, ["star"] = new[] { "#ffe9a0", "#fff6d8" }, ["prism"] = new[] { "#ff8a8a", "#ffd36a", "#8af06c", "#7fd2ff", "#c69cff" }, ["rune"] = new[] { "#9fb8ff", "#d2b0ff" }, ["dusk"] = new[] { "#b48cff", "#e2ccff" }, ["mirage"] = new[] { "#e0a8ff", "#fbe4ff" }, ["thread"] = new[] { "#eef4ff", "#b8c8e6" }, ["steam"] = new[] { "#f4f8fc", "#bff2ee" }, ["chalk"] = new[] { "#fffbea", "#f2eedf" }, ["kite"] = new[] { "#ffffff", "#fff2cc", "#ffd27a" } };
-        static readonly JsMap<string> SLOW_RING = new JsMap<string> { ["ice"] = "rgba(200,238,255,0.4)", ["star"] = "rgba(255,224,130,0.35)", ["prism"] = "rgba(255,205,240,0.3)", ["rune"] = "rgba(170,150,255,0.38)", ["dusk"] = "rgba(120,70,220,0.42)", ["mirage"] = "rgba(215,150,255,0.34)", ["thread"] = "rgba(225,235,255,0.34)", ["steam"] = "rgba(95,208,204,0.45)", ["chalk"] = "rgba(250,244,220,0.4)", ["kite"] = "rgba(255,236,200,0.4)", ["doll"] = "rgba(220,200,255,0.4)" };
+        static readonly JsMap<string[]> SLOW_SPECKS = new JsMap<string[]> { ["ice"] = new[] { "#eaf8ff", "#a6dcff" }, ["star"] = new[] { "#ffe9a0", "#fff6d8" }, ["prism"] = new[] { "#ff8a8a", "#ffd36a", "#8af06c", "#7fd2ff", "#c69cff" }, ["rune"] = new[] { "#9fb8ff", "#d2b0ff" }, ["dusk"] = new[] { "#b48cff", "#e2ccff" }, ["mirage"] = new[] { "#e0a8ff", "#fbe4ff" }, ["thread"] = new[] { "#eef4ff", "#b8c8e6" }, ["steam"] = new[] { "#f4f8fc", "#bff2ee" }, ["chalk"] = new[] { "#fffbea", "#f2eedf" }, ["kite"] = new[] { "#ffffff", "#fff2cc", "#ffd27a" }, ["wax"] = new[] { "#ffe9b4", "#e0b060" } };
+        static readonly JsMap<string> SLOW_RING = new JsMap<string> { ["ice"] = "rgba(200,238,255,0.4)", ["star"] = "rgba(255,224,130,0.35)", ["prism"] = "rgba(255,205,240,0.3)", ["rune"] = "rgba(170,150,255,0.38)", ["dusk"] = "rgba(120,70,220,0.42)", ["mirage"] = "rgba(215,150,255,0.34)", ["thread"] = "rgba(225,235,255,0.34)", ["steam"] = "rgba(95,208,204,0.45)", ["chalk"] = "rgba(250,244,220,0.4)", ["kite"] = "rgba(255,236,200,0.4)", ["doll"] = "rgba(220,200,255,0.4)", ["wax"] = "rgba(240,200,120,0.5)" };
         static void slowSpecks(Foe a, double sx, double sy, double w, double hgt, double t)
         {
           if (a.slowBy == "doll") {   // Кукловод: the foe hangs on two pale strings running up out of sight
@@ -911,7 +911,7 @@ namespace Twilight.Core
           for (int i = 0; i < 4; i++) {
             var q = (t * (a.slowBy == "star" ? 0.9 : 0.7) + (double)i / 4 + a.phase * 0.37) % 1; double ox = Round((hash(i, Floor(a.phase * 97)) - 0.5) * w);
             var x = sx + ox; double y = double.NaN;
-            if (a.slowBy == "ice" || a.slowBy == "dusk") y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
+            if (a.slowBy == "ice" || a.slowBy == "dusk" || a.slowBy == "wax") y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
             else if (a.slowBy == "rune" || a.slowBy == "mirage" || a.slowBy == "steam") y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
             else if (a.slowBy == "kite") { x = sx + (q - 0.5) * w * 1.5; y = sy - hgt * 0.3 + i * hgt * 0.2; }   // gusts off the kite blow past it
             else { y = sy + hgt / 2 - 1 - Round(Abs(Sin(q * PI)) * 3); x += Round(Sin(q * 6.28 + i) * 2); }   // dust at its feet

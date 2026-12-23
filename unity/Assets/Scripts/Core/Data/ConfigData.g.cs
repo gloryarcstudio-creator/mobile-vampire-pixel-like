@@ -98,6 +98,7 @@ namespace Twilight.Core
                     },
                     spin = new CfgHeroSpin { r = 26.0, grow = 0.12, dmg = 0.6, kb = 70.0, pad = 3.0 },
                     shatter = new CfgHeroShatter { a = 0.45, dmg = 0.6, life = 0.5 },
+                    stub = new CfgHeroStub { r = 14.0, flat = 0.6, life = 6.0, max = 14.0, slow = 0.4, tag = 3.0 },
                     stasis = new CfgHeroStasis { low = 0.4, dur = 2.5, durPer = 0.25, every = 60.0, everyPer = -6.0, slow = 0.3, fade = 0.25 },
                 },
                 graze = 7.0,
@@ -2515,6 +2516,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                dollMelt = 0.0,
                 horn = 0.0,
                 augerMore = 0.0,
                 augerSpin = 0.0,
@@ -5523,6 +5525,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { augerMore = 1.0, augerSpin = 1.0, speed = -0.06 },
                 } },
+                { "chandler", new HeroDef
+                {
+                    name = "Свечница",
+                    sprite = "chandler",
+                    weapon = "doll",
+                    cost = 400.0,
+                    alt = 200.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Сражённый булавкой оплывает огарком в лужице воска: враги в ней вязнут" },
+                        new string[] { "+", "Кто в воске, того булавка колет тоже, какого бы вида он ни был" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { dollMelt = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -6319,7 +6336,7 @@ namespace Twilight.Core
                 { "winPass", new AchDef { name = "Хозяин перевала", text = "Победи Владыку на Снежном перевале", stat = "wonPass", goal = 1.0, gold = 200.0 } },
                 { "winAsh", new AchDef { name = "Хозяин пустоши", text = "Победи Владыку на Пепельной пустоши", stat = "wonAsh", goal = 1.0, gold = 250.0 } },
                 { "winMarsh", new AchDef { name = "Хозяин топи", text = "Победи Владыку в Туманной топи", stat = "wonMarsh", goal = 1.0, gold = 300.0 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 35.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 36.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef { name = "Хозяин заставы", text = "Победи Владыку на Павшей заставе", stat = "wonRuins", goal = 1.0, gold = 350.0 } },
                 { "winMines", new AchDef { name = "Хозяин копей", text = "Победи Владыку в Хрустальных копях", stat = "wonMines", goal = 1.0, gold = 400.0 } },

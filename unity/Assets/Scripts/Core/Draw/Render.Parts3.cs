@@ -50,6 +50,46 @@ namespace Twilight.Core
           }
           spr(evo ? "dollEvo" : "doll", pin ? 1 : 0, x, y, false);
         }
+        // Свечница's candle stub in its pool of wax: an uneven spill, each side of it running out its own way
+        static void waxPool(double x, double y, double rx, double ry, double seed, string col)
+        {
+          l.fillStyle = col;
+          for (double i = -Floor(ry); i <= Floor(ry); i++) {
+            double q = i / ry, w = rx * Sqrt(Max(0, 1 - q * q)), a = Round(w * (1 + 0.16 * Sin(q * 3.1 + seed * 2.1))), b = Round(w * (1 + 0.16 * Sin(q * 3.9 + seed * 1.3)));
+            if (a + b > 0) l.fillRect(x - a, y + i, a + b, 1);
+          }
+        }
+        static void stubGround(Game s, Stub p, double x, double y)
+        {
+          var C = CONFIG.hero.stub; double R = C.r * s.stats.area * PPU;
+          if (x < -R || y < -R || x > W + R || y > H + R) return;
+          double k = Min(1, p.t / 0.25), left = C.life - p.t, a = Min(1, left / 0.8), rx = Round(R * (0.35 + 0.65 * k)), ry = Round(R * C.flat * (0.35 + 0.65 * k));
+          x = Round(x); y = Round(y);
+          l.globalAlpha = 0.4 * a; waxPool(x, y + 1, rx, ry, p.seed, "#2e1c0c");   // its dark edge on the ground
+          l.globalAlpha = 0.6 * a; waxPool(x, y, rx - 1, ry - 1, p.seed, "#c89244");
+          l.globalAlpha = 0.55 * a; waxPool(x, y - 1, rx - 2, ry - 2, p.seed, "#f6dc9a");
+          if (rx > 8) {   // paler where it is thick, wet light on the lit side
+            l.globalAlpha = 0.6 * a; waxPool(x, y, rx * 0.5, ry * 0.5, p.seed + 1, "#fdf0c8");
+            l.globalAlpha = 0.8 * a; l.fillStyle = "#fffbea"; double gy = y - Round(ry * 0.55), gx = x - Round(rx * 0.55);
+            l.fillRect(gx, gy, 4, 1); l.fillRect(gx - 2, gy + 1, 2, 1); l.fillRect(x + Round(rx * 0.4), y + Round(ry * 0.5), 3, 1);
+          }
+          double hgt = 3 + Ceil(5 * Max(0, left - 1) / C.life);
+          l.globalAlpha = a;
+          l.fillStyle = "#8a5a24"; l.fillRect(x - 3, y - hgt, 1, hgt + 1); l.fillRect(x + 2, y - hgt + 1, 1, hgt); l.fillRect(x - 4, y + 1, 8, 1); l.fillRect(x - 2, y - hgt - 1, 4, 1);
+          l.fillStyle = "#d9b06a"; l.fillRect(x - 2, y - hgt, 4, hgt + 1); l.fillStyle = "#fff4d4"; l.fillRect(x - 2, y - hgt, 2, hgt + 1); l.fillRect(x - 3, y, 1, 1);
+          l.fillStyle = "#ffffff"; l.fillRect(x + 1, y - hgt, 1, 2);   // a run of wax down its side
+          l.fillStyle = "#2a1a0c"; l.fillRect(x, y - hgt - 2, 1, 2);   // the wick
+          if (left > 0.6) {
+            double fl = Floor(s.t * 9 + p.seed) % 3, fx = fl == 1 ? 1 : fl == 2 ? -1 : 0;
+            l.globalCompositeOperation = "lighter"; glow(x, y - hgt - 4, 10 + fl * 0.5, "rgba(255,160,60,A)", 0.4 * k); l.globalCompositeOperation = "source-over";
+            l.fillStyle = "#e8641c"; l.fillRect(x - 1, y - hgt - 5, 3, 3); l.fillRect(x + fx, y - hgt - 7, 1, 2);
+            l.fillStyle = "#ffc04a"; l.fillRect(x, y - hgt - 6, 1, 4); l.fillRect(x - 1, y - hgt - 4, 2, 2); l.fillStyle = "#fffbe0"; l.fillRect(x, y - hgt - 4, 1, 2);
+          } else {   // out: a grey wisp rises off the wick
+            l.fillStyle = "#c8c0b8";
+            for (int i = 0; i < 4; i++) { l.globalAlpha = a * (0.7 - i * 0.15); l.fillRect(x + Floor(s.t * 6 + i) % 2, y - hgt - 4 - i * 2 - Round((0.6 - left) * 6), 1, 2); }
+          }
+          l.globalAlpha = 1;
+        }
         // a pin stands in a foe of the pricked kind while it is waxen: driven in from the upper right over the first beat, the
         // bead red, fading at the end
         static void waxPin(double sx, double py, double hgt, double age)

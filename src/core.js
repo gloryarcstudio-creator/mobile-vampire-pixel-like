@@ -78,6 +78,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
@@ -522,6 +523,7 @@ function stepGame(s, dt, input) {
   if (s.watch || s.t >= s.watchT) watchSystem(s, dt);
   if (s.stats.dread > 0) dreadSystem(s);
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
+  if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
   enemySystem(s, fdt);
@@ -8174,6 +8176,31 @@ function dollKinds(s, r, n) {
   });
   return [...by.values()].sort((a, b) => b.n - a.n || a.d - b.d || (a.t < b.t ? -1 : a.t > b.t ? 1 : 0)).slice(0, n).map(k => k.t);
 }
+// Свечница: the foe a pin felled melts down into a candle stub in a pool of wax
+function stubLeave(s, e) {
+  const C = CONFIG.hero.stub;
+  s.stubs.push({ x: e.x, y: e.y + e.r * 0.6, t: 0, seed: (e.id * 7) % 89 });
+  if (s.stubs.length > C.max) s.stubs.shift();
+  s.stubN++;
+}
+// the pools: a walker with its feet in one sticks (slowed) and has wax on it a while (e.waxTill, read by dollAct)
+function stubSystem(s, dt) {
+  const C = CONFIG.hero.stub, r = C.r * s.stats.area;
+  let gone = false;
+  for (const p of s.stubs) {
+    p.t += dt;
+    if (p.t >= C.life) { gone = true; continue; }
+    forEnemiesNear(s, p.x, p.y, r + 12, e => {
+      if (!trapWalker(e, ENEMIES[e.type]) || e.thrall || e.calm) return;
+      const dx = (e.x - p.x) / (r + e.r * 0.5), dy = (e.y + e.r * 0.6 - p.y) / (r * C.flat + e.r * 0.5);
+      if (dx * dx + dy * dy >= 1) return;
+      if (!(e.waxTill > s.t)) s.stubStuck++;
+      e.waxTill = s.t + C.tag;
+      if (!e.boss) { e.slowT = Math.max(e.slowT || 0, C.slow); e.slowBy = 'wax'; }
+    });
+  }
+  if (gone) s.stubs = s.stubs.filter(p => p.t < C.life);
+}
 function dollAct(s, w, ws, dt) {
   const h = s.hero;
   if ((w.cd -= dt) > 0) return;
@@ -8181,13 +8208,19 @@ function dollAct(s, w, ws, dt) {
   if (!kinds.length) { w.cd = 0.1; w.left = 0; return; }
   if (!(w.left > 0)) w.left = 1 + (ws.twice || 0);   // a new volley
   const hit = [];
-  forEnemiesNear(s, h.x, h.y, r, e => { if (dollable(e) && inSight(s, e) && kinds.includes(e.type)) hit.push(e); });
-  let felled = 0;
+  forEnemiesNear(s, h.x, h.y, r, e => {
+    if (!dollable(e) || !inSight(s, e)) return;
+    const own = kinds.includes(e.type);
+    if (!own && !(e.waxTill > s.t)) return;   // Свечница: one with her wax on it is pricked too
+    if (!own) s.stubPricked++;
+    hit.push(e);
+  });
+  let felled = 0; const stubs = s.stubN;
   for (const e of hit) {
     if (e.dead) continue;
     e.waxAt = s.t;
     damageEnemy(s, e, ws.dmg, 0, 0, 0);
-    if (e.dead) felled++;
+    if (e.dead) { felled++; if (s.stats.dollMelt > 0 && !e.illusion) stubLeave(s, e); }
     else if (ws.hold > 0 && !e.boss) { e.slowT = Math.max(e.slowT || 0, ws.hold); e.slowBy = 'doll'; }
   }
   w.left--;
@@ -8196,6 +8229,7 @@ function dollAct(s, w, ws, dt) {
   s.dollPins++; s.dollHits += hit.length; s.dollKills += felled; s.dollKinds += kinds.length;
   if (hit.length > s.dollBest) s.dollBest = hit.length;
   s.events.push('dollpin');
+  if (s.stubN > stubs) s.events.push('stub');
 }
 
 // Гриб-пылевик: a cone of spores at the nearest foe (then at the nearest outside the cones already aimed); each foe in one
@@ -10063,6 +10097,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
