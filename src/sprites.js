@@ -7395,6 +7395,28 @@ function mkKey() {
 // carved eye on its belly that glows green. `mortarTub` part 0: the whole of it, dark inside (drawn behind him who stands in
 // it); part 1: its front from the rim's near edge down (drawn over his legs). `mortarBroom`: her besom, f = where it is in its sweep.
 // `mortar`: the small one lying in wait by a broken lantern, its broom stuck in it
+// Невод: a cast net dropped by a broken lantern: gathered in a knot with a loop of rope at the top, its mesh spreads in a
+// bell to a hem with red floats. f 1: a glint runs over it
+const NET_TWINE = ['#2c1f16', '#6b4f30', '#a5824f', '#dcc488', '#fbf1cc'], NET_CORK = ['#5a1a16', '#a8342a', '#e0604a', '#ffb49a'];
+function mkSeine(f) {
+  const p = PF.create(20, 17), cx = 9.5;
+  for (let y = 5; y <= 14; y++) {
+    const q = (y - 5) / 9, half = 1.6 + 7.6 * Math.pow(q, 0.75);
+    for (let x = 0; x < 20; x++) {
+      const u = (x - cx) / half; if (Math.abs(u) > 1) continue;
+      if (y === 14 && Math.abs(u) > 0.86) continue;
+      const w = q * 2.1, a = (((u * 1.9 + w) % 1) + 1) % 1, b = (((u * 1.9 - w) % 1) + 1) % 1, t = 1.9 / half * 0.62;   // two sets of strands cross in diamonds
+      PF.px(p, x, y, a < t || b < t || Math.abs(u) > 1 - 1 / half ? NET_TWINE[u < -0.35 ? 4 : u < 0.45 ? 3 : 2] : NET_TWINE[u < 0.2 ? 1 : 0]);
+    }
+  }
+  for (const [x, y, c] of [[8, 1, 3], [9, 0, 4], [10, 0, 4], [11, 1, 3], [12, 2, 2], [11, 3, 2], [8, 2, 3], [9, 3, 3], [10, 3, 2]]) PF.px(p, x, y, NET_TWINE[c]);   // the loop of its rope
+  for (let x = 8; x <= 11; x++) { PF.px(p, x, 4, NET_CORK[x < 9 ? 3 : x < 11 ? 2 : 1]); }   // bound with a red cord
+  for (const [x, y] of [[0, 12], [4, 14], [8, 14], [12, 14], [17, 12]]) {   // the floats
+    PF.px(p, x, y, NET_CORK[3]); PF.px(p, x + 1, y, NET_CORK[2]); PF.px(p, x + 2, y, NET_CORK[1]); PF.px(p, x, y + 1, NET_CORK[2]); PF.px(p, x + 1, y + 1, NET_CORK[1]); PF.px(p, x + 2, y + 1, NET_CORK[0]);
+  }
+  if (f) for (const [x, y] of [[6, 8], [5, 9], [4, 10], [11, 7]]) PF.px(p, x, y, '#ffffff');
+  return PF.outline(p);
+}
 const MORTAR_WOOD = ['#1c110c', '#3a2417', '#5c3a22', '#815433', '#a8754a'], WITCH_FIRE = ['#0f3a24', '#1f7a44', '#4fc96a', '#9ff58c', '#ecffd0'];
 function mortarBody(p, cx, y0, H, R0, front) {
   const half = q => R0 * (q < 0.72 ? 1 - 0.34 * Math.sin(q / 0.72 * Math.PI / 2) : 0.66 + 0.22 * (q - 0.72) / 0.28), rim = R0 * 0.3;
@@ -8137,6 +8159,7 @@ const SPRITES = {
   key:      { n: 1, make: () => mkKey() },
   chalk:    { n: 1, make: () => mkChalk() },
   debtBill: { n: 5, make: mkBill },
+  seine:    { n: 2, make: mkSeine },
   mortar:   { n: 2, make: mkMortar },
   mortarTub: { n: 2, make: mkMortarTub },
   mortarBroom: { n: 3, make: mkMortarBroom },

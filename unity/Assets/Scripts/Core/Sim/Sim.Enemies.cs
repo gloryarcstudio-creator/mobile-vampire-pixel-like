@@ -32,6 +32,7 @@ namespace Twilight.Core
                 if (e.hurl != null) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
                 if (e.lasso != null) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
                 if (e.bub != null) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
+                if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
                 if (s.freezeT > 0 && !e.boss)
                 {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
                     if (e.state == "latch") e.state = null;   // a frozen tick lets go
@@ -342,7 +343,7 @@ namespace Twilight.Core
                     for (int j = 0; j < a.Count; j++)
                     {
                         var o = a[j];
-                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || (T(e.chain) && o.chain == e.chain) || (e.state == "swarm") != (o.state == "swarm")) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
+                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || o.net || (T(e.chain) && o.chain == e.chain) || (e.state == "swarm") != (o.state == "swarm")) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
                         double ox = e.x - o.x, oy = e.y - o.y;
                         double rr = e.r + o.r - 1;
                         double dd = ox * ox + oy * oy;

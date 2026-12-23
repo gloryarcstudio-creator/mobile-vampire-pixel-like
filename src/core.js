@@ -81,6 +81,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    seine: null, seineN: 0, seineCaught: 0, seineFelled: 0, seineStored: 0, seineGems: 0, seineBest: 0, seineHauls: 0,   // Невод: the net behind him, nets cast, foes tangled, felled in it, damage its strands have stored, crystals swept up, the most held at once, nets hauled in
     mortarN: 0, mortarLands: 0, mortarHits: 0, mortarKills: 0, mortarBest: 0,   // Летучая ступа: mortars climbed into, landings, foes struck by them, felled, the most at one landing
     helms: [], helmN: 0, helmKicks: 0, helmRises: 0, helmHits: 0, helmKills: 0, helmChains: 0, helmBest: 0,   // Шлем латника: helmets that rolled aside, kicked, knights that stood again, foes struck by a helmet, felled, helmets sent on by another, most foes one struck
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
@@ -557,6 +558,7 @@ function stepGame(s, dt, input) {
   if (s.helms.length) helmSystem(s, dt);   // Шлем латника
   if (s.pend || s.t >= s.pendT) pendSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
+  if (s.seine) seineSystem(s, dt);   // Невод
   if (st.mark > 0 || s.markId != null) markSystem(s);
   const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
   weaponSystem(s, wdt);
@@ -802,7 +804,7 @@ const shackleable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song ||
 const rewindable = d => shadeable(d) && !d.thief && !d.rise && !d.egg;
 const taborable = d => !(d.thief || d.egg || d.burrow || d.dive || d.latch || d.song);   // Элита с бубном: one that stays above the ground
 // who keeps time with it: a plain foe in the open that walks at the hero of its own accord (no thief, egg, singing face, crawler, flier on the dive, elk)
-const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub
+const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub && !o.net
   && !d.thief && !d.egg && !d.song && !d.chain && !d.dive && !d.elk && !d.final; };
 const leechable = d => !(d.thief || d.egg);   // Элита-пиявка: not a magpie or an egg
 const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
@@ -812,7 +814,7 @@ const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || 
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
-const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub
+const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
   const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)));
@@ -1522,7 +1524,7 @@ function iceSystem(s, dt) {
   }
   if (s.ice.some(o => o.open && o.t >= C.open)) s.ice = s.ice.filter(o => !(o.open && o.t >= C.open));   // frozen over again
   for (const e of s.enemies) {
-    if (e.dead || e.boss || e.prop || e.sleep || e.illusion || e.under || e.riseT > 0 || e.hurl || e.lasso || e.bub || e.swimT > 0) continue;
+    if (e.dead || e.boss || e.prop || e.sleep || e.illusion || e.under || e.riseT > 0 || e.hurl || e.lasso || e.bub || e.net || e.swimT > 0) continue;
     const d = ENEMIES[e.type];
     if (d.float || d.wobble || d.ghost || d.dive) continue;
     const b = iceAt(s, e.x, e.y + e.r * 0.6);
@@ -1552,7 +1554,7 @@ function toadSnap(s, z) {
   forEnemiesNear(s, z.x, z.y, TONGUE_R + 4, e => {
     if (e.prop || e.dead) return;
     const T = ENEMIES[e.type].tongue;
-    if (!T || e.state || e.tongueCd > 0 || e.riseT > 0 || e.fearT > 0 || e.lost || e.thrall || e.under || e.sleep || e.hurl || e.lasso || e.bub || e.swimT > 0) return;
+    if (!T || e.state || e.tongueCd > 0 || e.riseT > 0 || e.fearT > 0 || e.lost || e.thrall || e.under || e.sleep || e.hurl || e.lasso || e.bub || e.net || e.swimT > 0) return;
     const q = Math.hypot(z.x - (e.x + (z.x > e.x ? 3 : -3)), z.y - (e.y - 2));
     if (q < T.reach && q < bd) { bd = q; best = e; }
   });
@@ -1645,7 +1647,7 @@ function dreadSystem(s) {
 // Волчий капкан: a trap is set behind the running hero now and then; a walker stepping on an armed one springs it, is
 // wounded (not through a weapon: stays out of the damage report) and held fast (enemySystem: no steps while e.trapT
 // lasts; a guardian only wounded). A sprung trap stays shut on its foe and opens once the foe is free, fallen or knocked out
-const trapWalker = (e, d) => !e.dead && !e.prop && !e.sleep && !e.under && !e.illusion && !e.blink && !e.bub && !(e.riseT > 0) && !d.float && !d.wobble && !d.ghost && !d.dive && !d.egg;
+const trapWalker = (e, d) => !e.dead && !e.prop && !e.sleep && !e.under && !e.illusion && !e.blink && !e.bub && !e.net && !(e.riseT > 0) && !d.float && !d.wobble && !d.ghost && !d.dive && !d.egg;
 function trapSystem(s, dt) {
   const C = CONFIG.hero.trap, S = CONFIG.snares, h = s.hero, lv = s.stats.trap, fy = h.y + CONFIG.bog.foot;
   if (lv > 0 && h.moving && !h.fly && s.t >= s.trapAt) {
@@ -1736,6 +1738,7 @@ function enemySystem(s, dt) {
     if (e.hurl) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
     if (e.lasso) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
     if (e.bub) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
+    if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -2011,7 +2014,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.lasso || o.bub || (e.chain && o.chain === e.chain) || (e.state === 'swarm') !== (o.state === 'swarm')) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
+      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.lasso || o.bub || o.net || (e.chain && o.chain === e.chain) || (e.state === 'swarm') !== (o.state === 'swarm')) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -3811,7 +3814,7 @@ function longshadeSystem(s, dt) {
   if (!S || S.L < 2 || h.fly || !(h.hp > 0)) return;
   const x0 = Math.min(S.x, S.x + S.ux * S.L) - 12, x1 = Math.max(S.x, S.x + S.ux * S.L) + 12, y0 = Math.min(S.y, S.y + S.uy * S.L) - 12, y1 = Math.max(S.y, S.y + S.uy * S.L) + 12;
   for (const e of s.enemies) {
-    if (e.dead || e.prop || e.sleep || e.illusion || e.under || e.hurl || e.lasso || e.bub || e.riseT > 0) continue;
+    if (e.dead || e.prop || e.sleep || e.illusion || e.under || e.hurl || e.lasso || e.bub || e.net || e.riseT > 0) continue;
     const def = ENEMIES[e.type], fy = e.y + e.r * 0.6;
     if (def.float || def.wobble || def.ghost || def.dive || e.x < x0 || e.x > x1 || fy < y0 || fy > y1) continue;   // bats, gnats and spirits have no feet on the ground
     if (!onShade(S, e.x, fy, e.r * 0.4)) continue;
@@ -5502,7 +5505,7 @@ function leopardAct(s, e, dt, dx, dy, d, spd, slow) {
   return [vx, vy];
 }
 // Седая волчица (ENEMIES.shewolf.howl). A wolf may run with her: a plain snow wolf with its wits about it
-const packFit = (o, K) => o.type === K.kin && !o.dead && !o.elite && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0);
+const packFit = (o, K) => o.type === K.kin && !o.dead && !o.elite && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0);
 function packLeave(o) {   // on its own again
   o.den = 0;
   if (o.state === 'ringset' || o.state === 'ringrush' || o.state === 'ringdown') o.state = null;
@@ -5512,7 +5515,7 @@ function packLeave(o) {   // on its own again
 function packLead(s, L, dt) {
   const K = ENEMIES[L.type].howl, h = s.hero, pk = [];
   for (const o of s.enemies) if (o.den === L.id && !o.dead) { if (packFit(o, K)) pk.push(o); else packLeave(o); }
-  const off = L.fearT > 0 || !!L.lost || !!L.thrall || L.dazeT > 0 || !!L.hurl || !!L.lasso || !!L.bub || L.riseT > 0;
+  const off = L.fearT > 0 || !!L.lost || !!L.thrall || L.dazeT > 0 || !!L.hurl || !!L.lasso || !!L.bub || !!L.net || L.riseT > 0;
   if (off) {   // she has other cares: the howl breaks off
     if (L.state === 'howl') { L.state = null; L.howlSet = false; L.howlCd = K.every * 0.5; for (const o of pk) if (o.state === 'ringset') o.state = null; }
   } else if (!L.howlSet && !(L.rushT > 0)) {
@@ -5622,7 +5625,7 @@ function packAct(s, e, dt, dx, dy, d, slow) {
 // `s.plague`: the one swarm there may be: `st` 'stir' (dark, shivering, the lane follows the hero till `lock`) or 'fly', `t` s
 // left of it, (x, y) its middle, (ux, uy) and `len` its lane, `n` of them, `hit`: it has struck him. Its locusts carry its
 // id in `plg`; `calmT`: spent, not to be counted. One with its wits about it can be counted:
-const plagueFit = o => !o.dead && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
+const plagueFit = o => !o.dead && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
 function plagueLeave(s, o) {   // on its own again, green and spent
   const K = ENEMIES[o.type].plague;
   o.plg = 0; o.calmT = K.calm[0] + s.rng() * (K.calm[1] - K.calm[0]); o.hopT = 0; o.sitT = 0;
@@ -5896,7 +5899,7 @@ function heronAct(s, e, dt, dx, dy, d, spd) {
 function heronSpearable(o) {
   if (o.prop) return false;
   const od = ENEMIES[o.type];
-  return !(o.sleep || o.riseT > 0 || o.under || o.illusion || o.hurl || o.lasso || o.bub || od.float || od.ghost || od.wobble || od.dive || od.jab || o.state === 'hide' || o.state === 'sky');
+  return !(o.sleep || o.riseT > 0 || o.under || o.illusion || o.hurl || o.lasso || o.bub || o.net || od.float || od.ghost || od.wobble || od.dive || od.jab || o.state === 'hide' || o.state === 'sky');
 }
 // ---------- Жница (ENEMIES.harvester.toss) ----------
 // `e.state` null (walks in), 'wind' (stands with her sickle up; the loop's tip e.aimX/aimY follows the hero till `lock`),
@@ -6612,6 +6615,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
+  if (e.net && s.seine) { seineStore(s, e, dmg); return; }   // Невод: the strands take the blow and keep it
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
   const charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
@@ -6875,6 +6879,7 @@ function hornBlow(s) {
 }
 
 function killEnemy(s, e) {
+  if (e.net) { e.net = false; s.seineFelled++; }   // Невод: felled in the net
   if (e.bub) { const B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
   const rise = ENEMIES[e.type].rise;
@@ -8007,7 +8012,7 @@ function lassoLand(s, o) {
 // Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
 // for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
 const thrallable = (o, big) => lassoable(o, big) && !o.thrall;
-const thrallFree = o => !o.dead && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.blink;
+const thrallFree = o => !o.dead && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink;
 const PIPE = { min: 26, scan: 0.25, daze: 0.5, kb: 25, reach: 1 };   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
 function pipeAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
@@ -9789,6 +9794,7 @@ function pickupSystem(s, dt) {
         s.events.push('ward');
       }
       if (p.kind === 'mortar') mortarUp(s);   // Летучая ступа
+      if (p.kind === 'seine') seineCast(s);   // Невод
       if (p.kind === 'mirage') {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
         const M = CONFIG.props.mirage;
         if (s.mirage) mirageBurst(s);
@@ -10314,6 +10320,120 @@ function mortarLand(s) {
   s.mortarLands++; s.mortarHits += n; s.mortarKills += k; s.mortarBest = Math.max(s.mortarBest, n);
   addFx(s, { type: 'mortarland', x: h.x, y: h.y + foot, r: M.r, n, t: 0, life: 0.9 });
   s.events.push('mortarland');
+}
+
+// ---------- Невод: a fishing net dragged behind the hero ----------
+// `s.seine`: x, y, r the bag (flattened by `squash`), vx, vy how it slides, st cast → drag → haul and t how long in it, n how
+// many it holds, pool the damage its strands have stored, hum when they last took a blow
+const seinable = o => lassoable(o, CONFIG.props.seine.big) && !o.thrall && !o.calm;
+function seineCast(s) {
+  const h = s.hero, N = CONFIG.props.seine;
+  s.seineN++;
+  if (s.seine) {   // one is out already: its time winds back
+    if (s.seine.st !== 'cast') { s.seine.st = 'drag'; s.seine.t = 0; }
+    s.seine.told = false; s.events.push('seinemore'); return;
+  }
+  const near = [];
+  let bx = h.x + (h.facing < 0 ? -1 : 1) * (N.rope + N.open), by = h.y, best = 0;
+  forEnemiesNear(s, h.x, h.y, N.cast, e => { if (seinable(e) && Math.hypot(e.x - h.x, e.y - h.y) < N.cast) near.push(e); });
+  for (const e of near) {   // round the foe with the most others about it
+    let n = 0;
+    for (const o of near) if (Math.hypot(o.x - e.x, (o.y - e.y) / N.squash) < N.open) n++;
+    if (n > best) { best = n; bx = e.x; by = e.y; }
+  }
+  s.seine = { st: 'cast', t: 0, x: h.x, y: h.y, x0: h.x, y0: h.y, x1: bx, y1: by, vx: 0, vy: 0, r: 5, n: 0, most: 0, got: 0, pool: 0, hum: -9, snd: -9, grab: -9, taut: false, r1: 0, len: 0, told: false };
+  s.events.push('seinecast');
+}
+// in the net it can do nothing: the bag moves it (seineSystem, right after the foes' steps)
+function seineHold(s, e, dt) {
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  e.kbx = e.kby = 0;
+  if (!s.seine) e.net = false;
+}
+const inSeine = (S, o, pad) => Math.hypot(o.x - S.x, (o.y - S.y) / CONFIG.props.seine.squash) < S.r + pad;
+// whoever touches it is tangled; crystals and coins are swept up and fly to him
+function seineSweep(s, S) {
+  const N = CONFIG.props.seine;
+  let got = 0;
+  if (S.n < N.max) forEnemiesNear(s, S.x, S.y, S.r + 14, e => {
+    if (S.n >= N.max || !seinable(e) || !inSeine(S, e, e.r * 0.5)) return;
+    e.net = true; e.kbx = e.kby = 0; S.n++; got++;
+  });
+  if (got) {
+    S.got += got; s.seineCaught += got; S.grab = s.t;
+    if (s.t - S.snd >= 0.18) { S.snd = s.t; s.events.push('seinegrab'); }
+  }
+  for (const g of s.gems) if (!g.mag && inSeine(S, g, 4)) { g.mag = true; g.age = 0; s.seineGems++; }
+  for (const c of s.pickups) if (c.kind === 'coin' && !c.mag && inSeine(S, c, 4)) { c.mag = true; c.age = 0; }
+}
+function seineSystem(s, dt) {
+  const S = s.seine, N = CONFIG.props.seine, h = s.hero;
+  S.t += dt;
+  if (S.st === 'cast') {   // it flies out, opening as it goes
+    const k = Math.min(1, S.t / N.fly);
+    S.x = S.x0 + (S.x1 - S.x0) * k; S.y = S.y0 + (S.y1 - S.y0) * k; S.r = 5 + (N.open - 5) * k;
+    if (k < 1) return;
+    S.st = 'drag'; S.t = 0; S.r = N.open; S.len = Math.hypot(h.x - S.x, h.y - S.y);
+    addFx(s, { type: 'seineland', x: S.x, y: S.y, r: N.open, t: 0, life: 0.5 });
+    s.events.push('seineland');
+  }
+  const own = [];
+  for (const e of s.enemies) if (e.net && !e.dead) own.push(e);
+  S.n = own.length;
+  const x0 = S.x, y0 = S.y;
+  if (S.st === 'drag') {
+    S.x += S.vx * dt; S.y += S.vy * dt;
+    const dx = h.x - S.x, dy = h.y - S.y, d = Math.hypot(dx, dy) || 1, L = S.len = Math.max(N.rope + S.r, S.len - N.reel * dt);
+    if (d > L) { S.x += dx / d * (d - L); S.y += dy / d * (d - L); }   // the rope is taut
+    const f = Math.max(0, 1 - N.drag * dt) / Math.max(dt, 1e-6);
+    S.vx = (S.x - x0) * f; S.vy = (S.y - y0) * f;
+    const v = Math.hypot(S.vx, S.vy);
+    if (v > 260) { S.vx *= 260 / v; S.vy *= 260 / v; }
+    S.taut = d > L;
+    S.r += (N.r0 + N.grow * Math.sqrt(S.n) - S.r) * Math.min(1, dt * 5);
+    seineSweep(s, S);
+    if (!S.told && N.t - S.t <= N.warn) { S.told = true; s.events.push('seinewarn'); }
+    if (S.t >= N.t) { S.st = 'haul'; S.t = 0; S.vx = S.vy = 0; S.r1 = S.r; s.events.push('seinehaul'); }
+  } else S.r = S.r1 * (1 - 0.45 * Math.min(1, S.t / N.haul));   // pulled tight
+  S.most = Math.max(S.most, S.n); s.seineBest = Math.max(s.seineBest, S.n);
+  const mx = S.x - x0, my = S.y - y0, k = Math.min(1, dt * 9), n = own.length;
+  for (let i = 0; i < n; i++) {   // packed like seeds in a sunflower
+    const e = own[i], q = Math.sqrt((i + 0.5) / n) * 0.8 * S.r, a = i * 2.39996;
+    e.x += mx; e.y += my;
+    e.x += (S.x + Math.cos(a) * q - e.x) * k; e.y += (S.y + Math.sin(a) * q * N.squash - e.y) * k;
+  }
+  if (S.st === 'haul' && S.t >= N.haul) seineBurst(s, S);
+}
+// a blow on one of them goes into the strands (all of it from the only one, half from two)
+function seineStore(s, e, dmg) {
+  const S = s.seine, v = dmg * Math.max(CONFIG.props.seine.share, 1 / Math.max(1, S.n));
+  S.pool += v; s.seineStored += v;
+  if (!(e.flash > 0)) { e.flash = 0.1; e.soft = true; }
+  if (s.t - S.hum >= 0.09) { S.hum = s.t; s.events.push('seinehum'); }
+}
+// pulled tight, it bursts: the catch is struck, thrown out and dazed, and those about it too, a guardian among them
+function seineBurst(s, S) {
+  const N = CONFIG.props.seine, src = s.dmgSrc, own = [], by = [], R = S.r1 + N.wide;
+  for (const e of s.enemies) if (e.net && !e.dead) own.push(e);
+  const n = own.length, base = (N.dmg + N.each * n) * enemyHpMul(s);
+  forEnemiesNear(s, S.x, S.y, R + 14, e => { if (!e.dead && !e.net && !e.under && !e.blink && !e.prop && !(e.riseT > 0) && Math.hypot(e.x - S.x, (e.y - S.y) / N.squash) < R + e.r * 0.5) by.push(e); });
+  s.seine = null; s.dmgSrc = null; s.seineHauls++;   // not a weapon: stays out of the damage report
+  const blow = (e, dmg) => {
+    const dx = e.x - S.x, dy = e.y - S.y, l = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg, dx / l, dy / l, e.boss ? 0 : N.kb);
+    if (!e.dead && !e.boss) e.dazeT = Math.max(e.dazeT || 0, N.daze);
+  };
+  const m = s.fx.length, every = Math.ceil(n / 6);
+  let nums = 0;
+  for (const e of own) { blow(e, base + S.pool); e.net = false; }
+  if (every > 1) s.fx = s.fx.filter((f, i) => i < m || f.type !== 'num' || nums++ % every === 0);   // half a dozen numbers are enough to read
+  for (const e of by) if (!e.dead) blow(e, base + S.pool);
+  s.dmgSrc = src;
+  for (const g of s.gems) if (!g.mag && inSeine(S, g, S.r1 - S.r + 14)) { g.mag = true; g.age = 0; s.seineGems++; }
+  addFx(s, { type: 'seineburst', x: S.x, y: S.y, r: S.r1, n, v: Math.round(S.pool), t: 0, life: 0.8 });
+  s.events.push(n >= 8 ? 'seineburstbig' : 'seineburst');
 }
 
 // Рябиновый оберег: where berry `i` is now, circling the hero's waist (a flattened ring), evenly spaced
@@ -11066,6 +11186,7 @@ function loadRun(json) {
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
+  s.seine = s.seine || null; for (const k of ['seineN', 'seineCaught', 'seineFelled', 'seineStored', 'seineGems', 'seineBest', 'seineHauls']) s[k] = s[k] || 0;   // and before Невод (C290)
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
@@ -11117,7 +11238,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    mortarBest: s.mortarBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

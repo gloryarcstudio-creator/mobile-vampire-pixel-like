@@ -273,6 +273,7 @@ namespace Twilight.Core
             * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
             * (e.state == "dizzy" && T(ENEMIES[e.type].chainBall) ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
             * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
+          if (e.net && s.seine != null) { seineStore(s, e, dmg); return; }   // Невод: the strands take the blow and keep it
           var armor = ENEMIES[e.type].armor;
           if (T(armor)) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
           var charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
@@ -469,6 +470,7 @@ namespace Twilight.Core
 
         internal static void killEnemy(Game s, Foe e)
         {
+          if (e.net) { e.net = false; s.seineFelled++; }   // Невод: felled in the net
           if (e.bub != null) { var B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
           if (T(e.illusion)) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
           var rise = ENEMIES[e.type].rise;

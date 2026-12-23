@@ -14,7 +14,7 @@ namespace Twilight.Core
         // wounded (not through a weapon: stays out of the damage report) and held fast (enemySystem: no steps while e.trapT
         // lasts; a guardian only wounded). A sprung trap stays shut on its foe and opens once the foe is free, fallen or knocked out
         static bool trapWalker(Foe e, EnemyDef d) =>
-            !e.dead && !e.prop && !e.sleep && !e.under && !T(e.illusion) && e.blink == null && e.bub == null && !(e.riseT > 0) && !T(d.@float) && !T(d.wobble) && !T(d.ghost) && !T(d.dive) && d.egg == null;
+            !e.dead && !e.prop && !e.sleep && !e.under && !T(e.illusion) && e.blink == null && e.bub == null && !e.net && !(e.riseT > 0) && !T(d.@float) && !T(d.wobble) && !T(d.ghost) && !T(d.dive) && d.egg == null;
 
         internal static void trapSystem(Game s, double dt)
         {

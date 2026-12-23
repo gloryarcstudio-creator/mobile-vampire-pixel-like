@@ -204,7 +204,7 @@ namespace Twilight.App
         // the colours of the event bars (#evbar.tide … in the CSS: --ev)
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
-            ["mortar"] = "#9ff58c", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
+            ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
@@ -215,6 +215,7 @@ namespace Twilight.App
         {
             var C = CONFIG;
             EvRow ev = Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
+                : g.seine != null ? new EvRow("seine", $"Невод · {g.seine.n}", g.seine.st == "drag" ? g.t - g.seine.t + C.props.seine.t : g.seine.st == "cast" ? g.t + C.props.seine.t : g.t, C.props.seine.t)   // Невод: how many it holds, how long before it bursts
                 : g.tideOn ? new EvRow("tide", "Прилив", g.tideEnd, C.tide.dur)
                 : g.windOn ? new EvRow("blizzard", "Метель", g.windEnd, C.blizzard.dur)
                 : g.alarmOn ? new EvRow("alarm", "Набат", g.alarmEnd, C.alarm.dur)

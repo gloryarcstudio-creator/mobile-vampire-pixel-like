@@ -451,6 +451,31 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.45 - k * (14 + (i * 7) % 12)), i % 2 != 0 ? 2 : 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "seineland") {   // Невод: it slaps down: a ring of dust, bits of grass jump up
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 6, Q = CONFIG.props.seine.squash, R = f.r * PPU * (0.9 + 0.25 * Sqrt(k));
+            l.strokeStyle = $"rgba(255,236,190,{(0.7 * (1 - k)).toFixed(3)})"; l.lineWidth = 2;
+            l.beginPath(); l.ellipse(cx, cy, R, R * Q, 0, 0, PI * 2); l.stroke();
+            for (int i = 0; i < 16; i++) {
+              double a = (double)i / 16 * PI * 2 + hash(i, 4), z = Sin(PI * k) * (4 + 7 * hash(i, 6));
+              l.globalAlpha = 1 - k; l.fillStyle = i % 3 != 0 ? "#b8ab8a" : "#8fae62";
+              l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * R * Q - z), 2, 1);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "seineburst") {   // …and bursts: a golden ring, the torn strands and the corks fly, how many it held
+            double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, Q = CONFIG.props.seine.squash, R1 = f.r * PPU, q = Min(1, k / 0.4), R = R1 * (0.4 + 0.95 * Sqrt(q));
+            if (k < 0.3) { l.globalCompositeOperation = "lighter"; glow(cx, cy - 4, R1 * 1.3, "rgba(255,205,100,A)", 0.9 * (1 - k / 0.3)); l.globalCompositeOperation = "source-over"; }
+            if (q < 1) {
+              l.strokeStyle = $"rgba(90,40,10,{(0.6 * (1 - q)).toFixed(3)})"; l.lineWidth = 5; l.beginPath(); l.ellipse(cx, cy, R, R * Q, 0, 0, PI * 2); l.stroke();
+              l.strokeStyle = $"rgba(255,240,180,{(1 - q).toFixed(3)})"; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, R, R * Q, 0, 0, PI * 2); l.stroke();
+            }
+            for (int i = 0; i < 26; i++) {   // strands, every fourth a cork
+              double a = PI * 2 * (i + hash(i, 21)) / 26, v = 45 + 75 * hash(i, 4), tt = k * f.life, z = Max(0, (60 + 60 * hash(i, 9)) * tt - 210 * tt * tt), x = cx + Cos(a) * (R1 * 0.4 + v * tt), y = cy + Sin(a) * (R1 * 0.4 + v * tt) * Q - z;
+              l.globalAlpha = Min(1, (1 - k) * 2);
+              if (i % 4 == 0) { l.fillStyle = "#4a1512"; l.fillRect(Round(x) - 2, Round(y) - 2, 4, 4); l.fillStyle = "#d8503c"; l.fillRect(Round(x) - 1, Round(y) - 2, 3, 3); }
+              else { l.fillStyle = i % 2 != 0 ? "#fbf1cc" : "#dcb060"; var w = Floor(f.t * 14 + i) % 4; for (int j = -2; j <= 2; j++) l.fillRect(Round(x) + (w == 1 ? 0 : j), Round(y) + (w == 0 ? 0 : w == 1 ? j : w == 2 ? j : -j), 1, 1); }
+            }
+            l.globalAlpha = 1;
+            if (f.n >= 5) { var z = Round(Min(1, k * 5) * 8); l.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4; digits(cx, cy - R1 * Q - 12 - z, "×" + f.n, f.t < 0.08 ? "#ffffff" : "#ffe08a", 2); l.globalAlpha = 1; }   // how many it held
           } else if (f.type == "mortarland") {   // …and comes down: a flash of witch-fire, dust running out to the ring, the ground cracked, its staves flying
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y), S = CONFIG.props.mortar.squash, R1 = f.r * PPU, q = Min(1, k / 0.45), R = R1 * (0.25 + 0.75 * Sqrt(q));
             l.globalAlpha = 0.75 * (1 - k); l.strokeStyle = "#1a1410"; l.lineWidth = 1;   // cracks

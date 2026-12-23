@@ -116,7 +116,7 @@ namespace Twilight.Core
             if (s.ice.Exists(o => o.open && o.t >= C.open)) s.ice = s.ice.FindAll(o => !(o.open && o.t >= C.open));   // frozen over again
             foreach (var e in s.enemies)
             {
-                if (e.dead || e.boss || e.prop || e.sleep || T(e.illusion) || e.under || e.riseT > 0 || T(e.hurl) || T(e.lasso) || T(e.bub) || e.swimT > 0) continue;
+                if (e.dead || e.boss || e.prop || e.sleep || T(e.illusion) || e.under || e.riseT > 0 || T(e.hurl) || T(e.lasso) || T(e.bub) || e.net || e.swimT > 0) continue;
                 var d = ENEMIES[e.type];
                 if (d.@float || d.wobble || d.ghost || T(d.dive)) continue;
                 var b = iceAt(s, e.x, e.y + e.r * 0.6);
@@ -148,7 +148,7 @@ namespace Twilight.Core
           forEnemiesNear(s, z.x, z.y, TONGUE_R + 4, e => {
             if (e.prop || e.dead) return;
             var Tg = ENEMIES[e.type].tongue;
-            if (!T(Tg) || T(e.state) || e.tongueCd > 0 || e.riseT > 0 || e.fearT > 0 || T(e.lost) || e.thrall != null || e.under || e.sleep || e.hurl != null || e.lasso != null || e.bub != null || e.swimT > 0) return;
+            if (!T(Tg) || T(e.state) || e.tongueCd > 0 || e.riseT > 0 || e.fearT > 0 || T(e.lost) || e.thrall != null || e.under || e.sleep || e.hurl != null || e.lasso != null || e.bub != null || e.net || e.swimT > 0) return;
             double q = Hypot(z.x - (e.x + (z.x > e.x ? 3 : -3)), z.y - (e.y - 2));
             if (q < Tg.reach && q < bd) { bd = q; best = e; }
           });

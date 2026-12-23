@@ -36,6 +36,7 @@ namespace Twilight.Core
         if (T(al)) actors.Add(new Foe { altarStone = true, x = al.x, y = al.y - 9 / PPU });
         if (T(s.trader)) actors.Add(new Foe { peddler = s.trader, x = s.trader.x, y = s.trader.y - 2 / PPU });
         if (T(s.captive)) actors.Add(new Foe { captive = s.captive, x = s.captive.x, y = s.captive.y });
+        if (s.seine != null) actors.Add(new Foe { seineS = s.seine, x = s.seine.x, y = s.seine.st == "cast" ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
         if (T(s.mirage)) actors.Add(new Foe { mirageD = s.mirage, x = s.mirage.x, y = s.mirage.y });
         if (T(s.watch)) actors.Add(new Foe { watchF = s.watch, x = s.watch.x, y = s.watch.y - 2 / PPU });
         if (T(s.sail) && !s.sail.ride && s.sail.end != "wreck") actors.Add(new Foe { sailB = s.sail, x = s.sail.x, y = s.sail.y - CONFIG.bog.foot });
@@ -431,6 +432,7 @@ namespace Twilight.Core
           if (T(a.millS)) { drawMill(s, a.millS, X, Y); return; }
           if (a.ploughP != null) { drawPlough(s, a.ploughP, X, Y); return; }
           if (T(a.pendB)) { drawPend(s, a.pendB, X, Y); return; }
+          if (a.seineS != null) { drawSeine(s, a.seineS, X, Y); return; }
           if (T(a.mirageD)) { drawMirage(s, a.mirageD, X, Y); return; }
           if (T(a.peddler)) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
             var tr = a.peddler; var sx = X(tr.x); var sy = Y(tr.y) - 14;
@@ -586,6 +588,7 @@ namespace Twilight.Core
             + (surge && !T(a.state) ? Round(Sin(PI * a.surgeT / CONFIG.elite.traits["tabor"].surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
+            + (a.net && s.seine != null ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
             + (a.bub != null ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
             + (T(d.gaze) && a.state == "hop" && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
             + (T(d.plague) && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
@@ -727,7 +730,7 @@ namespace Twilight.Core
             return;
           }
           var charging = a.state == "windup" || a.state == "dash" || a.state == "rest" || a.state == "aim" || a.state == "rush";
-          var flip = a.hurl != null && a.hurl.ph == "air" ? Floor(a.hurl.t * 10) % 2 == 0 : a.lasso != null && a.lasso.ph != "pull" ? Floor(a.lasso.t * 12) % 2 == 0 : charging || d.thief || T(d.watch) || T(d.chain) || (T(d.dive) && a.state != "sky") || (T(d.hook) && T(a.state)) || (T(d.sting) && T(a.state)) || (T(d.blast) && T(a.state)) || (T(d.blow) && T(a.state)) || (T(d.eat) && T(a.gem)) || (T(d.sap) && T(a.state)) || (T(d.siege) && T(a.state)) || (T(d.lens) && T(a.state)) || (T(d.jet) && T(a.state)) || (T(d.prowl) && T(a.state)) || (T(d.howl) && T(a.state)) || a.den > 0 || (T(d.hear) && T(a.state)) || T(d.plague) || (T(d.jab) && T(a.state) && a.state != "stand" && a.state != "rest") || T(d.elk) || T(d.skate) || a.fearT > 0 || T(a.lost) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+          var flip = a.net ? Floor(s.t * 2.2 + a.phase * 3) % 2 == 0 : a.hurl != null && a.hurl.ph == "air" ? Floor(a.hurl.t * 10) % 2 == 0 : a.lasso != null && a.lasso.ph != "pull" ? Floor(a.lasso.t * 12) % 2 == 0 : charging || d.thief || T(d.watch) || T(d.chain) || (T(d.dive) && a.state != "sky") || (T(d.hook) && T(a.state)) || (T(d.sting) && T(a.state)) || (T(d.blast) && T(a.state)) || (T(d.blow) && T(a.state)) || (T(d.eat) && T(a.gem)) || (T(d.sap) && T(a.state)) || (T(d.siege) && T(a.state)) || (T(d.lens) && T(a.state)) || (T(d.jet) && T(a.state)) || (T(d.prowl) && T(a.state)) || (T(d.howl) && T(a.state)) || a.den > 0 || (T(d.hear) && T(a.state)) || T(d.plague) || (T(d.jab) && T(a.state) && a.state != "stand" && a.state != "rest") || T(d.elk) || T(d.skate) || a.fearT > 0 || T(a.lost) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
           var jit = (a.fearT > 0 && !ice && Floor(s.t * 20 + a.id) % 3 == 0) || (a.state == "windup" && !ice && !hop) || (T(d.elk) && a.state == "tell" && !ice) || (T(d.blast) && a.state == "swell" && !ice && a.stateT < d.blast.fuse * 0.65) || (T(d.song) && a.state == "wake" && !ice) || (T(d.egg) && a.hatchT < d.egg.crack && !ice && Floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 == 0) || a.state == "slam" || a.state == "aim" || a.state == "roar" || a.state == "root" || (a.state == "heft" && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (T(Floor(s.t * 30) % 2) ? 1 : -1) : 0;
           var raise = a.state == "slam" ? Round((1 - a.stateT / d.slam.windup) * 5) : a.state == "heft" ? Round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
           double afr = T(d.egg) ? Min(2, Floor(Max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : T(d.song) ? (a.state == "sing" ? 1 + Floor(s.t * 8) % 2 : a.state == "wake" ? 1 : 0) : hop ? hfr : T(d.prowl) ? (ice || a.state == "rest" ? 0 : a.state == "crouch" ? 2 : a.state == "leap" ? 3 : fr % 2) : T(d.howl) || a.den > 0 ? packFrame(a, d, ice, s.t, fr) : T(d.plague) ? locustFrame(a, d.plague, s.plague, s.t, ice) : T(d.gaze) ? crowFrame(a, d.gaze, ice) : T(d.toss) ? harvFrame(a, fr) : T(d.jab) ? heronFrame(a, ice, s.t) : T(d.elk) ? elkFrame(a, ice, s.t, fr) : T(d.hear) ? (ice ? 0 : a.state == "listen" ? 2 : a.state == "sniff" ? 3 + Floor(s.t * 5 + a.phase) % 2 : a.state == "run" ? Floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state == "perch" || ice ? 0 : 1 + Floor(s.t * 12 + a.phase) % 3)

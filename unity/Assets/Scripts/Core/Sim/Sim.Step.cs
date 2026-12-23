@@ -221,6 +221,7 @@ namespace Twilight.Core
             if (s.helms.Count > 0) helmSystem(s, dt);   // Шлем латника
             if (s.pend != null || s.t >= s.pendT) pendSystem(s, dt);
             if (s.mirage != null) mirageSystem(s, dt);
+            if (s.seine != null) seineSystem(s, dt);   // Невод
             if (st.mark > 0 || !Undef(s.markId)) markSystem(s);
             double wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
             weaponSystem(s, wdt);

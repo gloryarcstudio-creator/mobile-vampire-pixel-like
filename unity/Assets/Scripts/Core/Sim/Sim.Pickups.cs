@@ -216,6 +216,7 @@ namespace Twilight.Core
                 s.events.Add("ward");
               }
               if (p.kind == "mortar") mortarUp(s);   // Летучая ступа
+              if (p.kind == "seine") seineCast(s);   // Невод
               if (p.kind == "mirage") {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
                 var M = CONFIG.props.mirage;
                 if (T(s.mirage)) mirageBurst(s);
@@ -778,6 +779,127 @@ namespace Twilight.Core
           s.mortarLands++; s.mortarHits += n; s.mortarKills += k; s.mortarBest = Max(s.mortarBest, n);
           addFx(s, new Fx { type = "mortarland", x = h.x, y = h.y + foot, r = M.r, n = n, t = 0, life = 0.9 });
           s.events.Add("mortarland");
+        }
+
+        // ---------- Невод: a fishing net dragged behind the hero ----------
+        // `s.seine`: x, y, r the bag (flattened by `squash`), vx, vy how it slides, st cast → drag → haul and t how long in it, n how
+        // many it holds, pool the damage its strands have stored, hum when they last took a blow
+        internal static bool seinable(Foe o) => lassoable(o, CONFIG.props.seine.big) && o.thrall == null && !o.calm;
+        internal static void seineCast(Game s)
+        {
+          var h = s.hero; var N = CONFIG.props.seine;
+          s.seineN++;
+          if (s.seine != null) {   // one is out already: its time winds back
+            if (s.seine.st != "cast") { s.seine.st = "drag"; s.seine.t = 0; }
+            s.seine.told = false; s.events.Add("seinemore"); return;
+          }
+          var near = new List<Foe>();
+          double bx = h.x + (h.facing < 0 ? -1 : 1) * (N.rope + N.open), by = h.y, best = 0;
+          forEnemiesNear(s, h.x, h.y, N.cast, e => { if (seinable(e) && Hypot(e.x - h.x, e.y - h.y) < N.cast) near.Add(e); });
+          foreach (var e in near) {   // round the foe with the most others about it
+            double n = 0;
+            foreach (var o in near) if (Hypot(o.x - e.x, (o.y - e.y) / N.squash) < N.open) n++;
+            if (n > best) { best = n; bx = e.x; by = e.y; }
+          }
+          s.seine = new Seine { st = "cast", t = 0, x = h.x, y = h.y, x0 = h.x, y0 = h.y, x1 = bx, y1 = by, vx = 0, vy = 0, r = 5, n = 0, most = 0, got = 0, pool = 0, hum = -9, snd = -9, grab = -9, taut = false, r1 = 0, len = 0, told = false };
+          s.events.Add("seinecast");
+        }
+        // in the net it can do nothing: the bag moves it (seineSystem, right after the foes' steps)
+        internal static void seineHold(Game s, Foe e, double dt)
+        {
+          if (e.flash > 0) e.flash -= dt;
+          if (e.orbitCd > 0) e.orbitCd -= dt;
+          if (e.stepCd > 0) e.stepCd -= dt;
+          e.kbx = e.kby = 0;
+          if (s.seine == null) e.net = false;
+        }
+        internal static bool inSeine(Seine S, double x, double y, double pad) => Hypot(x - S.x, (y - S.y) / CONFIG.props.seine.squash) < S.r + pad;
+        // whoever touches it is tangled; crystals and coins are swept up and fly to him
+        internal static void seineSweep(Game s, Seine S)
+        {
+          var N = CONFIG.props.seine;
+          double got = 0;
+          if (S.n < N.max) forEnemiesNear(s, S.x, S.y, S.r + 14, e => {
+            if (S.n >= N.max || !seinable(e) || !inSeine(S, e.x, e.y, e.r * 0.5)) return;
+            e.net = true; e.kbx = e.kby = 0; S.n++; got++;
+          });
+          if (got > 0) {
+            S.got += got; s.seineCaught += got; S.grab = s.t;
+            if (s.t - S.snd >= 0.18) { S.snd = s.t; s.events.Add("seinegrab"); }
+          }
+          foreach (var g in s.gems) if (!g.mag && inSeine(S, g.x, g.y, 4)) { g.mag = true; g.age = 0; s.seineGems++; }
+          foreach (var c in s.pickups) if (c.kind == "coin" && !c.mag && inSeine(S, c.x, c.y, 4)) { c.mag = true; c.age = 0; }
+        }
+        internal static void seineSystem(Game s, double dt)
+        {
+          var S = s.seine; var N = CONFIG.props.seine; var h = s.hero;
+          S.t += dt;
+          if (S.st == "cast") {   // it flies out, opening as it goes
+            double q = Min(1, S.t / N.fly);
+            S.x = S.x0 + (S.x1 - S.x0) * q; S.y = S.y0 + (S.y1 - S.y0) * q; S.r = 5 + (N.open - 5) * q;
+            if (q < 1) return;
+            S.st = "drag"; S.t = 0; S.r = N.open; S.len = Hypot(h.x - S.x, h.y - S.y);
+            addFx(s, new Fx { type = "seineland", x = S.x, y = S.y, r = N.open, t = 0, life = 0.5 });
+            s.events.Add("seineland");
+          }
+          var own = new List<Foe>();
+          foreach (var e in s.enemies) if (e.net && !e.dead) own.Add(e);
+          S.n = own.Count;
+          double x0 = S.x, y0 = S.y;
+          if (S.st == "drag") {
+            S.x += S.vx * dt; S.y += S.vy * dt;
+            double dx = h.x - S.x, dy = h.y - S.y, d = Or(Hypot(dx, dy), 1), L = S.len = Max(N.rope + S.r, S.len - N.reel * dt);
+            if (d > L) { S.x += dx / d * (d - L); S.y += dy / d * (d - L); }   // the rope is taut
+            double f = Max(0, 1 - N.drag * dt) / Max(dt, 1e-6);
+            S.vx = (S.x - x0) * f; S.vy = (S.y - y0) * f;
+            double v = Hypot(S.vx, S.vy);
+            if (v > 260) { S.vx *= 260 / v; S.vy *= 260 / v; }
+            S.taut = d > L;
+            S.r += (N.r0 + N.grow * Sqrt(S.n) - S.r) * Min(1, dt * 5);
+            seineSweep(s, S);
+            if (!S.told && N.t - S.t <= N.warn) { S.told = true; s.events.Add("seinewarn"); }
+            if (S.t >= N.t) { S.st = "haul"; S.t = 0; S.vx = S.vy = 0; S.r1 = S.r; s.events.Add("seinehaul"); }
+          } else S.r = S.r1 * (1 - 0.45 * Min(1, S.t / N.haul));   // pulled tight
+          S.most = Max(S.most, S.n); s.seineBest = Max(s.seineBest, S.n);
+          double mx = S.x - x0, my = S.y - y0, k = Min(1, dt * 9);
+          int n = own.Count;
+          for (int i = 0; i < n; i++) {   // packed like seeds in a sunflower
+            var e = own[i]; double q = Sqrt((i + 0.5) / n) * 0.8 * S.r, a = i * 2.39996;
+            e.x += mx; e.y += my;
+            e.x += (S.x + Cos(a) * q - e.x) * k; e.y += (S.y + Sin(a) * q * N.squash - e.y) * k;
+          }
+          if (S.st == "haul" && S.t >= N.haul) seineBurst(s, S);
+        }
+        // a blow on one of them goes into the strands
+        internal static void seineStore(Game s, Foe e, double dmg)
+        {
+          var S = s.seine; double v = dmg * Max(CONFIG.props.seine.share, 1.0 / Max(1, S.n));
+          S.pool += v; s.seineStored += v;
+          if (!(e.flash > 0)) { e.flash = 0.1; e.soft = true; }
+          if (s.t - S.hum >= 0.09) { S.hum = s.t; s.events.Add("seinehum"); }
+        }
+        // pulled tight, it bursts: the catch is struck, thrown out and dazed, and those about it too, a guardian among them
+        internal static void seineBurst(Game s, Seine S)
+        {
+          var N = CONFIG.props.seine; var src = s.dmgSrc; var own = new List<Foe>(); var by = new List<Foe>(); double R = S.r1 + N.wide;
+          foreach (var e in s.enemies) if (e.net && !e.dead) own.Add(e);
+          int n = own.Count; double basic = (N.dmg + N.each * n) * enemyHpMul(s);
+          forEnemiesNear(s, S.x, S.y, R + 14, e => { if (!e.dead && !e.net && !e.under && !T(e.blink) && !e.prop && !(e.riseT > 0) && Hypot(e.x - S.x, (e.y - S.y) / N.squash) < R + e.r * 0.5) by.Add(e); });
+          s.seine = null; s.dmgSrc = null; s.seineHauls++;   // not a weapon: stays out of the damage report
+          void blow(Foe e, double dmg)
+          {
+            double dx = e.x - S.x, dy = e.y - S.y, l = Or(Hypot(dx, dy), 1);
+            damageEnemy(s, e, dmg, dx / l, dy / l, e.boss ? 0 : N.kb);
+            if (!e.dead && !e.boss) e.dazeT = Max(Or(e.dazeT, 0), N.daze);
+          }
+          int m = s.fx.Count, every = (int)Ceil(n / 6.0), nums = 0;
+          foreach (var e in own) { blow(e, basic + S.pool); e.net = false; }
+          if (every > 1) { var keep = new List<Fx>(); for (int i = 0; i < s.fx.Count; i++) if (i < m || s.fx[i].type != "num" || nums++ % every == 0) keep.Add(s.fx[i]); s.fx = keep; }   // half a dozen numbers are enough to read
+          foreach (var e in by) if (!e.dead) blow(e, basic + S.pool);
+          s.dmgSrc = src;
+          foreach (var g in s.gems) if (!g.mag && inSeine(S, g.x, g.y, S.r1 - S.r + 14)) { g.mag = true; g.age = 0; s.seineGems++; }
+          addFx(s, new Fx { type = "seineburst", x = S.x, y = S.y, r = S.r1, n = n, v = Round(S.pool), t = 0, life = 0.8 });
+          s.events.Add(n >= 8 ? "seineburstbig" : "seineburst");
         }
 
         // Рябиновый оберег: where berry `i` is now, circling the hero's waist (a flattened ring), evenly spaced

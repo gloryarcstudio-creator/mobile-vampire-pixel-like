@@ -986,6 +986,100 @@ namespace Twilight.Core
           spr("mortarBroom", bf, bx + back * 11, by - 2, fl);
           spr("mortarTub", 0, bx, by, fl);
         }
+        // Невод: how hot the strands glow, by what they have stored against the health of foes now
+        static double seineHeat(Game s, Seine S) => 1 - Exp(-S.pool / (55 * enemyHpMul(s)));
+        static readonly double[][] SEINE_COLD = { new double[] { 92, 66, 40 }, new double[] { 196, 164, 106 }, new double[] { 240, 222, 170 } }, SEINE_HOT = { new double[] { 150, 74, 20 }, new double[] { 255, 190, 60 }, new double[] { 255, 246, 200 } };
+        static string seineCol(int i, double k)
+        {
+          var c = new double[3];
+          for (int j = 0; j < 3; j++) c[j] = Round(SEINE_COLD[i][j] + (SEINE_HOT[i][j] - SEINE_COLD[i][j]) * k);
+          return "rgb(" + JsNum.Join(c) + ")";
+        }
+        // the height of the heap in the bag, and how high one of those in it lies (they jerk about)
+        static double seineHeap(Seine S) => Min(13, S.n * 0.5) * (S.st == "haul" ? 1 + 0.5 * Min(1, S.t / CONFIG.props.seine.haul) : 1);
+        static double seineLift(Seine S, Foe a, double t)
+        {
+          var q = Min(1, Hypot(a.x - S.x, (a.y - S.y) / CONFIG.props.seine.squash) / Max(1, S.r));
+          return Round(seineHeap(S) * (1 - q * q) + Max(0, Sin(t * 9 + a.phase * 6)) * 2);
+        }
+        // the net's edge: a dark line with a pale one on it, a red cork every so often; a0–a1: which part of the ring
+        static void seineRim(double cx, double cy, double R, double Q, double a0, double a1, double k, double t)
+        {
+          double n = Max(6, Ceil(R * (a1 - a0) / 1.4)), corks = Max(6, Round(R * 0.42)); string dark = seineCol(0, k), pale = seineCol(2, k);
+          for (int pass = 0; pass < 2; pass++) {
+            l.fillStyle = pass != 0 ? pale : dark;
+            for (int i = 0; i <= n; i++) {
+              double a = a0 + (a1 - a0) * i / n, w = 1 + 0.03 * Sin(a * 7 + t * 3);
+              l.fillRect(Round(cx + Cos(a) * R * w) - 1, Round(cy + Sin(a) * R * w * Q) + (pass != 0 ? 0 : 1), 2, 1);
+            }
+          }
+          for (int i = 0; i < corks; i++) {
+            double a = (i + 0.5) / corks * PI * 2;
+            if (a < a0 || a > a1) continue;
+            double w = 1 + 0.03 * Sin(a * 7 + t * 3), x = Round(cx + Cos(a) * R * w), y = Round(cy + Sin(a) * R * w * Q + Sin(t * 5 + i * 1.7) * 0.7);
+            l.fillStyle = "#4a1512"; l.fillRect(x - 2, y - 2, 4, 4);
+            l.fillStyle = "#d8503c"; l.fillRect(x - 1, y - 2, 3, 3);
+            l.fillStyle = "#ffc2a8"; l.fillRect(x - 1, y - 2, 1, 1);
+          }
+        }
+        // the mesh: two sets of strands crossing, bulging over the heap (H px high in the middle)
+        static void seineMesh(double cx, double cy, double R, double Q, double H, double k, double t, double hum)
+        {
+          int m = (int)Max(2, Round(R / 9)); double c = Sqrt(0.5); string dark = seineCol(0, k), mid = seineCol(1, k), pale = seineCol(2, k);
+          for (int pass = 0; pass < 2; pass++) for (int f = -1; f <= 1; f += 2) for (int i = -m + 1; i < m; i++) {
+            double o = (double)i / m, half = Sqrt(1 - o * o), n = Max(2, Round(half * R * 0.72));
+            for (int j = 0; j <= n; j++) {
+              double e = half * (2 * j / n - 1), u = c * (o + e), v = c * f * (e - o), z = H * (1 - u * u - v * v) + hum * Sin(e * 9 + t * 60 + i);
+              l.fillStyle = pass != 0 ? (u + v * 1.3 < -0.15 ? pale : mid) : dark;
+              l.fillRect(Round(cx + u * R), Round(cy + v * R * Q - z) + (pass != 0 ? 0 : 1), 2, 1);
+            }
+          }
+        }
+        static void seineGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var S = s.seine; double Q = CONFIG.props.seine.squash, cx = X(S.x), cy = Y(S.y) + 6, R = S.r * PPU, k = seineHeat(s, S);
+          if (S.st == "cast") { pxEllipse(l, cx, cy, R * 0.8, R * Q * 0.8, "rgba(14,8,20,0.28)"); return; }
+          pxEllipse(l, cx, cy + 2, R + 1, R * Q + 1, "rgba(14,8,20,0.34)");
+          if (k > 0.02) { l.globalCompositeOperation = "lighter"; glow(cx, cy, R * 1.25, "rgba(255,180,60,A)", 0.4 * k); l.globalCompositeOperation = "source-over"; }
+          double v = Hypot(S.vx, S.vy);
+          if (S.st == "drag" && v > 12) for (int i = 0; i < 7; i++) {   // dust and torn grass behind it
+            double q = (s.t * 1.9 + (double)i / 7) % 1, a = Atan2(-S.vy, -S.vx) + (hash(i, 31) - 0.5) * 2.2;
+            l.globalAlpha = 0.5 * (1 - q); pxEllipse(l, cx + Cos(a) * (R + q * 12), cy + Sin(a) * (R + q * 12) * Q - q * 4, 2 + q * 3, 1.5 + q * 2, i % 2 != 0 ? "#b8ab8a" : "#8a7c5c");
+          }
+          l.globalAlpha = 1;
+          seineRim(cx, cy, R, Q, PI, PI * 2, k, s.t);
+        }
+        static void drawSeine(Game s, Seine S, Func<double, double> X, Func<double, double> Y)
+        {
+          var N = CONFIG.props.seine; var h = s.hero; double Q = N.squash, R = S.r * PPU, k = seineHeat(s, S), hx = X(h.x) + Or(h.facing, 1) * 5, hy = Y(h.y) + 2 - heroUp(s);
+          double cx = X(S.x), cy = Y(S.y) + 6;
+          if (S.st == "cast") {   // in the air: a bundle opening into a disc, the rope paying out behind it
+            double q = S.t / N.fly, z = Sin(PI * Min(1, q)) * 26;
+            cy -= z;
+            ropeCurve(hx, hy, (hx + cx) / 2, (hy + cy) / 2 + 8 * (1 - q), cx, cy, null);
+            seineMesh(cx, cy, R, Q, 5 + 6 * (1 - q), 0, s.t, 0);
+            seineRim(cx, cy, R, Q, 0, PI * 2, 0, s.t);
+            return;
+          }
+          double haul = S.st == "haul" ? Min(1, S.t / N.haul) : 0, H = 3 + seineHeap(S), hum = Max(0, 1 - (s.t - S.hum) / 0.18) * 1.3;
+          if (haul != 0) cx += Round(Sin(s.t * 70) * 1.5 * haul);
+          seineMesh(cx, cy, R, Q, H, Max(k, haul * 0.6), s.t, hum + haul);
+          seineRim(cx, cy, R, Q, 0, PI, Max(k, haul * 0.6), s.t);
+          // the strands run together towards him into a knot, and the rope from it to his hand
+          double dx = hx - cx, dy = hy - cy, d = Or(Hypot(dx, dy), 1), a = Atan2(dy / Q, dx), kx = cx + dx / d * (R * (Abs(dx) / d * (1 - Q) + Q) + 9), ky = cy + dy / d * (R * (Abs(dx) / d * (1 - Q) + Q) + 9);
+          if (d > R + 6) {
+            for (int i = -2; i <= 2; i++) { var b = a + i * 0.34; ropeCurve(cx + Cos(b) * R, cy + Sin(b) * R * Q, cx + Cos(b) * R * 0.5 + kx * 0.5 - cx * 0.5, cy + Sin(b) * R * Q * 0.5 + ky * 0.5 - cy * 0.5, kx, ky, null); }
+            double slack = S.taut || haul != 0 ? 0 : Min(9, 3 + (S.len - Hypot(h.x - S.x, h.y - S.y)) * 0.35), shake = haul != 0 || (S.told && Sin(s.t * 13) > 0.2) ? Sin(s.t * 60) * 1.6 : 0;
+            ropeCurve(kx, ky, (kx + hx) / 2, (ky + hy) / 2 + Max(0, slack) + shake, hx, hy, null);
+            l.fillStyle = "#3a2717"; l.fillRect(Round(kx) - 2, Round(ky) - 1, 4, 4); l.fillStyle = seineCol(2, k); l.fillRect(Round(kx) - 1, Round(ky) - 1, 2, 2);
+          }
+          if (k > 0.25) for (int i = 0; i < Round(k * 10); i++) {   // sparks rise off the hot strands
+            double q = (s.t * (0.9 + hash(i, 12) * 0.6) + hash(i, 5)) % 1, b = hash(i, 9) * PI * 2, r = R * Sqrt(hash(i, 3));
+            l.globalAlpha = 1 - q; l.fillStyle = i % 2 != 0 ? "#fff3b8" : "#ffbe4a";
+            l.fillRect(Round(cx + Cos(b) * r), Round(cy + Sin(b) * r * Q - H * 0.6 - q * 16), 1, i % 3 != 0 ? 1 : 2);
+          }
+          l.globalAlpha = 1;
+        }
         // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
         static void mirageGround(Game s, Func<double, double> X, Func<double, double> Y)
         {

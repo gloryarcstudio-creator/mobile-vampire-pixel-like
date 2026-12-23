@@ -132,6 +132,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
+            if (double.IsNaN(s.seineN)) { s.seineN = 0; s.seineCaught = 0; s.seineFelled = 0; s.seineStored = 0; s.seineGems = 0; s.seineBest = 0; s.seineHauls = 0; }   // C290
             if (double.IsNaN(s.mortarN)) { s.mortarN = 0; s.mortarLands = 0; s.mortarHits = 0; s.mortarKills = 0; s.mortarBest = 0; }   // C280
             if (double.IsNaN(s.plagueN)) { s.plagueN = 0; s.plagueT = 0; s.locNext = 0; s.locLots = 0; s.locStirs = 0; s.locBreaks = 0; s.locFlights = 0; s.locHits = 0; s.locBest = 0; s.locFelled = 0; s.locSwept = 0; s.locHunts = 0; s.locPecked = 0; }   // C289
             if (double.IsNaN(s.packNext)) { s.packNext = 0; s.packHowls = 0; s.packRushes = 0; s.packSprung = 0; s.packBites = 0; s.packCrashes = 0; s.packDowned = 0; s.packBest = 0; s.packFelled = 0; s.packScared = 0; }   // C279

@@ -130,6 +130,7 @@ namespace Twilight.Core
         public double chalkKills = double.NaN;
         public double chalkFlung = double.NaN;
         public Mirage mirage;
+        public Seine seine;                                // Невод: the net behind him
         public double mirages = double.NaN;
         public double mirageMost = double.NaN;
         public double mirageSlowed = double.NaN;
@@ -494,6 +495,7 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double seineN = double.NaN, seineCaught = double.NaN, seineFelled = double.NaN, seineStored = double.NaN, seineGems = double.NaN, seineBest = double.NaN, seineHauls = double.NaN;   // Невод
         public double mortarN = double.NaN, mortarLands = double.NaN, mortarHits = double.NaN, mortarKills = double.NaN, mortarBest = double.NaN;   // Летучая ступа
         public double packNext = double.NaN, packHowls = double.NaN, packRushes = double.NaN, packSprung = double.NaN, packBites = double.NaN, packCrashes = double.NaN, packDowned = double.NaN, packBest = double.NaN, packFelled = double.NaN, packScared = double.NaN;   // Седая волчица: when another may come, howls, springs, wolves that sprang, bites landed, times they ran into each other, wolves stunned, the most at once, leaders felled, wolves scared off
         public double elkNext = double.NaN, elkRages = double.NaN, elkCharges = double.NaN, elkGored = double.NaN, elkKills = double.NaN, elkHits = double.NaN, elkLeft = double.NaN, elkCalmed = double.NaN;   // Сохатый
@@ -914,6 +916,16 @@ namespace Twilight.Core
         public double most = double.NaN;
     }
 
+    // s.seine: Невод, the net dragged behind the hero
+    public sealed partial class Seine
+    {
+        public string st;   // cast → drag → haul
+        public double t = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN;
+        public double vx = double.NaN, vy = double.NaN, r = double.NaN, n = double.NaN, most = double.NaN, got = double.NaN, pool = double.NaN;
+        public double hum = double.NaN, snd = double.NaN, grab = double.NaN, r1 = double.NaN, len = double.NaN;
+        public bool taut, told;
+    }
+
     // s.trader
     public sealed partial class Trader
     {
@@ -1099,6 +1111,7 @@ namespace Twilight.Core
         public double burrCd = double.NaN, burrT = double.NaN;   // Репейная элита: the next throw, bristling before it
         public double sipXp = double.NaN, sipBeat = double.NaN; public bool sipIn;   // Элита-пиявка: what it has drunk, the next sip's sound, drinking this step
         public Bubble bub;                                 // Зачарованные пузыри: hanging in a bubble
+        public bool net;                                   // Невод: tangled in the hero's net
         public Lasso lasso;                                // Аркан: caught in the noose, or flying back into the crowd
         public Thrall thrall;                              // Колдовская свирель: under the spell, going for its own kind
         public double dazeT = double.NaN;                  // and dazed where it came down

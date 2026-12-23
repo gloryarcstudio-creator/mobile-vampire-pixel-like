@@ -73,6 +73,7 @@ const sc = {
     for (const g of sc.give) {
       const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
       if (id === 'omen') { s.omenOffer = [lv]; S.takeOmen(s, 0); s.events.length = 0; continue; }   // --give omen:strew: an omen kept from the start
+      if (id === 'find') { S.CONFIG.props.drops = [[lv, 1]]; continue; }   // --give find:seine: every lantern holds this find
       if (id === 'trait') { for (const k of Object.keys(S.CONFIG.elite.traits)) if (k !== lv && k !== 'ward') delete S.CONFIG.elite.traits[k]; continue; }   // --give trait:rewind: elites get only this gift (or the ward, where it can't)
       for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
     }

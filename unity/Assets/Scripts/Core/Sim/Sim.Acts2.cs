@@ -958,7 +958,7 @@ namespace Twilight.Core
           return (vx, vy);
         }
         // Седая волчица (ENEMIES.shewolf.howl). A wolf may run with her: a plain snow wolf with its wits about it
-        static bool packFit(Foe o, EnemyDefHowl K) => o.type == K.kin && !o.dead && !o.elite && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0);
+        static bool packFit(Foe o, EnemyDefHowl K) => o.type == K.kin && !o.dead && !o.elite && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0);
         internal static bool packLed(List<Foe> leads, double den) { if (leads != null) foreach (var o in leads) if (o.id == den) return true; return false; }
         internal static void packLeave(Foe o)
         {   // on its own again
@@ -971,7 +971,7 @@ namespace Twilight.Core
         {
           var K = ENEMIES[L.type].howl; var h = s.hero; var pk = new List<Foe>();
           for (int i = 0; i < s.enemies.Count; i++) { var o = s.enemies[i]; if (o.den == L.id && !o.dead) { if (packFit(o, K)) pk.Add(o); else packLeave(o); } }
-          var off = L.fearT > 0 || L.lost != null || L.thrall != null || L.dazeT > 0 || L.hurl != null || L.lasso != null || L.bub != null || L.riseT > 0;
+          var off = L.fearT > 0 || L.lost != null || L.thrall != null || L.dazeT > 0 || L.hurl != null || L.lasso != null || L.bub != null || L.net || L.riseT > 0;
           if (off)
           {   // she has other cares: the howl breaks off
             if (L.state == "howl") { L.state = null; L.howlSet = false; L.howlCd = K.every * 0.5; foreach (var o in pk) if (o.state == "ringset") o.state = null; }
@@ -1068,7 +1068,7 @@ namespace Twilight.Core
         // `s.plague`: the one swarm there may be: `st` stir (dark, the lane follows the hero till `lock`) or fly, `t` s left of
         // it, (x, y) its middle, (ux, uy) and `len` its lane, `n` of them, `hit`: it has struck him. Its locusts carry its id in
         // `plg`; `calmT`: spent, not to be counted. One with its wits about it can be counted:
-        internal static bool plagueFit(Foe o) => !o.dead && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
+        internal static bool plagueFit(Foe o) => !o.dead && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
         internal static void plagueLeave(Game s, Foe o)   // on its own again, green and spent
         {
           var K = ENEMIES[o.type].plague;
@@ -1423,7 +1423,7 @@ namespace Twilight.Core
         {
           if (o.prop) return false;
           var od = ENEMIES[o.type];
-          return !(o.sleep || o.riseT > 0 || o.under || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || od.@float || od.ghost || od.wobble || T(od.dive) || T(od.jab) || o.state == "hide" || o.state == "sky");
+          return !(o.sleep || o.riseT > 0 || o.under || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || o.net || od.@float || od.ghost || od.wobble || T(od.dive) || T(od.jab) || o.state == "hide" || o.state == "sky");
         }
         // the strike: along the locked line, `reach` far; the first on it takes it (a foe before the hero shields him)
         // Сохатый (ENEMIES.*.elk): while calm it walks a straight way across the wood, passing the hero to one side, and once far
