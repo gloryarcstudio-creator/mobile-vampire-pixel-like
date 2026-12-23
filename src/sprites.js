@@ -7635,6 +7635,45 @@ function mkFreeze() {
 // fur, a black bead of an eye and a short tail; 0–3 scurrying (the body bobs, the feet patter)
 const VOLE = ['#24160e', '#4e3220', '#7a5434', '#a47a4e', '#c8a070'];
 const VOLE_BELLY = ['#7a6a50', '#b8a684', '#e2d6b8'];
+// Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
+// sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
+// eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
+const LOC_GREEN = ['#1c3a14', '#3a6e22', '#66a030', '#a0d048', '#e2f49a'], LOC_DARK = ['#0c070e', '#22131a', '#3c1f20', '#63301f', '#a65424'];
+const LOC_WING = ['#6a4418', '#b8802c', '#e8bc5c', '#fff0b8'];
+function mkLocust(f, L = LOC_GREEN, dark = false) {
+  const p = PF.create(23, 16), hop = f === 2, b = hop ? -1.5 : 0, t = f === 1 ? 1 : 0;
+  PF.px(p, 18, 3 + b, L[1]); PF.px(p, 19, 2 + b + t, L[1]); PF.px(p, 20, 1 + b + t, L[1]); PF.px(p, 21, 1 + b + t * 2, L[1]);   // the feeler
+  const legs = hop ? [[12, 9.5 + b, 16, 12], [15.4, 8.8 + b, 19, 11]] : [[11.4, 10, 11, 14.4], [15, 9.4, 15.4, 14.4]];
+  for (const [x0, y0, x1, y1] of legs) PF.line(p, x0, y0, x1, y1, L[1]);
+  PF.capsule(p, 2.6, 11 + b * 0.4, 8.4, 9.4 + b, 1.2, 1.9, L, { bias: 0.36 });   // the long body, tail end low
+  PF.capsule(p, 8.4, 9.2 + b, 14, 7.6 + b, 2, 2.5, L, { bias: 0.4 });
+  if (dark) for (const x of [4, 6, 8]) PF.line(p, x, 9.4 + b, x + 0.4, 11.4 + b, '#ffae2e');   // orange rings
+  PF.ellipse(p, 17, 7 + b, 2.2, 2.7, L, { bias: 0.46 });   // the blunt head
+  PF.line(p, 14.8, 5.2 + b, 14.8, 9.6 + b, L[1]);   // the edge of the collar
+  PF.px(p, 17, 6 + b, dark ? '#ff3a2a' : INK); PF.px(p, 18, 6 + b, dark ? '#ff3a2a' : INK); PF.px(p, 17, 5 + b, dark ? '#ffc0a0' : '#ffffff');
+  if (dark) PF.poly(p, [[13, 6], [6, 1.4 + t * 1.8], [2, 3.4 + t * 1.8], [9.6, 8]], LOC_WING, { vShade: 0.5 });   // wings half open, trembling
+  else PF.line(p, 4, 9 + b * 0.6, 12.6, 6 + b, L[4]);   // the light along the folded wings
+  if (hop) { PF.capsule(p, 9.4, 10 + b, 5, 12.4, 1.7, 1, L.slice(0, 2)); PF.line(p, 9.4, 9.6 + b, 5, 12, L[3]); PF.line(p, 5, 12.6, 0.6, 14.4, L[1]); }   // the great leg flung back
+  else {
+    const kx = 6.4, ky = 3.4 + t * 0.6;   // the great leg: thigh up to the knee, shin down to the ground
+    PF.capsule(p, 10.6, 10, kx, ky, 1.9, 1.1, L.slice(0, 2)); PF.line(p, 10.4, 9.6, kx, ky, L[3]); PF.line(p, 9.6, 9.6, kx - 0.2, ky + 1, L[2]);
+    PF.line(p, kx - 1, ky + 1, 3, 14.4, L[1]); PF.px(p, kx, ky - 1, L[4]);
+  }
+  return PF.outline(p);
+}
+function mkLocustFly(f) {
+  const p = PF.create(23, 19), L = LOC_DARK, up = [1, 0.35, -0.7, 0.2][f], y = 10;
+  const wing = (x, len, back, col) => PF.poly(p, [[x, y - 1.6], [x - back, y - 1.6 - up * len], [x - back - 4.6, y - 1.2 - up * len * 0.86], [x - 5, y - 0.6]], col, { vShade: 0.5 });
+  wing(13.4, 7.4, 2, LOC_WING.slice(0, 3)); wing(10.4, 6.8, 3, LOC_WING.slice(0, 3));   // the far pair
+  PF.line(p, 9, y + 1, 3, y + 3.6, L[1]); PF.line(p, 3, y + 3.6, 0.6, y + 2.8, L[1]);   // legs trailing
+  PF.capsule(p, 3.4, y + 0.6, 13, y - 0.2, 1.4, 2, L, { bias: 0.4 });
+  for (const x of [4, 7]) PF.line(p, x, y - 0.4, x, y + 1.6, '#e8922a');
+  PF.ellipse(p, 14, y - 0.4, 2.3, 2.3, L, { bias: 0.4 }); PF.ellipse(p, 16.6, y - 0.4, 1.9, 2.1, L, { bias: 0.45 });
+  PF.px(p, 17, y - 1, '#ff3a2a'); PF.px(p, 18, y - 1, '#ff3a2a'); PF.px(p, 17, y - 2, '#ffc0a0');
+  PF.line(p, 17.4, y - 2.4, 21, y - 4, L[2]); PF.line(p, 13, y + 1.6, 11.4, y + 3.6, L[1]); PF.line(p, 15, y + 1.6, 14, y + 3.4, L[1]);
+  wing(14.4, 8.4, 3, LOC_WING); wing(11, 7.6, 4, LOC_WING);   // the near pair
+  return PF.outline(p);
+}
 function mkVole(f) {
   const p = PF.create(16, 11);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 0.5 : 0;
@@ -8179,6 +8218,9 @@ const SPRITES = {
   scorpionSting: { n: 2, make: f => mkScorpion(f, 1) },
   sandgolem: { n: 4, make: f => mkGolem(f, { stone: R.ochre, moss: DUNE.slice(1), rune: TURQ, shard: R.ochre }) },
   vole:      { n: 4, make: mkVole },
+  locust:    { n: 3, make: f => mkLocust(f) },
+  locustDark: { n: 2, make: f => mkLocust(f, LOC_DARK, true) },
+  locustFly: { n: 4, make: mkLocustFly },
   rook:      { n: 4, make: mkRook },
   sheafman:  { n: 4, make: mkSheafman },
   scarecrow: { n: 4, make: mkScarecrow },

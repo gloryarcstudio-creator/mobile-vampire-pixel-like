@@ -2685,7 +2685,22 @@ const ENEMIES = {
   // at the hero) and pecks it once within `hit`: the caster loses the spell as from a blow (Осечка, the burst takes the
   // rook too). If the spell leaves the hand first it turns back to the hero, and looks again after `rest` s
   rook:     { name: 'Грач',             sprite: 'rook',     hp: 6,   speed: 40, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true,
-              peck: { reach: 40, dash: 150, hit: 4, rest: 1.5 } },
+              peck: { reach: 40, dash: 150, hit: 4, rest: 1.5, feed: { reach: 34, rest: 5 } } },   // `feed` (C289): with no spell to go for it takes a locust off the rye within `reach`, whole, and wants no more for `rest` s
+  // Саранча (C289): it comes in lots of `lot`, `gap` s apart at the least, no more than `max` about at once. Green, it minds
+  // nobody and bites nobody: it hops about (`leap` long in `hop` s, then it sits `rest` s; straight on without a rest when
+  // it is `far` past its place), keeps some `keep` off the hero (inside the screen by `edge`), springs away within `shy` of
+  // him, and is drawn to others of its kind within `herd`. Where `need` of them sit within `near` of one of them, and he is
+  // within `reach`, all within `join` turn dark for `stir` s (one swarm at a time): they hop after him in step (a hop each
+  // `step` s, `march` on average, up to `halt` from him) and shiver on the spot for the last `lock` s. Fell them down to fewer than
+  // `least` by then and the rest lose heart. Else they rise as one and fly at `fly` along a lane (set `lock` s before, aimed
+  // where he will be when they reach him, at most `long` off), `past` beyond that, no wider than `wide` each side; any green
+  // one within `sweep` of its middle is swept along. The swarm
+  // strikes him once: its bite × (`bite` + `each` for each of them, `most` counted). Then they come down, green and spent,
+  // and gather again only after `calm` s
+  locust:   { name: 'Саранча',          sprite: 'locust',   hp: 14,  speed: 30, dmg: 3,  r: 3.5, xp: 1, from: 100, weight: 0.8, float: true,
+              plague: { lot: 8, gap: 11, max: 32, leap: 24, hop: 0.3, rest: [0.15, 0.6], keep: 72, far: 26, edge: 13, shy: 22, herd: 90,
+                        near: 26, need: 7, join: 42, reach: 110, stir: 1.3, lock: 0.3, least: 5, creep: 14, march: 66, step: 0.36, halt: 58, fly: 140, long: 160, past: 46, wide: 12, sweep: 24,
+                        bite: 1, each: 0.3, most: 14, calm: [3.5, 6] } },
   sheafman: { name: 'Снопник',          sprite: 'sheafman', hp: 40,  speed: 17, dmg: 8,  r: 7,  xp: 4, from: 120, weight: 3, straw: { burn: 2 } },
   // Пугало (C244): it stands stock-still while the hero looks its way and hops after him while his back is turned. The hero
   // looks where he last walked (h.dirX/dirY): it is seen while the cosine between that and the line from him to it is above
@@ -2803,6 +2818,7 @@ const LORE = {
   scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   vole: 'Полевая мышь, каких в ниве тьма. По одной не страшна, но к закату выходит целыми выводками и бежит прямо по колосьям.',
+  locust: 'Зелёный кузнечик с ладонь, каких в ниве не счесть. Поодиночке он мирный: скачет по стерне, жуёт колос и от тебя шарахается. Но стоит им сбиться в кучу, и они темнеют, трещат крыльями и разом снимаются с места — уже не кузнечики, а туча, и летит она сквозь тебя. Проредишь их, пока зелёные, — тучи не будет. Грачи саранчу любят.',
   rook: 'Чёрный грач с белёсым клювом. Грачи кружат над нивой стаей, падают сверху, клюют и снова взмывают. На огонёк в руке шамана грач кидается, как на блестяшку, и заклятье рвётся.',
   scarecrow: 'Пугало с дальнего края нивы: мешковина вместо лица, пуговицы вместо глаз, старый кафтан на жерди. Пока на него смотришь, стоит как вкопанное. Отвернёшься — подскакивает ближе. Соломенное: подожжённое, горит вдвое сильнее.',
   harvester: 'Жница в белой рубахе и красном платке, с серпом за поясом. Жнёт до темноты, а в сумерки жнёт уже не рожь. Серп она не бросает наугад: замахнётся, и по земле ляжет петля, по которой он полетит, — вперёд по одной стороне, через то место, куда ты идёшь, и назад ей в руку по другой. Кто окажется на петле, тому и достанется: тебе или тем, кто идёт за тобой. Внутри петли тихо.',
@@ -2889,7 +2905,7 @@ const MAPS = {
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
   field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
     cost: 650, unlockAt: 960,
-    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester'], from: { wraith: 160, troll: 240 },
+    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust'], from: { wraith: 160, troll: 240 },
     swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
@@ -3219,6 +3235,7 @@ const TIPS = {
   thinice: { run: true, text: 'Тонкий лёд проломился под тяжёлым врагом! Веди троллей, йети и щитоносцев по ледяным пятнам: кто тяжёл, провалится и застрянет в воде. Сам по открытой воде бредёшь медленно.' },
   carrion: { run: true, text: 'Грифы слетелись к падали! Убитый тролль, вепрь или скорпион лежит на песке, и гриф после первого броска садится клевать его, забыв о тебе. На земле его бьёт оружие.' },
   toadsnap: { run: true, text: 'Жаба поймала языком колдовской сгусток! Жабы ловят огоньки шамана: держи их между собой и колдуном' },
+  locust: { run: true, text: 'Саранча сбилась в кучу и темнеет: сейчас снимется и пролетит сквозь тебя. Прореди её, пока не взлетела, или сойди с полосы вбок' },
   rookpeck: { run: true, text: 'Грач клюнул огонёк в руке шамана, и заклятье рвануло! Грачи кидаются на огоньки: води стаю мимо колдунов.' },
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
@@ -11187,6 +11204,45 @@ function mkFreeze() {
 // fur, a black bead of an eye and a short tail; 0–3 scurrying (the body bobs, the feet patter)
 const VOLE = ['#24160e', '#4e3220', '#7a5434', '#a47a4e', '#c8a070'];
 const VOLE_BELLY = ['#7a6a50', '#b8a684', '#e2d6b8'];
+// Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
+// sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
+// eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
+const LOC_GREEN = ['#1c3a14', '#3a6e22', '#66a030', '#a0d048', '#e2f49a'], LOC_DARK = ['#0c070e', '#22131a', '#3c1f20', '#63301f', '#a65424'];
+const LOC_WING = ['#6a4418', '#b8802c', '#e8bc5c', '#fff0b8'];
+function mkLocust(f, L = LOC_GREEN, dark = false) {
+  const p = PF.create(23, 16), hop = f === 2, b = hop ? -1.5 : 0, t = f === 1 ? 1 : 0;
+  PF.px(p, 18, 3 + b, L[1]); PF.px(p, 19, 2 + b + t, L[1]); PF.px(p, 20, 1 + b + t, L[1]); PF.px(p, 21, 1 + b + t * 2, L[1]);   // the feeler
+  const legs = hop ? [[12, 9.5 + b, 16, 12], [15.4, 8.8 + b, 19, 11]] : [[11.4, 10, 11, 14.4], [15, 9.4, 15.4, 14.4]];
+  for (const [x0, y0, x1, y1] of legs) PF.line(p, x0, y0, x1, y1, L[1]);
+  PF.capsule(p, 2.6, 11 + b * 0.4, 8.4, 9.4 + b, 1.2, 1.9, L, { bias: 0.36 });   // the long body, tail end low
+  PF.capsule(p, 8.4, 9.2 + b, 14, 7.6 + b, 2, 2.5, L, { bias: 0.4 });
+  if (dark) for (const x of [4, 6, 8]) PF.line(p, x, 9.4 + b, x + 0.4, 11.4 + b, '#ffae2e');   // orange rings
+  PF.ellipse(p, 17, 7 + b, 2.2, 2.7, L, { bias: 0.46 });   // the blunt head
+  PF.line(p, 14.8, 5.2 + b, 14.8, 9.6 + b, L[1]);   // the edge of the collar
+  PF.px(p, 17, 6 + b, dark ? '#ff3a2a' : INK); PF.px(p, 18, 6 + b, dark ? '#ff3a2a' : INK); PF.px(p, 17, 5 + b, dark ? '#ffc0a0' : '#ffffff');
+  if (dark) PF.poly(p, [[13, 6], [6, 1.4 + t * 1.8], [2, 3.4 + t * 1.8], [9.6, 8]], LOC_WING, { vShade: 0.5 });   // wings half open, trembling
+  else PF.line(p, 4, 9 + b * 0.6, 12.6, 6 + b, L[4]);   // the light along the folded wings
+  if (hop) { PF.capsule(p, 9.4, 10 + b, 5, 12.4, 1.7, 1, L.slice(0, 2)); PF.line(p, 9.4, 9.6 + b, 5, 12, L[3]); PF.line(p, 5, 12.6, 0.6, 14.4, L[1]); }   // the great leg flung back
+  else {
+    const kx = 6.4, ky = 3.4 + t * 0.6;   // the great leg: thigh up to the knee, shin down to the ground
+    PF.capsule(p, 10.6, 10, kx, ky, 1.9, 1.1, L.slice(0, 2)); PF.line(p, 10.4, 9.6, kx, ky, L[3]); PF.line(p, 9.6, 9.6, kx - 0.2, ky + 1, L[2]);
+    PF.line(p, kx - 1, ky + 1, 3, 14.4, L[1]); PF.px(p, kx, ky - 1, L[4]);
+  }
+  return PF.outline(p);
+}
+function mkLocustFly(f) {
+  const p = PF.create(23, 19), L = LOC_DARK, up = [1, 0.35, -0.7, 0.2][f], y = 10;
+  const wing = (x, len, back, col) => PF.poly(p, [[x, y - 1.6], [x - back, y - 1.6 - up * len], [x - back - 4.6, y - 1.2 - up * len * 0.86], [x - 5, y - 0.6]], col, { vShade: 0.5 });
+  wing(13.4, 7.4, 2, LOC_WING.slice(0, 3)); wing(10.4, 6.8, 3, LOC_WING.slice(0, 3));   // the far pair
+  PF.line(p, 9, y + 1, 3, y + 3.6, L[1]); PF.line(p, 3, y + 3.6, 0.6, y + 2.8, L[1]);   // legs trailing
+  PF.capsule(p, 3.4, y + 0.6, 13, y - 0.2, 1.4, 2, L, { bias: 0.4 });
+  for (const x of [4, 7]) PF.line(p, x, y - 0.4, x, y + 1.6, '#e8922a');
+  PF.ellipse(p, 14, y - 0.4, 2.3, 2.3, L, { bias: 0.4 }); PF.ellipse(p, 16.6, y - 0.4, 1.9, 2.1, L, { bias: 0.45 });
+  PF.px(p, 17, y - 1, '#ff3a2a'); PF.px(p, 18, y - 1, '#ff3a2a'); PF.px(p, 17, y - 2, '#ffc0a0');
+  PF.line(p, 17.4, y - 2.4, 21, y - 4, L[2]); PF.line(p, 13, y + 1.6, 11.4, y + 3.6, L[1]); PF.line(p, 15, y + 1.6, 14, y + 3.4, L[1]);
+  wing(14.4, 8.4, 3, LOC_WING); wing(11, 7.6, 4, LOC_WING);   // the near pair
+  return PF.outline(p);
+}
 function mkVole(f) {
   const p = PF.create(16, 11);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.2, b = f % 2 ? 0.5 : 0;
@@ -11731,6 +11787,9 @@ const SPRITES = {
   scorpionSting: { n: 2, make: f => mkScorpion(f, 1) },
   sandgolem: { n: 4, make: f => mkGolem(f, { stone: R.ochre, moss: DUNE.slice(1), rune: TURQ, shard: R.ochre }) },
   vole:      { n: 4, make: mkVole },
+  locust:    { n: 3, make: f => mkLocust(f) },
+  locustDark: { n: 2, make: f => mkLocust(f, LOC_DARK, true) },
+  locustFly: { n: 4, make: mkLocustFly },
   rook:      { n: 4, make: mkRook },
   sheafman:  { n: 4, make: mkSheafman },
   scarecrow: { n: 4, make: mkScarecrow },
@@ -12082,6 +12141,7 @@ function createGame(seed, opts = {}) {
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
+    plague: null, plagueN: 0, plagueT: 0, locNext: 0, locLots: 0, locStirs: 0, locBreaks: 0, locFlights: 0, locHits: 0, locBest: 0, locFelled: 0, locSwept: 0, locHunts: 0, locPecked: 0,   // Саранча: the swarm there is, its number, when to look for one, when another lot may come; lots, times they darkened, lost heart, rose, struck him, the most at once, swarms felled to the last, swept along, rooks after one, rooks that got one
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
@@ -12685,6 +12745,10 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
     if (ENEMIES[type].moth && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].moth.max) continue;   // so many fire moths about at once
     if (ENEMIES[type].toss && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].toss.max) continue;   // so many reapers in the rye at once
+    if (ENEMIES[type].plague) {   // Саранча: a lot at a time, a while between them, so many about at once
+      if (s.t < s.locNext || s.enemies.filter(o => !o.dead && o.type === type).length + ENEMIES[type].plague.lot > ENEMIES[type].plague.max) continue;
+      s.locNext = s.t + ENEMIES[type].plague.gap; s.locLots++;
+    }
     if (ENEMIES[type].elk) {   // so many elks in the wood at once, and one comes only so often
       if (s.t < s.elkNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].elk.max) continue;
       s.elkNext = s.t + ENEMIES[type].elk.gap;
@@ -12701,6 +12765,7 @@ function spawnSystem(s, dt) {
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
     if (ENEMIES[type].howl) for (let i = 0; i < ENEMIES[type].howl.brood; i++) spawnEnemy(s, ENEMIES[type].howl.kin, e.x + (s.rng() - 0.5) * 30, e.y + (s.rng() - 0.5) * 30);   // her wolves
+    if (ENEMIES[type].plague) for (let i = 1; i < ENEMIES[type].plague.lot; i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 40, e.y + (s.rng() - 0.5) * 40);   // the rest of the lot
   }
   if (s.endless && nightMinute(s) > s.nightMin) {   // Ночь крепнет: it begins, then a toll at each full minute of it
     if (++s.nightMin === 1) s.events.push('nightdeep');
@@ -12750,7 +12815,7 @@ function spawnSystem(s, dt) {
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
     let et = pickEnemyType(s);
-    while (ENEMIES[et].elk) et = pickEnemyType(s);   // Сохатый is no one's champion
+    while (ENEMIES[et].elk || ENEMIES[et].plague) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust
     makeElite(s, spawnEnemy(s, et));
     s.events.push('elite');
   }
@@ -13715,6 +13780,7 @@ function enemySystem(s, dt) {
   for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].banner && !(s.freezeT > 0)) rally(s, e);   // Павший знаменосец
   const leads = s.enemies.filter(e => !e.dead && !e.illusion && ENEMIES[e.type].howl);   // Седая волчица: the leaders about, each with her pack
   if (!(s.freezeT > 0)) for (const e of leads) packLead(s, e, dt);
+  if (MAPS[s.mapId].roster.includes('locust') && !(s.freezeT > 0)) plagueSystem(s, dt);   // Саранча: do they swarm?
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
@@ -13742,7 +13808,7 @@ function enemySystem(s, dt) {
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way)
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -13874,6 +13940,8 @@ function enemySystem(s, dt) {
       [vx, vy] = shewolfAct(s, e, dx, dy, d, slow);
     } else if (e.den && !lure) {   // a wolf that runs with her
       [vx, vy] = packAct(s, e, dt, dx, dy, d, slow);
+    } else if (def.plague) {
+      [vx, vy] = locustAct(s, e, dt, dx, dy, d, slow);
     } else if (def.hear) {
       [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.gaze) {
@@ -13995,7 +14063,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.lasso || o.bub || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
+      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.lasso || o.bub || (e.chain && o.chain === e.chain) || (e.state === 'swarm') !== (o.state === 'swarm')) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -14019,7 +14087,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -17602,6 +17670,121 @@ function packAct(s, e, dt, dx, dy, d, slow) {
   e.cdx = vx < 0 ? -1 : 1; e.cdy = 0;
   return [vx * v, vy * v];
 }
+// ---------- Саранча (ENEMIES.locust.plague) ----------
+// `s.plague`: the one swarm there may be: `st` 'stir' (dark, shivering, the lane follows the hero till `lock`) or 'fly', `t` s
+// left of it, (x, y) its middle, (ux, uy) and `len` its lane, `n` of them, `hit`: it has struck him. Its locusts carry its
+// id in `plg`; `calmT`: spent, not to be counted. One with its wits about it can be counted:
+const plagueFit = o => !o.dead && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
+function plagueLeave(s, o) {   // on its own again, green and spent
+  const K = ENEMIES[o.type].plague;
+  o.plg = 0; o.calmT = K.calm[0] + s.rng() * (K.calm[1] - K.calm[0]); o.hopT = 0; o.sitT = 0;
+  if (o.state === 'stir' || o.state === 'swarm') o.state = null;
+}
+function plagueSystem(s, dt) {
+  const h = s.hero, K = ENEMIES.locust.plague, all = s.enemies.filter(e => !e.dead && ENEMIES[e.type].plague);
+  const P = s.plague;
+  for (const o of all) if (o.plg && (!P || o.plg !== P.id || !plagueFit(o))) plagueLeave(s, o);
+  if (!P) {
+    if ((s.plagueT -= dt) > 0 || s.over || h.hp <= 0) return;
+    s.plagueT = 0.2;
+    const free = all.filter(o => !(o.calmT > 0) && !o.state && plagueFit(o));
+    for (const o of free) {
+      if (Math.hypot(o.x - h.x, o.y - h.y) > K.reach || free.filter(q => Math.hypot(q.x - o.x, q.y - o.y) <= K.near).length < K.need) continue;
+      const id = ++s.plagueN, pk = free.filter(q => Math.hypot(q.x - o.x, q.y - o.y) <= K.join);
+      for (const q of pk) { q.plg = id; q.state = 'stir'; q.hopT = 0; }
+      s.plague = { id, st: 'stir', t: K.stir, x: o.x, y: o.y, ux: 0, uy: 1, len: 0, n: pk.length, hit: false };
+      plagueAim(s, s.plague, pk, K); s.locStirs++; s.events.push('locstir');
+      return;
+    }
+    return;
+  }
+  const pk = all.filter(o => o.plg === P.id);
+  P.n = pk.length; P.t -= dt;
+  if (P.st === 'stir') {
+    if (P.n < K.least) {   // too few of them left to rise
+      for (const o of pk) plagueLeave(s, o);
+      s.plague = null; s.locBreaks++; s.events.push('locbreak');
+      return;
+    }
+    if (P.t > K.lock) plagueAim(s, P, pk, K);
+    if (P.t > 0) return;
+    for (const o of pk) plagueSlot(P, K, o);   // up, all at once
+    P.st = 'fly'; P.t = P.len / K.fly; s.locFlights++; s.locBest = Math.max(s.locBest, P.n); s.events.push('locfly');
+    addFx(s, { type: 'locrise', x: P.x, y: P.y, t: 0, life: 0.6, seed: P.id });
+    return;
+  }
+  P.x += P.ux * K.fly * dt; P.y += P.uy * K.fly * dt;
+  for (const o of all) {   // a green one under it is swept along
+    if (o.plg || o.calmT > 0 || !plagueFit(o) || Math.hypot(o.x - P.x, o.y - P.y) > K.sweep) continue;
+    o.plg = P.id; o.hopT = 0; plagueSlot(P, K, o); pk.push(o); P.n++; s.locSwept++; s.locBest = Math.max(s.locBest, P.n);
+  }
+  if (!P.hit && h.iframes <= 0 && !(h.dashT > 0) && !h.fly && h.hp > 0 && !s.over) for (const o of pk) {
+    if (Math.hypot(o.x - h.x, o.y - h.y) >= o.r + h.r) continue;
+    P.hit = true;
+    if (hurtHero(s, o.dmg * (K.bite + K.each * Math.min(K.most, P.n)), o.type, o.x, o.y) !== false) { s.locHits++; s.events.push('lochit'); }
+    break;
+  }
+  if (P.t > 0 && P.n) return;
+  for (const o of pk) plagueLeave(s, o);   // down again beyond him, or none left
+  if (P.n) { s.events.push('locland'); addFx(s, { type: 'locrise', x: P.x, y: P.y, t: 0, life: 0.6, seed: P.id + 40 }); } else s.locFelled++;
+  s.plague = null;
+}
+// its place in the swarm: where it was, drawn in to the width of the lane
+function plagueSlot(P, K, o) {
+  const rx = o.x - P.x, ry = o.y - P.y;
+  o.state = 'swarm'; o.slA = Math.max(-16, Math.min(16, rx * P.ux + ry * P.uy)); o.slS = Math.max(-K.wide, Math.min(K.wide, ry * P.ux - rx * P.uy));
+}
+// the swarm's middle, and its lane: to where he will be when they get there, and `past` beyond
+function plagueAim(s, P, pk, K) {
+  const h = s.hero;
+  let x = 0, y = 0;
+  for (const o of pk) { x += o.x; y += o.y; }
+  P.x = x / pk.length; P.y = y / pk.length;
+  const v = h.moving ? CONFIG.hero.speed * s.stats.speed : 0;
+  let tx = h.x - P.x, ty = h.y - P.y, d = Math.hypot(tx, ty) || 1;
+  for (let i = 0; i < 4; i++) {   // the longer the way, the farther he gets meanwhile
+    const run = v * (d / K.fly + K.lock);
+    tx = h.x + h.dirX * run - P.x; ty = h.y + h.dirY * run - P.y; d = Math.hypot(tx, ty) || 1;
+  }
+  P.ux = tx / d; P.uy = ty / d; P.len = Math.min(K.long, d) + K.past;
+}
+// one of them: shivering in the heap (stir), in its place in the swarm (swarm), or hopping about on its own
+function locustAct(s, e, dt, dx, dy, d, slow) {
+  const K = ENEMIES[e.type].plague, P = s.plague, h = s.hero;
+  if (e.calmT > 0) e.calmT -= dt;
+  if (e.state === 'stir') {
+    const gx = P.x - e.x, gy = P.y - e.y, gd = Math.hypot(gx, gy), hx = h.x - P.x, hy = h.y - P.y, hd = Math.hypot(hx, hy) || 1;
+    const go = P.t > K.lock && hd > K.halt && ((K.stir - P.t) / K.step) % 1 < 0.7 ? K.march / 0.7 : 0, cr = gd > K.wide * (0.15 + 0.85 * (e.phase % 1)) ? K.creep / gd : 0;   // (some in the middle, some at the rim)
+    e.cdx = P.ux; e.cdy = P.uy;
+    return [(hx / hd * go + gx * cr) * slow, (hy / hd * go + gy * cr) * slow];
+  }
+  if (e.state === 'swarm') {
+    const tx = P.x + P.ux * e.slA - P.uy * e.slS - e.x, ty = P.y + P.uy * e.slA + P.ux * e.slS - e.y;
+    e.cdx = P.ux; e.cdy = P.uy;
+    return [(P.ux * K.fly + Math.max(-60, Math.min(60, tx * 5))) * slow, (P.uy * K.fly + Math.max(-60, Math.min(60, ty * 5))) * slow];
+  }
+  if (e.hopT > 0) { e.hopT -= dt; return [e.hopX * slow, e.hopY * slow]; }
+  if ((e.sitT = (e.sitT || 0) - dt) > 0) return [0, 0];
+  let tx = 0, ty = 0, a = 0, L = K.leap;
+  if (d < K.shy) { tx = -dx; ty = -dy; }   // he is almost on top of it
+  else if (e.calmT > 0 && d < K.keep) { a = s.rng() * Math.PI * 2; tx = Math.cos(a) - dx / d * 0.6; ty = Math.sin(a) - dy / d * 0.6; }   // spent: anywhere, off from him rather
+  else {   // to its place `keep` off him, on the side its kind are on, and towards them
+    let cx = 0, cy = 0, n = 0;
+    for (const o of s.enemies) if (o.type === e.type && !o.dead && !o.state && !(o.calmT > 0) && Math.hypot(o.x - e.x, o.y - e.y) < K.herd) { cx += o.x; cy += o.y; n++; }
+    if (n) { cx /= n; cy /= n; } else { cx = e.x; cy = e.y; }
+    let ux = cx - h.x, uy = cy - h.y;
+    if (s.view.h > s.view.w) ux *= 0.5; else uy *= 0.5;   // rather where the screen is longer
+    const ul = Math.hypot(ux, uy) || 1, hw = s.view.w / 2 - K.edge, hh = s.view.h / 2 - K.edge;
+    const gx = h.x + Math.max(-hw, Math.min(hw, ux / ul * K.keep)), gy = h.y + Math.max(-hh, Math.min(hh, uy / ul * K.keep));
+    tx = (gx + cx) / 2 - e.x; ty = (gy + cy) / 2 - e.y;
+    L = Math.min(K.leap, Math.hypot(tx, ty) + 6);
+  }
+  const an = Math.atan2(ty, tx) + (s.rng() - 0.5) * 0.9, v = L * (0.8 + s.rng() * 0.3) / K.hop;
+  e.hopX = Math.cos(an) * v; e.hopY = Math.sin(an) * v; e.hopT = K.hop;
+  e.sitT = d > K.keep + K.far ? 0.04 : K.rest[0] + s.rng() * (K.rest[1] - K.rest[0]);
+  e.cdx = e.hopX < 0 ? -1 : 1; e.cdy = 0;
+  return [e.hopX * slow, e.hopY * slow];
+}
 // Слепыш (ENEMIES.mole.hear): blind, it hunts by ear. `e.state`: null (has not heard him: walks in like any foe), 'run'
 // (heard him: runs for him, or for where it last heard him, `e.earX/earY`), 'listen' (lost him: stands and listens),
 // 'sniff' (creeps from spot to spot round where it last heard him, `e.sniffX/sniffY`). The hero is heard while he
@@ -18539,15 +18722,32 @@ function rookPeck(s, e, P, dt, vx, vy) {
       const dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
       if (dd < bd) { bd = dd; best = o; }
     });
+    if (!best && P.feed) {   // Саранча: no spell about, but a locust sitting in the rye
+      bd = P.feed.reach * P.feed.reach;
+      forEnemiesNear(s, e.x, e.y, P.feed.reach, o => {
+        if (o.dead || o.prop || !ENEMIES[o.type].plague || o.state === 'swarm') return;
+        const dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+        if (dd < bd) { bd = dd; best = o; }
+      });
+      if (best) s.locHunts++;
+    } else if (best) s.rookDives++;
     if (!best) return [vx, vy];
-    e.state = 'peck'; e.peckId = best.id; s.rookDives++;
+    e.state = 'peck'; e.peckId = best.id;
     if (s.t - s.rookSndT >= 0.25 && Math.abs(e.x - h.x) < s.view.w / 2 + 10 && Math.abs(e.y - h.y) < s.view.h / 2 + 10) { s.rookSndT = s.t; s.events.push('rookdive'); }
   }
   const o = s.enemies.find(q => q.id === e.peckId);
-  if (!o || o.dead || o.state !== 'cast') { e.state = null; e.peckCd = P.rest; return [vx, vy]; }
-  const tx = o.x + (h.x - o.x > 0 ? 5 : -5), ty = o.y - 6, gx = tx - e.x, gy = ty - e.y, gd = Math.hypot(gx, gy) || 1;
+  const grub = !!o && !!ENEMIES[o.type].plague;   // Саранча: it is after a locust
+  if (!o || o.dead || (grub ? o.state === 'swarm' : o.state !== 'cast')) { e.state = null; e.peckCd = P.rest; return [vx, vy]; }
+  const tx = grub ? o.x : o.x + (h.x - o.x > 0 ? 5 : -5), ty = grub ? o.y : o.y - 6, gx = tx - e.x, gy = ty - e.y, gd = Math.hypot(gx, gy) || 1;
   e.cdx = gx / gd; e.cdy = gy / gd;
   if (gd > P.hit + P.dash * dt) return [gx / gd * P.dash, gy / gd * P.dash];
+  if (grub) {   // and swallows it: what it carried falls to the ground
+    e.x = tx; e.y = ty; e.state = null; e.peckCd = P.feed.rest; s.locPecked++;
+    addFx(s, { type: 'locpeck', x: tx, y: ty, t: 0, life: 0.45 });
+    if (Math.abs(tx - h.x) < s.view.w / 2 + 10 && Math.abs(ty - h.y) < s.view.h / 2 + 10) s.events.push('locpeck');
+    const src = s.dmgSrc; s.dmgSrc = null; o.hp = 0; killEnemy(s, o); s.dmgSrc = src;
+    return [0, 0];
+  }
   e.x = tx; e.y = ty; e.state = null; e.peckCd = P.rest; s.rookPecks++;   // the beak finds the glow
   addFx(s, { type: 'rookpeck', x: tx, y: ty, t: 0, life: 0.6 });
   if (Math.abs(tx - h.x) < s.view.w / 2 + 10 && Math.abs(ty - h.y) < s.view.h / 2 + 10) s.events.push('rookpeck');
@@ -18899,7 +19099,7 @@ const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a'
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', vole: '#9a7a5a', rook: '#3a3440', sheafman: '#e0c060', strawgolem: '#e8c870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', vole: '#9a7a5a', locust: '#a8c850', rook: '#3a3440', sheafman: '#e0c060', strawgolem: '#e8c870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -22921,6 +23121,7 @@ function loadRun(json) {
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
+  s.plague = s.plague || null; for (const k of ['plagueN', 'plagueT', 'locNext', 'locLots', 'locStirs', 'locBreaks', 'locFlights', 'locHits', 'locBest', 'locFelled', 'locSwept', 'locHunts', 'locPecked']) s[k] = s[k] || 0;   // and before Саранча (C289)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
@@ -23609,6 +23810,32 @@ function createRenderer(canvas) {
       l.fillRect(Math.round(tx + (i - 1) * 2), Math.round(ty), 2, 2);
     }
     l.globalAlpha = 1;
+  }
+  // Саранча: the band on the ground under the lane of a heap about to rise (and what is left of it while the swarm flies)
+  function plagueLane(s, X, Y) {
+    const P = s.plague, K = ENEMIES.locust.plague, stir = P.st === 'stir', k = stir ? 1 - P.t / K.stir : 1, len = (stir ? P.len : P.t * K.fly) * PPU, hw = (K.wide + 3) * PPU;
+    const cx = X(P.x), cy = Y(P.y) + 5, ux = P.ux, uy = P.uy;
+    if (len < 4) return;
+    l.fillStyle = `rgba(150,40,16,${(stir ? 0.1 + 0.16 * k : 0.12).toFixed(3)})`;
+    l.beginPath(); l.moveTo(cx - uy * hw, cy + ux * hw); l.lineTo(cx + ux * len - uy * hw, cy + uy * len + ux * hw); l.lineTo(cx + ux * len + uy * hw, cy + uy * len - ux * hw); l.lineTo(cx + uy * hw, cy - ux * hw); l.closePath(); l.fill();
+    if (!stir) return;
+    const run = s.t * (P.t <= K.lock ? 90 : 34) % 22;
+    for (let r = 14 + run; r < len; r += 22) {   // chevrons, pointing the way it will go
+      const q = Math.min(1, (r - 10) / 20, (len - r) / 24) * (0.3 + 0.5 * k), c = P.t <= K.lock ? '255,214,130' : '255,140,70';
+      for (const [o, col] of [[1, `rgba(40,14,10,${(q * 0.7).toFixed(3)})`], [0, `rgba(${c},${q.toFixed(3)})`]]) {
+        l.fillStyle = col;
+        for (let i = -7; i <= 7; i++) { const b = r - Math.abs(i) * 0.8; l.fillRect(Math.round(cx + ux * b - uy * i) - 1, Math.round(cy + uy * b + ux * i) - 1 + o, 2, 2); }
+      }
+    }
+  }
+  // ...and the haze of small fry round the big ones: a cloud of dark specks that gathers over the heap and flies with it
+  function plagueCloud(s, X, Y) {
+    const P = s.plague, K = ENEMIES.locust.plague, fly = P.st === 'fly', k = fly ? 1 : Math.max(0, 1 - P.t / (K.stir * 0.7)), n = Math.round(k * (10 + P.n * 3)), ice = s.freezeT > 0, t = ice ? 0 : s.t;
+    for (let i = 0; i < n; i++) {
+      const a = t * (2.2 + hash(i, 3) * 2.6) * (i % 2 ? 1 : -1) + hash(i, 5) * 6.28, R = (5 + hash(i, 7) * (K.wide + 7)) * PPU, back = fly ? hash(i, 11) * 26 : 0;
+      const x = Math.round(X(P.x) + Math.cos(a) * R - P.ux * back), y = Math.round(Y(P.y) - (fly ? 13 : 4 + k * 9) + Math.sin(a) * R * 0.6 - P.uy * back + Math.sin(t * 13 + i) * 2);
+      l.fillStyle = '#1a0c12'; l.fillRect(x - 1, y, 3, 1); l.fillStyle = Math.floor(t * 20 + i) % 2 ? '#e8b85a' : '#7a3e1c'; l.fillRect(x - 1 + i % 2, y - 1, 2, 1);
+    }
   }
   // Жница's sickle flying its loop: a faint streak along the way it came, its shadow on the ground, the sickle spinning
   function drawSerp(s, z, X, Y) {
@@ -24874,6 +25101,16 @@ function createRenderer(canvas) {
     if (d.howl) return a.state === 'howl' && !ice ? 4 + (a.stateT > d.howl.tell - 0.2 ? 0 : Math.floor(t * 7) % 2) : fr % 4;
     return !a.state ? fr : ice ? 0 : Math.floor(t * (a.state === 'ringrush' ? 16 : 5) + a.phase);
   }
+  // Саранча (ENEMIES.*.plague): how high it is (in a hop on its own, in the hops of the heap going after him, in the air with
+  // the swarm), and what it looks like: green 0–1 sitting, 2 in a hop; dark in the heap, each turning in its own time; winged
+  function locustLift(a, K, P, t) {
+    if (a.state === 'swarm') return 13 + Math.round(Math.sin(t * 11 + a.phase * 5) * 2.5);
+    if (a.state === 'stir' && P) { const q = (K.stir - P.t) / K.step % 1; return P.t > K.lock && q < 0.7 ? Math.round(Math.sin(Math.PI * q / 0.7) * 6) : 0; }
+    return a.hopT > 0 ? Math.round(Math.sin(Math.PI * (1 - a.hopT / K.hop)) * 7) : 0;
+  }
+  const locustDark = (a, K, P) => a.state === 'stir' && P && K.stir - P.t > a.phase * 0.05 % 0.45;
+  function locustPose(a, K, P) { return a.state === 'swarm' ? 'locustFly' : locustDark(a, K, P) ? 'locustDark' : 'locust'; }
+  function locustFrame(a, K, P, t, ice) { return ice ? 0 : a.state === 'swarm' ? Math.floor(t * 22 + a.phase) : a.state === 'stir' ? Math.floor(t * 24 + a.phase) % 2 : a.hopT > 0 ? 2 : Math.floor(t * 2.2 + a.phase) % 5 === 0 ? 1 : 0; }
   function crowFrame(a, G, ice) {
     if (ice || a.state !== 'hop') return 0;
     const q = a.hopP / (G.hop / (G.hop + G.rest));
@@ -27992,6 +28229,8 @@ function createRenderer(canvas) {
       l.fillStyle = `rgba(44,54,92,${(0.6 * (1 - k)).toFixed(3)})`;
       l.fillRect(px - 1, py, 3, 2); l.fillRect(px + Math.round(f.dx * 3) - 1, py + Math.round(f.dy * 3) - 1, 1, 1); l.fillRect(px + Math.round(f.dx * 3) + 1, py + Math.round(f.dy * 3) - 1, 1, 1);
     }
+    // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
+    if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     // Седая волчица: once the pack crouches, paw prints run out from each wolf to the spot they have their eyes on, and a
     // ring closes on it
     for (const e of s.enemies) {
@@ -29416,6 +29655,7 @@ function createRenderer(canvas) {
       if (a.illusion) { /* Двоящаяся элита: a double is haze and casts no shadow — the one tell of the real one */ }
       else if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
+      else if (d.plague) shadow(sx, sy + sz.h / 2 - 1, a.state === 'swarm' ? 9 : 11);   // Саранча: its shadow stays on the ground
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       if (a.rallyT > 0 && !ice && !a.state) {   // rallied by a banner: crimson streaks flying off behind it as it marches
@@ -29437,7 +29677,7 @@ function createRenderer(canvas) {
       }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
       const fr = ice || held ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
-      const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
+      const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
         const tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35, j = tw ? (Math.floor(s.t * 26) % 2 ? 1 : -1) : 0;
@@ -29484,7 +29724,7 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
@@ -29493,6 +29733,7 @@ function createRenderer(canvas) {
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
+        + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0);   // Тонкий лёд: sunk to the chest
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
@@ -29631,10 +29872,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -29706,7 +29947,7 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pose = d.plague ? locustPose(a, d.plague, s.plague) : a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
@@ -29955,6 +30196,10 @@ function createRenderer(canvas) {
     const edges = (ox, oy, ux, uy, from, len, half, col, a, dash, off) => {   // both sides of a lane running from (ox, oy) along (ux, uy)
       for (const o of half ? [-half, half] : [0]) lane(ox + ux * from - uy * o, oy + uy * from + ux * o, ox + ux * len - uy * o, oy + uy * len + ux * o, col, a, dash, off);
     };
+    if (s.plague && s.plague.st === 'stir') {   // Саранча: the lane of the swarm, dashed while it follows the hero, solid and blinking once set
+      const P = s.plague, K = ENEMIES.locust.plague, k = 1 - P.t / K.stir, set = P.t <= K.lock, ex = X(P.x), ey = Y(P.y) + 5, len = P.len * PPU;
+      if (onScreen(ex, ey, len)) edges(ex, ey, P.ux, P.uy, 10, len, (K.wide + 3) * PPU, set && Math.floor(s.t * 16) % 2 ? '255,236,190' : '255,80,50', set ? 0.85 : 0.25 + 0.45 * k, set ? [] : [4, 3], set ? 0 : -s.t * 30);
+    }
     for (const e of s.enemies) {
       if (e.dead) continue;
       const d = ENEMIES[e.type];
@@ -30766,6 +31011,7 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && z.kind === 'burr' && !z.lay) drawBurr(s, z, X, Y);   // Репейная элита: burrs in flight
     if (!(s.freezeT > 0)) for (const e of s.enemies) if (e.trait === 'leech' && e.sipIn && !e.dead) leechStream(s, e, X, Y);   // Элита-пиявка drinking
     for (const z of s.hazards) if (!z.dead && z.kind === 'serp') drawSerp(s, z, X, Y);   // Жница: sickles on their loops
+    if (s.plague) plagueCloud(s, X, Y);   // Саранча: the haze round a swarm
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
       else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
@@ -33002,6 +33248,24 @@ function createRenderer(canvas) {
           l.fillStyle = '#e8e0cc'; l.fillRect(Math.round(x + Math.cos(an) * (2 + q * 6)), Math.round(y + Math.sin(an) * (2 + q * 6) + q * q * 4), 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'locrise') {   // Саранча: chaff and bits of ear thrown up where a swarm leaves the ground or comes down
+        const k = f.t / f.life;
+        for (let i = 0; i < 16; i++) {
+          const a = hash(i, f.seed) * 6.28, R = (4 + hash(i, f.seed + 1) * 14) * PPU * (0.5 + k * 0.7), z = Math.sin(Math.PI * Math.min(1, k * 1.15)) * (6 + hash(i, f.seed + 2) * 12);
+          const x = Math.round(X(f.x) + Math.cos(a) * R), y = Math.round(Y(f.y) + 5 + Math.sin(a) * R * 0.55 - z);
+          l.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4;
+          l.fillStyle = '#5a3c14'; l.fillRect(x, y + 1, 2, 1); l.fillStyle = i % 3 ? '#f2d078' : '#fff2b8'; l.fillRect(x, y, i % 2 ? 2 : 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'locpeck') {   // Саранча: a rook has one: the beak's flash, a green leg and a wing falling
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y));
+        if (k < 0.3) { l.fillStyle = '#ffffff'; l.fillRect(x - 2, y, 5, 1); l.fillRect(x, y - 2, 1, 5); }
+        l.globalAlpha = 1 - k * k;
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.05 + 0.4, R = 3 + k * (7 + i % 3 * 3);
+          l.fillStyle = i % 2 ? '#2a4a18' : '#a8d850'; l.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * 0.7 + k * k * 9), i % 3 ? 1 : 2, i % 3 ? 2 : 1);
+        }
+        l.globalAlpha = 1;
       } else if (f.type === 'harvcut') {   // Жница's sickle cut: a pale slash across its way, a few red (or straw) flecks flung on
         const k = f.t / f.life, x = X(f.x), y = Y(f.y), ca = Math.cos(f.a), sa = Math.sin(f.a);
         l.globalAlpha = 1 - k;
@@ -34200,6 +34464,14 @@ function createAudio() {
     heronup:  [400, () => { hiss(0, 0.07, 'lowpass', 700, 0.02, 0.7); hiss(0.11, 0.07, 'lowpass', 650, 0.018, 0.7); hiss(0.22, 0.06, 'lowpass', 600, 0.012, 0.7); }],   // Цапля: heavy slow wingbeats as she takes off
     heronaim: [300, () => { tone(260, 190, 0.13, 'sawtooth', 0.008); tone(268, 196, 0.13, 'square', 0.004, 0.01); hiss(0, 0.1, 'bandpass', 900, 0.006, 1.5); }],   // ...a harsh croak as she draws her neck back
     heronjab: [150, () => { hiss(0, 0.06, 'bandpass', 2600, 0.016, 1.2); tone(1100, 1500, 0.025, 'square', 0.004, 0.045); }],   // ...and the swish of the beak, a click at its end
+    // Саранча: a dry rattle that thickens and climbs as the heap darkens; the swarm up and whirring past; its bites; pattering down
+    // into the rye; a rattle that falls apart when too few are left; a rook's beak snapping one up
+    locstir:  [600, () => { for (let i = 0; i < 10; i++) { const t = i * 0.12; hiss(t, 0.04, 'highpass', 3000 + i * 200, 0.004 + i * 0.001, 1); tone(1500 + i * 80, 1700 + i * 90, 0.03, 'square', 0.0012 + i * 0.0004, t + 0.02); } }],
+    locfly:   [400, () => { hiss(0, 1.1, 'bandpass', 1900, 0.05, 1.6, 0.3); for (let i = 0; i < 16; i++) tone(210 + Math.sin(i * 0.9) * 40 + i * 6, 180 + i * 5, 0.055, 'sawtooth', 0.008 * Math.sin(Math.PI * (i + 1) / 17), i * 0.06); }],
+    lochit:   [250, () => { for (let i = 0; i < 5; i++) tone(1500 - i * 160, 500, 0.035, 'square', 0.011, i * 0.03); tone(210, 80, 0.12, 'sawtooth', 0.022); }],
+    locland:  [400, () => { for (let i = 0; i < 6; i++) hiss(i * 0.06, 0.05, 'bandpass', 2600 - i * 220, 0.012 - i * 0.0014, 1.2); }],
+    locbreak: [400, () => { for (let i = 0; i < 6; i++) tone(2300 - i * 260, 1900 - i * 240, 0.04, 'triangle', 0.009 - i * 0.001, i * 0.08); hiss(0.1, 0.2, 'highpass', 3400, 0.006); }],
+    locpeck:  [120, () => { tone(2300, 900, 0.03, 'square', 0.008); hiss(0.02, 0.04, 'highpass', 3600, 0.006); }],
     harvup:   [400, () => { hiss(0, 0.09, 'bandpass', 3200, 0.014, 2.5); hiss(0.12, 0.09, 'bandpass', 3600, 0.014, 2.5); tone(2400, 2600, 0.03, 'square', 0.002, 0.2); }],   // Жница: the whetstone along the blade, twice, and a ring
     harvthrow:[300, () => { [0, 0.18, 0.36, 0.54].forEach((d, i) => hiss(d, 0.09, 'bandpass', 1500 + i * 150, 0.012 - i * 0.002, 1.4)); }],   // ...the sickle whirring away on its loop
     harvcut:  [90, () => { tone(1700, 2300, 0.03, 'square', 0.004); hiss(0, 0.04, 'highpass', 3000, 0.012, 0.7); }],   // ...and a snick as it cuts through a foe
@@ -35879,6 +36151,9 @@ function showBeast(id, back) {
     ...(d.gaze ? [['Взгляд', `стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в ${Math.round(d.gaze.far)} шагах и ближе скачет к тебе`]] : []),
     ...(d.tongue ? [['Язык', `сидя между прыжками, ловит колдовской сгусток в ${d.tongue.reach} шагах от себя; потом ${String(d.tongue.cd).replace('.', ',')} с переваривает`]] : []),
     ...(d.jab ? [['Клюв', `ждёт в луже у тебя на пути; подойдёшь на ${d.jab.reach} шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на ${d.jab.dmg}. Кто первый на линии, тому и удар: врагу ${d.jab.foe}, мелочь глотает целиком`]] : []),
+    ...(d.plague ? [['Поодиночке', 'мирная: скачет поодаль, не кусается и сама от тебя отпрыгивает'],
+      ['Рой', `собьются ${d.plague.need} и больше, потемнеют и через ${String(d.plague.stir).replace('.', ',')} с пролетят по полосе на земле: чем их больше, тем больнее, восемь жалят на ${Math.round(d.dmg * (d.plague.bite + d.plague.each * 8))}`],
+      ['Проредить', `останется меньше ${d.plague.least}, пока темнеют, и рой не взлетит. Грачи клюют её с земли`]] : []),
     ...(d.toss ? [['Серп', `в ${d.toss.near} шагах поднимает серп, и на земле ложится петля: серп летит по ней туда, куда ты идёшь, и назад ей в руку. Тебя режет на ${d.toss.dmg}, врагов на петле на ${d.toss.cut}; внутри петли безопасно`]] : []),
     ...(d.elk ? [['Нрав', 'мирный: бредёт мимо и никого не трогает, твоё оружие в него не целится. Заденешь его ударом по площади или шальным выстрелом, и он рассвирепеет'],
       ['Рога', `рассвирепев, ${d.elk.charges === 3 ? 'трижды' : d.elk.charges + ' раза'} бросается на тебя по прямой; врагов на пути бьёт на ${d.elk.gore} и ${Math.round(d.elk.part * 100)}% их здоровья и раскидывает`]] : []),
@@ -36855,6 +37130,7 @@ const HURT_TIP = {
   heron: 'Цапля бьёт клювом туда, куда ты идёшь: втянула шею — сверни или встань, а лучше держи между вами другого врага, он примет удар',
   elk: 'Сохатый бросается по прямой: опустил рога — уходи вбок, пока полоса не замерла. Оружие в него само не целится, злят его удары по площади и шальные выстрелы',
   scarecrow: 'Пугало подбирается, пока ты к нему спиной. Не беги от него по прямой: уходи вбок, чтобы оно оставалось на виду, и оно замрёт',
+  locust: 'Рой саранчи летит туда, куда ты бежишь: как только полоса на земле замерла, сверни с неё вбок. А лучше проредить саранчу, пока она зелёная',
   harvester: 'Серп Жницы летит по петле, что легла на землю: не стой на ней и не перебегай её, пока он летит. Внутри петли безопасно',
   mole: 'Слепыш бежит на звук твоих шагов, и он быстрее тебя: убегать бесполезно. Замри на миг, и он потеряет тебя. Уходи крадучись, едва наклонив стик: тихие шаги он слышит только вблизи',
   bellows: 'Пока Горнодув качает мехи, на пепле видно, где пройдёт струя: выйди за край веера или дальше струи. Рывок проносит сквозь огонь',
@@ -37593,7 +37869,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -37915,6 +38191,7 @@ function handleEvents() {
     else if (ev === 'crowhop') wantTip('scarecrow', 0.3);
     else if (ev === 'heronaim') wantTip('heron', 0.1);
     else if (ev === 'harvup') wantTip('harvester', 0.1);
+    else if (ev === 'locstir') wantTip('locust', 0.1);
     else if (ev === 'elkrage') wantTip('elk', 0.3);
     else if (ev === 'toadsnap') wantTip('toadsnap', 0.3);
     else if (ev === 'lay') wantTip('brooder', 0.6);

@@ -1923,7 +1923,22 @@ const ENEMIES = {
   // at the hero) and pecks it once within `hit`: the caster loses the spell as from a blow (Осечка, the burst takes the
   // rook too). If the spell leaves the hand first it turns back to the hero, and looks again after `rest` s
   rook:     { name: 'Грач',             sprite: 'rook',     hp: 6,   speed: 40, dmg: 3,  r: 4,  xp: 1, from: 30,  weight: 4, wobble: true, float: true,
-              peck: { reach: 40, dash: 150, hit: 4, rest: 1.5 } },
+              peck: { reach: 40, dash: 150, hit: 4, rest: 1.5, feed: { reach: 34, rest: 5 } } },   // `feed` (C289): with no spell to go for it takes a locust off the rye within `reach`, whole, and wants no more for `rest` s
+  // Саранча (C289): it comes in lots of `lot`, `gap` s apart at the least, no more than `max` about at once. Green, it minds
+  // nobody and bites nobody: it hops about (`leap` long in `hop` s, then it sits `rest` s; straight on without a rest when
+  // it is `far` past its place), keeps some `keep` off the hero (inside the screen by `edge`), springs away within `shy` of
+  // him, and is drawn to others of its kind within `herd`. Where `need` of them sit within `near` of one of them, and he is
+  // within `reach`, all within `join` turn dark for `stir` s (one swarm at a time): they hop after him in step (a hop each
+  // `step` s, `march` on average, up to `halt` from him) and shiver on the spot for the last `lock` s. Fell them down to fewer than
+  // `least` by then and the rest lose heart. Else they rise as one and fly at `fly` along a lane (set `lock` s before, aimed
+  // where he will be when they reach him, at most `long` off), `past` beyond that, no wider than `wide` each side; any green
+  // one within `sweep` of its middle is swept along. The swarm
+  // strikes him once: its bite × (`bite` + `each` for each of them, `most` counted). Then they come down, green and spent,
+  // and gather again only after `calm` s
+  locust:   { name: 'Саранча',          sprite: 'locust',   hp: 14,  speed: 30, dmg: 3,  r: 3.5, xp: 1, from: 100, weight: 0.8, float: true,
+              plague: { lot: 8, gap: 11, max: 32, leap: 24, hop: 0.3, rest: [0.15, 0.6], keep: 72, far: 26, edge: 13, shy: 22, herd: 90,
+                        near: 26, need: 7, join: 42, reach: 110, stir: 1.3, lock: 0.3, least: 5, creep: 14, march: 66, step: 0.36, halt: 58, fly: 140, long: 160, past: 46, wide: 12, sweep: 24,
+                        bite: 1, each: 0.3, most: 14, calm: [3.5, 6] } },
   sheafman: { name: 'Снопник',          sprite: 'sheafman', hp: 40,  speed: 17, dmg: 8,  r: 7,  xp: 4, from: 120, weight: 3, straw: { burn: 2 } },
   // Пугало (C244): it stands stock-still while the hero looks its way and hops after him while his back is turned. The hero
   // looks where he last walked (h.dirX/dirY): it is seen while the cosine between that and the line from him to it is above
@@ -2041,6 +2056,7 @@ const LORE = {
   scorpion: 'Подобравшись вплотную, встаёт и заносит хвост над головой, а на песке загорается круг там, куда идёт герой. Через полсекунды скорпион бросается к кругу, и жало падает почти вдвое сильнее укуса. Кто свернул или встал, тот цел.',
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   vole: 'Полевая мышь, каких в ниве тьма. По одной не страшна, но к закату выходит целыми выводками и бежит прямо по колосьям.',
+  locust: 'Зелёный кузнечик с ладонь, каких в ниве не счесть. Поодиночке он мирный: скачет по стерне, жуёт колос и от тебя шарахается. Но стоит им сбиться в кучу, и они темнеют, трещат крыльями и разом снимаются с места — уже не кузнечики, а туча, и летит она сквозь тебя. Проредишь их, пока зелёные, — тучи не будет. Грачи саранчу любят.',
   rook: 'Чёрный грач с белёсым клювом. Грачи кружат над нивой стаей, падают сверху, клюют и снова взмывают. На огонёк в руке шамана грач кидается, как на блестяшку, и заклятье рвётся.',
   scarecrow: 'Пугало с дальнего края нивы: мешковина вместо лица, пуговицы вместо глаз, старый кафтан на жерди. Пока на него смотришь, стоит как вкопанное. Отвернёшься — подскакивает ближе. Соломенное: подожжённое, горит вдвое сильнее.',
   harvester: 'Жница в белой рубахе и красном платке, с серпом за поясом. Жнёт до темноты, а в сумерки жнёт уже не рожь. Серп она не бросает наугад: замахнётся, и по земле ляжет петля, по которой он полетит, — вперёд по одной стороне, через то место, куда ты идёшь, и назад ей в руку по другой. Кто окажется на петле, тому и достанется: тебе или тем, кто идёт за тобой. Внутри петли тихо.',
@@ -2127,7 +2143,7 @@ const MAPS = {
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
   field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
     cost: 650, unlockAt: 960,
-    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester'], from: { wraith: 160, troll: 240 },
+    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust'], from: { wraith: 160, troll: 240 },
     swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
@@ -2457,6 +2473,7 @@ const TIPS = {
   thinice: { run: true, text: 'Тонкий лёд проломился под тяжёлым врагом! Веди троллей, йети и щитоносцев по ледяным пятнам: кто тяжёл, провалится и застрянет в воде. Сам по открытой воде бредёшь медленно.' },
   carrion: { run: true, text: 'Грифы слетелись к падали! Убитый тролль, вепрь или скорпион лежит на песке, и гриф после первого броска садится клевать его, забыв о тебе. На земле его бьёт оружие.' },
   toadsnap: { run: true, text: 'Жаба поймала языком колдовской сгусток! Жабы ловят огоньки шамана: держи их между собой и колдуном' },
+  locust: { run: true, text: 'Саранча сбилась в кучу и темнеет: сейчас снимется и пролетит сквозь тебя. Прореди её, пока не взлетела, или сойди с полосы вбок' },
   rookpeck: { run: true, text: 'Грач клюнул огонёк в руке шамана, и заклятье рвануло! Грачи кидаются на огоньки: води стаю мимо колдунов.' },
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },

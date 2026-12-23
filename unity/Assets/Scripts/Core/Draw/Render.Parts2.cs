@@ -662,6 +662,17 @@ namespace Twilight.Core
           if (T(d.howl)) return a.state == "howl" && !ice ? 4 + (a.stateT > d.howl.tell - 0.2 ? 0 : Floor(t * 7) % 2) : fr % 4;
           return !T(a.state) ? fr : ice ? 0 : Floor(t * (a.state == "ringrush" ? 16 : 5) + a.phase);
         }
+        // Саранча (ENEMIES.*.plague): how high it is (in a hop on its own, in the hops of the heap going after him, in the air with
+        // the swarm), and what it looks like: green 0–1 sitting, 2 in a hop; dark in the heap, each turning in its own time; winged
+        static double locustLift(Foe a, EnemyDefPlague K, Plague P, double t)
+        {
+          if (a.state == "swarm") return 13 + Round(Sin(t * 11 + a.phase * 5) * 2.5);
+          if (a.state == "stir" && P != null) { double q = (K.stir - P.t) / K.step % 1; return P.t > K.@lock && q < 0.7 ? Round(Sin(PI * q / 0.7) * 6) : 0; }
+          return a.hopT > 0 ? Round(Sin(PI * (1 - a.hopT / K.hop)) * 7) : 0;
+        }
+        static bool locustDark(Foe a, EnemyDefPlague K, Plague P) => a.state == "stir" && P != null && K.stir - P.t > a.phase * 0.05 % 0.45;
+        static string locustPose(Foe a, EnemyDefPlague K, Plague P) => a.state == "swarm" ? "locustFly" : locustDark(a, K, P) ? "locustDark" : "locust";
+        static double locustFrame(Foe a, EnemyDefPlague K, Plague P, double t, bool ice) => ice ? 0 : a.state == "swarm" ? Floor(t * 22 + a.phase) : a.state == "stir" ? Floor(t * 24 + a.phase) % 2 : a.hopT > 0 ? 2 : Floor(t * 2.2 + a.phase) % 5 == 0 ? 1 : 0;
         static double crowFrame(Foe a, EnemyDefGaze G, bool ice)
         {
           if (ice || a.state != "hop") return 0;

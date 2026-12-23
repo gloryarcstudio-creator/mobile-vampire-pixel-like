@@ -637,7 +637,7 @@ namespace Twilight.Core
             ["wolf"] = "#c0c8de", ["wisp"] = "#9fe8ff", ["icegolem"] = "#b9efff", ["cinder"] = "#ffa030", ["beetle"] = "#ff7a24",
             ["imp"] = "#d24434", ["ashgolem"] = "#ffb24a", ["magpie"] = "#e8eef8", ["mudling"] = "#8a9a4a", ["gnat"] = "#c8c8a0",
             ["toad"] = "#9ac45a", ["drowned"] = "#7aa890", ["boggolem"] = "#6a8a3a", ["rootling"] = "#b88a5c", ["sandling"] = "#d0aa6e",
-            ["scorpion"] = "#c0a040", ["sandgolem"] = "#e0b870", ["vole"] = "#9a7a5a", ["rook"] = "#3a3440", ["sheafman"] = "#e0c060", ["strawgolem"] = "#e8c870", ["shardling"] = "#c8a8ff", ["gemeater"] = "#93d2ff", ["miner"] = "#f6f0e1",
+            ["scorpion"] = "#c0a040", ["sandgolem"] = "#e0b870", ["vole"] = "#9a7a5a", ["locust"] = "#a8c850", ["rook"] = "#3a3440", ["sheafman"] = "#e0c060", ["strawgolem"] = "#e8c870", ["shardling"] = "#c8a8ff", ["gemeater"] = "#93d2ff", ["miner"] = "#f6f0e1",
             ["crystalgolem"] = "#c8a8ff", ["rat"] = "#8a6a5a", ["archer"] = "#f6f0e1", ["armored"] = "#c8b8a0", ["irongolem"] = "#c8d0e4",
             ["necro"] = "#9dff6a", ["worm"] = "#ff7a24", ["yeti"] = "#dde7f6", ["angler"] = "#4a7462", ["mimic"] = "#ffd27a"
         };

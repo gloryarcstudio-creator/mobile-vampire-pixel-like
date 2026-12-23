@@ -2598,6 +2598,7 @@ namespace Twilight.Core
         public EnemyDefLens lens;
         public EnemyDefSting sting;
         public EnemyDefPeck peck;
+        public EnemyDefPlague plague;
         public EnemyDefStraw straw;
         public EnemyDefGaze gaze;
         public EnemyDefToss toss;
@@ -3343,6 +3344,48 @@ namespace Twilight.Core
         public double dash = double.NaN;
         public double hit = double.NaN;
         public double rest = double.NaN;
+        public EnemyDefPeckFeed feed;
+    }
+
+    public sealed partial class EnemyDefPeckFeed
+    {
+        public double reach = double.NaN;
+        public double rest = double.NaN;
+    }
+
+    public sealed partial class EnemyDefPlague
+    {
+        public double lot = double.NaN;
+        public double gap = double.NaN;
+        public double max = double.NaN;
+        public double leap = double.NaN;
+        public double hop = double.NaN;
+        public double[] rest;
+        public double keep = double.NaN;
+        public double far = double.NaN;
+        public double edge = double.NaN;
+        public double shy = double.NaN;
+        public double herd = double.NaN;
+        public double near = double.NaN;
+        public double need = double.NaN;
+        public double join = double.NaN;
+        public double reach = double.NaN;
+        public double stir = double.NaN;
+        public double @lock = double.NaN;
+        public double least = double.NaN;
+        public double creep = double.NaN;
+        public double march = double.NaN;
+        public double step = double.NaN;
+        public double halt = double.NaN;
+        public double fly = double.NaN;
+        public double @long = double.NaN;
+        public double past = double.NaN;
+        public double wide = double.NaN;
+        public double sweep = double.NaN;
+        public double bite = double.NaN;
+        public double each = double.NaN;
+        public double most = double.NaN;
+        public double[] calm;
     }
 
     public sealed partial class EnemyDefStraw

@@ -85,6 +85,11 @@ namespace Twilight.Core
                 if (T(D.jab) && countAlive(s, type) >= D.jab.max) continue;   // so many herons about at once
                 if (T(D.moth) && countAlive(s, type) >= D.moth.max) continue;   // so many fire moths about at once
                 if (T(D.toss) && countAlive(s, type) >= D.toss.max) continue;   // so many reapers in the rye at once
+                if (T(D.plague))   // Саранча: a lot at a time, a while between them, so many about at once
+                {
+                    if (s.t < s.locNext || countAlive(s, type) + D.plague.lot > D.plague.max) continue;
+                    s.locNext = s.t + D.plague.gap; s.locLots++;
+                }
                 if (T(D.elk))   // so many elks in the wood at once, and one comes only so often
                 {
                     if (s.t < s.elkNext || countAlive(s, type) >= D.elk.max) continue;
@@ -106,6 +111,7 @@ namespace Twilight.Core
                 // pack hunters arrive together, fanned out around the first one
                 for (int i = 1; i < Or(pack, 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
                 if (T(D.howl)) for (int i = 0; i < D.howl.brood; i++) spawnEnemy(s, D.howl.kin, e.x + (s.rng() - 0.5) * 30, e.y + (s.rng() - 0.5) * 30);   // her wolves
+                if (T(D.plague)) for (int i = 1; i < D.plague.lot; i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 40, e.y + (s.rng() - 0.5) * 40);   // the rest of the lot
             }
             if (s.endless && nightMinute(s) > s.nightMin)
             {   // Ночь крепнет: it begins, then a toll at each full minute of it
@@ -163,7 +169,7 @@ namespace Twilight.Core
             {
                 s.nextElite += CONFIG.elite.every * (hasOmen(s, "hunt") ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
                 var et = pickEnemyType(s);
-                while (T(ENEMIES[et].elk)) et = pickEnemyType(s);   // Сохатый is no one's champion
+                while (T(ENEMIES[et].elk) || T(ENEMIES[et].plague)) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust
                 makeElite(s, spawnEnemy(s, et));
                 s.events.Add("elite");
             }

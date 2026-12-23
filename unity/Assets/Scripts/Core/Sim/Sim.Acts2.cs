@@ -685,15 +685,35 @@ namespace Twilight.Core
               double dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
               if (dd < bd) { bd = dd; best = o; }
             });
+            if (best == null && P.feed != null)   // Саранча: no spell about, but a locust sitting in the rye
+            {
+              bd = P.feed.reach * P.feed.reach;
+              forEnemiesNear(s, e.x, e.y, P.feed.reach, o => {
+                if (o.dead || o.prop || !T(ENEMIES[o.type].plague) || o.state == "swarm") return;
+                double dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+                if (dd < bd) { bd = dd; best = o; }
+              });
+              if (best != null) s.locHunts++;
+            }
+            else if (best != null) s.rookDives++;
             if (best == null) return (vx, vy);
-            e.state = "peck"; e.peckId = best.id; s.rookDives++;
+            e.state = "peck"; e.peckId = best.id;
             if (s.t - s.rookSndT >= 0.25 && Abs(e.x - h.x) < s.view.w / 2 + 10 && Abs(e.y - h.y) < s.view.h / 2 + 10) { s.rookSndT = s.t; s.events.Add("rookdive"); }
           }
           var c = s.enemies.Find(q => q.id == e.peckId);
-          if (c == null || c.dead || c.state != "cast") { e.state = null; e.peckCd = P.rest; return (vx, vy); }
-          double tx = c.x + (h.x - c.x > 0 ? 5 : -5), ty = c.y - 6, gx = tx - e.x, gy = ty - e.y, gd = Or(Hypot(gx, gy), 1);
+          bool grub = c != null && T(ENEMIES[c.type].plague);   // Саранча: it is after a locust
+          if (c == null || c.dead || (grub ? c.state == "swarm" : c.state != "cast")) { e.state = null; e.peckCd = P.rest; return (vx, vy); }
+          double tx = grub ? c.x : c.x + (h.x - c.x > 0 ? 5 : -5), ty = grub ? c.y : c.y - 6, gx = tx - e.x, gy = ty - e.y, gd = Or(Hypot(gx, gy), 1);
           e.cdx = gx / gd; e.cdy = gy / gd;
           if (gd > P.hit + P.dash * dt) return (gx / gd * P.dash, gy / gd * P.dash);
+          if (grub)   // and swallows it: what it carried falls to the ground
+          {
+            e.x = tx; e.y = ty; e.state = null; e.peckCd = P.feed.rest; s.locPecked++;
+            addFx(s, new Fx { type = "locpeck", x = tx, y = ty, t = 0, life = 0.45 });
+            if (Abs(tx - h.x) < s.view.w / 2 + 10 && Abs(ty - h.y) < s.view.h / 2 + 10) s.events.Add("locpeck");
+            var src = s.dmgSrc; s.dmgSrc = null; c.hp = 0; killEnemy(s, c); s.dmgSrc = src;
+            return (0, 0);
+          }
           e.x = tx; e.y = ty; e.state = null; e.peckCd = P.rest; s.rookPecks++;   // the beak finds the glow
           addFx(s, new Fx { type = "rookpeck", x = tx, y = ty, t = 0, life = 0.6 });
           if (Abs(tx - h.x) < s.view.w / 2 + 10 && Abs(ty - h.y) < s.view.h / 2 + 10) s.events.Add("rookpeck");
@@ -1043,6 +1063,136 @@ namespace Twilight.Core
           for (int i = 0; i < s.enemies.Count; i++) { var o = s.enemies[i]; if (o.den == L.id && !o.dead) { packLeave(o); o.fearT = Max(Or(o.fearT, 0), K.scare); n++; } }
           s.packFelled++; s.packScared += n;
           if (T(n)) s.events.Add("packlost");
+        }
+        // ---------- Саранча (ENEMIES.locust.plague) ----------
+        // `s.plague`: the one swarm there may be: `st` stir (dark, the lane follows the hero till `lock`) or fly, `t` s left of
+        // it, (x, y) its middle, (ux, uy) and `len` its lane, `n` of them, `hit`: it has struck him. Its locusts carry its id in
+        // `plg`; `calmT`: spent, not to be counted. One with its wits about it can be counted:
+        internal static bool plagueFit(Foe o) => !o.dead && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
+        internal static void plagueLeave(Game s, Foe o)   // on its own again, green and spent
+        {
+          var K = ENEMIES[o.type].plague;
+          o.plg = 0; o.calmT = K.calm[0] + s.rng() * (K.calm[1] - K.calm[0]); o.hopT = 0; o.sitT = 0;
+          if (o.state == "stir" || o.state == "swarm") o.state = null;
+        }
+        internal static void plagueSystem(Game s, double dt)
+        {
+          var h = s.hero; var K = ENEMIES["locust"].plague; var all = s.enemies.FindAll(e => !e.dead && T(ENEMIES[e.type].plague));
+          var P = s.plague;
+          foreach (var o in all) if (T(o.plg) && (P == null || o.plg != P.id || !plagueFit(o))) plagueLeave(s, o);
+          if (P == null)
+          {
+            if ((s.plagueT -= dt) > 0 || s.over || h.hp <= 0) return;
+            s.plagueT = 0.2;
+            var free = all.FindAll(o => !(o.calmT > 0) && !T(o.state) && plagueFit(o));
+            foreach (var o in free)
+            {
+              if (Hypot(o.x - h.x, o.y - h.y) > K.reach || free.FindAll(q => Hypot(q.x - o.x, q.y - o.y) <= K.near).Count < K.need) continue;
+              var id = ++s.plagueN; var heap = free.FindAll(q => Hypot(q.x - o.x, q.y - o.y) <= K.join);
+              foreach (var q in heap) { q.plg = id; q.state = "stir"; q.hopT = 0; }
+              s.plague = new Plague { id = id, st = "stir", t = K.stir, x = o.x, y = o.y, ux = 0, uy = 1, len = 0, n = heap.Count, hit = false };
+              plagueAim(s, s.plague, heap, K); s.locStirs++; s.events.Add("locstir");
+              return;
+            }
+            return;
+          }
+          var pk = all.FindAll(o => o.plg == P.id);
+          P.n = pk.Count; P.t -= dt;
+          if (P.st == "stir")
+          {
+            if (P.n < K.least)   // too few of them left to rise
+            {
+              foreach (var o in pk) plagueLeave(s, o);
+              s.plague = null; s.locBreaks++; s.events.Add("locbreak");
+              return;
+            }
+            if (P.t > K.@lock) plagueAim(s, P, pk, K);
+            if (P.t > 0) return;
+            foreach (var o in pk) plagueSlot(P, K, o);   // up, all at once
+            P.st = "fly"; P.t = P.len / K.fly; s.locFlights++; s.locBest = Max(s.locBest, P.n); s.events.Add("locfly");
+            addFx(s, new Fx { type = "locrise", x = P.x, y = P.y, t = 0, life = 0.6, seed = P.id });
+            return;
+          }
+          P.x += P.ux * K.fly * dt; P.y += P.uy * K.fly * dt;
+          foreach (var o in all)   // a green one under it is swept along
+          {
+            if (T(o.plg) || o.calmT > 0 || !plagueFit(o) || Hypot(o.x - P.x, o.y - P.y) > K.sweep) continue;
+            o.plg = P.id; o.hopT = 0; plagueSlot(P, K, o); pk.Add(o); P.n++; s.locSwept++; s.locBest = Max(s.locBest, P.n);
+          }
+          if (!P.hit && h.iframes <= 0 && !(h.dashT > 0) && !T(h.fly) && h.hp > 0 && !s.over) foreach (var o in pk)
+          {
+            if (Hypot(o.x - h.x, o.y - h.y) >= o.r + h.r) continue;
+            P.hit = true;
+            if (hurtHero(s, o.dmg * (K.bite + K.each * Min(K.most, P.n)), o.type, o.x, o.y)) { s.locHits++; s.events.Add("lochit"); }
+            break;
+          }
+          if (P.t > 0 && P.n > 0) return;
+          foreach (var o in pk) plagueLeave(s, o);   // down again beyond him, or none left
+          if (P.n > 0) { s.events.Add("locland"); addFx(s, new Fx { type = "locrise", x = P.x, y = P.y, t = 0, life = 0.6, seed = P.id + 40 }); } else s.locFelled++;
+          s.plague = null;
+        }
+        // its place in the swarm: where it was, drawn in to the width of the lane
+        internal static void plagueSlot(Plague P, EnemyDefPlague K, Foe o)
+        {
+          double rx = o.x - P.x, ry = o.y - P.y;
+          o.state = "swarm"; o.slA = Max(-16, Min(16, rx * P.ux + ry * P.uy)); o.slS = Max(-K.wide, Min(K.wide, ry * P.ux - rx * P.uy));
+        }
+        // the swarm's middle, and its lane: to where he will be when they get there, and `past` beyond
+        internal static void plagueAim(Game s, Plague P, List<Foe> pk, EnemyDefPlague K)
+        {
+          var h = s.hero;
+          double x = 0, y = 0;
+          foreach (var o in pk) { x += o.x; y += o.y; }
+          P.x = x / pk.Count; P.y = y / pk.Count;
+          double v = h.moving ? CONFIG.hero.speed * s.stats.speed : 0;
+          double tx = h.x - P.x, ty = h.y - P.y, d = Or(Hypot(tx, ty), 1);
+          for (int i = 0; i < 4; i++)   // the longer the way, the farther he gets meanwhile
+          {
+            double run = v * (d / K.fly + K.@lock);
+            tx = h.x + h.dirX * run - P.x; ty = h.y + h.dirY * run - P.y; d = Or(Hypot(tx, ty), 1);
+          }
+          P.ux = tx / d; P.uy = ty / d; P.len = Min(K.@long, d) + K.past;
+        }
+        // one of them: shivering in the heap (stir), in its place in the swarm (swarm), or hopping about on its own
+        internal static (double, double) locustAct(Game s, Foe e, double dt, double dx, double dy, double d, double slow)
+        {
+          var K = ENEMIES[e.type].plague; var P = s.plague; var h = s.hero;
+          if (e.calmT > 0) e.calmT -= dt;
+          if (e.state == "stir")
+          {
+            double qx = P.x - e.x, qy = P.y - e.y, qd = Hypot(qx, qy), hx = h.x - P.x, hy = h.y - P.y, hd = Or(Hypot(hx, hy), 1);
+            double go = P.t > K.@lock && hd > K.halt && ((K.stir - P.t) / K.step) % 1 < 0.7 ? K.march / 0.7 : 0, cr = qd > K.wide * (0.15 + 0.85 * (e.phase % 1)) ? K.creep / qd : 0;   // (some in the middle, some at the rim)
+            e.cdx = P.ux; e.cdy = P.uy;
+            return ((hx / hd * go + qx * cr) * slow, (hy / hd * go + qy * cr) * slow);
+          }
+          if (e.state == "swarm")
+          {
+            double sx = P.x + P.ux * e.slA - P.uy * e.slS - e.x, sy = P.y + P.uy * e.slA + P.ux * e.slS - e.y;
+            e.cdx = P.ux; e.cdy = P.uy;
+            return ((P.ux * K.fly + Max(-60, Min(60, sx * 5))) * slow, (P.uy * K.fly + Max(-60, Min(60, sy * 5))) * slow);
+          }
+          if (e.hopT > 0) { e.hopT -= dt; return (e.hopX * slow, e.hopY * slow); }
+          if ((e.sitT = Or(e.sitT, 0) - dt) > 0) return (0, 0);
+          double tx = 0, ty = 0, L = K.leap;
+          if (d < K.shy) { tx = -dx; ty = -dy; }   // he is almost on top of it
+          else if (e.calmT > 0 && d < K.keep) { double a = s.rng() * PI * 2; tx = Cos(a) - dx / d * 0.6; ty = Sin(a) - dy / d * 0.6; }   // spent: anywhere, off from him rather
+          else   // to its place `keep` off him, on the side its kind are on, and towards them
+          {
+            double cx = 0, cy = 0; int n = 0;
+            for (int i = 0; i < s.enemies.Count; i++) { var o = s.enemies[i]; if (o.type == e.type && !o.dead && !T(o.state) && !(o.calmT > 0) && Hypot(o.x - e.x, o.y - e.y) < K.herd) { cx += o.x; cy += o.y; n++; } }
+            if (n > 0) { cx /= n; cy /= n; } else { cx = e.x; cy = e.y; }
+            double ux = cx - h.x, uy = cy - h.y;
+            if (s.view.h > s.view.w) ux *= 0.5; else uy *= 0.5;   // rather where the screen is longer
+            double ul = Or(Hypot(ux, uy), 1), hw = s.view.w / 2 - K.edge, hh = s.view.h / 2 - K.edge;
+            double gx = h.x + Max(-hw, Min(hw, ux / ul * K.keep)), gy = h.y + Max(-hh, Min(hh, uy / ul * K.keep));
+            tx = (gx + cx) / 2 - e.x; ty = (gy + cy) / 2 - e.y;
+            L = Min(K.leap, Hypot(tx, ty) + 6);
+          }
+          double an = Atan2(ty, tx) + (s.rng() - 0.5) * 0.9, v = L * (0.8 + s.rng() * 0.3) / K.hop;
+          e.hopX = Cos(an) * v; e.hopY = Sin(an) * v; e.hopT = K.hop;
+          e.sitT = d > K.keep + K.far ? 0.04 : K.rest[0] + s.rng() * (K.rest[1] - K.rest[0]);
+          e.cdx = e.hopX < 0 ? -1 : 1; e.cdy = 0;
+          return (e.hopX * slow, e.hopY * slow);
         }
         // she herself: in from afar at her own pace, then `keep` off him, on the side where the screen is longer
         internal static (double, double) shewolfAct(Game s, Foe e, double dx, double dy, double d, double slow)

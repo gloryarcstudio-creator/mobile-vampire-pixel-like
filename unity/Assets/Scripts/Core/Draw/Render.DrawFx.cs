@@ -77,6 +77,24 @@ namespace Twilight.Core
               l.fillStyle = "#e8e0cc"; l.fillRect(Round(x + Cos(an) * (2 + q * 6)), Round(y + Sin(an) * (2 + q * 6) + q * q * 4), 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "locrise") {   // Саранча: chaff and bits of ear thrown up where a swarm leaves the ground or comes down
+            double k = f.t / f.life;
+            for (int i = 0; i < 16; i++) {
+              double a = hash(i, f.seed) * 6.28, R = (4 + hash(i, f.seed + 1) * 14) * PPU * (0.5 + k * 0.7), z = Sin(PI * Min(1, k * 1.15)) * (6 + hash(i, f.seed + 2) * 12);
+              double x = Round(X(f.x) + Cos(a) * R), y = Round(Y(f.y) + 5 + Sin(a) * R * 0.55 - z);
+              l.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4;
+              l.fillStyle = "#5a3c14"; l.fillRect(x, y + 1, 2, 1); l.fillStyle = i % 3 != 0 ? "#f2d078" : "#fff2b8"; l.fillRect(x, y, i % 2 != 0 ? 2 : 1, 1);
+            }
+            l.globalAlpha = 1;
+          } else if (f.type == "locpeck") {   // Саранча: a rook has one: the beak's flash, a green leg and a wing falling
+            double k = f.t / f.life, x = Round(X(f.x)), y = Round(Y(f.y));
+            if (k < 0.3) { l.fillStyle = "#ffffff"; l.fillRect(x - 2, y, 5, 1); l.fillRect(x, y - 2, 1, 5); }
+            l.globalAlpha = 1 - k * k;
+            for (int i = 0; i < 6; i++) {
+              double a = i * 1.05 + 0.4, R = 3 + k * (7 + i % 3 * 3);
+              l.fillStyle = i % 2 != 0 ? "#2a4a18" : "#a8d850"; l.fillRect(Round(x + Cos(a) * R), Round(y + Sin(a) * R * 0.7 + k * k * 9), i % 3 != 0 ? 1 : 2, i % 3 != 0 ? 2 : 1);
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "harvcut") {   // Жница's sickle cut: a pale slash across its way, a few red (or straw) flecks flung on
             double k = f.t / f.life, x = X(f.x), y = Y(f.y), ca = Cos(f.a), sa = Sin(f.a);
             l.globalAlpha = 1 - k;

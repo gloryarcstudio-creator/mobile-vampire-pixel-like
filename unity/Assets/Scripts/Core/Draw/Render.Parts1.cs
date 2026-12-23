@@ -421,6 +421,34 @@ namespace Twilight.Core
           }
           l.globalAlpha = 1;
         }
+        // Саранча: the band on the ground under the lane of a heap about to rise (and what is left of it while the swarm flies)
+        static void plagueLane(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var P = s.plague; var K = ENEMIES["locust"].plague; bool stir = P.st == "stir"; double k = stir ? 1 - P.t / K.stir : 1, len = (stir ? P.len : P.t * K.fly) * PPU, hw = (K.wide + 3) * PPU;
+          double cx = X(P.x), cy = Y(P.y) + 5, ux = P.ux, uy = P.uy;
+          if (len < 4) return;
+          l.fillStyle = "rgba(150,40,16," + (stir ? 0.1 + 0.16 * k : 0.12).toFixed(3) + ")";
+          l.beginPath(); l.moveTo(cx - uy * hw, cy + ux * hw); l.lineTo(cx + ux * len - uy * hw, cy + uy * len + ux * hw); l.lineTo(cx + ux * len + uy * hw, cy + uy * len - ux * hw); l.lineTo(cx + uy * hw, cy - ux * hw); l.closePath(); l.fill();
+          if (!stir) return;
+          double run = s.t * (P.t <= K.@lock ? 90 : 34) % 22;
+          for (double r = 14 + run; r < len; r += 22) {   // chevrons, pointing the way it will go
+            double q = Min(1, Min((r - 10) / 20, (len - r) / 24)) * (0.3 + 0.5 * k); string c = P.t <= K.@lock ? "255,214,130" : "255,140,70";
+            foreach (var (o, col) in new[] { (1, "rgba(40,14,10," + (q * 0.7).toFixed(3) + ")"), (0, "rgba(" + c + "," + q.toFixed(3) + ")") }) {
+              l.fillStyle = col;
+              for (int i = -7; i <= 7; i++) { double b = r - Abs(i) * 0.8; l.fillRect(Round(cx + ux * b - uy * i) - 1, Round(cy + uy * b + ux * i) - 1 + o, 2, 2); }
+            }
+          }
+        }
+        // ...and the haze of small fry round the big ones: a cloud of dark specks that gathers over the heap and flies with it
+        static void plagueCloud(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var P = s.plague; var K = ENEMIES["locust"].plague; bool fly = P.st == "fly", ice = s.freezeT > 0; double k = fly ? 1 : Max(0, 1 - P.t / (K.stir * 0.7)), n = Round(k * (10 + P.n * 3)), t = ice ? 0 : s.t;
+          for (int i = 0; i < n; i++) {
+            double a = t * (2.2 + hash(i, 3) * 2.6) * (i % 2 != 0 ? 1 : -1) + hash(i, 5) * 6.28, R = (5 + hash(i, 7) * (K.wide + 7)) * PPU, back = fly ? hash(i, 11) * 26 : 0;
+            double x = Round(X(P.x) + Cos(a) * R - P.ux * back), y = Round(Y(P.y) - (fly ? 13 : 4 + k * 9) + Sin(a) * R * 0.6 - P.uy * back + Sin(t * 13 + i) * 2);
+            l.fillStyle = "#1a0c12"; l.fillRect(x - 1, y, 3, 1); l.fillStyle = Floor(t * 20 + i) % 2 != 0 ? "#e8b85a" : "#7a3e1c"; l.fillRect(x - 1 + i % 2, y - 1, 2, 1);
+          }
+        }
         // Жница's sickle flying its loop: a faint streak along the way it came, its shadow on the ground, the sickle spinning
         static void drawSerp(Game s, Hazard z, Func<double, double> X, Func<double, double> Y)
         {

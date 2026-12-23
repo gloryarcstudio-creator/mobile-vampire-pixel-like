@@ -375,6 +375,32 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Саранча: the band on the ground under the lane of a heap about to rise (and what is left of it while the swarm flies)
+  function plagueLane(s, X, Y) {
+    const P = s.plague, K = ENEMIES.locust.plague, stir = P.st === 'stir', k = stir ? 1 - P.t / K.stir : 1, len = (stir ? P.len : P.t * K.fly) * PPU, hw = (K.wide + 3) * PPU;
+    const cx = X(P.x), cy = Y(P.y) + 5, ux = P.ux, uy = P.uy;
+    if (len < 4) return;
+    l.fillStyle = `rgba(150,40,16,${(stir ? 0.1 + 0.16 * k : 0.12).toFixed(3)})`;
+    l.beginPath(); l.moveTo(cx - uy * hw, cy + ux * hw); l.lineTo(cx + ux * len - uy * hw, cy + uy * len + ux * hw); l.lineTo(cx + ux * len + uy * hw, cy + uy * len - ux * hw); l.lineTo(cx + uy * hw, cy - ux * hw); l.closePath(); l.fill();
+    if (!stir) return;
+    const run = s.t * (P.t <= K.lock ? 90 : 34) % 22;
+    for (let r = 14 + run; r < len; r += 22) {   // chevrons, pointing the way it will go
+      const q = Math.min(1, (r - 10) / 20, (len - r) / 24) * (0.3 + 0.5 * k), c = P.t <= K.lock ? '255,214,130' : '255,140,70';
+      for (const [o, col] of [[1, `rgba(40,14,10,${(q * 0.7).toFixed(3)})`], [0, `rgba(${c},${q.toFixed(3)})`]]) {
+        l.fillStyle = col;
+        for (let i = -7; i <= 7; i++) { const b = r - Math.abs(i) * 0.8; l.fillRect(Math.round(cx + ux * b - uy * i) - 1, Math.round(cy + uy * b + ux * i) - 1 + o, 2, 2); }
+      }
+    }
+  }
+  // ...and the haze of small fry round the big ones: a cloud of dark specks that gathers over the heap and flies with it
+  function plagueCloud(s, X, Y) {
+    const P = s.plague, K = ENEMIES.locust.plague, fly = P.st === 'fly', k = fly ? 1 : Math.max(0, 1 - P.t / (K.stir * 0.7)), n = Math.round(k * (10 + P.n * 3)), ice = s.freezeT > 0, t = ice ? 0 : s.t;
+    for (let i = 0; i < n; i++) {
+      const a = t * (2.2 + hash(i, 3) * 2.6) * (i % 2 ? 1 : -1) + hash(i, 5) * 6.28, R = (5 + hash(i, 7) * (K.wide + 7)) * PPU, back = fly ? hash(i, 11) * 26 : 0;
+      const x = Math.round(X(P.x) + Math.cos(a) * R - P.ux * back), y = Math.round(Y(P.y) - (fly ? 13 : 4 + k * 9) + Math.sin(a) * R * 0.6 - P.uy * back + Math.sin(t * 13 + i) * 2);
+      l.fillStyle = '#1a0c12'; l.fillRect(x - 1, y, 3, 1); l.fillStyle = Math.floor(t * 20 + i) % 2 ? '#e8b85a' : '#7a3e1c'; l.fillRect(x - 1 + i % 2, y - 1, 2, 1);
+    }
+  }
   // Жница's sickle flying its loop: a faint streak along the way it came, its shadow on the ground, the sickle spinning
   function drawSerp(s, z, X, Y) {
     const cx = X(z.x), cy = Y(z.y);
@@ -1639,6 +1665,16 @@ function createRenderer(canvas) {
     if (d.howl) return a.state === 'howl' && !ice ? 4 + (a.stateT > d.howl.tell - 0.2 ? 0 : Math.floor(t * 7) % 2) : fr % 4;
     return !a.state ? fr : ice ? 0 : Math.floor(t * (a.state === 'ringrush' ? 16 : 5) + a.phase);
   }
+  // Саранча (ENEMIES.*.plague): how high it is (in a hop on its own, in the hops of the heap going after him, in the air with
+  // the swarm), and what it looks like: green 0–1 sitting, 2 in a hop; dark in the heap, each turning in its own time; winged
+  function locustLift(a, K, P, t) {
+    if (a.state === 'swarm') return 13 + Math.round(Math.sin(t * 11 + a.phase * 5) * 2.5);
+    if (a.state === 'stir' && P) { const q = (K.stir - P.t) / K.step % 1; return P.t > K.lock && q < 0.7 ? Math.round(Math.sin(Math.PI * q / 0.7) * 6) : 0; }
+    return a.hopT > 0 ? Math.round(Math.sin(Math.PI * (1 - a.hopT / K.hop)) * 7) : 0;
+  }
+  const locustDark = (a, K, P) => a.state === 'stir' && P && K.stir - P.t > a.phase * 0.05 % 0.45;
+  function locustPose(a, K, P) { return a.state === 'swarm' ? 'locustFly' : locustDark(a, K, P) ? 'locustDark' : 'locust'; }
+  function locustFrame(a, K, P, t, ice) { return ice ? 0 : a.state === 'swarm' ? Math.floor(t * 22 + a.phase) : a.state === 'stir' ? Math.floor(t * 24 + a.phase) % 2 : a.hopT > 0 ? 2 : Math.floor(t * 2.2 + a.phase) % 5 === 0 ? 1 : 0; }
   function crowFrame(a, G, ice) {
     if (ice || a.state !== 'hop') return 0;
     const q = a.hopP / (G.hop / (G.hop + G.rest));
@@ -4757,6 +4793,8 @@ function createRenderer(canvas) {
       l.fillStyle = `rgba(44,54,92,${(0.6 * (1 - k)).toFixed(3)})`;
       l.fillRect(px - 1, py, 3, 2); l.fillRect(px + Math.round(f.dx * 3) - 1, py + Math.round(f.dy * 3) - 1, 1, 1); l.fillRect(px + Math.round(f.dx * 3) + 1, py + Math.round(f.dy * 3) - 1, 1, 1);
     }
+    // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
+    if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     // Седая волчица: once the pack crouches, paw prints run out from each wolf to the spot they have their eyes on, and a
     // ring closes on it
     for (const e of s.enemies) {
@@ -6181,6 +6219,7 @@ function createRenderer(canvas) {
       if (a.illusion) { /* Двоящаяся элита: a double is haze and casts no shadow — the one tell of the real one */ }
       else if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
+      else if (d.plague) shadow(sx, sy + sz.h / 2 - 1, a.state === 'swarm' ? 9 : 11);   // Саранча: its shadow stays on the ground
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       if (a.rallyT > 0 && !ice && !a.state) {   // rallied by a banner: crimson streaks flying off behind it as it marches
@@ -6202,7 +6241,7 @@ function createRenderer(canvas) {
       }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
       const fr = ice || held ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
-      const bob = ice ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
+      const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
         const tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35, j = tw ? (Math.floor(s.t * 26) % 2 ? 1 : -1) : 0;
@@ -6249,7 +6288,7 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
@@ -6258,6 +6297,7 @@ function createRenderer(canvas) {
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
+        + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0);   // Тонкий лёд: sunk to the chest
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
@@ -6396,10 +6436,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -6471,7 +6511,7 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pose = d.plague ? locustPose(a, d.plague, s.plague) : a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
@@ -6720,6 +6760,10 @@ function createRenderer(canvas) {
     const edges = (ox, oy, ux, uy, from, len, half, col, a, dash, off) => {   // both sides of a lane running from (ox, oy) along (ux, uy)
       for (const o of half ? [-half, half] : [0]) lane(ox + ux * from - uy * o, oy + uy * from + ux * o, ox + ux * len - uy * o, oy + uy * len + ux * o, col, a, dash, off);
     };
+    if (s.plague && s.plague.st === 'stir') {   // Саранча: the lane of the swarm, dashed while it follows the hero, solid and blinking once set
+      const P = s.plague, K = ENEMIES.locust.plague, k = 1 - P.t / K.stir, set = P.t <= K.lock, ex = X(P.x), ey = Y(P.y) + 5, len = P.len * PPU;
+      if (onScreen(ex, ey, len)) edges(ex, ey, P.ux, P.uy, 10, len, (K.wide + 3) * PPU, set && Math.floor(s.t * 16) % 2 ? '255,236,190' : '255,80,50', set ? 0.85 : 0.25 + 0.45 * k, set ? [] : [4, 3], set ? 0 : -s.t * 30);
+    }
     for (const e of s.enemies) {
       if (e.dead) continue;
       const d = ENEMIES[e.type];
@@ -7531,6 +7575,7 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && z.kind === 'burr' && !z.lay) drawBurr(s, z, X, Y);   // Репейная элита: burrs in flight
     if (!(s.freezeT > 0)) for (const e of s.enemies) if (e.trait === 'leech' && e.sipIn && !e.dead) leechStream(s, e, X, Y);   // Элита-пиявка drinking
     for (const z of s.hazards) if (!z.dead && z.kind === 'serp') drawSerp(s, z, X, Y);   // Жница: sickles on their loops
+    if (s.plague) plagueCloud(s, X, Y);   // Саранча: the haze round a swarm
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
       else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
@@ -9765,6 +9810,24 @@ function createRenderer(canvas) {
         if (k < 0.5) for (let i = 0; i < 3; i++) {   // chips of old bone
           const q = k / 0.5, an = f.a + Math.PI + (i - 1) * 0.8;
           l.fillStyle = '#e8e0cc'; l.fillRect(Math.round(x + Math.cos(an) * (2 + q * 6)), Math.round(y + Math.sin(an) * (2 + q * 6) + q * q * 4), 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'locrise') {   // Саранча: chaff and bits of ear thrown up where a swarm leaves the ground or comes down
+        const k = f.t / f.life;
+        for (let i = 0; i < 16; i++) {
+          const a = hash(i, f.seed) * 6.28, R = (4 + hash(i, f.seed + 1) * 14) * PPU * (0.5 + k * 0.7), z = Math.sin(Math.PI * Math.min(1, k * 1.15)) * (6 + hash(i, f.seed + 2) * 12);
+          const x = Math.round(X(f.x) + Math.cos(a) * R), y = Math.round(Y(f.y) + 5 + Math.sin(a) * R * 0.55 - z);
+          l.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4;
+          l.fillStyle = '#5a3c14'; l.fillRect(x, y + 1, 2, 1); l.fillStyle = i % 3 ? '#f2d078' : '#fff2b8'; l.fillRect(x, y, i % 2 ? 2 : 1, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'locpeck') {   // Саранча: a rook has one: the beak's flash, a green leg and a wing falling
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y));
+        if (k < 0.3) { l.fillStyle = '#ffffff'; l.fillRect(x - 2, y, 5, 1); l.fillRect(x, y - 2, 1, 5); }
+        l.globalAlpha = 1 - k * k;
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.05 + 0.4, R = 3 + k * (7 + i % 3 * 3);
+          l.fillStyle = i % 2 ? '#2a4a18' : '#a8d850'; l.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * 0.7 + k * k * 9), i % 3 ? 1 : 2, i % 3 ? 2 : 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'harvcut') {   // Жница's sickle cut: a pale slash across its way, a few red (or straw) flecks flung on

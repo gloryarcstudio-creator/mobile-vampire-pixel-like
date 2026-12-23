@@ -61,6 +61,10 @@ namespace Twilight.Core
         {   // both sides of a lane running from (ox, oy) along (ux, uy)
           foreach (var o in T(half) ? new[] { -half, half } : new[] { 0.0 }) lane(ox + ux * from - uy * o, oy + uy * from + ux * o, ox + ux * len - uy * o, oy + uy * len + ux * o, col, a, dash, off);
         }
+        if (s.plague != null && s.plague.st == "stir") {   // Саранча: the lane of the swarm, dashed while it follows the hero, solid and blinking once set
+          var P = s.plague; var K = ENEMIES["locust"].plague; double k = 1 - P.t / K.stir, ex = X(P.x), ey = Y(P.y) + 5, len = P.len * PPU; bool set = P.t <= K.@lock;
+          if (onScreen(ex, ey, len)) edges(ex, ey, P.ux, P.uy, 10, len, (K.wide + 3) * PPU, set && Floor(s.t * 16) % 2 != 0 ? "255,236,190" : "255,80,50", set ? 0.85 : 0.25 + 0.45 * k, set ? new double[] { } : new double[] { 4, 3 }, set ? 0 : -s.t * 30);
+        }
         for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
           if (e.dead) continue;
           var d = ENEMIES[e.type];
@@ -887,6 +891,7 @@ namespace Twilight.Core
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "burr" && !z.lay) drawBurr(s, z, X, Y); }   // Репейная элита: burrs in flight
         if (!(s.freezeT > 0)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "leech" && e.sipIn && !e.dead) leechStream(s, e, X, Y); }   // Элита-пиявка drinking
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && z.kind == "serp") drawSerp(s, z, X, Y); }   // Жница: sickles on their loops
+        if (s.plague != null) plagueCloud(s, X, Y);   // Саранча: the haze round a swarm
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && !T(z.kind)) {
           if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
           else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);

@@ -89,6 +89,7 @@ function createGame(seed, opts = {}) {
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
+    plague: null, plagueN: 0, plagueT: 0, locNext: 0, locLots: 0, locStirs: 0, locBreaks: 0, locFlights: 0, locHits: 0, locBest: 0, locFelled: 0, locSwept: 0, locHunts: 0, locPecked: 0,   // Саранча: the swarm there is, its number, when to look for one, when another lot may come; lots, times they darkened, lost heart, rose, struck him, the most at once, swarms felled to the last, swept along, rooks after one, rooks that got one
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
@@ -692,6 +693,10 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].jab && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jab.max) continue;   // so many herons about at once
     if (ENEMIES[type].moth && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].moth.max) continue;   // so many fire moths about at once
     if (ENEMIES[type].toss && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].toss.max) continue;   // so many reapers in the rye at once
+    if (ENEMIES[type].plague) {   // Саранча: a lot at a time, a while between them, so many about at once
+      if (s.t < s.locNext || s.enemies.filter(o => !o.dead && o.type === type).length + ENEMIES[type].plague.lot > ENEMIES[type].plague.max) continue;
+      s.locNext = s.t + ENEMIES[type].plague.gap; s.locLots++;
+    }
     if (ENEMIES[type].elk) {   // so many elks in the wood at once, and one comes only so often
       if (s.t < s.elkNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].elk.max) continue;
       s.elkNext = s.t + ENEMIES[type].elk.gap;
@@ -708,6 +713,7 @@ function spawnSystem(s, dt) {
     // pack hunters arrive together, fanned out around the first one
     for (let i = 1; i < (pack || 0); i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 16, e.y + (s.rng() - 0.5) * 16);
     if (ENEMIES[type].howl) for (let i = 0; i < ENEMIES[type].howl.brood; i++) spawnEnemy(s, ENEMIES[type].howl.kin, e.x + (s.rng() - 0.5) * 30, e.y + (s.rng() - 0.5) * 30);   // her wolves
+    if (ENEMIES[type].plague) for (let i = 1; i < ENEMIES[type].plague.lot; i++) spawnEnemy(s, type, e.x + (s.rng() - 0.5) * 40, e.y + (s.rng() - 0.5) * 40);   // the rest of the lot
   }
   if (s.endless && nightMinute(s) > s.nightMin) {   // Ночь крепнет: it begins, then a toll at each full minute of it
     if (++s.nightMin === 1) s.events.push('nightdeep');
@@ -757,7 +763,7 @@ function spawnSystem(s, dt) {
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
     let et = pickEnemyType(s);
-    while (ENEMIES[et].elk) et = pickEnemyType(s);   // Сохатый is no one's champion
+    while (ENEMIES[et].elk || ENEMIES[et].plague) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust
     makeElite(s, spawnEnemy(s, et));
     s.events.push('elite');
   }
@@ -1722,6 +1728,7 @@ function enemySystem(s, dt) {
   for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].banner && !(s.freezeT > 0)) rally(s, e);   // Павший знаменосец
   const leads = s.enemies.filter(e => !e.dead && !e.illusion && ENEMIES[e.type].howl);   // Седая волчица: the leaders about, each with her pack
   if (!(s.freezeT > 0)) for (const e of leads) packLead(s, e, dt);
+  if (MAPS[s.mapId].roster.includes('locust') && !(s.freezeT > 0)) plagueSystem(s, dt);   // Саранча: do they swarm?
   for (const e of s.enemies) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
@@ -1749,7 +1756,7 @@ function enemySystem(s, dt) {
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way)
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -1881,6 +1888,8 @@ function enemySystem(s, dt) {
       [vx, vy] = shewolfAct(s, e, dx, dy, d, slow);
     } else if (e.den && !lure) {   // a wolf that runs with her
       [vx, vy] = packAct(s, e, dt, dx, dy, d, slow);
+    } else if (def.plague) {
+      [vx, vy] = locustAct(s, e, dt, dx, dy, d, slow);
     } else if (def.hear) {
       [vx, vy] = moleAct(s, e, dt, dx, dy, d, spd, slow);
     } else if (def.gaze) {
@@ -2002,7 +2011,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.lasso || o.bub || (e.chain && o.chain === e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
+      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.lasso || o.bub || (e.chain && o.chain === e.chain) || (e.state === 'swarm') !== (o.state === 'swarm')) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -2026,7 +2035,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -5609,6 +5618,121 @@ function packAct(s, e, dt, dx, dy, d, slow) {
   e.cdx = vx < 0 ? -1 : 1; e.cdy = 0;
   return [vx * v, vy * v];
 }
+// ---------- Саранча (ENEMIES.locust.plague) ----------
+// `s.plague`: the one swarm there may be: `st` 'stir' (dark, shivering, the lane follows the hero till `lock`) or 'fly', `t` s
+// left of it, (x, y) its middle, (ux, uy) and `len` its lane, `n` of them, `hit`: it has struck him. Its locusts carry its
+// id in `plg`; `calmT`: spent, not to be counted. One with its wits about it can be counted:
+const plagueFit = o => !o.dead && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
+function plagueLeave(s, o) {   // on its own again, green and spent
+  const K = ENEMIES[o.type].plague;
+  o.plg = 0; o.calmT = K.calm[0] + s.rng() * (K.calm[1] - K.calm[0]); o.hopT = 0; o.sitT = 0;
+  if (o.state === 'stir' || o.state === 'swarm') o.state = null;
+}
+function plagueSystem(s, dt) {
+  const h = s.hero, K = ENEMIES.locust.plague, all = s.enemies.filter(e => !e.dead && ENEMIES[e.type].plague);
+  const P = s.plague;
+  for (const o of all) if (o.plg && (!P || o.plg !== P.id || !plagueFit(o))) plagueLeave(s, o);
+  if (!P) {
+    if ((s.plagueT -= dt) > 0 || s.over || h.hp <= 0) return;
+    s.plagueT = 0.2;
+    const free = all.filter(o => !(o.calmT > 0) && !o.state && plagueFit(o));
+    for (const o of free) {
+      if (Math.hypot(o.x - h.x, o.y - h.y) > K.reach || free.filter(q => Math.hypot(q.x - o.x, q.y - o.y) <= K.near).length < K.need) continue;
+      const id = ++s.plagueN, pk = free.filter(q => Math.hypot(q.x - o.x, q.y - o.y) <= K.join);
+      for (const q of pk) { q.plg = id; q.state = 'stir'; q.hopT = 0; }
+      s.plague = { id, st: 'stir', t: K.stir, x: o.x, y: o.y, ux: 0, uy: 1, len: 0, n: pk.length, hit: false };
+      plagueAim(s, s.plague, pk, K); s.locStirs++; s.events.push('locstir');
+      return;
+    }
+    return;
+  }
+  const pk = all.filter(o => o.plg === P.id);
+  P.n = pk.length; P.t -= dt;
+  if (P.st === 'stir') {
+    if (P.n < K.least) {   // too few of them left to rise
+      for (const o of pk) plagueLeave(s, o);
+      s.plague = null; s.locBreaks++; s.events.push('locbreak');
+      return;
+    }
+    if (P.t > K.lock) plagueAim(s, P, pk, K);
+    if (P.t > 0) return;
+    for (const o of pk) plagueSlot(P, K, o);   // up, all at once
+    P.st = 'fly'; P.t = P.len / K.fly; s.locFlights++; s.locBest = Math.max(s.locBest, P.n); s.events.push('locfly');
+    addFx(s, { type: 'locrise', x: P.x, y: P.y, t: 0, life: 0.6, seed: P.id });
+    return;
+  }
+  P.x += P.ux * K.fly * dt; P.y += P.uy * K.fly * dt;
+  for (const o of all) {   // a green one under it is swept along
+    if (o.plg || o.calmT > 0 || !plagueFit(o) || Math.hypot(o.x - P.x, o.y - P.y) > K.sweep) continue;
+    o.plg = P.id; o.hopT = 0; plagueSlot(P, K, o); pk.push(o); P.n++; s.locSwept++; s.locBest = Math.max(s.locBest, P.n);
+  }
+  if (!P.hit && h.iframes <= 0 && !(h.dashT > 0) && !h.fly && h.hp > 0 && !s.over) for (const o of pk) {
+    if (Math.hypot(o.x - h.x, o.y - h.y) >= o.r + h.r) continue;
+    P.hit = true;
+    if (hurtHero(s, o.dmg * (K.bite + K.each * Math.min(K.most, P.n)), o.type, o.x, o.y) !== false) { s.locHits++; s.events.push('lochit'); }
+    break;
+  }
+  if (P.t > 0 && P.n) return;
+  for (const o of pk) plagueLeave(s, o);   // down again beyond him, or none left
+  if (P.n) { s.events.push('locland'); addFx(s, { type: 'locrise', x: P.x, y: P.y, t: 0, life: 0.6, seed: P.id + 40 }); } else s.locFelled++;
+  s.plague = null;
+}
+// its place in the swarm: where it was, drawn in to the width of the lane
+function plagueSlot(P, K, o) {
+  const rx = o.x - P.x, ry = o.y - P.y;
+  o.state = 'swarm'; o.slA = Math.max(-16, Math.min(16, rx * P.ux + ry * P.uy)); o.slS = Math.max(-K.wide, Math.min(K.wide, ry * P.ux - rx * P.uy));
+}
+// the swarm's middle, and its lane: to where he will be when they get there, and `past` beyond
+function plagueAim(s, P, pk, K) {
+  const h = s.hero;
+  let x = 0, y = 0;
+  for (const o of pk) { x += o.x; y += o.y; }
+  P.x = x / pk.length; P.y = y / pk.length;
+  const v = h.moving ? CONFIG.hero.speed * s.stats.speed : 0;
+  let tx = h.x - P.x, ty = h.y - P.y, d = Math.hypot(tx, ty) || 1;
+  for (let i = 0; i < 4; i++) {   // the longer the way, the farther he gets meanwhile
+    const run = v * (d / K.fly + K.lock);
+    tx = h.x + h.dirX * run - P.x; ty = h.y + h.dirY * run - P.y; d = Math.hypot(tx, ty) || 1;
+  }
+  P.ux = tx / d; P.uy = ty / d; P.len = Math.min(K.long, d) + K.past;
+}
+// one of them: shivering in the heap (stir), in its place in the swarm (swarm), or hopping about on its own
+function locustAct(s, e, dt, dx, dy, d, slow) {
+  const K = ENEMIES[e.type].plague, P = s.plague, h = s.hero;
+  if (e.calmT > 0) e.calmT -= dt;
+  if (e.state === 'stir') {
+    const gx = P.x - e.x, gy = P.y - e.y, gd = Math.hypot(gx, gy), hx = h.x - P.x, hy = h.y - P.y, hd = Math.hypot(hx, hy) || 1;
+    const go = P.t > K.lock && hd > K.halt && ((K.stir - P.t) / K.step) % 1 < 0.7 ? K.march / 0.7 : 0, cr = gd > K.wide * (0.15 + 0.85 * (e.phase % 1)) ? K.creep / gd : 0;   // (some in the middle, some at the rim)
+    e.cdx = P.ux; e.cdy = P.uy;
+    return [(hx / hd * go + gx * cr) * slow, (hy / hd * go + gy * cr) * slow];
+  }
+  if (e.state === 'swarm') {
+    const tx = P.x + P.ux * e.slA - P.uy * e.slS - e.x, ty = P.y + P.uy * e.slA + P.ux * e.slS - e.y;
+    e.cdx = P.ux; e.cdy = P.uy;
+    return [(P.ux * K.fly + Math.max(-60, Math.min(60, tx * 5))) * slow, (P.uy * K.fly + Math.max(-60, Math.min(60, ty * 5))) * slow];
+  }
+  if (e.hopT > 0) { e.hopT -= dt; return [e.hopX * slow, e.hopY * slow]; }
+  if ((e.sitT = (e.sitT || 0) - dt) > 0) return [0, 0];
+  let tx = 0, ty = 0, a = 0, L = K.leap;
+  if (d < K.shy) { tx = -dx; ty = -dy; }   // he is almost on top of it
+  else if (e.calmT > 0 && d < K.keep) { a = s.rng() * Math.PI * 2; tx = Math.cos(a) - dx / d * 0.6; ty = Math.sin(a) - dy / d * 0.6; }   // spent: anywhere, off from him rather
+  else {   // to its place `keep` off him, on the side its kind are on, and towards them
+    let cx = 0, cy = 0, n = 0;
+    for (const o of s.enemies) if (o.type === e.type && !o.dead && !o.state && !(o.calmT > 0) && Math.hypot(o.x - e.x, o.y - e.y) < K.herd) { cx += o.x; cy += o.y; n++; }
+    if (n) { cx /= n; cy /= n; } else { cx = e.x; cy = e.y; }
+    let ux = cx - h.x, uy = cy - h.y;
+    if (s.view.h > s.view.w) ux *= 0.5; else uy *= 0.5;   // rather where the screen is longer
+    const ul = Math.hypot(ux, uy) || 1, hw = s.view.w / 2 - K.edge, hh = s.view.h / 2 - K.edge;
+    const gx = h.x + Math.max(-hw, Math.min(hw, ux / ul * K.keep)), gy = h.y + Math.max(-hh, Math.min(hh, uy / ul * K.keep));
+    tx = (gx + cx) / 2 - e.x; ty = (gy + cy) / 2 - e.y;
+    L = Math.min(K.leap, Math.hypot(tx, ty) + 6);
+  }
+  const an = Math.atan2(ty, tx) + (s.rng() - 0.5) * 0.9, v = L * (0.8 + s.rng() * 0.3) / K.hop;
+  e.hopX = Math.cos(an) * v; e.hopY = Math.sin(an) * v; e.hopT = K.hop;
+  e.sitT = d > K.keep + K.far ? 0.04 : K.rest[0] + s.rng() * (K.rest[1] - K.rest[0]);
+  e.cdx = e.hopX < 0 ? -1 : 1; e.cdy = 0;
+  return [e.hopX * slow, e.hopY * slow];
+}
 // Слепыш (ENEMIES.mole.hear): blind, it hunts by ear. `e.state`: null (has not heard him: walks in like any foe), 'run'
 // (heard him: runs for him, or for where it last heard him, `e.earX/earY`), 'listen' (lost him: stands and listens),
 // 'sniff' (creeps from spot to spot round where it last heard him, `e.sniffX/sniffY`). The hero is heard while he
@@ -6546,15 +6670,32 @@ function rookPeck(s, e, P, dt, vx, vy) {
       const dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
       if (dd < bd) { bd = dd; best = o; }
     });
+    if (!best && P.feed) {   // Саранча: no spell about, but a locust sitting in the rye
+      bd = P.feed.reach * P.feed.reach;
+      forEnemiesNear(s, e.x, e.y, P.feed.reach, o => {
+        if (o.dead || o.prop || !ENEMIES[o.type].plague || o.state === 'swarm') return;
+        const dd = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+        if (dd < bd) { bd = dd; best = o; }
+      });
+      if (best) s.locHunts++;
+    } else if (best) s.rookDives++;
     if (!best) return [vx, vy];
-    e.state = 'peck'; e.peckId = best.id; s.rookDives++;
+    e.state = 'peck'; e.peckId = best.id;
     if (s.t - s.rookSndT >= 0.25 && Math.abs(e.x - h.x) < s.view.w / 2 + 10 && Math.abs(e.y - h.y) < s.view.h / 2 + 10) { s.rookSndT = s.t; s.events.push('rookdive'); }
   }
   const o = s.enemies.find(q => q.id === e.peckId);
-  if (!o || o.dead || o.state !== 'cast') { e.state = null; e.peckCd = P.rest; return [vx, vy]; }
-  const tx = o.x + (h.x - o.x > 0 ? 5 : -5), ty = o.y - 6, gx = tx - e.x, gy = ty - e.y, gd = Math.hypot(gx, gy) || 1;
+  const grub = !!o && !!ENEMIES[o.type].plague;   // Саранча: it is after a locust
+  if (!o || o.dead || (grub ? o.state === 'swarm' : o.state !== 'cast')) { e.state = null; e.peckCd = P.rest; return [vx, vy]; }
+  const tx = grub ? o.x : o.x + (h.x - o.x > 0 ? 5 : -5), ty = grub ? o.y : o.y - 6, gx = tx - e.x, gy = ty - e.y, gd = Math.hypot(gx, gy) || 1;
   e.cdx = gx / gd; e.cdy = gy / gd;
   if (gd > P.hit + P.dash * dt) return [gx / gd * P.dash, gy / gd * P.dash];
+  if (grub) {   // and swallows it: what it carried falls to the ground
+    e.x = tx; e.y = ty; e.state = null; e.peckCd = P.feed.rest; s.locPecked++;
+    addFx(s, { type: 'locpeck', x: tx, y: ty, t: 0, life: 0.45 });
+    if (Math.abs(tx - h.x) < s.view.w / 2 + 10 && Math.abs(ty - h.y) < s.view.h / 2 + 10) s.events.push('locpeck');
+    const src = s.dmgSrc; s.dmgSrc = null; o.hp = 0; killEnemy(s, o); s.dmgSrc = src;
+    return [0, 0];
+  }
   e.x = tx; e.y = ty; e.state = null; e.peckCd = P.rest; s.rookPecks++;   // the beak finds the glow
   addFx(s, { type: 'rookpeck', x: tx, y: ty, t: 0, life: 0.6 });
   if (Math.abs(tx - h.x) < s.view.w / 2 + 10 && Math.abs(ty - h.y) < s.view.h / 2 + 10) s.events.push('rookpeck');
@@ -6906,7 +7047,7 @@ const ENEMY_BLOOD = { convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a'
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', vole: '#9a7a5a', rook: '#3a3440', sheafman: '#e0c060', strawgolem: '#e8c870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', vole: '#9a7a5a', locust: '#a8c850', rook: '#3a3440', sheafman: '#e0c060', strawgolem: '#e8c870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -10928,6 +11069,7 @@ function loadRun(json) {
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
+  s.plague = s.plague || null; for (const k of ['plagueN', 'plagueT', 'locNext', 'locLots', 'locStirs', 'locBreaks', 'locFlights', 'locHits', 'locBest', 'locFelled', 'locSwept', 'locHunts', 'locPecked']) s[k] = s[k] || 0;   // and before Саранча (C289)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)

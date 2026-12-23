@@ -649,6 +649,14 @@ function createAudio() {
     heronup:  [400, () => { hiss(0, 0.07, 'lowpass', 700, 0.02, 0.7); hiss(0.11, 0.07, 'lowpass', 650, 0.018, 0.7); hiss(0.22, 0.06, 'lowpass', 600, 0.012, 0.7); }],   // Цапля: heavy slow wingbeats as she takes off
     heronaim: [300, () => { tone(260, 190, 0.13, 'sawtooth', 0.008); tone(268, 196, 0.13, 'square', 0.004, 0.01); hiss(0, 0.1, 'bandpass', 900, 0.006, 1.5); }],   // ...a harsh croak as she draws her neck back
     heronjab: [150, () => { hiss(0, 0.06, 'bandpass', 2600, 0.016, 1.2); tone(1100, 1500, 0.025, 'square', 0.004, 0.045); }],   // ...and the swish of the beak, a click at its end
+    // Саранча: a dry rattle that thickens and climbs as the heap darkens; the swarm up and whirring past; its bites; pattering down
+    // into the rye; a rattle that falls apart when too few are left; a rook's beak snapping one up
+    locstir:  [600, () => { for (let i = 0; i < 10; i++) { const t = i * 0.12; hiss(t, 0.04, 'highpass', 3000 + i * 200, 0.004 + i * 0.001, 1); tone(1500 + i * 80, 1700 + i * 90, 0.03, 'square', 0.0012 + i * 0.0004, t + 0.02); } }],
+    locfly:   [400, () => { hiss(0, 1.1, 'bandpass', 1900, 0.05, 1.6, 0.3); for (let i = 0; i < 16; i++) tone(210 + Math.sin(i * 0.9) * 40 + i * 6, 180 + i * 5, 0.055, 'sawtooth', 0.008 * Math.sin(Math.PI * (i + 1) / 17), i * 0.06); }],
+    lochit:   [250, () => { for (let i = 0; i < 5; i++) tone(1500 - i * 160, 500, 0.035, 'square', 0.011, i * 0.03); tone(210, 80, 0.12, 'sawtooth', 0.022); }],
+    locland:  [400, () => { for (let i = 0; i < 6; i++) hiss(i * 0.06, 0.05, 'bandpass', 2600 - i * 220, 0.012 - i * 0.0014, 1.2); }],
+    locbreak: [400, () => { for (let i = 0; i < 6; i++) tone(2300 - i * 260, 1900 - i * 240, 0.04, 'triangle', 0.009 - i * 0.001, i * 0.08); hiss(0.1, 0.2, 'highpass', 3400, 0.006); }],
+    locpeck:  [120, () => { tone(2300, 900, 0.03, 'square', 0.008); hiss(0.02, 0.04, 'highpass', 3600, 0.006); }],
     harvup:   [400, () => { hiss(0, 0.09, 'bandpass', 3200, 0.014, 2.5); hiss(0.12, 0.09, 'bandpass', 3600, 0.014, 2.5); tone(2400, 2600, 0.03, 'square', 0.002, 0.2); }],   // Жница: the whetstone along the blade, twice, and a ring
     harvthrow:[300, () => { [0, 0.18, 0.36, 0.54].forEach((d, i) => hiss(d, 0.09, 'bandpass', 1500 + i * 150, 0.012 - i * 0.002, 1.4)); }],   // ...the sickle whirring away on its loop
     harvcut:  [90, () => { tone(1700, 2300, 0.03, 'square', 0.004); hiss(0, 0.04, 'highpass', 3000, 0.012, 0.7); }],   // ...and a snick as it cuts through a foe

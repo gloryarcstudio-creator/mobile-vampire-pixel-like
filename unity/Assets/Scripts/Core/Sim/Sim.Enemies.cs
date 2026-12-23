@@ -22,6 +22,7 @@ namespace Twilight.Core
             List<Foe> leads = null;   // Седая волчица: the leaders about, each with her pack
             for (int i = 0; i < list.Count; i++) { var e = list[i]; if (!e.dead && !T(e.illusion) && T(ENEMIES[e.type].howl)) (leads ??= new List<Foe>()).Add(e); }
             if (leads != null && !(s.freezeT > 0)) foreach (var e in leads) packLead(s, e, dt);
+            if (Array.IndexOf(MAPS[s.mapId].roster, "locust") >= 0 && !(s.freezeT > 0)) plagueSystem(s, dt);   // Саранча: do they swarm?
             for (int i = 0; i < list.Count; i++)
             {
                 var e = list[i];
@@ -53,7 +54,7 @@ namespace Twilight.Core
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
                 // enemies left far behind wrap around to the front
-                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && (Abs(dx) > farX || Abs(dy) > farY))
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && (Abs(dx) > farX || Abs(dy) > farY))
                 {   // (a statue head stays put)
                     e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
                     dx = h.x - e.x; dy = h.y - e.y;
@@ -187,6 +188,7 @@ namespace Twilight.Core
                 else if (T(def.prowl)) (vx, vy) = leopardAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.howl)) (vx, vy) = shewolfAct(s, e, dx, dy, d, slow);
                 else if (T(e.den) && lure == null) (vx, vy) = packAct(s, e, dt, dx, dy, d, slow);   // a wolf that runs with her
+                else if (T(def.plague)) (vx, vy) = locustAct(s, e, dt, dx, dy, d, slow);
                 else if (T(def.hear)) (vx, vy) = moleAct(s, e, dt, dx, dy, d, spd, slow);
                 else if (T(def.gaze)) (vx, vy) = crowAct(s, e, dt, dx, dy, d, slow);
                 else if (T(def.toss)) (vx, vy) = harvAct(s, e, dt, dx, dy, d, spd);
@@ -340,7 +342,7 @@ namespace Twilight.Core
                     for (int j = 0; j < a.Count; j++)
                     {
                         var o = a[j];
-                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || (T(e.chain) && o.chain == e.chain)) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air
+                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || (T(e.chain) && o.chain == e.chain) || (e.state == "swarm") != (o.state == "swarm")) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
                         double ox = e.x - o.x, oy = e.y - o.y;
                         double rr = e.r + o.r - 1;
                         double dd = ox * ox + oy * oy;
@@ -368,7 +370,7 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+                else if (e.dmg > 0 && h.iframes <= 0 && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run

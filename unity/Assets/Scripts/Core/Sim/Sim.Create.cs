@@ -460,6 +460,7 @@ namespace Twilight.Core
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
                 mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
                 mortarN = 0, mortarLands = 0, mortarHits = 0, mortarKills = 0, mortarBest = 0,
+                plague = null, plagueN = 0, plagueT = 0, locNext = 0, locLots = 0, locStirs = 0, locBreaks = 0, locFlights = 0, locHits = 0, locBest = 0, locFelled = 0, locSwept = 0, locHunts = 0, locPecked = 0,   // Саранча
                 packNext = 0, packHowls = 0, packRushes = 0, packSprung = 0, packBites = 0, packCrashes = 0, packDowned = 0, packBest = 0, packFelled = 0, packScared = 0,
                 elkNext = 0, elkRages = 0, elkCharges = 0, elkGored = 0, elkKills = 0, elkHits = 0, elkLeft = 0, elkCalmed = 0,
                 toadSnaps = 0, toadSndT = -9,

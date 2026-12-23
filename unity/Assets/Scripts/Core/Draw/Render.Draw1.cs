@@ -667,6 +667,8 @@ namespace Twilight.Core
           l.fillStyle = "rgba(44,54,92," + (0.6 * (1 - k)).toFixed(3) + ")";
           l.fillRect(px - 1, py, 3, 2); l.fillRect(px + Round(f.dx * 3) - 1, py + Round(f.dy * 3) - 1, 1, 1); l.fillRect(px + Round(f.dx * 3) + 1, py + Round(f.dy * 3) - 1, 1, 1);
         }
+        // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
+        if (s.plague != null && !(s.freezeT > 0)) plagueLane(s, X, Y);
         // Седая волчица: once the pack crouches, paw prints run out from each wolf to the spot they have their eyes on, and a
         // ring closes on it
         foreach (var e in s.enemies) {

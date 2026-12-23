@@ -468,6 +468,8 @@ namespace Twilight.Core
         public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
         public LShade lshade;
         public double drakeT = double.NaN;   // Драконье яйцо (C288): the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
+        public Plague plague;   // Саранча (C289): the one swarm there may be
+        public double plagueN = double.NaN, plagueT = double.NaN, locNext = double.NaN, locLots = double.NaN, locStirs = double.NaN, locBreaks = double.NaN, locFlights = double.NaN, locHits = double.NaN, locBest = double.NaN, locFelled = double.NaN, locSwept = double.NaN, locHunts = double.NaN, locPecked = double.NaN;
         public Drake drake;
         public double drakeN = double.NaN, drakeTaken = double.NaN, drakeLost = double.NaN, drakeHatched = double.NaN, drakeWarm = double.NaN, drakeGulps = double.NaN, drakeBlows = double.NaN, drakeHits = double.NaN, drakeKills = double.NaN, drakeBest = double.NaN, drakeSips = double.NaN;
         public double samT = double.NaN;   // Самовар (C284): the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
@@ -1124,6 +1126,7 @@ namespace Twilight.Core
         public double sdx = double.NaN, sdy = double.NaN, skT = double.NaN;   // Водомерка: its way, time into the stroke
         public bool skSeen;
         public double prowlT = double.NaN, pawT = double.NaN, leapL = double.NaN;   // Снежный барс: time prowling, to the next pawprint, length of the spring
+        public double plg = double.NaN, calmT = double.NaN, hopT = double.NaN, sitT = double.NaN, hopX = double.NaN, hopY = double.NaN, slA = double.NaN, slS = double.NaN;   // Саранча: its swarm, spent for so long, left of its hop, till the next, its way, its place in the swarm
         public double den = double.NaN, ringG = double.NaN, ringV = double.NaN;   // Седая волчица: a wolf's leader (her id), more room ahead than behind in the ring, how fast it leaps
         public bool led, howlSet;   // ...it has run with her once (and is tougher for it); her wolves crouch, their spot chosen
         public double howlCd = double.NaN, howlX = double.NaN, howlY = double.NaN, howlN = double.NaN, rushT = double.NaN;   // ...till she may howl, the spot, how many crouched, till they meet on it
@@ -1424,6 +1427,14 @@ namespace Twilight.Core
         public double dy = double.NaN;
     }
 
+    // s.plague (Саранча): `st` stir or fly, `t` s left of it, its middle, its lane (ux, uy, `len`), `n` of them, `hit`: it has struck him
+    public sealed partial class Plague
+    {
+        public double id = double.NaN;
+        public string st;
+        public double t = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, len = double.NaN, n = double.NaN;
+        public bool hit;
+    }
     // s.drake (Драконье яйцо): `st` egg, held, hatch, fly, gone, lost; `heat` so far, `fires` near, `part` how cracked; on the
     // wing `aim` where it breathes, `a` where the breath points now, `blow` s of it left, `cd` s to the next, `sip` to the next fire
     public sealed partial class Drake

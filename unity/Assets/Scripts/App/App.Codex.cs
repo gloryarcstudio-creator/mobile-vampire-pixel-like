@@ -238,6 +238,12 @@ namespace Twilight.App
             if (d.gaze != null) traits.Add(("Взгляд", "стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в " + JsNum.ToString(JsMath.Round(d.gaze.far)) + " шагах и ближе скачет к тебе"));
             if (d.tongue != null) traits.Add(("Язык", "сидя между прыжками, ловит колдовской сгусток в " + JsNum.ToString(d.tongue.reach) + " шагах от себя; потом " + JsNum.ToString(d.tongue.cd).Replace(".", ",") + " с переваривает"));
             if (d.jab != null) traits.Add(("Клюв", "ждёт в луже у тебя на пути; подойдёшь на " + JsNum.ToString(d.jab.reach) + " шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на " + JsNum.ToString(d.jab.dmg) + ". Кто первый на линии, тому и удар: врагу " + JsNum.ToString(d.jab.foe) + ", мелочь глотает целиком"));
+            if (d.plague != null)
+            {
+                traits.Add(("Поодиночке", "мирная: скачет поодаль, не кусается и сама от тебя отпрыгивает"));
+                traits.Add(("Рой", "собьются " + JsNum.ToString(d.plague.need) + " и больше, потемнеют и через " + JsNum.ToString(d.plague.stir).Replace('.', ',') + " с пролетят по полосе на земле: чем их больше, тем больнее, восемь жалят на " + JsNum.ToString(JsMath.Round(d.dmg * (d.plague.bite + d.plague.each * 8)))));
+                traits.Add(("Проредить", "останется меньше " + JsNum.ToString(d.plague.least) + ", пока темнеют, и рой не взлетит. Грачи клюют её с земли"));
+            }
             if (d.toss != null) traits.Add(("Серп", "в " + JsNum.ToString(d.toss.near) + " шагах поднимает серп, и на земле ложится петля: серп летит по ней туда, куда ты идёшь, и назад ей в руку. Тебя режет на " + JsNum.ToString(d.toss.dmg) + ", врагов на петле на " + JsNum.ToString(d.toss.cut) + "; внутри петли безопасно"));
             if (d.elk != null) { traits.Add(("Нрав", "мирный: бредёт мимо и никого не трогает, твоё оружие в него не целится. Заденешь его ударом по площади или шальным выстрелом, и он рассвирепеет"));
               traits.Add(("Рога", "рассвирепев, " + (d.elk.charges == 3 ? "трижды" : JsNum.ToString(d.elk.charges) + " раза") + " бросается на тебя по прямой; врагов на пути бьёт на " + JsNum.ToString(d.elk.gore) + " и " + JsNum.ToString(JsMath.Round(d.elk.part * 100)) + "% их здоровья и раскидывает")); }

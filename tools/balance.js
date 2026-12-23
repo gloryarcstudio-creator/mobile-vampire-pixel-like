@@ -43,6 +43,7 @@
 //                                                         --place heads for the golden circle of «Место силы» while no foe is at its heels
 //                                                         --hurl-blind runs on into the landing ring of a foe an «Элита-метательница» throws (else it turns aside)
 //                                                         --burr-blind runs on into a «Репейная элита»'s burrs in flight and on the ground (else it turns aside)
+//                                                         --loc-blind stays on the lane of a swarm of locusts (Саранча) (else it steps off it once the lane is set)
 //                                                         --harv-blind runs on into a «Жница»'s sickle flying its loop (else it turns aside)
 //                                                         --snare-blind walks straight over the old traps of «Забытые капканы» (else it turns aside)
 //                                                         --seed0 96 starts the run seeds at 97 instead of 1 (a second sample, to tell a change from noise)
@@ -145,6 +146,18 @@ function harvDodge(S, s, inp) {
     inp.x = mx / ml; inp.y = my / ml;
     return;
   }
+}
+// Саранча: once the lane of a swarm is set, or the swarm is on its way along it, step off it sideways; --loc-blind does not
+function locDodge(S, s, inp) {
+  const P = s.plague, h = s.hero;
+  if (!P || P.hit) return;
+  const K = S.ENEMIES.locust.plague;
+  if (P.st === 'stir' && P.t > K.lock) return;
+  const px = h.x - P.x, py = h.y - P.y, along = px * P.ux + py * P.uy, side = py * P.ux - px * P.uy;
+  const left = P.st === 'fly' ? P.t * K.fly : P.len;
+  if (along < -10 || along > left + 12 || Math.abs(side) > K.wide + h.r + 9) return;
+  const sg = side >= 0 ? 1 : -1, mx = inp.x * 0.25 - P.uy * sg, my = inp.y * 0.25 + P.ux * sg, ml = Math.hypot(mx, my) || 1;
+  inp.x = mx / ml; inp.y = my / ml;
 }
 // Место силы: --place heads for the golden circle while no foe is within 36 and the gold on him is about to wear off
 // (blending in the flight a little), and runs as usual once in it
@@ -774,6 +787,7 @@ function runJob(job) {
     if (!job.hurlBlind && s.hurlGrabs) hurlDodge(S, s, inp);
     if (!job.burrBlind && s.burrThrown) burrDodge(S, s, inp);
     if (!job.harvBlind && s.harvThrows) harvDodge(S, s, inp);
+    if (!job.locBlind && s.plague) locDodge(S, s, inp);
     if (job.dash) {
       const cut = cutDash(S, s);
       if (cut) { inp.x = cut.x; inp.y = cut.y; inp.dash = true; } else if (wantDash(S, s)) inp.dash = true;
@@ -806,7 +820,7 @@ function runJob(job) {
     bankShots: s.bankShots || 0,
     ...Object.fromEntries(['lshadeN', 'lshadeHeld', 'lshadeBest'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['mfN', 'mfHits', 'mfKills'].map(k => [k, s[k] || 0])),
-    ...Object.fromEntries(['rookDives', 'rookPecks'].map(k => [k, s[k] || 0])),
+    ...Object.fromEntries(['rookDives', 'rookPecks', 'locLots', 'locStirs', 'locBreaks', 'locFlights', 'locHits', 'locBest', 'locFelled', 'locSwept', 'locHunts', 'locPecked'].map(k => [k, s[k] || 0])), locKills: (s.killsBy || {}).locust || 0,
     ...Object.fromEntries(['iceBreaks', 'iceDunks', 'iceKills'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['carrionN', 'carrionGlides', 'carrionFeeds', 'carrionFelled'].map(k => [k, s[k] || 0])),
     ...Object.fromEntries(['mothLit', 'mothBursts', 'mothHits', 'mothKills', 'mothCaught'].map(k => [k, s[k] || 0])),
@@ -883,7 +897,7 @@ async function solo(runs, only) {
 async function mix(runs, opts) {
   const jobs = [];
   for (let r = 0; r < runs; r++) jobs.push({ seed: r + 1 + (opts.seed0 || 0), hero: opts.hero, map: opts.map, chal: opts.chal, cfg: opts.cfg, bot: 'flee', smart: opts.smart,
-    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, captives: opts.captives, keys: opts.keys, charm: opts.charm, wisps: opts.wisps, sail: opts.sail, mill: opts.mill, geyser: opts.geyser, spring: opts.spring, chalk: opts.chalk, lamps: opts.lamps, vein: opts.vein, caravan: opts.caravan, shaft: opts.shaft, snareBlind: opts.snareBlind, burrBlind: opts.burrBlind, harvBlind: opts.harvBlind, hurlBlind: opts.hurlBlind, leopardBlind: opts.leopardBlind, place: opts.place, pendBlind: opts.pendBlind, moleBlind: opts.moleBlind, crowBlind: opts.crowBlind, plough: opts.plough, bank: opts.bank, shade: opts.shade, helm: opts.helm, dew: opts.dew, dewBlind: opts.dewBlind, wolfBlind: opts.wolfBlind, tea: opts.tea, drake: opts.drake, mortar: opts.mortar, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen, meta: opts.meta });
+    tmax: opts.endless ? 3600 : 1200, endless: opts.endless, altars: opts.altars, captives: opts.captives, keys: opts.keys, charm: opts.charm, wisps: opts.wisps, sail: opts.sail, mill: opts.mill, geyser: opts.geyser, spring: opts.spring, chalk: opts.chalk, lamps: opts.lamps, vein: opts.vein, caravan: opts.caravan, shaft: opts.shaft, snareBlind: opts.snareBlind, burrBlind: opts.burrBlind, harvBlind: opts.harvBlind, locBlind: opts.locBlind, hurlBlind: opts.hurlBlind, leopardBlind: opts.leopardBlind, place: opts.place, pendBlind: opts.pendBlind, moleBlind: opts.moleBlind, crowBlind: opts.crowBlind, plough: opts.plough, bank: opts.bank, shade: opts.shade, helm: opts.helm, dew: opts.dew, dewBlind: opts.dewBlind, wolfBlind: opts.wolfBlind, tea: opts.tea, drake: opts.drake, mortar: opts.mortar, ban: opts.ban, dash: opts.dash, sidestep: opts.sidestep, give: opts.give, omen: opts.omen, meta: opts.meta });
   const res = await runAll(jobs);
   if (opts.endless) {
     const n = res.filter(r => r.night !== null), ts = n.map(r => r.night);
@@ -957,6 +971,7 @@ async function mix(runs, opts) {
   if (sum('helmN')) console.log(`knights' helmets (Шлем латника): rolled aside ${sum('helmN')} (per run ${(sum('helmN') / res.length).toFixed(0)}), kicked ${sum('helmKicks')} (sent on by another ${sum('helmChains')}), knights that stood again ${sum('helmRises')}; foes struck ${sum('helmHits')} (${(sum('helmHits') / Math.max(1, sum('helmKicks'))).toFixed(1)} a kick), felled ${sum('helmKills')}; most one struck, per run sorted: ${res.map(r => r.helmBest).sort((x, y) => x - y).join(' ')}`);
   if (sum('stubN')) console.log(`candle stubs (Свечница): ${sum('stubN')} (per run ${(sum('stubN') / res.length).toFixed(0)}), foes that got wax on them ${sum('stubStuck')}, pricked for the wax alone ${sum('stubPricked')} (${(100 * sum('stubPricked') / Math.max(1, sum('dollHits'))).toFixed(0)}% of all pricked)`);
   if (sum('iceBreaks')) console.log(`thin ice (Тонкий лёд): ${sum('iceBreaks')} sheets broken (per run ${(sum('iceBreaks') / res.length).toFixed(1)}), foes fell in ${sum('iceDunks')}, drowned ${sum('iceKills')}`);
+  if (sum('locLots')) console.log(`locusts (Саранча): lots ${sum('locLots')}, darkened ${sum('locStirs')} times (${res.filter(r => r.locStirs).length} runs), lost heart ${sum('locBreaks')}, rose ${sum('locFlights')}, struck the hero ${sum('locHits')}, felled in the air to the last ${sum('locFelled')}, swept along ${sum('locSwept')}, biggest swarm ${Math.max(...res.map(r => r.locBest || 0))}; rooks after them ${sum('locHunts')}, got one ${sum('locPecked')}; felled ${sum('locKills')}`);
   if (sum('rookDives')) console.log(`rooks at the glow (Грач на огонёк): ${sum('rookDives')} dives, ${sum('rookPecks')} pecked in time (per run ${(sum('rookPecks') / res.length).toFixed(1)})`);
   if (sum('mfN')) console.log(`misfires (Осечка): ${sum('mfN')}  per run ${(sum('mfN') / res.length).toFixed(1)}, foes struck ${sum('mfHits')}, felled ${sum('mfKills')}`);
   if (sum('lshadeN')) console.log(`long shadows (Долгая тень): ${sum('lshadeN')}  walkers held ${sum('lshadeHeld')} (per sunset ${(sum('lshadeHeld') / sum('lshadeN')).toFixed(1)}, most in one ${Math.max(...res.map(r => r.lshadeBest))})`);
@@ -1091,7 +1106,7 @@ if (argv[0] === '--job') {
 } else if (argv[0] === 'solo') {
   solo(+arg('runs', 6), (arg('weapons', '') || '').split(',').filter(Boolean));
 } else if (argv[0] === 'mix') {
-  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), meta: (arg('meta', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), captives: argv.includes('--captives'), keys: argv.includes('--keys'), charm: argv.includes('--charm'), wisps: argv.includes('--wisps'), sail: argv.includes('--sail'), mill: argv.includes('--mill'), geyser: argv.includes('--geyser'), spring: argv.includes('--spring'), chalk: argv.includes('--chalk'), lamps: argv.includes('--lamps'), vein: argv.includes('--vein'), shaft: argv.includes('--shaft'), caravan: argv.includes('--caravan'), snareBlind: argv.includes('--snare-blind'), burrBlind: argv.includes('--burr-blind'), harvBlind: argv.includes('--harv-blind'), hurlBlind: argv.includes('--hurl-blind'), leopardBlind: argv.includes('--leopard-blind'), place: argv.includes('--place'), pendBlind: argv.includes('--pend-blind'), moleBlind: argv.includes('--mole-blind'), crowBlind: argv.includes('--crow-blind'), plough: argv.includes('--plough'), bank: argv.includes('--bank'), shade: argv.includes('--shade'), helm: argv.includes('--helm'), dew: argv.includes('--dew'), dewBlind: argv.includes('--dew-blind'), wolfBlind: argv.includes('--wolf-blind'), tea: argv.includes('--tea'), drake: argv.includes('--drake'), mortar: argv.includes('--mortar'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')), seed0: +arg('seed0', 0) });
+  mix(+arg('runs', 24), { smart: argv.includes('--smart'), dash: argv.includes('--dash'), sidestep: argv.includes('--sidestep'), give: (arg('give', '') || '').split(',').filter(Boolean), meta: (arg('meta', '') || '').split(',').filter(Boolean), omen: arg('omen', null), endless: argv.includes('--endless'), altars: argv.includes('--altars'), captives: argv.includes('--captives'), keys: argv.includes('--keys'), charm: argv.includes('--charm'), wisps: argv.includes('--wisps'), sail: argv.includes('--sail'), mill: argv.includes('--mill'), geyser: argv.includes('--geyser'), spring: argv.includes('--spring'), chalk: argv.includes('--chalk'), lamps: argv.includes('--lamps'), vein: argv.includes('--vein'), shaft: argv.includes('--shaft'), caravan: argv.includes('--caravan'), snareBlind: argv.includes('--snare-blind'), burrBlind: argv.includes('--burr-blind'), harvBlind: argv.includes('--harv-blind'), locBlind: argv.includes('--loc-blind'), hurlBlind: argv.includes('--hurl-blind'), leopardBlind: argv.includes('--leopard-blind'), place: argv.includes('--place'), pendBlind: argv.includes('--pend-blind'), moleBlind: argv.includes('--mole-blind'), crowBlind: argv.includes('--crow-blind'), plough: argv.includes('--plough'), bank: argv.includes('--bank'), shade: argv.includes('--shade'), helm: argv.includes('--helm'), dew: argv.includes('--dew'), dewBlind: argv.includes('--dew-blind'), wolfBlind: argv.includes('--wolf-blind'), tea: argv.includes('--tea'), drake: argv.includes('--drake'), mortar: argv.includes('--mortar'), ban: (arg('ban', '') || '').split(',').filter(Boolean), hero: arg('hero', 'wanderer'), map: arg('map', 'forest'), chal: (arg('chal', '') || '').split(',').filter(Boolean), cfg: JSON.parse(arg('cfg', 'null')), seed0: +arg('seed0', 0) });
 } else {
   console.log('usage: node tools/balance.js solo [--runs 6] | mix [--runs 24] [--hero id] [--map id] [--chal a,b] [--endless]');
 }

@@ -4962,6 +4962,47 @@ const META = {
   check('Седая волчица: шесть волков встают ровным кольцом, вчетверо крепче, и не кусают; завыла — припадают и разом бросаются туда, куда идёт герой; пошёл дальше — укусят, свернул — столкнутся и лежат оглушённые; без неё стая бежит; испуганная, вой обрывает; одна за раз, с пятью волками; только на перевале',
     /^4[2-9]\/(4[6-9]|5[0-4])\/1\.[0-6]\/0\/6\/4\/$/.test(shewolfT.ring) && shewolfT.bit === 'shehowl,packset,packrush,packbite/9/1/0/100/0' && shewolfT.turn === '0/1/6/6/50' && shewolfT.up === 6
       && shewolfT.fall === '6/1/6/true' && shewolfT.off === '/0/0' && shewolfT.cap === '1/5' && shewolfT.where === 'pass' && shewolfT.spr === '36x27,36x27,31x20,31x20,31x20', JSON.stringify(shewolfT));
+  // Саранча: fewer than `need` never swarm and bite nobody; eight in a heap darken, the lane follows him till the lock, then
+  // they fly down it and strike him once, by their number; aside he goes free; thinned below `least` they lose heart; a rook
+  // swallows one; they come in lots, `max` at most, on the field only
+  const locT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.locust.plague, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'field' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      g.view = { w: 115, h: 248 };
+      return g;
+    };
+    const heap = (g, n) => { for (let i = 0; i < n; i++) { const e = S.spawnEnemy(g, 'locust', g.hero.x + (i % 4) * 7 - 10, g.hero.y - 66 - Math.floor(i / 4) * 7); e.dmg = 3; e.hp = e.maxHp = 50; } };
+    // steps till `stop(g)` or n steps, `walk(g)` gives the stick
+    const run = (g, n, walk, stop) => {
+      const ev = new Set();
+      let i = 0;
+      for (; i < n && !(stop && stop(g)); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, walk ? walk(g) : { x: 0, y: 0 }); for (const k of g.events) if (/^loc/.test(k)) ev.add(k); }
+      return { i, ev: [...ev].join() };
+    };
+    { const g = mk(); heap(g, K.need - 1); const o = run(g, 400); r.few = [g.locStirs, Math.round(g.hero.hp), o.ev].join('/'); }
+    { const g = mk(); heap(g, 8); let o = run(g, 60, null, g => g.plague); r.stir = [o.i <= 20, g.plague.st, g.plague.n, g.enemies.every(e => e.state === 'stir' && e.plg === 1)].join('/');
+      const u0 = g.plague.ux; run(g, 300, g => ({ x: 1, y: 0 }), g => g.plague.t <= K.lock); const u1 = g.plague.ux, d = g.plague.len;
+      o = run(g, 60, g => ({ x: 0, y: 1 }), g => g.plague.st === 'fly'); r.aim = [Math.abs(u0) < 0.2, u1 > 0.4, g.plague.ux === u1, d <= K.long + K.past].join('/');
+      r.up = g.enemies.every(e => e.state === 'swarm' && Math.abs(e.slS) <= K.wide); }
+    { const g = mk(); heap(g, 8); const o = run(g, 400, null, g => g.locFlights && !g.plague); r.hit = [o.ev, g.locHits, Math.round((100 - g.hero.hp) * 10) / 10, g.locBest].join('/');
+      r.down = [g.enemies.every(e => !e.state && !e.plg && e.calmT >= K.calm[0] - 0.1), Math.min(...g.enemies.map(e => e.y - g.hero.y)) > 0].join('/'); const n = run(g, 60, null, g => g.plague).i; r.calm = n; }
+    { const g = mk(); heap(g, 8); const o = run(g, 400, g => g.plague && (g.plague.st === 'fly' || g.plague.t <= K.lock) ? { x: 1, y: 0 } : { x: 0, y: 0 }, g => g.locFlights && !g.plague); r.aside = [g.locFlights, g.locHits, Math.round(g.hero.hp)].join('/'); }
+    { const g = mk(); heap(g, 8); run(g, 60, null, g => g.plague); g.enemies.slice(0, 4).forEach(e => S.damageEnemy(g, e, 1e4, 0, 0, 0)); const o = run(g, 200); r.thin = [o.ev, g.locBreaks, g.locFlights, g.enemies.filter(e => !e.dead && !e.state).length, Math.round(g.hero.hp)].join('/'); }
+    { const g = mk(); heap(g, 1); const k = S.spawnEnemy(g, 'rook', g.hero.x + 14, g.hero.y - 74); k.hp = 1e4; k.dmg = 0; const g0 = g.gems.length; const o = run(g, 60, null, g => g.locPecked); r.rook = [g.locHunts, g.locPecked, g.enemies.filter(e => e.type === 'locust' && !e.dead).length, g.gems.length - g0, Math.round(k.peckCd * 10) / 10, k.state, o.ev].join('/'); }
+    { const g = mk(), D = S.ENEMIES.locust, w = D.weight; D.weight = 1e6; g.t = 600; g.plagueT = 1e9; g.locNext = 0;
+      const n = () => g.enemies.filter(o => !o.dead && o.type === 'locust').length;
+      g.spawnAcc = 5; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.lot = n(); g.spawnAcc = 5; g.t = g.locNext - 0.1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.lot += '/' + n();
+      for (let i = 0; i < 6; i++) { g.locNext = 0; g.spawnAcc = 3; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); } r.lot += '/' + n(); D.weight = w; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('locust')).map(([id]) => id).join();
+    r.spr = ['locust', 'locustDark', 'locustFly'].map(k => S.renderer.sprite(k, 0).width + 'x' + S.renderer.sprite(k, 0).height).join();
+    return r;
+  });
+  check('Саранча: меньше семи не сбиваются в рой и не кусают; восемь темнеют, полоса идёт за героем и замирает, рой летит по ней и жалит раз, по числу; сошёл вбок — цел; осталось меньше пяти — разбегаются; грач склёвывает одну; приходят по восемь, не больше 32; только на ниве',
+    locT.few === '0/100/' && locT.stir === 'true/stir/8/true' && locT.aim === 'true/true/true/true' && locT.up && locT.hit === 'locstir,locfly,lochit,locland/1/10.2/8' && locT.down === 'true/true' && locT.calm === 60
+      && locT.aside === '1/0/100' && locT.thin === 'locbreak/1/0/4/100' && locT.rook === '1/1/0/1/5//locpeck' && locT.lot === '8/8/32' && locT.where === 'field' && locT.spr === '23x16,23x16,23x19', JSON.stringify(locT));
   // Снежный барс: near the hero it keeps `ring` off him and slinks round to his back; there it crouches (the lane locked,
   // aimed where he will be), springs down it, bites `bite` × harder and stops on him; a step aside lets it fly by
   const leopardT = await game(() => {
