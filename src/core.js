@@ -10249,6 +10249,36 @@ function checkAchievements(s, meta) {
   return fresh;
 }
 
+// Цель забега: one achievement the player pinned (sr_meta.aim: { id, best }, `best` over the runs since). How far this run
+// has come (`v` of `goal`), what it lacks for it at all (`need`: 'map' or 'chal'), whether a slip has already `lost` it,
+// and whether its count moves during a run (`live`: a win, the streak of days or the heroes' wins do not)
+const AIM_STILL = ['wonTrials', 'heroesWon', 'streak'], AIM_ALL = ['beasts', 'witnessed', 'evoKinds', 'magpies'];   // the second: added up over all runs
+function aimState(s, meta, id, st = runStats(s, meta)) {
+  const a = ACHIEVEMENTS[id], ch = s.challenges || [];
+  const need = a.maps && !a.maps.includes(s.mapId) ? 'map' : a.chal ? (ch.includes(a.chal) ? null : 'chal') : a.stat === 'wonTrials' && ch.length < a.goal ? 'chal' : null;
+  const lost = !need && (a.stat === 'cleanT' ? s.firstHurt !== null && s.firstHurt < a.goal : a.stat === 'untouched' ? s.diveHits > 0
+    : a.stat === 'unpricked' ? !!s.hurtBy && s.hurtBy.hedgehog > 0 : a.stat === 'quiet' ? s.horns > 0 : false);
+  return { v: Math.min(a.goal, Math.floor(st[a.stat] || 0)), goal: a.goal, need, lost, live: a.goal > 1 && !AIM_STILL.includes(a.stat) };
+}
+// the achievement of a single run this one came nearest to without getting it (at least `CONFIG.aimNear` of the way), or null
+function aimNear(s, meta) {
+  const st = runStats(s, meta);
+  let best = null, bk = CONFIG.aimNear;
+  for (const id in ACHIEVEMENTS) {
+    if ((meta.ach || []).includes(id) || AIM_ALL.includes(ACHIEVEMENTS[id].stat)) continue;
+    const A = aimState(s, meta, id, st), k = A.v / A.goal;
+    if (A.live && !A.need && k < 1 && (best ? k > bk : k >= bk)) { best = id; bk = k; }
+  }
+  return best;
+}
+// the run is over: the pinned goal keeps the best count so far; reached, it is let go
+function bankAim(s, meta) {
+  const m = meta.aim;
+  if (!m) return;
+  if ((meta.ach || []).includes(m.id)) { meta.aim = null; return; }
+  m.best = Math.max(m.best || 0, aimState(s, meta, m.id).v);
+}
+
 // ---------- bestiary ----------
 // Kills per enemy type across runs live in meta.beasts; a type is known after the first kill.
 function beastsKnown(meta, s) {

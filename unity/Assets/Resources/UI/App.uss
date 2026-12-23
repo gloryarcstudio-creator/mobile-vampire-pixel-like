@@ -204,6 +204,17 @@
 #streak.end, #streak.cut { opacity: 0.5; }
 #streak.cut .n { color: #9a8ab4; }
 #streak.cut .l { color: #ff8a7a; }
+/* Цель забега: the pinned achievement's count at the left edge, across from the streak */
+#aim { position: absolute; left: 10px; top: 78px; flex-direction: row; align-items: center; }
+#aim > Image { width: 22px; height: 22px; margin-right: 6px; }
+#aim .words { align-items: flex-start; }
+#aim .n { padding: 0; margin: 0 0 4px 0; -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; color: var(--ink); text-shadow: 1px 1px 0 var(--edge); }
+#aim .line { width: 46px; height: 5px; border-width: 1px; border-color: var(--edge); background-color: var(--edge); }
+#aim .fill { height: 100%; width: 0; background-color: var(--gold2); }
+#aim.pop .n { font-size: 11px; }
+#aim.near .n { color: var(--gold); } #aim.near .fill { background-color: var(--gold); }
+#aim.hit .n { color: var(--teal); } #aim.hit .fill { background-color: var(--teal); }
+#aim.lost { opacity: 0.5; } #aim.lost .n { color: #ff8a7a; }
 
 /* the banner under the HUD: a dark plate with a gold (alarm: red, good news: teal) inner line */
 #banner {
@@ -353,6 +364,19 @@ VisualElement.ptip { flex-direction: row; align-items: center; }
 .arow.done > Image.mp { border-color: var(--gold2); }
 .reward { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 9px; color: var(--gold); padding: 0 4px 0 4px; margin-left: 6px; }
 .arow.done .reward { color: var(--teal); }
+.arow.aimed { border-width: 2px; border-color: var(--gold); padding: 6px; }
+.rwrap { align-items: center; }
+.rwrap > .aimi { width: 18px; height: 18px; margin-bottom: 5px; }
+.aimlbl { flex-direction: row; align-items: center; margin: 2px 0 10px 0; }
+.aimlbl > Image { width: 18px; height: 18px; margin-right: 6px; flex-shrink: 0; }
+.aimlbl > Label { flex-shrink: 1; white-space: normal; font-size: 13px; color: var(--gold); }
+.aimrow { flex-direction: row; align-items: center; margin: 8px 0 0 0; padding: 7px 9px 7px 9px; background-color: var(--edge); border-left-width: 3px; border-color: var(--gold); }
+.aimrow > Image { width: 36px; height: 36px; margin-right: 10px; flex-shrink: 0; }
+.aimrow .sinfo > .b { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 9px; color: var(--gold); white-space: normal; }
+.aimrow .sinfo > .s { font-size: 13px; color: #cfc4ea; white-space: normal; }
+.aimrow .sinfo > .lost { color: #ff9a8a; }
+.mcard > .aimm, .chip > .aimm { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; }
+.chip > .aimm { left: auto; right: 2px; }
 .afar { height: 14px; margin-top: 3px; background-color: #0b0816; border-width: 1px; border-color: var(--stone2); justify-content: center; }
 .afar .fill { position: absolute; left: 0; top: 0; bottom: 0; background-color: var(--gold2); }
 .afar .w { -unity-font: resource("Fonts/PressStart2P-Regular"); font-size: 8px; color: #fff; -unity-text-align: middle-center; text-shadow: 0 1px 0 #000; }
@@ -645,6 +669,7 @@ VisualElement.ptip { flex-direction: row; align-items: center; }
 .wide .split > .sright { flex-grow: 1; flex-basis: 0; }
 .wide .split .maps { justify-content: flex-start; }
 .wide .split .maps > .mcard { width: 32.3%; margin-right: 1%; }
+.wide .split .smap > .aimlbl { position: absolute; right: 0; top: -5px; margin: 0; }   /* the goal's name beside «Карта», no row of its own */
 .xwide .panel.shrine { max-width: 1040px; }
 .xwide .panel.shrine.hasshrine { max-width: 1240px; }
 .xwide .panel.shrine.hastrials { max-width: 1400px; }
@@ -706,6 +731,7 @@ VisualElement.ptip { flex-direction: row; align-items: center; }
 .land .panel.pause .h2 { margin: 0 0 4px 0; }
 .land .panel.pause .sub { margin: 0 0 6px 0; }
 .land .panel.pause .seg { margin-top: 0; }
+.land .panel.pause .aimrow { margin-top: 4px; padding: 5px 9px 5px 9px; } .land .panel.pause .aimrow .sinfo > .s { display: none; } .land .panel.pause .aimrow .sinfo > .lost { display: flex; }
 .land-n .panel.menu .mside { flex-grow: 1; }
 .land-n .panel.menu .mmain { flex-grow: 2; }
 .land-n .panel.menu .titleArt .h1 { font-size: 18px; }

@@ -16,7 +16,7 @@ const TODAY = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
 const META = {
   gold: 5000, levels: { might: 1 }, wins: 2, heroes: ['warden'], hero: 'warden', maps: ['pass', 'ash'], map: 'pass',
   tips: ['move', 'auto', 'gems', 'lowhp', 'elite', 'choice', 'chest', 'shrine', 'prop'], tipsOff: true,
-  ach: ['survive5', 'win'], chal: ['horde'], beasts: { slime: 12, bat: 3 }, wounds: { slime: 30.4, bat: 2, meteor: 12 }, felled: { slime: 2 }, evs: { rain: 3 }, gifts: { ward: 2 },
+  ach: ['survive5', 'win'], aim: { id: 'winAsh', best: 0 }, chal: ['horde'], beasts: { slime: 12, bat: 3 }, wounds: { slime: 30.4, bat: 2, meteor: 12 }, felled: { slime: 2 }, evs: { rain: 3 }, gifts: { ward: 2 },
   daily: { last: '2026-01-01', streak: 1, bestStreak: 3, bestDay: '2026-01-01', best: 321 },
   nightBest: 1234, arms: { bolt: 4, starfall: 1 }, armKills: { bolt: 1200, axe: 4990 }, looks: { witch: true },
   runs: [{ id: 3, day: '2026-01-01', r: 'win', h: 'warden', m: 'pass', t: 900, lv: 31, k: 2100, g: 140, w: ['axe', 'bolt'], top: 'axe', c: [], dy: 0, n: 0, lords: 0 }],
@@ -8240,6 +8240,49 @@ const META = {
     check('шаман замахнулся на экране: подсказка «шагни в сторону» один раз', !/шагни в сторону/.test(before) && /огонёк у него в руке.*шагни в сторону/.test(shot.text) && shot.seen,
       JSON.stringify({ before, ...shot }));
     await tctx.close();
+  }
+  // Цель забега: a tap on a goal not reached pins it (another tap unpins), «В бой» marks its map, the count stands under the
+  // HUD, on the pause and in the results; lost it says so and goes, reached it is let go; with none pinned the results
+  // offer the nearest one
+  {
+    const actx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }), ap = await actx.newPage();
+    ap.on('pageerror', e => errors.push(e.message));
+    const ev = (f, a) => ap.evaluate(f, a), tap = async (sel, ms = 200) => { await ap.click(sel); await ap.waitForTimeout(ms); }, R = {};
+    const until = async f => { for (let i = 0; i < 40; i++) { if (await ev(f)) return true; await ap.waitForTimeout(100); } return false; };
+    const saved = () => ev(() => { const a = JSON.parse(localStorage.getItem('sr_meta')).aim; return a ? a.id + ':' + a.best : 'none'; });
+    const row = () => ev(() => { const r = document.getElementById('aimRow'); return r ? r.innerText.replace(/\s*\n\s*/g, ' | ') : ''; });
+    const calm = () => ev(() => { const S = window.__sr, g = S.game; S.CONFIG.omen.at = []; g.god = true; g.xpNext = 1e9; g.spawnAcc = -1e9; for (const e of g.enemies) e.dead = true; });
+    const end = async () => { await tap('#pauseBtn'); await tap('#endBtn', 100); await tap('#endBtn', 300); };
+    await ap.goto(PAGE);
+    await ev(meta => { localStorage.clear(); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, { ...META, aim: null, chal: [], maps: ['pass', 'ash', 'ruins'], map: 'ruins' });
+    await ap.reload(); await ap.waitForTimeout(400);
+    R.core = await ev(() => {
+      const g = createGame(1, { map: 'ruins' }), m = { ach: [], gold: 0, aim: { id: 'helmBowl', best: 4 } }, st = id => { const a = aimState(g, m, id); return [a.v, a.need || '-', +a.lost, +a.live].join(); };
+      g.helmBest = 6; g.kills = 700; const o = { helm: st('helmBowl'), map: st('unpricked'), chal: st('wonDark'), two: st('trial'), near: aimNear(g, m) };
+      bankAim(g, m); o.best = m.aim.best; g.helmBest = 2; bankAim(g, m); o.keep = m.aim.best; m.ach.push('helmBowl'); bankAim(g, m); o.off = m.aim;
+      g.t = 50; g.firstHurt = 40; g.horns = 1; o.hurt = st('nohit'); o.horn = st('quiet'); g.kills = 10; g.helmBest = 0; g.t = 1; o.none = aimNear(g, m); return o;
+    });
+    await tap('#achBtn'); R.tags = await ev(() => document.querySelector('.arow[data-id="win"]').tagName + document.querySelector('.arow[data-id="helmBowl"]').tagName);
+    await tap('.arow[data-id="helmBowl"]'); R.pin = await saved(); await tap('.arow[data-id="helmBowl"]'); R.unpin = await saved(); await tap('.arow[data-id="helmBowl"]');
+    await tap('#achBack'); await tap('#startBtn'); R.marks = await ev(() => [...document.querySelectorAll('.mcard .aimm')].map(i => i.closest('.mcard').dataset.id).join());
+    await tap('#goBtn', 500); await calm(); await ev(() => { window.__sr.game.helmBest = 3; });
+    R.hud = await until(() => !document.getElementById('aim').hidden && document.getElementById('aimN').textContent === '3/10');
+    await ev(() => { window.__sr.game.helmBest = 9; }); R.near = await until(() => document.getElementById('aimN').textContent === '9/10' && document.getElementById('aim').className.includes('near'));
+    await tap('#pauseBtn'); R.pause = await row(); await tap('#aimRow'); R.open = await ev(() => { const r = document.querySelector('.arow.aimed').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; });
+    await tap('#achBack'); await tap('#endBtn', 100); await tap('#endBtn', 300); R.over = await row(); R.banked = await saved();
+    await tap('#againBtn', 500); await calm(); await ev(() => { window.__sr.game.helmBest = 11; }); R.hit = await until(() => document.getElementById('aim').className.includes('hit'));
+    R.toast = await until(() => /Цель достигнута/.test(document.getElementById('toast').textContent)); R.free = await saved(); await end(); R.done = await row();
+    await tap('#aimRow'); await tap('.arow[data-id="quiet"]'); await tap('#achBack'); await tap('#againBtn', 500); await calm();
+    await ev(() => { window.__sr.game.t = 100; }); R.time = await until(() => /^01:4\d\/10:00$/.test(document.getElementById('aimN').textContent));
+    await ev(() => { window.__sr.game.horns = 1; }); R.lost = await until(() => document.getElementById('aim').className.includes('lost')); R.gone = await until(() => document.getElementById('aim').hidden);
+    await tap('#pauseBtn'); R.pauseLost = await row(); await tap('#aimRow'); await tap('.arow.aimed'); await tap('#achBack');
+    await ev(() => { window.__sr.game.kills = 800; }); await tap('#endBtn', 100); await tap('#endBtn', 300); R.offer = await row(); await tap('#aimRow'); R.took = await saved(); R.after = await row();
+    await actx.close();
+    check('цель забега: закрепить достижение, ход в бою, на паузе и в итогах, срыв, успех и ближайшая цель',
+      R.core.helm === '6,-,0,1' && /^0,map/.test(R.core.map) && R.core.chal === '0,chal,0,0' && R.core.two === '0,chal,0,0' && R.core.near === 'kills1000' && R.core.best === 6 && R.core.keep === 6 && R.core.off === null
+        && R.core.hurt === '40,-,1,1' && R.core.horn === '0,-,1,1' && R.core.none === null && R.tags === 'DIVBUTTON' && R.pin === 'helmBowl:0' && R.unpin === 'none' && R.marks === 'ruins' && R.hud && R.near
+        && /Цель: Кегли.*9 из 10/i.test(R.pause) && R.open && /9 из 10.*Не хватило 1/i.test(R.over) && R.banked === 'helmBowl:9' && R.hit && R.toast && R.free === 'none' && /Цель достигнута: Кегли/i.test(R.done)
+        && R.time && R.lost && R.gone && /уже не выйдет/.test(R.pauseLost) && /Было близко: Тысяча.*800 из/i.test(R.offer) && R.took === 'kills1000:800' && /Не хватило 200/.test(R.after), JSON.stringify(R));
   }
   // the last minute before the Lord: as the clock runs past 14:00 a banner says so and the clock turns crimson; in the
   // last ten seconds it beats each second; once the Lord has come it is plain again. A run reloaded after 14:00 gets no banner

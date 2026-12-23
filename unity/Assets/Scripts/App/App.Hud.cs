@@ -62,10 +62,11 @@ namespace Twilight.App
             streakN = Text("n", "0"); streakL = Text("l", "серия"); streakFill = Div("fill");
             streakEl = Div(null, streakN, streakL, Div("line", streakFill)); streakEl.name = "streak";
             hud.Add(streakEl);
+            BuildAim();
             bannerText = Text(null, "");
             banner = Div(null, bannerText); banner.name = "banner";
             hud.Add(banner);
-            foreach (var e in new[] { bossbar, vowbar, evbar, streakEl, banner }) e.style.display = DisplayStyle.None;
+            foreach (var e in new[] { bossbar, vowbar, evbar, streakEl, aimEl, banner }) e.style.display = DisplayStyle.None;
             SetIgnore(hud);
             pauseBtn.pickingMode = PickingMode.Position;
             root.Add(hud);
@@ -128,7 +129,7 @@ namespace Twilight.App
                     hudBand = band;
                     double top = bar.worldBound.yMax;
                     foreach (var e in new[] { bossbar, vowbar, evbar }) if (Shown(e)) top = Math.Max(top, e.worldBound.yMax);
-                    streakEl.style.top = (float)(top - hud.worldBound.yMin + 8);
+                    streakEl.style.top = aimEl.style.top = (float)(top - hud.worldBound.yMin + 8);
                     hudTop = Math.Ceiling(top);
                     var d = dash.element.worldBound;
                     dashBox = new Box { left = d.xMin, right = d.xMax, top = d.yMin, bottom = d.yMax };

@@ -132,6 +132,18 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #streak.cut{animation:streakCut .9s steps(6) forwards}#streak.cut b{color:#9a8ab4;text-decoration:line-through 2px #ff4a4a}#streak.cut span{color:#ff8a7a}
 @keyframes streakEnd{0%{opacity:1}100%{opacity:0}}
 @keyframes streakCut{0%{transform:translateX(-4px);opacity:1}12%{transform:translateX(4px)}24%{transform:none;opacity:1}100%{opacity:0}}
+/* Цель забега: the pinned achievement's count at the left edge under the HUD rows, across from the streak */
+#aim{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:calc(var(--band,70px) + 8px);display:flex;gap:6px;align-items:center;text-shadow:1px 1px 0 var(--edge);transition:top .2s steps(4)}
+#aim img{width:auto;height:auto;max-width:22px;max-height:22px;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #120a1c) drop-shadow(1px 0 0 #120a1c) drop-shadow(-1px 0 0 #120a1c)}
+#aim span{display:grid;gap:4px;justify-items:start}
+#aim b{font:8px/1 "Press Start 2P",monospace;color:var(--ink);transform-origin:left center}
+#aim span>i{display:block;width:46px;height:3px;background:var(--edge);box-shadow:0 0 0 1px var(--edge)}
+#aim span>i>i{display:block;width:0;height:100%;background:var(--gold2)}
+#aim.pop b{animation:streakPop .5s steps(5)}
+#aim.near b{color:var(--gold)}#aim.near span>i>i{background:var(--gold)}
+#aim.hit b{color:var(--teal)}#aim.hit span>i>i{background:var(--teal)}#aim.hit{animation:streakEnd 2.4s steps(12) forwards}
+#aim.lost b{color:#9a8ab4;text-decoration:line-through 2px #ff4a4a}#aim.lost img{filter:grayscale(1) brightness(.8)}#aim.lost{animation:streakEnd 2.4s steps(12) forwards}
+@media (prefers-reduced-motion:reduce){#aim.pop b{animation:none}}
 @media (prefers-reduced-motion:reduce){#streak.pop b,#streak.end,#streak.cut{animation:none}#streak.end,#streak.cut{opacity:.5}}
 #bossbar{margin:10px auto 0;max-width:320px;text-align:center}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
@@ -470,6 +482,7 @@ h2.dead{color:var(--red)}
 @media (min-width:760px) and (orientation:landscape){.gobar{grid-template-columns:auto minmax(0,440px);justify-content:center}.panel.shrine{width:min(760px,100%)}.panel.over{width:min(820px,100%)}.osplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.osplit>div>:first-child{margin-top:0}.slist{grid-template-columns:1fr 1fr;max-height:min(62vh,560px)}
   .bgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.crecs{grid-template-columns:repeat(4,minmax(0,1fr))}.crecs.heroes{grid-template-columns:repeat(5,minmax(0,1fr))}.rtops{grid-template-columns:1fr 1fr}
   .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+  .split .smap{position:relative}.split .smap .aimlbl{position:absolute;right:0;top:-5px;margin:0;font-size:12px}.split .smap .aimlbl span{display:none}   /* the goal's name beside «Карта», no row of its own */
   .split .maps{grid-template-columns:repeat(3,minmax(0,1fr))}.split .mcard:last-child:nth-child(odd){grid-column:auto;width:auto}
   .split .hlist{grid-template-columns:1fr;max-height:calc(100vh - 232px)}}
 @media (min-width:1100px) and (orientation:landscape){.panel.shrine{width:min(1040px,100%)}.slist{grid-template-columns:1fr 1fr 1fr}
@@ -558,6 +571,23 @@ h2.dead{color:var(--red)}
 .bsec.asec:first-child{margin-top:0}
 .bsec.asec span{color:var(--gold2)}
 .arow:not(.done) .sinfo b{color:var(--ink)}
+/* a goal not reached yet is a button: a tap pins it as the run's goal */
+button.arow{width:100%;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+button.arow:active{transform:translateY(1px)}
+.arow.aimed{box-shadow:inset 0 0 0 2px var(--gold)}
+.arow.aimed:not(.done)>img{filter:none}
+.reward .aimi,.lbl .aimi,.aimlbl .aimi{width:18px;height:18px;image-rendering:pixelated;vertical-align:-5px;filter:none!important}
+.reward .aimi{display:block;margin:0 auto 5px}
+.aimlbl{margin:2px 0 10px;font-size:13px;line-height:1.35;color:var(--gold);text-align:left}.aimlbl .aimi{margin-right:6px}
+/* the pinned goal on the pause and in the results; a tap opens the achievements */
+.aimrow{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;width:100%;margin:8px 0 0;padding:7px 9px;border:0;background:var(--edge);box-shadow:inset 3px 0 0 var(--gold);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.aimrow>img{max-width:36px;max-height:36px;justify-self:center;image-rendering:pixelated}
+.aimrow b{display:block;font:9px/1.5 "Press Start 2P",monospace;color:var(--gold)}
+.aimrow small{display:block;font-size:13px;line-height:1.3;color:#cfc4ea}
+.aimrow small.lost{color:#ff9a8a}
+@media (orientation:landscape) and (max-height:500px){.panel.pause .aimrow small:not(.lost){display:none}.panel.pause .aimrow{margin-top:4px;padding:5px 9px}}   /* a phone on its side: the name and the count alone */
+.mcard>img.aimm{position:absolute;top:2px;left:2px;width:20px;height:20px;aspect-ratio:auto;filter:drop-shadow(0 1px 0 #120a1c) drop-shadow(1px 0 0 #120a1c) drop-shadow(-1px 0 0 #120a1c)}
+.chip b .aimi{width:16px;height:16px;image-rendering:pixelated;vertical-align:-4px;margin-right:5px}
 .reward{font:9px/1 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap;padding:0 4px}
 .arow.done .reward{color:var(--teal)}
 .afar{position:relative;display:block;height:14px;margin-top:3px;background:#0b0816;box-shadow:inset 0 0 0 1px var(--stone2);font-style:normal}
@@ -718,6 +748,7 @@ h2.dead{color:var(--red)}
     <div id="vowbar" hidden><span id="vowtext">Обет</span><div><i id="vowfill"></i><i id="vowtime"></i></div></div>
     <div id="evbar" hidden><span id="evtext">Прилив</span><div><i id="evfill"></i></div></div>
     <div id="streak" hidden><b id="streakN">0</b><span id="streakL">серия</span><i><i id="streakFill"></i></i></div>
+    <div id="aim" hidden><img id="aimPic" alt=""><span><b id="aimN">0/0</b><i><i id="aimFill"></i></i></span></div>
     <div id="banner" hidden></div>
     <button id="dashBtn" aria-label="Рывок"><img id="dashIcon" alt=""><span id="dashPip"></span></button>
   </div>
@@ -1221,6 +1252,7 @@ const CONFIG = {
   // for the last `crack` s); left `far` behind, it is lost. Placed by a hash of the run's seed, not s.rng. Not in the finale
   mill: { first: 330, every: 180, dist: [42, 60], r: 9, kick: 135, dash: 1.5, drag: 1.4, min: 10, crush: 40, slow: 0.95,
           elite: 0.3, eslow: 0.4, boss: 0.06, kb: 170, life: 30, crack: 6, far: 300 },
+  aimNear: 0.5,   // Цель забега: a run that came this near to an achievement offers it as the next goal
   // Шлем латника (foes with `plates`): an empty suit of plate, felled, falls apart, and `chance` of the time its helmet rolls
   // aside (`roll`) with the ember in its slit still alive; no more than `max` lie at once. The plates creep to it, and
   // `gather` s later the knight stands again with `back` of his health, once. Run into the helmet (from `wait` s on) and it
@@ -3107,6 +3139,7 @@ const QUESTS = {
   hero:     { icon: 'iLaurel', by: 'hero', goals: [] },
 };
 
+// `maps` / `chal`: the goal can be had only on these maps / in this trial (the pinned goal says so and marks them in «В бой»)
 const ACHIEVEMENTS = {
   survive5:  { name: 'Пять минут',       text: 'Продержись 5 минут',                     stat: 't',          goal: 300,  gold: 40 },
   boss:      { name: 'Страж пал',        text: 'Победи стража',                          stat: 'bossKills',  goal: 1,    gold: 40 },
@@ -3121,63 +3154,63 @@ const ACHIEVEMENTS = {
   armory4:   { name: 'Оружейник',        text: 'Открой в Оружейной 4 эволюции',          stat: 'evoKinds',   goal: 4,    gold: 200 },
   kills5000: { name: 'Жнец',             text: 'Победи 5000 врагов за забег',            stat: 'kills',      goal: 5000, gold: 120 },
   win:       { name: 'Рассвет',          text: 'Победи Владыку сумерек',                 stat: 'won',        goal: 1,    gold: 150 },
-  winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200 },
-  winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250 },
-  winMarsh:  { name: 'Хозяин топи',      text: 'Победи Владыку в Туманной топи',         stat: 'wonMarsh',   goal: 1,    gold: 300 },
+  winPass:   { name: 'Хозяин перевала',  text: 'Победи Владыку на Снежном перевале',     stat: 'wonPass',    goal: 1,    gold: 200, maps: ['pass'] },
+  winAsh:    { name: 'Хозяин пустоши',   text: 'Победи Владыку на Пепельной пустоши',    stat: 'wonAsh',     goal: 1,    gold: 250, maps: ['ash'] },
+  winMarsh:  { name: 'Хозяин топи',      text: 'Победи Владыку в Туманной топи',         stat: 'wonMarsh',   goal: 1,    gold: 300, maps: ['marsh'] },
   allHeroes: { name: 'Мастер на все руки', text: 'Победи Владыку каждым героем',          stat: 'heroesWon',  goal: Object.keys(HEROES).length, gold: 400 },
   trader:    { name: 'Щедрый гость',     text: 'Купи у торговца 3 товара за один забег',  stat: 'traderBuys', goal: 3,    gold: 100 },
-  winRuins:  { name: 'Хозяин заставы',   text: 'Победи Владыку на Павшей заставе',       stat: 'wonRuins',   goal: 1,    gold: 350 },
-  winMines:  { name: 'Хозяин копей',     text: 'Победи Владыку в Хрустальных копях',     stat: 'wonMines',   goal: 1,    gold: 400 },
-  winDunes:  { name: 'Хозяин песков',    text: 'Победи Владыку в Поющих песках',          stat: 'wonDunes',   goal: 1,    gold: 450 },
-  winField:  { name: 'Хозяин нивы',      text: 'Победи Владыку на Закатной ниве',         stat: 'wonField',   goal: 1,    gold: 480 },
+  winRuins:  { name: 'Хозяин заставы',   text: 'Победи Владыку на Павшей заставе',       stat: 'wonRuins',   goal: 1,    gold: 350, maps: ['ruins'] },
+  winMines:  { name: 'Хозяин копей',     text: 'Победи Владыку в Хрустальных копях',     stat: 'wonMines',   goal: 1,    gold: 400, maps: ['mines'] },
+  winDunes:  { name: 'Хозяин песков',    text: 'Победи Владыку в Поющих песках',          stat: 'wonDunes',   goal: 1,    gold: 450, maps: ['dunes'] },
+  winField:  { name: 'Хозяин нивы',      text: 'Победи Владыку на Закатной ниве',         stat: 'wonField',   goal: 1,    gold: 480, maps: ['field'] },
   daily3:    { name: 'Завсегдатай',      text: 'Сыграй вызов дня три дня подряд',        stat: 'streak',     goal: 3,    gold: 100 },
   trial:     { name: 'Испытанный',       text: 'Победи Владыку с двумя испытаниями',     stat: 'wonTrials',  goal: 2,    gold: 250 },
-  wonDark:   { name: 'Свет во тьме',     text: 'Победи Владыку в испытании «Безлунье»',  stat: 'wonDark',    goal: 1,    gold: 200 },
-  wonLone:   { name: 'Одним клинком',    text: 'Победи Владыку в испытании «Аскет»',     stat: 'wonLone',    goal: 1,    gold: 250 },
-  wonPowder: { name: 'Сапёр',            text: 'Победи Владыку в испытании «Пороховая ночь»', stat: 'wonPowder', goal: 1, gold: 200 },
-  wonMelt:   { name: 'Ни крошки',        text: 'Победи Владыку в испытании «Тающие кристаллы»', stat: 'wonMelt', goal: 1, gold: 250 },
-  wonIce:    { name: 'Конькобежец',      text: 'Победи Владыку в испытании «Гололёд»', stat: 'wonIce', goal: 1, gold: 200 },
-  wonHeels:  { name: 'Быстрее тени',     text: 'Победи Владыку в испытании «Тень по пятам»', stat: 'wonHeels', goal: 1, gold: 200 },
-  wonHunger: { name: 'Пир победителя',   text: 'Победи Владыку в испытании «Голодный край»', stat: 'wonHunger', goal: 1, gold: 200 },
-  wonFate:   { name: 'Баловень судьбы',  text: 'Победи Владыку в испытании «Жребий»', stat: 'wonFate', goal: 1, gold: 200 },
-  wonClosing: { name: 'Хозяин круга',    text: 'Победи Владыку в испытании «Тесный круг»', stat: 'wonClosing', goal: 1, gold: 200 },
-  wonMoon:   { name: 'Под кровавой луной', text: 'Победи Владыку в испытании «Кровавая луна»', stat: 'wonMoon', goal: 1, gold: 200 },
-  wonSeasoned: { name: 'Гроза матёрых', text: 'Победи Владыку в испытании «Матёрые»', stat: 'wonSeasoned', goal: 1, gold: 200 },
-  wonRestless: { name: 'Упокоитель', text: 'Победи Владыку в испытании «Неупокоенные»', stat: 'wonRestless', goal: 1, gold: 200 },
-  wonSnares: { name: 'Лёгкая поступь', text: 'Победи Владыку в испытании «Забытые капканы»', stat: 'wonSnares', goal: 1, gold: 200 },
-  wonPouch:  { name: 'Крепкая спина',  text: 'Победи Владыку в испытании «Тяжёлая сума»', stat: 'wonPouch', goal: 1, gold: 200 },
-  wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200 },
+  wonDark:   { name: 'Свет во тьме',     text: 'Победи Владыку в испытании «Безлунье»',  stat: 'wonDark',    goal: 1,    gold: 200, chal: 'dark' },
+  wonLone:   { name: 'Одним клинком',    text: 'Победи Владыку в испытании «Аскет»',     stat: 'wonLone',    goal: 1,    gold: 250, chal: 'lone' },
+  wonPowder: { name: 'Сапёр',            text: 'Победи Владыку в испытании «Пороховая ночь»', stat: 'wonPowder', goal: 1, gold: 200, chal: 'powder' },
+  wonMelt:   { name: 'Ни крошки',        text: 'Победи Владыку в испытании «Тающие кристаллы»', stat: 'wonMelt', goal: 1, gold: 250, chal: 'melt' },
+  wonIce:    { name: 'Конькобежец',      text: 'Победи Владыку в испытании «Гололёд»', stat: 'wonIce', goal: 1, gold: 200, chal: 'ice' },
+  wonHeels:  { name: 'Быстрее тени',     text: 'Победи Владыку в испытании «Тень по пятам»', stat: 'wonHeels', goal: 1, gold: 200, chal: 'heels' },
+  wonHunger: { name: 'Пир победителя',   text: 'Победи Владыку в испытании «Голодный край»', stat: 'wonHunger', goal: 1, gold: 200, chal: 'hunger' },
+  wonFate:   { name: 'Баловень судьбы',  text: 'Победи Владыку в испытании «Жребий»', stat: 'wonFate', goal: 1, gold: 200, chal: 'fate' },
+  wonClosing: { name: 'Хозяин круга',    text: 'Победи Владыку в испытании «Тесный круг»', stat: 'wonClosing', goal: 1, gold: 200, chal: 'closing' },
+  wonMoon:   { name: 'Под кровавой луной', text: 'Победи Владыку в испытании «Кровавая луна»', stat: 'wonMoon', goal: 1, gold: 200, chal: 'moon' },
+  wonSeasoned: { name: 'Гроза матёрых', text: 'Победи Владыку в испытании «Матёрые»', stat: 'wonSeasoned', goal: 1, gold: 200, chal: 'seasoned' },
+  wonRestless: { name: 'Упокоитель', text: 'Победи Владыку в испытании «Неупокоенные»', stat: 'wonRestless', goal: 1, gold: 200, chal: 'restless' },
+  wonSnares: { name: 'Лёгкая поступь', text: 'Победи Владыку в испытании «Забытые капканы»', stat: 'wonSnares', goal: 1, gold: 200, chal: 'snares' },
+  wonPouch:  { name: 'Крепкая спина',  text: 'Победи Владыку в испытании «Тяжёлая сума»', stat: 'wonPouch', goal: 1, gold: 200, chal: 'pouch' },
+  wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
-  trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120 },
-  helmBowl: { name: 'Кегли',            text: 'Сбей 10 врагов одним шлемом ржавого латника', stat: 'helmBest', goal: 10, gold: 120 },
-  caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120 },
-  gasBlast:  { name: 'Гремучая смесь',   text: 'Пусть один взрыв газа унесёт 12 врагов',  stat: 'gasBest',    goal: 12,   gold: 120 },
-  veinHeart: { name: 'Старатель',        text: 'Выработай до сердца три самоцветные жилы за один забег', stat: 'veinDone', goal: 3, gold: 120 },
-  fairyRings: { name: 'Хоровод',       text: 'Разбуди три ведьминых круга за один забег', stat: 'fairies', goal: 3, gold: 150 },
-  wildfire:  { name: 'Лесной пал',       text: 'Пусть одна сухая гроза сожжёт 70 врагов', stat: 'thunderBest', goal: 70, gold: 120 },
-  watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150 },
-  murkGhost: { name: 'Призрак в тумане', text: 'Пусть в одном болотном мороке 250 врагов разом потеряют тебя из виду', stat: 'murkBest', goal: 250, gold: 120 },
-  wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150 },
-  funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150 },
-  sailRam:    { name: 'Лихой кормчий', text: 'Протарань песчаной ладьёй 30 врагов за одну поездку', stat: 'sailBest', goal: 30, gold: 150 },
+  trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120, maps: ['forest'] },
+  helmBowl: { name: 'Кегли',            text: 'Сбей 10 врагов одним шлемом ржавого латника', stat: 'helmBest', goal: 10, gold: 120, maps: ['ruins'] },
+  caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120, maps: ['mines'] },
+  gasBlast:  { name: 'Гремучая смесь',   text: 'Пусть один взрыв газа унесёт 12 врагов',  stat: 'gasBest',    goal: 12,   gold: 120, maps: ['mines'] },
+  veinHeart: { name: 'Старатель',        text: 'Выработай до сердца три самоцветные жилы за один забег', stat: 'veinDone', goal: 3, gold: 120, maps: ['mines'] },
+  fairyRings: { name: 'Хоровод',       text: 'Разбуди три ведьминых круга за один забег', stat: 'fairies', goal: 3, gold: 150, maps: ['forest'] },
+  wildfire:  { name: 'Лесной пал',       text: 'Пусть одна сухая гроза сожжёт 70 врагов', stat: 'thunderBest', goal: 70, gold: 120, maps: ['forest'] },
+  watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150, maps: ['ruins'] },
+  murkGhost: { name: 'Призрак в тумане', text: 'Пусть в одном болотном мороке 250 врагов разом потеряют тебя из виду', stat: 'murkBest', goal: 250, gold: 120, maps: ['marsh'] },
+  wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150, maps: ['marsh'] },
+  funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150, maps: ['dunes'] },
+  sailRam:    { name: 'Лихой кормчий', text: 'Протарань песчаной ладьёй 30 врагов за одну поездку', stat: 'sailBest', goal: 30, gold: 150, maps: ['dunes'] },
   starfall:  { name: 'Звездопад',        text: 'Подбери три звёздных осколка за один забег', stat: 'shards', goal: 3, gold: 150 },
-  rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120 },
+  rainDry:   { name: 'Сухим из огня',    text: 'Переживи огненный дождь без единого попадания', stat: 'rainsDry', goal: 1, gold: 120, maps: ['ash'] },
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
-  alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150 },
-  tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150 },
-  avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150 },
-  windGems:  { name: 'По ветру',         text: 'Подбери 300 кристаллов опыта за одну метель', stat: 'windBest', goal: 300,  gold: 120 },
+  alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150, maps: ['ruins'] },
+  tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150, maps: ['marsh'] },
+  avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150, maps: ['pass'] },
+  windGems:  { name: 'По ветру',         text: 'Подбери 300 кристаллов опыта за одну метель', stat: 'windBest', goal: 300,  gold: 120, maps: ['pass'] },
   // the new foes' own lessons: shake the ticks off with a dash, step off a vulture's lane, keep out of the sentry's light
-  shookTicks: { name: 'Отряхнулся',      text: 'Стряхни рывком 8 клещей за один забег',   stat: 'shook',      goal: 8,    gold: 100 },
-  untouched: { name: 'Песчаный вихрь',   text: 'В Поющих песках продержись 10 минут, и пусть ни один гриф тебя не заденет', stat: 'untouched', goal: 600, gold: 150 },
+  shookTicks: { name: 'Отряхнулся',      text: 'Стряхни рывком 8 клещей за один забег',   stat: 'shook',      goal: 8,    gold: 100, maps: ['forest', 'field'] },
+  untouched: { name: 'Песчаный вихрь',   text: 'В Поющих песках продержись 10 минут, и пусть ни один гриф тебя не заденет', stat: 'untouched', goal: 600, gold: 150, maps: ['dunes'] },
   // Колючий ёж: bites and quills alike (forest bot: 2 runs of 32 reach 10:00 without a hedgehog wound)
-  unpricked: { name: 'Ежовые рукавицы',  text: 'В Сумеречном лесу продержись 10 минут, и пусть ни один колючий ёж тебя не ранит', stat: 'unpricked', goal: 600, gold: 120 },
-  quiet:     { name: 'Тише тени',        text: 'На Павшей заставе продержись 10 минут, не дав дозорному дотрубить', stat: 'quiet', goal: 600, gold: 120 },
+  unpricked: { name: 'Ежовые рукавицы',  text: 'В Сумеречном лесу продержись 10 минут, и пусть ни один колючий ёж тебя не ранит', stat: 'unpricked', goal: 600, gold: 120, maps: ['forest'] },
+  quiet:     { name: 'Тише тени',        text: 'На Павшей заставе продержись 10 минут, не дав дозорному дотрубить', stat: 'quiet', goal: 600, gold: 120, maps: ['ruins'] },
   // chop a многоног from the head down (cut in two, it is not whole); let a singing head's song go by you
-  headFirst: { name: 'С головы',         text: 'Изруби за один забег 30 жильных многоногов с головы до хвоста (разрубленные надвое не в счёт)', stat: 'chainsClean', goal: 30, gold: 120 },
-  offKey:    { name: 'Мимо нот',         text: 'Пусть 10 песен поющих ликов пройдут мимо тебя за один забег', stat: 'songsMissed', goal: 10, gold: 150 },
+  headFirst: { name: 'С головы',         text: 'Изруби за один забег 30 жильных многоногов с головы до хвоста (разрубленные надвое не в счёт)', stat: 'chainsClean', goal: 30, gold: 120, maps: ['mines'] },
+  offKey:    { name: 'Мимо нот',         text: 'Пусть 10 песен поющих ликов пройдут мимо тебя за один забег', stat: 'songsMissed', goal: 10, gold: 150, maps: ['dunes'] },
   // a shot that flies just past the hero (CONFIG.graze): goal from bots, 32 runs each on forest and mines: a bot that never
   // dodges makes ~20 a run and 150 in 3 of 64; one that steps aside ~40, 150 in 11 of 64 (late runs, the Lord's rings)
   windEars:  { name: 'Ветер в ушах',     text: 'Уйди от 150 выстрелов за один забег: пусть пролетят впритирку и мимо', stat: 'dodges', goal: 150, gold: 120 },
@@ -7141,6 +7174,10 @@ const ICON_MAKERS = {
   iSeal: p => { for (let a = 0; a < 8; a++) PF.ellipse(p, 8 + Math.cos(a * 0.785) * 5.6, 8.5 + Math.sin(a * 0.785) * 5.6, 1.8, 1.8, R.red, { rim: false });
     PF.ellipse(p, 8, 8.5, 6, 6, R.red, { bias: 0.4 }); PF.ellipse(p, 8, 8.5, 3.8, 3.8, R.red.slice(0, 3), { flat: 0.6, rim: false });
     PF.line(p, 5.5, 6, 10.5, 11, R.gold[2]); PF.line(p, 10.5, 6, 5.5, 11, R.gold[2]); PF.px(p, 8, 8.5, R.gold[3]); PF.px(p, 5, 4, R.red[4] || '#ffb0a0'); },
+  // Цель забега: a round target with a gold dart in its middle
+  iAim: p => { PF.ellipse(p, 7.5, 8.5, 6.4, 6.4, R.red); PF.ellipse(p, 7.5, 8.5, 4.5, 4.5, R.bone.slice(1), { rim: false, flat: 0.5 }); PF.ellipse(p, 7.5, 8.5, 2.6, 2.6, R.red, { rim: false });
+    PF.line(p, 7.5, 8.5, 13, 3, R.gold[1]); PF.line(p, 8.5, 8.5, 13, 4, R.gold[3]); PF.px(p, 7, 9, R.gold[4] || '#fff3c0');
+    for (const [x, y] of [[12, 2], [13, 1], [14, 3], [15, 2], [13, 2], [14, 2]]) PF.px(p, x, y, R.gold[3]); },
   iQuest: p => { PF.box(p, 3, 2, 10, 12, R.bone.slice(1), { r: 1, flat: 0.5 });   // a sheet between two rods, three lines and a wax seal
     PF.capsule(p, 1.5, 2.5, 14.5, 2.5, 1.6, 1.6, R.wood); PF.capsule(p, 1.5, 13.5, 14.5, 13.5, 1.6, 1.6, R.wood);
     for (const [y, x1] of [[5.5, 11], [7.5, 10], [9.5, 8]]) PF.line(p, 5, y, x1, y, R.bone[0]);
@@ -21569,6 +21606,36 @@ function checkAchievements(s, meta) {
   return fresh;
 }
 
+// Цель забега: one achievement the player pinned (sr_meta.aim: { id, best }, `best` over the runs since). How far this run
+// has come (`v` of `goal`), what it lacks for it at all (`need`: 'map' or 'chal'), whether a slip has already `lost` it,
+// and whether its count moves during a run (`live`: a win, the streak of days or the heroes' wins do not)
+const AIM_STILL = ['wonTrials', 'heroesWon', 'streak'], AIM_ALL = ['beasts', 'witnessed', 'evoKinds', 'magpies'];   // the second: added up over all runs
+function aimState(s, meta, id, st = runStats(s, meta)) {
+  const a = ACHIEVEMENTS[id], ch = s.challenges || [];
+  const need = a.maps && !a.maps.includes(s.mapId) ? 'map' : a.chal ? (ch.includes(a.chal) ? null : 'chal') : a.stat === 'wonTrials' && ch.length < a.goal ? 'chal' : null;
+  const lost = !need && (a.stat === 'cleanT' ? s.firstHurt !== null && s.firstHurt < a.goal : a.stat === 'untouched' ? s.diveHits > 0
+    : a.stat === 'unpricked' ? !!s.hurtBy && s.hurtBy.hedgehog > 0 : a.stat === 'quiet' ? s.horns > 0 : false);
+  return { v: Math.min(a.goal, Math.floor(st[a.stat] || 0)), goal: a.goal, need, lost, live: a.goal > 1 && !AIM_STILL.includes(a.stat) };
+}
+// the achievement of a single run this one came nearest to without getting it (at least `CONFIG.aimNear` of the way), or null
+function aimNear(s, meta) {
+  const st = runStats(s, meta);
+  let best = null, bk = CONFIG.aimNear;
+  for (const id in ACHIEVEMENTS) {
+    if ((meta.ach || []).includes(id) || AIM_ALL.includes(ACHIEVEMENTS[id].stat)) continue;
+    const A = aimState(s, meta, id, st), k = A.v / A.goal;
+    if (A.live && !A.need && k < 1 && (best ? k > bk : k >= bk)) { best = id; bk = k; }
+  }
+  return best;
+}
+// the run is over: the pinned goal keeps the best count so far; reached, it is let go
+function bankAim(s, meta) {
+  const m = meta.aim;
+  if (!m) return;
+  if ((meta.ach || []).includes(m.id)) { meta.aim = null; return; }
+  m.best = Math.max(m.best || 0, aimState(s, meta, m.id).v);
+}
+
 // ---------- bestiary ----------
 // Kills per enemy type across runs live in meta.beasts; a type is known after the first kill.
 function beastsKnown(meta, s) {
@@ -33076,7 +33143,7 @@ try { best = +localStorage.getItem('sr_best') || 0; } catch (_) {}
 
 // meta progression lives on the device; core only sees the levels
 const DAILY0 = { last: null, streak: 0, bestStreak: 0, bestDay: null, best: 0 };   // Вызов дня: last day played, streak, best time that day
-let meta = { gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, evs: {}, gifts: {}, nightBest: 0, arms: {}, armKills: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
+let meta = { aim: null, gold: 0, levels: {}, wins: 0, heroes: [], hero: 'wanderer', maps: [], map: 'forest', tips: null, tipsOff: false, ach: null, chal: [], beasts: {}, wounds: {}, felled: {}, evs: {}, gifts: {}, nightBest: 0, arms: {}, armKills: {}, runs: [], recs: {}, daily: { ...DAILY0 }, looks: {} };
 try {
   const m = JSON.parse(localStorage.getItem('sr_meta') || 'null');
   if (m && typeof m.gold === 'number') meta = { gold: m.gold, levels: m.levels || {}, wins: m.wins || 0, heroes: m.heroes || [], hero: HEROES[m.hero] ? m.hero : 'wanderer',
@@ -33090,6 +33157,7 @@ try {
     runs: Array.isArray(m.runs) ? m.runs : [], recs: m.recs && typeof m.recs === 'object' ? m.recs : {},
     daily: { ...DAILY0, ...(m.daily && typeof m.daily === 'object' ? m.daily : {}) },
     quests: m.quests && Array.isArray(m.quests.list) && m.quests.list.every(q => QUESTS[q.k]) ? m.quests : null,
+    aim: m.aim && ACHIEVEMENTS[m.aim.id] && !(m.ach || []).includes(m.aim.id) ? { id: m.aim.id, best: +m.aim.best || 0 } : null,
     looks: m.looks && typeof m.looks === 'object' ? m.looks : {} };
 } catch (_) {}
 // players from before the tips existed already know the basics
@@ -33234,7 +33302,7 @@ function continueRun() {
   const mNow = masteryOfRun(game, meta);   // ranks this run reached before the reload were announced already
   for (const b in mNow) for (let r = 1; r <= masteryRank(mNow[b]); r++) game.seenBeasts.add('#' + b + r);
   input.reset();
-  acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
+  acc = 0; shownBuild = -1; slotSeen = null; aimHit = aimChip = null; $('aim').hidden = true; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   streakShown = 0; $('streak').hidden = true; $('banner').hidden = true; renderer.setOptions({ covers: [] });
   resetTips();
   $('hud').hidden = false;
@@ -33380,23 +33448,24 @@ function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a 
   return (ICONS[key] = o.toDataURL());
 }
 const mapChip = id => (ICONS['%' + id] ||= renderer.mapPreviewURL(id, 2, [51, 26, 18, 18]));
-function achPic(id) {
+function achPicSrc(id) {
   const p = ACH_PIC[id] || 'iTrophy';
-  return p.startsWith('m:') && MAPS[p.slice(2)] ? `<img class="mp" src="${mapChip(p.slice(2))}" alt="">`
-    : p.startsWith('g:') ? `<img src="${giftPic(p.slice(2))}" alt="">`   // an elite gift's crown and sign
-    : p.startsWith('s:') ? `<img src="${spritePic(p.slice(2))}" alt="">` : `<img src="${icon(p)}" alt="">`;
+  return p.startsWith('m:') && MAPS[p.slice(2)] ? mapChip(p.slice(2)) : p.startsWith('g:') ? giftPic(p.slice(2))   // an elite gift's crown and sign
+    : p.startsWith('s:') ? spritePic(p.slice(2)) : icon(p);
 }
+const achPic = id => `<img${(ACH_PIC[id] || '').startsWith('m:') ? ' class="mp"' : ''} src="${achPicSrc(id)}" alt="">`;
 function showAchievements(back) {
   const all = Object.keys(ACHIEVEMENTS), groups = ACH_GROUPS.map(([name, ids]) => [name, ids.filter(id => ACHIEVEMENTS[id])]);
   const placed = new Set(groups.flatMap(g => g[1]));
   groups[groups.length - 1][1].push(...all.filter(id => !placed.has(id)));
   const row = id => {
     const a = ACHIEVEMENTS[id], done = meta.ach.includes(id), far = !done && ACH_SO_FAR[a.stat] ? Math.min(a.goal, ACH_SO_FAR[a.stat]()) : -1;
-    return `<div class="srow arow${done ? ' done' : ''}" data-id="${id}">
+    const aimed = aimId() === id, tag = done ? 'div' : 'button';
+    return `<${tag} class="srow arow${done ? ' done' : ''}${aimed ? ' aimed' : ''}" data-id="${id}"${done ? '' : ` aria-pressed="${aimed}"`}>
       ${achPic(id)}
       <div class="sinfo"><b>${a.name}</b><span>${a.text}</span>${far >= 0 ? `<i class="afar"><em style="width:${Math.round(100 * far / a.goal)}%"></em><u>${far} из ${a.goal}</u></i>` : ''}</div>
-      <span class="reward">${done ? 'Есть' : '+' + a.gold}</span>
-    </div>`;
+      <span class="reward">${aimed ? AIM_ICON() : ''}${done ? 'Есть' : '+' + a.gold}</span>
+    </${tag}>`;
   };
   const rows = groups.filter(g => g[1].length).map(([name, ids]) =>
     `<p class="bsec asec">${name}<span>${ids.filter(id => meta.ach.includes(id)).length} из ${ids.length}</span></p>` + ids.map(row).join('')).join('');
@@ -33404,10 +33473,82 @@ function showAchievements(back) {
   openPanel(`
     <h2>Достижения</h2>
     <p class="sub">Получено ${got.length} из ${all.length}${left ? `. За остальные ещё ${fmtNum(left)} золота` : ''}</p>
+    ${left ? `<p class="aimlbl">${AIM_ICON()}${aimId() ? `Цель забега: «${ACHIEVEMENTS[aimId()].name}». Нажми ещё раз, чтобы снять` : 'Нажми на достижение, и оно станет целью забега: ход виден в бою, на паузе и в итогах'}</p>` : ''}
     <div class="slist">${rows}</div>
     <button class="btn" id="achBack">Готово</button>
   `, 'shrine');
   $('achBack').onclick = back;
+  document.querySelectorAll('button.arow').forEach(b => b.onclick = () => {
+    const id = b.dataset.id; setAim(aimId() === id ? null : id);
+    sfx.play('gem'); redraw(() => showAchievements(back));
+  });
+  const on = document.querySelector('.arow.aimed'); if (on) on.scrollIntoView({ block: 'center' });   // opened on the pinned goal
+}
+
+// ---------- Цель забега ----------
+// One achievement pinned on its screen (meta.aim): its count stands under the HUD in the run, on the pause and in the
+// results; «В бой» marks the map or the trial it needs. With nothing pinned the results offer the one the run came nearest to
+const aimId = () => meta.aim ? meta.aim.id : null;
+const AIM_ICON = () => `<img class="aimi" src="${icon('iAim')}" alt="Цель">`;
+const AIM_TIME = ['t', 'cleanT', 'night', 'untouched', 'unpricked', 'quiet'];   // goals counted in seconds
+const aimNum = (a, v) => AIM_TIME.includes(a.stat) ? fmt(v) : fmtNum(v);
+const aimBar = (a, v) => `<i class="afar"><em style="width:${Math.round(100 * v / a.goal)}%"></em><u>${aimNum(a, v)} из ${aimNum(a, a.goal)}</u></i>`;
+let aimHit = null;   // the goal reached in this run
+function setAim(id) { meta.aim = id ? { id, best: 0 } : null; if (id) aimHit = null; saveMeta(); aimChip = null; $('aim').hidden = true; }
+function aimNeedText(a) {
+  return a.maps ? `Нужна карта ${a.maps.map(m => `«${MAPS[m].name}»`).join(' или ')}` : a.chal ? `Нужно испытание «${CHALLENGES[a.chal].name}»` : `Нужно испытаний сразу: ${a.goal}`;
+}
+function aimPause() {
+  const id = aimId(); if (!id) return '';
+  const a = ACHIEVEMENTS[id], A = aimState(game, meta, id);
+  return `<button class="aimrow" id="aimRow">${achPic(id)}<span><b>Цель: ${a.name}</b><small>${a.text}</small>`
+    + (A.need ? `<small class="lost">${aimNeedText(a)}</small>` : A.lost ? '<small class="lost">В этом забеге уже не выйдет</small>' : A.live ? aimBar(a, A.v) : '') + '</span></button>';
+}
+function aimEnd() {
+  if (aimHit) return `<button class="aimrow" id="aimRow">${achPic(aimHit)}<span><b>Цель достигнута: ${ACHIEVEMENTS[aimHit].name}</b><small>Выбрать новую цель</small></span></button>`;
+  const id = aimId(), near = id ? null : aimNear(game, meta), a = ACHIEVEMENTS[id || near];
+  if (!a) return '';
+  const A = aimState(game, meta, id || near);
+  if (near) return `<button class="aimrow" id="aimRow" data-near="${near}">${achPic(near)}<span><b>Было близко: ${a.name}</b><small>${a.text}</small>${aimBar(a, A.v)}<small>Нажми, чтобы сделать целью</small></span></button>`;
+  const best = meta.aim.best > A.v ? ` · лучшее ${aimNum(a, meta.aim.best)}` : '';
+  return `<button class="aimrow" id="aimRow">${achPic(id)}<span><b>Цель: ${a.name}</b><small>${a.text}</small>`
+    + (A.need ? `<small class="lost">${aimNeedText(a)}</small>` : A.live ? aimBar(a, A.v) + `<small>Не хватило ${aimNum(a, a.goal - A.v)}${best}</small>` : '') + '</span></button>';
+}
+function bindAim(back) {
+  const b = $('aimRow'); if (!b) return;
+  b.onclick = () => {
+    sfx.play('gem');
+    if (b.dataset.near) { setAim(b.dataset.near); bankAim(game, meta); saveMeta(); redraw(back); } else showAchievements(back);
+  };
+}
+// the count under the HUD, twice a second: it pops at each step (each one of ten, else each quarter), turns gold from
+// four fifths on; reached or lost, it says so and fades. A goal that has no count in a run, or needs another map, shows none
+let aimChip = null;
+function aimHud() {
+  const el = $('aim'), id = aimHit && aimChip && aimChip.id === aimHit ? aimHit : aimId();
+  if (!id) { if (!el.hidden && !(aimChip && aimChip.end)) el.hidden = true; }
+  else if (!aimChip || aimChip.id !== id) {
+    const A = aimState(game, meta, id);
+    aimChip = { id, step: -1, end: 0 };
+    el.className = ''; el.hidden = !A.live || !!A.need || A.lost;
+    if (el.hidden) aimChip.end = -1; else $('aimPic').src = achPicSrc(id);
+  }
+  const c = aimChip; if (!c || c.end < 0) return;
+  if (c.end) { if (performance.now() - c.end > 2400) { el.hidden = true; c.end = -1; } return; }
+  const a = ACHIEVEMENTS[c.id], A = aimState(game, meta, c.id), hit = aimHit === c.id, v = hit ? a.goal : A.v;
+  const txt = `${aimNum(a, v)}/${aimNum(a, a.goal)}`, step = a.goal <= 10 ? v : Math.floor(v / a.goal * 4);
+  if ($('aimN').textContent !== txt) $('aimN').textContent = txt;
+  $('aimFill').style.width = (v / a.goal * 100).toFixed(1) + '%';
+  el.classList.toggle('near', v >= a.goal * 0.8);
+  if (step !== c.step) { if (c.step >= 0 && step > c.step) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } c.step = step; }
+  if (hit || A.lost) { el.classList.add(hit ? 'hit' : 'lost'); c.end = performance.now(); }
+}
+// under the HUD rows, or under a banner or a pop-up wide enough to reach it, like the streak across from it
+function aimPlace(el) {
+  let low = 0;
+  for (const id of ['banner', 'toast']) if (!$(id).hidden) { const r = steadyRect($(id)); if (r.left < el.offsetWidth + 16) low = Math.max(low, r.bottom); }
+  const top = low ? Math.round(low - $('hud').getBoundingClientRect().top + 6) + 'px' : '';
+  if (el.style.top !== top) el.style.top = top;
 }
 
 // Bestiary: a card per enemy type, unknown ones as silhouettes; a known card opens its page
@@ -33911,7 +34052,7 @@ function placeToastAt() {
 }
 function achToast(id) {
   const a = ACHIEVEMENTS[id];
-  toasts.push(`<img src="${icon('iTrophy')}" alt=""><span><b>${a.name}</b><i>Достижение · +${a.gold} золота</i></span>`);
+  toasts.push(`<img src="${icon(aimHit === id ? 'iAim' : 'iTrophy')}" alt=""><span><b>${a.name}</b><i>${aimHit === id ? 'Цель достигнута' : 'Достижение'} · +${a.gold} золота</i></span>`);
   if (!toastBusy) nextToast();
 }
 function questToast(q) {
@@ -33924,6 +34065,7 @@ function checkAch(popup) {
   ensureQuests();
   const fresh = checkAchievements(game, meta), qf = checkQuests(game, meta);
   if (!fresh.length && !qf.length) return;
+  if (meta.aim && fresh.includes(meta.aim.id)) { aimHit = meta.aim.id; meta.aim = null; }
   saveMeta(); game.achRun.push(...fresh); (game.questRun = game.questRun || []).push(...qf);
   if (popup) { fresh.forEach(achToast); qf.forEach(questToast); }
 }
@@ -34029,10 +34171,11 @@ function showHeroes() {
   if (!HEROES[meta.hero] || !heroUnlocked(meta, meta.hero)) meta.hero = 'wanderer';
   sfx.music(mapMusic({ mapId: meta.map }, 'run'));   // the picked map's theme plays while choosing
   const MR = (meta.recs && meta.recs.maps) || {}, mr = MR[meta.map];
+  const aim = ACHIEVEMENTS[aimId()];   // Цель забега: the map or the trial it needs is marked
   const maps = Object.entries(MAPS).map(([id, m]) => {
     const open = mapUnlocked(meta, id), won = MR[id] && MR[id].wins > 0;   // a laurel on a map where the Lord fell
     return `<button class="mcard${id === meta.map ? ' sel' : ''}${open ? '' : ' locked'}" data-id="${id}">
-      <img src="${mapPic(id)}" alt="">${won ? `<img class="won" src="${icon('iLaurel')}" alt="Владыка здесь повержен">` : ''}<b>${m.name}</b>
+      <img src="${mapPic(id)}" alt="">${won ? `<img class="won" src="${icon('iLaurel')}" alt="Владыка здесь повержен">` : ''}${aim && aim.maps && aim.maps.includes(id) ? `<img class="aimm" src="${icon('iAim')}" alt="Цель забега здесь">` : ''}<b>${m.name}</b>
       ${open ? '' : `<span class="mlock"><img src="${icon('iCoin')}" alt="">${m.cost}<i>или ${Math.round(m.unlockAt / 60)} мин в забеге</i></span>`}
     </button>`;
   }).join('');
@@ -34040,12 +34183,12 @@ function showHeroes() {
     <h2>В бой</h2>
     <p class="purse"><img src="${icon('iCoin')}" alt=""><b>${meta.gold}</b> золота</p>
     <div class="split${challengesOpen() ? ' trials' : ''}"><div class="sleft"><div class="smap">
-    <p class="lbl">Карта</p>
+    ${aim ? `<p class="aimlbl">${AIM_ICON()}Цель «${aim.name}»<span>: ${aim.text[0].toLowerCase() + aim.text.slice(1)}</span></p>` : ''}<p class="lbl">Карта</p>
     <div class="maps">${maps}</div>
     <p class="mdesc"><span class="diff">Сложность ${skulls(MAPS[meta.map].difficulty)}${mr && mr.runs ? `<span class="mrec">Лучшее <b>${fmt(mr.best)}</b> · побед <b>${mr.wins}</b> из ${mr.runs}</span>` : ''}</span>${MAPS[meta.map].desc}</p></div>
     ${challengesOpen() ? `<div class="strial"><p class="lbl">Испытания · золото ×${goldMultiplier(meta.chal).toFixed(1)}</p>
     <div class="chips">${Object.entries(CHALLENGES).map(([id, c]) =>
-      `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div></div>` : ''}
+      `<button class="chip${meta.chal.includes(id) ? ' on' : ''}" data-id="${id}" aria-pressed="${meta.chal.includes(id)}"><b>${aim && aim.chal === id ? AIM_ICON() : ''}${c.name}</b><span>${c.text}</span><i>+${Math.round(c.gold * 100)}% золота</i></button>`).join('')}</div></div>` : ''}
     </div><div class="sright">
     <p class="lbl">Герой</p>
     <div class="slist hlist">${rows}</div>
@@ -34103,7 +34246,7 @@ function startGame(o) {
   sfx.music(mapMusic(game, 'run')); sfx.pauseMusic(false);
   showIntro(game);
   input.reset();
-  acc = 0; shownBuild = -1; slotSeen = null; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
+  acc = 0; shownBuild = -1; slotSeen = null; aimHit = aimChip = null; $('aim').hidden = true; burstT = -1; fallT = -1; guard = null; coinsFlying.clear();
   streakShown = 0; $('streak').hidden = true; $('banner').hidden = true; renderer.setOptions({ covers: [] });
   resetTips();
   wantTip('move', 0.5);
@@ -34573,7 +34716,7 @@ function showPause() {
     <div class="phead"><h2>Пауза</h2>
     <p class="sub">${fmt(game.t)} · уровень ${game.level} · побеждено ${game.kills}</p>
     ${game.challenges.length ? `<p class="sub chal">Испытания: ${game.challenges.map(id => CHALLENGES[id].name).join(', ')}</p>` : ''}
-    ${game.omens.length ? `<p class="sub chal omens">Знамения: ${game.omens.map(id => OMENS[id].name).join(', ')}</p>` : ''}</div>
+    ${game.omens.length ? `<p class="sub chal omens">Знамения: ${game.omens.map(id => OMENS[id].name).join(', ')}</p>` : ''}${aimPause()}</div>
     <div class="ptabs"><div class="seg three" role="tablist">
       <button role="tab" data-tab="dmg" aria-selected="${pauseTab === 'dmg'}">Урон</button>
       <button role="tab" data-tab="evo" aria-selected="${pauseTab === 'evo'}">Эволюции</button>
@@ -34591,6 +34734,7 @@ function showPause() {
     </div></div>
   `, 'pause');
   $('resumeBtn').onclick = resume;
+  bindAim(showPause);
   bindToggles();
   $('quitBtn').onclick = () => game.daily ? startDaily() : startGame();   // the same hero, map and challenges (or the same daily)
   // Завершить: the run ends here as if the hero had fallen (gold, records, the chronicle), but on the player's word.
@@ -34928,7 +35072,7 @@ function showGameOver() {
     meta.gold += game.earned; if (won) meta.wins = (meta.wins || 0) + 1;
     if (night) { game.nightRec = game.t > (meta.nightBest || 0); meta.nightBest = Math.max(meta.nightBest || 0, game.t); }
     game.newMaps = mapsEarned(meta, game.t);
-    checkAch(false);
+    checkAch(false); bankAim(game, meta);
     bankBeasts(game, meta, !game.ended && (!game.won || game.endless)); game.killsBy = {};   // a fall, as in the chronicle entry
     bankArms(game, meta);
     game.mastNew = bankMastery(game, meta);   // Мастерство оружия: new ranks, their gold paid in
@@ -34967,6 +35111,7 @@ function showGameOver() {
     ${game.questRun && game.questRun.length ? `<p class="ptip new">${game.questRun.filter(Boolean).length === 1 ? 'Выполнено поручение дня' : `Выполнено поручений дня: ${game.questRun.filter(Boolean).length}`} · +${game.questRun.reduce((n, q) => n + (q ? CONFIG.quests.gold[q.tier] : CONFIG.quests.bonus), 0)} золота${game.questRun.includes(null) ? ', все три выполнены' : ''}</p>` : ''}
     ${mastLine(game.mastNew)}
     ${game.achRun.length ? `<p class="ptip new">Достижения: ${game.achRun.map(id => ACHIEVEMENTS[id].name).join(', ')} · +${game.achRun.reduce((n, id) => n + ACHIEVEMENTS[id].gold, 0)} золота</p>` : ''}
+    ${aimEnd()}
     ${meta.gold > 0 ? panelTip('shrine') : ''}
     ${won ? `<button class="btn night" id="nightBtn"><img src="${icon('iEclipse')}" alt="">Остаться в ночи</button>
     <p class="ntip">Враги не кончатся и крепнут с каждой минутой, Владыка будет возвращаться. Золото за победу уже в кошельке${meta.nightBest ? `. Рекорд ночи ${fmt(meta.nightBest)}` : ''}</p>` : ''}
@@ -34980,6 +35125,7 @@ function showGameOver() {
   rollUp([...document.querySelectorAll('#panel .roll')]);
   $('againBtn').onclick = () => game.daily ? startDaily() : startGame();
   if (won) $('nightBtn').onclick = stayForNight;
+  bindAim(showGameOver);
   $('shrineBtn2').onclick = () => showShrine(showGameOver);
   $('menuBtn').onclick = () => { demo = makeDemo(); showMenu(); };
 }
@@ -35047,6 +35193,7 @@ function updateHud() {
   chaseTick(g);
   $('kills').textContent = g.kills < 1e5 ? g.kills : Math.floor(g.kills / 1000) + 'к';   // a deep night's six digits shrink to «123к»
   streakHud(g);
+  if (!$('aim').hidden) aimPlace($('aim'));   // Цель забега
   if (!coinsFlying.size) goldShown = g.gold;   // while coins fly the purse shows what it held before them
   $('gold').textContent = coinsFlying.size ? Math.min(goldShown, g.gold) : g.gold;
   if (g.buildVersion !== shownBuild) {   // the slots answer a pick: a new one drops in, a levelled one flashes; top level is a gold chip,
@@ -35574,7 +35721,7 @@ function frame(now) {
     acc += dt * fallScale(dt);
     const mv = input.get();
     updateTips(dt, mv);
-    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); checkMastery(); }
+    if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); aimHud(); checkNewBeasts(); checkNewArms(); checkMastery(); }
     if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
     if (input.takeDash()) dashReq = true;
     while (acc >= STEP) {

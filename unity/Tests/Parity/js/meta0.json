@@ -1,4 +1,4 @@
 {"gold": 120, "levels": {"might": 2, "vigor": 1}, "wins": 1, "heroes": ["jester"], "hero": "wanderer", "maps": ["marsh"], "map": "forest", "tips": ["move"], "tipsOff": false,
- "ach": ["survive5"], "chal": [], "beasts": {"magpie": 3, "slime": 40}, "wounds": {"slime": 12.5}, "felled": {}, "evs": {"herd": 1}, "gifts": {"swift": 2},
+ "ach": ["survive5"], "aim": {"id": "kills5000", "best": 7}, "chal": [], "beasts": {"magpie": 3, "slime": 40}, "wounds": {"slime": 12.5}, "felled": {}, "evs": {"herd": 1}, "gifts": {"swift": 2},
  "nightBest": 0, "arms": {"bolt": 2}, "armKills": {"bolt": 900, "axe": 4800}, "runs": [], "recs": {},
  "daily": {"last": "2026-12-14", "streak": 2, "bestStreak": 3, "bestDay": "2026-12-14", "best": 300}, "looks": {}}

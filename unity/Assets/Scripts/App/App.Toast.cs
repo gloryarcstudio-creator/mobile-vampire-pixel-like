@@ -41,7 +41,7 @@ namespace Twilight.App
         void achToast(string id)
         {
             var a = ACHIEVEMENTS[id];
-            pushToast(icon("iTrophy"), a.name, "Достижение · +" + JsNum.ToString(a.gold) + " золота");
+            pushToast(icon(aimHit == id ? "iAim" : "iTrophy"), a.name, (aimHit == id ? "Цель достигнута" : "Достижение") + " · +" + JsNum.ToString(a.gold) + " золота");
         }
         void questToast(Quest q)
         {

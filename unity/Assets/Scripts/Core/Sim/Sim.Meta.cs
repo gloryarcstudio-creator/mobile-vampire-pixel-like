@@ -35,6 +35,21 @@ namespace Twilight.Core
         public DailyRec daily = new DailyRec();
         public QuestDay quests;
         public JsMap<bool> looks = new JsMap<bool>();         // Облик победителя picked per hero
+        public AimPin aim;                                    // Цель забега: the pinned achievement
+    }
+
+    // the achievement pinned by the player and the best count reached since
+    public sealed class AimPin
+    {
+        public string id;
+        public double best = 0;
+    }
+    // how far a run has come to an achievement (see aimState)
+    public struct AimState
+    {
+        public double v, goal;
+        public string need;   // 'map', 'chal' or null
+        public bool lost, live;
     }
 
     // Вызов дня: the last day played, the streak, the best time on the day bestDay
@@ -166,6 +181,43 @@ namespace Twilight.Core
                 meta.ach.Add(kv.Key); meta.gold += a.gold; fresh.Add(kv.Key);
             }
             return fresh;
+        }
+
+        // Цель забега: one achievement the player pinned (meta.aim). How far this run has come (`v` of `goal`), what it
+        // lacks for it at all (`need`), whether a slip has already `lost` it, and whether its count moves during a run
+        // (`live`: a win, the streak of days or the heroes' wins do not)
+        static readonly HashSet<string> AIM_STILL = new HashSet<string> { "wonTrials", "heroesWon", "streak" };
+        static readonly HashSet<string> AIM_ALL = new HashSet<string> { "beasts", "witnessed", "evoKinds", "magpies" };   // added up over all runs
+        public static AimState aimState(Game s, Meta meta, string id, JsMap<double> st = null)
+        {
+            st = st ?? runStats(s, meta);
+            var a = ACHIEVEMENTS[id]; var ch = s.challenges;
+            string need = a.maps != null && Array.IndexOf(a.maps, s.mapId) < 0 ? "map" : a.chal != null ? (ch.Contains(a.chal) ? null : "chal")
+                : a.stat == "wonTrials" && ch.Count < a.goal ? "chal" : null;
+            bool lost = need == null && (a.stat == "cleanT" ? s.firstHurt < a.goal : a.stat == "untouched" ? s.diveHits > 0
+                : a.stat == "unpricked" ? s.hurtBy != null && s.hurtBy["hedgehog"] > 0 : a.stat == "quiet" && s.horns > 0);
+            return new AimState { v = Math.Min(a.goal, Math.Floor(Or(st[a.stat], 0))), goal = a.goal, need = need, lost = lost, live = a.goal > 1 && !AIM_STILL.Contains(a.stat) };
+        }
+        // the achievement of a single run this one came nearest to without getting it (at least CONFIG.aimNear of the way), or null
+        public static string aimNear(Game s, Meta meta)
+        {
+            var st = runStats(s, meta);
+            string best = null; double bk = CONFIG.aimNear;
+            foreach (var kv in ACHIEVEMENTS)
+            {
+                if (meta.ach != null && meta.ach.Contains(kv.Key) || AIM_ALL.Contains(kv.Value.stat)) continue;
+                var A = aimState(s, meta, kv.Key, st); double k = A.v / A.goal;
+                if (A.live && A.need == null && k < 1 && (best != null ? k > bk : k >= bk)) { best = kv.Key; bk = k; }
+            }
+            return best;
+        }
+        // the run is over: the pinned goal keeps the best count so far; reached, it is let go
+        public static void bankAim(Game s, Meta meta)
+        {
+            var m = meta.aim;
+            if (m == null) return;
+            if (meta.ach != null && meta.ach.Contains(m.id)) { meta.aim = null; return; }
+            m.best = Math.Max(Or(m.best, 0), aimState(s, meta, m.id).v);
         }
 
         // ---------- bestiary ----------

@@ -116,7 +116,7 @@ iOS на GitHub пока не собирается: для установки н
   цикл с шагом 1/60 с, поле (`FieldView`: холст `Render.Screen` → текстура, по пикселю без сглаживания), джойстик и
   клавиши (`AppInput`), панели на UI Toolkit (`App.Cards.cs`, вид — `Assets/Resources/UI/App.uss`), HUD
   (`App.Hud.cs`), события забега (`App.Events.cs`), сохранения и прогресс (`App.Meta.cs`), всплывающие сообщения
-  (`App.Toast.cs`), экраны меню (`App.Menu.cs`, `App.Codex.cs`, `App.Settings.cs`), подсказки (`App.Tips.cs`),
+  (`App.Toast.cs`), экраны меню (`App.Menu.cs`, `App.Codex.cs`, `App.Settings.cs`), подсказки (`App.Tips.cs`), цель забега (`App.Aim.cs`),
   заставка (`TitleArt.cs`, перенос `title.js`), пауза и итоги (`App.Pause.cs`), сундук и «Жребий» (`App.Chest.cs`),
   рамка и геймпад (`App.Nav.cs`), звук и вибрация (`Sfx.cs`). Тексты из `main.js` (события карт, дары, достижения, подписи чисел
   оружия) — в `UiText.g.cs`, его пишет `node unity/Tools/uitext.js`.

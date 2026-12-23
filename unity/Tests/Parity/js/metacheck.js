@@ -24,6 +24,8 @@ const out = { banks: [] };
 function bank(result) {
   const r = {};
   r.stats = S.runStats(s, meta);
+  r.aims = Object.keys(S.ACHIEVEMENTS).map(id => { const a = S.aimState(s, meta, id); return [id, a.v, a.goal, a.need, !!a.lost, a.live]; });   // Цель забега
+  r.near = S.aimNear(s, meta);
   r.ach = S.checkAchievements(s, meta);
   r.quests = S.checkQuests(s, meta);
   r.mastNow = S.masteryOfRun(s, meta);
@@ -33,6 +35,7 @@ function bank(result) {
   const e = S.chronicleEntry(s, result, '2026-12-15', Math.round(s.gold * 1.5));
   r.entry = JSON.parse(JSON.stringify(e));
   S.bankChronicle(s, meta, e);
+  S.bankAim(s, meta);
   r.maps = S.mapsEarned(meta, s.t);
   r.heroesWon = S.heroesWon(meta, s); r.evos = S.evolutionsKnown(meta, s); r.beasts = S.beastsKnown(meta, s); r.witnessed = S.witnessed(meta);
   r.recs = S.runRecords(meta); r.heroRecs = S.heroRecs(meta);

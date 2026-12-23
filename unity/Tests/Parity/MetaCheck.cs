@@ -23,6 +23,9 @@ namespace Twilight.Parity
             {
                 var r = new JsMap<object>();
                 r["stats"] = Sim.runStats(s, meta);
+                var aims = new List<object>();   // Цель забега
+                foreach (var id in Config.ACHIEVEMENTS.Keys) { var a = Sim.aimState(s, meta, id); aims.Add(new List<object> { id, a.v, a.goal, a.need, a.lost, a.live }); }
+                r["aims"] = aims; r["near"] = Sim.aimNear(s, meta);
                 r["ach"] = Sim.checkAchievements(s, meta);
                 r["quests"] = Sim.checkQuests(s, meta);
                 r["mastNow"] = Sim.masteryOfRun(s, meta);
@@ -32,6 +35,7 @@ namespace Twilight.Parity
                 var e = Sim.chronicleEntry(s, result, "2026-12-15", JsMath.Round(s.gold * 1.5));
                 r["entry"] = JsJson.To<ChronEntry>(JsJson.Parse(JsJson.Stringify(e)));
                 Sim.bankChronicle(s, meta, e);
+                Sim.bankAim(s, meta);
                 r["maps"] = Sim.mapsEarned(meta, s.t);
                 r["heroesWon"] = Sim.heroesWon(meta, s); r["evos"] = Sim.evolutionsKnown(meta, s); r["beasts"] = Sim.beastsKnown(meta, s); r["witnessed"] = Sim.witnessed(meta);
                 r["recs"] = Sim.runRecords(meta); r["heroRecs"] = Sim.heroRecs(meta);

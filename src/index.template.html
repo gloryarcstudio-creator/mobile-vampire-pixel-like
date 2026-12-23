@@ -131,6 +131,18 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #streak.cut{animation:streakCut .9s steps(6) forwards}#streak.cut b{color:#9a8ab4;text-decoration:line-through 2px #ff4a4a}#streak.cut span{color:#ff8a7a}
 @keyframes streakEnd{0%{opacity:1}100%{opacity:0}}
 @keyframes streakCut{0%{transform:translateX(-4px);opacity:1}12%{transform:translateX(4px)}24%{transform:none;opacity:1}100%{opacity:0}}
+/* Цель забега: the pinned achievement's count at the left edge under the HUD rows, across from the streak */
+#aim{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:calc(var(--band,70px) + 8px);display:flex;gap:6px;align-items:center;text-shadow:1px 1px 0 var(--edge);transition:top .2s steps(4)}
+#aim img{width:auto;height:auto;max-width:22px;max-height:22px;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #120a1c) drop-shadow(1px 0 0 #120a1c) drop-shadow(-1px 0 0 #120a1c)}
+#aim span{display:grid;gap:4px;justify-items:start}
+#aim b{font:8px/1 "Press Start 2P",monospace;color:var(--ink);transform-origin:left center}
+#aim span>i{display:block;width:46px;height:3px;background:var(--edge);box-shadow:0 0 0 1px var(--edge)}
+#aim span>i>i{display:block;width:0;height:100%;background:var(--gold2)}
+#aim.pop b{animation:streakPop .5s steps(5)}
+#aim.near b{color:var(--gold)}#aim.near span>i>i{background:var(--gold)}
+#aim.hit b{color:var(--teal)}#aim.hit span>i>i{background:var(--teal)}#aim.hit{animation:streakEnd 2.4s steps(12) forwards}
+#aim.lost b{color:#9a8ab4;text-decoration:line-through 2px #ff4a4a}#aim.lost img{filter:grayscale(1) brightness(.8)}#aim.lost{animation:streakEnd 2.4s steps(12) forwards}
+@media (prefers-reduced-motion:reduce){#aim.pop b{animation:none}}
 @media (prefers-reduced-motion:reduce){#streak.pop b,#streak.end,#streak.cut{animation:none}#streak.end,#streak.cut{opacity:.5}}
 #bossbar{margin:10px auto 0;max-width:320px;text-align:center}
 #bossbar span{font:8px/1 "Press Start 2P",monospace;color:var(--gold);text-shadow:1px 1px 0 var(--edge)}
@@ -469,6 +481,7 @@ h2.dead{color:var(--red)}
 @media (min-width:760px) and (orientation:landscape){.gobar{grid-template-columns:auto minmax(0,440px);justify-content:center}.panel.shrine{width:min(760px,100%)}.panel.over{width:min(820px,100%)}.osplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.osplit>div>:first-child{margin-top:0}.slist{grid-template-columns:1fr 1fr;max-height:min(62vh,560px)}
   .bgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.crecs{grid-template-columns:repeat(4,minmax(0,1fr))}.crecs.heroes{grid-template-columns:repeat(5,minmax(0,1fr))}.rtops{grid-template-columns:1fr 1fr}
   .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+  .split .smap{position:relative}.split .smap .aimlbl{position:absolute;right:0;top:-5px;margin:0;font-size:12px}.split .smap .aimlbl span{display:none}   /* the goal's name beside «Карта», no row of its own */
   .split .maps{grid-template-columns:repeat(3,minmax(0,1fr))}.split .mcard:last-child:nth-child(odd){grid-column:auto;width:auto}
   .split .hlist{grid-template-columns:1fr;max-height:calc(100vh - 232px)}}
 @media (min-width:1100px) and (orientation:landscape){.panel.shrine{width:min(1040px,100%)}.slist{grid-template-columns:1fr 1fr 1fr}
@@ -557,6 +570,23 @@ h2.dead{color:var(--red)}
 .bsec.asec:first-child{margin-top:0}
 .bsec.asec span{color:var(--gold2)}
 .arow:not(.done) .sinfo b{color:var(--ink)}
+/* a goal not reached yet is a button: a tap pins it as the run's goal */
+button.arow{width:100%;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+button.arow:active{transform:translateY(1px)}
+.arow.aimed{box-shadow:inset 0 0 0 2px var(--gold)}
+.arow.aimed:not(.done)>img{filter:none}
+.reward .aimi,.lbl .aimi,.aimlbl .aimi{width:18px;height:18px;image-rendering:pixelated;vertical-align:-5px;filter:none!important}
+.reward .aimi{display:block;margin:0 auto 5px}
+.aimlbl{margin:2px 0 10px;font-size:13px;line-height:1.35;color:var(--gold);text-align:left}.aimlbl .aimi{margin-right:6px}
+/* the pinned goal on the pause and in the results; a tap opens the achievements */
+.aimrow{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;width:100%;margin:8px 0 0;padding:7px 9px;border:0;background:var(--edge);box-shadow:inset 3px 0 0 var(--gold);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.aimrow>img{max-width:36px;max-height:36px;justify-self:center;image-rendering:pixelated}
+.aimrow b{display:block;font:9px/1.5 "Press Start 2P",monospace;color:var(--gold)}
+.aimrow small{display:block;font-size:13px;line-height:1.3;color:#cfc4ea}
+.aimrow small.lost{color:#ff9a8a}
+@media (orientation:landscape) and (max-height:500px){.panel.pause .aimrow small:not(.lost){display:none}.panel.pause .aimrow{margin-top:4px;padding:5px 9px}}   /* a phone on its side: the name and the count alone */
+.mcard>img.aimm{position:absolute;top:2px;left:2px;width:20px;height:20px;aspect-ratio:auto;filter:drop-shadow(0 1px 0 #120a1c) drop-shadow(1px 0 0 #120a1c) drop-shadow(-1px 0 0 #120a1c)}
+.chip b .aimi{width:16px;height:16px;image-rendering:pixelated;vertical-align:-4px;margin-right:5px}
 .reward{font:9px/1 "Press Start 2P",monospace;color:var(--gold);white-space:nowrap;padding:0 4px}
 .arow.done .reward{color:var(--teal)}
 .afar{position:relative;display:block;height:14px;margin-top:3px;background:#0b0816;box-shadow:inset 0 0 0 1px var(--stone2);font-style:normal}
@@ -717,6 +747,7 @@ h2.dead{color:var(--red)}
     <div id="vowbar" hidden><span id="vowtext">Обет</span><div><i id="vowfill"></i><i id="vowtime"></i></div></div>
     <div id="evbar" hidden><span id="evtext">Прилив</span><div><i id="evfill"></i></div></div>
     <div id="streak" hidden><b id="streakN">0</b><span id="streakL">серия</span><i><i id="streakFill"></i></i></div>
+    <div id="aim" hidden><img id="aimPic" alt=""><span><b id="aimN">0/0</b><i><i id="aimFill"></i></i></span></div>
     <div id="banner" hidden></div>
     <button id="dashBtn" aria-label="Рывок"><img id="dashIcon" alt=""><span id="dashPip"></span></button>
   </div>

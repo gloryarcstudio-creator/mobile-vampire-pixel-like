@@ -93,6 +93,8 @@ namespace Twilight.App
                     m.daily = m.daily ?? new DailyRec();
                     if (m.quests != null && (m.quests.list == null || !m.quests.list.TrueForAll(q => q != null && QUESTS.Has(q.k)))) m.quests = null;
                     m.looks = m.looks ?? new JsMap<bool>();
+                    if (m.aim != null && (m.aim.id == null || !ACHIEVEMENTS.Has(m.aim.id) || m.ach != null && m.ach.Contains(m.aim.id))) m.aim = null;
+                    if (m.aim != null && double.IsNaN(m.aim.best)) m.aim.best = 0;
                     meta = m;
                 }
             }
@@ -176,7 +178,7 @@ namespace Twilight.App
             foreach (var kv in mNow) for (int r = 1; r <= masteryRank(kv.Value); r++) seenBeasts.Add("#" + kv.Key + r);
             input.reset();
             acc = 0; burstT = -1; fallT = -1; guardE = null;
-            shownBuild = -1; slotSeen = null; streakShown = 0; hudTop = -1; hudBand = "";
+            resetAim(); shownBuild = -1; slotSeen = null; streakShown = 0; hudTop = -1; hudBand = "";
             Show(streakEl, false); Show(banner, false); covers = new List<Box>(); pushRenderOpts();
             resetTips(); hideIntro();
             showHud(true);
@@ -193,6 +195,7 @@ namespace Twilight.App
             ensureQuests();
             var fresh = checkAchievements(game, meta); var qf = checkQuests(game, meta);
             if (fresh.Count == 0 && qf.Count == 0) return;
+            if (meta.aim != null && fresh.Contains(meta.aim.id)) { aimHit = meta.aim.id; meta.aim = null; }
             saveMeta(); achRun.AddRange(fresh); questRun.AddRange(qf);
             if (popup) { foreach (var id in fresh) achToast(id); foreach (var q in qf) questToast(q); }
         }
@@ -217,7 +220,7 @@ namespace Twilight.App
             meta.gold += earned; if (won) meta.wins = Or(meta.wins, 0) + 1;
             if (night) { nightRec = game.t > Or(meta.nightBest, 0); meta.nightBest = Math.Max(Or(meta.nightBest, 0), game.t); }
             newMaps = mapsEarned(meta, game.t);
-            checkAch(false);
+            checkAch(false); bankAim(game, meta);
             bankBeasts(game, meta, !game.ended && (!game.won || game.endless)); game.killsBy = new JsMap<double>();   // a fall, as in the chronicle entry
             bankArms(game, meta);
             mastNew = bankMastery(game, meta);   // Мастерство оружия: new ranks, their gold paid in

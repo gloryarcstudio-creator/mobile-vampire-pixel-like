@@ -179,7 +179,7 @@ namespace Twilight.App
             {
                 acc += dt * fallScale(dt);
                 { input.get(out var mx, out var my); updateTips(dt, mx, my); }
-                if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); checkNewBeasts(); checkNewArms(); checkMastery(); }
+                if ((achT -= dt) <= 0) { achT = 0.5; checkAch(true); aimHud(); checkNewBeasts(); checkNewArms(); checkMastery(); }
                 if ((saveT -= dt) <= 0) { saveT = 15; persistRun(); }
                 if (input.takeDash()) dashReq = true;
                 while (acc >= STEP)
@@ -295,7 +295,7 @@ namespace Twilight.App
             achT = 0; saveT = 15;
             input.reset();
             acc = 0; burstT = -1; fallT = -1; guardE = null;
-            shownBuild = -1; slotSeen = null; streakShown = 0; hudTop = -1; hudBand = "";
+            resetAim(); shownBuild = -1; slotSeen = null; streakShown = 0; hudTop = -1; hudBand = "";
             Show(streakEl, false); Show(banner, false); covers = new List<Box>(); pushRenderOpts();
             resetTips();
             wantTip("move", 0.5);
@@ -445,6 +445,7 @@ namespace Twilight.App
                 double g = 0; foreach (var id in achRun) g += ACHIEVEMENTS[id].gold;
                 col.Add(Text("ptip new", "Достижения: " + string.Join(", ", achRun.ConvertAll(id => ACHIEVEMENTS[id].name)) + " · +" + JsNum.ToString(g) + " золота"));
             }
+            var ar = aimEnd(); if (ar != null) col.Add(ar);
             if (meta.gold > 0) { var st = panelTip("shrine"); if (st != null) col.Add(st); }
             if (won)
             {

@@ -757,6 +757,7 @@ namespace Twilight.Core
                     crack = 6.0,
                     far = 300.0,
                 },
+                aimNear = 0.5,
                 helm = new CfgHelm
                 {
                     chance = 0.5,
@@ -6366,23 +6367,127 @@ namespace Twilight.Core
                 { "armory4", new AchDef { name = "Оружейник", text = "Открой в Оружейной 4 эволюции", stat = "evoKinds", goal = 4.0, gold = 200.0 } },
                 { "kills5000", new AchDef { name = "Жнец", text = "Победи 5000 врагов за забег", stat = "kills", goal = 5000.0, gold = 120.0 } },
                 { "win", new AchDef { name = "Рассвет", text = "Победи Владыку сумерек", stat = "won", goal = 1.0, gold = 150.0 } },
-                { "winPass", new AchDef { name = "Хозяин перевала", text = "Победи Владыку на Снежном перевале", stat = "wonPass", goal = 1.0, gold = 200.0 } },
-                { "winAsh", new AchDef { name = "Хозяин пустоши", text = "Победи Владыку на Пепельной пустоши", stat = "wonAsh", goal = 1.0, gold = 250.0 } },
-                { "winMarsh", new AchDef { name = "Хозяин топи", text = "Победи Владыку в Туманной топи", stat = "wonMarsh", goal = 1.0, gold = 300.0 } },
+                { "winPass", new AchDef
+                {
+                    name = "Хозяин перевала",
+                    text = "Победи Владыку на Снежном перевале",
+                    stat = "wonPass",
+                    goal = 1.0,
+                    gold = 200.0,
+                    maps = new string[] { "pass" },
+                } },
+                { "winAsh", new AchDef
+                {
+                    name = "Хозяин пустоши",
+                    text = "Победи Владыку на Пепельной пустоши",
+                    stat = "wonAsh",
+                    goal = 1.0,
+                    gold = 250.0,
+                    maps = new string[] { "ash" },
+                } },
+                { "winMarsh", new AchDef
+                {
+                    name = "Хозяин топи",
+                    text = "Победи Владыку в Туманной топи",
+                    stat = "wonMarsh",
+                    goal = 1.0,
+                    gold = 300.0,
+                    maps = new string[] { "marsh" },
+                } },
                 { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 36.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
-                { "winRuins", new AchDef { name = "Хозяин заставы", text = "Победи Владыку на Павшей заставе", stat = "wonRuins", goal = 1.0, gold = 350.0 } },
-                { "winMines", new AchDef { name = "Хозяин копей", text = "Победи Владыку в Хрустальных копях", stat = "wonMines", goal = 1.0, gold = 400.0 } },
-                { "winDunes", new AchDef { name = "Хозяин песков", text = "Победи Владыку в Поющих песках", stat = "wonDunes", goal = 1.0, gold = 450.0 } },
-                { "winField", new AchDef { name = "Хозяин нивы", text = "Победи Владыку на Закатной ниве", stat = "wonField", goal = 1.0, gold = 480.0 } },
+                { "winRuins", new AchDef
+                {
+                    name = "Хозяин заставы",
+                    text = "Победи Владыку на Павшей заставе",
+                    stat = "wonRuins",
+                    goal = 1.0,
+                    gold = 350.0,
+                    maps = new string[] { "ruins" },
+                } },
+                { "winMines", new AchDef
+                {
+                    name = "Хозяин копей",
+                    text = "Победи Владыку в Хрустальных копях",
+                    stat = "wonMines",
+                    goal = 1.0,
+                    gold = 400.0,
+                    maps = new string[] { "mines" },
+                } },
+                { "winDunes", new AchDef
+                {
+                    name = "Хозяин песков",
+                    text = "Победи Владыку в Поющих песках",
+                    stat = "wonDunes",
+                    goal = 1.0,
+                    gold = 450.0,
+                    maps = new string[] { "dunes" },
+                } },
+                { "winField", new AchDef
+                {
+                    name = "Хозяин нивы",
+                    text = "Победи Владыку на Закатной ниве",
+                    stat = "wonField",
+                    goal = 1.0,
+                    gold = 480.0,
+                    maps = new string[] { "field" },
+                } },
                 { "daily3", new AchDef { name = "Завсегдатай", text = "Сыграй вызов дня три дня подряд", stat = "streak", goal = 3.0, gold = 100.0 } },
                 { "trial", new AchDef { name = "Испытанный", text = "Победи Владыку с двумя испытаниями", stat = "wonTrials", goal = 2.0, gold = 250.0 } },
-                { "wonDark", new AchDef { name = "Свет во тьме", text = "Победи Владыку в испытании «Безлунье»", stat = "wonDark", goal = 1.0, gold = 200.0 } },
-                { "wonLone", new AchDef { name = "Одним клинком", text = "Победи Владыку в испытании «Аскет»", stat = "wonLone", goal = 1.0, gold = 250.0 } },
-                { "wonPowder", new AchDef { name = "Сапёр", text = "Победи Владыку в испытании «Пороховая ночь»", stat = "wonPowder", goal = 1.0, gold = 200.0 } },
-                { "wonMelt", new AchDef { name = "Ни крошки", text = "Победи Владыку в испытании «Тающие кристаллы»", stat = "wonMelt", goal = 1.0, gold = 250.0 } },
-                { "wonIce", new AchDef { name = "Конькобежец", text = "Победи Владыку в испытании «Гололёд»", stat = "wonIce", goal = 1.0, gold = 200.0 } },
-                { "wonHeels", new AchDef { name = "Быстрее тени", text = "Победи Владыку в испытании «Тень по пятам»", stat = "wonHeels", goal = 1.0, gold = 200.0 } },
+                { "wonDark", new AchDef
+                {
+                    name = "Свет во тьме",
+                    text = "Победи Владыку в испытании «Безлунье»",
+                    stat = "wonDark",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "dark",
+                } },
+                { "wonLone", new AchDef
+                {
+                    name = "Одним клинком",
+                    text = "Победи Владыку в испытании «Аскет»",
+                    stat = "wonLone",
+                    goal = 1.0,
+                    gold = 250.0,
+                    chal = "lone",
+                } },
+                { "wonPowder", new AchDef
+                {
+                    name = "Сапёр",
+                    text = "Победи Владыку в испытании «Пороховая ночь»",
+                    stat = "wonPowder",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "powder",
+                } },
+                { "wonMelt", new AchDef
+                {
+                    name = "Ни крошки",
+                    text = "Победи Владыку в испытании «Тающие кристаллы»",
+                    stat = "wonMelt",
+                    goal = 1.0,
+                    gold = 250.0,
+                    chal = "melt",
+                } },
+                { "wonIce", new AchDef
+                {
+                    name = "Конькобежец",
+                    text = "Победи Владыку в испытании «Гололёд»",
+                    stat = "wonIce",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "ice",
+                } },
+                { "wonHeels", new AchDef
+                {
+                    name = "Быстрее тени",
+                    text = "Победи Владыку в испытании «Тень по пятам»",
+                    stat = "wonHeels",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "heels",
+                } },
                 { "wonHunger", new AchDef
                 {
                     name = "Пир победителя",
@@ -6390,9 +6495,26 @@ namespace Twilight.Core
                     stat = "wonHunger",
                     goal = 1.0,
                     gold = 200.0,
+                    chal = "hunger",
                 } },
-                { "wonFate", new AchDef { name = "Баловень судьбы", text = "Победи Владыку в испытании «Жребий»", stat = "wonFate", goal = 1.0, gold = 200.0 } },
-                { "wonClosing", new AchDef { name = "Хозяин круга", text = "Победи Владыку в испытании «Тесный круг»", stat = "wonClosing", goal = 1.0, gold = 200.0 } },
+                { "wonFate", new AchDef
+                {
+                    name = "Баловень судьбы",
+                    text = "Победи Владыку в испытании «Жребий»",
+                    stat = "wonFate",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "fate",
+                } },
+                { "wonClosing", new AchDef
+                {
+                    name = "Хозяин круга",
+                    text = "Победи Владыку в испытании «Тесный круг»",
+                    stat = "wonClosing",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "closing",
+                } },
                 { "wonMoon", new AchDef
                 {
                     name = "Под кровавой луной",
@@ -6400,9 +6522,26 @@ namespace Twilight.Core
                     stat = "wonMoon",
                     goal = 1.0,
                     gold = 200.0,
+                    chal = "moon",
                 } },
-                { "wonSeasoned", new AchDef { name = "Гроза матёрых", text = "Победи Владыку в испытании «Матёрые»", stat = "wonSeasoned", goal = 1.0, gold = 200.0 } },
-                { "wonRestless", new AchDef { name = "Упокоитель", text = "Победи Владыку в испытании «Неупокоенные»", stat = "wonRestless", goal = 1.0, gold = 200.0 } },
+                { "wonSeasoned", new AchDef
+                {
+                    name = "Гроза матёрых",
+                    text = "Победи Владыку в испытании «Матёрые»",
+                    stat = "wonSeasoned",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "seasoned",
+                } },
+                { "wonRestless", new AchDef
+                {
+                    name = "Упокоитель",
+                    text = "Победи Владыку в испытании «Неупокоенные»",
+                    stat = "wonRestless",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "restless",
+                } },
                 { "wonSnares", new AchDef
                 {
                     name = "Лёгкая поступь",
@@ -6410,9 +6549,26 @@ namespace Twilight.Core
                     stat = "wonSnares",
                     goal = 1.0,
                     gold = 200.0,
+                    chal = "snares",
                 } },
-                { "wonPouch", new AchDef { name = "Крепкая спина", text = "Победи Владыку в испытании «Тяжёлая сума»", stat = "wonPouch", goal = 1.0, gold = 200.0 } },
-                { "wonScars", new AchDef { name = "Меченый", text = "Победи Владыку в испытании «Шрамы»", stat = "wonScars", goal = 1.0, gold = 200.0 } },
+                { "wonPouch", new AchDef
+                {
+                    name = "Крепкая спина",
+                    text = "Победи Владыку в испытании «Тяжёлая сума»",
+                    stat = "wonPouch",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "pouch",
+                } },
+                { "wonScars", new AchDef
+                {
+                    name = "Меченый",
+                    text = "Победи Владыку в испытании «Шрамы»",
+                    stat = "wonScars",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "scars",
+                } },
                 { "magpie3", new AchDef { name = "Ловец сорок", text = "Догони трёх сорок-воровок", stat = "magpies", goal = 3.0, gold = 120.0 } },
                 { "elites4", new AchDef
                 {
@@ -6430,10 +6586,35 @@ namespace Twilight.Core
                     stat = "herdBest",
                     goal = 120.0,
                     gold = 120.0,
+                    maps = new string[] { "forest" },
                 } },
-                { "helmBowl", new AchDef { name = "Кегли", text = "Сбей 10 врагов одним шлемом ржавого латника", stat = "helmBest", goal = 10.0, gold = 120.0 } },
-                { "caveCrush", new AchDef { name = "Под завалом", text = "Пусть обвал задавит 20 врагов разом", stat = "caveBest", goal = 20.0, gold = 120.0 } },
-                { "gasBlast", new AchDef { name = "Гремучая смесь", text = "Пусть один взрыв газа унесёт 12 врагов", stat = "gasBest", goal = 12.0, gold = 120.0 } },
+                { "helmBowl", new AchDef
+                {
+                    name = "Кегли",
+                    text = "Сбей 10 врагов одним шлемом ржавого латника",
+                    stat = "helmBest",
+                    goal = 10.0,
+                    gold = 120.0,
+                    maps = new string[] { "ruins" },
+                } },
+                { "caveCrush", new AchDef
+                {
+                    name = "Под завалом",
+                    text = "Пусть обвал задавит 20 врагов разом",
+                    stat = "caveBest",
+                    goal = 20.0,
+                    gold = 120.0,
+                    maps = new string[] { "mines" },
+                } },
+                { "gasBlast", new AchDef
+                {
+                    name = "Гремучая смесь",
+                    text = "Пусть один взрыв газа унесёт 12 врагов",
+                    stat = "gasBest",
+                    goal = 12.0,
+                    gold = 120.0,
+                    maps = new string[] { "mines" },
+                } },
                 { "veinHeart", new AchDef
                 {
                     name = "Старатель",
@@ -6441,9 +6622,26 @@ namespace Twilight.Core
                     stat = "veinDone",
                     goal = 3.0,
                     gold = 120.0,
+                    maps = new string[] { "mines" },
                 } },
-                { "fairyRings", new AchDef { name = "Хоровод", text = "Разбуди три ведьминых круга за один забег", stat = "fairies", goal = 3.0, gold = 150.0 } },
-                { "wildfire", new AchDef { name = "Лесной пал", text = "Пусть одна сухая гроза сожжёт 70 врагов", stat = "thunderBest", goal = 70.0, gold = 120.0 } },
+                { "fairyRings", new AchDef
+                {
+                    name = "Хоровод",
+                    text = "Разбуди три ведьминых круга за один забег",
+                    stat = "fairies",
+                    goal = 3.0,
+                    gold = 150.0,
+                    maps = new string[] { "forest" },
+                } },
+                { "wildfire", new AchDef
+                {
+                    name = "Лесной пал",
+                    text = "Пусть одна сухая гроза сожжёт 70 врагов",
+                    stat = "thunderBest",
+                    goal = 70.0,
+                    gold = 120.0,
+                    maps = new string[] { "forest" },
+                } },
                 { "watchHeld", new AchDef
                 {
                     name = "Неугасимый",
@@ -6451,6 +6649,7 @@ namespace Twilight.Core
                     stat = "watchHeld",
                     goal = 3.0,
                     gold = 150.0,
+                    maps = new string[] { "ruins" },
                 } },
                 { "murkGhost", new AchDef
                 {
@@ -6459,6 +6658,7 @@ namespace Twilight.Core
                     stat = "murkBest",
                     goal = 250.0,
                     gold = 120.0,
+                    maps = new string[] { "marsh" },
                 } },
                 { "wispChains", new AchDef
                 {
@@ -6467,6 +6667,7 @@ namespace Twilight.Core
                     stat = "wispChains",
                     goal = 3.0,
                     gold = 150.0,
+                    maps = new string[] { "marsh" },
                 } },
                 { "funnelFeast", new AchDef
                 {
@@ -6475,6 +6676,7 @@ namespace Twilight.Core
                     stat = "funnelBest",
                     goal = 50.0,
                     gold = 150.0,
+                    maps = new string[] { "dunes" },
                 } },
                 { "sailRam", new AchDef
                 {
@@ -6483,6 +6685,7 @@ namespace Twilight.Core
                     stat = "sailBest",
                     goal = 30.0,
                     gold = 150.0,
+                    maps = new string[] { "dunes" },
                 } },
                 { "starfall", new AchDef { name = "Звездопад", text = "Подбери три звёздных осколка за один забег", stat = "shards", goal = 3.0, gold = 150.0 } },
                 { "rainDry", new AchDef
@@ -6492,8 +6695,17 @@ namespace Twilight.Core
                     stat = "rainsDry",
                     goal = 1.0,
                     gold = 120.0,
+                    maps = new string[] { "ash" },
                 } },
-                { "alarmReap", new AchDef { name = "Под набат", text = "Победи 250 врагов за один набат", stat = "alarmBest", goal = 250.0, gold = 150.0 } },
+                { "alarmReap", new AchDef
+                {
+                    name = "Под набат",
+                    text = "Победи 250 врагов за один набат",
+                    stat = "alarmBest",
+                    goal = 250.0,
+                    gold = 150.0,
+                    maps = new string[] { "ruins" },
+                } },
                 { "tideDry", new AchDef
                 {
                     name = "Сухие ноги",
@@ -6501,6 +6713,7 @@ namespace Twilight.Core
                     stat = "tidesDry",
                     goal = 3.0,
                     gold = 150.0,
+                    maps = new string[] { "marsh" },
                 } },
                 { "avalDry", new AchDef
                 {
@@ -6509,9 +6722,26 @@ namespace Twilight.Core
                     stat = "avalDry",
                     goal = 3.0,
                     gold = 150.0,
+                    maps = new string[] { "pass" },
                 } },
-                { "windGems", new AchDef { name = "По ветру", text = "Подбери 300 кристаллов опыта за одну метель", stat = "windBest", goal = 300.0, gold = 120.0 } },
-                { "shookTicks", new AchDef { name = "Отряхнулся", text = "Стряхни рывком 8 клещей за один забег", stat = "shook", goal = 8.0, gold = 100.0 } },
+                { "windGems", new AchDef
+                {
+                    name = "По ветру",
+                    text = "Подбери 300 кристаллов опыта за одну метель",
+                    stat = "windBest",
+                    goal = 300.0,
+                    gold = 120.0,
+                    maps = new string[] { "pass" },
+                } },
+                { "shookTicks", new AchDef
+                {
+                    name = "Отряхнулся",
+                    text = "Стряхни рывком 8 клещей за один забег",
+                    stat = "shook",
+                    goal = 8.0,
+                    gold = 100.0,
+                    maps = new string[] { "forest", "field" },
+                } },
                 { "untouched", new AchDef
                 {
                     name = "Песчаный вихрь",
@@ -6519,6 +6749,7 @@ namespace Twilight.Core
                     stat = "untouched",
                     goal = 600.0,
                     gold = 150.0,
+                    maps = new string[] { "dunes" },
                 } },
                 { "unpricked", new AchDef
                 {
@@ -6527,6 +6758,7 @@ namespace Twilight.Core
                     stat = "unpricked",
                     goal = 600.0,
                     gold = 120.0,
+                    maps = new string[] { "forest" },
                 } },
                 { "quiet", new AchDef
                 {
@@ -6535,6 +6767,7 @@ namespace Twilight.Core
                     stat = "quiet",
                     goal = 600.0,
                     gold = 120.0,
+                    maps = new string[] { "ruins" },
                 } },
                 { "headFirst", new AchDef
                 {
@@ -6543,6 +6776,7 @@ namespace Twilight.Core
                     stat = "chainsClean",
                     goal = 30.0,
                     gold = 120.0,
+                    maps = new string[] { "mines" },
                 } },
                 { "offKey", new AchDef
                 {
@@ -6551,6 +6785,7 @@ namespace Twilight.Core
                     stat = "songsMissed",
                     goal = 10.0,
                     gold = 150.0,
+                    maps = new string[] { "dunes" },
                 } },
                 { "windEars", new AchDef
                 {

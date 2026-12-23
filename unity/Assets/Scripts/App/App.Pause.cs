@@ -40,6 +40,7 @@ namespace Twilight.App
                 head.Add(Text("sub chal", "Испытания: " + string.Join(", ", game.challenges.ConvertAll(id => CHALLENGES[id].name))));
             if (game.omens.Count > 0)
                 head.Add(Text("sub chal omens", "Знамения: " + string.Join(", ", game.omens.ConvertAll(id => OMENS[id].name))));
+            var ar = aimPause(); if (ar != null) head.Add(ar);
             var seg = Div("seg three");
             VisualElement body = Div("ptab");
             if (land)

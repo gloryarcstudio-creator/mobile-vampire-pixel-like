@@ -44,14 +44,14 @@ namespace Twilight.App
             double px = Math.Max(1, Math.Floor(box / Math.Max(sz.w, sz.h)));
             return icon(sp, px, 0, dark);
         }
-        static Image achPic(string id)
+        static Texture2D achTex(string id)
         {
             string p = UiText.ACH_PIC.TryGetValue(id, out var v) ? v : "iTrophy";
-            if (p.StartsWith("m:") && MAPS.Has(p.Substring(2))) return Pic(mapChip(p.Substring(2)), "mp");
-            if (p.StartsWith("g:")) return Pic(giftPic(p.Substring(2)));
-            if (p.StartsWith("s:")) return Pic(spritePic(p.Substring(2)));
-            return Pic(icon(p));
+            if (p.StartsWith("m:") && MAPS.Has(p.Substring(2))) return mapChip(p.Substring(2));
+            if (p.StartsWith("g:")) return giftPic(p.Substring(2));
+            return p.StartsWith("s:") ? spritePic(p.Substring(2)) : icon(p);
         }
+        static Image achPic(string id) => Pic(achTex(id), UiText.ACH_PIC.TryGetValue(id, out var v) && v.StartsWith("m:") ? "mp" : null);
         static string hurtName(string k) => UiText.HURT_SRC.TryGetValue(k, out var v) ? v[0] : ENEMIES.Has(k) ? ENEMIES[k].name : "Неведомое";
         static Texture2D hurtPic(string k) => spritePic(UiText.HURT_SRC.TryGetValue(k, out var v) ? v[1] : ENEMIES.Has(k) ? ENEMIES[k].sprite : "skeleton", 20);
         static string hurtTip(string k)
@@ -125,7 +125,12 @@ namespace Twilight.App
             openPanel("shrine");
             panel.Add(Text("h2", "Достижения"));
             panel.Add(Text("sub", "Получено " + got + " из " + ACHIEVEMENTS.Count + (left > 0 ? ". За остальные ещё " + fmtNum(left) + " золота" : "")));
+            string aim = aimId;
+            if (left > 0)
+                panel.Add(Div("aimlbl", Pic(icon("iAim")), Text(null, aim != null ? "Цель забега: «" + ACHIEVEMENTS[aim].name + "». Нажми ещё раз, чтобы снять"
+                    : "Нажми на достижение, и оно станет целью забега: ход виден в бою, на паузе и в итогах")));
             var list = Div("slist");
+            VisualElement aimed = null;
             foreach (var (name, ids) in groups)
             {
                 if (ids.Count == 0) continue;
@@ -136,11 +141,22 @@ namespace Twilight.App
                     double so = done ? double.NaN : achSoFar(a.stat), far = double.IsNaN(so) ? -1 : Math.Min(a.goal, so);
                     var info = Div("sinfo", Text("b", a.name), Text("s", a.text));
                     if (far >= 0) info.Add(Afar(far / a.goal, JsNum.ToString(far) + " из " + JsNum.ToString(a.goal)));
-                    list.Add(Div("srow arow" + (done ? " done" : ""), achPic(id), info, Text("reward", done ? "Есть" : "+" + JsNum.ToString(a.gold))));
+                    var reward = Text("reward", done ? "Есть" : "+" + JsNum.ToString(a.gold));
+                    if (done) { list.Add(Div("srow arow done", achPic(id), info, reward)); continue; }
+                    // a goal not reached yet is a button: a tap pins it as the run's goal, another lets it go
+                    string at = id; bool on = aim == id;
+                    var row = Btn("srow arow" + (on ? " aimed" : ""), () =>
+                    {
+                        setAim(aimId == at ? null : at);
+                        sfx.play("gem"); redraw(() => showAchievements(back));
+                    }, achPic(id), info, on ? Div("rwrap", Pic(icon("iAim"), "aimi"), reward) : reward);
+                    if (on) aimed = row;
+                    list.Add(row);
                 }
             }
             panel.Add(list);
             panel.Add(Done(back));
+            if (aimed != null) overlayScroll.schedule.Execute(() => { if (aimed.panel != null) overlayScroll.ScrollTo(aimed); });   // opened on the pinned goal
         }
 
         // ---------- Бестиарий ----------

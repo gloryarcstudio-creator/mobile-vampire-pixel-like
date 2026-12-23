@@ -76,6 +76,7 @@ namespace Twilight.Core
         public CfgMurk murk;
         public CfgFunnel funnel;
         public CfgMill mill;
+        public double aimNear = double.NaN;
         public CfgHelm helm;
         public CfgPendulum pendulum;
         public CfgSail sail;
@@ -3447,6 +3448,8 @@ namespace Twilight.Core
         public string stat;
         public double goal = double.NaN;
         public double gold = double.NaN;
+        public string[] maps;
+        public string chal;
     }
 
     public sealed partial class ChalDef

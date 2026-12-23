@@ -260,6 +260,8 @@ namespace Twilight.App
             var smap = Div("smap"); var strial = trials ? Div("strial") : null; var sright = Div("sright");
             bool strip = trials && xwide;
             panel.Add(strip ? Div("split trials", Div("stop", smap, sright), strial) : Div("split" + (trials ? " trials" : ""), Div("sleft", smap, strial), sright));
+            var aim = aimId != null ? ACHIEVEMENTS[aimId] : null;   // Цель забега: the map or the trial it needs is marked
+            if (aim != null) smap.Add(Div("aimlbl", Pic(icon("iAim")), Text(null, "Цель «" + aim.name + "»" + (wide ? "" : ": " + char.ToLowerInvariant(aim.text[0]) + aim.text.Substring(1)))));
             smap.Add(Text("lbl", "Карта"));
             var maps = Div("maps");
             foreach (var kv in MAPS)
@@ -276,6 +278,7 @@ namespace Twilight.App
                     }
                 }, Pic(mapPic(id), "mp"), Text("b", m.name));
                 if (won) card.Add(Pic(icon("iLaurel"), "won"));
+                if (aim?.maps != null && Array.IndexOf(aim.maps, id) >= 0) card.Add(Pic(icon("iAim"), "aimm"));
                 if (!open) card.Add(Div("mlock", Pic(icon("iCoin")), Text(null, JsNum.ToString(m.cost)), Text("i", "или " + JsNum.ToString(JsMath.Round(m.unlockAt / 60)) + " мин в забеге")));
                 maps.Add(card);
             }
@@ -292,11 +295,13 @@ namespace Twilight.App
                 foreach (var kv in CHALLENGES)
                 {
                     string id = kv.Key; var c = kv.Value;
-                    chips.Add(Btn("chip" + (meta.chal.Contains(id) ? " on" : ""), () =>
+                    var chip = Btn("chip" + (meta.chal.Contains(id) ? " on" : ""), () =>
                     {
                         if (meta.chal.Contains(id)) meta.chal.Remove(id); else meta.chal.Add(id);
                         saveMeta(); sfx.play("gem"); redraw(showHeroes);
-                    }, Text("b", c.name), Text("s", c.text), Text("i", "+" + JsNum.ToString(JsMath.Round(c.gold * 100)) + "% золота")));
+                    }, Text("b", c.name), Text("s", c.text), Text("i", "+" + JsNum.ToString(JsMath.Round(c.gold * 100)) + "% золота"));
+                    if (aim != null && aim.chal == id) chip.Add(Pic(icon("iAim"), "aimm"));
+                    chips.Add(chip);
                 }
                 strial.Add(chips);
             }
