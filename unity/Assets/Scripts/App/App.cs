@@ -264,7 +264,7 @@ namespace Twilight.App
         static readonly Dictionary<string, double> SHAKE = new Dictionary<string, double>
         {
             ["zodflare"] = 0.5, ["zodflarebig"] = 1.2, ["seineland"] = 0.6, ["seineburst"] = 1.2, ["seineburstbig"] = 2.8, ["taborfall"] = 1, ["mortarland"] = 3.5, ["dewbite"] = 1.5, ["dewbloom"] = 1, ["samboil"] = 1.2, ["drakehatch"] = 2, ["helmkick"] = 0.6, ["dwfall"] = 2.5, ["ploughringbig"] = 1, ["molebite"] = 1.2, ["leopardhit"] = 1.5, ["lochit"] = 1.8, ["packbite"] = 1.5, ["packcrash"] = 1, ["shaftout"] = 1.2, ["shaftfall"] = 0.8,
-            ["hurlland"] = 1, ["shackle"] = 1, ["shacksnap"] = 0.8, ["saphit"] = 1.5, ["saptrip"] = 0.5, ["gyrehit"] = 1.2, ["conehit"] = 1.2,
+            ["swapland"] = 1.4, ["hurlland"] = 1, ["shackle"] = 1, ["shacksnap"] = 0.8, ["saphit"] = 1.5, ["saptrip"] = 0.5, ["gyrehit"] = 1.2, ["conehit"] = 1.2,
             ["charmbreak"] = 1.5, ["thunderbolt"] = 2.5, ["thunderhit"] = 1.2, ["cacheopen"] = 2, ["blasthit"] = 1.2, ["roped"] = 1,
             ["geyserblow"] = 0.8, ["geyserland"] = 1.2, ["moonrise"] = 1.5, ["rewindbreak"] = 0.8, ["pendthud"] = 1.5, ["pendhurt"] = 2, ["millthud"] = 1.5, ["millkickbig"] = 0.8, ["millbreak"] = 1.2,
             ["dam"] = 1.2, ["thickfull"] = 1.5, ["numbed"] = 1, ["rambig"] = 1.5, ["ram"] = 0.6, ["sailend"] = 1.5, ["sailboard"] = 1,

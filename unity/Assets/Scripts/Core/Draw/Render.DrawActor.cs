@@ -71,12 +71,13 @@ namespace Twilight.Core
             var foxK = (s.t - s.foxAt) / 0.24; var hop = foxK >= 0 && foxK < 1 ? Round(Sin(foxK * PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
             var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * 30) - (aloft ? heroUp(s) : 0); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
             if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
-            else if (T(h.fly) && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
+            else if (T(h.fly) && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
+              var w = s.swap; double wl = w != null ? Or(Hypot(w.x1 - w.x0, w.y1 - w.y0), 1) : 1, bx = w != null ? (w.x1 - w.x0) / wl : h.dashX, by = w != null ? (w.y1 - w.y0) / wl : h.dashY;
               shadow(sx, Y(h.y) + 12, Round(12 - fly * 6));
               for (int i = 0; i < 4; i++) {
                 var q = (s.t * 5 + (double)i / 4) % 1;
-                l.globalAlpha = 0.55 * (1 - q); l.fillStyle = T(i % 2) ? "#dfeef4" : "#ffffff";
-                l.fillRect(Round(sx - h.dashX * q * 14 + (i - 1.5) * 2), Round(sy + 12 - h.dashY * q * 10 + q * 6), 2, 2);
+                l.globalAlpha = 0.55 * (1 - q); l.fillStyle = T(i % 2) ? w != null ? SWAP_HUE[0] : "#dfeef4" : "#ffffff";
+                l.fillRect(Round(sx - bx * q * 14 + (i - 1.5) * 2), Round(sy + 12 - by * q * 10 + q * 6), 2, 2);
               }
               l.globalAlpha = 1;
             } else if (T(sail)) {   // Песчаная ладья: he stands at the bow of the yacht, the sail full behind him (two frames as it flaps)
@@ -91,7 +92,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -592,6 +593,7 @@ namespace Twilight.Core
             + (!double.IsNaN(a.tossAt) && s.t - a.tossAt < a.tossDur ? Round(Sin(PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
             + (a.state == "ringrush" && !ice ? Round(Sin(PI * Max(0, Min(1, 1 - (a.stateT - ENEMIES["shewolf"].howl.on) / ENEMIES["shewolf"].howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
             + (surge && !T(a.state) ? Round(Sin(PI * a.surgeT / CONFIG.elite.traits["tabor"].surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
+            + (a.swapFly && s.swap != null ? Round(Sin(PI * Min(1, s.swap.t / CONFIG.elite.traits["swap"].air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
             + (a.net && s.seine != null ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
@@ -733,6 +735,7 @@ namespace Twilight.Core
             l.fillStyle = "#ffd54a"; var cy0 = top - 5;
             l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
             if (T(tr)) eliteSign(tr, sx + 7, cy0 - 2);
+            if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
             return;
           }
           var charging = a.state == "windup" || a.state == "dash" || a.state == "rest" || a.state == "aim" || a.state == "rush";

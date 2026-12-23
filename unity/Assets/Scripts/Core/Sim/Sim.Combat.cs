@@ -13,7 +13,7 @@ namespace Twilight.Core
         internal static bool hurtHero(Game s, double dmg, string by, double fx = double.NaN, double fy = double.NaN)
         {
           if (s.shaft != null && s.shaft.ride != null) return false;   // Старая штольня: underground, out of reach of every blow
-          if (inMortar(s)) return false;   // Летучая ступа: and so high up
+          if (inMortar(s) || s.swap != null) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
           if (s.moonUp && T(ENEMIES[by])) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
           if (s.stats.evade > 0 && T(ENEMIES[by]) && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
           var h = s.hero; double d = Max(1, dmg - s.stats.armor);
@@ -31,6 +31,7 @@ namespace Twilight.Core
           h.iframes = CONFIG.hero.iframes + (Or(s.stats.grace, 0)); h.hurt = 0.2;   // Медный колокольчик holds it longer
           if (hasOmen(s, "debt")) debtOpen(s, d, by); else takeWound(s, d, by);
           if (double.IsNaN(s.firstHurt)) s.firstHurt = s.t;
+          if (s.t - s.swapAt < 1.5) s.swapHurts++;   // Элита-подменыш: thrown into the crowd
           if (hasOmen(s, "poise")) poiseBreak(s);
           if (T(s.streak)) streakEnd(s, true);   // Серия: a wound cuts it short
           s.events.Add("hurt");

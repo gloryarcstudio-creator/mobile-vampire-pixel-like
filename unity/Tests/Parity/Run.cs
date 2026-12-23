@@ -50,7 +50,7 @@ namespace Twilight.Parity
                 if (k > 0)
                 {
                     var inp = inputs[k - 1];
-                    Sim.stepGame(s, 1.0 / 60, new Input { x = inp[0].GetDouble(), y = inp[1].GetDouble() });
+                    Sim.stepGame(s, 1.0 / 60, Driver.In(inp));
                     Driver.Settle(s);
                     if (s.won && !s.endless) Sim.enterEndless(s);
                 }
@@ -71,6 +71,8 @@ namespace Twilight.Parity
     // what js/sim.js's driver does between steps, in C#
     static class Driver
     {
+        // a step's recorded input: the stick, and a third number where he dashed
+        public static Input In(JsonElement inp) => new Input { x = inp[0].GetDouble(), y = inp[1].GetDouble(), dash = inp.GetArrayLength() > 2 };
         public static void Give(Game s, string g)
         {
             var parts = g.Split(':');

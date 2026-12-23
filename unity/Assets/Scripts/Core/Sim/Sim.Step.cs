@@ -93,7 +93,7 @@ namespace Twilight.Core
             }
             bool riding = s.sail != null && s.sail.ride && !T(s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
             bool under = s.shaft != null && s.shaft.ride != null;   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
-            if (input.dash && !riding && !under) dashHero(s, ix, iy);
+            if (input.dash && !riding && !under && s.swap == null) dashHero(s, ix, iy);
             if (h.dashT > 0 && T(s.latchN)) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
             if (h.snareT > 0)
             {   // held by a Корнехват's roots: a dash tears free
@@ -191,6 +191,7 @@ namespace Twilight.Core
             if (s.vein != null || s.t >= s.veinT) veinSystem(s, dt);
             if (s.shaft != null || s.t >= s.shaftT) shaftSystem(s, dt);
             if (inMortar(s)) mortarSystem(s);   // Летучая ступа
+            if (s.swap != null) swapSystem(s, dt);   // Элита-подменыш: they fly past each other
             if (s.geysers.Count > 0 || s.t >= s.geyserT || s.hero.fly != null) geyserSystem(s, dt);
             if (s.spring != null || s.t >= s.springT) springSystem(s, dt);
             funnelSystem(s, dt);

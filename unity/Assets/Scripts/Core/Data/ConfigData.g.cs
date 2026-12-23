@@ -376,6 +376,22 @@ namespace Twilight.Core
                             surge = 0.5,
                             daze = 1.6,
                         } },
+                        { "swap", new TraitDef
+                        {
+                            name = "Элита-подменыш",
+                            first = 2.2,
+                            every = 7.0,
+                            retry = 0.4,
+                            min = 34.0,
+                            near = 125.0,
+                            slip = 1.2,
+                            windup = 0.9,
+                            air = 0.42,
+                            bow = 0.16,
+                            grace = 0.6,
+                            daze = 0.8,
+                            whiff = 1.5,
+                        } },
                     },
                 },
                 gold = new CfgGold { coinChance = 0.025, coinMin = 1.0, coinMax = 3.0, elite = 15.0, boss = 50.0, chest = new double[] { 10.0, 25.0 } },
@@ -6540,6 +6556,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Элита бьёт в бубен. Кольцо сжимается к ней, и толпа вокруг замирает: бей её сейчас. С ударом все разом прыгнут к тебе: отбегай",
                 } },
+                { "swap", new TipDef
+                {
+                    run = true,
+                    text = "Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она",
+                } },
                 { "leech", new TipDef
                 {
                     run = true,
@@ -7339,7 +7360,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 49.0,
+                    goal = 50.0,
                     gold = 200.0,
                 } },
             };

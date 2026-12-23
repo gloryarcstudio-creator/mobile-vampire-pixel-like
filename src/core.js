@@ -114,7 +114,8 @@ function createGame(seed, opts = {}) {
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, arrowStuck: 0, arrowKills: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0, cat: null, catAt: 0, catRuns: 0, catTrips: 0, catCrits: 0, catKills: 0, catSndT: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
-    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, yearT: 0, yearSeason: -1, yearTurns: 0, yearSpring: 0, harvUps: 0, harvThrows: 0, harvHits: 0, harvCuts: 0, harvKills: 0, harvDrops: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
+    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, yearT: 0, yearSeason: -1, yearTurns: 0, yearSpring: 0, harvUps: 0, harvThrows: 0, harvHits: 0, harvCuts: 0, harvKills: 0, harvDrops: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, swap: null, swapAt: -1e9, swaps: 0, swapSnaps: 0, swapCrowd: 0, swapHurts: 0,   // Элита-подменыш: the flight on, when he last landed, places traded, threads broken, foes round him as he landed, wounds in the second and a half after
+    shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
@@ -442,7 +443,7 @@ function stepGame(s, dt, input) {
   }
   const riding = !!(s.sail && s.sail.ride && !s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
   const under = !!(s.shaft && s.shaft.ride);   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
-  if (input.dash && !riding && !under) dashHero(s, ix, iy);
+  if (input.dash && !riding && !under && !s.swap) dashHero(s, ix, iy);
   if (h.dashT > 0 && s.latchN) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
   if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
     if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
@@ -531,6 +532,7 @@ function stepGame(s, dt, input) {
   if (s.vein || s.t >= s.veinT) veinSystem(s, dt);
   if (s.shaft || s.t >= s.shaftT) shaftSystem(s, dt);
   if (inMortar(s)) mortarSystem(s);   // Летучая ступа
+  if (s.swap) swapSystem(s, dt);   // Элита-подменыш: they fly past each other
   if (s.geysers.length || s.t >= s.geyserT || s.hero.fly) geyserSystem(s, dt);
   if (s.spring || s.t >= s.springT) springSystem(s, dt);
   funnelSystem(s, dt);
@@ -821,7 +823,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -839,6 +841,7 @@ function makeElite(s, e, force) {
   if (id === 'rewind') { e.backCd = T.first; e.backT = 0; e.rwClock = 0; e.past = []; }
   if (id === 'burr') { e.burrCd = T.first; e.burrT = 0; }
   if (id === 'tabor') { e.tabCd = T.first; e.tabW = -1; }
+  if (id === 'swap') { e.swapCd = T.first; e.swapT = 0; e.swapFly = false; }
   if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
@@ -1105,6 +1108,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'burr') burrStep(s, e, T, dt);
   else if (e.trait === 'leech') leechStep(s, e, T, dt);
   else if (e.trait === 'tabor') taborStep(s, e, T, dt);
+  else if (e.trait === 'swap') swapStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -1303,6 +1307,47 @@ function taborFall(s, e) {
   s.tabFalls++;
   addFx(s, { type: 'tabfall', x: e.x, y: e.y, r: e.r, t: 0, life: 0.8 });
   s.events.push('taborfall');
+}
+// Элита-подменыш: e.swapCd counts down to its next try, e.swapT is what is left of its winding up (it stands still then:
+// enemySystem). While s.swap is on they fly past each other, both out of reach (h.fly, e.under), wherever the foes' own
+// time has got to (swapSystem)
+function swapStep(s, e, T, dt) {
+  const h = s.hero, dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy);
+  if (e.swapFly) return;
+  if (e.swapT > 0) {
+    if (e.fearT > 0 || e.lost || h.hp <= 0 || s.over) { e.swapT = 0; e.swapCd = T.every * 0.5; return; }   // scared off, it lets the threads go
+    if (h.dashT > 0 || d > T.near * T.slip || !swapFree(s)) {   // they break: it reels
+      e.swapT = 0; e.swapCd = T.every; e.dazeT = Math.max(e.dazeT || 0, T.whiff); s.swapSnaps++;
+      addFx(s, { type: 'swapsnap', x: h.x, y: h.y, ex: e.x, ey: e.y, t: 0, life: 0.5 });
+      s.events.push('swapsnap');
+    } else if ((e.swapT -= dt) <= 0) {
+      e.swapT = 0; e.swapCd = T.every; e.swapFly = e.under = true; e.kbx = e.kby = 0; e.trapT = 0;
+      s.swap = { by: e.id, x0: h.x, y0: h.y, x1: e.x, y1: e.y, t: 0 };
+      h.fly = { swap: true, t0: s.t, air: T.air }; h.dashT = 0; h.vx = h.vy = 0; h.slip = 0; h.snareT = 0;
+      h.iframes = Math.max(h.iframes, T.air + T.grace);
+      if (s.latchN) shakeTicks(s);
+      s.swaps++; s.events.push('swapgo');
+    }
+    return;
+  }
+  if ((e.swapCd -= dt) > 0) return;
+  const seen = Math.abs(dx) < s.view.w / 2 - 4 && Math.abs(dy) < s.view.h / 2 - 4;
+  if (!seen || d < T.min || d > T.near || h.dashT > 0 || h.hp <= 0 || s.over || !swapFree(s) || e.fearT > 0 || e.lost || e.under || e.state || e.dazeT > 0 || e.trapT > 0) { e.swapCd = T.retry; return; }
+  e.swapT = T.windup; s.events.push('swapup');
+}
+function swapFree(s) { const h = s.hero; return !h.fly && !s.swap && !s.shackle && !(h.pullT > 0) && mortarFree(s); }   // nothing holds him where he is
+function swapSystem(s, dt) {
+  const w = s.swap, h = s.hero, T = CONFIG.elite.traits.swap, e = s.enemies.find(o => o.id === w.by);
+  w.t += dt;
+  const q = Math.min(1, w.t / T.air), k = q * q * (3 - 2 * q), o = Math.sin(q * Math.PI) * T.bow, dx = w.x1 - w.x0, dy = w.y1 - w.y0;
+  h.x = w.x0 + dx * k - dy * o; h.y = w.y0 + dy * k + dx * o;
+  if (e) { e.x = w.x1 - dx * k + dy * o; e.y = w.y1 - dy * k - dx * o; }
+  if (q < 1) return;
+  s.swap = null; h.fly = null; s.swapAt = s.t; h.iframes = Math.max(h.iframes, T.grace);
+  if (e) { e.swapFly = e.under = false; e.kbx = e.kby = 0; e.dazeT = Math.max(e.dazeT || 0, T.daze); }
+  forEnemiesNear(s, h.x, h.y, 45, o => { if (!o.dead && !o.prop && o !== e) s.swapCrowd++; });
+  addFx(s, { type: 'swapland', x: h.x, y: h.y, ex: w.x0, ey: w.y0, sprite: e ? ENEMIES[e.type].sprite : 'slime', t: 0, life: 0.5 });
+  s.events.push('swapland');
 }
 // Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
 // scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
@@ -1759,6 +1804,13 @@ function enemySystem(s, dt) {
     if (e.trait) eliteTrait(s, e, dt);
     if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
     if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
+    if (e.swapT > 0 || e.swapFly) {   // Элита-подменыш winding up: no steps, no bites, though a blow still slides it; or in the air
+      if (!e.swapFly) { e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86; }
+      if (e.flash > 0) e.flash -= dt;
+      if (e.orbitCd > 0) e.orbitCd -= dt;
+      if (e.stepCd > 0) e.stepCd -= dt;
+      continue;
+    }
     if (e.blink) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
@@ -2933,7 +2985,7 @@ function geyserPhase(v) {   // where a vent is in its round: k (which blow), q (
 }
 function geyserSystem(s, dt) {
   const C = CONFIG.geyser, h = s.hero, foot = CONFIG.bog.foot;
-  if (h.fly && !h.fly.mortar && !(h.dashT > 0)) geyserLand(s);
+  if (h.fly && !h.fly.mortar && !h.fly.swap && !(h.dashT > 0)) geyserLand(s);
   if (s.t >= s.geyserT) {
     s.geyserT = s.t + C.every;
     if (!(s.finale && !s.endless)) {
@@ -6352,7 +6404,7 @@ function lordAct(s, e, dt, ux, uy, d) {
 // `fx, fy`: where the blow came from (a shooter far off): the field marks that side of the screen for a moment
 function hurtHero(s, dmg, by, fx, fy) {
   if (s.shaft && s.shaft.ride) return false;   // Старая штольня: underground, out of reach of every blow
-  if (inMortar(s)) return false;   // Летучая ступа: and so high up
+  if (inMortar(s) || s.swap) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
   if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
   const h = s.hero;
@@ -6371,6 +6423,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
   if (hasOmen(s, 'debt')) debtOpen(s, d, by); else takeWound(s, d, by);
   if (s.firstHurt === null) s.firstHurt = s.t;
+  if (s.t - s.swapAt < 1.5) s.swapHurts++;   // Элита-подменыш: thrown into the crowd
   if (hasOmen(s, 'poise')) poiseBreak(s);
   if (s.streak) streakEnd(s, true);   // Серия: a wound cuts it short
   s.events.push('hurt');
@@ -11395,6 +11448,7 @@ function loadRun(json) {
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
   for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+  s.swap = s.swap || null; s.swapAt = s.swapAt ?? -1e9; for (const k of ['swaps', 'swapSnaps', 'swapCrowd', 'swapHurts']) s[k] = s[k] || 0;   // saves before Элита-подменыш (C295)
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
@@ -11407,7 +11461,7 @@ function loadRun(json) {
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.ropeT = s.ropeT || 0; s.ropeHits = s.ropeHits || 0; s.ropeTime = s.ropeTime || 0; s.ropePairs = s.ropePairs || 0; s.ropeDrops = s.ropeDrops || 0;
   s.springT = s.springT ?? (MAPS[s.mapId].hotspring ? s.t + 30 : 1e9); s.spring = s.spring || null; s.springN = s.springN || 0; s.springHeal = s.springHeal || 0; s.springTime = s.springTime || 0; s.springThaw = s.springThaw || 0; s.springMelt = s.springMelt || 0; s.springKills = s.springKills || 0; s.springSlowed = s.springSlowed || 0;
-  s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; if (!inMortar(s)) s.hero.fly = null;
+  s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; if (!inMortar(s) && !s.swap) s.hero.fly = null;
   s.veinT = s.veinT ?? (MAPS[s.mapId].vein ? s.t + 30 : 1e9); s.vein = s.vein || null; for (const k of ['veinN', 'veinChips', 'veinDug', 'veinXp', 'veinDone', 'veinLost', 'veinBest']) s[k] = s[k] || 0;
   s.shaftT = s.shaftT ?? (MAPS[s.mapId].shaft ? s.t + 30 : 1e9); s.shaft = s.shaft || null; for (const k of ['shaftN', 'shaftTrips', 'shaftHits', 'shaftKills', 'shaftUnused']) s[k] = s[k] || 0;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;

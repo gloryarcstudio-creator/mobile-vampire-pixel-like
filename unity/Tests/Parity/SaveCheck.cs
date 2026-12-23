@@ -26,7 +26,7 @@ namespace Twilight.Parity
             for (int k = 1; k <= steps && !s.over; k++)
             {
                 var inp = inputs[k - 1];
-                Sim.stepGame(s, 1.0 / 60, new Input { x = inp[0].GetDouble(), y = inp[1].GetDouble() });
+                Sim.stepGame(s, 1.0 / 60, Driver.In(inp));
                 Driver.Settle(s);
                 if (s.won && !s.endless) Sim.enterEndless(s);
                 if (k % every == 0 && !s.over)
@@ -66,7 +66,7 @@ namespace Twilight.Parity
                         for (int j = 0; j < playOn && k + j < steps && !l1.over; j++)
                         {
                             var ip = inputs[k + j];
-                            Sim.stepGame(l1, 1.0 / 60, new Input { x = ip[0].GetDouble(), y = ip[1].GetDouble() });
+                            Sim.stepGame(l1, 1.0 / 60, Driver.In(ip));
                             Driver.Settle(l1);
                             if (l1.won && !l1.endless) Sim.enterEndless(l1);
                             l1.events.Clear();

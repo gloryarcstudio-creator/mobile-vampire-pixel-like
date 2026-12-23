@@ -51,6 +51,14 @@ namespace Twilight.Core
                 if (T(e.trait)) eliteTrait(s, e, dt);
                 if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
                 if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
+                if (e.swapT > 0 || e.swapFly)
+                {   // Элита-подменыш winding up: no steps, no bites, though a blow still slides it; or in the air
+                    if (!e.swapFly) { e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86; }
+                    if (e.flash > 0) e.flash -= dt;
+                    if (e.orbitCd > 0) e.orbitCd -= dt;
+                    if (e.stepCd > 0) e.stepCd -= dt;
+                    continue;
+                }
                 if (T(e.blink)) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;

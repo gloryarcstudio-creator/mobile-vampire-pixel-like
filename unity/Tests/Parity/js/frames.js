@@ -8,7 +8,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const { botInput, settle, ROOT } = require('./sim');
+const { botInput, botDash, settle, ROOT } = require('./sim');
 const { canon, hash } = require('./canon');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = process.argv[2];
@@ -45,7 +45,7 @@ const sc = {
   await page.addScriptTag({ content: '{\n' + src + '\n' + expose + '\n}' });
   // the driver and the canonical dump, as the node trace uses them; the hash leaves out what render.js writes on the
   // state for itself (an effect's seen/lines, a spark's hx/hy: C# keeps those internal, out of its dump)
-  await page.addScriptTag({ content: 'var plN = -1, plA = 0;\n' + [botInput, settle, canon, hash].map(f => f.toString()).join('\n') + `
+  await page.addScriptTag({ content: 'var plN = -1, plA = 0;\n' + [botInput, botDash, settle, canon, hash].map(f => f.toString()).join('\n') + `
     const SKIP = new Set(['grid']);
     const gone = v => v === undefined || v === null || v === false || typeof v === 'function' || (typeof v === 'number' && Number.isNaN(v));
     window.__canonText = s => {
@@ -64,7 +64,7 @@ const sc = {
       for (const [o, k, v] of kept) o[k] = v;
       return h;
     };
-    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush}; window.__toPlough = ${toPlough}; window.__toBurr = ${toBurr}; window.__toLeech = ${toLeech}; window.__toHelm = ${toHelm}; window.__toTea = ${toTea}; window.__toDrake = ${toDrake};` });
+    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush}; window.__toPlough = ${toPlough}; window.__toBurr = ${toBurr}; window.__toLeech = ${toLeech}; window.__toHelm = ${toHelm}; window.__toTea = ${toTea}; window.__toDrake = ${toDrake}; window.__dash = ${process.argv.includes('--dash')} ? botDash : () => false;` });
   if (errors.length) throw new Error(errors.join('\n'));
   await page.evaluate(sc => {
     const S = window.__S;
@@ -89,7 +89,8 @@ const sc = {
       while (window.__k < K && !s.over) {
         const k = ++window.__k;
         const inp = window.__botInput(s, window.__toShaft, window.__toEcho, window.__hush, window.__toPlough, window.__toBurr, window.__toLeech, window.__toHelm, window.__toTea, window.__toDrake);
-        window.__inputs.push([inp.x, inp.y]);
+        if (window.__dash(s)) inp.dash = true;
+        window.__inputs.push(inp.dash ? [inp.x, inp.y, 1] : [inp.x, inp.y]);
         S.stepGame(s, 1 / 60, inp);
         window.__settle(S, s, []);
         if (s.won && !s.endless) S.enterEndless(s);

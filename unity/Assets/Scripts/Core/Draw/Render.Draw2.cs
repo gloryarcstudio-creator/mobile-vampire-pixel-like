@@ -801,6 +801,7 @@ namespace Twilight.Core
               else if (f.type == "seineburst") light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
               else if (f.type == "mirageburst") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "tabfall") light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
+              else if (f.type == "swapland") { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
               else if (f.type == "leechspill") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
               else if (f.type == "hat" || f.type == "hatoff") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
               else if (f.type == "cuckoo") light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
@@ -838,6 +839,7 @@ namespace Twilight.Core
         // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
         drawBinds(s, X, Y);
         drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
+        drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
         drawCharms(s, X, Y);
         drawRanks(s, X, Y);
         drawFrights(s, X, Y);

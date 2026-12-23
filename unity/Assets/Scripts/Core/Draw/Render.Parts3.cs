@@ -632,6 +632,65 @@ namespace Twilight.Core
           l.strokeStyle = last ? "#ffffff" : strain > 0.6 ? "#ff8a6a" : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, PI * 2); l.stroke();
           l.fillStyle = CHAIN_IRON[2]; l.fillRect(Round(hx) - 3, Round(hy) - 2, 2, 1);
         }
+        // Элита-подменыш: two threads between it and the hero, each bowed out to its own side, sparks running along them: his
+        // (blue) to its place, its own (coral) to his. A pale outline of each already stands where he will be, a ring turning at
+        // its feet; the threads pale and tremble as he nears the end of their reach. In the air each trails its thread behind it
+        static readonly string[] SWAP_HUE = { "#7ee8ff", "#ff9a70" };
+        static void swapDot(double x, double y, string c, double a, bool big = false)
+        {
+          x = Round(x); y = Round(y);
+          l.globalAlpha = a * 0.6; l.fillStyle = "#0c0a18"; l.fillRect(x - 1, y - 1, big ? 5 : 4, big ? 5 : 4);
+          l.globalAlpha = a; l.fillStyle = c; l.fillRect(x, y, big ? 3 : 2, big ? 3 : 2);
+        }
+        static void drawSwap(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var Tr = CONFIG.elite.traits["swap"]; var h = s.hero;
+          if (s.over) return;
+          if (s.swap != null) {
+            var w = s.swap; double q = Min(1, w.t / Tr.air), x0 = X(w.x0), y0 = Y(w.y0), dx = X(w.x1) - x0, dy = Y(w.y1) - y0;
+            for (int i = 0; i < 18; i++) {
+              double v = q - i * 0.035; if (v < 0) break;
+              double k = v * v * (3 - 2 * v), o = Sin(v * PI) * Tr.bow, up = Sin(v * PI), a = 0.9 * (1 - i / 18.0);
+              swapDot(x0 + dx * k - dy * o, y0 + dy * k + dx * o - up * 30 + 6, SWAP_HUE[0], a, i < 5);
+              swapDot(x0 + dx * (1 - k) + dy * o, y0 + dy * (1 - k) - dx * o - up * 24 + 6, SWAP_HUE[1], a, i < 5);
+            }
+            l.globalAlpha = 1;
+            return;
+          }
+          for (int i_e = 0; i_e < s.enemies.Count; i_e++) {
+            var e = s.enemies[i_e];
+            if (e.dead || e.trait != "swap" || !(e.swapT > 0)) continue;
+            double k = 1 - e.swapT / Tr.windup, d = Hypot(h.x - e.x, h.y - e.y), pull = Max(0, Min(1, (d / Tr.near - 0.95) / (Tr.slip - 0.95)));
+            double hx = X(h.x), hy = Y(h.y), ex = X(e.x), ey = Y(e.y), dx = ex - hx, dy = ey - hy, len = Or(Hypot(dx, dy), 1), n = Max(6, Round(len / 5));
+            double grow = Min(1, k * 4), a = (0.6 + 0.4 * k) * (1 - 0.55 * pull), march = s.t * (16 + 26 * k); bool last = e.swapT < 0.22 && Floor(s.t * 18) % 2 != 0;
+            for (int j = 0; j < 2; j++) {
+              double m = Max(1, Round(n * grow));
+              (double, double) P(double i) {   // each grows out from its own end
+                double u = i / n, v = j != 0 ? 1 - u : u, o = Sin(v * PI) * Tr.bow * (1 - 0.6 * pull) * (j != 0 ? -1 : 1), jit = pull > 0.4 ? Sin(s.t * 60 + i * 2) * 1.5 * pull : 0;
+                return (hx + dx * v - dy * o - dy / len * jit, hy + dy * v + dx * o + dx / len * jit + 6);
+              }
+              for (int g = 0; g < 2; g++) {
+                l.strokeStyle = g == 0 ? "#0c0a18" : last ? "#ffffff" : SWAP_HUE[j]; l.lineWidth = g == 0 ? 4 : 2; l.globalAlpha = a * (g == 0 ? 0.5 : 1); l.beginPath();
+                var (px, py) = P(0); l.moveTo(px, py);
+                for (int i = 1; i <= m; i++) { var (x, y) = P(i); l.lineTo(x, y); }
+                l.stroke();
+              }
+              for (double i = ((march % 7) + 7) % 7; i < m; i += 7) { var (x, y) = P(i); swapDot(x - 1, y - 1, "#ffffff", a, true); }   // sparks running along it
+            }
+            l.globalAlpha = 1; l.lineWidth = 1;
+            void rg(double x, double y, double r, string c) {
+              l.strokeStyle = "#0c0a18"; l.globalAlpha = 0.5 * a; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, r, r * 0.45, 0, 0, PI * 2); l.stroke();
+              l.strokeStyle = last ? "#ffffff" : c; l.globalAlpha = a; l.lineWidth = 1; l.setLineDash(new double[] { 4, 3 }); l.lineDashOffset = -march; l.beginPath(); l.ellipse(x, y, r, r * 0.45, 0, 0, PI * 2); l.stroke(); l.setLineDash(new double[] {  });
+            }
+            var es = SP[ENEMIES[e.type].sprite][0]; double z = (es.w > 24 ? 1.5 : 2) * Or(e.grow, 1); var hs = SP[heroSprite(s)][4]; bool el = hx > ex, hl = h.facing < 0; double eh = Round(es.h * z);
+            rg(hx, hy + 12, Max(12, Round(es.w * z * 0.4)), SWAP_HUE[1]); rg(ex, ey + Round(eh / 2) - (z - 1) * 4, Max(12, Round(es.w * z * 0.5)), SWAP_HUE[0]);
+            l.globalAlpha = Min(1, k * 2.5) * (0.6 + 0.3 * Sin(s.t * 14));   // who will stand where
+            var eo = outlined(el ? es.f : es.n, true); var ho = outlined(hl ? hs.f : hs.n, true);
+            l.drawImage(eo, Round(hx - eo.width * z / 2), Round(hy + 12 - eh - z), Round(eo.width * z), Round(eo.height * z));
+            l.drawImage(ho, Round(ex - hs.w / 2.0) - 1, Round(ey + eh / 2 - (z - 1) * 4 - hs.h) - 1);
+            l.globalAlpha = 1;
+          }
+        }
         static void drawBinds(Game s, Func<double, double> X, Func<double, double> Y)
         {
           var Tr = CONFIG.elite.traits["bind"];

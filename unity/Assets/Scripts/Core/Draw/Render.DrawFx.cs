@@ -845,6 +845,31 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(top + Sin(a) * d * 0.7 - up + k * 16), 2, 2);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "swapland") {   // Элита-подменыш: both come down in the other's place, a ring of each one's own light and a puff of dust
+            var es = SP[f.sprite][0]; double k = f.t / f.life, z = es.w > 24 ? 1.5 : 2, foot = Round(es.h * z / 2 - (z - 1) * 4) - 2;
+            for (int j = 0; j < 2; j++) {
+              double cx = X(j != 0 ? f.ex : f.x), cy = j != 0 ? Y(f.ey) + foot : Y(f.y) + 11, R = 8 + (1 - (1 - k) * (1 - k)) * (j != 0 ? 26 : 20);
+              l.globalAlpha = 0.5 * (1 - k); l.strokeStyle = "#0c0a18"; l.lineWidth = 4; l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, PI * 2); l.stroke();
+              l.globalAlpha = 1 - k; l.strokeStyle = SWAP_HUE[j]; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, PI * 2); l.stroke();
+              for (int i = 0; i < 9; i++) {
+                double an = i / 9.0 * PI * 2 + j, q = R * (0.75 + (i % 3) * 0.2);
+                l.fillStyle = i % 3 != 0 ? SWAP_HUE[j] : "#ffffff"; l.fillRect(Round(cx + Cos(an) * q), Round(cy + Sin(an) * q * 0.45 - Sin(k * PI) * (5 + (i % 3) * 4)), 2, 2);
+              }
+            }
+            l.globalAlpha = 1; l.lineWidth = 1;
+          } else if (f.type == "swapsnap") {   // …the threads break: they part in the middle and whip back, a white flash where they gave
+            double k = f.t / f.life, hx = X(f.x), hy = Y(f.y) + 6, dx = X(f.ex) - hx, dy = Y(f.ey) + 6 - hy, n = Max(6, Round(Hypot(dx, dy) / 5)), B = CONFIG.elite.traits["swap"].bow;
+            for (int j = 0; j < 2; j++) for (int i = 1; i < n; i++) {
+              double u = i / n, c = Abs(u - 0.5) * 2;   // 0 in the middle, 1 at the ends
+              if (c < k * 1.1) continue;
+              double o = Sin(u * PI) * B * (j != 0 ? -1 : 1) * (1 + k * 1.4), wave = Sin(u * 22 + k * 26) * 5 * k * (1 - c);
+              swapDot(hx + dx * u - dy * o + wave, hy + dy * u + dx * o + k * k * 10, SWAP_HUE[j], 1 - k);
+            }
+            if (k < 0.35) {
+              double a = 1 - k / 0.35;
+              foreach (double g in new double[] { -1, 1 }) { double x = Round(hx + dx / 2 - dy * B * g), y = Round(hy + dy / 2 + dx * B * g); l.globalAlpha = a; l.fillStyle = "#ffffff"; l.fillRect(x - 5, y, 11, 1); l.fillRect(x, y - 5, 1, 11); l.fillRect(x - 1, y - 1, 3, 3); }
+            }
+            l.globalAlpha = 1;
           } else if (f.type == "leechspill") {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, R = f.r * PPU;
             l.globalCompositeOperation = "lighter"; glow(cx, cy, R + 10 + k * 24, "rgba(147,210,255,A)", 0.55 * (1 - k)); l.globalCompositeOperation = "source-over";

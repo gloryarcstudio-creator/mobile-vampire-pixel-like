@@ -543,6 +543,8 @@ namespace Twilight.Core
         public double hurlFoes = double.NaN;
         public double hurlKills = double.NaN;
         public double hurlDrops = double.NaN;
+        public Swap swap;   // Элита-подменыш: the flight on, when he last landed, places traded, threads broken, foes round him as he landed, wounds in the second and a half after
+        public double swapAt = double.NaN, swaps = double.NaN, swapSnaps = double.NaN, swapCrowd = double.NaN, swapHurts = double.NaN;
         public Shackle shackle;
         public double shackles = double.NaN;
         public double shackMiss = double.NaN;
@@ -1164,6 +1166,8 @@ namespace Twilight.Core
         public bool aimLock;
         public double aimX = double.NaN, aimY = double.NaN;   // Жница: the tip of her sickle's loop
         public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
+        public double swapCd = double.NaN, swapT = double.NaN;   // Элита-подменыш: s to its next try, what is left of its winding up
+        public bool swapFly;   // …it is in the air
         public double hushT = double.NaN, surgeT = double.NaN, surge = double.NaN;   // …a foe holding still before the beat, bounding on it, at how many times its pace
         public double rallyT = double.NaN;
         public double rally = double.NaN;
@@ -1603,6 +1607,14 @@ namespace Twilight.Core
     {
         public double k, q;
         public bool tell, blow;
+    }
+
+    // s.swap
+    public sealed partial class Swap
+    {
+        public double by = double.NaN;
+        public double x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN;
+        public double t = double.NaN;
     }
 
     // s.shackle
@@ -2512,6 +2524,7 @@ namespace Twilight.Core
     public sealed partial class HeroFly
     {
         public bool mortar, told;   // Летучая ступа: aboard the flying mortar; the ring where it comes down has shown
+        public bool swap;   // Элита-подменыш: flying to its place
         public double end = double.NaN;   // …when it comes down
         public double v = double.NaN;
         public double t0 = double.NaN;

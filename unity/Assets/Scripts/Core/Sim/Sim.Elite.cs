@@ -16,7 +16,7 @@ namespace Twilight.Core
             var E = CONFIG.elite; var d = ENEMIES[e.type];
             var ids = new List<string>();
             foreach (var k in E.traits.Keys)
-                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d)) && (k != "leech" || leechable(d)) && (k != "tabor" || taborable(d))) ids.Add(k);
+                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d)) && (k != "leech" || leechable(d)) && (k != "tabor" || taborable(d)) && (k != "swap" || shackleable(d))) ids.Add(k);
             string id = Or(force, null) ?? ids[(int)Floor(s.rng() * ids.Count)]; var Tr = E.traits[id];
             e.elite = true; e.trait = id;
             e.hp *= E.hpMul * Or(Tr.hp, 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -34,6 +34,7 @@ namespace Twilight.Core
             if (id == "rewind") { e.backCd = Tr.first; e.backT = 0; e.rwClock = 0; e.past = new List<RewindNote>(); }
             if (id == "burr") { e.burrCd = Tr.first; e.burrT = 0; }
             if (id == "tabor") { e.tabCd = Tr.first; e.tabW = -1; }
+            if (id == "swap") { e.swapCd = Tr.first; e.swapT = 0; e.swapFly = false; }
             if (id == "leech") { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
             if (id == "twins")
             {
@@ -347,6 +348,7 @@ namespace Twilight.Core
             else if (e.trait == "burr") burrStep(s, e, Tr, dt);
             else if (e.trait == "leech") leechStep(s, e, Tr, dt);
             else if (e.trait == "tabor") taborStep(s, e, Tr, dt);
+            else if (e.trait == "swap") swapStep(s, e, Tr, dt);
             else if (e.trait == "frost")
             {   // the hero wades slow through the frost round it
                 var h = s.hero; double dx = h.x - e.x, dy = (h.y - e.y) / Tr.flat; bool inside = dx * dx + dy * dy < Tr.r * Tr.r;
@@ -425,6 +427,53 @@ namespace Twilight.Core
             s.tabFalls++;
             addFx(s, new Fx { type = "tabfall", x = e.x, y = e.y, r = e.r, t = 0, life = 0.8 });
             s.events.Add("taborfall");
+        }
+        // Элита-подменыш: e.swapCd counts down to its next try, e.swapT is what is left of its winding up (it stands still then:
+        // enemySystem). While s.swap is on they fly past each other, both out of reach (h.fly, e.under), wherever the foes' own
+        // time has got to (swapSystem)
+        internal static void swapStep(Game s, Foe e, TraitDef Tr, double dt)
+        {
+            var h = s.hero; double dx = h.x - e.x, dy = h.y - e.y, d = Hypot(dx, dy);
+            if (e.swapFly) return;
+            if (e.swapT > 0)
+            {
+                if (e.fearT > 0 || e.lost != null || h.hp <= 0 || s.over) { e.swapT = 0; e.swapCd = Tr.every * 0.5; return; }   // scared off, it lets the threads go
+                if (h.dashT > 0 || d > Tr.near * Tr.slip || !swapFree(s))
+                {   // they break: it reels
+                    e.swapT = 0; e.swapCd = Tr.every; e.dazeT = Max(Or(e.dazeT, 0), Tr.whiff); s.swapSnaps++;
+                    addFx(s, new Fx { type = "swapsnap", x = h.x, y = h.y, ex = e.x, ey = e.y, t = 0, life = 0.5 });
+                    s.events.Add("swapsnap");
+                }
+                else if ((e.swapT -= dt) <= 0)
+                {
+                    e.swapT = 0; e.swapCd = Tr.every; e.swapFly = e.under = true; e.kbx = e.kby = 0; e.trapT = 0;
+                    s.swap = new Swap { by = e.id, x0 = h.x, y0 = h.y, x1 = e.x, y1 = e.y, t = 0 };
+                    h.fly = new HeroFly { swap = true, t0 = s.t, air = Tr.air }; h.dashT = 0; h.vx = h.vy = 0; h.slip = 0; h.snareT = 0;
+                    h.iframes = Max(h.iframes, Tr.air + Tr.grace);
+                    if (s.latchN > 0) shakeTicks(s, false);
+                    s.swaps++; s.events.Add("swapgo");
+                }
+                return;
+            }
+            if ((e.swapCd -= dt) > 0) return;
+            bool seen = Abs(dx) < s.view.w / 2 - 4 && Abs(dy) < s.view.h / 2 - 4;
+            if (!seen || d < Tr.min || d > Tr.near || h.dashT > 0 || h.hp <= 0 || s.over || !swapFree(s) || e.fearT > 0 || e.lost != null || e.under || T(e.state) || e.dazeT > 0 || e.trapT > 0) { e.swapCd = Tr.retry; return; }
+            e.swapT = Tr.windup; s.events.Add("swapup");
+        }
+        internal static bool swapFree(Game s) { var h = s.hero; return h.fly == null && s.swap == null && s.shackle == null && !(h.pullT > 0) && mortarFree(s); }   // nothing holds him where he is
+        internal static void swapSystem(Game s, double dt)
+        {
+            var w = s.swap; var h = s.hero; var Tr = CONFIG.elite.traits["swap"]; var e = s.enemies.Find(o => o.id == w.by);
+            w.t += dt;
+            double q = Min(1, w.t / Tr.air), k = q * q * (3 - 2 * q), o1 = Sin(q * PI) * Tr.bow, dx = w.x1 - w.x0, dy = w.y1 - w.y0;
+            h.x = w.x0 + dx * k - dy * o1; h.y = w.y0 + dy * k + dx * o1;
+            if (e != null) { e.x = w.x1 - dx * k + dy * o1; e.y = w.y1 - dy * k - dx * o1; }
+            if (q < 1) return;
+            s.swap = null; h.fly = null; s.swapAt = s.t; h.iframes = Max(h.iframes, Tr.grace);
+            if (e != null) { e.swapFly = e.under = false; e.kbx = e.kby = 0; e.dazeT = Max(Or(e.dazeT, 0), Tr.daze); }
+            forEnemiesNear(s, h.x, h.y, 45, (Action<Foe>)(o => { if (!o.dead && !o.prop && o != e) s.swapCrowd++; }));
+            addFx(s, new Fx { type = "swapland", x = h.x, y = h.y, ex = w.x0, ey = w.y0, sprite = e != null ? ENEMIES[e.type].sprite : "slime", t = 0, life = 0.5 });
+            s.events.Add("swapland");
         }
         // Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
         // scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,

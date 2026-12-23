@@ -647,6 +647,10 @@ namespace Twilight.Core
         public double still = double.NaN;
         public double fast = double.NaN;
         public double surge = double.NaN;
+        public double slip = double.NaN;
+        public double bow = double.NaN;
+        public double grace = double.NaN;
+        public double whiff = double.NaN;
     }
 
     public sealed partial class CfgGold

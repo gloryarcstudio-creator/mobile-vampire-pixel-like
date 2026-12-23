@@ -124,13 +124,14 @@ namespace Twilight.Core
           }
         }
         // a foe that lost its footing (thrown, knocked off the beat): three little stars wheel over its head
-        static void dazeStars(double x0, double y0, double t)
+        static void dazeStars(double x0, double y0, double t, double z = 1)   // `z`: twice the size over an elite
         {
           for (int i = 0; i < 3; i++) {
-            double an = t + i / 3.0 * PI * 2, x = Round(x0 + Cos(an) * 6), y = Round(y0 + Sin(an) * 2);
-            l.fillStyle = "#5a4210"; l.fillRect(x - 1, y + 1, 3, 1);
+            double an = t + i / 3.0 * PI * 2, x = Round(x0 + Cos(an) * 6 * z), y = Round(y0 + Sin(an) * 2 * z);
+            l.fillStyle = "#5a4210"; l.fillRect(x - z, y + z, 3 * z, z);
+            if (z > 1) { l.fillRect(x - z - 1, y - 1, 3 * z + 2, z + 2); l.fillRect(x - 1, y - z - 1, z + 2, 3 * z + 2); }   // rimmed, or it is lost on a pale skull
             l.fillStyle = Sin(an) > 0 ? "#fff0a0" : "#e0b040";
-            l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+            l.fillRect(x - z, y, 3 * z, z); l.fillRect(x, y - z, z, 3 * z);
           }
         }
 

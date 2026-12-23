@@ -970,6 +970,7 @@ const CONFIG = {
   //   burr     — flings fans of burdock burrs at the hero: every burr stuck on him makes each wound heavier
   //   leech    — drinks the hero's light while he stands in its ring, and spills all it drank, and half as much again, when it falls
   //   tabor    — beats a tambourine: before the beat the crowd round it stands still, then the beat runs through it and it bounds at the hero
+  //   swap     — trades places with the hero: two threads run between them, and he lands where it stood, in the middle of its crowd
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -1050,6 +1051,12 @@ const CONFIG = {
              // `fast` times its pace (no faster than `cap` × the hero's base speed). When it falls they lose the time: all
              // the foes in its circle stand dazed for `daze` s
              tabor:    { name: 'Элита с бубном', first: 1.6, every: 2.8, hush: 0.9, r: 78, flat: 0.75, far: 170, wave: 230, still: 0.1, fast: 2.6, cap: 1.9, surge: 0.5, daze: 1.6 },
+             // trades places with the hero. With him in sight, `min`..`near` off and free (not in the air, on a chain or a line), it
+             // stands still for `windup` s (the first `first` s after it comes, then every `every` s; `retry` s on when it can't),
+             // two threads running between them. A dash, or getting further than `near` × `slip`, breaks the threads and it lies
+             // dazed `whiff` s. Else each flies to the other's place (`air` s, swinging `bow` of the way out to a side, out of
+             // everyone's reach): he lands where it stood, safe for `grace` s more, and it, dazed `daze` s, where he did
+             swap:     { name: 'Элита-подменыш', first: 2.2, every: 7, retry: 0.4, min: 34, near: 125, slip: 1.2, windup: 0.9, air: 0.42, bow: 0.16, grace: 0.6, daze: 0.8, whiff: 1.5 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -3284,6 +3291,7 @@ const TIPS = {
   hurler:  { run: true, text: 'Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих' },
   burr:    { run: true, text: 'Элита в репьях ощетинилась? Сейчас швырнёт веер репьёв: уйди вбок или проскочи рывком. Каждый прилипший репей делает любую рану сильнее. Отпадут сами или все разом, когда она падёт' },
   tabor:   { run: true, text: 'Элита бьёт в бубен. Кольцо сжимается к ней, и толпа вокруг замирает: бей её сейчас. С ударом все разом прыгнут к тебе: отбегай' },
+  swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   leech:   { run: true, text: 'Элита-пиявка пьёт твой опыт, пока ты в её малиновом круге: полоска до нового уровня тает. Выйди из круга или срази её: всё выпитое высыплется кристаллами, да ещё с лихвой' },
   rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },
   gyre:    { run: true, text: 'Вокруг элиты кружат камни? Они ловят стрелы и топоры, а кто попадёт под них, получит удар. Бей тем, что задевает всех вокруг: камни раскалываются за два удара, но через несколько секунд отрастают.' },
@@ -12420,7 +12428,8 @@ function createGame(seed, opts = {}) {
     frights: 0, frightCue: -1e9,   // Страшная личина: foes scared off, when the last cry sounded
     seasonRanks: 0, seasonTop: 0, seasonFelled: 0, restlessDue: 0, restlessUp: 0, restlessDown: 0, sapPlanted: 0, sapTrips: 0, sapBursts: 0, sapHits: 0, sapFoes: 0, sapKills: 0, sapGas: 0, lastSap: -1e9, quarrelShots: 0, quarrelHits: 0, quarrelFoes: 0, quarrelKills: 0, quarrelGrazes: 0, lastQuarrel: -1e9, lensSpots: 0, lensBurns: 0, lensFoes: 0, lensKills: 0, lastLens: -1e9, jetSweeps: 0, jetBurns: 0, jetFoes: 0, jetKills: 0, lastJet: -1e9, skateSeen: 0, skateBites: 0, skateTurns: 0, skateSprays: 0, skateWet: 0, leopardLeaps: 0, leopardBack: 0, leopardHits: 0, moleRuns: 0, moleBites: 0, moleLost: 0, moleRingT: 0, pace: 0, strawBurn: 0, crowHops: 0, crowFreezes: 0, crowBites: 0, crowSndT: 0, arrowStuck: 0, arrowKills: 0, veilShots: 0, veilHits: 0, strewN: 0, strewFoes: 0, strewKills: 0, cat: null, catAt: 0, catRuns: 0, catTrips: 0, catCrits: 0, catKills: 0, catSndT: -1e9,   // «Матёрые»: ranks gained, foes at the top rank, ranked foes felled
     gyres: [], gyreUp: 0, gyreChips: 0, gyreBroken: 0, gyreRegrown: 0, gyreHits: 0,   // Элита в каменном вихре: its whirling stones; elites, blows taken, broken, grown back, strikes on the hero
-    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, yearT: 0, yearSeason: -1, yearTurns: 0, yearSpring: 0, harvUps: 0, harvThrows: 0, harvHits: 0, harvCuts: 0, harvKills: 0, harvDrops: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
+    hurlGrabs: 0, hurls: 0, hurlHits: 0, hurlFoes: 0, hurlKills: 0, hurlDrops: 0, rewindN: 0, rewindHeal: 0, rewindBroken: 0, pouchSlow: 0, pouchDrops: 0, pouchWarned: false, yearT: 0, yearSeason: -1, yearTurns: 0, yearSpring: 0, harvUps: 0, harvThrows: 0, harvHits: 0, harvCuts: 0, harvKills: 0, harvDrops: 0, burrs: [], burrSpot: 0, burrThrown: 0, burrStuck: 0, burrPeak: 0, burrExtra: 0, burrShed: 0, swap: null, swapAt: -1e9, swaps: 0, swapSnaps: 0, swapCrowd: 0, swapHurts: 0,   // Элита-подменыш: the flight on, when he last landed, places traded, threads broken, foes round him as he landed, wounds in the second and a half after
+    shackle: null, shackles: 0, shackMiss: 0, shackSnaps: 0, shackOpen: 0, shackFall: 0, shackDrag: 0, shackTaut: 0, shackHeld: 0, charms: [], charmsUp: 0, charmsTouched: 0, charmsChipped: 0, charmsFaded: 0, charmGlances: 0, charmCut: 0,   // Заговорённая элита: the stones standing; raised, broken by a touch, by weapons, crumbled with their elite; blows glanced, harm held back
     thunderT: 1e9, thunder: null, thunderN: 0, thunders: 0, thunderHits: 0, thunderBurns: 0, thunderDry: 0, thunderKills: 0, thunderBest: 0, thunderBolts: 0, thunderCells: 0,   // Сухая гроза: the next, the one on, how many came, burnt the hero (storms, burns), dry ones, foes it burnt, bolts, cells that burnt
     rainT: 1e9, raining: false, rainEnd: 0, rainAcc: 0, rainHit: false, rains: 0, rainsDry: 0,   // Огненный дождь
     kills: 0, pendingLevels: 0, pendingChests: 0, chestQ: [], bossKills: 0, evolutions: 0, firstHurt: null, hurtFrom: null, dashCd: 0, dashSpare: 0, spareCd: 0, spareMax: 0, spareUsed: 0,
@@ -12748,7 +12757,7 @@ function stepGame(s, dt, input) {
   }
   const riding = !!(s.sail && s.sail.ride && !s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
   const under = !!(s.shaft && s.shaft.ride);   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
-  if (input.dash && !riding && !under) dashHero(s, ix, iy);
+  if (input.dash && !riding && !under && !s.swap) dashHero(s, ix, iy);
   if (h.dashT > 0 && s.latchN) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
   if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
     if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
@@ -12837,6 +12846,7 @@ function stepGame(s, dt, input) {
   if (s.vein || s.t >= s.veinT) veinSystem(s, dt);
   if (s.shaft || s.t >= s.shaftT) shaftSystem(s, dt);
   if (inMortar(s)) mortarSystem(s);   // Летучая ступа
+  if (s.swap) swapSystem(s, dt);   // Элита-подменыш: they fly past each other
   if (s.geysers.length || s.t >= s.geyserT || s.hero.fly) geyserSystem(s, dt);
   if (s.spring || s.t >= s.springT) springSystem(s, dt);
   funnelSystem(s, dt);
@@ -13127,7 +13137,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -13145,6 +13155,7 @@ function makeElite(s, e, force) {
   if (id === 'rewind') { e.backCd = T.first; e.backT = 0; e.rwClock = 0; e.past = []; }
   if (id === 'burr') { e.burrCd = T.first; e.burrT = 0; }
   if (id === 'tabor') { e.tabCd = T.first; e.tabW = -1; }
+  if (id === 'swap') { e.swapCd = T.first; e.swapT = 0; e.swapFly = false; }
   if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
@@ -13411,6 +13422,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'burr') burrStep(s, e, T, dt);
   else if (e.trait === 'leech') leechStep(s, e, T, dt);
   else if (e.trait === 'tabor') taborStep(s, e, T, dt);
+  else if (e.trait === 'swap') swapStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -13609,6 +13621,47 @@ function taborFall(s, e) {
   s.tabFalls++;
   addFx(s, { type: 'tabfall', x: e.x, y: e.y, r: e.r, t: 0, life: 0.8 });
   s.events.push('taborfall');
+}
+// Элита-подменыш: e.swapCd counts down to its next try, e.swapT is what is left of its winding up (it stands still then:
+// enemySystem). While s.swap is on they fly past each other, both out of reach (h.fly, e.under), wherever the foes' own
+// time has got to (swapSystem)
+function swapStep(s, e, T, dt) {
+  const h = s.hero, dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy);
+  if (e.swapFly) return;
+  if (e.swapT > 0) {
+    if (e.fearT > 0 || e.lost || h.hp <= 0 || s.over) { e.swapT = 0; e.swapCd = T.every * 0.5; return; }   // scared off, it lets the threads go
+    if (h.dashT > 0 || d > T.near * T.slip || !swapFree(s)) {   // they break: it reels
+      e.swapT = 0; e.swapCd = T.every; e.dazeT = Math.max(e.dazeT || 0, T.whiff); s.swapSnaps++;
+      addFx(s, { type: 'swapsnap', x: h.x, y: h.y, ex: e.x, ey: e.y, t: 0, life: 0.5 });
+      s.events.push('swapsnap');
+    } else if ((e.swapT -= dt) <= 0) {
+      e.swapT = 0; e.swapCd = T.every; e.swapFly = e.under = true; e.kbx = e.kby = 0; e.trapT = 0;
+      s.swap = { by: e.id, x0: h.x, y0: h.y, x1: e.x, y1: e.y, t: 0 };
+      h.fly = { swap: true, t0: s.t, air: T.air }; h.dashT = 0; h.vx = h.vy = 0; h.slip = 0; h.snareT = 0;
+      h.iframes = Math.max(h.iframes, T.air + T.grace);
+      if (s.latchN) shakeTicks(s);
+      s.swaps++; s.events.push('swapgo');
+    }
+    return;
+  }
+  if ((e.swapCd -= dt) > 0) return;
+  const seen = Math.abs(dx) < s.view.w / 2 - 4 && Math.abs(dy) < s.view.h / 2 - 4;
+  if (!seen || d < T.min || d > T.near || h.dashT > 0 || h.hp <= 0 || s.over || !swapFree(s) || e.fearT > 0 || e.lost || e.under || e.state || e.dazeT > 0 || e.trapT > 0) { e.swapCd = T.retry; return; }
+  e.swapT = T.windup; s.events.push('swapup');
+}
+function swapFree(s) { const h = s.hero; return !h.fly && !s.swap && !s.shackle && !(h.pullT > 0) && mortarFree(s); }   // nothing holds him where he is
+function swapSystem(s, dt) {
+  const w = s.swap, h = s.hero, T = CONFIG.elite.traits.swap, e = s.enemies.find(o => o.id === w.by);
+  w.t += dt;
+  const q = Math.min(1, w.t / T.air), k = q * q * (3 - 2 * q), o = Math.sin(q * Math.PI) * T.bow, dx = w.x1 - w.x0, dy = w.y1 - w.y0;
+  h.x = w.x0 + dx * k - dy * o; h.y = w.y0 + dy * k + dx * o;
+  if (e) { e.x = w.x1 - dx * k + dy * o; e.y = w.y1 - dy * k - dx * o; }
+  if (q < 1) return;
+  s.swap = null; h.fly = null; s.swapAt = s.t; h.iframes = Math.max(h.iframes, T.grace);
+  if (e) { e.swapFly = e.under = false; e.kbx = e.kby = 0; e.dazeT = Math.max(e.dazeT || 0, T.daze); }
+  forEnemiesNear(s, h.x, h.y, 45, o => { if (!o.dead && !o.prop && o !== e) s.swapCrowd++; });
+  addFx(s, { type: 'swapland', x: h.x, y: h.y, ex: w.x0, ey: w.y0, sprite: e ? ENEMIES[e.type].sprite : 'slime', t: 0, life: 0.5 });
+  s.events.push('swapland');
 }
 // Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
 // scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
@@ -14065,6 +14118,13 @@ function enemySystem(s, dt) {
     if (e.trait) eliteTrait(s, e, dt);
     if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
     if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
+    if (e.swapT > 0 || e.swapFly) {   // Элита-подменыш winding up: no steps, no bites, though a blow still slides it; or in the air
+      if (!e.swapFly) { e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86; }
+      if (e.flash > 0) e.flash -= dt;
+      if (e.orbitCd > 0) e.orbitCd -= dt;
+      if (e.stepCd > 0) e.stepCd -= dt;
+      continue;
+    }
     if (e.blink) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
@@ -15239,7 +15299,7 @@ function geyserPhase(v) {   // where a vent is in its round: k (which blow), q (
 }
 function geyserSystem(s, dt) {
   const C = CONFIG.geyser, h = s.hero, foot = CONFIG.bog.foot;
-  if (h.fly && !h.fly.mortar && !(h.dashT > 0)) geyserLand(s);
+  if (h.fly && !h.fly.mortar && !h.fly.swap && !(h.dashT > 0)) geyserLand(s);
   if (s.t >= s.geyserT) {
     s.geyserT = s.t + C.every;
     if (!(s.finale && !s.endless)) {
@@ -18658,7 +18718,7 @@ function lordAct(s, e, dt, ux, uy, d) {
 // `fx, fy`: where the blow came from (a shooter far off): the field marks that side of the screen for a moment
 function hurtHero(s, dmg, by, fx, fy) {
   if (s.shaft && s.shaft.ride) return false;   // Старая штольня: underground, out of reach of every blow
-  if (inMortar(s)) return false;   // Летучая ступа: and so high up
+  if (inMortar(s) || s.swap) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
   if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
   const h = s.hero;
@@ -18677,6 +18737,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
   if (hasOmen(s, 'debt')) debtOpen(s, d, by); else takeWound(s, d, by);
   if (s.firstHurt === null) s.firstHurt = s.t;
+  if (s.t - s.swapAt < 1.5) s.swapHurts++;   // Элита-подменыш: thrown into the crowd
   if (hasOmen(s, 'poise')) poiseBreak(s);
   if (s.streak) streakEnd(s, true);   // Серия: a wound cuts it short
   s.events.push('hurt');
@@ -23701,6 +23762,7 @@ function loadRun(json) {
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
   for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+  s.swap = s.swap || null; s.swapAt = s.swapAt ?? -1e9; for (const k of ['swaps', 'swapSnaps', 'swapCrowd', 'swapHurts']) s[k] = s[k] || 0;   // saves before Элита-подменыш (C295)
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре
   s.thunderT = s.thunderT ?? (MAPS[s.mapId].thunder ? CONFIG.thunder.first : 1e9); s.thunder = s.thunder || null; for (const k of ['thunderN', 'thunders', 'thunderHits', 'thunderBurns', 'thunderDry', 'thunderKills', 'thunderBest', 'thunderBolts', 'thunderCells']) s[k] = s[k] || 0;
@@ -23713,7 +23775,7 @@ function loadRun(json) {
   s.caveT = s.caveT ?? (MAPS[s.mapId].cavein ? s.t + 30 : 1e9); s.cave = s.cave || null; s.mounds = s.mounds || []; s.caves = s.caves || 0; s.caveEv = s.caveEv || 0; s.caveBest = s.caveBest || 0; s.caveHits = s.caveHits || 0; s.caveKills = s.caveKills || 0;
   s.ropeT = s.ropeT || 0; s.ropeHits = s.ropeHits || 0; s.ropeTime = s.ropeTime || 0; s.ropePairs = s.ropePairs || 0; s.ropeDrops = s.ropeDrops || 0;
   s.springT = s.springT ?? (MAPS[s.mapId].hotspring ? s.t + 30 : 1e9); s.spring = s.spring || null; s.springN = s.springN || 0; s.springHeal = s.springHeal || 0; s.springTime = s.springTime || 0; s.springThaw = s.springThaw || 0; s.springMelt = s.springMelt || 0; s.springKills = s.springKills || 0; s.springSlowed = s.springSlowed || 0;
-  s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; if (!inMortar(s)) s.hero.fly = null;
+  s.geyserT = s.geyserT ?? (MAPS[s.mapId].geyser ? s.t + 30 : 1e9); s.geysers = s.geysers || []; s.geyserN = s.geyserN || 0; s.geyserBlows = s.geyserBlows || 0; s.geyserFlights = s.geyserFlights || 0; s.geyserScalds = s.geyserScalds || 0; s.geyserKills = s.geyserKills || 0; s.geyserLandHits = s.geyserLandHits || 0; if (!inMortar(s) && !s.swap) s.hero.fly = null;
   s.veinT = s.veinT ?? (MAPS[s.mapId].vein ? s.t + 30 : 1e9); s.vein = s.vein || null; for (const k of ['veinN', 'veinChips', 'veinDug', 'veinXp', 'veinDone', 'veinLost', 'veinBest']) s[k] = s[k] || 0;
   s.shaftT = s.shaftT ?? (MAPS[s.mapId].shaft ? s.t + 30 : 1e9); s.shaft = s.shaft || null; for (const k of ['shaftN', 'shaftTrips', 'shaftHits', 'shaftKills', 'shaftUnused']) s[k] = s[k] || 0;
   s.gasT = s.gasT ?? (MAPS[s.mapId].gas ? s.t + 30 : 1e9); s.gas = s.gas || []; s.gasN = s.gasN || 0; s.gasUps = s.gasUps || 0; s.gasBooms = s.gasBooms || 0; s.gasEv = s.gasEv || 0; s.gasBest = s.gasBest || 0; s.gasHits = s.gasHits || 0; s.gasKills = s.gasKills || 0;
@@ -26532,6 +26594,60 @@ function createRenderer(canvas) {
     l.strokeStyle = last ? '#ffffff' : strain > 0.6 ? '#ff8a6a' : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
     l.fillStyle = CHAIN_IRON[2]; l.fillRect(Math.round(hx) - 3, Math.round(hy) - 2, 2, 1);
   }
+  // Элита-подменыш: two threads between it and the hero, each bowed out to its own side, sparks running along them: his
+  // (blue) to its place, its own (coral) to his. A pale outline of each already stands where he will be, a ring turning at
+  // its feet; the threads pale and tremble as he nears the end of their reach. In the air each trails its thread behind it
+  const SWAP_HUE = ['#7ee8ff', '#ff9a70'];
+  function swapDot(x, y, c, a, big) {
+    x = Math.round(x); y = Math.round(y);
+    l.globalAlpha = a * 0.6; l.fillStyle = '#0c0a18'; l.fillRect(x - 1, y - 1, big ? 5 : 4, big ? 5 : 4);
+    l.globalAlpha = a; l.fillStyle = c; l.fillRect(x, y, big ? 3 : 2, big ? 3 : 2);
+  }
+  function drawSwap(s, X, Y) {
+    const T = CONFIG.elite.traits.swap, h = s.hero;
+    if (s.over) return;
+    if (s.swap) {
+      const w = s.swap, q = Math.min(1, w.t / T.air), x0 = X(w.x0), y0 = Y(w.y0), dx = X(w.x1) - x0, dy = Y(w.y1) - y0;
+      for (let i = 0; i < 18; i++) {
+        const v = q - i * 0.035; if (v < 0) break;
+        const k = v * v * (3 - 2 * v), o = Math.sin(v * Math.PI) * T.bow, up = Math.sin(v * Math.PI), a = 0.9 * (1 - i / 18);
+        swapDot(x0 + dx * k - dy * o, y0 + dy * k + dx * o - up * 30 + 6, SWAP_HUE[0], a, i < 5);
+        swapDot(x0 + dx * (1 - k) + dy * o, y0 + dy * (1 - k) - dx * o - up * 24 + 6, SWAP_HUE[1], a, i < 5);
+      }
+      l.globalAlpha = 1;
+      return;
+    }
+    for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'swap' || !(e.swapT > 0)) continue;
+      const k = 1 - e.swapT / T.windup, d = Math.hypot(h.x - e.x, h.y - e.y), pull = Math.max(0, Math.min(1, (d / T.near - 0.95) / (T.slip - 0.95)));
+      const hx = X(h.x), hy = Y(h.y), ex = X(e.x), ey = Y(e.y), dx = ex - hx, dy = ey - hy, len = Math.hypot(dx, dy) || 1, n = Math.max(6, Math.round(len / 5));
+      const grow = Math.min(1, k * 4), a = (0.6 + 0.4 * k) * (1 - 0.55 * pull), last = e.swapT < 0.22 && Math.floor(s.t * 18) % 2, march = s.t * (16 + 26 * k);
+      for (let j = 0; j < 2; j++) {
+        const m = Math.max(1, Math.round(n * grow)), P = i => {   // each grows out from its own end
+          const u = i / n, v = j ? 1 - u : u, o = Math.sin(v * Math.PI) * T.bow * (1 - 0.6 * pull) * (j ? -1 : 1), jit = pull > 0.4 ? Math.sin(s.t * 60 + i * 2) * 1.5 * pull : 0;
+          return [hx + dx * v - dy * o - dy / len * jit, hy + dy * v + dx * o + dx / len * jit + 6];
+        };
+        for (const [c, w, al] of [['#0c0a18', 4, 0.5], [last ? '#ffffff' : SWAP_HUE[j], 2, 1]]) {
+          l.strokeStyle = c; l.lineWidth = w; l.globalAlpha = a * al; l.beginPath(); l.moveTo(P(0)[0], P(0)[1]);
+          for (let i = 1; i <= m; i++) { const [x, y] = P(i); l.lineTo(x, y); }
+          l.stroke();
+        }
+        for (let i = ((march % 7) + 7) % 7; i < m; i += 7) { const [x, y] = P(i); swapDot(x - 1, y - 1, '#ffffff', a, true); }   // sparks running along it
+      }
+      l.globalAlpha = 1; l.lineWidth = 1;
+      const rg = (x, y, r, c) => {
+        l.strokeStyle = '#0c0a18'; l.globalAlpha = 0.5 * a; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = last ? '#ffffff' : c; l.globalAlpha = a; l.lineWidth = 1; l.setLineDash([4, 3]); l.lineDashOffset = -march; l.beginPath(); l.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+      };
+      const list = SP[ENEMIES[e.type].sprite], es = list[0], z = (es.w > 24 ? 1.5 : 2) * (e.grow || 1), hs = SP[heroSprite(s)][4], el = hx > ex, eh = Math.round(es.h * z), hl = h.facing < 0;
+      rg(hx, hy + 12, Math.max(12, Math.round(es.w * z * 0.4)), SWAP_HUE[1]); rg(ex, ey + Math.round(eh / 2) - (z - 1) * 4, Math.max(12, Math.round(es.w * z * 0.5)), SWAP_HUE[0]);
+      l.globalAlpha = Math.min(1, k * 2.5) * (0.6 + 0.3 * Math.sin(s.t * 14));   // who will stand where
+      const eo = outlined(el ? es.f : es.n, true), ho = outlined(hl ? hs.f : hs.n, true);
+      l.drawImage(eo, Math.round(hx - eo.width * z / 2), Math.round(hy + 12 - eh - z), Math.round(eo.width * z), Math.round(eo.height * z));
+      l.drawImage(ho, Math.round(ex - hs.w / 2) - 1, Math.round(ey + eh / 2 - (z - 1) * 4 - hs.h) - 1);
+      l.globalAlpha = 1;
+    }
+  }
   function drawBinds(s, X, Y) {
     const T = CONFIG.elite.traits.bind;
     for (const e of s.enemies) {
@@ -28345,18 +28461,19 @@ function createRenderer(canvas) {
     }
   }
   // a foe that lost its footing (thrown, knocked off the beat): three little stars wheel over its head
-  function dazeStars(x0, y0, t) {
+  function dazeStars(x0, y0, t, z = 1) {   // `z`: twice the size over an elite
     for (let i = 0; i < 3; i++) {
-      const an = t + i / 3 * Math.PI * 2, x = Math.round(x0 + Math.cos(an) * 6), y = Math.round(y0 + Math.sin(an) * 2);
-      l.fillStyle = '#5a4210'; l.fillRect(x - 1, y + 1, 3, 1);
+      const an = t + i / 3 * Math.PI * 2, x = Math.round(x0 + Math.cos(an) * 6 * z), y = Math.round(y0 + Math.sin(an) * 2 * z);
+      l.fillStyle = '#5a4210'; l.fillRect(x - z, y + z, 3 * z, z);
+      if (z > 1) { l.fillRect(x - z - 1, y - 1, 3 * z + 2, z + 2); l.fillRect(x - 1, y - z - 1, z + 2, 3 * z + 2); }   // rimmed, or it is lost on a pale skull
       l.fillStyle = Math.sin(an) > 0 ? '#fff0a0' : '#e0b040';
-      l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+      l.fillRect(x - z, y, 3 * z, z); l.fillRect(x, y - z, z, 3 * z);
     }
   }
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -28377,6 +28494,7 @@ function createRenderer(canvas) {
     burr:     ['#d878d8', ['.1.1.', '..1..', '.111.', '11111', '.111.']],   // a burr with its tuft
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
+    swap:     ['#8af0f4', ['.1...', '1111.', '.....', '.1111', '...1.']],   // two arrows passing each other
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -30057,12 +30175,13 @@ function createRenderer(canvas) {
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
         const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * 30) - (aloft ? heroUp(s) : 0), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
         if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
-        else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
+        else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
+          const w = s.swap, wl = w ? Math.hypot(w.x1 - w.x0, w.y1 - w.y0) || 1 : 1, bx = w ? (w.x1 - w.x0) / wl : h.dashX, by = w ? (w.y1 - w.y0) / wl : h.dashY;
           shadow(sx, Y(h.y) + 12, Math.round(12 - fly * 6));
           for (let i = 0; i < 4; i++) {
             const q = (s.t * 5 + i / 4) % 1;
-            l.globalAlpha = 0.55 * (1 - q); l.fillStyle = i % 2 ? '#dfeef4' : '#ffffff';
-            l.fillRect(Math.round(sx - h.dashX * q * 14 + (i - 1.5) * 2), Math.round(sy + 12 - h.dashY * q * 10 + q * 6), 2, 2);
+            l.globalAlpha = 0.55 * (1 - q); l.fillStyle = i % 2 ? w ? SWAP_HUE[0] : '#dfeef4' : '#ffffff';
+            l.fillRect(Math.round(sx - bx * q * 14 + (i - 1.5) * 2), Math.round(sy + 12 - by * q * 10 + q * 6), 2, 2);
           }
           l.globalAlpha = 1;
         } else if (sail) {   // Песчаная ладья: he stands at the bow of the yacht, the sail full behind him (two frames as it flaps)
@@ -30077,7 +30196,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -30613,6 +30732,7 @@ function createRenderer(canvas) {
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
         + (surge && !a.state ? Math.round(Math.sin(Math.PI * a.surgeT / CONFIG.elite.traits.tabor.surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
+        + (a.swapFly && s.swap ? Math.round(Math.sin(Math.PI * Math.min(1, s.swap.t / CONFIG.elite.traits.swap.air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.net && s.seine ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
@@ -30754,6 +30874,7 @@ function createRenderer(canvas) {
         l.fillStyle = '#ffd54a'; const cy0 = top - 5;
         l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
         if (tr) eliteSign(tr, sx + 7, cy0 - 2);
+        if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
@@ -31809,6 +31930,7 @@ function createRenderer(canvas) {
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
+          else if (f.type === 'swapland') { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
           else if (f.type === 'hat' || f.type === 'hatoff') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
           else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
@@ -31843,6 +31965,7 @@ function createRenderer(canvas) {
     // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
+    drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
@@ -32623,6 +32746,31 @@ function createRenderer(canvas) {
           const a = i / 10 * Math.PI * 2 + 0.4, d = 4 + k * (16 + (i % 3) * 7);
           l.fillStyle = Math.sin(k * 30 + i * 2) > 0 ? '#fff6c8' : '#ffc83c';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'swapland') {   // Элита-подменыш: both come down in the other's place, a ring of each one's own light and a puff of dust
+        const k = f.t / f.life, es = SP[f.sprite][0], z = es.w > 24 ? 1.5 : 2, foot = Math.round(es.h * z / 2 - (z - 1) * 4) - 2;
+        for (let j = 0; j < 2; j++) {
+          const cx = X(j ? f.ex : f.x), cy = j ? Y(f.ey) + foot : Y(f.y) + 11, R = 8 + (1 - (1 - k) * (1 - k)) * (j ? 26 : 20);
+          l.globalAlpha = 0.5 * (1 - k); l.strokeStyle = '#0c0a18'; l.lineWidth = 4; l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+          l.globalAlpha = 1 - k; l.strokeStyle = SWAP_HUE[j]; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+          for (let i = 0; i < 9; i++) {
+            const an = i / 9 * Math.PI * 2 + j, q = R * (0.75 + (i % 3) * 0.2);
+            l.fillStyle = i % 3 ? SWAP_HUE[j] : '#ffffff'; l.fillRect(Math.round(cx + Math.cos(an) * q), Math.round(cy + Math.sin(an) * q * 0.45 - Math.sin(k * Math.PI) * (5 + (i % 3) * 4)), 2, 2);
+          }
+        }
+        l.globalAlpha = 1; l.lineWidth = 1;
+      } else if (f.type === 'swapsnap') {   // …the threads break: they part in the middle and whip back, a white flash where they gave
+        const k = f.t / f.life, hx = X(f.x), hy = Y(f.y) + 6, dx = X(f.ex) - hx, dy = Y(f.ey) + 6 - hy, n = Math.max(6, Math.round(Math.hypot(dx, dy) / 5)), B = CONFIG.elite.traits.swap.bow;
+        for (let j = 0; j < 2; j++) for (let i = 1; i < n; i++) {
+          const u = i / n, c = Math.abs(u - 0.5) * 2;   // 0 in the middle, 1 at the ends
+          if (c < k * 1.1) continue;
+          const o = Math.sin(u * Math.PI) * B * (j ? -1 : 1) * (1 + k * 1.4), wave = Math.sin(u * 22 + k * 26) * 5 * k * (1 - c);
+          swapDot(hx + dx * u - dy * o + wave, hy + dy * u + dx * o + k * k * 10, SWAP_HUE[j], 1 - k);
+        }
+        if (k < 0.35) {
+          const a = 1 - k / 0.35;
+          for (const g of [-1, 1]) { const x = Math.round(hx + dx / 2 - dy * B * g), y = Math.round(hy + dy / 2 + dx * B * g); l.globalAlpha = a; l.fillStyle = '#ffffff'; l.fillRect(x - 5, y, 11, 1); l.fillRect(x, y - 5, 1, 11); l.fillRect(x - 1, y - 1, 3, 3); }
         }
         l.globalAlpha = 1;
       } else if (f.type === 'leechspill') {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks
@@ -35985,6 +36133,10 @@ function createAudio() {
     taborhush: [400, () => { for (let i = 0; i < 7; i++) hiss(i * 0.12, 0.05, 'highpass', 6800, 0.004 + i * 0.0011, 0.8); tone(210, 236, 0.8, 'triangle', 0.007); }],   // Элита с бубном: the jingles shiver, louder and louder, before the beat
     taborbeat: [150, () => { tone(168, 58, 0.2, 'sine', 0.05); tone(330, 150, 0.07, 'triangle', 0.02); hiss(0, 0.05, 'bandpass', 1500, 0.02, 0.9); hiss(0.01, 0.16, 'highpass', 6500, 0.012, 0.7); }],   // the beat: a slap on the skin, a splash of jingles
     taborfall: [400, () => { tone(240, 70, 0.16, 'sawtooth', 0.016); hiss(0, 0.12, 'bandpass', 900, 0.022, 0.8); [2637, 3136, 2349, 2794, 2093].forEach((f, i) => tone(f, f * 0.97, 0.07, 'square', 0.004, 0.08 + i * 0.07)); }],   // it falls: the skin tears, the jingles scatter over the ground
+    swapup:   [500, () => { tone(262, 740, 0.8, 'triangle', 0.013); tone(740, 262, 0.8, 'triangle', 0.013); for (let i = 0; i < 7; i++) tone(1110 + (i % 2) * 370, 1240 + (i % 2) * 80, 0.05, 'sine', 0.004 + i * 0.0008, 0.06 + i * 0.11); }],   // Элита-подменыш winds up: one voice climbs as the other sinks, sparks run along the threads
+    swapgo:   [300, () => { puff(0.3, 0.02); tone(300, 1250, 0.32, 'sine', 0.022); tone(1250, 300, 0.32, 'sine', 0.018, 0.02); }],   // they fly past each other
+    swapland: [300, () => { tone(150, 62, 0.14, 'sine', 0.05); tone(110, 48, 0.18, 'sine', 0.04, 0.06); [988, 740, 988].forEach((f, i) => tone(f, f, 0.09, 'triangle', 0.008, 0.05 + i * 0.05)); }],   // and come down: two thuds, a turned-about chime
+    swapsnap: [300, () => { tone(1400, 380, 0.09, 'sawtooth', 0.014); tone(1050, 300, 0.1, 'sawtooth', 0.012, 0.05); [0, 0.09, 0.18, 0.27].forEach((d, i) => tone(520 - i * 60, 420 - i * 60, 0.08, 'triangle', 0.009, 0.14 + d)); }],   // the threads snap, and it reels
     leechon:  [900, () => { tone(320, 140, 0.22, 'sine', 0.02); tone(640, 280, 0.18, 'triangle', 0.006, 0.02); puff(0.16, 0.01); }],   // Элита-пиявка latches on to his light: a low wet pull
     leechsip: [400, () => { tone(260, 150, 0.09, 'sine', 0.014); tone(1400, 1900, 0.05, 'sine', 0.003, 0.04); }],   // and each sip: a soft gulp, a glint of the light going
     leechspill: [400, () => { tone(180, 90, 0.12, 'sine', 0.02); [1319, 1568, 1976, 2349, 1760].forEach((f, i) => tone(f, f * 0.98, 0.16, 'triangle', 0.008, 0.04 + i * 0.045)); puff(0.18, 0.01); }],   // it falls: the drunk light spills out, a glassy cascade
@@ -37377,6 +37529,8 @@ const GIFT_INFO = {
               tip: 'Выйди из её круга или бей её, пока пьёт: упадёт, и выпитое вернётся с лихвой' },
   tabor:    { sign: 'жёлтый бубен с колечками', text: 'Держит бубен и раз в три секунды бьёт в него. Перед ударом золотое кольцо сжимается к ней, и толпа вокруг замирает на месте. Потом удар волной бежит по земле, и каждый, до кого он дошёл, прыгает к тебе втрое быстрее обычного. Когда она падает, вся толпа в её круге сбивается с такта и полторы секунды стоит со звёздами над головой',
               tip: 'Толпа замерла? Бей её или проходи мимо. Кольцо сжалось? Отбегай: сейчас прыгнут' },
+  swap:     { sign: 'две голубые стрелки навстречу друг другу', text: 'Раз в восемь секунд замирает и протягивает к тебе две нити, голубую и рыжую. Через миг вы меняетесь местами: ты летишь туда, где стояла она, в самую гущу её толпы, а она туда, где был ты. Пока вы летите и ещё полсекунды после, тебя не ранить. Рывок рвёт нити, и она полторы секунды стоит оглушённая. Порвутся они, и если отбежать подальше.',
+              tip: 'Рвани, едва увидишь нити. А окружён, так постой: обмен вынесет тебя из толпы, и в ней останется она' },
 };
 const giftPic = (id, dark = false, px = 2) => (ICONS['g:' + id + px + (dark ? 'd' : '')] ||= renderer.giftIconURL(id, px, dark));
 function metGift(tr) {   // an elite with this gift has come: count it; the first time ever, a pop-up says it is in the bestiary now
@@ -38907,7 +39061,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
@@ -39166,6 +39320,7 @@ function handleEvents() {
     else if (ev === 'burrup') wantTip('burr', 0.3);
     else if (ev === 'leechon') wantTip('leech', 0.3);
     else if (ev === 'taborhush') wantTip('tabor', 0.1);
+    else if (ev === 'swapup') wantTip('swap', 0.1);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'avalanche') wantTip('avalanche', 0.5);
     else if (ev === 'tide') wantTip('tide', 1.5);

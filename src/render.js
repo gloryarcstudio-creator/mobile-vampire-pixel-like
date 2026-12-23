@@ -2460,6 +2460,60 @@ function createRenderer(canvas) {
     l.strokeStyle = last ? '#ffffff' : strain > 0.6 ? '#ff8a6a' : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
     l.fillStyle = CHAIN_IRON[2]; l.fillRect(Math.round(hx) - 3, Math.round(hy) - 2, 2, 1);
   }
+  // Элита-подменыш: two threads between it and the hero, each bowed out to its own side, sparks running along them: his
+  // (blue) to its place, its own (coral) to his. A pale outline of each already stands where he will be, a ring turning at
+  // its feet; the threads pale and tremble as he nears the end of their reach. In the air each trails its thread behind it
+  const SWAP_HUE = ['#7ee8ff', '#ff9a70'];
+  function swapDot(x, y, c, a, big) {
+    x = Math.round(x); y = Math.round(y);
+    l.globalAlpha = a * 0.6; l.fillStyle = '#0c0a18'; l.fillRect(x - 1, y - 1, big ? 5 : 4, big ? 5 : 4);
+    l.globalAlpha = a; l.fillStyle = c; l.fillRect(x, y, big ? 3 : 2, big ? 3 : 2);
+  }
+  function drawSwap(s, X, Y) {
+    const T = CONFIG.elite.traits.swap, h = s.hero;
+    if (s.over) return;
+    if (s.swap) {
+      const w = s.swap, q = Math.min(1, w.t / T.air), x0 = X(w.x0), y0 = Y(w.y0), dx = X(w.x1) - x0, dy = Y(w.y1) - y0;
+      for (let i = 0; i < 18; i++) {
+        const v = q - i * 0.035; if (v < 0) break;
+        const k = v * v * (3 - 2 * v), o = Math.sin(v * Math.PI) * T.bow, up = Math.sin(v * Math.PI), a = 0.9 * (1 - i / 18);
+        swapDot(x0 + dx * k - dy * o, y0 + dy * k + dx * o - up * 30 + 6, SWAP_HUE[0], a, i < 5);
+        swapDot(x0 + dx * (1 - k) + dy * o, y0 + dy * (1 - k) - dx * o - up * 24 + 6, SWAP_HUE[1], a, i < 5);
+      }
+      l.globalAlpha = 1;
+      return;
+    }
+    for (const e of s.enemies) {
+      if (e.dead || e.trait !== 'swap' || !(e.swapT > 0)) continue;
+      const k = 1 - e.swapT / T.windup, d = Math.hypot(h.x - e.x, h.y - e.y), pull = Math.max(0, Math.min(1, (d / T.near - 0.95) / (T.slip - 0.95)));
+      const hx = X(h.x), hy = Y(h.y), ex = X(e.x), ey = Y(e.y), dx = ex - hx, dy = ey - hy, len = Math.hypot(dx, dy) || 1, n = Math.max(6, Math.round(len / 5));
+      const grow = Math.min(1, k * 4), a = (0.6 + 0.4 * k) * (1 - 0.55 * pull), last = e.swapT < 0.22 && Math.floor(s.t * 18) % 2, march = s.t * (16 + 26 * k);
+      for (let j = 0; j < 2; j++) {
+        const m = Math.max(1, Math.round(n * grow)), P = i => {   // each grows out from its own end
+          const u = i / n, v = j ? 1 - u : u, o = Math.sin(v * Math.PI) * T.bow * (1 - 0.6 * pull) * (j ? -1 : 1), jit = pull > 0.4 ? Math.sin(s.t * 60 + i * 2) * 1.5 * pull : 0;
+          return [hx + dx * v - dy * o - dy / len * jit, hy + dy * v + dx * o + dx / len * jit + 6];
+        };
+        for (const [c, w, al] of [['#0c0a18', 4, 0.5], [last ? '#ffffff' : SWAP_HUE[j], 2, 1]]) {
+          l.strokeStyle = c; l.lineWidth = w; l.globalAlpha = a * al; l.beginPath(); l.moveTo(P(0)[0], P(0)[1]);
+          for (let i = 1; i <= m; i++) { const [x, y] = P(i); l.lineTo(x, y); }
+          l.stroke();
+        }
+        for (let i = ((march % 7) + 7) % 7; i < m; i += 7) { const [x, y] = P(i); swapDot(x - 1, y - 1, '#ffffff', a, true); }   // sparks running along it
+      }
+      l.globalAlpha = 1; l.lineWidth = 1;
+      const rg = (x, y, r, c) => {
+        l.strokeStyle = '#0c0a18'; l.globalAlpha = 0.5 * a; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        l.strokeStyle = last ? '#ffffff' : c; l.globalAlpha = a; l.lineWidth = 1; l.setLineDash([4, 3]); l.lineDashOffset = -march; l.beginPath(); l.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+      };
+      const list = SP[ENEMIES[e.type].sprite], es = list[0], z = (es.w > 24 ? 1.5 : 2) * (e.grow || 1), hs = SP[heroSprite(s)][4], el = hx > ex, eh = Math.round(es.h * z), hl = h.facing < 0;
+      rg(hx, hy + 12, Math.max(12, Math.round(es.w * z * 0.4)), SWAP_HUE[1]); rg(ex, ey + Math.round(eh / 2) - (z - 1) * 4, Math.max(12, Math.round(es.w * z * 0.5)), SWAP_HUE[0]);
+      l.globalAlpha = Math.min(1, k * 2.5) * (0.6 + 0.3 * Math.sin(s.t * 14));   // who will stand where
+      const eo = outlined(el ? es.f : es.n, true), ho = outlined(hl ? hs.f : hs.n, true);
+      l.drawImage(eo, Math.round(hx - eo.width * z / 2), Math.round(hy + 12 - eh - z), Math.round(eo.width * z), Math.round(eo.height * z));
+      l.drawImage(ho, Math.round(ex - hs.w / 2) - 1, Math.round(ey + eh / 2 - (z - 1) * 4 - hs.h) - 1);
+      l.globalAlpha = 1;
+    }
+  }
   function drawBinds(s, X, Y) {
     const T = CONFIG.elite.traits.bind;
     for (const e of s.enemies) {
@@ -4273,18 +4327,19 @@ function createRenderer(canvas) {
     }
   }
   // a foe that lost its footing (thrown, knocked off the beat): three little stars wheel over its head
-  function dazeStars(x0, y0, t) {
+  function dazeStars(x0, y0, t, z = 1) {   // `z`: twice the size over an elite
     for (let i = 0; i < 3; i++) {
-      const an = t + i / 3 * Math.PI * 2, x = Math.round(x0 + Math.cos(an) * 6), y = Math.round(y0 + Math.sin(an) * 2);
-      l.fillStyle = '#5a4210'; l.fillRect(x - 1, y + 1, 3, 1);
+      const an = t + i / 3 * Math.PI * 2, x = Math.round(x0 + Math.cos(an) * 6 * z), y = Math.round(y0 + Math.sin(an) * 2 * z);
+      l.fillStyle = '#5a4210'; l.fillRect(x - z, y + z, 3 * z, z);
+      if (z > 1) { l.fillRect(x - z - 1, y - 1, 3 * z + 2, z + 2); l.fillRect(x - 1, y - z - 1, z + 2, 3 * z + 2); }   // rimmed, or it is lost on a pale skull
       l.fillStyle = Math.sin(an) > 0 ? '#fff0a0' : '#e0b040';
-      l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
+      l.fillRect(x - z, y, 3 * z, z); l.fillRect(x, y - z, z, 3 * z);
     }
   }
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60' };
+  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -4305,6 +4360,7 @@ function createRenderer(canvas) {
     burr:     ['#d878d8', ['.1.1.', '..1..', '.111.', '11111', '.111.']],   // a burr with its tuft
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
+    swap:     ['#8af0f4', ['.1...', '1111.', '.....', '.1111', '...1.']],   // two arrows passing each other
   };
   function eliteSign(tr, x, y) {
     const [c, rows] = ELITE_SIGN[tr];
@@ -5985,12 +6041,13 @@ function createRenderer(canvas) {
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
         const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * 30) - (aloft ? heroUp(s) : 0), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
         if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
-        else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet
+        else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
+          const w = s.swap, wl = w ? Math.hypot(w.x1 - w.x0, w.y1 - w.y0) || 1 : 1, bx = w ? (w.x1 - w.x0) / wl : h.dashX, by = w ? (w.y1 - w.y0) / wl : h.dashY;
           shadow(sx, Y(h.y) + 12, Math.round(12 - fly * 6));
           for (let i = 0; i < 4; i++) {
             const q = (s.t * 5 + i / 4) % 1;
-            l.globalAlpha = 0.55 * (1 - q); l.fillStyle = i % 2 ? '#dfeef4' : '#ffffff';
-            l.fillRect(Math.round(sx - h.dashX * q * 14 + (i - 1.5) * 2), Math.round(sy + 12 - h.dashY * q * 10 + q * 6), 2, 2);
+            l.globalAlpha = 0.55 * (1 - q); l.fillStyle = i % 2 ? w ? SWAP_HUE[0] : '#dfeef4' : '#ffffff';
+            l.fillRect(Math.round(sx - bx * q * 14 + (i - 1.5) * 2), Math.round(sy + 12 - by * q * 10 + q * 6), 2, 2);
           }
           l.globalAlpha = 1;
         } else if (sail) {   // Песчаная ладья: he stands at the bow of the yacht, the sail full behind him (two frames as it flaps)
@@ -6005,7 +6062,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -6541,6 +6598,7 @@ function createRenderer(canvas) {
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
         + (surge && !a.state ? Math.round(Math.sin(Math.PI * a.surgeT / CONFIG.elite.traits.tabor.surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
+        + (a.swapFly && s.swap ? Math.round(Math.sin(Math.PI * Math.min(1, s.swap.t / CONFIG.elite.traits.swap.air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.net && s.seine ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
@@ -6682,6 +6740,7 @@ function createRenderer(canvas) {
         l.fillStyle = '#ffd54a'; const cy0 = top - 5;
         l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
         if (tr) eliteSign(tr, sx + 7, cy0 - 2);
+        if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
@@ -7737,6 +7796,7 @@ function createRenderer(canvas) {
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
+          else if (f.type === 'swapland') { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
           else if (f.type === 'hat' || f.type === 'hatoff') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
           else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
@@ -7771,6 +7831,7 @@ function createRenderer(canvas) {
     // Связующая элита's chains and Кварцевый звонарь's rings, over the night and the crowd
     drawBinds(s, X, Y);
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
+    drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
@@ -8551,6 +8612,31 @@ function createRenderer(canvas) {
           const a = i / 10 * Math.PI * 2 + 0.4, d = 4 + k * (16 + (i % 3) * 7);
           l.fillStyle = Math.sin(k * 30 + i * 2) > 0 ? '#fff6c8' : '#ffc83c';
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'swapland') {   // Элита-подменыш: both come down in the other's place, a ring of each one's own light and a puff of dust
+        const k = f.t / f.life, es = SP[f.sprite][0], z = es.w > 24 ? 1.5 : 2, foot = Math.round(es.h * z / 2 - (z - 1) * 4) - 2;
+        for (let j = 0; j < 2; j++) {
+          const cx = X(j ? f.ex : f.x), cy = j ? Y(f.ey) + foot : Y(f.y) + 11, R = 8 + (1 - (1 - k) * (1 - k)) * (j ? 26 : 20);
+          l.globalAlpha = 0.5 * (1 - k); l.strokeStyle = '#0c0a18'; l.lineWidth = 4; l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+          l.globalAlpha = 1 - k; l.strokeStyle = SWAP_HUE[j]; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+          for (let i = 0; i < 9; i++) {
+            const an = i / 9 * Math.PI * 2 + j, q = R * (0.75 + (i % 3) * 0.2);
+            l.fillStyle = i % 3 ? SWAP_HUE[j] : '#ffffff'; l.fillRect(Math.round(cx + Math.cos(an) * q), Math.round(cy + Math.sin(an) * q * 0.45 - Math.sin(k * Math.PI) * (5 + (i % 3) * 4)), 2, 2);
+          }
+        }
+        l.globalAlpha = 1; l.lineWidth = 1;
+      } else if (f.type === 'swapsnap') {   // …the threads break: they part in the middle and whip back, a white flash where they gave
+        const k = f.t / f.life, hx = X(f.x), hy = Y(f.y) + 6, dx = X(f.ex) - hx, dy = Y(f.ey) + 6 - hy, n = Math.max(6, Math.round(Math.hypot(dx, dy) / 5)), B = CONFIG.elite.traits.swap.bow;
+        for (let j = 0; j < 2; j++) for (let i = 1; i < n; i++) {
+          const u = i / n, c = Math.abs(u - 0.5) * 2;   // 0 in the middle, 1 at the ends
+          if (c < k * 1.1) continue;
+          const o = Math.sin(u * Math.PI) * B * (j ? -1 : 1) * (1 + k * 1.4), wave = Math.sin(u * 22 + k * 26) * 5 * k * (1 - c);
+          swapDot(hx + dx * u - dy * o + wave, hy + dy * u + dx * o + k * k * 10, SWAP_HUE[j], 1 - k);
+        }
+        if (k < 0.35) {
+          const a = 1 - k / 0.35;
+          for (const g of [-1, 1]) { const x = Math.round(hx + dx / 2 - dy * B * g), y = Math.round(hy + dy / 2 + dx * B * g); l.globalAlpha = a; l.fillStyle = '#ffffff'; l.fillRect(x - 5, y, 11, 1); l.fillRect(x, y - 5, 1, 11); l.fillRect(x - 1, y - 1, 3, 3); }
         }
         l.globalAlpha = 1;
       } else if (f.type === 'leechspill') {   // Элита-пиявка falls: the light it drank bursts out of it in a blue splash of sparks

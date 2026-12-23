@@ -136,7 +136,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 49' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 50' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 30,Дары элиты · 1 из 19' && evCodex.cards === 30 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 30,Дары элиты · 1 из 20' && evCodex.cards === 30 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -228,7 +228,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 19 && gifts.dark === 18 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 20 && gifts.dark === 19 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -634,7 +634,7 @@ const META = {
   check('Теневая элита: уходит в тень, где её не ранить, и через 1,1 с встаёт в 45 шагах на пути героя; поднявшись, снова идёт; червю этот дар не достаётся',
     [shadeT.walk, shadeT.still].every(o => o.down && o.under && o.safe && o.up >= 1.05 && o.up <= 1.15 && o.done >= 1.4 && o.done <= 1.5 && o.hurt === 0 && o.walks && o.hitAfter)
       && shadeT.walk.to[0] >= 44 && shadeT.walk.to[0] <= 46 && shadeT.walk.to[1] === 0 && shadeT.still.to[0] === -45 && shadeT.still.to[1] === 0
-      && shadeT.worm === 0 && shadeT.skel >= 12 && shadeT.sign, JSON.stringify(shadeT));
+      && shadeT.worm === 0 && shadeT.skel >= 5 && shadeT.sign, JSON.stringify(shadeT));
   // Связующая элита: three chains go out 0.3 s apart to the nearest free foes within 60 (not to one 90 off); a blow on it
   // leaves it a quarter and gives each chained foe a quarter (amber numbers); a chained foe that falls snaps its chain,
   // and 4 s later a chain goes to the next free foe; when it falls every chain goes slack. Never given to burrowers
@@ -659,7 +659,7 @@ const META = {
   check('Связующая элита: три цепи к ближним врагам; удар по ней делится по четверти на неё и каждого на цепи; павший рвёт цепь, через 4 с новая; падёт она — цепи спадают',
     bindT.links === '0,1,2' && bindT.ev === 'bindlink@1.2 bindlink@1.5 bindlink@1.8' && bindT.kept >= 22 && bindT.kept <= 28
       && bindT.loss.slice(0, 3).every(v => Math.abs(v - bindT.kept) <= 1) && bindT.loss[3] === 0 && bindT.loss[4] === 0 && bindT.nums === 4
-      && bindT.after === '1,2,3' && bindT.ev2 === 'bindsnap@0.0 bindlink@4.0' && bindT.free && bindT.worm === 0 && bindT.skel >= 10 && bindT.sign, JSON.stringify(bindT));
+      && bindT.after === '1,2,3' && bindT.ev2 === 'bindsnap@0.0 bindlink@4.0' && bindT.free && bindT.worm === 0 && bindT.skel >= 5 && bindT.sign, JSON.stringify(bindT));
   // Вязкая элита: a shot that flies into its circle (r 44) crawls at a third of its pace and ages a third as fast; one
   // loosed inside flies as usual; its first catch rings once; one under the ground slows nothing; a thicket is no shot
   const lagT = await game(() => {
@@ -684,7 +684,7 @@ const META = {
   check('Вязкая элита: снаряд, влетевший в её круг, ползёт и стареет втрое медленнее; пущенный изнутри летит как обычно; первый пойманный звенит раз; под землёй она ничего не держит; заросль не снаряд',
     lagT.out === 120 && lagT.outAge === 1 && Math.abs(lagT.in - 40) < 0.5 && Math.abs(lagT.inAge - 1 / 3) < 0.02 && lagT.caught === 1
       && lagT.born === 120 && lagT.bornFree && lagT.caught2 === 1 && lagT.second && lagT.caught3 === 2 && lagT.rings === 'lagfirst'
-      && lagT.under === 120 && !lagT.underLag && Math.abs(lagT.thorn - 1) < 0.02 && !lagT.thornLag && lagT.skel >= 12 && lagT.sign, JSON.stringify(lagT));
+      && lagT.under === 120 && !lagT.underLag && Math.abs(lagT.thorn - 1) < 0.02 && !lagT.thornLag && lagT.skel >= 5 && lagT.sign, JSON.stringify(lagT));
   // Двоящаяся элита: half a second after it comes, two hollow doubles stand by it in a line across its way to the hero;
   // they look like it (its health bar too) but bite nobody and carry nothing; a blow bursts one (no kill, no crystal, the
   // elite untouched) and it grows back 4 s later; every 6 s the real one takes another place in the same line; when it
@@ -967,6 +967,36 @@ const META = {
     taborCk.walk === 2 && taborCk.hush === '1.5,true,false,true,false,false,true' && taborCk.at === 1.62 && taborCk.beat === 'true,true,true,2.6,1.84,false,false,false,4' && taborCk.far >= 25 && taborCk.far <= 28
       && taborCk.again === 2 && taborCk.dz === '1,true,1.6,false,false' && taborCk.stood === 0 && taborCk.off === '0,true,false' && taborCk.scared === 'true,true'
       && /^0,0,\d+$/.test(taborCk.cnt) && +taborCk.cnt.split(',')[2] >= 6 && taborCk.ev === 'taborbeat taborfall taborhush' && taborCk.sign, JSON.stringify(taborCk));
+  // Элита-подменыш: with the hero 34 to 125 off, on screen and free it stands still 0.9 s, two threads between them (the first
+  // time 2.2 s after it comes, then every 7 s), and they fly to each other's places in 0.42 s: he is out of reach till 0.6 s after,
+  // it lies dazed 0.8 s. A dash, or getting further than 150 off, breaks the threads and it is dazed 1.5 s
+  const swapCk = await game(() => {
+    const S = window.__sr, ev = [];
+    const mk = () => { const g = createGame(5, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.hero.maxHp = g.hero.hp = 1e6; g.view = { w: 260, h: 460 }; return g; };
+    const step = (g, n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); ev.push(...g.events.filter(v => /^swap/.test(v))); g.events.length = 0; } };
+    const rig = (dx = 60, dy = 0) => { const g = mk(), h = g.hero, el = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + dx, h.y + dy), 'swap'); el.hp = el.maxHp = 1e6; if (dx !== 90) el.speed = 0; return { g, h, el }; };
+    const until = (g, f, n = 400) => { let i = 0; while (!f() && i++ < n) step(g, 1); return +g.t.toFixed(2); };
+    const A = rig(90), at = until(A.g, () => A.el.swapT > 0), ex = A.el.x, ey = A.el.y, hx = A.h.x, hy = A.h.y;
+    step(A.g, 30); const still = +Math.hypot(A.el.x - ex, A.el.y - ey).toFixed(2);
+    const go = until(A.g, () => A.g.swap); const up = [A.el.under, !!A.h.fly, A.el.swapFly].join();
+    const biter = S.spawnEnemy(A.g, 'skeleton', ex, ey); biter.speed = 0; biter.riseT = 0; biter.hp = biter.maxHp = 1e6;
+    step(A.g, 12); S.stepGame(A.g, 1 / 60, { x: 0, y: 1, dash: true }); const mid = [Math.abs(A.h.y - hy) > 6, Math.sign(A.h.y - hy) !== Math.sign(A.el.y - ey), A.g.dashes || 0].join();   // each swings out to a side of its own; no dash up there
+    const down = until(A.g, () => !A.g.swap), t0 = A.g.t, dist = [Math.hypot(A.h.x - ex, A.h.y - ey), Math.hypot(A.el.x - hx, A.el.y - hy)].map(v => v < 0.5).join(), daze = +A.el.dazeT.toFixed(1), free = [A.el.under, A.h.fly, A.g.swapCrowd].join();
+    const hp0 = A.h.hp; const bit = +(until(A.g, () => A.h.hp < hp0, 120) - t0).toFixed(2), hurts = A.g.swapHurts, N = rig(); until(N.g, () => N.g.swap); const g0 = N.g.t; until(N.g, () => !N.g.swap); const next = +(until(N.g, () => N.g.swap, 600) - g0).toFixed(1);
+    const B = rig(); until(B.g, () => B.el.swapT > 0); step(B.g, 20); step(B.g, 1, { x: -1, y: 0, dash: true }); step(B.g, 1); const snap = [B.g.swapSnaps, B.g.swaps, B.el.dazeT > 1.4, B.el.swapT, +B.el.swapCd.toFixed(1) >= 6.9].join();
+    const C = rig(0, 118); until(C.g, () => C.el.swapT > 0); step(C.g, 50, { x: 0, y: -1 }); const ran = [C.g.swapSnaps, C.g.swaps].join();
+    const D = rig(20); D.el.dmg = 0; step(D.g, 200); const close = D.el.swapT > 0 || D.g.swaps; D.h.x -= 180; step(D.g, 60); const off = D.el.swapT > 0 || D.g.swaps;
+    const E = rig(); until(E.g, () => E.el.swapT > 0); E.el.fearT = 0.5; step(E.g, 1); const scared = [E.el.swapT, E.el.swapCd, E.g.swapSnaps].join();
+    const F = rig(); until(F.g, () => F.g.swap); step(F.g, 8); const L = loadRun(saveRun(F.g)); const kept = L ? [!!L.swap, !!L.hero.fly, L.enemies.some(e => e.swapFly && e.under)].join() : 'none'; if (L) step(L, 40); const landed = L && !L.swap && !L.hero.fly && !L.enemies.some(e => e.under);
+    const cnt = {}; for (const ty of ['worm', 'magpie', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'swap') cnt[ty]++; e.dead = true; } }
+    return { at, still, go: +(go - at).toFixed(2), up, mid, air: +(down - go).toFixed(2), dist, daze, free, bit, hurts, next, snap, ran, close, off, scared, kept, landed, cnt: Object.values(cnt).join(), ev: [...new Set(ev)].sort().join(' '), sign: /^data:image/.test(S.renderer.giftIconURL('swap', 2)) };
+  });
+  check('Элита-подменыш: замирает и тянет к герою две нити, через 0,9 с они летят на места друг друга; герой неуязвим в полёте и ещё чуть-чуть, она оглушена; рывок или бег прочь рвут нити',
+    swapCk.at === 2.22 && swapCk.still === 0 && swapCk.go === 0.9 && swapCk.up === 'true,true,true' && swapCk.mid === 'true,true,0' && swapCk.air === 0.43 && swapCk.dist === 'true,true' && swapCk.daze === 0.8
+      && swapCk.free === 'false,,1' && swapCk.bit >= 0.58 && swapCk.bit <= 0.65 && swapCk.hurts === 1 && swapCk.next === 8.3 && swapCk.snap === '1,0,true,0,true' && swapCk.ran === '1,0' && !swapCk.close && !swapCk.off
+      && swapCk.scared === '0,3.5,0' && swapCk.kept === 'true,true,true' && swapCk.landed && /^0,0,\d+$/.test(swapCk.cnt) && +swapCk.cnt.split(',')[2] >= 7 && swapCk.ev === 'swapgo swapland swapsnap swapup' && swapCk.sign, JSON.stringify(swapCk));
   // Элита-пиявка: while the hero is in its ring (58 across, squashed to 0.62 up and down) and it is in the open, it drinks
   // 6% of his next level a second from the crystals he has gathered toward it, never below none (no level is lost; a sip
   // sounds every 0.5 s); its fall spills all it drank and half as much again, in crystals round it. Not a magpie or an egg

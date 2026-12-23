@@ -209,6 +209,7 @@ const CONFIG = {
   //   burr     — flings fans of burdock burrs at the hero: every burr stuck on him makes each wound heavier
   //   leech    — drinks the hero's light while he stands in its ring, and spills all it drank, and half as much again, when it falls
   //   tabor    — beats a tambourine: before the beat the crowd round it stands still, then the beat runs through it and it bounds at the hero
+  //   swap     — trades places with the hero: two threads run between them, and he lands where it stood, in the middle of its crowd
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -289,6 +290,12 @@ const CONFIG = {
              // `fast` times its pace (no faster than `cap` × the hero's base speed). When it falls they lose the time: all
              // the foes in its circle stand dazed for `daze` s
              tabor:    { name: 'Элита с бубном', first: 1.6, every: 2.8, hush: 0.9, r: 78, flat: 0.75, far: 170, wave: 230, still: 0.1, fast: 2.6, cap: 1.9, surge: 0.5, daze: 1.6 },
+             // trades places with the hero. With him in sight, `min`..`near` off and free (not in the air, on a chain or a line), it
+             // stands still for `windup` s (the first `first` s after it comes, then every `every` s; `retry` s on when it can't),
+             // two threads running between them. A dash, or getting further than `near` × `slip`, breaks the threads and it lies
+             // dazed `whiff` s. Else each flies to the other's place (`air` s, swinging `bow` of the way out to a side, out of
+             // everyone's reach): he lands where it stood, safe for `grace` s more, and it, dazed `daze` s, where he did
+             swap:     { name: 'Элита-подменыш', first: 2.2, every: 7, retry: 0.4, min: 34, near: 125, slip: 1.2, windup: 0.9, air: 0.42, bow: 0.16, grace: 0.6, daze: 0.8, whiff: 1.5 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -2523,6 +2530,7 @@ const TIPS = {
   hurler:  { run: true, text: 'Элита подняла врага над головой? Красный круг на земле идёт за тобой и замрёт, когда она бросит: тогда сверни. Упавший бьёт и своих' },
   burr:    { run: true, text: 'Элита в репьях ощетинилась? Сейчас швырнёт веер репьёв: уйди вбок или проскочи рывком. Каждый прилипший репей делает любую рану сильнее. Отпадут сами или все разом, когда она падёт' },
   tabor:   { run: true, text: 'Элита бьёт в бубен. Кольцо сжимается к ней, и толпа вокруг замирает: бей её сейчас. С ударом все разом прыгнут к тебе: отбегай' },
+  swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   leech:   { run: true, text: 'Элита-пиявка пьёт твой опыт, пока ты в её малиновом круге: полоска до нового уровня тает. Выйди из круга или срази её: всё выпитое высыплется кристаллами, да ещё с лихвой' },
   rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },
   gyre:    { run: true, text: 'Вокруг элиты кружат камни? Они ловят стрелы и топоры, а кто попадёт под них, получит удар. Бей тем, что задевает всех вокруг: камни раскалываются за два удара, но через несколько секунд отрастают.' },

@@ -494,6 +494,7 @@ namespace Twilight.Core
                 gyreBroken = 0,
                 gyreRegrown = 0,
                 gyreHits = 0,
+                swap = null, swapAt = -1e9, swaps = 0, swapSnaps = 0, swapCrowd = 0, swapHurts = 0,
                 shackle = null,
                 shackles = 0,
                 shackMiss = 0, hurlGrabs = 0, hurls = 0, hurlHits = 0, hurlFoes = 0, hurlKills = 0, hurlDrops = 0, rewindN = 0, rewindHeal = 0, rewindBroken = 0,

@@ -26,6 +26,13 @@ function loadSim() {
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
 // drained bar and its spill when it falls show up in a trace
 let plN = -1, plA = 0;
+// `--dash` (trace, frames): a dash every 4 s, and at every second try of an elite to trade places with him (Элита-подменыш;
+// the first it lets through), so dashes and broken threads show up too; recorded as a third number of that step's input
+function botDash(s) {
+  if (s.dashCd > 0 || s.hero.dashT > 0) return false;
+  const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
+  return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
+}
 function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake) {
   const h = s.hero;
   if (toDrake && s.drake && (s.drake.st === 'egg' || s.drake.st === 'held')) {   // --to-drake: up to the dragon's egg (Драконье яйцо), then with it to the edge of the nearest fire (every second egg: into it)
@@ -119,4 +126,4 @@ function settle(S, s, acts) {
   if (s.omenOffer) { acts.push(['omen', 0]); S.takeOmen(s, 0); }
 }
 
-module.exports = { loadSim, botInput, settle, ROOT };
+module.exports = { loadSim, botInput, botDash, settle, ROOT };

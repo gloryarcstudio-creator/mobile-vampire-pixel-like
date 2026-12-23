@@ -48,7 +48,7 @@ function bank(result) {
 const steps = tr.inputs.length, half = Math.floor(steps / 2);
 for (let k = 1; k <= steps && !s.over; k++) {
   const inp = tr.inputs[k - 1];
-  S.stepGame(s, 1 / 60, { x: inp[0], y: inp[1] });
+  S.stepGame(s, 1 / 60, { x: inp[0], y: inp[1], dash: inp.length > 2 });
   settle(S, s, []);
   if (s.won && !s.endless) S.enterEndless(s);
   s.events.length = 0;

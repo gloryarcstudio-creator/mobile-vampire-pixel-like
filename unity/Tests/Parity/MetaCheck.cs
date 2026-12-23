@@ -46,7 +46,7 @@ namespace Twilight.Parity
             for (int k = 1; k <= steps && !s.over; k++)
             {
                 var inp = inputs[k - 1];
-                Sim.stepGame(s, 1.0 / 60, new Input { x = inp[0].GetDouble(), y = inp[1].GetDouble() });
+                Sim.stepGame(s, 1.0 / 60, Driver.In(inp));
                 Driver.Settle(s);
                 if (s.won && !s.endless) Sim.enterEndless(s);
                 s.events.Clear();
