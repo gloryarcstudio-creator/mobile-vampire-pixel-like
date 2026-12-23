@@ -7479,6 +7479,20 @@ function mkChalk() {
   PF.px(p, 0, 9, CHALK[2]); PF.px(p, 12, 8, CHALK[2]); PF.px(p, 13, 7, CHALK[1]);   // crumbs
   return PF.outline(p);
 }
+// Созвездие: a star hung over the spot where a foe fell: a white heart and four blue-white points; it twinkles as `f` runs,
+// the upright points longest on 1, the level ones on 3
+const STARLIGHT = ['#2c4a9a', '#5f8fe8', '#a9cdff', '#e6f3ff', '#ffffff'];
+function mkZodStar(f) {
+  const p = PF.create(17, 17), c = 8, up = [6, 8, 7, 6][f], side = [6, 6, 7, 8][f];
+  for (const [n, vx, vy] of [[up, 0, 1], [side, 1, 0]]) for (let i = n; i >= 1; i--) for (const d of [-1, 1]) {
+    const x = c + vx * d * i, y = c + vy * d * i, tone = STARLIGHT[i > 6 ? 1 : i > 4 ? 2 : i > 2 ? 3 : 4];
+    PF.px(p, x, y, tone);
+    if (i <= 3) { PF.px(p, x + vy, y + vx, STARLIGHT[i > 2 ? 1 : 2]); PF.px(p, x - vy, y - vx, STARLIGHT[i > 2 ? 1 : 2]); }   // the points are broad at the root
+  }
+  for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { PF.px(p, c + x, c + y, STARLIGHT[3]); if (f === 2) PF.px(p, c + x * 3, c + y * 3, STARLIGHT[2]); }
+  for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if (!x || !y) PF.px(p, c + x, c + y, STARLIGHT[4]);
+  return p;
+}
 // Отсрочка: the bill for a wound, a strip of parchment curled at the top with four lines of ink and a red wax seal; `f` lines
 // are struck off already (none left at 4: the seal has turned green)
 const BILL = ['#7a5a34', '#c9a870', '#ecd9a8', '#fff4d2'];
@@ -8158,6 +8172,7 @@ const SPRITES = {
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
   chalk:    { n: 1, make: () => mkChalk() },
+  zodStar:  { n: 4, make: mkZodStar },
   debtBill: { n: 5, make: mkBill },
   seine:    { n: 2, make: mkSeine },
   mortar:   { n: 2, make: mkMortar },
@@ -8419,6 +8434,10 @@ Object.assign(ICON_MAKERS, {
     for (let d = 1; d <= 4; d++) { const c = d < 3 ? '#ffffff' : '#fff2b0'; PF.px(p, 8, 8 - d, c); PF.px(p, 8 - d, 8, c); PF.px(p, 8 + d, 8, c); if (d < 3) PF.px(p, 8, 8 + d, c); }
     for (const [x, y] of [[6, 6], [10, 6], [6, 10], [10, 10]]) PF.px(p, x, y, '#ffd8d0');
     PF.px(p, 8, 8, '#ffffff'); PF.px(p, 8, 10, '#ff6e5e'); PF.px(p, 7, 11, '#b0302a'); PF.px(p, 8, 11, '#ff6e5e'); PF.px(p, 9, 11, '#b0302a'); PF.px(p, 8, 12, '#b0302a'); },
+  iOmenZodiac: p => { omenSky(p);   // Созвездие: five stars joined by a thread of light
+    const P = [[3, 9], [6, 4], [11, 5], [12, 10], [8, 12]];
+    P.forEach(([x, y], i) => { const [x2, y2] = P[(i + 1) % 5]; PF.line(p, x, y, x2, y2, i === 4 ? '#4a66b8' : '#7fa4ee'); });
+    for (const [x, y] of P) { for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, '#a9cdff'); PF.px(p, x, y, '#ffffff'); } },
   iOmenCat: p => { omenSky(p);   // Чёрная кошка: a black cat sitting against a full moon, yellow eyes, her tail curled round her paws
     PF.ellipse(p, 8.4, 7, 4.4, 4.4, ['#b8a878', '#e0d4a4', '#fff4cc'], { bias: 0.6, rim: false });
     const K = '#08060c';

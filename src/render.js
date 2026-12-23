@@ -2631,6 +2631,49 @@ function createRenderer(canvas) {
     for (const [x, y] of pts) { l.fillStyle = '#1a1226'; l.fillRect(x - 1, y, 2, 1); l.fillRect(x - 1, y - 1, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillStyle = '#b496f0'; l.fillRect(x, y - 1, 1, 1); }
     l.globalAlpha = 1;
   }
+  // Созвездие: a thread of light, dotted pixels creeping from (x0, y0) to (x1, y1); `q` of it is drawn
+  function starThread(x0, y0, x1, y1, q, t, bright) {
+    const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), m = Math.round(n * q), run = Math.floor(t * 14);
+    for (let i = 0; i <= m; i++) {
+      const k = (((i - run) % 7) + 7) % 7;
+      l.fillStyle = k === 0 ? '#ffffff' : k < 3 || bright ? '#a9cdff' : '#4a78d8';
+      l.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1);
+    }
+  }
+  // the threads on the ground from star to star, a pool of light under each; the full figure's outline runs round before it flares
+  function zodiacGround(s, X, Y) {
+    const Z = CONFIG.omen.zodiac, z = s.zodiac, S = z.stars, n = S.length;
+    if (!n) return;
+    l.globalCompositeOperation = 'lighter';
+    for (const p of S) glow(X(p.x), Y(p.y), 16, 'rgba(90,140,255,A)', 0.5 * zodiacFade(s, p));
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 1; i < n; i++) {
+      l.globalAlpha = 0.8 * zodiacFade(s, S[i - 1]);
+      starThread(X(S[i - 1].x), Y(S[i - 1].y), X(S[i].x), Y(S[i].y), Math.min(1, (s.t - S[i].t) / 0.3), s.t, false);
+    }
+    if (z.shut) {
+      const H = zodiacHull(S), k = Math.max(0, Math.min(1, 1 - (z.shut - s.t) / Z.close));
+      l.globalAlpha = 0.16 * k; l.fillStyle = '#7fa4ff'; l.beginPath(); H.forEach((p, i) => i ? l.lineTo(X(p.x), Y(p.y)) : l.moveTo(X(p.x), Y(p.y))); l.closePath(); l.fill();
+      l.globalAlpha = 1;
+      H.forEach((p, i) => { const q = H[(i + 1) % H.length]; starThread(X(p.x), Y(p.y), X(q.x), Y(q.y), k, s.t, true); });
+    }
+    l.globalAlpha = 1;
+  }
+  // a star blinks through its last three seconds
+  function zodiacFade(s, p) {
+    const left = CONFIG.omen.zodiac.life - (s.t - p.t);
+    return s.zodiac.shut || left > 3 ? 1 : Math.floor(left * 5) % 2 ? 0.35 : 0.9;
+  }
+  // the stars themselves hang over the crowd, dropping in from above
+  function zodiacStars(s, X, Y) {
+    for (const p of s.zodiac.stars) {
+      const a = s.t - p.t, x = Math.round(X(p.x)), y = Math.round(Y(p.y) - 14 - Math.max(0, 1 - a / 0.25) * 26 + Math.sin(s.t * 2.5 + p.x) * 1.2), f = zodiacFade(s, p);
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 15, 'rgba(120,170,255,A)', 0.8 * f); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 0.45 * f; l.fillStyle = '#a9cdff'; for (let j = y + 7; j < Y(p.y); j += 2) l.fillRect(x, j, 1, 1);
+      l.globalAlpha = f; const sp = SP.zodStar[(Math.floor(s.t * 6 + p.t * 3) % 4)]; l.drawImage(sp.n, x - 8, y - 8);
+    }
+    l.globalAlpha = 1;
+  }
   // Сухостой: the turn that lays the tree along the way it falls (from standing, its crown up the screen)
   const dwTurn = k => { const a = Math.atan2(k.uy, k.ux) + Math.PI / 2; return a > Math.PI ? a - 2 * Math.PI : a; };
   // while it creaks, a band of dots on the ground where the trunk will come down, warmer as it goes; then the trunk lies
@@ -5623,6 +5666,7 @@ function createRenderer(canvas) {
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
+    if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -7494,6 +7538,7 @@ function createRenderer(canvas) {
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
+        if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
@@ -7566,6 +7611,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothfire') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
+          else if (f.type === 'zodiac') light(X(f.x), Y(f.y), Math.min(110, 20 + Math.max(...f.pts.map(p => Math.hypot(p.x - f.x, p.y - f.y))) * PPU), 0.9 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
@@ -7611,6 +7657,7 @@ function createRenderer(canvas) {
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
+    if (s.zodiac && !s.over) zodiacStars(s, X, Y);   // Созвездие
     if (s.thralls) drawThralls(s, X, Y);
     if (s.murkN) drawMurkMarks(s, X, Y);
     drawRings(s, X, Y);
@@ -8003,6 +8050,32 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'zodiac') {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star
+        const k = f.t / f.life, a = 1 - k, H = f.pts, flash = Math.max(0, 1 - f.t / 0.18);
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (const p of H) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+        l.beginPath(); H.forEach((p, i) => i ? l.lineTo(X(p.x), Y(p.y)) : l.moveTo(X(p.x), Y(p.y))); l.closePath();
+        l.globalCompositeOperation = 'lighter';
+        l.fillStyle = `rgba(110,150,255,${(0.3 * a * a + 0.35 * flash).toFixed(3)})`; l.fill();
+        l.lineJoin = 'round';
+        l.strokeStyle = `rgba(80,130,255,${(0.8 * a).toFixed(3)})`; l.lineWidth = 4; l.stroke();
+        l.strokeStyle = `rgba(230,243,255,${(0.95 * a).toFixed(3)})`; l.lineWidth = 1; l.stroke();
+        l.lineJoin = 'miter';
+        const dust = Math.min(90, Math.round((x1 - x0) * (y1 - y0) / 60));
+        for (let i = 0; i < dust; i++) {   // star dust
+          const x = x0 + hash(i, 11) * (x1 - x0), y = y0 + hash(i, 23) * (y1 - y0);
+          if (!inZodiac(H, x, y, 0)) continue;
+          const rise = k * (10 + 16 * hash(i, 5)), px = Math.round(X(x)), py = Math.round(Y(y) - rise), tw = Math.floor(f.t * 12 + i) % 3;
+          l.fillStyle = `rgba(${tw ? '169,205,255' : '255,255,255'},${(0.9 * a).toFixed(3)})`;
+          l.fillRect(px, py, 1, 1); if (tw === 0 && i % 3 === 0) { l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3); }
+        }
+        for (const p of H) {   // the rays
+          const hgt = Math.round(46 * Math.min(1, k * 5) * a), px = Math.round(X(p.x)), py = Math.round(Y(p.y));
+          glow(px, py, 14, 'rgba(120,170,255,A)', 0.7 * a);
+          l.fillStyle = `rgba(120,170,255,${(0.45 * a).toFixed(3)})`; l.fillRect(px - 1, py - hgt, 3, hgt);
+          l.fillStyle = `rgba(255,255,255,${(0.85 * a).toFixed(3)})`; l.fillRect(px, py - hgt - 3, 1, hgt + 3);
+        }
+        l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'seineburst') {   // …and bursts: a golden ring, the torn strands and the corks fly, how many it held
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, Q = CONFIG.props.seine.squash, R1 = f.r * PPU, q = Math.min(1, k / 0.4), R = R1 * (0.4 + 0.95 * Math.sqrt(q));
         if (k < 0.3) { l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, R1 * 1.3, 'rgba(255,205,100,A)', 0.9 * (1 - k / 0.3)); l.globalCompositeOperation = 'source-over'; }

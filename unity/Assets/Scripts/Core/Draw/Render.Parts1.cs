@@ -833,6 +833,53 @@ namespace Twilight.Core
           l.globalAlpha = 1;
         }
         // Тень-спутница: the hero's own sprite gone dark violet-black, a shade of him
+        // Созвездие: a thread of light, dotted pixels creeping from (x0, y0) to (x1, y1); `q` of it is drawn
+        static void starThread(double x0, double y0, double x1, double y1, double q, double t, bool bright)
+        {
+          double n = Max(1, Round(Max(Abs(x1 - x0), Abs(y1 - y0)))), m = Round(n * q), run = Floor(t * 14);
+          for (int i = 0; i <= m; i++) {
+            var k = (((i - run) % 7) + 7) % 7;
+            l.fillStyle = k == 0 ? "#ffffff" : k < 3 || bright ? "#a9cdff" : "#4a78d8";
+            l.fillRect(Round(x0 + (x1 - x0) * i / n), Round(y0 + (y1 - y0) * i / n), 1, 1);
+          }
+        }
+        // the threads on the ground from star to star, a pool of light under each; the full figure's outline runs round before it flares
+        static void zodiacGround(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var Z = CONFIG.omen.zodiac; var z = s.zodiac; var S = z.stars; int n = S.Count;
+          if (n == 0) return;
+          l.globalCompositeOperation = "lighter";
+          foreach (var p in S) glow(X(p.x), Y(p.y), 16, "rgba(90,140,255,A)", 0.5 * zodiacFade(s, p));
+          l.globalCompositeOperation = "source-over";
+          for (int i = 1; i < n; i++) {
+            l.globalAlpha = 0.8 * zodiacFade(s, S[i - 1]);
+            starThread(X(S[i - 1].x), Y(S[i - 1].y), X(S[i].x), Y(S[i].y), Min(1, (s.t - S[i].t) / 0.3), s.t, false);
+          }
+          if (T(z.shut)) {
+            var H = zodiacHull(S); var k = Max(0, Min(1, 1 - (z.shut - s.t) / Z.close));
+            l.globalAlpha = 0.16 * k; l.fillStyle = "#7fa4ff"; l.beginPath(); for (int i = 0; i < H.Count; i++) if (i > 0) l.lineTo(X(H[i].x), Y(H[i].y)); else l.moveTo(X(H[i].x), Y(H[i].y)); l.closePath(); l.fill();
+            l.globalAlpha = 1;
+            for (int i = 0; i < H.Count; i++) { var p = H[i]; var q = H[(i + 1) % H.Count]; starThread(X(p.x), Y(p.y), X(q.x), Y(q.y), k, s.t, true); }
+          }
+          l.globalAlpha = 1;
+        }
+        // a star blinks through its last three seconds
+        static double zodiacFade(Game s, ZodStar p)
+        {
+          var left = CONFIG.omen.zodiac.life - (s.t - p.t);
+          return T(s.zodiac.shut) || left > 3 ? 1 : T(Floor(left * 5) % 2) ? 0.35 : 0.9;
+        }
+        // the stars themselves hang over the crowd, dropping in from above
+        static void zodiacStars(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          foreach (var p in s.zodiac.stars) {
+            double a = s.t - p.t, x = Round(X(p.x)), y = Round(Y(p.y) - 14 - Max(0, 1 - a / 0.25) * 26 + Sin(s.t * 2.5 + p.x) * 1.2), f = zodiacFade(s, p);
+            l.globalCompositeOperation = "lighter"; glow(x, y, 15, "rgba(120,170,255,A)", 0.8 * f); l.globalCompositeOperation = "source-over";
+            l.globalAlpha = 0.45 * f; l.fillStyle = "#a9cdff"; for (var j = y + 7; j < Y(p.y); j += 2) l.fillRect(x, j, 1, 1);
+            l.globalAlpha = f; var sp = SP["zodStar"][(int)(Floor(s.t * 6 + p.t * 3) % 4)]; l.drawImage(sp.n, x - 8, y - 8);
+          }
+          l.globalAlpha = 1;
+        }
         static readonly Dictionary<HtmlCanvas, HtmlCanvas> umbraCache = new Dictionary<HtmlCanvas, HtmlCanvas>();
         static HtmlCanvas umbral(HtmlCanvas img)
         {

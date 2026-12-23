@@ -150,6 +150,7 @@ namespace Twilight.Core
           if (hasOmen(s, "place") && !s.over) placeStep(s, dt);
           if (s.debt != null && !s.over && s.t - s.debt.t0 >= O.debt.t) debtPay(s, false);   // Отсрочка: the debt falls due
           if (hasOmen(s, "cat") && !s.over) catStep(s, dt);
+          if (s.zodiac != null && !s.over) zodiacStep(s);   // Созвездие
           if (hasOmen(s, "storm") && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
             var h = s.hero;
             Foe best = null;
@@ -215,6 +216,7 @@ namespace Twilight.Core
         {
           var O = CONFIG.omen;
           if (s.debt != null) debtKill(s);   // Отсрочка
+          if (s.zodiac != null && !e.prop) zodiacStar(s, e);   // Созвездие
           if (hasOmen(s, "wrath") && s.kills % O.wrath.per == 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
           if (hasOmen(s, "reap") && ++s.omenKills % O.reap.every == 0) {   // Жатва: this one bursts
             var src = s.dmgSrc;
@@ -228,6 +230,75 @@ namespace Twilight.Core
             addFx(s, new Fx { type = "ring", x = e.x, y = e.y, r = O.reap.r * s.stats.area, c = "#c99cff", t = 0, life = 0.45 });
             s.events.Add("reap");
           }
+        }
+        // Созвездие (CONFIG.omen.zodiac): `s.zodiac.stars` {x, y, t born}, `next` when a kill may light the next one, `shut` when the
+        // full figure flares (0: not full yet)
+        internal static void zodiacStar(Game s, Foe e)
+        {
+          var Z = CONFIG.omen.zodiac; var z = s.zodiac; var h = s.hero;
+          if (T(z.shut) || s.t < z.next || Hypot(e.x - h.x, e.y - h.y) > Z.reach) return;
+          foreach (var p in z.stars) if (Hypot(p.x - e.x, p.y - e.y) < Z.gap) return;
+          z.stars.Add(new ZodStar { x = e.x, y = e.y, t = s.t }); z.next = s.t + Z.every; s.zodStars++;
+          int n = z.stars.Count;
+          if (n >= Z.n) z.shut = s.t + Z.close;
+          s.events.Add(n >= Z.n ? "zodshut" : "zodstar" + n);
+        }
+        // the hull of the stars, going round one way (Andrew's chain)
+        internal static List<FurrowPt> zodiacHull(List<ZodStar> P)
+        {
+          var Q = P.ConvertAll(p => new FurrowPt { x = p.x, y = p.y });
+          Q.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+          double side(FurrowPt a, FurrowPt b, FurrowPt c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+          List<FurrowPt> half(List<FurrowPt> L)
+          {
+            var H = new List<FurrowPt>();
+            foreach (var p in L) { while (H.Count > 1 && side(H[H.Count - 2], H[H.Count - 1], p) <= 0) H.RemoveAt(H.Count - 1); H.Add(p); }
+            H.RemoveAt(H.Count - 1); return H;
+          }
+          var lo = half(Q); Q.Reverse(); lo.AddRange(half(Q));
+          return lo;
+        }
+        // is (x, y) inside the hull, or no further than `pad` from its edge
+        internal static bool inZodiac(List<FurrowPt> H, double x, double y, double pad)
+        {
+          bool inside = true; double near = 1e9;
+          for (int i = 0; i < H.Count; i++) {
+            var a = H[i]; var b = H[(i + 1) % H.Count]; double dx = b.x - a.x, dy = b.y - a.y, l = Or(dx * dx + dy * dy, 1);
+            if (dx * (y - a.y) - dy * (x - a.x) < 0) inside = false;
+            double k = Max(0, Min(1, ((x - a.x) * dx + (y - a.y) * dy) / l));
+            near = Min(near, Hypot(x - a.x - dx * k, y - a.y - dy * k));
+          }
+          return inside || near <= pad;
+        }
+        internal static void zodiacStep(Game s)
+        {
+          var Z = CONFIG.omen.zodiac; var z = s.zodiac;
+          if (!T(z.shut)) { while (z.stars.Count > 0 && s.t - z.stars[0].t >= Z.life) z.stars.RemoveAt(0); return; }
+          if (s.t < z.shut) return;
+          var H = zodiacHull(z.stars); var hit = new List<Foe>();
+          double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+          foreach (var p in H) { x0 = Min(x0, p.x); x1 = Max(x1, p.x); y0 = Min(y0, p.y); y1 = Max(y1, p.y); }
+          double cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+          forEnemiesNear(s, cx, cy, Hypot(x1 - x0, y1 - y0) / 2 + Z.pad + 16, e => {
+            if (e.dead || e.prop || e.sleep || e.under || e.riseT > 0 || e.state == "hide" || e.state == "sky") return;
+            if (inZodiac(H, e.x, e.y, Z.pad + e.r)) hit.Add(e);
+          });
+          var src = s.dmgSrc; double dmg = Z.dmg * enemyHpMul(s); int m = s.fx.Count, every = (int)Ceil(hit.Count / 8.0), nums = 0;
+          double kills = 0;
+          s.dmgSrc = null;   // not a weapon: stays out of the damage report
+          foreach (var e in hit) {
+            if (e.dead) continue;
+            double hp0 = e.hp, d = Or(Hypot(e.x - cx, e.y - cy), 1);
+            damageEnemy(s, e, dmg * (e.boss ? Z.boss : e.elite ? Z.elite : 1), (e.x - cx) / d, (e.y - cy) / d, 0);
+            s.zodDmg += Max(0, hp0 - Max(0, e.hp)); if (e.dead) kills++;
+          }
+          s.dmgSrc = src;
+          if (every > 1) { var keep = new List<Fx>(); for (int i = 0; i < s.fx.Count; i++) if (i < m || s.fx[i].type != "num" || nums++ % every == 0) keep.Add(s.fx[i]); s.fx = keep; }   // eight numbers are enough to read
+          foreach (var g in s.gems) if (!g.mag && inZodiac(H, g.x, g.y, Z.pad)) { g.mag = true; g.age = 0; s.zodGems++; }
+          s.zodN++; s.zodHits += hit.Count; s.zodKills += kills; s.zodBest = Max(s.zodBest, hit.Count);
+          addFx(s, new Fx { type = "zodiac", x = cx, y = cy, pts = H.ConvertAll(p => new FurrowPt { x = p.x, y = p.y }), n = hit.Count, t = 0, life = 0.9 });
+          s.events.Add(hit.Count >= 12 ? "zodflarebig" : "zodflare");
+          z.stars = new List<ZodStar>(); z.shut = 0; z.next = s.t + Z.every;
         }
         // Россыпь: each crystal lying `ripe` s (not drawn by the magnet, not spent) flares under the first foe to step on it:
         // every foe within `r` (× area) takes `dmg`; the crystal stays, spent (one that grows by a merge starts to ripen anew)
@@ -283,6 +354,7 @@ namespace Twilight.Core
           s.omens.Add(id); s.omenOffer = null; s.buildVersion++;
           if (id == "storm") s.stormT = 1;
           if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
+          if (id == "zodiac") s.zodiac = new Zodiac { stars = new List<ZodStar>(), next = s.t + CONFIG.omen.zodiac.first, shut = 0 };   // Созвездие
           if (id == "cat") s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
           if (id == "year") { s.yearT = 0; s.yearSeason = 0; s.yearTurns++; s.events.Add("yearturn"); addFx(s, new Fx { type = "yearturn", x = s.hero.x, y = s.hero.y, n = 0, t = 0, life = 0.8 }); }   // Колесо года: spring first
           if (id == "lamps") s.propT = Min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after

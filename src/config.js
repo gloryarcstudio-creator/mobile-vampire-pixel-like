@@ -706,6 +706,12 @@ const CONFIG = {
           // spot (whatever is left of it), then stands as the new one. The debt can fell him. With `per` 0.03 and `share` 0.35 the
           // flee bot won 55 forest runs of 96 against 35 with no omen at all: too much
           debt: { t: 5, per: 0.02, share: 0.2 },
+          // Созвездие: every `every` s (the first `first` s after the omen) the next foe felled within `reach` of the hero leaves a
+          // star where it fell, unless another one shines within `gap`; a thread of light runs to it from the one before. A star
+          // shines `life` s. The `n`-th closes the figure: `close` s later its outline (the hull of the stars) flares, and every
+          // foe inside it or within `pad` of its edge takes `dmg` × might × the night's toll on the foes' health (an elite ×
+          // `elite`, a guardian or the Lord × `boss`); the crystals inside fly to the hero
+          zodiac: { first: 1, every: 1.5, n: 5, reach: 95, gap: 26, life: 16, close: 0.4, pad: 8, dmg: 40, elite: 1, boss: 0.5 },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -2362,6 +2368,7 @@ const OMENS = {
   strew: { name: 'Россыпь', icon: 'iOmenStrew', text: 'Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется' },
   year:  { name: 'Колесо года', icon: 'iOmenYear', text: 'Каждые 40 секунд меняется время года: весной здоровье +1 в секунду, летом урон +25%, осенью опыта +30%, зимой враги на 15% медленнее' },
   debt:  { name: 'Отсрочка', icon: 'iOmenDebt', text: 'Рана отнимает здоровье не сразу, а через 5 секунд. Каждый враг, сражённый за это время, списывает с неё 2%, до 20%. Новая рана взыщет прежнюю сразу' },
+  zodiac: { name: 'Созвездие', icon: 'iOmenZodiac', text: 'Раз в 1,5 секунды сражённый враг оставляет звезду. Пятая замыкает созвездие: оно вспыхивает, ранит всех внутри и отдаёт тебе все кристаллы из него' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 

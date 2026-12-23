@@ -718,6 +718,7 @@ namespace Twilight.Core
             if (T(s.funnel) && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
             if (T(s.watch) && s.watch.end != "out") light(X(s.watch.x), Y(s.watch.y) - 10, T(s.watch.end) ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, T(s.watch.end) ? 1 : 0.8);   // the watch fire lights the ruins round it
             if (s.place != null) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Max(0, Min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
+            if (s.zodiac != null) foreach (var p in s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
             if (T(s.fairy) && s.fairy.end != "done") light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (T(s.fairy.end) ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
             for (var (l_p, i_p) = (s.pickups, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; light(X(p.x), Y(p.y), p.kind == "chest" ? 26 : p.kind == "coin" || p.kind == "potion" ? 10 : 18, p.kind == "chest" ? 0.85 : 0.5); }
             for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Floor(now * 6 + p.seed * 5) % 3) * 2, 0.95); }   // lanterns light the night
@@ -790,6 +791,7 @@ namespace Twilight.Core
               else if (f.type == "mothfire") light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
               else if (f.type == "mothlight") light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
               else if (f.type == "misfire") light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
+              else if (f.type == "zodiac") { double far = -1e300; foreach (var p in f.pts) far = Max(far, Hypot(p.x - f.x, p.y - f.y)); light(X(f.x), Y(f.y), Min(110, 20 + far * PPU), 0.9 * (1 - f.t / f.life)); }
               else if (f.type == "seineburst") light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
               else if (f.type == "mirageburst") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "tabfall") light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
@@ -838,6 +840,7 @@ namespace Twilight.Core
         if (s.samovar != null || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
         if (s.omens.Contains("cat")) { drawJinx(s, X, Y); if (s.cat != null) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
         if (s.debt != null && !s.over) drawBill(s, X, Y);   // Отсрочка
+        if (s.zodiac != null && !s.over) zodiacStars(s, X, Y);   // Созвездие
         if (T(s.thralls)) drawThralls(s, X, Y);
         if (T(s.murkN)) drawMurkMarks(s, X, Y);
         drawRings(s, X, Y);

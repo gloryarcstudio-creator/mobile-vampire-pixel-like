@@ -461,6 +461,32 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * R * Q - z), 2, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "zodiac") {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star
+            double k = f.t / f.life, a = 1 - k, flash = Max(0, 1 - f.t / 0.18); var H = f.pts;
+            double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+            foreach (var p in H) { x0 = Min(x0, p.x); x1 = Max(x1, p.x); y0 = Min(y0, p.y); y1 = Max(y1, p.y); }
+            l.beginPath(); for (int i = 0; i < H.Count; i++) if (i > 0) l.lineTo(X(H[i].x), Y(H[i].y)); else l.moveTo(X(H[i].x), Y(H[i].y)); l.closePath();
+            l.globalCompositeOperation = "lighter";
+            l.fillStyle = "rgba(110,150,255," + (0.3 * a * a + 0.35 * flash).toFixed(3) + ")"; l.fill();
+            l.lineJoin = "round";
+            l.strokeStyle = "rgba(80,130,255," + (0.8 * a).toFixed(3) + ")"; l.lineWidth = 4; l.stroke();
+            l.strokeStyle = "rgba(230,243,255," + (0.95 * a).toFixed(3) + ")"; l.lineWidth = 1; l.stroke();
+            l.lineJoin = "miter";
+            var dust = Min(90, Round((x1 - x0) * (y1 - y0) / 60));
+            for (int i = 0; i < dust; i++) {   // star dust
+              double x = x0 + hash(i, 11) * (x1 - x0), y = y0 + hash(i, 23) * (y1 - y0);
+              if (!inZodiac(H, x, y, 0)) continue;
+              double rise = k * (10 + 16 * hash(i, 5)), px = Round(X(x)), py = Round(Y(y) - rise), tw = Floor(f.t * 12 + i) % 3;
+              l.fillStyle = "rgba(" + (T(tw) ? "169,205,255" : "255,255,255") + "," + (0.9 * a).toFixed(3) + ")";
+              l.fillRect(px, py, 1, 1); if (tw == 0 && i % 3 == 0) { l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3); }
+            }
+            foreach (var p in H) {   // the rays
+              double hgt = Round(46 * Min(1, k * 5) * a), px = Round(X(p.x)), py = Round(Y(p.y));
+              glow(px, py, 14, "rgba(120,170,255,A)", 0.7 * a);
+              l.fillStyle = "rgba(120,170,255," + (0.45 * a).toFixed(3) + ")"; l.fillRect(px - 1, py - hgt, 3, hgt);
+              l.fillStyle = "rgba(255,255,255," + (0.85 * a).toFixed(3) + ")"; l.fillRect(px, py - hgt - 3, 1, hgt + 3);
+            }
+            l.globalCompositeOperation = "source-over";
           } else if (f.type == "seineburst") {   // …and bursts: a golden ring, the torn strands and the corks fly, how many it held
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, Q = CONFIG.props.seine.squash, R1 = f.r * PPU, q = Min(1, k / 0.4), R = R1 * (0.4 + 0.95 * Sqrt(q));
             if (k < 0.3) { l.globalCompositeOperation = "lighter"; glow(cx, cy - 4, R1 * 1.3, "rgba(255,205,100,A)", 0.9 * (1 - k / 0.3)); l.globalCompositeOperation = "source-over"; }

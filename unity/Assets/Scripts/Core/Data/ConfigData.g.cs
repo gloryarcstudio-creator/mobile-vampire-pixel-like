@@ -1165,6 +1165,20 @@ namespace Twilight.Core
                     umbra = new CfgOmenUmbra { lag = 0.7, r = 10.0, dmg = 18.0, every = 0.5, boss = 0.5 },
                     lamps = new CfgOmenLamps { every = 0.5, max = 3.0, first = 2.0, arrow = 1.6 },
                     debt = new CfgOmenDebt { t = 5.0, per = 0.02, share = 0.2 },
+                    zodiac = new CfgOmenZodiac
+                    {
+                        first = 1.0,
+                        every = 1.5,
+                        n = 5.0,
+                        reach = 95.0,
+                        gap = 26.0,
+                        life = 16.0,
+                        close = 0.4,
+                        pad = 8.0,
+                        dmg = 40.0,
+                        elite = 1.0,
+                        boss = 0.5,
+                    },
                     cat = new CfgOmenCat
                     {
                         first = 2.0,
@@ -6026,6 +6040,12 @@ namespace Twilight.Core
                     name = "Отсрочка",
                     icon = "iOmenDebt",
                     text = "Рана отнимает здоровье не сразу, а через 5 секунд. Каждый враг, сражённый за это время, списывает с неё 2%, до 20%. Новая рана взыщет прежнюю сразу",
+                } },
+                { "zodiac", new OmenDef
+                {
+                    name = "Созвездие",
+                    icon = "iOmenZodiac",
+                    text = "Раз в 1,5 секунды сражённый враг оставляет звезду. Пятая замыкает созвездие: оно вспыхивает, ранит всех внутри и отдаёт тебе все кристаллы из него",
                 } },
                 { "cat", new OmenDef
                 {

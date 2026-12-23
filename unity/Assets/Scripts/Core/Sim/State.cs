@@ -517,6 +517,8 @@ namespace Twilight.Core
         public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
         public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
+        public Zodiac zodiac;   // Созвездие (C291): the stars lit so far, or null without the omen
+        public double zodN = double.NaN, zodStars = double.NaN, zodHits = double.NaN, zodKills = double.NaN, zodDmg = double.NaN, zodBest = double.NaN, zodGems = double.NaN;   // figures closed, stars lit, foes struck, felled, damage done, most struck by one, crystals sent to him
         public Debt debt;   // Отсрочка (C281): the wound written down, or null
         public double debtN = double.NaN, debtSum = double.NaN, debtCut = double.NaN, debtPaid = double.NaN, debtHalves = double.NaN, debtCalled = double.NaN;   // wounds put off, their sum, struck off, paid, bills cut as far as they go, called in by the next wound
         public Cat cat;   // Чёрная кошка (C260): the cat running across and her trail, or null
@@ -2169,6 +2171,17 @@ namespace Twilight.Core
         public double d = double.NaN;
         public double dir = double.NaN;
         public List<double> hit;
+    }
+
+    // s.zodiac (Созвездие): its stars in the order they were lit, when a kill may light the next, when the full figure flares (0: not full)
+    public sealed partial class Zodiac
+    {
+        public List<ZodStar> stars;
+        public double next = double.NaN, shut = double.NaN;
+    }
+    public sealed partial class ZodStar
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN;
     }
 
     // s.debt (Отсрочка): the blow, what is still owed of it, when it was written down, who struck, foes felled since

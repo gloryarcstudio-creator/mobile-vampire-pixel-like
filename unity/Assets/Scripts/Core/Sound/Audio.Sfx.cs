@@ -28,11 +28,12 @@ namespace Twilight.Core.Sound
             "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit",
             "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare",
             "zap", "cast", "castup", "draw", "loose", "throw", "bite", "leap",
-            "pounce", "cut", "clank", "crush", "strew", "cattrip", "propbreak", "idolshot",
-            "sling", "ricochet", "meteor", "swallow", "gulp", "dewsnap", "reap", "sickle",
-            "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen",
-            "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip",
-            "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
+            "pounce", "cut", "clank", "crush", "strew", "cattrip", "zodstar1", "zodstar2",
+            "zodstar3", "zodstar4", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow",
+            "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer",
+            "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr",
+            "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance",
+            "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
@@ -722,6 +723,14 @@ namespace Twilight.Core.Sound
                 ["burrup"] = (400, () => { scrape(0.22, 0.012); for (int i = 0; i < 3; i++) tone(1800 + i * 300, 1500 + i * 300, 0.025, "square", 0.0025, i * 0.07); }),   // Репейная элита bristles: a dry crackle of spines
                 ["burrthrow"] = (300, () => { puff(0.14, 0.016); tone(700, 260, 0.16, "triangle", 0.006); tone(900, 340, 0.14, "triangle", 0.004, 0.05); }),   // the fan of burrs flies: a soft whoosh
                 ["burrstick"] = (200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, "square", 0.004); tone(180, 120, 0.06, "sine", 0.01); }),   // a burr catches on the hero: a scratchy snag
+                // Созвездие: each star rings one step higher, the last runs up and round the figure, then it flares
+                ["zodstar1"] = (100, () => { tone(1047, 1047, 0.28, "sine", 0.014); tone(2093, 2093, 0.14, "triangle", 0.004, 0.02); }),
+                ["zodstar2"] = (100, () => { tone(1175, 1175, 0.28, "sine", 0.014); tone(2349, 2349, 0.14, "triangle", 0.004, 0.02); }),
+                ["zodstar3"] = (100, () => { tone(1319, 1319, 0.28, "sine", 0.015); tone(2637, 2637, 0.14, "triangle", 0.004, 0.02); }),
+                ["zodstar4"] = (100, () => { tone(1568, 1568, 0.3, "sine", 0.015); tone(3136, 3136, 0.14, "triangle", 0.004, 0.02); }),
+                ["zodshut"] = (300, () => { Each(new double[] { 1047, 1319, 1568, 2093, 2637 }, (f, i) => tone(f, f, 0.16, "triangle", 0.009, i * 0.06)); tone(260, 520, 0.38, "sine", 0.02); }),
+                ["zodflare"] = (300, () => { Each(new double[] { 523, 784, 1047, 1568 }, (f, i) => tone(f, f * 0.995, 0.55 - i * 0.06, "sine", 0.016 - i * 0.002, i * 0.01)); tone(140, 60, 0.3, "sine", 0.05); puff(0.22, 0.03); }),
+                ["zodflarebig"] = (300, () => { Each(new double[] { 392, 523, 784, 1047, 1568 }, (f, i) => tone(f, f * 0.995, 0.75 - i * 0.08, "sine", 0.018 - i * 0.002, i * 0.01)); tone(130, 44, 0.42, "sine", 0.08); puff(0.34, 0.045); }),
                 ["debt"] = (200, () => { Each(new double[] { 0, 0.05, 0.1, 0.16 }, (d, i) => tone(2300 + i * 180, 1700 + i * 120, 0.035, "sawtooth", 0.004, 0.06 + d)); tone(170, 90, 0.09, "sine", 0.03, 0.26); }),   // Отсрочка: a quill scratches the wound down, the seal is pressed
                 ["debthalf"] = (250, () => { roar(0.12, 0.02, 0.1); Each(new double[] { 880, 1319, 1760 }, (f, i) => tone(f, f, 0.16, "triangle", 0.012, 0.05 + i * 0.06)); }),   // half of it struck off: the sheet tears, a bright little chime
                 ["debtpay"] = (250, () => { tone(420, 180, 0.12, "square", 0.014); tone(150, 60, 0.22, "sine", 0.05); roar(0.16, 0.03, 0.05); }),   // it falls due

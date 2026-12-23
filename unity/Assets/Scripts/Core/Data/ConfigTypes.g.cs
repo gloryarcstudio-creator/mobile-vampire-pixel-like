@@ -1651,6 +1651,7 @@ namespace Twilight.Core
         public CfgOmenUmbra umbra;
         public CfgOmenLamps lamps;
         public CfgOmenDebt debt;
+        public CfgOmenZodiac zodiac;
         public CfgOmenCat cat;
         public CfgOmenYear year;
         public CfgOmenPlace place;
@@ -1770,6 +1771,21 @@ namespace Twilight.Core
         public double t = double.NaN;
         public double per = double.NaN;
         public double share = double.NaN;
+    }
+
+    public sealed partial class CfgOmenZodiac
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double n = double.NaN;
+        public double reach = double.NaN;
+        public double gap = double.NaN;
+        public double life = double.NaN;
+        public double close = double.NaN;
+        public double pad = double.NaN;
+        public double dmg = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
     }
 
     public sealed partial class CfgOmenCat

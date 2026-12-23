@@ -6668,6 +6668,40 @@ const META = {
       && strewT.on.before === '0,0,0' && /^1,(1[89]|2[0-2]),(1[89]|2[0-2]),0,true,true,true$/.test(strewT.on.flare) && strewT.on.kb
       && strewT.on.again.split(',')[0] === '1' && strewT.on.late === '2,true,true' && strewT.on.merged === 2 && strewT.on.merged2 === 3
       && !strewT.on.c && strewT.on.ev.split(' ').length === 3 && /^strew@5\.0/.test(strewT.on.ev) && strewT.icon, JSON.stringify(strewT));
+  // Созвездие, the twenty-fourth omen: from 1 s after it is taken a foe felled near the hero leaves a star, at most one in 1.5 s
+  // and never within 26 of another or past 95 from him; the fifth closes the figure, and 0.4 s later every foe inside it (and
+  // 8 round it) takes 40 × the night's toll, the crystals in it fly to him; an old star goes out after 16 s; a saved run keeps them
+  const zodT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(11, {}), h = g.hero, r = { err: '' }, ev = [];
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.omenN = 9; g.stats.crit = -1; g.xpNext = 1e9;
+      if (on) { g.omenOffer = ['zodiac']; takeOmen(g, 0); }
+      const step = n => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^zod/.test(v))); } };
+      const put = (x, y, hp = 1000) => { const e = S.spawnEnemy(g, 'skeleton', h.x + x, h.y + y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+      const kill = (x, y) => { const e = put(x, y, 1); g.events.length = 0; damageEnemy(g, e, 1e4, 1, 0, 0); ev.push(...g.events.filter(v => /^zod/.test(v))); }, n = () => g.zodiac ? g.zodiac.stars.length : -1;
+      const see = () => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+      step(30); kill(70, 0); r.early = n(); step(36); kill(70, 0); r.first = n(); kill(0, 70); r.soon = n();
+      step(92); kill(60, 10); r.near = n(); kill(110, 0); r.far = n(); kill(10, 70); r.two = n(); see();
+      const old = loadRun(saveRun(g)); r.saved = old.zodiac ? old.zodiac.stars.length : -1;
+      step(92); kill(-70, 20); step(92); kill(-50, -60); r.four = n(); see();
+      const foes = [put(20, 20), put(-30, -20), put(78, 0), put(84, 40), put(-20, 85)], elite = put(10, 45); elite.elite = true;
+      g.gems.length = 0; g.gems.push({ x: h.x - 48, y: h.y + 6, v: 1, born: g.t }, { x: h.x + 80, y: h.y - 60, v: 1, born: g.t });
+      step(92); kill(40, -60); r.five = n(); r.shut = !!(on && g.zodiac.shut); see(); step(22); r.wait = foes[0].hp; step(4);
+      const D = 40 * enemyHpMul(g), hurt = e => +(e.hp < 1000 && Math.abs(1000 - e.hp - D) <= D * 0.12 + 1);
+      r.hit = foes.concat(elite).map(hurt).join(''); r.rest = foes.concat(elite).filter(e => e.hp === 1000).length; r.gems = [g.zodGems, g.gems.filter(q => q.mag).length].join('/'); r.fx = g.fx.some(f => f.type === 'zodiac'); see();
+      r.n = [n(), g.zodN, g.zodStars, g.zodHits].join(); step(20); see();
+      step(92); kill(70, 0); r.next = n(); step(60 * 15); see(); r.lives = n(); step(75); r.gone = n();
+      r.ev = ev.join(' ');
+      return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenZodiac', 2)), star: S.renderer.sprite('zodStar', 2).width };
+  });
+  check('Созвездие: сражённые враги оставляют звёзды (не чаще 1,5 с, не ближе 26 друг к другу и не дальше 95 от героя), пятая замыкает фигуру; через 0,4 с она ранит всех внутри и отдаёт кристаллы',
+    zodT.off.ev === '' && zodT.off.hit === '000000' && !zodT.off.err && zodT.on.early === 0 && zodT.on.first === 1 && zodT.on.soon === 1 && zodT.on.near === 1 && zodT.on.far === 1 && zodT.on.two === 2 && zodT.on.saved === 2
+      && zodT.on.four === 4 && zodT.on.five === 5 && zodT.on.shut && zodT.on.wait === 1000 && zodT.on.hit === '111001' && zodT.on.rest === 2 && zodT.on.gems === '2/2' && zodT.on.fx && zodT.on.n === '0,1,5,4' && zodT.on.next === 1
+      && zodT.on.lives === 1 && zodT.on.gone === 0 && zodT.on.ev === 'zodstar1 zodstar2 zodstar3 zodstar4 zodshut zodflare zodstar1' && zodT.icon && zodT.star === 17 && !zodT.on.err, JSON.stringify(zodT));
   // Отсрочка, the twenty-third omen: a wound is written down as a debt and falls due in 5 s; each foe felled meanwhile strikes
   // 2% off it, 20% at most; a new wound calls the old debt in at once; the debt can fell him and is kept in a saved run
   const debtT = await game(() => {

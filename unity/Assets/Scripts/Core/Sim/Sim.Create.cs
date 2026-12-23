@@ -481,6 +481,7 @@ namespace Twilight.Core
                 strewN = 0,
                 strewFoes = 0,
                 strewKills = 0,
+                zodiac = null, zodN = 0, zodStars = 0, zodHits = 0, zodKills = 0, zodDmg = 0, zodBest = 0, zodGems = 0,
                 debt = null, debtN = 0, debtSum = 0, debtCut = 0, debtPaid = 0, debtHalves = 0, debtCalled = 0,
                 cat = null, catAt = 0, catRuns = 0, catTrips = 0, catCrits = 0, catKills = 0, catSndT = -1e9,
                 veilHits = 0,

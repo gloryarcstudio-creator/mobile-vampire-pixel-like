@@ -28,7 +28,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, zodiac: null, zodN: 0, zodStars: 0, zodHits: 0, zodKills: 0, zodDmg: 0, zodBest: 0, zodGems: 0, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -10712,6 +10712,7 @@ function omenSystem(s, dt) {
   if (hasOmen(s, 'place') && !s.over) placeStep(s, dt);
   if (s.debt && !s.over && s.t - s.debt.t0 >= O.debt.t) debtPay(s, false);   // Отсрочка: the debt falls due
   if (hasOmen(s, 'cat') && !s.over) catStep(s, dt);
+  if (s.zodiac && !s.over) zodiacStep(s);   // Созвездие
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -10772,6 +10773,7 @@ function poiseBreak(s) {
 function omenKill(s, e) {
   const O = CONFIG.omen;
   if (s.debt) debtKill(s);   // Отсрочка
+  if (s.zodiac && !e.prop) zodiacStar(s, e);   // Созвездие
   if (hasOmen(s, 'wrath') && s.kills % O.wrath.per === 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
   if (hasOmen(s, 'reap') && ++s.omenKills % O.reap.every === 0) {   // Жатва: this one bursts
     const src = s.dmgSrc;
@@ -10785,6 +10787,64 @@ function omenKill(s, e) {
     addFx(s, { type: 'ring', x: e.x, y: e.y, r: O.reap.r * s.stats.area, c: '#c99cff', t: 0, life: 0.45 });
     s.events.push('reap');
   }
+}
+// Созвездие (CONFIG.omen.zodiac): `s.zodiac.stars` {x, y, t born}, `next` when a kill may light the next one, `shut` when the
+// full figure flares (0: not full yet)
+function zodiacStar(s, e) {
+  const Z = CONFIG.omen.zodiac, z = s.zodiac, h = s.hero;
+  if (z.shut || s.t < z.next || Math.hypot(e.x - h.x, e.y - h.y) > Z.reach) return;
+  for (const p of z.stars) if (Math.hypot(p.x - e.x, p.y - e.y) < Z.gap) return;
+  z.stars.push({ x: e.x, y: e.y, t: s.t }); z.next = s.t + Z.every; s.zodStars++;
+  const n = z.stars.length;
+  if (n >= Z.n) z.shut = s.t + Z.close;
+  s.events.push(n >= Z.n ? 'zodshut' : 'zodstar' + n);
+}
+// the hull of the stars, going round one way (Andrew's chain)
+function zodiacHull(P) {
+  const Q = P.slice().sort((a, b) => a.x - b.x || a.y - b.y), side = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const half = L => { const H = []; for (const p of L) { while (H.length > 1 && side(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); } H.pop(); return H; };
+  const lo = half(Q), up = half(Q.slice().reverse());
+  return lo.concat(up);
+}
+// is (x, y) inside the hull, or no further than `pad` from its edge
+function inZodiac(H, x, y, pad) {
+  let inside = true, near = 1e9;
+  for (let i = 0; i < H.length; i++) {
+    const a = H[i], b = H[(i + 1) % H.length], dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1;
+    if (dx * (y - a.y) - dy * (x - a.x) < 0) inside = false;
+    const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l));
+    near = Math.min(near, Math.hypot(x - a.x - dx * k, y - a.y - dy * k));
+  }
+  return inside || near <= pad;
+}
+function zodiacStep(s) {
+  const Z = CONFIG.omen.zodiac, z = s.zodiac;
+  if (!z.shut) { while (z.stars.length && s.t - z.stars[0].t >= Z.life) z.stars.shift(); return; }
+  if (s.t < z.shut) return;
+  const H = zodiacHull(z.stars), hit = [];
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of H) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  forEnemiesNear(s, cx, cy, Math.hypot(x1 - x0, y1 - y0) / 2 + Z.pad + 16, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.riseT > 0 || e.state === 'hide' || e.state === 'sky') return;
+    if (inZodiac(H, e.x, e.y, Z.pad + e.r)) hit.push(e);
+  });
+  const src = s.dmgSrc, dmg = Z.dmg * enemyHpMul(s), m = s.fx.length, every = Math.ceil(hit.length / 8);
+  let kills = 0, nums = 0;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const e of hit) {
+    if (e.dead) continue;
+    const hp0 = e.hp, d = Math.hypot(e.x - cx, e.y - cy) || 1;
+    damageEnemy(s, e, dmg * (e.boss ? Z.boss : e.elite ? Z.elite : 1), (e.x - cx) / d, (e.y - cy) / d, 0);
+    s.zodDmg += Math.max(0, hp0 - Math.max(0, e.hp)); if (e.dead) kills++;
+  }
+  s.dmgSrc = src;
+  if (every > 1) s.fx = s.fx.filter((f, i) => i < m || f.type !== 'num' || nums++ % every === 0);   // eight numbers are enough to read
+  for (const g of s.gems) if (!g.mag && inZodiac(H, g.x, g.y, Z.pad)) { g.mag = true; g.age = 0; s.zodGems++; }
+  s.zodN++; s.zodHits += hit.length; s.zodKills += kills; s.zodBest = Math.max(s.zodBest, hit.length);
+  addFx(s, { type: 'zodiac', x: cx, y: cy, pts: H.map(p => ({ x: p.x, y: p.y })), n: hit.length, t: 0, life: 0.9 });
+  s.events.push(hit.length >= 12 ? 'zodflarebig' : 'zodflare');
+  z.stars = []; z.shut = 0; z.next = s.t + Z.every;
 }
 // Россыпь: each crystal lying `ripe` s (not drawn by the magnet, not spent) flares under the first foe to step on it:
 // every foe within `r` (× area) takes `dmg`; the crystal stays, spent (one that grows by a merge starts to ripen anew)
@@ -10837,6 +10897,7 @@ function takeOmen(s, i) {
   s.omens.push(id); s.omenOffer = null; s.buildVersion++;
   if (id === 'storm') s.stormT = 1;
   if (id === 'place') s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
+  if (id === 'zodiac') s.zodiac = { stars: [], next: s.t + CONFIG.omen.zodiac.first, shut: 0 };   // Созвездие
   if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
   if (id === 'year') { s.yearT = 0; s.yearSeason = 0; s.yearTurns++; s.events.push('yearturn'); addFx(s, { type: 'yearturn', x: s.hero.x, y: s.hero.y, n: 0, t: 0, life: 0.8 }); }   // Колесо года: spring first
   if (id === 'lamps') s.propT = Math.min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
@@ -11124,6 +11185,7 @@ function loadRun(json) {
   s.arrowStuck = s.arrowStuck || 0; s.arrowKills = s.arrowKills || 0;   // and before arrows stuck in foes (C245) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.cat = s.cat || null; s.catAt = s.catAt || 0; s.catRuns = s.catRuns || 0; s.catTrips = s.catTrips || 0; s.catCrits = s.catCrits || 0; s.catKills = s.catKills || 0; s.catSndT = s.catSndT ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
+  s.zodiac = s.zodiac || null; for (const k of ['zodN', 'zodStars', 'zodHits', 'zodKills', 'zodDmg', 'zodBest', 'zodGems']) s[k] = s[k] || 0;   // Созвездие (C291)
   s.debt = s.debt || null; for (const k of ['debtN', 'debtSum', 'debtCut', 'debtPaid', 'debtHalves', 'debtCalled']) s[k] = s[k] || 0;   // Отсрочка (C281)
   s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;

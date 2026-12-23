@@ -1468,6 +1468,12 @@ const CONFIG = {
           // spot (whatever is left of it), then stands as the new one. The debt can fell him. With `per` 0.03 and `share` 0.35 the
           // flee bot won 55 forest runs of 96 against 35 with no omen at all: too much
           debt: { t: 5, per: 0.02, share: 0.2 },
+          // Созвездие: every `every` s (the first `first` s after the omen) the next foe felled within `reach` of the hero leaves a
+          // star where it fell, unless another one shines within `gap`; a thread of light runs to it from the one before. A star
+          // shines `life` s. The `n`-th closes the figure: `close` s later its outline (the hull of the stars) flares, and every
+          // foe inside it or within `pad` of its edge takes `dmg` × might × the night's toll on the foes' health (an elite ×
+          // `elite`, a guardian or the Lord × `boss`); the crystals inside fly to the hero
+          zodiac: { first: 1, every: 1.5, n: 5, reach: 95, gap: 26, life: 16, close: 0.4, pad: 8, dmg: 40, elite: 1, boss: 0.5 },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -3124,6 +3130,7 @@ const OMENS = {
   strew: { name: 'Россыпь', icon: 'iOmenStrew', text: 'Кристалл, что пролежал на земле 5 секунд, мерцает. Враг, наступивший на него, вызовет вспышку: она ранит всех вокруг, а кристалл останется' },
   year:  { name: 'Колесо года', icon: 'iOmenYear', text: 'Каждые 40 секунд меняется время года: весной здоровье +1 в секунду, летом урон +25%, осенью опыта +30%, зимой враги на 15% медленнее' },
   debt:  { name: 'Отсрочка', icon: 'iOmenDebt', text: 'Рана отнимает здоровье не сразу, а через 5 секунд. Каждый враг, сражённый за это время, списывает с неё 2%, до 20%. Новая рана взыщет прежнюю сразу' },
+  zodiac: { name: 'Созвездие', icon: 'iOmenZodiac', text: 'Раз в 1,5 секунды сражённый враг оставляет звезду. Пятая замыкает созвездие: оно вспыхивает, ранит всех внутри и отдаёт тебе все кристаллы из него' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 
@@ -11062,6 +11069,20 @@ function mkChalk() {
   PF.px(p, 0, 9, CHALK[2]); PF.px(p, 12, 8, CHALK[2]); PF.px(p, 13, 7, CHALK[1]);   // crumbs
   return PF.outline(p);
 }
+// Созвездие: a star hung over the spot where a foe fell: a white heart and four blue-white points; it twinkles as `f` runs,
+// the upright points longest on 1, the level ones on 3
+const STARLIGHT = ['#2c4a9a', '#5f8fe8', '#a9cdff', '#e6f3ff', '#ffffff'];
+function mkZodStar(f) {
+  const p = PF.create(17, 17), c = 8, up = [6, 8, 7, 6][f], side = [6, 6, 7, 8][f];
+  for (const [n, vx, vy] of [[up, 0, 1], [side, 1, 0]]) for (let i = n; i >= 1; i--) for (const d of [-1, 1]) {
+    const x = c + vx * d * i, y = c + vy * d * i, tone = STARLIGHT[i > 6 ? 1 : i > 4 ? 2 : i > 2 ? 3 : 4];
+    PF.px(p, x, y, tone);
+    if (i <= 3) { PF.px(p, x + vy, y + vx, STARLIGHT[i > 2 ? 1 : 2]); PF.px(p, x - vy, y - vx, STARLIGHT[i > 2 ? 1 : 2]); }   // the points are broad at the root
+  }
+  for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { PF.px(p, c + x, c + y, STARLIGHT[3]); if (f === 2) PF.px(p, c + x * 3, c + y * 3, STARLIGHT[2]); }
+  for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if (!x || !y) PF.px(p, c + x, c + y, STARLIGHT[4]);
+  return p;
+}
 // Отсрочка: the bill for a wound, a strip of parchment curled at the top with four lines of ink and a red wax seal; `f` lines
 // are struck off already (none left at 4: the seal has turned green)
 const BILL = ['#7a5a34', '#c9a870', '#ecd9a8', '#fff4d2'];
@@ -11741,6 +11762,7 @@ const SPRITES = {
   ward:     { n: 1, make: () => mkWard() },
   key:      { n: 1, make: () => mkKey() },
   chalk:    { n: 1, make: () => mkChalk() },
+  zodStar:  { n: 4, make: mkZodStar },
   debtBill: { n: 5, make: mkBill },
   seine:    { n: 2, make: mkSeine },
   mortar:   { n: 2, make: mkMortar },
@@ -12002,6 +12024,10 @@ Object.assign(ICON_MAKERS, {
     for (let d = 1; d <= 4; d++) { const c = d < 3 ? '#ffffff' : '#fff2b0'; PF.px(p, 8, 8 - d, c); PF.px(p, 8 - d, 8, c); PF.px(p, 8 + d, 8, c); if (d < 3) PF.px(p, 8, 8 + d, c); }
     for (const [x, y] of [[6, 6], [10, 6], [6, 10], [10, 10]]) PF.px(p, x, y, '#ffd8d0');
     PF.px(p, 8, 8, '#ffffff'); PF.px(p, 8, 10, '#ff6e5e'); PF.px(p, 7, 11, '#b0302a'); PF.px(p, 8, 11, '#ff6e5e'); PF.px(p, 9, 11, '#b0302a'); PF.px(p, 8, 12, '#b0302a'); },
+  iOmenZodiac: p => { omenSky(p);   // Созвездие: five stars joined by a thread of light
+    const P = [[3, 9], [6, 4], [11, 5], [12, 10], [8, 12]];
+    P.forEach(([x, y], i) => { const [x2, y2] = P[(i + 1) % 5]; PF.line(p, x, y, x2, y2, i === 4 ? '#4a66b8' : '#7fa4ee'); });
+    for (const [x, y] of P) { for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, '#a9cdff'); PF.px(p, x, y, '#ffffff'); } },
   iOmenCat: p => { omenSky(p);   // Чёрная кошка: a black cat sitting against a full moon, yellow eyes, her tail curled round her paws
     PF.ellipse(p, 8.4, 7, 4.4, 4.4, ['#b8a878', '#e0d4a4', '#fff4cc'], { bias: 0.6, rim: false });
     const K = '#08060c';
@@ -12117,7 +12143,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, zodiac: null, zodN: 0, zodStars: 0, zodHits: 0, zodKills: 0, zodDmg: 0, zodBest: 0, zodGems: 0, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -22801,6 +22827,7 @@ function omenSystem(s, dt) {
   if (hasOmen(s, 'place') && !s.over) placeStep(s, dt);
   if (s.debt && !s.over && s.t - s.debt.t0 >= O.debt.t) debtPay(s, false);   // Отсрочка: the debt falls due
   if (hasOmen(s, 'cat') && !s.over) catStep(s, dt);
+  if (s.zodiac && !s.over) zodiacStep(s);   // Созвездие
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -22861,6 +22888,7 @@ function poiseBreak(s) {
 function omenKill(s, e) {
   const O = CONFIG.omen;
   if (s.debt) debtKill(s);   // Отсрочка
+  if (s.zodiac && !e.prop) zodiacStar(s, e);   // Созвездие
   if (hasOmen(s, 'wrath') && s.kills % O.wrath.per === 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
   if (hasOmen(s, 'reap') && ++s.omenKills % O.reap.every === 0) {   // Жатва: this one bursts
     const src = s.dmgSrc;
@@ -22874,6 +22902,64 @@ function omenKill(s, e) {
     addFx(s, { type: 'ring', x: e.x, y: e.y, r: O.reap.r * s.stats.area, c: '#c99cff', t: 0, life: 0.45 });
     s.events.push('reap');
   }
+}
+// Созвездие (CONFIG.omen.zodiac): `s.zodiac.stars` {x, y, t born}, `next` when a kill may light the next one, `shut` when the
+// full figure flares (0: not full yet)
+function zodiacStar(s, e) {
+  const Z = CONFIG.omen.zodiac, z = s.zodiac, h = s.hero;
+  if (z.shut || s.t < z.next || Math.hypot(e.x - h.x, e.y - h.y) > Z.reach) return;
+  for (const p of z.stars) if (Math.hypot(p.x - e.x, p.y - e.y) < Z.gap) return;
+  z.stars.push({ x: e.x, y: e.y, t: s.t }); z.next = s.t + Z.every; s.zodStars++;
+  const n = z.stars.length;
+  if (n >= Z.n) z.shut = s.t + Z.close;
+  s.events.push(n >= Z.n ? 'zodshut' : 'zodstar' + n);
+}
+// the hull of the stars, going round one way (Andrew's chain)
+function zodiacHull(P) {
+  const Q = P.slice().sort((a, b) => a.x - b.x || a.y - b.y), side = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const half = L => { const H = []; for (const p of L) { while (H.length > 1 && side(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); } H.pop(); return H; };
+  const lo = half(Q), up = half(Q.slice().reverse());
+  return lo.concat(up);
+}
+// is (x, y) inside the hull, or no further than `pad` from its edge
+function inZodiac(H, x, y, pad) {
+  let inside = true, near = 1e9;
+  for (let i = 0; i < H.length; i++) {
+    const a = H[i], b = H[(i + 1) % H.length], dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1;
+    if (dx * (y - a.y) - dy * (x - a.x) < 0) inside = false;
+    const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l));
+    near = Math.min(near, Math.hypot(x - a.x - dx * k, y - a.y - dy * k));
+  }
+  return inside || near <= pad;
+}
+function zodiacStep(s) {
+  const Z = CONFIG.omen.zodiac, z = s.zodiac;
+  if (!z.shut) { while (z.stars.length && s.t - z.stars[0].t >= Z.life) z.stars.shift(); return; }
+  if (s.t < z.shut) return;
+  const H = zodiacHull(z.stars), hit = [];
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of H) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  forEnemiesNear(s, cx, cy, Math.hypot(x1 - x0, y1 - y0) / 2 + Z.pad + 16, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.riseT > 0 || e.state === 'hide' || e.state === 'sky') return;
+    if (inZodiac(H, e.x, e.y, Z.pad + e.r)) hit.push(e);
+  });
+  const src = s.dmgSrc, dmg = Z.dmg * enemyHpMul(s), m = s.fx.length, every = Math.ceil(hit.length / 8);
+  let kills = 0, nums = 0;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const e of hit) {
+    if (e.dead) continue;
+    const hp0 = e.hp, d = Math.hypot(e.x - cx, e.y - cy) || 1;
+    damageEnemy(s, e, dmg * (e.boss ? Z.boss : e.elite ? Z.elite : 1), (e.x - cx) / d, (e.y - cy) / d, 0);
+    s.zodDmg += Math.max(0, hp0 - Math.max(0, e.hp)); if (e.dead) kills++;
+  }
+  s.dmgSrc = src;
+  if (every > 1) s.fx = s.fx.filter((f, i) => i < m || f.type !== 'num' || nums++ % every === 0);   // eight numbers are enough to read
+  for (const g of s.gems) if (!g.mag && inZodiac(H, g.x, g.y, Z.pad)) { g.mag = true; g.age = 0; s.zodGems++; }
+  s.zodN++; s.zodHits += hit.length; s.zodKills += kills; s.zodBest = Math.max(s.zodBest, hit.length);
+  addFx(s, { type: 'zodiac', x: cx, y: cy, pts: H.map(p => ({ x: p.x, y: p.y })), n: hit.length, t: 0, life: 0.9 });
+  s.events.push(hit.length >= 12 ? 'zodflarebig' : 'zodflare');
+  z.stars = []; z.shut = 0; z.next = s.t + Z.every;
 }
 // Россыпь: each crystal lying `ripe` s (not drawn by the magnet, not spent) flares under the first foe to step on it:
 // every foe within `r` (× area) takes `dmg`; the crystal stays, spent (one that grows by a merge starts to ripen anew)
@@ -22926,6 +23012,7 @@ function takeOmen(s, i) {
   s.omens.push(id); s.omenOffer = null; s.buildVersion++;
   if (id === 'storm') s.stormT = 1;
   if (id === 'place') s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
+  if (id === 'zodiac') s.zodiac = { stars: [], next: s.t + CONFIG.omen.zodiac.first, shut: 0 };   // Созвездие
   if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
   if (id === 'year') { s.yearT = 0; s.yearSeason = 0; s.yearTurns++; s.events.push('yearturn'); addFx(s, { type: 'yearturn', x: s.hero.x, y: s.hero.y, n: 0, t: 0, life: 0.8 }); }   // Колесо года: spring first
   if (id === 'lamps') s.propT = Math.min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
@@ -23213,6 +23300,7 @@ function loadRun(json) {
   s.arrowStuck = s.arrowStuck || 0; s.arrowKills = s.arrowKills || 0;   // and before arrows stuck in foes (C245) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.cat = s.cat || null; s.catAt = s.catAt || 0; s.catRuns = s.catRuns || 0; s.catTrips = s.catTrips || 0; s.catCrits = s.catCrits || 0; s.catKills = s.catKills || 0; s.catSndT = s.catSndT ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
+  s.zodiac = s.zodiac || null; for (const k of ['zodN', 'zodStars', 'zodHits', 'zodKills', 'zodDmg', 'zodBest', 'zodGems']) s[k] = s[k] || 0;   // Созвездие (C291)
   s.debt = s.debt || null; for (const k of ['debtN', 'debtSum', 'debtCut', 'debtPaid', 'debtHalves', 'debtCalled']) s[k] = s[k] || 0;   // Отсрочка (C281)
   s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts
   for (const k of ['burrSpot', 'burrThrown', 'burrStuck', 'burrPeak', 'burrExtra', 'burrShed']) s[k] = s[k] || 0;
@@ -26225,6 +26313,49 @@ function createRenderer(canvas) {
     for (const [x, y] of pts) { l.fillStyle = '#1a1226'; l.fillRect(x - 1, y, 2, 1); l.fillRect(x - 1, y - 1, 1, 1); l.fillRect(x + 1, y - 1, 1, 1); l.fillStyle = '#b496f0'; l.fillRect(x, y - 1, 1, 1); }
     l.globalAlpha = 1;
   }
+  // Созвездие: a thread of light, dotted pixels creeping from (x0, y0) to (x1, y1); `q` of it is drawn
+  function starThread(x0, y0, x1, y1, q, t, bright) {
+    const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), m = Math.round(n * q), run = Math.floor(t * 14);
+    for (let i = 0; i <= m; i++) {
+      const k = (((i - run) % 7) + 7) % 7;
+      l.fillStyle = k === 0 ? '#ffffff' : k < 3 || bright ? '#a9cdff' : '#4a78d8';
+      l.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1);
+    }
+  }
+  // the threads on the ground from star to star, a pool of light under each; the full figure's outline runs round before it flares
+  function zodiacGround(s, X, Y) {
+    const Z = CONFIG.omen.zodiac, z = s.zodiac, S = z.stars, n = S.length;
+    if (!n) return;
+    l.globalCompositeOperation = 'lighter';
+    for (const p of S) glow(X(p.x), Y(p.y), 16, 'rgba(90,140,255,A)', 0.5 * zodiacFade(s, p));
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 1; i < n; i++) {
+      l.globalAlpha = 0.8 * zodiacFade(s, S[i - 1]);
+      starThread(X(S[i - 1].x), Y(S[i - 1].y), X(S[i].x), Y(S[i].y), Math.min(1, (s.t - S[i].t) / 0.3), s.t, false);
+    }
+    if (z.shut) {
+      const H = zodiacHull(S), k = Math.max(0, Math.min(1, 1 - (z.shut - s.t) / Z.close));
+      l.globalAlpha = 0.16 * k; l.fillStyle = '#7fa4ff'; l.beginPath(); H.forEach((p, i) => i ? l.lineTo(X(p.x), Y(p.y)) : l.moveTo(X(p.x), Y(p.y))); l.closePath(); l.fill();
+      l.globalAlpha = 1;
+      H.forEach((p, i) => { const q = H[(i + 1) % H.length]; starThread(X(p.x), Y(p.y), X(q.x), Y(q.y), k, s.t, true); });
+    }
+    l.globalAlpha = 1;
+  }
+  // a star blinks through its last three seconds
+  function zodiacFade(s, p) {
+    const left = CONFIG.omen.zodiac.life - (s.t - p.t);
+    return s.zodiac.shut || left > 3 ? 1 : Math.floor(left * 5) % 2 ? 0.35 : 0.9;
+  }
+  // the stars themselves hang over the crowd, dropping in from above
+  function zodiacStars(s, X, Y) {
+    for (const p of s.zodiac.stars) {
+      const a = s.t - p.t, x = Math.round(X(p.x)), y = Math.round(Y(p.y) - 14 - Math.max(0, 1 - a / 0.25) * 26 + Math.sin(s.t * 2.5 + p.x) * 1.2), f = zodiacFade(s, p);
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 15, 'rgba(120,170,255,A)', 0.8 * f); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 0.45 * f; l.fillStyle = '#a9cdff'; for (let j = y + 7; j < Y(p.y); j += 2) l.fillRect(x, j, 1, 1);
+      l.globalAlpha = f; const sp = SP.zodStar[(Math.floor(s.t * 6 + p.t * 3) % 4)]; l.drawImage(sp.n, x - 8, y - 8);
+    }
+    l.globalAlpha = 1;
+  }
   // Сухостой: the turn that lays the tree along the way it falls (from standing, its crown up the screen)
   const dwTurn = k => { const a = Math.atan2(k.uy, k.ux) + Math.PI / 2; return a > Math.PI ? a - 2 * Math.PI : a; };
   // while it creaks, a band of dots on the ground where the trunk will come down, warmer as it goes; then the trunk lies
@@ -29217,6 +29348,7 @@ function createRenderer(canvas) {
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
+    if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -31088,6 +31220,7 @@ function createRenderer(canvas) {
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
+        if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
         for (const p of s.props) if (!p.dead) light(X(p.x), Y(p.y) - 12, 34 + (Math.floor(now * 6 + p.seed * 5) % 3) * 2, 0.95);   // lanterns light the night
@@ -31160,6 +31293,7 @@ function createRenderer(canvas) {
           else if (f.type === 'mothfire') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'mothlight') light(X(f.x), Y(f.y), 22, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
+          else if (f.type === 'zodiac') light(X(f.x), Y(f.y), Math.min(110, 20 + Math.max(...f.pts.map(p => Math.hypot(p.x - f.x, p.y - f.y))) * PPU), 0.9 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
@@ -31205,6 +31339,7 @@ function createRenderer(canvas) {
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
+    if (s.zodiac && !s.over) zodiacStars(s, X, Y);   // Созвездие
     if (s.thralls) drawThralls(s, X, Y);
     if (s.murkN) drawMurkMarks(s, X, Y);
     drawRings(s, X, Y);
@@ -31597,6 +31732,32 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'zodiac') {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star
+        const k = f.t / f.life, a = 1 - k, H = f.pts, flash = Math.max(0, 1 - f.t / 0.18);
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (const p of H) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+        l.beginPath(); H.forEach((p, i) => i ? l.lineTo(X(p.x), Y(p.y)) : l.moveTo(X(p.x), Y(p.y))); l.closePath();
+        l.globalCompositeOperation = 'lighter';
+        l.fillStyle = `rgba(110,150,255,${(0.3 * a * a + 0.35 * flash).toFixed(3)})`; l.fill();
+        l.lineJoin = 'round';
+        l.strokeStyle = `rgba(80,130,255,${(0.8 * a).toFixed(3)})`; l.lineWidth = 4; l.stroke();
+        l.strokeStyle = `rgba(230,243,255,${(0.95 * a).toFixed(3)})`; l.lineWidth = 1; l.stroke();
+        l.lineJoin = 'miter';
+        const dust = Math.min(90, Math.round((x1 - x0) * (y1 - y0) / 60));
+        for (let i = 0; i < dust; i++) {   // star dust
+          const x = x0 + hash(i, 11) * (x1 - x0), y = y0 + hash(i, 23) * (y1 - y0);
+          if (!inZodiac(H, x, y, 0)) continue;
+          const rise = k * (10 + 16 * hash(i, 5)), px = Math.round(X(x)), py = Math.round(Y(y) - rise), tw = Math.floor(f.t * 12 + i) % 3;
+          l.fillStyle = `rgba(${tw ? '169,205,255' : '255,255,255'},${(0.9 * a).toFixed(3)})`;
+          l.fillRect(px, py, 1, 1); if (tw === 0 && i % 3 === 0) { l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3); }
+        }
+        for (const p of H) {   // the rays
+          const hgt = Math.round(46 * Math.min(1, k * 5) * a), px = Math.round(X(p.x)), py = Math.round(Y(p.y));
+          glow(px, py, 14, 'rgba(120,170,255,A)', 0.7 * a);
+          l.fillStyle = `rgba(120,170,255,${(0.45 * a).toFixed(3)})`; l.fillRect(px - 1, py - hgt, 3, hgt);
+          l.fillStyle = `rgba(255,255,255,${(0.85 * a).toFixed(3)})`; l.fillRect(px, py - hgt - 3, 1, hgt + 3);
+        }
+        l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'seineburst') {   // …and bursts: a golden ring, the torn strands and the corks fly, how many it held
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, Q = CONFIG.props.seine.squash, R1 = f.r * PPU, q = Math.min(1, k / 0.4), R = R1 * (0.4 + 0.95 * Math.sqrt(q));
         if (k < 0.3) { l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, R1 * 1.3, 'rgba(255,205,100,A)', 0.9 * (1 - k / 0.3)); l.globalCompositeOperation = 'source-over'; }
@@ -35230,6 +35391,14 @@ function createAudio() {
     burrup:   [400, () => { scrape(0.22, 0.012); for (let i = 0; i < 3; i++) tone(1800 + i * 300, 1500 + i * 300, 0.025, 'square', 0.0025, i * 0.07); }],   // Репейная элита bristles: a dry crackle of spines
     burrthrow: [300, () => { puff(0.14, 0.016); tone(700, 260, 0.16, 'triangle', 0.006); tone(900, 340, 0.14, 'triangle', 0.004, 0.05); }],   // the fan of burrs flies: a soft whoosh
     burrstick: [200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, 'square', 0.004); tone(180, 120, 0.06, 'sine', 0.01); }],   // a burr catches on the hero: a scratchy snag
+    // Созвездие: each star rings one step higher, the last runs up and round the figure, then it flares
+    zodstar1: [100, () => { tone(1047, 1047, 0.28, 'sine', 0.014); tone(2093, 2093, 0.14, 'triangle', 0.004, 0.02); }],
+    zodstar2: [100, () => { tone(1175, 1175, 0.28, 'sine', 0.014); tone(2349, 2349, 0.14, 'triangle', 0.004, 0.02); }],
+    zodstar3: [100, () => { tone(1319, 1319, 0.28, 'sine', 0.015); tone(2637, 2637, 0.14, 'triangle', 0.004, 0.02); }],
+    zodstar4: [100, () => { tone(1568, 1568, 0.3, 'sine', 0.015); tone(3136, 3136, 0.14, 'triangle', 0.004, 0.02); }],
+    zodshut: [300, () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.009, i * 0.06)); tone(260, 520, 0.38, 'sine', 0.02); }],
+    zodflare: [300, () => { [523, 784, 1047, 1568].forEach((f, i) => tone(f, f * 0.995, 0.55 - i * 0.06, 'sine', 0.016 - i * 0.002, i * 0.01)); tone(140, 60, 0.3, 'sine', 0.05); puff(0.22, 0.03); }],
+    zodflarebig: [300, () => { [392, 523, 784, 1047, 1568].forEach((f, i) => tone(f, f * 0.995, 0.75 - i * 0.08, 'sine', 0.018 - i * 0.002, i * 0.01)); tone(130, 44, 0.42, 'sine', 0.08); puff(0.34, 0.045); }],
     debt:    [200, () => { [0, 0.05, 0.1, 0.16].forEach((d, i) => tone(2300 + i * 180, 1700 + i * 120, 0.035, 'sawtooth', 0.004, 0.06 + d)); tone(170, 90, 0.09, 'sine', 0.03, 0.26); }],   // Отсрочка: a quill scratches the wound down, the seal is pressed
     debthalf: [250, () => { roar(0.12, 0.02, 0.1); [880, 1319, 1760].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.012, 0.05 + i * 0.06)); }],   // half of it struck off: the sheet tears, a bright little chime
     debtpay: [250, () => { tone(420, 180, 0.12, 'square', 0.014); tone(150, 60, 0.22, 'sine', 0.05); roar(0.16, 0.03, 0.05); }],   // it falls due
@@ -35312,7 +35481,7 @@ function createAudio() {
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
-    'cut', 'clank', 'crush', 'strew', 'cattrip', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
+    'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
@@ -37764,6 +37933,7 @@ function heroStats() {
     ...((g.omens || []).includes('lamps') ? [['iOmenLamps', 'Находки из фонарей', String(g.lampFinds || 0), g.lampFinds || 0]] : []),
     ...((g.omens || []).includes('strew') ? [['iOmenStrew', 'Вспышки россыпи', String(g.strewN || 0), g.strewN || 0]] : []),
     ...((g.omens || []).includes('debt') ? [['iOmenDebt', 'Списано с ран', String(Math.round(g.debtCut || 0)), g.debtCut || 0]] : []),
+    ...((g.omens || []).includes('zodiac') ? [['iOmenZodiac', 'Урон созвездий', fmtNum(Math.round(g.zodDmg || 0)), g.zodN || 0]] : []),
     ...((g.omens || []).includes('cat') ? [['iOmenCat', 'Споткнулись о кошку', String(g.catTrips || 0), g.catTrips || 0]] : []),
     ...((g.omens || []).includes('year') && g.yearSeason >= 0 ? [['iOmenYear', 'Время года', YEAR_NAMES[g.yearSeason], 1]] : []),
     ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),
@@ -38156,7 +38326,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
