@@ -520,6 +520,10 @@ function createAudio() {
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
     leafmend: [900, () => { puff(0.18, 0.025); tone(523, 659, 0.22, 'triangle', 0.02, 0.03); tone(784, 880, 0.3, 'sine', 0.016, 0.12); }],   // Подорожник: a leafy rustle and a soft rising chime as the wound mends
+    // Часы с кукушкой: a wooden tick, a tock, then the call itself, a falling third over a puff of bellows
+    cucktick: [120, () => { tone(1900, 1500, 0.025, 'square', 0.009); tone(760, 700, 0.03, 'triangle', 0.016); }],
+    cucktock: [120, () => { tone(1400, 1100, 0.03, 'square', 0.009); tone(560, 510, 0.035, 'triangle', 0.018); }],
+    cuckoo: [300, () => { tone(988, 980, 0.15, 'sine', 0.05); tone(1976, 1960, 0.1, 'sine', 0.008); tone(784, 776, 0.24, 'sine', 0.052, 0.2); tone(1568, 1552, 0.14, 'sine', 0.007, 0.2); puff(0.12, 0.014); tone(520, 420, 0.04, 'square', 0.01); }],
     hornblow: [700, () => { tone(196, 198, 0.2, 'sawtooth', 0.02); tone(392, 394, 0.18, 'triangle', 0.012); tone(262, 264, 0.6, 'sawtooth', 0.024, 0.17); tone(523, 527, 0.5, 'triangle', 0.014, 0.17); tone(131, 132, 0.65, 'sine', 0.03, 0.17); puff(0.25, 0.018); }],   // Охотничий рог: a short call and a long one, «ту-туу»
     foxdodge: [160, () => { puff(0.12, 0.03); tone(1400, 520, 0.1, 'sine', 0.008); tone(260, 300, 0.03, 'triangle', 0.006, 0.06); tone(280, 320, 0.03, 'triangle', 0.005, 0.11); }],
     // Калёный наконечник: the shot punches through: a bright metal tick and a short hot hiss going on past

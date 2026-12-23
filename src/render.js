@@ -2660,6 +2660,23 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Часы с кукушкой: the clock comes down over the hero's head a moment before the hour, its pendulum going; at each call the
+  // doors stand open and the bird sings out, the hero aglow while his weapons hurry; then it is gone
+  function drawCuckoo(s, X, Y) {
+    const C = CONFIG.hero.cuckoo, h = s.hero, since = s.t - s.cuckAt, call = s.cuckLeft > 0 && since < C.beat * 1.5 || since < C.beat;
+    if (h.hp <= 0 || s.over) return;
+    const a = call ? 1 : s.cuckT <= C.warn ? Math.min(1, (C.warn - s.cuckT) / 0.25) : 1 - (since - C.beat) / C.shut;
+    if (a <= 0) return;
+    const hx = X(h.x), hy = Y(h.y) - heroUp(s);
+    if (s.cuckRush > 0) {
+      const k = Math.min(1, s.cuckRush / 0.15);
+      l.globalCompositeOperation = 'lighter'; glow(hx, hy - 4, 30, 'rgba(255,200,90,A)', 0.5 * k); l.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 10; i++) { const q = (s.t * 3 + i / 10) % 1, b = i * 2.4 + s.t * 6; l.globalAlpha = (1 - q) * k; l.fillStyle = i % 3 ? '#ffd86a' : '#ffffff'; l.fillRect(Math.round(hx + Math.cos(b) * (8 + q * 14)), Math.round(hy - 4 + Math.sin(b) * (6 + q * 10)), i % 2 ? 1 : 2, 1); }
+      l.globalAlpha = 1;
+    }
+    const kick = call && since < 0.12 ? 2 : 0, open = call ? (since < 0.17 || since > 0.22 && since < 0.46 ? 3 : 2) : s.cuckT <= C.warn ? s.cuckTk % 2 : 0;
+    spr('cuckoo', open, Math.round(hx), Math.round(hy - 46 - (1 - a) * (call || s.cuckT <= C.warn ? 14 : -6) - kick), h.facing < 0, false, Math.min(1, a));
+  }
   // …and all that is in the air about it: cones flying into the pipe, smoke, the whistle's plume, the jets of steam going
   // round; the wisps off the tea, and off the hero while it warms him
   function samAir(s, X, Y) {
@@ -7220,6 +7237,7 @@ function createRenderer(canvas) {
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+          else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -7255,6 +7273,7 @@ function createRenderer(canvas) {
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
+    if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
@@ -8788,6 +8807,17 @@ function createRenderer(canvas) {
           const a = i / 10 * 6.283 + f.seed * 7, d = 3 + 15 * Math.sqrt(k) * (0.7 + 0.3 * hash(i, 5));
           l.fillStyle = i % 2 ? '#e8ffff' : '#7fe0f0'; l.globalAlpha = 1 - k;
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 - 9 * k), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'cuckoo') {   // Часы с кукушкой: a gold ring runs out from the hero, two notes fly up off the clock
+        const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), cx = X(f.x), cy = Y(f.y), R = 10 + e * 46;
+        l.globalAlpha = 0.85 * (1 - k); l.strokeStyle = '#ffd86a'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 0.45 * (1 - k); l.strokeStyle = '#fff4c8'; l.beginPath(); l.ellipse(cx, cy + 4, R * 0.82, R * 0.51, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 2; i++) {
+          const q = f.t - i * 0.2; if (q < 0) continue;
+          const d = (f.n + i) % 2 ? 1 : -1, x = Math.round(cx + d * (18 + q * 26)), y = Math.round(cy - 56 - q * 26 + Math.sin(q * 14) * 2), c = i ? '#ffd86a' : '#ffffff';
+          l.globalAlpha = Math.max(0, 1 - q / 0.6);
+          l.fillStyle = '#2a1404'; l.fillRect(x - 1, y - 1, 5, 4); l.fillRect(x + 2, y - 7, 5, 8); l.fillStyle = c; l.fillRect(x, y, 3, 2); l.fillRect(x + 3, y - 6, 1, 7); l.fillRect(x + 4, y - 6, 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'hornblow') {   // Охотничий рог: he lifts the horn to his lips, its bell toward where he faces, and three

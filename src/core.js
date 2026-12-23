@@ -90,6 +90,7 @@ function createGame(seed, opts = {}) {
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
     samT: 1e9, samovar: null, samN: 0, samCones: 0, samBoils: 0, samCold: 0, samHits: 0, samKills: 0, samBest: 0, samShots: 0, samTeas: 0, briskT: 0,   // Самовар: the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
@@ -551,7 +552,9 @@ function stepGame(s, dt, input) {
   if (s.pend || s.t >= s.pendT) pendSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
-  weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
+  const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
+  weaponSystem(s, wdt);
+  if (st.cuckoo > 0 && cuckooSystem(s, dt)) for (let i = 0; i < CONFIG.hero.cuckoo.extra; i++) weaponSystem(s, wdt);   // Часы с кукушкой
   if (s.fliesT > 0) fliesSystem(s, dt);
   if (s.cache) cacheSystem(s, dt);
   captiveSystem(s, dt);
@@ -9303,6 +9306,25 @@ function stasisSystem(s, dt) {
   return s.stasisT > 0 ? dt * C.slow : dt;
 }
 
+function cuckooSystem(s, dt) {   // Часы с кукушкой: true while the weapons hurry
+  const C = CONFIG.hero.cuckoo, h = s.hero, t0 = s.cuckT;
+  s.cuckRush = Math.max(0, s.cuckRush - dt);
+  s.cuckT -= dt;
+  if (t0 > C.warn && s.cuckT <= C.warn) {
+    if (nearestTo(s, h.x, h.y, C.near)) { s.cuckTk = 0; s.events.push('cucktick'); }
+    else s.cuckT = t0;   // nobody about: the hands wait
+  } else if (s.cuckT <= C.warn && s.cuckT > 0) {
+    const k = Math.floor((C.warn - s.cuckT) / C.warn * 4);
+    if (k > s.cuckTk) { s.cuckTk = k; s.events.push(k % 2 ? 'cucktock' : 'cucktick'); }
+  }
+  if (s.cuckT <= 0) { s.cuckT += C.every; s.cuckLeft = s.stats.cuckoo; s.cuckBeat = 0; s.cuckN++; }
+  if (s.cuckLeft > 0 && (s.cuckBeat -= dt) <= 0) {
+    s.cuckLeft--; s.cuckBeat += C.beat; s.cuckRush = C.rush; s.cuckAt = s.t; s.cuckCalls++;
+    addFx(s, { type: 'cuckoo', x: h.x, y: h.y, n: s.cuckLeft, t: 0, life: 0.7 });
+    s.events.push('cuckoo');
+  }
+  return s.cuckRush > 0;
+}
 function weaselSystem(s, dt) {
   const h = s.hero, W = CONFIG.hero.weasel, lv = s.stats.weasel;
   const hx = h.x - (h.facing || 1) * W.home, hy = h.y + 4;
@@ -10709,6 +10731,7 @@ function loadRun(json) {
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  s.cuckT = s.cuckT ?? CONFIG.hero.cuckoo.first; s.cuckAt = s.cuckAt ?? -1e9; for (const k of ['cuckLeft', 'cuckBeat', 'cuckRush', 'cuckTk', 'cuckN', 'cuckCalls']) s[k] = s[k] || 0;   // and before the cuckoo clock (C285)
   for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
   s.samT = s.samT ?? (MAPS[s.mapId].samovar ? s.t + 30 : 1e9); s.samovar = s.samovar || null; for (const k of ['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas', 'briskT']) s[k] = s[k] || 0;   // and before the samovar (C284)

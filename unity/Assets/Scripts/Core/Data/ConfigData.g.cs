@@ -45,6 +45,7 @@ namespace Twilight.Core
                     shell = new CfgHeroShell { chance = 0.1, chancePer = 0.1, dmg = 14.0, dmgPer = 6.0, speed = 220.0, seek = 40.0 },
                     veil = new CfgHeroVeil { r = 26.0, rPer = 3.0, slow = 0.25, slowPer = 0.07 },
                     plantain = new CfgHeroPlantain { share = 0.25, sharePer = 0.07, wait = 1.0, rate = 8.0, cap = 0.3 },
+                    cuckoo = new CfgHeroCuckoo { first = 5.0, every = 15.0, warn = 1.2, beat = 0.7, rush = 0.3, extra = 4.0, near = 130.0, shut = 0.5 },
                     horn = new CfgHeroHorn { need = 30.0, needPer = -4.0, rest = 6.0, restPer = -0.5, r = 54.0, rPer = 6.0, kb = 150.0, fear = 4.0 },
                     paw = new CfgHeroPaw
                     {
@@ -2656,6 +2657,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Каждые 30 врагов, сражённых одной серией (без раны и без передышки), ты трубишь в рог, но не чаще раза в 6 секунд: враги вокруг отлетают и в страхе разбегаются. С уровнем трубишь чаще",
                 } },
+                { "cuckoo", new PassiveDef
+                {
+                    name = "Часы с кукушкой",
+                    icon = "iCuckoo",
+                    max = 5.0,
+                    stat = "cuckoo",
+                    per = 1.0,
+                    text = "Раз в 15 секунд кукует кукушка, и на каждое «ку-ку» всё твоё оружие бьёт наперебой. С уровнем кукует дольше",
+                } },
                 { "feather", new PassiveDef
                 {
                     name = "Перо буревестника",
@@ -2674,6 +2684,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                cuckoo = 0.0,
                 leafHeap = 0.0,
                 dollMelt = 0.0,
                 horn = 0.0,

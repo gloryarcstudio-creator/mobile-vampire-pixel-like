@@ -3897,6 +3897,12 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iCuckoo: p => {   // Часы с кукушкой: a little carved house with a steep roof, a white dial, the bird leaning out of its door
+    const W = ['#2c160a', '#6a3a1a', '#9a5e2c', '#c88a48', '#ecbc78'];
+    PF.box(p, 3, 6, 10, 7, W.slice(0, 4)); PF.poly(p, [[8, 0], [16, 7], [14, 8.6], [8, 3.4], [2, 8.6], [0, 7]], ['#1c3a20', '#2e6a34', '#4c9a48', '#84cc68'], { bias: 0.5 });
+    PF.ellipse(p, 8, 9.6, 3, 3, ['#c8b088', '#f4e8c8', '#fffaea']); PF.line(p, 8, 9, 8, 7.6, '#3a1a10'); PF.line(p, 8, 9, 9.4, 9.8, '#3a1a10');
+    PF.line(p, 8, 13, 8, 14, W[1]); PF.ellipse(p, 8, 14.8, 1.6, 1.4, ['#a06a10', '#ffc83a', '#fff0a0']);   // the pendulum
+    PF.box(p, 5, 3, 6, 4, ['#120808', '#1c0e0c', '#241210']); PF.ellipse(p, 8, 4.8, 2.4, 2.2, ['#3a5a86', '#6a9cd4', '#d4ecff'], { bias: 0.5 }); PF.px(p, 9, 4, '#101018'); PF.px(p, 10, 4, '#ffc23a'); PF.px(p, 11, 4, '#ffb030'); PF.px(p, 10, 5, '#ff8a1c'); },
   iHorn: p => {   // Охотничий рог: a curved cow-horn hunting horn, from its small mouthpiece low on the left up to the wide bell on
     // the right, two brass bands round it and a leather strap slung under it; the bell's dark mouth faces right
     const HN = ['#3a2210', '#8a5a2a', '#c89452', '#ecc888', '#fff2d0'], BR = ['#4a2e08', '#a06a1a', '#e8b040', '#fff4a8'];
@@ -6311,6 +6317,37 @@ function mkRick(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Часы с кукушкой over the hero's head. Frames 0 and 1: shut, the pendulum left and right; 2 and 3: the doors open and the
+// cuckoo out on its perch, beak shut and open
+const CKWOOD = ['#2c160a', '#5e3216', '#8e5426', '#bc7e40', '#e6b46e'], CKROOF = ['#183420', '#2a5e34', '#469048', '#7cc464'], CKBIRD = ['#2c4468', '#4a74a8', '#7eaad8', '#d0e8fa'], CKCONE = ['#3a1e0c', '#74421e', '#a8693a', '#d69a5c'];
+function mkCuckoo(f) {
+  const p = PF.create(38, 48), cx = 19, sw = f === 0 ? -3 : f === 1 ? 3 : 0;
+  // the pendulum, and two pine cones for weights on their chains
+  PF.line(p, cx, 32, cx + sw, 40, CKWOOD[1]); PF.ellipse(p, cx + sw, 41.6, 2.8, 2.8, ['#8a5a10', '#e0a020', '#ffe07a'], { bias: 0.4 });
+  for (const d of [-1, 1]) { const x = cx + d * 7.5, y = d < 0 ? 37 : 40; for (let v = 32; v < y; v += 2) PF.px(p, Math.floor(x), v, '#d8b060'); PF.ellipse(p, x, y + 2.6, 2, 3.4, CKCONE, { bias: 0.4 }); PF.px(p, Math.floor(x) - 1, y + 2, CKCONE[0]); PF.px(p, Math.floor(x), y + 4, CKCONE[0]); }
+  // the house: walls, a dial with its hands, a carved leaf at each side, the steep green roof
+  PF.box(p, cx - 9, 14, 18, 18, CKWOOD.slice(0, 4)); PF.box(p, cx - 11, 31, 22, 2, CKWOOD.slice(1)); PF.line(p, cx - 8, 15, cx - 8, 30, CKWOOD[4]);
+  PF.ellipse(p, cx, 25, 6, 6, ['#b89868', '#f0e0b8', '#fffaea'], { bias: 0.6 });
+  for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; PF.px(p, Math.floor(cx + Math.sin(a) * 4.6), Math.floor(25 - Math.cos(a) * 4.6), '#8a3a20'); }
+  PF.line(p, cx, 25, cx, 21, '#2a1210'); PF.line(p, cx, 25, cx + 2, 26, '#2a1210'); PF.px(p, cx, 25, '#d8a030');
+  for (const d of [-1, 1]) { PF.ellipse(p, cx + d * 10, 23, 2, 3.6, CKROOF.slice(1)); PF.px(p, Math.floor(cx + d * 10), 22, CKROOF[3]); PF.px(p, Math.floor(cx + d * 10), 28, '#e04a3a'); }
+  PF.poly(p, [[cx, 0], [cx + 16, 15], [cx + 13, 18], [cx, 6], [cx - 13, 18], [cx - 16, 15]], CKROOF, { bias: 0.5 });
+  PF.poly(p, [[cx, 5], [cx + 9, 14.4], [cx - 9, 14.4]], CKWOOD.slice(0, 4), { bias: 0.5 });
+  PF.ellipse(p, cx, 1.8, 1.8, 1.8, ['#8a2a1a', '#e04a3a', '#ff9a7a']);
+  if (f < 2) { PF.box(p, cx - 3, 10, 6, 7, CKWOOD.slice(1)); PF.line(p, cx, 10, cx, 16, CKWOOD[0]); PF.px(p, cx - 1, 13, '#ffd860'); PF.px(p, cx + 1, 13, '#ffd860'); }
+  else {   // open: the dark doorway, a leaf of the door to each side, the bird leaning out
+    PF.box(p, cx - 4, 9, 8, 8, ['#0c0608', '#180c0c', '#201010', '#281412']); PF.box(p, cx - 7, 9, 3, 8, CKWOOD.slice(1)); PF.box(p, cx + 4, 9, 3, 8, CKWOOD.slice(1));
+    PF.line(p, cx - 4, 17, cx + 7, 17, CKWOOD[4]);
+    PF.poly(p, [[cx - 6, 16], [cx - 1, 11.6], [cx + 1, 15.6]], CKBIRD.slice(0, 3));   // its tail behind
+    PF.ellipse(p, cx + 1.4, 13.6, 4, 3.6, CKBIRD, { bias: 0.4 }); PF.ellipse(p, cx + 2.4, 15, 2.6, 2, ['#c8c0b0', '#f4eee0', '#ffffff']);
+    PF.px(p, cx + 1, 15, CKBIRD[1]); PF.px(p, cx + 3, 16, CKBIRD[1]);
+    PF.ellipse(p, cx + 4.4, 9.8, 3, 2.8, CKBIRD, { bias: 0.45 }); PF.px(p, cx + 5, 9, '#0c0a12'); PF.px(p, cx + 5, 8, '#ffffff');
+    if (f === 3) { for (const [x, y, c] of [[7, 9, 0], [8, 8, 0], [9, 8, 0], [10, 7, 0], [7, 11, 1], [8, 11, 1], [9, 12, 1]]) PF.px(p, cx + x, y, c ? '#e8801c' : '#ffb030'); PF.px(p, cx + 7, 10, '#c03a3a'); PF.px(p, cx + 8, 10, '#c03a3a'); }
+    else { PF.line(p, cx + 7, 10, cx + 10, 10, '#ffb030'); PF.px(p, cx + 7, 11, '#e8801c'); }
+  }
+  return PF.outline(p, { color: '#141018' });
+}
+
 // Самовар: the mowers' samovar on a sawn stump, a white cloth with a red woven hem over it. A pot-bellied brass body with
 // two handles and a tap, a crown on top and the pipe through the middle; the firebox shows through four vents at its foot.
 // Frame 0 cold, 1 with a fire in it, 2 at the boil (red-hot, its lid up), 3 the tea ready: a painted teapot on its crown, a
@@ -8080,6 +8117,7 @@ const SPRITES = {
   sheaf:     { n: 1, make: mkSheaf },
   rick:      { n: 3, make: mkRick },
   samovar:   { n: 4, make: mkSamovar },
+  cuckoo:    { n: 4, make: mkCuckoo },
   sundew:    { n: 1, make: mkSundew },
   sundewBase: { n: 2, make: mkSundewBase },
   sundewHead: { n: 8, make: mkSundewHead },

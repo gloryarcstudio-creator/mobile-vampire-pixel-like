@@ -47,6 +47,27 @@ namespace Twilight.Core
             return s.stasisT > 0 ? dt * C.slow : dt;
         }
 
+        internal static bool cuckooSystem(Game s, double dt)   // Часы с кукушкой: true while the weapons hurry
+        {
+          var C = CONFIG.hero.cuckoo; var h = s.hero; double t0 = s.cuckT;
+          s.cuckRush = Max(0, s.cuckRush - dt);
+          s.cuckT -= dt;
+          if (t0 > C.warn && s.cuckT <= C.warn) {
+            if (nearestTo(s, h.x, h.y, C.near) != null) { s.cuckTk = 0; s.events.Add("cucktick"); }
+            else s.cuckT = t0;   // nobody about: the hands wait
+          } else if (s.cuckT <= C.warn && s.cuckT > 0) {
+            double k = Floor((C.warn - s.cuckT) / C.warn * 4);
+            if (k > s.cuckTk) { s.cuckTk = k; s.events.Add(k % 2 != 0 ? "cucktock" : "cucktick"); }
+          }
+          if (s.cuckT <= 0) { s.cuckT += C.every; s.cuckLeft = s.stats.cuckoo; s.cuckBeat = 0; s.cuckN++; }
+          if (s.cuckLeft > 0 && (s.cuckBeat -= dt) <= 0) {
+            s.cuckLeft--; s.cuckBeat += C.beat; s.cuckRush = C.rush; s.cuckAt = s.t; s.cuckCalls++;
+            addFx(s, new Fx { type = "cuckoo", x = h.x, y = h.y, n = s.cuckLeft, t = 0, life = 0.7 });
+            s.events.Add("cuckoo");
+          }
+          return s.cuckRush > 0;
+        }
+
         // Свисток ласки: the weasel trots at the hero's heels ('home'); when its time comes it picks the best gem lying beyond the
         // magnet's reach and runs to where it lies ('run'), sends every gem near there flying to the hero (as the magnet would) and
         // runs back ('back'). Nothing can hurt it, and it touches no foe

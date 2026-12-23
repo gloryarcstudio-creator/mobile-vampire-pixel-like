@@ -1529,6 +1529,8 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.7 - 9 * k), T(i % 3) ? 1 : 2, T(i % 3) ? 1 : 2);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "cuckoo") {   // Часы с кукушкой
+            cuckFx(f, X, Y);
           } else if (f.type == "hornblow") {   // Охотничий рог: he lifts the horn to his lips, its bell toward where he faces, and three
             // brass rings of sound roll out to its reach, broken like a call carried on the wind
             var k = f.t / f.life; var cx = X(f.x); var cy = Y(f.y); var sd = f.flip ? -1 : 1;

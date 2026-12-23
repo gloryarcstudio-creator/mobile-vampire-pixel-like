@@ -789,6 +789,10 @@ const CONFIG = {
           // and never more than he is missing); once he has gone `wait` s unhurt, it mends back at `rate` health a second.
           // Another wound stops the mending and starts the wait again; any other healing fills the same gap first
           plantain: { share: 0.25, sharePer: 0.07, wait: 1, rate: 8, cap: 0.3 },
+          // Часы с кукушкой: every `every` s (the first `first` s after they were found) the clock ticks for `warn` s over the
+          // hero, then the cuckoo calls once a level, `beat` s apart; at each call every weapon works `extra` times more on top
+          // of its own pace for `rush` s. With no foe within `near` the hands wait. `shut` s it takes to fade
+          cuckoo: { first: 5, every: 15, warn: 1.2, beat: 0.7, rush: 0.3, extra: 4, near: 130, shut: 0.5 },
           // Охотничий рог: every need + needPer × (level − 1) foes felled in one streak (Серия: no wound, no pause over
           // CONFIG.streak.gap) the horn sounds, though never again within rest + restPer × (level − 1) s of the last call
           // (the count runs on meanwhile): every foe within (r + rPer × level) × area is thrown back kb (elites a third of
@@ -2291,10 +2295,13 @@ const PASSIVES = {
   // Охотничий рог: a long enough streak of felled foes sounds the horn, and the crowd round the hero scatters
   // (CONFIG.hero.horn, streakKill → hornBlow in core.js)
   horn:    { name: 'Охотничий рог', icon: 'iHorn', max: 5, stat: 'horn', per: 1, text: 'Каждые 30 врагов, сражённых одной серией (без раны и без передышки), ты трубишь в рог, но не чаще раза в 6 секунд: враги вокруг отлетают и в страхе разбегаются. С уровнем трубишь чаще' },
+  // Часы с кукушкой: every so often a cuckoo calls, and at each call every weapon strikes several times over (CONFIG.hero.cuckoo,
+  // cuckooSystem in core.js)
+  cuckoo:  { name: 'Часы с кукушкой', icon: 'iCuckoo', max: 5, stat: 'cuckoo', per: 1, text: 'Раз в 15 секунд кукует кукушка, и на каждое «ку-ку» всё твоё оружие бьёт наперебой. С уровнем кукует дольше' },
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -7410,6 +7417,12 @@ const ICON_MAKERS = {
     PF.poly(p, [[12, 4.5], [15.5, 2], [15.5, 6], [12, 7.5]], R.petalW, { flat: 0.8 });
     PF.poly(p, [[4.5, 2], [7.5, 0], [7.5, 3.5], [4.5, 4.5]], ['#5d8fb8', '#a9dcf5', '#dff4ff'], { flat: 0.8 });
     PF.line(p, 0, 14, 4, 14, R.ice[3]); PF.line(p, 1, 15.5, 5, 15.5, R.ice[2]); },
+  iCuckoo: p => {   // Часы с кукушкой: a little carved house with a steep roof, a white dial, the bird leaning out of its door
+    const W = ['#2c160a', '#6a3a1a', '#9a5e2c', '#c88a48', '#ecbc78'];
+    PF.box(p, 3, 6, 10, 7, W.slice(0, 4)); PF.poly(p, [[8, 0], [16, 7], [14, 8.6], [8, 3.4], [2, 8.6], [0, 7]], ['#1c3a20', '#2e6a34', '#4c9a48', '#84cc68'], { bias: 0.5 });
+    PF.ellipse(p, 8, 9.6, 3, 3, ['#c8b088', '#f4e8c8', '#fffaea']); PF.line(p, 8, 9, 8, 7.6, '#3a1a10'); PF.line(p, 8, 9, 9.4, 9.8, '#3a1a10');
+    PF.line(p, 8, 13, 8, 14, W[1]); PF.ellipse(p, 8, 14.8, 1.6, 1.4, ['#a06a10', '#ffc83a', '#fff0a0']);   // the pendulum
+    PF.box(p, 5, 3, 6, 4, ['#120808', '#1c0e0c', '#241210']); PF.ellipse(p, 8, 4.8, 2.4, 2.2, ['#3a5a86', '#6a9cd4', '#d4ecff'], { bias: 0.5 }); PF.px(p, 9, 4, '#101018'); PF.px(p, 10, 4, '#ffc23a'); PF.px(p, 11, 4, '#ffb030'); PF.px(p, 10, 5, '#ff8a1c'); },
   iHorn: p => {   // Охотничий рог: a curved cow-horn hunting horn, from its small mouthpiece low on the left up to the wide bell on
     // the right, two brass bands round it and a leather strap slung under it; the bell's dark mouth faces right
     const HN = ['#3a2210', '#8a5a2a', '#c89452', '#ecc888', '#fff2d0'], BR = ['#4a2e08', '#a06a1a', '#e8b040', '#fff4a8'];
@@ -9824,6 +9837,37 @@ function mkRick(f) {
   return PF.outline(p, { color: '#141626' });
 }
 
+// Часы с кукушкой over the hero's head. Frames 0 and 1: shut, the pendulum left and right; 2 and 3: the doors open and the
+// cuckoo out on its perch, beak shut and open
+const CKWOOD = ['#2c160a', '#5e3216', '#8e5426', '#bc7e40', '#e6b46e'], CKROOF = ['#183420', '#2a5e34', '#469048', '#7cc464'], CKBIRD = ['#2c4468', '#4a74a8', '#7eaad8', '#d0e8fa'], CKCONE = ['#3a1e0c', '#74421e', '#a8693a', '#d69a5c'];
+function mkCuckoo(f) {
+  const p = PF.create(38, 48), cx = 19, sw = f === 0 ? -3 : f === 1 ? 3 : 0;
+  // the pendulum, and two pine cones for weights on their chains
+  PF.line(p, cx, 32, cx + sw, 40, CKWOOD[1]); PF.ellipse(p, cx + sw, 41.6, 2.8, 2.8, ['#8a5a10', '#e0a020', '#ffe07a'], { bias: 0.4 });
+  for (const d of [-1, 1]) { const x = cx + d * 7.5, y = d < 0 ? 37 : 40; for (let v = 32; v < y; v += 2) PF.px(p, Math.floor(x), v, '#d8b060'); PF.ellipse(p, x, y + 2.6, 2, 3.4, CKCONE, { bias: 0.4 }); PF.px(p, Math.floor(x) - 1, y + 2, CKCONE[0]); PF.px(p, Math.floor(x), y + 4, CKCONE[0]); }
+  // the house: walls, a dial with its hands, a carved leaf at each side, the steep green roof
+  PF.box(p, cx - 9, 14, 18, 18, CKWOOD.slice(0, 4)); PF.box(p, cx - 11, 31, 22, 2, CKWOOD.slice(1)); PF.line(p, cx - 8, 15, cx - 8, 30, CKWOOD[4]);
+  PF.ellipse(p, cx, 25, 6, 6, ['#b89868', '#f0e0b8', '#fffaea'], { bias: 0.6 });
+  for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; PF.px(p, Math.floor(cx + Math.sin(a) * 4.6), Math.floor(25 - Math.cos(a) * 4.6), '#8a3a20'); }
+  PF.line(p, cx, 25, cx, 21, '#2a1210'); PF.line(p, cx, 25, cx + 2, 26, '#2a1210'); PF.px(p, cx, 25, '#d8a030');
+  for (const d of [-1, 1]) { PF.ellipse(p, cx + d * 10, 23, 2, 3.6, CKROOF.slice(1)); PF.px(p, Math.floor(cx + d * 10), 22, CKROOF[3]); PF.px(p, Math.floor(cx + d * 10), 28, '#e04a3a'); }
+  PF.poly(p, [[cx, 0], [cx + 16, 15], [cx + 13, 18], [cx, 6], [cx - 13, 18], [cx - 16, 15]], CKROOF, { bias: 0.5 });
+  PF.poly(p, [[cx, 5], [cx + 9, 14.4], [cx - 9, 14.4]], CKWOOD.slice(0, 4), { bias: 0.5 });
+  PF.ellipse(p, cx, 1.8, 1.8, 1.8, ['#8a2a1a', '#e04a3a', '#ff9a7a']);
+  if (f < 2) { PF.box(p, cx - 3, 10, 6, 7, CKWOOD.slice(1)); PF.line(p, cx, 10, cx, 16, CKWOOD[0]); PF.px(p, cx - 1, 13, '#ffd860'); PF.px(p, cx + 1, 13, '#ffd860'); }
+  else {   // open: the dark doorway, a leaf of the door to each side, the bird leaning out
+    PF.box(p, cx - 4, 9, 8, 8, ['#0c0608', '#180c0c', '#201010', '#281412']); PF.box(p, cx - 7, 9, 3, 8, CKWOOD.slice(1)); PF.box(p, cx + 4, 9, 3, 8, CKWOOD.slice(1));
+    PF.line(p, cx - 4, 17, cx + 7, 17, CKWOOD[4]);
+    PF.poly(p, [[cx - 6, 16], [cx - 1, 11.6], [cx + 1, 15.6]], CKBIRD.slice(0, 3));   // its tail behind
+    PF.ellipse(p, cx + 1.4, 13.6, 4, 3.6, CKBIRD, { bias: 0.4 }); PF.ellipse(p, cx + 2.4, 15, 2.6, 2, ['#c8c0b0', '#f4eee0', '#ffffff']);
+    PF.px(p, cx + 1, 15, CKBIRD[1]); PF.px(p, cx + 3, 16, CKBIRD[1]);
+    PF.ellipse(p, cx + 4.4, 9.8, 3, 2.8, CKBIRD, { bias: 0.45 }); PF.px(p, cx + 5, 9, '#0c0a12'); PF.px(p, cx + 5, 8, '#ffffff');
+    if (f === 3) { for (const [x, y, c] of [[7, 9, 0], [8, 8, 0], [9, 8, 0], [10, 7, 0], [7, 11, 1], [8, 11, 1], [9, 12, 1]]) PF.px(p, cx + x, y, c ? '#e8801c' : '#ffb030'); PF.px(p, cx + 7, 10, '#c03a3a'); PF.px(p, cx + 8, 10, '#c03a3a'); }
+    else { PF.line(p, cx + 7, 10, cx + 10, 10, '#ffb030'); PF.px(p, cx + 7, 11, '#e8801c'); }
+  }
+  return PF.outline(p, { color: '#141018' });
+}
+
 // Самовар: the mowers' samovar on a sawn stump, a white cloth with a red woven hem over it. A pot-bellied brass body with
 // two handles and a tap, a crown on top and the pipe through the middle; the firebox shows through four vents at its foot.
 // Frame 0 cold, 1 with a fire in it, 2 at the boil (red-hot, its lid up), 3 the tea ready: a painted teapot on its crown, a
@@ -11593,6 +11637,7 @@ const SPRITES = {
   sheaf:     { n: 1, make: mkSheaf },
   rick:      { n: 3, make: mkRick },
   samovar:   { n: 4, make: mkSamovar },
+  cuckoo:    { n: 4, make: mkCuckoo },
   sundew:    { n: 1, make: mkSundew },
   sundewBase: { n: 2, make: mkSundewBase },
   sundewHead: { n: 8, make: mkSundewHead },
@@ -11928,6 +11973,7 @@ function createGame(seed, opts = {}) {
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
     lshadeT: 1e9, lshade: null, lshadeN: 0, lshadeHeld: 0, lshadeBest: 0, lshadeSndT: -9,   // Долгая тень: the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard   // Сугробы: foes' shots buried in the snow, when the last one was heard
+    cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
     samT: 1e9, samovar: null, samN: 0, samCones: 0, samBoils: 0, samCold: 0, samHits: 0, samKills: 0, samBest: 0, samShots: 0, samTeas: 0, briskT: 0,   // Самовар: the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
@@ -12389,7 +12435,9 @@ function stepGame(s, dt, input) {
   if (s.pend || s.t >= s.pendT) pendSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (st.mark > 0 || s.markId != null) markSystem(s);
-  weaponSystem(s, dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1));   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
+  const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
+  weaponSystem(s, wdt);
+  if (st.cuckoo > 0 && cuckooSystem(s, dt)) for (let i = 0; i < CONFIG.hero.cuckoo.extra; i++) weaponSystem(s, wdt);   // Часы с кукушкой
   if (s.fliesT > 0) fliesSystem(s, dt);
   if (s.cache) cacheSystem(s, dt);
   captiveSystem(s, dt);
@@ -21141,6 +21189,25 @@ function stasisSystem(s, dt) {
   return s.stasisT > 0 ? dt * C.slow : dt;
 }
 
+function cuckooSystem(s, dt) {   // Часы с кукушкой: true while the weapons hurry
+  const C = CONFIG.hero.cuckoo, h = s.hero, t0 = s.cuckT;
+  s.cuckRush = Math.max(0, s.cuckRush - dt);
+  s.cuckT -= dt;
+  if (t0 > C.warn && s.cuckT <= C.warn) {
+    if (nearestTo(s, h.x, h.y, C.near)) { s.cuckTk = 0; s.events.push('cucktick'); }
+    else s.cuckT = t0;   // nobody about: the hands wait
+  } else if (s.cuckT <= C.warn && s.cuckT > 0) {
+    const k = Math.floor((C.warn - s.cuckT) / C.warn * 4);
+    if (k > s.cuckTk) { s.cuckTk = k; s.events.push(k % 2 ? 'cucktock' : 'cucktick'); }
+  }
+  if (s.cuckT <= 0) { s.cuckT += C.every; s.cuckLeft = s.stats.cuckoo; s.cuckBeat = 0; s.cuckN++; }
+  if (s.cuckLeft > 0 && (s.cuckBeat -= dt) <= 0) {
+    s.cuckLeft--; s.cuckBeat += C.beat; s.cuckRush = C.rush; s.cuckAt = s.t; s.cuckCalls++;
+    addFx(s, { type: 'cuckoo', x: h.x, y: h.y, n: s.cuckLeft, t: 0, life: 0.7 });
+    s.events.push('cuckoo');
+  }
+  return s.cuckRush > 0;
+}
 function weaselSystem(s, dt) {
   const h = s.hero, W = CONFIG.hero.weasel, lv = s.stats.weasel;
   const hx = h.x - (h.facing || 1) * W.home, hy = h.y + 4;
@@ -22547,6 +22614,7 @@ function loadRun(json) {
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
+  s.cuckT = s.cuckT ?? CONFIG.hero.cuckoo.first; s.cuckAt = s.cuckAt ?? -1e9; for (const k of ['cuckLeft', 'cuckBeat', 'cuckRush', 'cuckTk', 'cuckN', 'cuckCalls']) s[k] = s[k] || 0;   // and before the cuckoo clock (C285)
   for (const k of ['hornN', 'hornBlows', 'hornFoes', 'hornFrights', 'hornBest']) s[k] = s[k] || 0; s.hornAt = s.hornAt ?? -1e9;   // and before the hunting horn (C271)
   s.dwT = s.dwT ?? (MAPS[s.mapId].deadwood ? s.t + 30 : 1e9); s.dw = s.dw || null; for (const k of ['dwN', 'dwHits', 'dwFelled', 'dwCrushed', 'dwKills', 'dwHero', 'dwGone', 'dwBest']) s[k] = s[k] || 0;   // and before the dead trees (C270)
   s.samT = s.samT ?? (MAPS[s.mapId].samovar ? s.t + 30 : 1e9); s.samovar = s.samovar || null; for (const k of ['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas', 'briskT']) s[k] = s[k] || 0;   // and before the samovar (C284)
@@ -25515,6 +25583,23 @@ function createRenderer(canvas) {
       l.globalAlpha = al; l.fillStyle = '#1a0e06'; l.fillRect(x, y, 5, 6); l.fillStyle = on ? '#ff9a30' : '#6a5a48'; l.fillRect(x + 1, y + 1, 3, 4); if (on) { l.fillStyle = '#ffe6a0'; l.fillRect(x + 1, y + 1, 1, 2); }
     }
     l.globalAlpha = 1;
+  }
+  // Часы с кукушкой: the clock comes down over the hero's head a moment before the hour, its pendulum going; at each call the
+  // doors stand open and the bird sings out, the hero aglow while his weapons hurry; then it is gone
+  function drawCuckoo(s, X, Y) {
+    const C = CONFIG.hero.cuckoo, h = s.hero, since = s.t - s.cuckAt, call = s.cuckLeft > 0 && since < C.beat * 1.5 || since < C.beat;
+    if (h.hp <= 0 || s.over) return;
+    const a = call ? 1 : s.cuckT <= C.warn ? Math.min(1, (C.warn - s.cuckT) / 0.25) : 1 - (since - C.beat) / C.shut;
+    if (a <= 0) return;
+    const hx = X(h.x), hy = Y(h.y) - heroUp(s);
+    if (s.cuckRush > 0) {
+      const k = Math.min(1, s.cuckRush / 0.15);
+      l.globalCompositeOperation = 'lighter'; glow(hx, hy - 4, 30, 'rgba(255,200,90,A)', 0.5 * k); l.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 10; i++) { const q = (s.t * 3 + i / 10) % 1, b = i * 2.4 + s.t * 6; l.globalAlpha = (1 - q) * k; l.fillStyle = i % 3 ? '#ffd86a' : '#ffffff'; l.fillRect(Math.round(hx + Math.cos(b) * (8 + q * 14)), Math.round(hy - 4 + Math.sin(b) * (6 + q * 10)), i % 2 ? 1 : 2, 1); }
+      l.globalAlpha = 1;
+    }
+    const kick = call && since < 0.12 ? 2 : 0, open = call ? (since < 0.17 || since > 0.22 && since < 0.46 ? 3 : 2) : s.cuckT <= C.warn ? s.cuckTk % 2 : 0;
+    spr('cuckoo', open, Math.round(hx), Math.round(hy - 46 - (1 - a) * (call || s.cuckT <= C.warn ? 14 : -6) - kick), h.facing < 0, false, Math.min(1, a));
   }
   // …and all that is in the air about it: cones flying into the pipe, smoke, the whistle's plume, the jets of steam going
   // round; the wisps off the tea, and off the hero while it warms him
@@ -30076,6 +30161,7 @@ function createRenderer(canvas) {
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+          else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
           else if (f.type === 'revenge') light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'shieldbreak') light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -30111,6 +30197,7 @@ function createRenderer(canvas) {
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
+    if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
@@ -31644,6 +31731,17 @@ function createRenderer(canvas) {
           const a = i / 10 * 6.283 + f.seed * 7, d = 3 + 15 * Math.sqrt(k) * (0.7 + 0.3 * hash(i, 5));
           l.fillStyle = i % 2 ? '#e8ffff' : '#7fe0f0'; l.globalAlpha = 1 - k;
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.7 - 9 * k), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'cuckoo') {   // Часы с кукушкой: a gold ring runs out from the hero, two notes fly up off the clock
+        const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), cx = X(f.x), cy = Y(f.y), R = 10 + e * 46;
+        l.globalAlpha = 0.85 * (1 - k); l.strokeStyle = '#ffd86a'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.62, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 0.45 * (1 - k); l.strokeStyle = '#fff4c8'; l.beginPath(); l.ellipse(cx, cy + 4, R * 0.82, R * 0.51, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 2; i++) {
+          const q = f.t - i * 0.2; if (q < 0) continue;
+          const d = (f.n + i) % 2 ? 1 : -1, x = Math.round(cx + d * (18 + q * 26)), y = Math.round(cy - 56 - q * 26 + Math.sin(q * 14) * 2), c = i ? '#ffd86a' : '#ffffff';
+          l.globalAlpha = Math.max(0, 1 - q / 0.6);
+          l.fillStyle = '#2a1404'; l.fillRect(x - 1, y - 1, 5, 4); l.fillRect(x + 2, y - 7, 5, 8); l.fillStyle = c; l.fillRect(x, y, 3, 2); l.fillRect(x + 3, y - 6, 1, 7); l.fillRect(x + 4, y - 6, 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'hornblow') {   // Охотничий рог: he lifts the horn to his lips, its bell toward where he faces, and three
@@ -33428,6 +33526,10 @@ function createAudio() {
     // Огниво: steel scrapes the flint, a dry crack and a tiny high fizz of sparks
     // Лисий хвост: the blow whiffs past: a quick airy swish, high to low, and a light patter of feet
     leafmend: [900, () => { puff(0.18, 0.025); tone(523, 659, 0.22, 'triangle', 0.02, 0.03); tone(784, 880, 0.3, 'sine', 0.016, 0.12); }],   // Подорожник: a leafy rustle and a soft rising chime as the wound mends
+    // Часы с кукушкой: a wooden tick, a tock, then the call itself, a falling third over a puff of bellows
+    cucktick: [120, () => { tone(1900, 1500, 0.025, 'square', 0.009); tone(760, 700, 0.03, 'triangle', 0.016); }],
+    cucktock: [120, () => { tone(1400, 1100, 0.03, 'square', 0.009); tone(560, 510, 0.035, 'triangle', 0.018); }],
+    cuckoo: [300, () => { tone(988, 980, 0.15, 'sine', 0.05); tone(1976, 1960, 0.1, 'sine', 0.008); tone(784, 776, 0.24, 'sine', 0.052, 0.2); tone(1568, 1552, 0.14, 'sine', 0.007, 0.2); puff(0.12, 0.014); tone(520, 420, 0.04, 'square', 0.01); }],
     hornblow: [700, () => { tone(196, 198, 0.2, 'sawtooth', 0.02); tone(392, 394, 0.18, 'triangle', 0.012); tone(262, 264, 0.6, 'sawtooth', 0.024, 0.17); tone(523, 527, 0.5, 'triangle', 0.014, 0.17); tone(131, 132, 0.65, 'sine', 0.03, 0.17); puff(0.25, 0.018); }],   // Охотничий рог: a short call and a long one, «ту-туу»
     foxdodge: [160, () => { puff(0.12, 0.03); tone(1400, 520, 0.1, 'sine', 0.008); tone(260, 300, 0.03, 'triangle', 0.006, 0.06); tone(280, 320, 0.03, 'triangle', 0.005, 0.11); }],
     // Калёный наконечник: the shot punches through: a bright metal tick and a short hot hiss going on past
@@ -36352,6 +36454,7 @@ const CARD_STAT = {
   revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
   shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
   plantain: ['Заживает', st => leafText(st), 'swap'],
+  cuckoo: ['Кукушка', st => cuckText(st), 'swap'],   // Часы с кукушкой: calls an hour, and how often
   horn: ['Рог', st => hornText(st), 'swap'],   // Охотничий рог: how many foes of one streak sound it   // Подорожник: the share of each wound that mends back
   veil: ['Туман', st => veilText(st), 'swap'],   // Туманная вуаль: how much slower shots fly in the mist
   shove: ['Толчок', st => statPct(CONFIG.hero.paw.kb * st.shove), 'swap'],   // Медвежья лапа: how much harder blows throw foes
@@ -36366,6 +36469,7 @@ const CARD_STAT = {
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
+function cuckText(st) { const n = st.cuckoo; return n ? n + (n > 1 && n < 5 ? ' раза' : ' раз') + ' за ' + CONFIG.hero.cuckoo.every + ' с' : '0'; }   // Часы с кукушкой
 function hornText(st) { const H = CONFIG.hero.horn; return st.horn ? 'за ' + Math.max(1, H.need + H.needPer * (st.horn - 1)) + ' подряд' : '0'; }   // Охотничий рог
 function leafText(st) { const C = CONFIG.hero.plantain; return st.plantain ? Math.round((C.share + C.sharePer * (st.plantain - 1)) * 100) + '%' : '0'; }   // Подорожник
 function veilText(st) { const V = CONFIG.hero.veil; return st.veil ? '−' + Math.round((V.slow + V.slowPer * st.veil) * 100) + '%' : '0'; }   // Туманная вуаль
@@ -36456,6 +36560,7 @@ function heroStats() {
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.plantain ? [['iPlantain', 'Заживает', leafText(st), st.plantain]] : []),
+    ...(st.cuckoo ? [['iCuckoo', 'Кукушка кукует', cuckText(st), st.cuckoo]] : []),
     ...(st.horn ? [['iHorn', 'Рог трубит', hornText(st), st.horn]] : []),
     ...(st.veil ? [['iVeil', 'Туман', veilText(st), st.veil]] : []),
     ...(st.shove ? [['iPaw', 'Толчок', '+' + Math.round(CONFIG.hero.paw.kb * st.shove * 100) + '%', st.shove]] : []),

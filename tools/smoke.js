@@ -3112,6 +3112,32 @@ const META = {
     leafCk.none[0] === 80 && leafCk.none[1] === 0 && leafCk.pool === 5 && leafCk.wait[0] === 80 && leafCk.wait[1] === 5 && leafCk.wait[2] === false && leafCk.mending[0] && leafCk.mending[1]
       && leafCk.one[0] === 85 && leafCk.one[1] === 0 && leafCk.one[2] === 5 && leafCk.one[3] === 1 && leafCk.again[0] === 60 && leafCk.again[1] === 10 && leafCk.againEnd[0] === 70 && leafCk.againEnd[1] === 10
       && leafCk.capped === 30 && leafCk.five === 50 && leafCk.pool5 === 15.9 && leafCk.potion[0] === 100 && leafCk.potion[1] === 5 && leafCk.ev === 4 && leafCk.card === '25%|53%' && leafCk.icon, JSON.stringify(leafCk));
+  // Часы с кукушкой: 5 s after they are found, then every 15 s, the clock ticks four times in 1.2 s and the cuckoo calls once
+  // a level, 0.7 s apart; for 0.3 s after each call the weapons work five times as fast (1.2 s more of their work a call). With no foe within 130 the hands wait. Without the item nothing runs
+  const cuckT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.hero.cuckoo, mk = (lv, foe) => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero, ev = {}, at = []; let pin = null;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && k !== 'cuckT' && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.props.length = 0;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'cuckoo', level: L });
+      if (foe) { const e = S.spawnEnemy(g, 'skeleton', h.x + foe, h.y); e.hp = e.maxHp = 1e9; e.speed = 0; e.dmg = 0; e.riseT = 0; pin = e; }
+      const step = n => { for (let i = 0; i < n; i++) { if (pin) { pin.x = h.x + foe; pin.y = h.y; } S.stepGame(g, 1 / 60, { x: 0, y: 0 }); for (const v of g.events) { ev[v] = (ev[v] || 0) + 1; if (v === 'cuckoo') at.push(+(g.t).toFixed(2)); } g.events.length = 0; } };
+      return { g, h, ev, at, step };
+    };
+    const r = {};
+    { const { g, ev, at, step } = mk(1, 60); step(60 * 5 - 74); r.early = [g.cuckN, ev.cucktick || 0]; step(76); r.first = [g.cuckN, g.cuckCalls, ev.cucktick, ev.cucktock, g.cuckRush > 0]; r.fx = g.fx.some(f => f.type === 'cuckoo'); step(24); r.rush = g.cuckRush; step(60 * 15); r.next = [g.cuckN, g.cuckCalls, +(at[1] - at[0]).toFixed(1)]; }
+    { const { g, at, step } = mk(3, 60); step(60 * 8); r.three = [g.cuckN, g.cuckCalls, +(at[1] - at[0]).toFixed(1), +(at[2] - at[1]).toFixed(1), g.cuckLeft]; }
+    { const { g, h, step } = mk(2, 0); step(60 * 9); r.wait = [g.cuckN, +g.cuckT.toFixed(1)]; const e = S.spawnEnemy(g, 'skeleton', h.x + 90, h.y); e.hp = e.maxHp = 1e9; e.speed = 0; e.dmg = 0; e.riseT = 0; step(76); r.woke = g.cuckN; }
+    { const shots = lv => { const { g, ev, step } = mk(lv, 60); step(60 * 21); return ev.shoot || 0; }; r.shots = [shots(0), shots(5)]; }
+    { const { g, step } = mk(0, 60); step(60 * 8); r.none = [g.cuckN, g.cuckCalls, g.cuckT]; }
+    { const live = (S.game || {}).stats; r.card = live ? [0, 1, 3, 5].map(n => cuckText({ ...live, cuckoo: n })).join('|') : '-'; }
+    r.icon = !!S.renderer.iconURL('iCuckoo', 3); r.pic = [0, 1, 2, 3].map(f => S.renderer.sprite('cuckoo', f).width + 'x' + S.renderer.sprite('cuckoo', f).height).join();
+    return r;
+  });
+  check('Часы с кукушкой: раз в 15 с тикают 1,2 с и кукуют по разу за уровень через 0,7 с, на каждое «ку-ку» оружие 0,3 с бьёт впятеро быстрее; без врагов рядом стрелки ждут, без предмета ничего не идёт',
+    cuckT.early.join() === '0,0' && cuckT.first.join() === '1,1,2,2,true' && cuckT.rush === 0 && cuckT.next.join() === '2,2,15' && cuckT.three.join() === '1,3,0.7,0.7,0' && cuckT.fx
+      && cuckT.wait.join() === '0,1.2' && cuckT.woke === 1 && cuckT.shots[1] >= cuckT.shots[0] * 1.25 && cuckT.none[0] === 0 && cuckT.none[1] === 0 && cuckT.card === '0|1 раз за 15 с|3 раза за 15 с|5 раз за 15 с'
+      && cuckT.icon && cuckT.pic === '38x48,38x48,38x48,38x48', JSON.stringify(cuckT));
   // Охотничий рог: every 30 foes of one streak (14 at level 5) the horn sounds: plain foes in reach are thrown back (less
   // the farther they stood) and run off scared 4 s, an elite is pushed a third as far and not scared, a far foe is left be;
   // a wound or a pause over 2 s starts the count again; after a call it rests 6 s (4 at level 5), the count running on;

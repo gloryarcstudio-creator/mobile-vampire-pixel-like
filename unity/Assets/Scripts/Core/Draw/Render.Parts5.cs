@@ -600,6 +600,37 @@ namespace Twilight.Core
           } else spr("sundewHead", dry ? 7 : g + (open ? 3 : 0), hx, hy, false, false, al);
           l.globalAlpha = 1;
         }
+        // Часы с кукушкой: the clock comes down over the hero's head a moment before the hour, its pendulum going; at each call the
+        // doors stand open and the bird sings out, the hero aglow while his weapons hurry; then it is gone
+        static void drawCuckoo(Game s, Func<double, double> X, Func<double, double> Y)
+        {
+          var C = CONFIG.hero.cuckoo; var h = s.hero; double since = s.t - s.cuckAt; bool call = s.cuckLeft > 0 && since < C.beat * 1.5 || since < C.beat;
+          if (h.hp <= 0 || s.over) return;
+          double a = call ? 1 : s.cuckT <= C.warn ? Min(1, (C.warn - s.cuckT) / 0.25) : 1 - (since - C.beat) / C.shut;
+          if (a <= 0) return;
+          double hx = X(h.x), hy = Y(h.y) - heroUp(s);
+          if (s.cuckRush > 0) {
+            double k = Min(1, s.cuckRush / 0.15);
+            l.globalCompositeOperation = "lighter"; glow(hx, hy - 4, 30, "rgba(255,200,90,A)", 0.5 * k); l.globalCompositeOperation = "source-over";
+            for (int i = 0; i < 10; i++) { double q = (s.t * 3 + i / 10.0) % 1, b = i * 2.4 + s.t * 6; l.globalAlpha = (1 - q) * k; l.fillStyle = i % 3 != 0 ? "#ffd86a" : "#ffffff"; l.fillRect(Round(hx + Cos(b) * (8 + q * 14)), Round(hy - 4 + Sin(b) * (6 + q * 10)), i % 2 != 0 ? 1 : 2, 1); }
+            l.globalAlpha = 1;
+          }
+          double kick = call && since < 0.12 ? 2 : 0; int open = call ? (since < 0.17 || since > 0.22 && since < 0.46 ? 3 : 2) : s.cuckT <= C.warn ? (int)(s.cuckTk % 2) : 0;
+          spr("cuckoo", open, Round(hx), Round(hy - 46 - (1 - a) * (call || s.cuckT <= C.warn ? 14 : -6) - kick), h.facing < 0, false, Min(1, a));
+        }
+        static void cuckFx(Fx f, Func<double, double> X, Func<double, double> Y)
+        {   // a gold ring runs out from the hero, two notes fly up off the clock
+          double k = f.t / f.life, e = 1 - (1 - k) * (1 - k), cx = X(f.x), cy = Y(f.y), R = 10 + e * 46;
+          l.globalAlpha = 0.85 * (1 - k); l.strokeStyle = "#ffd86a"; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 4, R, R * 0.62, 0, 0, PI * 2); l.stroke();
+          l.globalAlpha = 0.45 * (1 - k); l.strokeStyle = "#fff4c8"; l.beginPath(); l.ellipse(cx, cy + 4, R * 0.82, R * 0.51, 0, 0, PI * 2); l.stroke();
+          for (int i = 0; i < 2; i++) {
+            double q = f.t - i * 0.2; if (q < 0) continue;
+            double d = (f.n + i) % 2 != 0 ? 1 : -1, x = Round(cx + d * (18 + q * 26)), y = Round(cy - 56 - q * 26 + Sin(q * 14) * 2);
+            l.globalAlpha = Max(0, 1 - q / 0.6);
+            l.fillStyle = "#2a1404"; l.fillRect(x - 1, y - 1, 5, 4); l.fillRect(x + 2, y - 7, 5, 8); l.fillStyle = i != 0 ? "#ffd86a" : "#ffffff"; l.fillRect(x, y, 3, 2); l.fillRect(x + 3, y - 6, 1, 7); l.fillRect(x + 4, y - 6, 2, 2);
+          }
+          l.globalAlpha = 1;
+        }
         // Самовар: its shadow and the pine cones lying round it, each ringed so it is seen in the rye; at the boil a dotted line
         // marks how far the steam goes; when the tea is ready a gold ring marks where to stand
         static void samGround(Game s, Func<double, double> X, Func<double, double> Y)

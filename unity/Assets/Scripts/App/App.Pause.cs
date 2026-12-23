@@ -342,6 +342,7 @@ namespace Twilight.App
         // ---------- Герой: what the hero's stats add up to right now: shrine, hero, items and challenges together ----------
         static string pctOrDash(double v) => Math.Abs(v) < 0.005 ? "—" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
         static string statPct(double v) => Math.Abs(v) < 0.005 ? "0%" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
+        static string cuckText(Stats st) { double n = st.cuckoo; return n > 0 ? rnd(n) + (n > 1 && n < 5 ? " раза" : " раз") + " за " + rnd(CONFIG.hero.cuckoo.every) + " с" : "0"; }   // Часы с кукушкой
         static string hornText(Stats st) { var H = CONFIG.hero.horn; return T(st.horn) ? "за " + rnd(JsMath.Max(1, H.need + H.needPer * (st.horn - 1))) + " подряд" : "0"; }   // Охотничий рог
         static string leafText(Stats st) { var C = CONFIG.hero.plantain; return T(st.plantain) ? rnd((C.share + C.sharePer * (st.plantain - 1)) * 100) + "%" : "0"; }   // Подорожник
         static string veilText(Stats st) { var V = CONFIG.hero.veil; return T(st.veil) ? "−" + rnd((V.slow + V.slowPer * st.veil) * 100) + "%" : "0"; }   // Туманная вуаль
@@ -377,6 +378,7 @@ namespace Twilight.App
             opt(st.revenge, "iRevenge", "Возмездие", () => revengeText(st));
             opt(st.shell, "iShell", "Отскок", () => shellText(st));
             opt(st.plantain, "iPlantain", "Заживает", () => leafText(st));
+            opt(st.cuckoo, "iCuckoo", "Кукушка кукует", () => cuckText(st));
             opt(st.horn, "iHorn", "Рог трубит", () => hornText(st));
             opt(st.veil, "iVeil", "Туман", () => veilText(st));
             opt(st.shove, "iPaw", "Толчок", () => "+" + rnd(CONFIG.hero.paw.kb * st.shove * 100) + "%");
@@ -499,6 +501,7 @@ namespace Twilight.App
             ["revenge"] = new CardStat { name = "Возмездие", v = revengeText, swap = true },
             ["shell"] = new CardStat { name = "Отскок", v = shellText, swap = true },
             ["plantain"] = new CardStat { name = "Заживает", v = leafText, swap = true },
+            ["cuckoo"] = new CardStat { name = "Кукушка", v = cuckText, swap = true },   // Часы с кукушкой
             ["horn"] = new CardStat { name = "Рог", v = hornText, swap = true },   // Охотничий рог: how many foes of one streak sound it   // Подорожник: the share of each wound that mends back
             ["veil"] = new CardStat { name = "Туман", v = veilText, swap = true },
             ["shove"] = new CardStat { name = "Толчок", v = st => statPct(CONFIG.hero.paw.kb * st.shove), swap = true },

@@ -785,6 +785,7 @@ namespace Twilight.Core
               else if (f.type == "misfire") light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
               else if (f.type == "mirageburst") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "leechspill") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+              else if (f.type == "cuckoo") light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
               else if (f.type == "hornblow") light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
               else if (f.type == "revenge") light(X(f.x), Y(f.y), f.r * PPU * 0.9, 0.6 * (1 - f.t / f.life));
               else if (f.type == "shieldbreak") light(X(f.x), Y(f.y), 34, 0.7 * (1 - f.t / f.life));
@@ -823,6 +824,7 @@ namespace Twilight.Core
         drawRanks(s, X, Y);
         drawFrights(s, X, Y);
         if (T(s.rick) && s.rick.embers.Count > 0) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
+        if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
         if (s.samovar != null || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
         if (s.omens.Contains("cat")) { drawJinx(s, X, Y); if (s.cat != null) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
         if (s.debt != null && !s.over) drawBill(s, X, Y);   // Отсрочка
