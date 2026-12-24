@@ -2192,6 +2192,25 @@ const WEAPONS = {
       { text: '+2 врага на нитку, +5 урона', mod: { stitch: 2, dmg: 5 } },
     ],
   },
+  // Гусли-самогуды: a psaltery floats at the hero's shoulder and plays by itself. A tune is `beats` beats, `beat` s apart. The
+  // `count` nearest foes within `range` fall to dancing: they bite no one and hop round the hero in a ring, `hop` a beat. On each
+  // beat they stamp: every dancer takes `dmg`, `rise` of it more with each beat gone by, and any other foe within `r` of one
+  // takes `spl` of that and is drawn into the ring from the next beat on (`most` at a time). A guardian within `range` never
+  // dances, but each beat strikes him. The last beat is `fin` times as strong and leaves the dancers lying for `daze` s. Дым
+  // коромыслом (`smoke`): where the tune ends smoke stands for so long, `reek` wide: whoever is in it takes `choke` every `tick` s
+  // and hardly walks
+  gusli: {
+    name: 'Гусли-самогуды', icon: 'iGusli', kind: 'gusli', max: 6,
+    desc: 'Гусли играют сами, и ближние враги пускаются в пляс вокруг тебя. Кусать им некогда, а с каждым тактом они топают всё больнее и тянут в хоровод соседей.',
+    base: { dmg: 5, cd: 2.5, count: 3, most: 10, beats: 6, beat: 0.42, rise: 0.25, range: 80, r: 18, spl: 0.5, hop: 11, fin: 2, daze: 0.6 },
+    levels: [
+      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: 'Играют на 2 такта дольше', mod: { beats: 2 } },
+      { text: 'Хоровод до 14 врагов', mod: { most: 4 } },
+      { text: 'Играют чаще', mod: { cd: -0.7 } },
+      { text: '+4 урона, сразу пляшут ещё двое', mod: { dmg: 4, count: 2 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2430,6 +2449,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Шито-крыто', icon: 'iTightsewn', kind: 'needle', from: 'needle', needs: 'hat', evolved: true, max: 1,
     desc: 'Две иглы шьют по девять врагов. Кого стянула нитка, те на две секунды теряют тебя из виду.',
     base: { dmg: 24, cd: 1.4, count: 2, stitch: 9, reach: 60, range: 140, speed: 420, pull: 6, hide: 2 },
+  },
+  revel: {
+    name: 'Дым коромыслом', icon: 'iRevel', kind: 'gusli', from: 'gusli', needs: 'yoke', evolved: true, max: 1,
+    desc: 'Пляшут до двадцати шести врагов разом, а где пляска кончилась, дым стоит коромыслом: в нём задыхаются и еле бредут.',
+    base: { dmg: 15, cd: 1, count: 6, most: 26, beats: 8, beat: 0.36, rise: 0.25, range: 100, r: 20, spl: 0.5, hop: 12, fin: 2, daze: 0.6, smoke: 3, reek: 66, choke: 12, tick: 0.5 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
@@ -6735,6 +6759,36 @@ function needleIcon(p, N, T) {   // 16×16: the needle aslant, its point at the 
   for (const [x, y] of [[2, 11], [3, 10], [4, 11], [3, 12]]) PF.px(p, x, y, N[1]);
   PF.px(p, 3, 11, T[1]);
 }
+// Гусли-самогуды: a wing-shaped psaltery: narrow at the left, where the strings are tied, wide at the right, its end cut
+// aslant with the pegs along it, four strings fanning over a dark soundboard with a round dark hole. Frames: 0 silent, 1 and 2
+// its strings ringing by turns; 3–5 the same for Дым коромыслом (dark cherry wood, gold edging, a cockerel's head at the tail). 34×21
+const GUSLI = ['#24100a', '#54290f', '#8e4d1c', '#b06a28', '#f0bc62'], GUSLI_EVO = ['#1c0510', '#470e24', '#741838', '#942648', '#f08a80'];
+function gusliBody(p, C, x, y, ring, evo) {
+  const top = i => i <= 19 ? 8 - i * 0.4 : 0.4 + (i - 19) * 2, low = 13, W = 25, rim = evo ? '#ffd86a' : C[4];
+  for (let i = 0; i <= W; i++) for (let j = Math.max(0, Math.round(top(i))); j <= low + 1; j++) {
+    const jt = Math.max(0, Math.round(top(i)));
+    PF.px(p, x + i, y + j, j > low ? C[1] : j === jt || i === 0 ? rim : j === low ? (evo ? '#eaa92e' : '#c98a3a') : i < 3 ? C[1] : (i * 3 + j * 7) % 11 === 0 ? C[3] : C[2]);
+  }
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i * i + j * j < 7) PF.px(p, x + 14 + i, y + 8 + j, i * i + j * j < 3 ? '#0c0406' : C[4]);   // the sound hole in its rosette
+  for (let k = 0; k < 4; k++) {   // the strings, each to its own peg down the slant
+    const x1 = 19 + k * 1.45, y1 = 2 + k * 2.9, y0 = 8 + k * 1.2, lit = ring && k % 2 === ring - 1;
+    for (let i = 2; i < x1; i++) { const u = (i - 2) / (x1 - 2), sh = lit && i > 4 && i < x1 - 2 ? (i % 4 < 2 ? 0.5 : -0.5) : 0; PF.px(p, x + i, Math.round(y + y0 + (y1 - y0) * u + sh), lit ? '#ffffff' : evo ? '#ffe48a' : '#ffeec0'); }
+    for (const [i, c] of [[0, '#fffaf0'], [1, evo ? '#ffd86a' : '#d8d2c0'], [2, C[0]]]) PF.px(p, Math.round(x + x1) + i, Math.round(y + y1), c);   // its peg, sticking out
+  }
+  if (evo) for (const [i, j, c] of [[-1, 9, '#eaa92e'], [-1, 8, '#ffe48a'], [-2, 8, '#eaa92e'], [-2, 7, '#ffe48a'], [-2, 6, '#ffe48a'], [-3, 7, '#eaa92e'], [-3, 6, '#1c0c10'], [-4, 7, '#ff8a3c'], [-5, 7, '#ff8a3c'], [-3, 5, '#e8384c'], [-2, 5, '#e8384c'], [-1, 5, '#e8384c'], [-2, 4, '#e8384c'], [-4, 5, '#e8384c'], [-3, 8, '#e8384c'], [-3, 9, '#e8384c']]) PF.px(p, x + i, y + j, c);
+}
+function mkGusli(f) {
+  const p = PF.create(36, 21), evo = f >= 3;
+  gusliBody(p, evo ? GUSLI_EVO : GUSLI, 7, 2, f % 3, evo);
+  return PF.outline(p, { ink: evo ? '#16060e' : '#1c1008', amount: 0.8 });
+}
+function gusliIcon(p, C, evo) {   // 16×16: the same wing of wood, three strings on it
+  const rim = evo ? '#ffd86a' : C[4], top = i => i <= 10 ? 10 - i * 0.5 : 5 + (i - 10) * 1.6;
+  for (let i = 0; i <= 15; i++) for (let y = Math.round(top(i)); y <= 14; y++) PF.px(p, i, y, y === 14 ? C[1] : y === Math.round(top(i)) || i === 0 ? rim : y === 13 ? (evo ? '#eaa92e' : '#c98a3a') : C[2]);
+  for (let i = 0; i < 16; i++) PF.px(p, i, 15, C[0]);
+  for (let k = 0; k < 3; k++) { const x1 = 10 + k * 1.6; for (let i = 2; i < x1; i++) PF.px(p, i, Math.round(10.4 + k * 0.9 + (7 + k * 2.2 - 10.4 - k * 0.9) * (i - 2) / (x1 - 2)), evo ? '#ffe48a' : '#fff6d8'); PF.px(p, Math.round(x1) + 1, Math.round(7 + k * 2.2) - 1, '#fffaf0'); PF.px(p, Math.round(x1) + 2, Math.round(7 + k * 2.2) - 1, C[0]); }
+  PF.px(p, 7, 11, '#0c0406'); PF.px(p, 8, 11, '#0c0406');
+}
 function besomIcon(p, C, tie) {   // 16×16: the handle from the top right, the twigs fanning out to the bottom left
   for (let i = 0; i <= 6; i++) { PF.px(p, 14 - i, 1 + i, R.wood[4]); PF.px(p, 15 - i, 1 + i, R.wood[3]); PF.px(p, 15 - i, 2 + i, R.wood[1]); }
   for (let j = -4; j <= 4; j++) for (let i = 0; i <= 7 - (Math.abs(j) > 3 ? 1 : 0); i++) {
@@ -7303,6 +7357,14 @@ const ICON_MAKERS = {
     }
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
+  },
+  iGusli: p => {   // Гусли-самогуды: the psaltery aslant, a note flying off it
+    gusliIcon(p, GUSLI, false);
+    for (const [x, y, c] of [[6, 0, 1], [7, 0, 1], [8, 1, 1], [8, 2, 0], [6, 1, 0], [6, 2, 0], [6, 3, 0], [5, 4, 0], [4, 4, 1], [5, 3, 1], [4, 3, 1], [12, 0, 1], [13, 0, 1], [12, 1, 0], [12, 2, 0], [11, 3, 0], [10, 3, 1], [11, 2, 1], [10, 2, 1], [3, 0, 1], [3, 1, 0], [3, 2, 0], [3, 3, 0], [2, 4, 0], [1, 4, 1], [2, 3, 1], [1, 3, 1]]) PF.px(p, x, y, c ? '#ffe48a' : '#eaa92e');
+  },
+  iRevel: p => {   // Дым коромыслом: the dark one, smoke arching over it like a yoke
+    gusliIcon(p, GUSLI_EVO, true);
+    for (const [x, y, c] of [[0, 6, 0], [0, 5, 1], [1, 4, 1], [1, 3, 2], [2, 3, 1], [2, 2, 2], [3, 2, 1], [3, 1, 2], [4, 1, 2], [5, 0, 2], [6, 0, 3], [7, 0, 3], [8, 0, 3], [9, 0, 2], [10, 1, 2], [11, 1, 2], [12, 2, 1], [13, 2, 2], [13, 3, 1], [14, 3, 2], [15, 4, 1], [15, 5, 1], [15, 6, 0], [5, 1, 1], [6, 1, 2], [7, 1, 2], [8, 1, 2], [9, 1, 1], [0, 7, 0], [15, 7, 0]]) PF.px(p, x, y, ['#5a5272', '#8c84a8', '#b8b0cc', '#e4def0'][c]);
   },
   iNeedle: p => {   // Портновская игла: a long steel needle aslant, its point up to the right, red thread through the eye and looped below, a cross-stitch
     needleIcon(p, ['#46506a', '#8c9ab8', '#c8d2e6', '#ffffff'], ['#8a1a2c', '#e8384c', '#ff9a94']);
@@ -12645,6 +12707,7 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  gusli: { n: 6, make: mkGusli },   // Гусли-самогуды (0–2) and Дым коромыслом (3–5): silent, and the strings ringing by turns
   sewKnot: { n: 4, make: mkSewKnot },   // Портновская игла: the knot tied over the heap (0–1 red, 2–3 Шито-крыто's; the even ones as they burst)
   hare: { n: 10, make: mkHare },   // Солнечный зайчик
   weasel: { n: 6, make: mkWeasel },   // Свисток ласки
@@ -13073,6 +13136,7 @@ function createGame(seed, opts = {}) {
     waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+    gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
@@ -14897,6 +14961,7 @@ function enemySystem(s, dt) {
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
     if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
+    if (e.jigT > 0) { jigHold(e, dt); continue; }   // Гусли-самогуды: dancing
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -15701,7 +15766,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -22230,6 +22295,7 @@ function weaponSystem(s, dt0) {
       case 'broom': broomAct(s, w, ws, dt); break;
       case 'hare': hareAct(s, w, ws, dt); break;
       case 'needle': needleAct(s, w, ws, dt); break;
+      case 'gusli': gusliAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -22967,6 +23033,99 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Гусли-самогуды: w.tune {id, k the beat it is at, t s till that beat, dir which way the ring goes, n dancers at the last beat},
+// w.smokes {x, y, t, tick, r, life, id}. A dancer carries the tune's number (e.jigN), how long it is held yet (e.jigT, renewed on each
+// beat), its hop (e.jigX, e.jigY steps a second for e.jigD s, e.jigA s since it left the ground) and the beats it has danced
+// (e.jigK). `lead`: s before the first beat; `air`: the share of a beat a hop lasts; `near`, `far`: how near and far from the hero
+// the ring goes; `elite`: how much of a hop an elite makes; `lag`: s a dancer is held past the beat
+const JIG = { lead: 0.3, air: 0.7, near: 32, far: 62, elite: 0.5, lag: 0.12 };
+const jigFit = o => quiltFit(o) && !ENEMIES[o.type].egg && !(o.toySt === 'spin') && !(o.swapT > 0) && !(o.gazeT > 0) && !(o.quiltN > 0);
+function gusliAct(s, w, ws, dt) {
+  const h = s.hero, T = w.tune;
+  if (w.smokes) gusliReek(s, w, ws, dt);
+  if (!T) {
+    if ((w.cd -= dt) > 0) return;
+    const near = gusliNear(s, ws);
+    if (!near.length && !gusliBosses(s, ws).length) { w.cd = 0.15; return; }
+    w.tune = { id: ++s.gusN, k: 0, t: JIG.lead, dir: s.gusN % 2 ? 1 : -1, n: 0 };
+    for (const e of near.slice(0, ws.count)) jigTake(s, w.tune, ws, e, JIG.lead);
+    s.events.push('gusli');
+    return;
+  }
+  if ((T.t -= dt) <= 0) gusliBeat(s, w, ws, T);
+}
+// the foes within earshot who could dance and do not yet, the nearest first
+function gusliNear(s, ws) {
+  const h = s.hero, R = ws.range * s.stats.area, near = [];
+  forEnemiesNear(s, h.x, h.y, R, e => { if (!(e.jigT > 0) && jigFit(e) && inSight(s, e)) near.push([Math.hypot(e.x - h.x, e.y - h.y), e]); });
+  return near.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id).map(p => p[1]);
+}
+function gusliBosses(s, ws) {
+  const L = [];
+  forEnemiesNear(s, s.hero.x, s.hero.y, ws.range * s.stats.area, e => { if (e.boss && swordFair(e)) L.push(e); });
+  return L;
+}
+function jigTake(s, T, ws, e, t) { e.jigN = T.id; e.jigK = 0; e.state = null; e.kbx = e.kby = 0; s.gusDanced++; jigHop(s, T, ws, e, t); }
+// one hop on, round the hero, and in or out into the ring
+function jigHop(s, T, ws, e, t) {
+  const h = s.hero, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, R = Math.max(JIG.near + e.r, Math.min(JIG.far, d));
+  const hop = ws.hop * (e.elite ? JIG.elite : 1), a = hop / R * T.dir, c = Math.cos(a), n = Math.sin(a), ux = dx / d, uy = dy / d;
+  let mx = h.x + (ux * c - uy * n) * R - e.x, my = h.y + (ux * n + uy * c) * R - e.y;
+  const l = Math.hypot(mx, my) || 1, q = Math.min(1, hop * 1.3 / l);
+  e.jigD = t * JIG.air; e.jigX = mx * q / e.jigD; e.jigY = my * q / e.jigD; e.jigA = 0; e.jigT = t + JIG.lag; e.jigK++;
+}
+function jigHold(e, dt) {   // in the ring: no bites, no spells, though a blow still shoves it
+  e.jigT -= dt;
+  if (e.jigA < e.jigD) { const q = Math.min(dt, e.jigD - e.jigA); e.x += e.jigX * q; e.y += e.jigY * q; }
+  e.jigA += dt;
+  e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+}
+// all the dancers come down at once
+function gusliBeat(s, w, ws, T) {
+  const last = T.k >= ws.beats - 1, blow = ws.dmg * (1 + ws.rise * T.k) * (last ? ws.fin : 1), R = ws.r * s.stats.area, k0 = s.kills, mark = ++s.gusStamps;
+  const L = s.enemies.filter(e => e.jigT > 0 && e.jigN === T.id && jigFit(e)), side = gusliBosses(s, ws);
+  for (const e of L) e.jigS = mark;
+  for (const e of side) e.jigS = mark;
+  for (const e of L) forEnemiesNear(s, e.x, e.y, R, o => { if (o.jigS !== mark && !o.prop && swordFair(o)) { o.jigS = mark; side.push(o); } });
+  T.n = L.length; s.gusHits += L.length + side.length; s.gusBest = Math.max(s.gusBest, L.length);
+  for (const e of L) damageEnemy(s, e, blow, 0, 0, 0);
+  for (const e of side) if (!e.dead) damageEnemy(s, e, blow * (e.boss ? 1 : ws.spl), 0, 0, 0);
+  s.gusKills += s.kills - k0;
+  const on = L.filter(e => !e.dead && jigFit(e));
+  s.events.push(last ? 'jigend' : 'jig' + T.k % 8);
+  if (last) {
+    for (const e of on) { e.jigT = 0; e.dazeT = Math.max(e.dazeT || 0, ws.daze); }
+    if (ws.smoke) { (w.smokes || (w.smokes = [])).push({ x: s.hero.x, y: s.hero.y, t: 0, tick: 0, r: ws.reek * s.stats.area, life: ws.smoke, id: T.id }); s.events.push('jigsmoke'); }
+    w.tune = null; w.cd = ws.cd * s.stats.cd;
+    return;
+  }
+  for (const e of on) jigHop(s, T, ws, e, ws.beat);
+  let n = on.length;
+  for (const e of side) if (n < ws.most && !e.dead && !(e.jigT > 0) && jigFit(e)) { jigTake(s, T, ws, e, ws.beat); n++; }
+  if (n < ws.count) for (const e of gusliNear(s, ws)) { if (n >= ws.count) break; jigTake(s, T, ws, e, ws.beat); n++; }   // the ring has thinned out: others are called in
+  T.k++; T.t += ws.beat;
+}
+function gusliReek(s, w, ws, dt) {   // Дым коромыслом
+  for (const c of w.smokes) {
+    c.t += dt;
+    if ((c.tick -= dt) > 0 || c.t >= ws.smoke) continue;
+    c.tick += ws.tick;
+    const k0 = s.kills, L = [];
+    forEnemiesNear(s, c.x, c.y, c.r, e => { if (!e.prop && swordFair(e)) L.push(e); });
+    for (const e of L) {
+      if (e.dead) continue;
+      if (!e.boss) { e.slowT = Math.max(e.slowT || 0, ws.tick + 0.1); e.slowBy = 'reek'; }
+      const fl = e.flash; damageEnemy(s, e, ws.choke, 0, 0, 0); s.gusReek++;
+      e.flash = fl;   // it chokes, nothing strikes it: no white flash
+    }
+    s.gusKills += s.kills - k0;
+  }
+  if (w.smokes.some(c => c.t >= ws.smoke)) w.smokes = w.smokes.filter(c => c.t < ws.smoke);
+}
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
@@ -25935,6 +26094,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
   for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
   for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
@@ -27335,6 +27495,92 @@ function createRenderer(canvas) {
     }
   }
   // over the night and the crowd: the fire on the cord, rockets on their way up, the bursts, those who stare, the Firebird
+  // Гусли-самогуды: where the psaltery floats, behind his shoulder
+  const gusliAt = (s, X, Y) => { const h = s.hero; return [Math.round(X(h.x) - (h.facing < 0 ? -1 : 1) * 21), Math.round(Y(h.y) - 17 + Math.sin(s.t * 2.2) * 2)]; };
+  function gusliGround(s, X, Y) {   // each beat goes out over the ground as a ring of dashes
+    const h = s.hero;
+    for (const w of s.weapons) {
+      const T = w.tune;
+      if (!T || T.k < 1 && T.t > 0.3) continue;
+      const g = WEAPONS[w.id].evolved, B = WEAPONS[w.id].base, q = Math.min(1, Math.max(0, 1 - T.t / B.beat)), r = 12 + (B.range * s.stats.area * PPU - 12) * (1 - (1 - q) * (1 - q)), a = (1 - q) * 0.75, n = 44;
+      if (a <= 0.02) continue;
+      for (let i = 0; i < n; i++) {
+        if (i % 4 === 3) continue;
+        const an = i / n * Math.PI * 2 + T.k * 0.4 + T.dir * q * 0.5;
+        l.fillStyle = i % 4 === 1 ? `rgba(255,248,214,${a.toFixed(3)})` : g ? `rgba(255,150,120,${a.toFixed(3)})` : `rgba(255,206,96,${a.toFixed(3)})`;
+        l.fillRect(Math.round(X(h.x) + Math.cos(an) * r) - 1, Math.round(Y(h.y) + 6 + Math.sin(an) * r), i % 4 === 1 ? 2 : 3, 1);
+      }
+    }
+  }
+  // every dancer waves a kerchief, now on this side, now on that, and comes down in a puff of dust; a ribbon runs from hand to
+  // hand round the ring
+  const KERCH_COL = [['#e8384c', '#ff9a94', '#8a1a2c'], ['#fff2d8', '#ffffff', '#e8384c'], ['#f0a830', '#ffe48a', '#a8501a']];
+  function jigSigns(s, X, Y) {
+    const h = s.hero, L = [];
+    for (const e of s.enemies) if (e.jigT > 0 && !e.dead && !e.under) {
+      const S = SP[ENEMIES[e.type].sprite], hw = S ? S[0].w / 2 : 8, hh = S ? S[0].h / 2 : 9, z = Math.sin(Math.PI * Math.min(1, e.jigA / e.jigD)) * 7;
+      L.push({ e, x: X(e.x), y: Y(e.y), z, hw, hh, a: Math.atan2(e.y - h.y, e.x - h.x), g: e.jigN });
+    }
+    L.sort((p, q) => p.g - q.g || p.a - q.a || p.e.id - q.e.id);
+    for (let i = 0; i < L.length; i++) {
+      const p = L[i];
+      let j = i + 1;
+      if (j >= L.length || L[j].g !== p.g) { j = i; while (j > 0 && L[j - 1].g === p.g) j--; if (i - j < 2) continue; }   // the last one gives a hand to the first
+      const q = L[j], x0 = p.x, y0 = p.y - p.z + 1, x1 = q.x, y1 = q.y - q.z + 1, d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 2.2);
+      if (d > 62 || d < 9) continue;
+      for (let k = 2; k < n - 1; k++) {
+        const u = k / n, x = Math.round(x0 + (x1 - x0) * u), y = Math.round(y0 + (y1 - y0) * u + Math.sin(Math.PI * u) * (3 + 2 * Math.sin(s.t * 9 + i)));
+        l.fillStyle = 'rgba(60,8,20,0.55)'; l.fillRect(x, y + 1, 2, 1);
+        l.fillStyle = Math.floor(k / 2) % 3 === 2 ? '#fff2d8' : '#e8384c'; l.fillRect(x, y, 2, 1);
+      }
+    }
+    for (const p of L) {
+      const { e, x, y, z, hw, hh } = p;
+      if (x < -12 || y < -12 || x > W + 12 || y > H + 24) continue;
+      const sd = e.jigK % 2 ? 1 : -1, fl = Math.floor(s.t * 14 + e.phase) % 2, kx = Math.round(x + sd * (hw * 0.62 + 4)), ky = Math.round(y - hh * 0.6 - z * 1.3 - 3), c = KERCH_COL[e.id % 3];
+      l.fillStyle = '#1c1008'; l.fillRect(kx - 3, ky - 1 + fl, 7, 5); l.fillRect(kx - 2, ky - 2 + (1 - fl), 5, 6);
+      l.fillStyle = c[0]; l.fillRect(kx - 2, ky + fl, 5, 3); l.fillRect(kx - 1, ky - 1 + (1 - fl) * 2, 3, 3);
+      l.fillStyle = c[1]; l.fillRect(kx - sd, ky, 2, 1); l.fillStyle = c[2]; l.fillRect(kx + sd * 2, ky + 2, 1, 1);
+      const d = (e.jigA - e.jigD) / 0.16;
+      if (d >= 0 && d < 1) {
+        l.fillStyle = `rgba(222,206,170,${(0.8 * (1 - d)).toFixed(3)})`;
+        for (const o of [-1, 1]) { const px = Math.round(x + o * (hw * 0.5 + d * 7)), py = Math.round(y + hh - 1 - d * 2); l.fillRect(px - 1, py, 4, 1); l.fillRect(px, py - 1, 2, 1); }
+      }
+    }
+  }
+  const NOTE_COL = ['#ffe48a', '#fff6d8', '#ffb060', '#9ce8ff'];
+  function drawGusli(s, X, Y) {
+    for (const w of s.weapons) {
+      if (WEAPONS[w.id].kind !== 'gusli') continue;
+      const g = WEAPONS[w.id].evolved, T = w.tune, [x, y0] = gusliAt(s, X, Y), beat = T && T.k > 0 ? Math.max(0, 1 - (WEAPONS[w.id].base.beat - T.t) / 0.14) : 0, y = y0 - Math.round(beat * 2);
+      if (T) glow(x, y, 20, g ? 'rgba(255,130,110,A)' : 'rgba(255,206,110,A)', 0.3 + 0.25 * beat);
+      spr('gusli', (g ? 3 : 0) + (T ? 1 + Math.floor(s.t * 16) % 2 : 0), x, y, s.hero.facing < 0);
+      if (T) for (let i = 0; i < 4; i++) {   // notes fly up off the strings
+        const q = (s.t * 0.8 + i / 4) % 1, nx = Math.round(x + Math.sin(q * 5 + i * 1.7) * 7 + (i - 1.5) * 4), ny = Math.round(y - 8 - q * 22);
+        l.globalAlpha = Math.min(1, (1 - q) * 1.6);
+        l.fillStyle = '#1c1008'; l.fillRect(nx - 1, ny - 1, 4, 3); l.fillRect(nx + 1, ny - 6, 3 + i % 2, 6);
+        l.fillStyle = NOTE_COL[i]; l.fillRect(nx - 1, ny, 3, 1); l.fillRect(nx, ny - 1, 2, 1); l.fillRect(nx + 2, ny - 5, 1, 5); if (i % 2) l.fillRect(nx + 3, ny - 5, 1, 2);
+        l.globalAlpha = 1;
+      }
+    }
+  }
+  const SMOKE_COL = [[1, 1, '88,78,116'], [0, 0.92, '164,154,190'], [-1, 0.6, '226,220,238']];   // a puff: its shadow, its body, the light on it
+  function gusliSmoke(s, X, Y) {   // Дым коромыслом: a low cloud, and over it the smoke bent like a yoke, its ends hanging
+    for (const w of s.weapons) if (w.smokes) for (const c of w.smokes) {
+      const g = Math.min(1, c.t / 0.45), a = g * Math.min(1, (c.life - c.t) / 0.7), x = X(c.x), y = Y(c.y), R = c.r * PPU * (0.6 + 0.4 * g);
+      if (a <= 0) continue;
+      const sd0 = c.id % 50, puff = (px, py, pr, k) => { for (const [o, f, col] of SMOKE_COL) pxEllipse(l, px + o * pr * 0.12, py + o * pr * 0.16, pr * f * 1.15, pr * f * 0.85, `rgba(${col},${(k * a).toFixed(3)})`); };
+      for (let i = 0; i < 26; i++) {   // the cloud over the ground, thicker towards the rim
+        const an = i * 2.4 + s.t * 0.2, r = R * Math.sqrt((i + 1.5) / 28) * 0.92;
+        pxEllipse(l, x + Math.cos(an) * r, y + 5 + Math.sin(an) * r + Math.sin(s.t * 1.3 + i) * 2, 20 + hash(i, sd0) * 9, 10 + hash(i, sd0 + 9) * 5, `rgba(${i % 2 ? '142,132,170' : '186,178,208'},${(0.2 * a).toFixed(3)})`);
+      }
+      for (let i = 0; i <= 18; i++) {
+        const q = i / 18, an = Math.PI * (1 + q), sw = Math.sin(s.t * 1.8 + i * 1.1);
+        puff(x + Math.cos(an) * R * 0.86 + (hash(i, sd0 + 3) - 0.5) * 5, y - 4 + Math.sin(an) * 60 * g + sw * 2 + (hash(i, sd0 + 5) - 0.5) * 6, 7 + 4 * Math.sin(Math.PI * q) + hash(i, sd0 + 7) * 3 + sw * 0.6, 0.3);
+      }
+      for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) puff(x + sd * (R * 0.86 + Math.sin(s.t * 2 + i) * 2), y - 2 + i * 6, 7.5 - i, 0.3);   // the ends hang down like pails on it
+    }
+  }
   function saluteSky(s, X, Y) {
     const C = CONFIG.props.salute;
     for (const e of s.enemies) {   // little coloured stars over each head turned up
@@ -32387,6 +32633,7 @@ function createRenderer(canvas) {
     }
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
+    if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
     // Шальной ковёр: where one is about to set its riders down
@@ -33908,6 +34155,7 @@ function createRenderer(canvas) {
       const fr = ice || held || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
+        : a.jigT > 0 ? -Math.round(Math.sin(Math.PI * Math.min(1, a.jigA / a.jigD)) * 7)   // Гусли-самогуды: a hop in the round dance
         : a.gazeT > 0 ? -Math.round(Math.abs(Math.sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
         const tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35, j = tw ? (Math.floor(s.t * 26) % 2 ? 1 : -1) : 0;
@@ -34113,7 +34361,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -34987,6 +35235,8 @@ function createRenderer(canvas) {
 
     drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
     drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
+    if (!s.over && !(s.shaft && s.shaft.ride)) drawGusli(s, X, Y);   // Гусли-самогуды
+    if (s.gusN) gusliSmoke(s, X, Y);
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
     if (s.lassoCaught) drawLassos(s, X, Y);   // Аркан: the ropes, over the crowd
@@ -35156,6 +35406,7 @@ function createRenderer(canvas) {
         for (const q of s.quilts) light(X(q.x), Y(q.y), 74, 0.5 * Math.min(1, q.t / CONFIG.hero.quilt.fly, (CONFIG.hero.quilt.fly + CONFIG.hero.quilt.lie + CONFIG.hero.quilt.off - q.t) / 0.5));   // Лоскутница's quilts
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
+        for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
         for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
@@ -35258,6 +35509,7 @@ function createRenderer(canvas) {
     if (s.hatN) drawHat(s, X, Y);   // Шапка-невидимка
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
+    if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
     if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
 
     // Знак ловчего: the marked foe, over the night and the crowd
@@ -39598,6 +39850,17 @@ function createAudio() {
     quilt:      [400, () => { [0, 0.08, 0.16].forEach((d, i) => tone(320 + i * 90, 210 + i * 60, 0.07, 'triangle', 0.007, d)); scrape(0.3, 0.01); puff(0.22, 0.014); tone(180, 420, 0.3, 'sine', 0.012); }],   // …the quilt flung out, cloth flapping as it opens
     quiltland:  [400, () => { tone(130, 58, 0.2, 'sine', 0.03); puff(0.2, 0.024); tone(260, 150, 0.09, 'triangle', 0.01, 0.02); [0, 0.05, 0.1, 0.15].forEach((d, i) => tone(1250 + i * 170, 1500 + i * 170, 0.025, 'triangle', 0.0045, 0.08 + d)); }],   // …drops over them with a soft thump, and the stitches run round it
     quiltoff:   [400, () => { [0, 0.05, 0.11, 0.18, 0.24].forEach((d, i) => tone(900 - i * 110, 1250 - i * 130, 0.035, 'triangle', 0.0055, d)); scrape(0.18, 0.009); puff(0.16, 0.01); }],   // …comes apart, seam by seam
+    gusli:      [400, () => { [220, 330, 440, 523, 659, 880].forEach((f, i) => { tone(f, f * 0.998, 0.5, 'triangle', 0.012, i * 0.045); tone(f * 2, f * 2, 0.16, 'sine', 0.004, i * 0.045); }); }],   // Гусли-самогуды: a sweep down all the strings
+    jig0:       [120, () => { tone(440, 440, 0.34, 'triangle', 0.02); tone(880, 880, 0.1, 'sine', 0.007); tone(523, 523, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],   // …a beat: a string, the one that answers it, feet on the ground
+    jig1:       [120, () => { tone(659, 659, 0.34, 'triangle', 0.02); tone(1318, 1318, 0.1, 'sine', 0.007); tone(587, 587, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],
+    jig2:       [120, () => { tone(523, 523, 0.34, 'triangle', 0.02); tone(1046, 1046, 0.1, 'sine', 0.007); tone(440, 440, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],
+    jig3:       [120, () => { tone(784, 784, 0.34, 'triangle', 0.02); tone(1568, 1568, 0.1, 'sine', 0.007); tone(659, 659, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],
+    jig4:       [120, () => { tone(587, 587, 0.34, 'triangle', 0.02); tone(1174, 1174, 0.1, 'sine', 0.007); tone(523, 523, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],
+    jig5:       [120, () => { tone(880, 880, 0.34, 'triangle', 0.02); tone(1760, 1760, 0.1, 'sine', 0.007); tone(784, 784, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],
+    jig6:       [120, () => { tone(659, 659, 0.34, 'triangle', 0.02); tone(1318, 1318, 0.1, 'sine', 0.007); tone(587, 587, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],
+    jig7:       [120, () => { tone(1047, 1047, 0.34, 'triangle', 0.02); tone(2094, 2094, 0.1, 'sine', 0.007); tone(880, 880, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],
+    jigend:     [300, () => { [220, 440, 659, 880].forEach((f, i) => tone(f, f, 0.7, 'triangle', 0.016, i * 0.012)); tone(140, 46, 0.24, 'square', 0.02); puff(0.2, 0.02); }],   // …the last beat: a chord, everyone stamps at once
+    jigsmoke:   [500, () => { hiss(0, 0.9, 'lowpass', 700, 0.05); hiss(0.1, 0.5, 'bandpass', 1500, 0.012); }],   // Дым коромыслом: it billows up
     needle:     [160, () => { tone(1500, 3100, 0.09, 'sine', 0.004); tone(2300, 4200, 0.07, 'triangle', 0.0018, 0.02); puff(0.05, 0.004); }],   // Портновская игла: it darts off with a thin whistle
     needlein:   [70, () => { tone(2600, 1500, 0.03, 'triangle', 0.0045); tone(420, 260, 0.04, 'triangle', 0.005, 0.01); }],   // …through a foe: a tick and a dull prick
     needletight: [160, () => { tone(260, 940, 0.2, 'sawtooth', 0.0032); tone(520, 1880, 0.2, 'triangle', 0.0035, 0.02); puff(0.16, 0.005); }],   // …the thread zips tight, rising
@@ -39758,7 +40021,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -42150,9 +42413,10 @@ const W_NUM_BY = {
   doll: { count: 'Видов за раз', twice: 'Булавок вслед', hold: 'Держит на нитях', gap: '' },
   hare: { count: 'Зайчики', cd: 'Скачет раз в', range: 'Скачет на', r: 'Пятно', kb: '', cross: '', glow: 'Земля пылает', tick: '', after: '' },
   needle: { count: 'Иглы', cd: 'Шьёт раз в', stitch: 'Врагов на нитку', pull: 'За каждого на нитке', range: '', reach: '', speed: '', hide: 'Теряют тебя на' },
+  gusli: { count: 'Пляшут сразу', cd: 'Играют раз в', most: 'Хоровод до', beats: 'Тактов', range: 'Слышно на', beat: '', rise: '', r: '', spl: '', hop: '', fin: '', daze: '', smoke: 'Дым стоит', reek: '', choke: 'Дым душит на', tick: '' },
   broom: { count: 'Помела', cd: 'Метёт раз в', range: 'Метёт на', heap: 'За каждого в куче', arc: '', dur: '', cap: '', big: '', r: '', kb: '', clean: '', mendAt: '', mend: 'Куча лечит на' },
 };
-const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell', 'glow', 'hide']);
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell', 'glow', 'hide', 'smoke']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : unit && W_PCT.has(k) ? '%' : '');   // «1 → 0,8 с»
 const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };

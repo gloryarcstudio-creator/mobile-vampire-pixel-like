@@ -2189,6 +2189,38 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+2 врага на нитку, +5 урона", mod = new WNums { stitch = 2.0, dmg = 5.0 } },
                     },
                 } },
+                { "gusli", new WeaponDef
+                {
+                    name = "Гусли-самогуды",
+                    icon = "iGusli",
+                    kind = "gusli",
+                    max = 6.0,
+                    desc = "Гусли играют сами, и ближние враги пускаются в пляс вокруг тебя. Кусать им некогда, а с каждым тактом они топают всё больнее и тянут в хоровод соседей.",
+                    @base = new WNums
+                    {
+                        dmg = 5.0,
+                        cd = 2.5,
+                        count = 3.0,
+                        most = 10.0,
+                        beats = 6.0,
+                        beat = 0.42,
+                        rise = 0.25,
+                        range = 80.0,
+                        r = 18.0,
+                        spl = 0.5,
+                        hop = 11.0,
+                        fin = 2.0,
+                        daze = 0.6,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+3 урона", mod = new WNums { dmg = 3.0 } },
+                        new WeaponDefLevel { text = "Играют на 2 такта дольше", mod = new WNums { beats = 2.0 } },
+                        new WeaponDefLevel { text = "Хоровод до 14 врагов", mod = new WNums { most = 4.0 } },
+                        new WeaponDefLevel { text = "Играют чаще", mod = new WNums { cd = -0.7 } },
+                        new WeaponDefLevel { text = "+4 урона, сразу пляшут ещё двое", mod = new WNums { dmg = 4.0, count = 2.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -2828,6 +2860,37 @@ namespace Twilight.Core
                     max = 1.0,
                     desc = "Две иглы шьют по девять врагов. Кого стянула нитка, те на две секунды теряют тебя из виду.",
                     @base = new WNums { dmg = 24.0, cd = 1.4, count = 2.0, stitch = 9.0, reach = 60.0, range = 140.0, speed = 420.0, pull = 6.0, hide = 2.0 },
+                } },
+                { "revel", new WeaponDef
+                {
+                    name = "Дым коромыслом",
+                    icon = "iRevel",
+                    kind = "gusli",
+                    from = "gusli",
+                    needs = "yoke",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Пляшут до двадцати шести врагов разом, а где пляска кончилась, дым стоит коромыслом: в нём задыхаются и еле бредут.",
+                    @base = new WNums
+                    {
+                        dmg = 15.0,
+                        cd = 1.0,
+                        count = 6.0,
+                        most = 26.0,
+                        beats = 8.0,
+                        beat = 0.36,
+                        rise = 0.25,
+                        range = 100.0,
+                        r = 20.0,
+                        spl = 0.5,
+                        hop = 12.0,
+                        fin = 2.0,
+                        daze = 0.6,
+                        smoke = 3.0,
+                        reek = 66.0,
+                        choke = 12.0,
+                        tick = 0.5,
+                    },
                 } },
                 { "newbroom", new WeaponDef
                 {

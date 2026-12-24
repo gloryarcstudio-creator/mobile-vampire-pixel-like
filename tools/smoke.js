@@ -43,7 +43,8 @@ const META = {
   await p.goto(PAGE);
   await game(meta => { localStorage.clear(); localStorage.setItem('sr_best', '700'); localStorage.setItem('sr_meta', JSON.stringify(meta)); }, META);
   await p.reload(); await wait(400);
-  const noOmens = () => game(() => { window.__sr.CONFIG.omen.at = []; });   // Знамения only in their own check: many checks jump the clock past 5:00
+  // no Тонкий лёд under the live run on the pass: a troll some check sets down on a sheet cracks it, falls in and loses a third of its health (its own check turns it on)
+  const noOmens = () => game(() => { window.__sr.CONFIG.omen.at = []; window.__sr.MAPS.pass.thinice = false; });   // Знамения only in their own check: many checks jump the clock past 5:00
   await noOmens();
 
   // 1. the menu, and sr_meta surviving a load and a save
@@ -4326,6 +4327,51 @@ const META = {
   check('Лоскутница: с Портновской иглой и 85 здоровья; прошитый враг, пав, оставляет лоскут, непрошитый нет; из 20 лоскутов она бросает одеяло на четверых: пока летит, они идут, под ним стоят 3 с (элита вдвое меньше, страж не под ним), вытащенный свободен; павший под одеялом оставляет лоскут, а удары там вдвое больнее; троих мало, 19 лоскутов тоже; Страннику лоскутов нет; сохранение помнит одеяло',
     quiltT.start === 'needle/85' && quiltT.scrap === '1/scrap' && quiltT.quilt === 'quilt/true/0/quiltland/4/true/scrap/1/1/quiltoff/true/1/4' && quiltT.gone === 0 && quiltT.elite === '1,0/0/1/0' && quiltT.few === '0/0/20' && quiltT.other === '0/0' && quiltT.frail === 'true/true' && quiltT.save === '1/4/true'
       && quiltT.frames.split(',').every(v => v > 8) && quiltT.card === 3, JSON.stringify(quiltT));
+  // Гусли-самогуды: with six slimes about, the three nearest fall to dancing: they bite no one, are struck on each beat, harder
+  // every time, and go round him one way at a distance (the next tune the other way); whoever stands by a dancer takes half
+  // and is in the ring from the next beat; the one out of earshot is let be. After the last beat (twice as strong) they lie
+  // dazed and dance no more. No more than `most` at once. A guardian does not dance but each beat strikes him; an elite hops
+  // half as far; a sleeping mimic is let be. The ring thins out: others are called in. A run loaded in mid-dance goes on, the
+  // dancers come to. With Коромысло it grows into Дым коромыслом, whose smoke chokes and slows whoever is in it (the plain
+  // one leaves none)
+  const gusliT = await game(() => {
+    const S = window.__sr, B = weaponStats('gusli', 1, 0), mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.riseT = 0; return e; };
+    const ev = [], step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } };
+    const beats = (g, n) => { for (let i = 0, to = g.gusStamps + n; i < 600 && g.gusStamps < to; i++) step(g, 1); };
+    const lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => Math.abs(lost(e) - d) <= d * 0.1 + 1.5, r = {}, turn = (h, e) => Math.atan2(e.y - h.y, e.x - h.x);
+    { const { g, h, w } = mk('gusli'), at = [[40, 0], [-6, 44], [-46, -8], [0, -66], [66, 40], [120, 0]], L = at.map(([x, y]) => foe(g, 'slime', x, y));
+      step(g, 2); r.start = [L.map(e => +(e.jigT > 0)).join(''), !!w.tune, g.gusDanced].join('/');
+      const a0 = turn(h, L[0]); beats(g, 1); r.first = L.map(e => about(e, B.dmg) ? 1 : lost(e)).join(',');
+      beats(g, 1); const a1 = turn(h, L[0]); r.second = [L.slice(0, 3).every(e => about(e, B.dmg * (2 + B.rise))), a1 > a0 + 0.2, L.slice(0, 3).every(e => { const d = Math.hypot(e.x - h.x, e.y - h.y); return d > 30 && d < 64; })].join('/');
+      beats(g, B.beats - 2); let all = 0; for (let k = 0; k < B.beats; k++) all += B.dmg * (1 + B.rise * k) * (k === B.beats - 1 ? B.fin : 1);
+      r.end = [L.slice(0, 3).every(e => Math.abs(lost(e) - all) < all * 0.08), L.slice(0, 3).every(e => !(e.jigT > 0) && e.dazeT > 0.5), w.tune === null, w.cd > B.cd * 0.9, lost(L[5]), g.gusN, g.gusStamps, h.hp === h.maxHp].join('/');
+      r.ev = ev.filter(e => /^(gusli|jig)/.test(e)).join('+');
+      w.cd = 0; step(g, 40); const b0 = turn(h, L[0]); beats(g, 1); step(g, 20); r.back = Math.sin(turn(h, L[0]) - b0) < -0.1; }
+    { const { g } = mk('gusli'), L = [foe(g, 'slime', 40, 0), foe(g, 'slime', 52, 8)], o = foe(g, 'slime', 90, 30); g.weapons[0].st.count = 1; beats(g, 1); const a = [about(L[0], B.dmg), about(L[1], B.dmg * B.spl), lost(o)].join(); beats(g, 1); r.join = [a, about(L[1], B.dmg * (B.spl + 1 + B.rise)), g.gusBest, g.gusDanced].join('/'); }
+    { const { g } = mk('gusli'), L = []; for (let i = 0; i < 30; i++) L.push(foe(g, 'slime', Math.cos(i * 0.21) * (38 + i % 3 * 9), Math.sin(i * 0.21) * (38 + i % 3 * 9))); beats(g, 4); r.most = g.gusBest === B.most; }
+    { const { g } = mk('gusli'), b = foe(g, 'golem', 50, -10), x = b.x; g.hero.iframes = 1e9; beats(g, 1); r.boss = [!!b.boss, b.jigT > 0, about(b, B.dmg), Math.abs(b.x - x) < 0.01].join('/'); }
+    { const { g, h } = mk('gusli'), a = foe(g, 'slime', 50, 0), b = foe(g, 'slime', -50, 0); a.elite = true; const go = e => { const x = e.x, y = e.y; return () => Math.hypot(e.x - x, e.y - y); }; step(g, 1); const p = go(a), q = go(b); step(g, 17); r.elite = [Math.round(q() / p() * 10) / 10, Math.abs(q() - B.hop) < 1.5].join('/'); }
+    { const { g } = mk('gusli'), m = foe(g, 'mimic', 40, 0); m.sleep = true; step(g, 60); r.sleep = [m.sleep, lost(m), g.gusN].join('/'); }
+    { const { g } = mk('gusli'), L = [foe(g, 'slime', 40, 0), foe(g, 'slime', -40, 0), foe(g, 'slime', 0, 40), foe(g, 'slime', 0, -70)]; beats(g, 1); const w0 = L[3].jigT > 0; L[0].hp = 1; beats(g, 1); r.thin = [w0, L[0].dead, L[3].jigT > 0].join('/'); }
+    { const { g } = mk('gusli'); foe(g, 'slime', 40, 0); beats(g, 2); const n = g.enemies[0].jigT > 0, q = loadRun(saveRun(g)); step(q, 40); r.load = [n, q.gusN, q.gusStamps, q.enemies[0].jigT > 0, (q.weapons[0].cd = 0, step(q, 60), q.gusN)].join('/'); }
+    { const run = id => { const { g, w } = mk(id), a = foe(g, 'slime', 40, 0), E = weaponStats(id, 1, 0), n0 = ev.length; beats(g, E.beats); step(g, 1); const c = w.smokes && w.smokes[0], x0 = lost(a); step(g, 5); const slow = a.slowT > 0 && a.slowBy === 'reek'; w.cd = 1e9; step(g, 200); return [c ? Math.round(c.r) : 0, slow, g.gusReek, Math.round((lost(a) - x0) / (E.choke || 1)), w.smokes ? w.smokes.length : '-', ev.slice(n0).includes('jigsmoke')].join('/'); };
+      r.evo = [run('revel'), run('gusli')].join(' '); }
+    { const { g } = mk('gusli', 6), before = getEvolutions(g).map(e => e.id).join(); S.applyUpgrade(g, { kind: 'passive', id: 'yoke', level: 1 }); r.grow = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'gusli', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = [/^data:image/.test(S.renderer.iconURL('iGusli', 3)), /^data:image/.test(S.renderer.iconURL('iRevel', 3)), S.renderer.sprite('gusli', 5).width].join();
+    return r;
+  });
+  check('Гусли-самогуды: трое ближних пускаются в пляс, никого не кусают, с каждым тактом им больнее, и ходят вокруг героя по кругу, в следующий раз в другую сторону; кто стоял рядом с плясуном, получает половину и встаёт в хоровод; дальний не слышит; после последнего такта падают; больше положенного не пляшут; страж не пляшет, но каждый такт бьёт и его; элита прыгает вполовину; спящую обманку не будят; павшего сменяет другой; забег грузится посреди пляски; с Коромыслом растут в Дым коромыслом: дым душит и держит; цифры на карточках',
+    JSON.stringify(gusliT) === '{"start":"111000/true/3","first":"1,1,1,0,0,0","second":"true/true/true","end":"true/true/true/true/0/1/6/true","ev":"gusli+jig0+jig1+jig2+jig3+jig4+jigend","back":true,"join":"true,true,0/true/2/2","most":true,"boss":"true/false/true/true","elite":"2/true","sleep":"true/0/0","thin":"false/true/true","load":"true/1/2/false/2","evo":"66/true/6/5/0/true 0/false/0/0/-/false","grow":"-/revel","card":"Урон 5 → 8|Тактов 6 → 8|Хоровод до 10 → 14|Играют раз в 2,5 → 1,8 с|Урон 8 → 12 · Пляшут сразу 3 → 5","icons":"true,true,36"}', JSON.stringify(gusliT));
   // Портновская игла: a needle runs through five slimes one after another, each the nearest to the last (8 each), leaves the
   // sixth, and the thread drags the five into one heap, where each takes 4 × 5 more. With a gap wider than its reach it stops
   // at two (4 × 2). A guardian on the thread stays where he stands and the others come to him; an elite goes half the way. A
@@ -6231,6 +6277,7 @@ const META = {
   // wades through open water; a guardian never cracks it; after 9 s it freezes over
   const thinT = await game(() => {
     const S = window.__sr, C = S.CONFIG.thinice, foot = S.CONFIG.bog.foot, r = {};
+    S.MAPS.pass.thinice = true;
     const g = createGame(6, { map: 'pass' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
     g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.god = true; g.stats.crit = -1; g.xpNext = 1e9;
     const h = g.hero, ev = [];
@@ -6256,7 +6303,7 @@ const META = {
     troll.speed = 40; const p0 = [troll.x, troll.y]; step(60); r.held = Math.round(Math.hypot(troll.x - p0[0], troll.y - p0[1]));
     step(90); r.again = g.iceDunks; r.wade = h.wade; troll.dead = wolf.dead = true;
     step(Math.ceil(C.open * 60)); r.frozen = g.ice.length; r.wadeAfter = h.wade;
-    const f = createGame(6, { map: 'forest' }); r.forest = S.iceAt(f, b.x, b.y);
+    const f = createGame(6, { map: 'forest' }); r.forest = S.iceAt(f, b.x, b.y); S.MAPS.pass.thinice = false;
     return r;
   });
   check('Тонкий лёд: пятна льда на перевале, не в клетках сугробов; герой и волк проходят, тролль трескает лёд, через 0,45 с он ломается; кто в полынье — проваливается один раз, держится в воде и теряет 35% здоровья; герой бредёт по воде; страж лёд не ломает; через 9 с замерзает',

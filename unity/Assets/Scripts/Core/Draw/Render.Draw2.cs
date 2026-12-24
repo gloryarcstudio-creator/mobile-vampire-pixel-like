@@ -609,6 +609,8 @@ namespace Twilight.Core
 
         drawVines(s, X, Y);   // Жадная лоза, over the crowd it holds, under the night
         drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
+        if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawGusli(s, X, Y);   // Гусли-самогуды
+        if (T(s.gusN)) gusliSmoke(s, X, Y);
         drawKites(s, X, Y);   // Воздушный змей, over the crowd too
         if (s.bubbles.Count > 0 || s.bubbleCaught > 0) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
         if (s.lassoCaught > 0) drawLassos(s, X, Y);   // Аркан: the ropes, over the crowd
@@ -782,6 +784,7 @@ namespace Twilight.Core
             foreach (var q in s.quilts) light(X(q.x), Y(q.y), 74, 0.5 * Min(1, Min(q.t / CONFIG.hero.quilt.fly, (CONFIG.hero.quilt.fly + CONFIG.hero.quilt.lie + CONFIG.hero.quilt.off - q.t) / 0.5)));   // Лоскутница's quilts
             foreach (var p in s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
             foreach (var w in s.weapons) if (w.echoes != null) foreach (var c in w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
+            foreach (var w in s.weapons) if (w.tune != null) light(gusliX(s, X), gusliY(s, Y), 26, 0.6);   // Гусли-самогуды
             foreach (var w in s.weapons) if (w.needles != null) foreach (var c in w.needles) { if (c.st == "fly") light(X(c.x), Y(c.y) - 4, 18, 0.7); foreach (var p in c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
             foreach (var w in s.weapons) if (w.hares != null) { foreach (var c in w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns != null) foreach (var p in w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
             for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.wells)) for (var (l_p, i_p) = (w.wells, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Min(1, p.t / WELL.open)); } }   // a pool of dusk glows faintly at its rim
@@ -887,6 +890,7 @@ namespace Twilight.Core
         if (T(s.hatN)) drawHat(s, X, Y);   // Шапка-невидимка
         drawRings(s, X, Y);
         drawBlasts(s, X, Y);
+        if (T(s.gusN)) jigSigns(s, X, Y);   // Гусли-самогуды
         if (s.salRows.Count > 0 || s.salute != null) saluteSky(s, X, Y);   // Потешные огни
 
         // Знак ловчего: the marked foe, over the night and the crowd

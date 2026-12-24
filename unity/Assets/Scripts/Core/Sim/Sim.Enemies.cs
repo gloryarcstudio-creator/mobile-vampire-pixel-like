@@ -37,6 +37,7 @@ namespace Twilight.Core
                 if (T(e.ride)) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
                 if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
                 if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
+                if (e.jigT > 0) { jigHold(e, dt); continue; }   // Гусли-самогуды: dancing
                 if (s.freezeT > 0 && !e.boss)
                 {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
                     if (e.state == "latch") e.state = null;   // a frozen tick lets go

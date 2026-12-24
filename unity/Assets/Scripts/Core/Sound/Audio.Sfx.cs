@@ -19,6 +19,7 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
+            "jig0", "jig1", "jig2", "jig3", "jig4", "jig5", "jig6", "jig7",
             "cometmote", "comethit", "salset", "salup", "salburst0", "salburst1", "salburst2", "salhit",
             "goosehit", "bkhhit", "toybump", "yokehit", "scrap", "needlein", "swordswing", "swordhit",
             "swordclang", "smanroll", "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump", "glasshit",
@@ -797,6 +798,17 @@ namespace Twilight.Core.Sound
                 ["quilt"] = (400, () => { Each(new double[] { 0, 0.08, 0.16 }, (d, i) => tone(320 + i * 90, 210 + i * 60, 0.07, "triangle", 0.007, d)); scrape(0.3, 0.01); puff(0.22, 0.014); tone(180, 420, 0.3, "sine", 0.012); }),   // …the quilt flung out, cloth flapping as it opens
                 ["quiltland"] = (400, () => { tone(130, 58, 0.2, "sine", 0.03); puff(0.2, 0.024); tone(260, 150, 0.09, "triangle", 0.01, 0.02); Each(new double[] { 0, 0.05, 0.1, 0.15 }, (d, i) => tone(1250 + i * 170, 1500 + i * 170, 0.025, "triangle", 0.0045, 0.08 + d)); }),   // …drops over them with a soft thump, and the stitches run round it
                 ["quiltoff"] = (400, () => { Each(new double[] { 0, 0.05, 0.11, 0.18, 0.24 }, (d, i) => tone(900 - i * 110, 1250 - i * 130, 0.035, "triangle", 0.0055, d)); scrape(0.18, 0.009); puff(0.16, 0.01); }),   // …comes apart, seam by seam
+                ["gusli"] = (400, () => { Each(new double[] { 220, 330, 440, 523, 659, 880 }, (f, i) => { tone(f, f * 0.998, 0.5, "triangle", 0.012, i * 0.045); tone(f * 2, f * 2, 0.16, "sine", 0.004, i * 0.045); }); }),   // Гусли-самогуды: a sweep down all the strings
+                ["jig0"] = (120, () => { tone(440, 440, 0.34, "triangle", 0.02); tone(880, 880, 0.1, "sine", 0.007); tone(523, 523, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),   // …a beat: a string, the one that answers it, feet on the ground
+                ["jig1"] = (120, () => { tone(659, 659, 0.34, "triangle", 0.02); tone(1318, 1318, 0.1, "sine", 0.007); tone(587, 587, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),
+                ["jig2"] = (120, () => { tone(523, 523, 0.34, "triangle", 0.02); tone(1046, 1046, 0.1, "sine", 0.007); tone(440, 440, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),
+                ["jig3"] = (120, () => { tone(784, 784, 0.34, "triangle", 0.02); tone(1568, 1568, 0.1, "sine", 0.007); tone(659, 659, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),
+                ["jig4"] = (120, () => { tone(587, 587, 0.34, "triangle", 0.02); tone(1174, 1174, 0.1, "sine", 0.007); tone(523, 523, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),
+                ["jig5"] = (120, () => { tone(880, 880, 0.34, "triangle", 0.02); tone(1760, 1760, 0.1, "sine", 0.007); tone(784, 784, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),
+                ["jig6"] = (120, () => { tone(659, 659, 0.34, "triangle", 0.02); tone(1318, 1318, 0.1, "sine", 0.007); tone(587, 587, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),
+                ["jig7"] = (120, () => { tone(1047, 1047, 0.34, "triangle", 0.02); tone(2094, 2094, 0.1, "sine", 0.007); tone(880, 880, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),
+                ["jigend"] = (300, () => { Each(new double[] { 220, 440, 659, 880 }, (f, i) => tone(f, f, 0.7, "triangle", 0.016, i * 0.012)); tone(140, 46, 0.24, "square", 0.02); puff(0.2, 0.02); }),   // …the last beat: a chord, everyone stamps at once
+                ["jigsmoke"] = (500, () => { hiss(0, 0.9, "lowpass", 700, 0.05); hiss(0.1, 0.5, "bandpass", 1500, 0.012); }),   // Дым коромыслом: it billows up
                 ["needle"] = (160, () => { tone(1500, 3100, 0.09, "sine", 0.004); tone(2300, 4200, 0.07, "triangle", 0.0018, 0.02); puff(0.05, 0.004); }),   // Портновская игла: it darts off with a thin whistle
                 ["needlein"] = (70, () => { tone(2600, 1500, 0.03, "triangle", 0.0045); tone(420, 260, 0.04, "triangle", 0.005, 0.01); }),   // …through a foe: a tick and a dull prick
                 ["needletight"] = (160, () => { tone(260, 940, 0.2, "sawtooth", 0.0032); tone(520, 1880, 0.2, "triangle", 0.0035, 0.02); puff(0.16, 0.005); }),   // …the thread zips tight, rising

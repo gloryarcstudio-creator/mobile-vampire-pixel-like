@@ -1427,6 +1427,25 @@ const WEAPONS = {
       { text: '+2 врага на нитку, +5 урона', mod: { stitch: 2, dmg: 5 } },
     ],
   },
+  // Гусли-самогуды: a psaltery floats at the hero's shoulder and plays by itself. A tune is `beats` beats, `beat` s apart. The
+  // `count` nearest foes within `range` fall to dancing: they bite no one and hop round the hero in a ring, `hop` a beat. On each
+  // beat they stamp: every dancer takes `dmg`, `rise` of it more with each beat gone by, and any other foe within `r` of one
+  // takes `spl` of that and is drawn into the ring from the next beat on (`most` at a time). A guardian within `range` never
+  // dances, but each beat strikes him. The last beat is `fin` times as strong and leaves the dancers lying for `daze` s. Дым
+  // коромыслом (`smoke`): where the tune ends smoke stands for so long, `reek` wide: whoever is in it takes `choke` every `tick` s
+  // and hardly walks
+  gusli: {
+    name: 'Гусли-самогуды', icon: 'iGusli', kind: 'gusli', max: 6,
+    desc: 'Гусли играют сами, и ближние враги пускаются в пляс вокруг тебя. Кусать им некогда, а с каждым тактом они топают всё больнее и тянут в хоровод соседей.',
+    base: { dmg: 5, cd: 2.5, count: 3, most: 10, beats: 6, beat: 0.42, rise: 0.25, range: 80, r: 18, spl: 0.5, hop: 11, fin: 2, daze: 0.6 },
+    levels: [
+      { text: '+3 урона', mod: { dmg: 3 } },
+      { text: 'Играют на 2 такта дольше', mod: { beats: 2 } },
+      { text: 'Хоровод до 14 врагов', mod: { most: 4 } },
+      { text: 'Играют чаще', mod: { cd: -0.7 } },
+      { text: '+4 урона, сразу пляшут ещё двое', mod: { dmg: 4, count: 2 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -1665,6 +1684,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Шито-крыто', icon: 'iTightsewn', kind: 'needle', from: 'needle', needs: 'hat', evolved: true, max: 1,
     desc: 'Две иглы шьют по девять врагов. Кого стянула нитка, те на две секунды теряют тебя из виду.',
     base: { dmg: 24, cd: 1.4, count: 2, stitch: 9, reach: 60, range: 140, speed: 420, pull: 6, hide: 2 },
+  },
+  revel: {
+    name: 'Дым коромыслом', icon: 'iRevel', kind: 'gusli', from: 'gusli', needs: 'yoke', evolved: true, max: 1,
+    desc: 'Пляшут до двадцати шести врагов разом, а где пляска кончилась, дым стоит коромыслом: в нём задыхаются и еле бредут.',
+    base: { dmg: 15, cd: 1, count: 6, most: 26, beats: 8, beat: 0.36, rise: 0.25, range: 100, r: 20, spl: 0.5, hop: 12, fin: 2, daze: 0.6, smoke: 3, reek: 66, choke: 12, tick: 0.5 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,

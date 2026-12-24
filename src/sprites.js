@@ -2907,6 +2907,36 @@ function needleIcon(p, N, T) {   // 16×16: the needle aslant, its point at the 
   for (const [x, y] of [[2, 11], [3, 10], [4, 11], [3, 12]]) PF.px(p, x, y, N[1]);
   PF.px(p, 3, 11, T[1]);
 }
+// Гусли-самогуды: a wing-shaped psaltery: narrow at the left, where the strings are tied, wide at the right, its end cut
+// aslant with the pegs along it, four strings fanning over a dark soundboard with a round dark hole. Frames: 0 silent, 1 and 2
+// its strings ringing by turns; 3–5 the same for Дым коромыслом (dark cherry wood, gold edging, a cockerel's head at the tail). 34×21
+const GUSLI = ['#24100a', '#54290f', '#8e4d1c', '#b06a28', '#f0bc62'], GUSLI_EVO = ['#1c0510', '#470e24', '#741838', '#942648', '#f08a80'];
+function gusliBody(p, C, x, y, ring, evo) {
+  const top = i => i <= 19 ? 8 - i * 0.4 : 0.4 + (i - 19) * 2, low = 13, W = 25, rim = evo ? '#ffd86a' : C[4];
+  for (let i = 0; i <= W; i++) for (let j = Math.max(0, Math.round(top(i))); j <= low + 1; j++) {
+    const jt = Math.max(0, Math.round(top(i)));
+    PF.px(p, x + i, y + j, j > low ? C[1] : j === jt || i === 0 ? rim : j === low ? (evo ? '#eaa92e' : '#c98a3a') : i < 3 ? C[1] : (i * 3 + j * 7) % 11 === 0 ? C[3] : C[2]);
+  }
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i * i + j * j < 7) PF.px(p, x + 14 + i, y + 8 + j, i * i + j * j < 3 ? '#0c0406' : C[4]);   // the sound hole in its rosette
+  for (let k = 0; k < 4; k++) {   // the strings, each to its own peg down the slant
+    const x1 = 19 + k * 1.45, y1 = 2 + k * 2.9, y0 = 8 + k * 1.2, lit = ring && k % 2 === ring - 1;
+    for (let i = 2; i < x1; i++) { const u = (i - 2) / (x1 - 2), sh = lit && i > 4 && i < x1 - 2 ? (i % 4 < 2 ? 0.5 : -0.5) : 0; PF.px(p, x + i, Math.round(y + y0 + (y1 - y0) * u + sh), lit ? '#ffffff' : evo ? '#ffe48a' : '#ffeec0'); }
+    for (const [i, c] of [[0, '#fffaf0'], [1, evo ? '#ffd86a' : '#d8d2c0'], [2, C[0]]]) PF.px(p, Math.round(x + x1) + i, Math.round(y + y1), c);   // its peg, sticking out
+  }
+  if (evo) for (const [i, j, c] of [[-1, 9, '#eaa92e'], [-1, 8, '#ffe48a'], [-2, 8, '#eaa92e'], [-2, 7, '#ffe48a'], [-2, 6, '#ffe48a'], [-3, 7, '#eaa92e'], [-3, 6, '#1c0c10'], [-4, 7, '#ff8a3c'], [-5, 7, '#ff8a3c'], [-3, 5, '#e8384c'], [-2, 5, '#e8384c'], [-1, 5, '#e8384c'], [-2, 4, '#e8384c'], [-4, 5, '#e8384c'], [-3, 8, '#e8384c'], [-3, 9, '#e8384c']]) PF.px(p, x + i, y + j, c);
+}
+function mkGusli(f) {
+  const p = PF.create(36, 21), evo = f >= 3;
+  gusliBody(p, evo ? GUSLI_EVO : GUSLI, 7, 2, f % 3, evo);
+  return PF.outline(p, { ink: evo ? '#16060e' : '#1c1008', amount: 0.8 });
+}
+function gusliIcon(p, C, evo) {   // 16×16: the same wing of wood, three strings on it
+  const rim = evo ? '#ffd86a' : C[4], top = i => i <= 10 ? 10 - i * 0.5 : 5 + (i - 10) * 1.6;
+  for (let i = 0; i <= 15; i++) for (let y = Math.round(top(i)); y <= 14; y++) PF.px(p, i, y, y === 14 ? C[1] : y === Math.round(top(i)) || i === 0 ? rim : y === 13 ? (evo ? '#eaa92e' : '#c98a3a') : C[2]);
+  for (let i = 0; i < 16; i++) PF.px(p, i, 15, C[0]);
+  for (let k = 0; k < 3; k++) { const x1 = 10 + k * 1.6; for (let i = 2; i < x1; i++) PF.px(p, i, Math.round(10.4 + k * 0.9 + (7 + k * 2.2 - 10.4 - k * 0.9) * (i - 2) / (x1 - 2)), evo ? '#ffe48a' : '#fff6d8'); PF.px(p, Math.round(x1) + 1, Math.round(7 + k * 2.2) - 1, '#fffaf0'); PF.px(p, Math.round(x1) + 2, Math.round(7 + k * 2.2) - 1, C[0]); }
+  PF.px(p, 7, 11, '#0c0406'); PF.px(p, 8, 11, '#0c0406');
+}
 function besomIcon(p, C, tie) {   // 16×16: the handle from the top right, the twigs fanning out to the bottom left
   for (let i = 0; i <= 6; i++) { PF.px(p, 14 - i, 1 + i, R.wood[4]); PF.px(p, 15 - i, 1 + i, R.wood[3]); PF.px(p, 15 - i, 2 + i, R.wood[1]); }
   for (let j = -4; j <= 4; j++) for (let i = 0; i <= 7 - (Math.abs(j) > 3 ? 1 : 0); i++) {
@@ -3475,6 +3505,14 @@ const ICON_MAKERS = {
     }
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
+  },
+  iGusli: p => {   // Гусли-самогуды: the psaltery aslant, a note flying off it
+    gusliIcon(p, GUSLI, false);
+    for (const [x, y, c] of [[6, 0, 1], [7, 0, 1], [8, 1, 1], [8, 2, 0], [6, 1, 0], [6, 2, 0], [6, 3, 0], [5, 4, 0], [4, 4, 1], [5, 3, 1], [4, 3, 1], [12, 0, 1], [13, 0, 1], [12, 1, 0], [12, 2, 0], [11, 3, 0], [10, 3, 1], [11, 2, 1], [10, 2, 1], [3, 0, 1], [3, 1, 0], [3, 2, 0], [3, 3, 0], [2, 4, 0], [1, 4, 1], [2, 3, 1], [1, 3, 1]]) PF.px(p, x, y, c ? '#ffe48a' : '#eaa92e');
+  },
+  iRevel: p => {   // Дым коромыслом: the dark one, smoke arching over it like a yoke
+    gusliIcon(p, GUSLI_EVO, true);
+    for (const [x, y, c] of [[0, 6, 0], [0, 5, 1], [1, 4, 1], [1, 3, 2], [2, 3, 1], [2, 2, 2], [3, 2, 1], [3, 1, 2], [4, 1, 2], [5, 0, 2], [6, 0, 3], [7, 0, 3], [8, 0, 3], [9, 0, 2], [10, 1, 2], [11, 1, 2], [12, 2, 1], [13, 2, 2], [13, 3, 1], [14, 3, 2], [15, 4, 1], [15, 5, 1], [15, 6, 0], [5, 1, 1], [6, 1, 2], [7, 1, 2], [8, 1, 2], [9, 1, 1], [0, 7, 0], [15, 7, 0]]) PF.px(p, x, y, ['#5a5272', '#8c84a8', '#b8b0cc', '#e4def0'][c]);
   },
   iNeedle: p => {   // Портновская игла: a long steel needle aslant, its point up to the right, red thread through the eye and looped below, a cross-stitch
     needleIcon(p, ['#46506a', '#8c9ab8', '#c8d2e6', '#ffffff'], ['#8a1a2c', '#e8384c', '#ff9a94']);
@@ -8817,6 +8855,7 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  gusli: { n: 6, make: mkGusli },   // Гусли-самогуды (0–2) and Дым коромыслом (3–5): silent, and the strings ringing by turns
   sewKnot: { n: 4, make: mkSewKnot },   // Портновская игла: the knot tied over the heap (0–1 red, 2–3 Шито-крыто's; the even ones as they burst)
   hare: { n: 10, make: mkHare },   // Солнечный зайчик
   weasel: { n: 6, make: mkWeasel },   // Свисток ласки

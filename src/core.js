@@ -95,6 +95,7 @@ function createGame(seed, opts = {}) {
     waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+    gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
@@ -1919,6 +1920,7 @@ function enemySystem(s, dt) {
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
     if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
+    if (e.jigT > 0) { jigHold(e, dt); continue; }   // Гусли-самогуды: dancing
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -2723,7 +2725,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -9252,6 +9254,7 @@ function weaponSystem(s, dt0) {
       case 'broom': broomAct(s, w, ws, dt); break;
       case 'hare': hareAct(s, w, ws, dt); break;
       case 'needle': needleAct(s, w, ws, dt); break;
+      case 'gusli': gusliAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -9989,6 +9992,99 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Гусли-самогуды: w.tune {id, k the beat it is at, t s till that beat, dir which way the ring goes, n dancers at the last beat},
+// w.smokes {x, y, t, tick, r, life, id}. A dancer carries the tune's number (e.jigN), how long it is held yet (e.jigT, renewed on each
+// beat), its hop (e.jigX, e.jigY steps a second for e.jigD s, e.jigA s since it left the ground) and the beats it has danced
+// (e.jigK). `lead`: s before the first beat; `air`: the share of a beat a hop lasts; `near`, `far`: how near and far from the hero
+// the ring goes; `elite`: how much of a hop an elite makes; `lag`: s a dancer is held past the beat
+const JIG = { lead: 0.3, air: 0.7, near: 32, far: 62, elite: 0.5, lag: 0.12 };
+const jigFit = o => quiltFit(o) && !ENEMIES[o.type].egg && !(o.toySt === 'spin') && !(o.swapT > 0) && !(o.gazeT > 0) && !(o.quiltN > 0);
+function gusliAct(s, w, ws, dt) {
+  const h = s.hero, T = w.tune;
+  if (w.smokes) gusliReek(s, w, ws, dt);
+  if (!T) {
+    if ((w.cd -= dt) > 0) return;
+    const near = gusliNear(s, ws);
+    if (!near.length && !gusliBosses(s, ws).length) { w.cd = 0.15; return; }
+    w.tune = { id: ++s.gusN, k: 0, t: JIG.lead, dir: s.gusN % 2 ? 1 : -1, n: 0 };
+    for (const e of near.slice(0, ws.count)) jigTake(s, w.tune, ws, e, JIG.lead);
+    s.events.push('gusli');
+    return;
+  }
+  if ((T.t -= dt) <= 0) gusliBeat(s, w, ws, T);
+}
+// the foes within earshot who could dance and do not yet, the nearest first
+function gusliNear(s, ws) {
+  const h = s.hero, R = ws.range * s.stats.area, near = [];
+  forEnemiesNear(s, h.x, h.y, R, e => { if (!(e.jigT > 0) && jigFit(e) && inSight(s, e)) near.push([Math.hypot(e.x - h.x, e.y - h.y), e]); });
+  return near.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id).map(p => p[1]);
+}
+function gusliBosses(s, ws) {
+  const L = [];
+  forEnemiesNear(s, s.hero.x, s.hero.y, ws.range * s.stats.area, e => { if (e.boss && swordFair(e)) L.push(e); });
+  return L;
+}
+function jigTake(s, T, ws, e, t) { e.jigN = T.id; e.jigK = 0; e.state = null; e.kbx = e.kby = 0; s.gusDanced++; jigHop(s, T, ws, e, t); }
+// one hop on, round the hero, and in or out into the ring
+function jigHop(s, T, ws, e, t) {
+  const h = s.hero, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, R = Math.max(JIG.near + e.r, Math.min(JIG.far, d));
+  const hop = ws.hop * (e.elite ? JIG.elite : 1), a = hop / R * T.dir, c = Math.cos(a), n = Math.sin(a), ux = dx / d, uy = dy / d;
+  let mx = h.x + (ux * c - uy * n) * R - e.x, my = h.y + (ux * n + uy * c) * R - e.y;
+  const l = Math.hypot(mx, my) || 1, q = Math.min(1, hop * 1.3 / l);
+  e.jigD = t * JIG.air; e.jigX = mx * q / e.jigD; e.jigY = my * q / e.jigD; e.jigA = 0; e.jigT = t + JIG.lag; e.jigK++;
+}
+function jigHold(e, dt) {   // in the ring: no bites, no spells, though a blow still shoves it
+  e.jigT -= dt;
+  if (e.jigA < e.jigD) { const q = Math.min(dt, e.jigD - e.jigA); e.x += e.jigX * q; e.y += e.jigY * q; }
+  e.jigA += dt;
+  e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+}
+// all the dancers come down at once
+function gusliBeat(s, w, ws, T) {
+  const last = T.k >= ws.beats - 1, blow = ws.dmg * (1 + ws.rise * T.k) * (last ? ws.fin : 1), R = ws.r * s.stats.area, k0 = s.kills, mark = ++s.gusStamps;
+  const L = s.enemies.filter(e => e.jigT > 0 && e.jigN === T.id && jigFit(e)), side = gusliBosses(s, ws);
+  for (const e of L) e.jigS = mark;
+  for (const e of side) e.jigS = mark;
+  for (const e of L) forEnemiesNear(s, e.x, e.y, R, o => { if (o.jigS !== mark && !o.prop && swordFair(o)) { o.jigS = mark; side.push(o); } });
+  T.n = L.length; s.gusHits += L.length + side.length; s.gusBest = Math.max(s.gusBest, L.length);
+  for (const e of L) damageEnemy(s, e, blow, 0, 0, 0);
+  for (const e of side) if (!e.dead) damageEnemy(s, e, blow * (e.boss ? 1 : ws.spl), 0, 0, 0);
+  s.gusKills += s.kills - k0;
+  const on = L.filter(e => !e.dead && jigFit(e));
+  s.events.push(last ? 'jigend' : 'jig' + T.k % 8);
+  if (last) {
+    for (const e of on) { e.jigT = 0; e.dazeT = Math.max(e.dazeT || 0, ws.daze); }
+    if (ws.smoke) { (w.smokes || (w.smokes = [])).push({ x: s.hero.x, y: s.hero.y, t: 0, tick: 0, r: ws.reek * s.stats.area, life: ws.smoke, id: T.id }); s.events.push('jigsmoke'); }
+    w.tune = null; w.cd = ws.cd * s.stats.cd;
+    return;
+  }
+  for (const e of on) jigHop(s, T, ws, e, ws.beat);
+  let n = on.length;
+  for (const e of side) if (n < ws.most && !e.dead && !(e.jigT > 0) && jigFit(e)) { jigTake(s, T, ws, e, ws.beat); n++; }
+  if (n < ws.count) for (const e of gusliNear(s, ws)) { if (n >= ws.count) break; jigTake(s, T, ws, e, ws.beat); n++; }   // the ring has thinned out: others are called in
+  T.k++; T.t += ws.beat;
+}
+function gusliReek(s, w, ws, dt) {   // Дым коромыслом
+  for (const c of w.smokes) {
+    c.t += dt;
+    if ((c.tick -= dt) > 0 || c.t >= ws.smoke) continue;
+    c.tick += ws.tick;
+    const k0 = s.kills, L = [];
+    forEnemiesNear(s, c.x, c.y, c.r, e => { if (!e.prop && swordFair(e)) L.push(e); });
+    for (const e of L) {
+      if (e.dead) continue;
+      if (!e.boss) { e.slowT = Math.max(e.slowT || 0, ws.tick + 0.1); e.slowBy = 'reek'; }
+      const fl = e.flash; damageEnemy(s, e, ws.choke, 0, 0, 0); s.gusReek++;
+      e.flash = fl;   // it chokes, nothing strikes it: no white flash
+    }
+    s.gusKills += s.kills - k0;
+  }
+  if (w.smokes.some(c => c.t >= ws.smoke)) w.smokes = w.smokes.filter(c => c.t < ws.smoke);
+}
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
@@ -12957,6 +13053,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
   for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
   for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
