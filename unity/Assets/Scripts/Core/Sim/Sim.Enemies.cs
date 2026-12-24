@@ -72,6 +72,7 @@ namespace Twilight.Core
                 double d = Or(Hypot(dx, dy), 1);
                 var def = ENEMIES[e.type];
                 if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
+                else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
                 else if (s.murk != null) murkSees(s, e, def, d); else if (e.lost != null) e.lost = null;   // Болотный морок: past the sight it loses the hero
                 double slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
                 double spd = e.speed * slow * (T(s.alarm) && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush

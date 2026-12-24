@@ -520,6 +520,7 @@ namespace Twilight.Core
         public double stubN = double.NaN, stubStuck = double.NaN, stubPricked = double.NaN;   // …how many were left, foes that got wax on them, foes pricked for the wax alone
         public List<Glass> glasses;                        // Зеркальщица: her mirrors on the ground
         public double glassT = double.NaN, glassN = double.NaN, glassEchoes = double.NaN, glassHits = double.NaN, glassKills = double.NaN, glassBroke = double.NaN;   // s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+        public double needleN = double.NaN, needleStitch = double.NaN, needlePulls = double.NaN, needlePulled = double.NaN, needleKills = double.NaN, needleBest = double.NaN, needleHid = double.NaN;   // Портновская игла: needles thrown, stitches, threads pulled, foes dragged, felled, the most on one thread, how many lost sight of him
         public double hareN = double.NaN, hareHits = double.NaN, hareKills = double.NaN, hareBest = double.NaN;   // Солнечный зайчик: landings, foes struck, felled, most by one landing
         public double broomN = double.NaN, broomCarried = double.NaN, broomHits = double.NaN, broomKills = double.NaN, broomGems = double.NaN, broomBest = double.NaN, broomMend = double.NaN;   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
         public double dollPins = double.NaN, dollHits = double.NaN, dollKills = double.NaN, dollKinds = double.NaN, dollBest = double.NaN;   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
@@ -844,6 +845,8 @@ namespace Twilight.Core
         public List<WeaponPet> pets;
         public double flareT = double.NaN;
         public WeaponGust gust;
+        public List<Needle> needles;                       // Портновская игла
+        public double sew0 = double.NaN;                   // …and the number of the first needle of the last throw
         public List<WeaponHare> hares;                     // Солнечный зайчик
         public List<WeaponHare> echoes;                    // Зеркальщица: the reflections in the air
         public List<HareSun> suns;                         // Солнцеворот: the ground still burning where they landed
@@ -1267,6 +1270,7 @@ namespace Twilight.Core
         public double dives = double.NaN;
         public double joltT = double.NaN;
         public FoeLost lost;
+        public double sewK = double.NaN, sewJ = double.NaN, sewT = double.NaN;   // Портновская игла: whose thread it hangs on, its place there; s it goes on looking for the hero in the wrong place
         public double lostAt = double.NaN;
         public double foundAt = double.NaN;
         public double hatN = double.NaN;   // Шапка-невидимка: which wearing of it fooled this foe
@@ -1851,6 +1855,7 @@ namespace Twilight.Core
         public bool starve;
         public string icon;
         public string type;
+        public bool up;   // sewcut: the thread was snapped by the pull
         public string kind;   // packdrop: what the bundle held
         public List<FurrowPt> pts;   // furrowring: the ring the furrow closed
         public double x = double.NaN;
@@ -2081,6 +2086,20 @@ namespace Twilight.Core
     }
 
     // s.weapons[].hares (Солнечный зайчик): its hop from x0, y0 to x1, y1
+    // w.needles: its own number, where it is and flies, the foe it flies at, fly | pull | gone, its stitches, the heap to be
+    public sealed partial class Needle
+    {
+        public double id = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, to = double.NaN, t = double.NaN, n = double.NaN, cx = double.NaN, cy = double.NaN;
+        public string st;
+        public List<NeedleKnot> k;
+        public bool gold;
+    }
+    public sealed partial class NeedleKnot
+    {
+        public double x = double.NaN, y = double.NaN, r = double.NaN;
+        public bool on;
+    }
+
     public sealed partial class WeaponHare
     {
         public double x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, t = double.NaN;

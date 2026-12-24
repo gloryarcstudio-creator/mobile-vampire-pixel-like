@@ -4230,6 +4230,49 @@ const META = {
   check('Зеркальщица: с Солнечным зайчиком и 85 здоровья; за ней через секунду встаёт зеркало; зайчик приземлился по одну сторону, отражение прыгает на двоих по другую (0,7 урона), в пустоту не прыгает; отдав последнее, зеркало бьётся и ранит рядом стоящего, само падает через 14 с; четвёртое разбивает самое старое, ближе 40 шагов не ставит; у Странника с тем же зайчиком зеркал нет',
     glazeT.start === 'hare/85' && glazeT.set === '/0/glassset/1/14/5' && glazeT.echo === '3/1/2/4/true/true/glassjump+glasshit' && glazeT.none === '1/0/5' && glazeT.shatter === '0/1/1/true/0/glassbreak+glasshit' && glazeT.life === '1/0/1' && glazeT.max === '1,2,3,3/4/1' && glazeT.other === '0/true'
       && glazeT.frames.split(',').every(v => v > 15) && glazeT.card === 3, JSON.stringify(glazeT));
+  // Портновская игла: a needle runs through five slimes one after another, each the nearest to the last (8 each), leaves the
+  // sixth, and the thread drags the five into one heap, where each takes 4 × 5 more. With a gap wider than its reach it stops
+  // at two (4 × 2). A guardian on the thread stays where he stands and the others come to him; an elite goes half the way. A
+  // sleeping mimic is let be; a slab turned to it stops it, and it goes on to the next. The sewn round the hero are not
+  // heaped on top of him. A run loaded in mid-flight goes on without it. With Шапка-невидимка it grows into Шито-крыто: two
+  // needles, and the heaped lose sight of him for 2 s (not after the plain one)
+  const needleT = await game(() => {
+    const S = window.__sr, mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const ev = [], step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } };
+    const pull = (g, more) => { for (let i = 0; i < 200 && !g.needlePulls; i++) step(g, 1); if (more) step(g, more); };
+    const lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => Math.abs(lost(e) - d) <= d * 0.1 + 1, r = {};
+    { const { g, w } = mk('needle'), L = [[0, -36], [24, -62], [-6, -88], [-42, -84], [-64, -52]].map(([x, y]) => foe(g, 'slime', x, y)), six = foe(g, 'slime', -76, -10);
+      step(g, 25); const mid = [L.map(e => e.sewJ).join(''), L.filter(e => lost(e) >= 7 && lost(e) <= 9).length].join(); pull(g);
+      const cx = L.reduce((q, e) => q + e.x, 0) / 5, cy = L.reduce((q, e) => q + e.y, 0) / 5;
+      r.sew = [mid, g.needleN, g.needleStitch, g.needlePulled, g.needleBest, L.filter(e => about(e, 28)).length, L.filter(e => Math.hypot(e.x - cx, e.y - cy) < 14).length, lost(six), w.needles.length, ev.filter(e => /^needle/.test(e)).join('+')].join('/'); }
+    { const { g } = mk('needle'), L = [foe(g, 'slime', 40, 0), foe(g, 'slime', 60, 20), foe(g, 'slime', -50, 0)]; pull(g); r.gap = [g.needleStitch, L.map(e => about(e, 16)).join(), g.needleBest].join('/'); }
+    { const { g } = mk('needle'), b = foe(g, 'golem', 50, -10), x = b.x, y = b.y, L = [foe(g, 'slime', 30, 26), foe(g, 'slime', 70, 34)]; pull(g); r.big = [!!b.boss, Math.hypot(b.x - x, b.y - y) < 0.01, L.every(e => Math.hypot(e.x - x, e.y - y) < 12), g.needleStitch].join('/'); }
+    { const { g } = mk('needle'), a = foe(g, 'slime', 40, 0), b = foe(g, 'slime', 40, -40); a.elite = true; const y = a.y; pull(g); r.elite = [Math.round(y - a.y), Math.round(b.y - y)].join('/'); }
+    { const { g } = mk('needle'), m = foe(g, 'mimic', 40, 0); m.sleep = true; step(g, 60); r.sleep = [m.sleep, lost(m), g.needleN].join('/'); }
+    { const { g } = mk('needle'), a = foe(g, 'shieldman', 40, 0), b = foe(g, 'slime', 74, 0), n0 = a.shield; pull(g); r.slab = [n0 - a.shield, lost(a), about(b, 12), g.needleStitch].join('/'); }
+    { const { g, h } = mk('needle'), L = [[30, 0], [0, 30], [-30, 0], [0, -30]].map(([x, y]) => foe(g, 'slime', x, y)); let near = 1e9; for (let i = 0; i < 90 && !g.needlePulls; i++) { step(g, 1); near = Math.min(near, ...L.map(e => Math.hypot(e.x - h.x, e.y - h.y) - e.r - h.r)); }
+      r.round = [near >= 1, Math.round(Math.hypot(L.reduce((q, e) => q + e.x, 0) / 4 - h.x, L.reduce((q, e) => q + e.y, 0) / 4 - h.y)) > 20].join('/'); }
+    { const { g } = mk('needle'); foe(g, 'slime', 40, 0); foe(g, 'slime', 80, 0); step(g, 9); const n = g.weapons[0].needles.length, q = loadRun(saveRun(g)); r.load = [n, q.weapons[0].needles, q.needleN, (step(q, 200), q.needlePulls > 0)].join('/'); }
+    { const run = id => { const { g } = mk(id), L = [[30, -40], [50, -60], [70, -40], [-30, 40], [-50, 60], [-70, 40]].map(([x, y]) => foe(g, 'slime', x, y)); pull(g, 6); const n = g.needleN, hid = L.filter(e => e.lost).length; g.weapons.length = 0; step(g, 130); return [n, hid, g.needleHid, L.filter(e => e.lost).length].join('/'); };
+      r.evo = [run('tightsewn'), run('needle')].join(' '); }
+    { const { g } = mk('needle', 6), before = getEvolutions(g).map(e => e.id).join(); S.applyUpgrade(g, { kind: 'passive', id: 'hat', level: 1 }); r.grow = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'needle', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = [/^data:image/.test(S.renderer.iconURL('iNeedle', 3)), /^data:image/.test(S.renderer.iconURL('iTightsewn', 3)), S.renderer.sprite('sewKnot', 3).width].join();
+    return r;
+  });
+  check('Портновская игла: прошивает пятерых подряд, каждый раз ближайшего (по 8), шестого не трогает, нитка стаскивает их в кучу (ещё по 4 × 5); дальше своего шага не достаёт (двое, 4 × 2); страж стоит, остальные едут к нему, элита едет полпути; спящую обманку не шьёт, щит её отводит, и она идёт к следующему; на героя кучу не наваливает; переживает загрузку забега; с Шапкой-невидимкой растёт в Шито-крыто: две иглы, и стянутые две секунды тебя не видят; цифры на карточках',
+    needleT.sew === '012,3/1/5/5/5/5/5/0/0/needle+needlein+needlein+needlein+needlein+needlein+needletight+needleheap' && needleT.gap === '2/true,true,false/2' && needleT.big === 'true/true/true/3' && needleT.elite === '5/-7' && needleT.sleep === 'true/0/0'
+      && needleT.slab === '1/0/true/1' && needleT.round === 'true/true' && needleT.load === '1//1/true' && needleT.evo === '2/6/6/0 1/0/0/0' && needleT.grow === '-/tightsewn' && needleT.icons === 'true,true,19'
+      && needleT.card === 'Урон 8 → 12|Врагов на нитку 5 → 7|Шьёт раз в 1,8 → 1,5 с|За каждого на нитке 4 → 5|Врагов на нитку 7 → 9 · Урон 12 → 17', JSON.stringify(needleT));
   // Солнечный зайчик: the hero runs left with a slime ahead and three behind him: the hare lands among the three (15 each),
   // the one ahead is not touched; with nobody about it hops to the spot 52 across from his way. He stands: it goes to the
   // knot of three, not to the nearer single slime. Two hares never aim at one knot. A sleeping mimic is not woken. With the
@@ -7948,14 +7991,15 @@ const META = {
     const keep = g.weapons.slice(), acc = g.spawnAcc, xn = g.xpNext, god = g.god, fin = g.finale, k0 = g.kills;
     for (const e of g.enemies) e.dead = true;
     g.weapons.length = 0; g.spawnAcc = -1e9; g.xpNext = 1e9; g.hazards.length = 0; g.finale = false; g.god = true;
-    const seen = new Set(), step = (n, inp) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const ev of g.events) seen.add(ev); g.events.length = 0; } };
+    // (the live run may send a stray into it: those are swept away each step, or they would count as its catch; seen in C301)
+    const own = new Set(), seen = new Set(), step = (n, inp) => { for (let i = 0; i < n; i++) { for (const e of g.enemies) if (!own.has(e)) e.dead = true; S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); for (const ev of g.events) seen.add(ev); g.events.length = 0; } };
     g.funnelT = g.t; step(1);
     const f = g.funnel, out = { up: seen.has('funnelup') && !!f };
     if (!f) return out;
     f.x = h.x - 36; f.y = h.y + foot;   // its middle 36 to the left of the hero's feet
     const dist = () => Math.round(Math.hypot(f.x - h.x, f.y - h.y - foot));
-    const sk = S.spawnEnemy(g, 'skeleton', f.x, f.y - 28); sk.speed = 0; sk.dmg = 0; sk.hp = sk.maxHp = 1e4;
-    const bat = S.spawnEnemy(g, 'bat', f.x + 4, f.y + 26); bat.speed = 0; bat.dmg = 0; bat.hp = bat.maxHp = 1e4;
+    const sk = S.spawnEnemy(g, 'skeleton', f.x, f.y - 28); sk.speed = 0; sk.dmg = 0; sk.hp = sk.maxHp = 1e4; own.add(sk);
+    const bat = S.spawnEnemy(g, 'bat', f.x + 4, f.y + 26); bat.speed = 0; bat.dmg = 0; bat.hp = bat.maxHp = 1e4; own.add(bat);
     const bx = bat.x, by = bat.y;
     step(Math.ceil(C.warn * 60) + 2);
     out.open = seen.has('funnel'); out.d0 = dist();

@@ -39,6 +39,11 @@ namespace Twilight.Core
           l.globalAlpha = 1;
         } }
         foreach (var w in s.weapons) if (w.echoes != null && !s.over) foreach (var c in w.echoes) drawEcho(s, c, X, Y);
+        foreach (var f in s.fx) if (f.type == "sewcut") sewFall(f, X, Y); else if (f.type == "sewheap") {   // Портновская игла: over the heap a knot is tied, and rises
+          double k = f.t / f.life, x = X(f.x), y = Y(f.y) - 5 - Round(9 * k * k), z = k < 0.12 ? 1 : 0;
+          spr("sewKnot", (f.gold ? 2 : 0) + z, x, y, false, false, Min(1, (1 - k) * 2.2));
+        }
+        foreach (var w in s.weapons) if (w.needles != null && !s.over) foreach (var c in w.needles) drawNeedle(s, c, X, Y);
         foreach (var w in s.weapons) if (w.hares != null && !s.over) foreach (var c in w.hares) drawHare(s, w, c, X, Y);   // Солнечный зайчик: light, so nothing hides it, the numbers neither
         foreach (var f in s.fx) if (f.type == "debtcut" || f.type == "debthalf" || f.type == "debtpay") {   // Отсрочка: a line struck off, the half gone, the debt called in
           double q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];

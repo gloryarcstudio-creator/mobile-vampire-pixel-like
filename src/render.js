@@ -2121,6 +2121,66 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Портновская игла: a thread through the points `P` (on the screen), hanging `sag` px between two of them; `a` how plainly it
+  // shows, `hot` 0…1 how brightly it is pulled. A dark line under it keeps it plain over a crowd, lighter turns run along it
+  const SEW_INK = [['#4a0c1a', '#e8384c', '#ff9a94'], ['#2c1048', '#b05cf0', '#ffe08a']];
+  function sewLine(P, sag, gold, a, hot, t) {
+    const C = SEW_INK[gold ? 1 : 0];
+    let run = Math.floor(t * 26);
+    for (let i = 1; i < P.length; i++) {
+      const [x0, y0] = P[i - 1], [x1, y1] = P[i], n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+      if (n > 600) continue;
+      for (let pass = 0; pass < 2; pass++) for (let j = 0; j <= n; j++) {
+        const q = j / n, x = Math.round(x0 + (x1 - x0) * q), y = Math.round(y0 + (y1 - y0) * q + sag * 4 * q * (1 - q));
+        if (!pass) { l.globalAlpha = 0.6 * a; l.fillStyle = C[0]; l.fillRect(x, y + 1, 1, 1); if (hot > 0.3) l.fillRect(x, y - 1, 1, 1); continue; }
+        l.globalAlpha = a; l.fillStyle = hot > 0.75 ? '#ffffff' : ((j - run) % 5 + 5) % 5 < 2 ? C[2] : C[1]; l.fillRect(x, y, 1, 1);
+      }
+      run -= n;
+    }
+    l.globalAlpha = 1;
+  }
+  function sewCross(x, y, gold, a) {   // the stitch it left on a foe
+    const C = SEW_INK[gold ? 1 : 0];
+    l.globalAlpha = 0.7 * a; l.fillStyle = C[0]; for (let i = -2; i <= 2; i++) { l.fillRect(x + i, y + i + 1, 1, 1); l.fillRect(x - i, y + i + 1, 1, 1); }
+    l.globalAlpha = a; for (let i = -2; i <= 2; i++) { l.fillStyle = C[1]; l.fillRect(x + i, y + i, 1, 1); l.fillStyle = i ? C[2] : C[1]; l.fillRect(x - i, y + i, 1, 1); }
+    l.globalAlpha = 1;
+  }
+  // the needle, its point at (x, y): steel with a white edge (gold for Шито-крыто), the thread knotted through its eye
+  function needleShape(x, y, ux, uy, gold) {
+    const N = 11, C = gold ? ['#7a4a10', '#f0b830', '#fff2b0'] : ['#46506a', '#b4c0d8', '#ffffff'], at = i => [Math.round(x - ux * i), Math.round(y - uy * i)];
+    l.fillStyle = '#140c20';
+    for (let i = -1; i <= N + 1; i++) { const [a, b] = at(i), w = i > 6 ? 1 : 0; l.fillRect(a - 1, b, 3, 1); l.fillRect(a, b - 1, 1, 3); if (w) l.fillRect(a - 1, b - 1, 3, 3); }
+    for (let i = 0; i <= N; i++) { const [a, b] = at(i); l.fillStyle = i < 3 ? C[2] : i > N - 1 ? C[0] : i % 4 === 1 ? C[2] : C[1]; l.fillRect(a, b, 1, 1); }
+    const [ex, ey] = at(N - 2); l.fillStyle = SEW_INK[gold ? 1 : 0][1]; l.fillRect(ex, ey, 1, 1);
+  }
+  function drawNeedle(s, c, X, Y) {
+    const h = s.hero, gold = c.gold, pull = c.st === 'pull', q = pull ? Math.min(1, c.t / SEW.tight) : 0, up = p => [X(p.x), Y(p.y) - 3];
+    const K = pull ? c.k.filter(p => p.on) : c.k, P = K.map(up), tip = [X(c.x), Y(c.y) - 4];
+    if (!pull) {
+      if (c.k.length < 2) sewLine([[X(h.x), Y(h.y) - 5], ...(P.length ? P : [tip])], P.length ? 7 : 4, gold, P.length ? 0.55 : 1, 0, s.t);   // still in his hand
+      else {   // the loose end hangs off the first stitch and sways
+        const [x, y] = P[0], b = Math.sin(s.t * 9 + c.id) * 2;
+        sewLine([[x - c.ux * 3, y + 3], [x - 5 + b, y + 8], [x - 3 + b * 1.6, y + 13]], 0, gold, 0.9, 0, s.t);
+      }
+      if (P.length) sewLine([...P, tip], 5, gold, 1, 0, s.t);
+    } else if (P.length > 1) {
+      l.globalCompositeOperation = 'lighter';
+      for (let i = 1; i < P.length; i++) glow((P[i][0] + P[i - 1][0]) / 2, (P[i][1] + P[i - 1][1]) / 2, 13, gold ? 'rgba(170,90,255,A)' : 'rgba(255,60,80,A)', 0.35 * q);
+      l.globalCompositeOperation = 'source-over';
+      sewLine(P, 4 * (1 - Math.min(1, q * 3)), gold, 1, q < 0.15 ? 0 : q < 0.6 ? 0.5 : 1, s.t);
+    }
+    for (let i = 0; i < K.length; i++) if (K[i].on) sewCross(Math.round(P[i][0]), Math.round(P[i][1]), gold, 1);
+    if (!pull) needleShape(tip[0], tip[1], c.ux, c.uy, gold);
+  }
+  // …the thread left behind drops to the ground: whole if it held nobody, in curling pieces after the pull
+  function sewFall(f, X, Y) {
+    const q = f.t / f.life, P = f.pts.map(p => [X(p.x), Y(p.y) - 3 + q * q * 9]);
+    if (!f.up) { if (P.length > 1) sewLine(P, 5 + q * 3, f.gold, 1 - q, 0, 0); return; }
+    for (let i = 0; i < 9; i++) {
+      const a = (i + hash(i, f.seed)) / 9 * Math.PI * 2, d = 5 + 17 * Math.sqrt(q) * (0.6 + 0.6 * hash(i, 7)), p = P.length ? P[i % P.length] : [X(f.x), Y(f.y)], x = p[0] + Math.cos(a) * d, y = p[1] + Math.sin(a) * d * 0.7 + q * q * 10, b = a + q * 7;
+      sewLine([[x - Math.cos(b) * 3, y - Math.sin(b) * 3], [x + Math.cos(b) * 3, y + Math.sin(b) * 3]], i % 2 ? 2 : -2, f.gold, 1 - q, 0, 0);
+    }
+  }
   // Солнечный зайчик: gold by day; once it is truly dark (or all night long under «Безлунье») it is a hare of moonlight
   const HARE_RIM = [['#ffd25a', '#fff6c8', 'rgba(255,190,70,A)'], ['#8ab8ff', '#e8f4ff', 'rgba(110,160,255,A)']];
   const hareMoon = s => (chMod(s, 'dark', 0, Math.max) > 0 || s.t > (CONFIG.late.from + 1.5) * 60) && !(s.won && !s.endless) ? 1 : 0;
@@ -8132,6 +8192,7 @@ function createRenderer(canvas) {
         if (s.hatT > 0) light(X(s.hatX), Y(s.hatY), 26, 0.6);   // Шапка-невидимка: the likeness glimmers
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
+        for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
         for (const p of s.projectiles) {
@@ -8166,6 +8227,7 @@ function createRenderer(canvas) {
           else if (f.type === 'misfire') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'zodiac') light(X(f.x), Y(f.y), Math.min(110, 20 + Math.max(...f.pts.map(p => Math.hypot(p.x - f.x, p.y - f.y))) * PPU), 0.9 * (1 - f.t / f.life));
           else if (f.type === 'glassbreak') light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'sewheap') light(X(f.x), Y(f.y), 26 + Math.min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
@@ -8221,7 +8283,7 @@ function createRenderer(canvas) {
     if (s.zodiac && !s.over) zodiacStars(s, X, Y);   // Созвездие
     if (s.fork && !s.over) forkSigns(s, X, Y);   // Распутье: the signs over the roads
     if (s.thralls) drawThralls(s, X, Y);
-    if (s.murkN || s.hatN) drawMurkMarks(s, X, Y);
+    if (s.murkN || s.hatN || s.needleHid) drawMurkMarks(s, X, Y);
     if (s.hatN) drawHat(s, X, Y);   // Шапка-невидимка
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
@@ -8623,6 +8685,22 @@ function createRenderer(canvas) {
           const a = i / 16 * Math.PI * 2 + hash(i, 4), z = Math.sin(Math.PI * k) * (4 + 7 * hash(i, 6));
           l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#b8ab8a' : '#8fae62';
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'stitch') {   // Портновская игла: it goes through a foe: a white prick and two ticks of thread thrown out behind
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y) - 3, C = SEW_INK[f.gold ? 1 : 0], r = 2 + Math.round(3 * (1 - k));
+        l.globalAlpha = 1 - k; l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - r, Math.round(y), r * 2 + 1, 1); l.fillRect(Math.round(x), Math.round(y) - r, 1, r * 2 + 1);
+        for (const sd of [-0.5, 0.5]) { const a = Math.atan2(-f.uy, -f.ux) + sd, d = 5 + 9 * Math.sqrt(k); l.fillStyle = C[2]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 1); l.fillStyle = C[1]; l.fillRect(Math.round(x + Math.cos(a) * (d + 3)), Math.round(y + Math.sin(a) * (d + 3)), 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'sewheap') {   // …the thread is pulled tight: a seam of stitches springs out round the heap, dust under it
+        const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), big = Math.min(12, f.n), R0 = (10 + 2.2 * big) * PPU * 0.75, q = Math.min(1, k / 0.4), R = R0 * (0.35 + 0.65 * Math.sqrt(q)), C = SEW_INK[f.gold ? 1 : 0], m = 10 + big;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, R0 * 1.1, f.gold ? 'rgba(170,90,255,A)' : 'rgba(255,70,80,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < m; i++) {
+          const a = (i + hash(f.seed, 3)) / m * Math.PI * 2, cx = Math.cos(a), cy = Math.sin(a), px = x + cx * R, py = y + cy * R * 0.8;
+          l.globalAlpha = Math.min(1, (1 - k) * 1.7);
+          for (let j = -2; j <= 2; j++) { l.fillStyle = C[0]; l.fillRect(Math.round(px - cy * j), Math.round(py + cx * j) + 1, 1, 1); }
+          for (let j = -2; j <= 2; j++) { l.fillStyle = k < 0.25 ? '#ffffff' : j % 2 ? C[2] : C[1]; l.fillRect(Math.round(px - cy * j), Math.round(py + cx * j), 1, 1); }
+          l.globalAlpha = 0.6 * (1 - k); l.fillStyle = '#cbb894'; const d = R0 * (0.3 + 0.8 * hash(i, f.seed)) * Math.sqrt(k); l.fillRect(Math.round(x + cx * d), Math.round(y + cy * d * 0.6 + 4 - Math.sin(Math.PI * k) * 5), 2, 1);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'hareland') {   // Солнечный зайчик: where it lands the light splashes out: a flash, a pixel ring, rays that jump up
@@ -10852,6 +10930,11 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
     for (const w of s.weapons) if (w.echoes && !s.over) for (const c of w.echoes) drawEcho(s, c, X, Y);
+    for (const f of s.fx) if (f.type === 'sewcut') sewFall(f, X, Y); else if (f.type === 'sewheap') {   // Портновская игла: over the heap a knot is tied, and rises
+      const k = f.t / f.life, x = X(f.x), y = Y(f.y) - 5 - Math.round(9 * k * k), z = k < 0.12 ? 1 : 0;
+      spr('sewKnot', (f.gold ? 2 : 0) + z, x, y, false, false, Math.min(1, (1 - k) * 2.2));
+    }
+    for (const w of s.weapons) if (w.needles && !s.over) for (const c of w.needles) drawNeedle(s, c, X, Y);
     for (const w of s.weapons) if (w.hares && !s.over) for (const c of w.hares) drawHare(s, w, c, X, Y);   // Солнечный зайчик: light, so nothing hides it, the numbers neither
     for (const f of s.fx) if (f.type === 'debtcut' || f.type === 'debthalf' || f.type === 'debtpay') {   // Отсрочка: a line struck off, the half gone, the debt called in
       const q = f.t / f.life, side = h.facing < 0 ? -1 : 1, bx = X(h.x) + side * BILL_AT[0], by = Y(h.y) - heroUp(s) + BILL_AT[1];

@@ -2029,6 +2029,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+9 урона, пятно шире", mod = new WNums { dmg = 9.0, r = 3.0 } },
                     },
                 } },
+                { "needle", new WeaponDef
+                {
+                    name = "Портновская игла",
+                    icon = "iNeedle",
+                    kind = "needle",
+                    max = 6.0,
+                    desc = "Игла прошивает врагов одного за другим, и красная нитка стягивает их в кучу. Чем больше сшито, тем больнее каждому.",
+                    @base = new WNums { dmg = 8.0, cd = 1.8, count = 1.0, stitch = 5.0, reach = 50.0, range = 120.0, speed = 320.0, pull = 4.0 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+4 урона", mod = new WNums { dmg = 4.0 } },
+                        new WeaponDefLevel { text = "+2 врага на нитку", mod = new WNums { stitch = 2.0 } },
+                        new WeaponDefLevel { text = "Шьёт чаще", mod = new WNums { cd = -0.3 } },
+                        new WeaponDefLevel { text = "Нитка стягивает сильнее", mod = new WNums { pull = 1.0 } },
+                        new WeaponDefLevel { text = "+2 врага на нитку, +5 урона", mod = new WNums { stitch = 2.0, dmg = 5.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -2656,6 +2673,18 @@ namespace Twilight.Core
                         tick = 0.3,
                         after = 0.3,
                     },
+                } },
+                { "tightsewn", new WeaponDef
+                {
+                    name = "Шито-крыто",
+                    icon = "iTightsewn",
+                    kind = "needle",
+                    from = "needle",
+                    needs = "hat",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Две иглы шьют по девять врагов. Кого стянула нитка, те на две секунды теряют тебя из виду.",
+                    @base = new WNums { dmg = 24.0, cd = 1.4, count = 2.0, stitch = 9.0, reach = 60.0, range = 140.0, speed = 420.0, pull = 6.0, hide = 2.0 },
                 } },
                 { "newbroom", new WeaponDef
                 {

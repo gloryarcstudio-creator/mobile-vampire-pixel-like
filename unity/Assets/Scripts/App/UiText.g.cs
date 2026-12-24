@@ -223,6 +223,7 @@ namespace Twilight.App
             ["auger"] = new Dictionary<string, string> { ["count"] = "Буравы", ["ramp"] = "Раскрутка за секунду", ["top"] = "Раскрутка до", ["life"] = "Летает", ["through"] = "Прошивает на", ["speed"] = "", ["range"] = "", ["seek"] = "", ["tick"] = "", ["hold"] = "", ["burst"] = "", ["thru"] = "", ["carry"] = "", ["r"] = "", ["stay"] = "" },
             ["doll"] = new Dictionary<string, string> { ["count"] = "Видов за раз", ["twice"] = "Булавок вслед", ["hold"] = "Держит на нитях", ["gap"] = "" },
             ["hare"] = new Dictionary<string, string> { ["count"] = "Зайчики", ["cd"] = "Скачет раз в", ["range"] = "Скачет на", ["r"] = "Пятно", ["kb"] = "", ["cross"] = "", ["glow"] = "Земля пылает", ["tick"] = "", ["after"] = "" },
+            ["needle"] = new Dictionary<string, string> { ["count"] = "Иглы", ["cd"] = "Шьёт раз в", ["stitch"] = "Врагов на нитку", ["pull"] = "За каждого на нитке", ["range"] = "", ["reach"] = "", ["speed"] = "", ["hide"] = "Теряют тебя на" },
             ["broom"] = new Dictionary<string, string> { ["count"] = "Помела", ["cd"] = "Метёт раз в", ["range"] = "Метёт на", ["heap"] = "За каждого в куче", ["arc"] = "", ["dur"] = "", ["cap"] = "", ["big"] = "", ["r"] = "", ["kb"] = "", ["clean"] = "", ["mendAt"] = "", ["mend"] = "Куча лечит на" },
         };
         // each weapon level's changed numbers, in the order config.js lists them (W_MOD_KEYS[id][level - 2])
@@ -263,6 +264,7 @@ namespace Twilight.App
             ["auger"] = new[] { new[] { "dmg" }, new[] { "ramp", "top" }, new[] { "count" }, new[] { "life", "through" }, new[] { "count", "dmg" } },
             ["doll"] = new[] { new[] { "dmg" }, new[] { "cd" }, new[] { "count" }, new[] { "dmg", "range" }, new[] { "twice" } },
             ["hare"] = new[] { new[] { "dmg" }, new[] { "r" }, new[] { "cd" }, new[] { "count" }, new[] { "dmg", "r" } },
+            ["needle"] = new[] { new[] { "dmg" }, new[] { "stitch" }, new[] { "cd" }, new[] { "pull" }, new[] { "stitch", "dmg" } },
             ["broom"] = new[] { new[] { "dmg" }, new[] { "arc", "range" }, new[] { "heap" }, new[] { "cd" }, new[] { "count" } },
         };
     }

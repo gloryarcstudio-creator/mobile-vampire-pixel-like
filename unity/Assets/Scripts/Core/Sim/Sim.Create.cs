@@ -475,6 +475,7 @@ namespace Twilight.Core
                 leaves = new List<Leaf>(), leafN = 0, leafLit = 0, leafSwept = 0, leafBlazed = 0,
                 stubs = new List<Stub>(), stubN = 0, stubStuck = 0, stubPricked = 0,
                 glasses = new List<Glass>(), glassT = 1, glassN = 0, glassEchoes = 0, glassHits = 0, glassKills = 0, glassBroke = 0,
+                needleN = 0, needleStitch = 0, needlePulls = 0, needlePulled = 0, needleKills = 0, needleBest = 0, needleHid = 0,
                 hareN = 0, hareHits = 0, hareKills = 0, hareBest = 0,
                 broomN = 0, broomCarried = 0, broomHits = 0, broomKills = 0, broomGems = 0, broomBest = 0, broomMend = 0,
                 dollPins = 0, dollHits = 0, dollKills = 0, dollKinds = 0, dollBest = 0,

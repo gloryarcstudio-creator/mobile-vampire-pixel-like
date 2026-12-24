@@ -90,6 +90,7 @@ function createGame(seed, opts = {}) {
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+    needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
     broomN: 0, broomCarried: 0, broomHits: 0, broomKills: 0, broomGems: 0, broomBest: 0, broomMend: 0,   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
@@ -1839,6 +1840,7 @@ function enemySystem(s, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const def = ENEMIES[e.type];
     if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
+    else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
     else if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
     const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
@@ -8841,6 +8843,7 @@ function weaponSystem(s, dt) {
       case 'doll': dollAct(s, w, ws, dt); break;
       case 'broom': broomAct(s, w, ws, dt); break;
       case 'hare': hareAct(s, w, ws, dt); break;
+      case 'needle': needleAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -9461,6 +9464,121 @@ function dollAct(s, w, ws, dt) {
   s.events.push('dollpin');
   if (s.stubN > stubs) s.events.push('stub');
 }
+
+// Портновская игла: w.needles, each {id its own number, x, y, ux, uy its heading, to the foe it flies at, st 'fly' | 'pull',
+// t since the throw (or the pull), k its stitches {x, y, r, on: the foe still stands}, gold}. A foe it has sewn carries the
+// needle's number (e.sewK) and its place on the thread (e.sewJ; −1: its slab turned the needle aside). `tight`: s the pull
+// lasts; `slack`: how far apart the dragged come to lie; `grip`: s a sewn foe is slowed at a time; `off`: how near the hero
+// the middle of the heap may be; `far`: how far from the first needle's foe the next needle would rather start; `over`: a needle still flying after so long pulls what it has
+const SEW = { tight: 0.24, slack: 4.5, grip: 0.12, off: 34, far: 45, over: 2.5, elite: 0.5 };
+function needleAct(s, w, ws, dt) {
+  const h = s.hero, L = w.needles || (w.needles = []);
+  w.cd -= dt;
+  for (const c of L) needleStep(s, w, ws, c, dt);
+  if (L.some(c => c.st === 'gone')) w.needles = L.filter(c => c.st !== 'gone');
+  if (w.cd > 0 || w.needles.length) return;
+  w.sew0 = s.needleN + 1;   // whoever carries this number or a later one is taken by this throw
+  const R = ws.range * s.stats.area;
+  let first = null;
+  for (let i = 0; i < ws.count; i++) {
+    const e = first && needleNext(s, w, h.x, h.y, R, first) || needleNext(s, w, h.x, h.y, R, null, first);
+    if (!e) break;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    w.needles.push({ id: ++s.needleN, x: h.x, y: h.y, ux: dx / d, uy: dy / d, to: e.id, st: 'fly', t: 0, k: [], n: 0, cx: 0, cy: 0, gold: !!WEAPONS[w.id].evolved });
+    first = first || e;
+  }
+  if (!first) { w.cd = 0.1; return; }
+  w.cd = ws.cd * s.stats.cd;
+  s.events.push('needle');
+}
+const sewable = e => !(e.dead || e.prop || e.sleep || e.thrall || e.calm || e.under);
+// the nearest foe in sight within R of the spot that this throw has not taken yet; `off`: not within SEW.far of this one,
+// `but`: nor this one itself
+function needleNext(s, w, x, y, R, off, but) {
+  let best = null, bd = R;
+  forEnemiesNear(s, x, y, R, e => {
+    if (!sewable(e) || e === but || e.sewK >= w.sew0 || !inSight(s, e)) return;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d < bd && !(off && Math.hypot(e.x - off.x, e.y - off.y) < SEW.far)) { bd = d; best = e; }
+  });
+  return best;
+}
+// how much of the way the thread drags a foe
+const sewDrag = e => e.boss ? 0 : e.elite ? (e.state || e.trapT > 0 ? 0 : SEW.elite) : lassoable(e, 99) ? 1 : 0;
+function needleStep(s, w, ws, c, dt) {
+  const h = s.hero, sewn = [];
+  c.t += dt;
+  for (const p of c.k) p.on = false;
+  for (const e of s.enemies) if (e.sewK === c.id && e.sewJ >= 0 && sewable(e)) {
+    const p = c.k[e.sewJ];
+    p.x = e.x; p.y = e.y; p.on = true; sewn.push(e);
+    if (!e.boss) { e.slowT = Math.max(e.slowT || 0, SEW.grip); e.slowBy = 'needle'; }
+  }
+  if (c.st === 'pull') { needlePull(s, w, ws, c, sewn, dt); return; }
+  let e = s.enemies.find(o => o.id === c.to);
+  if (!e || !sewable(e) || e.sewK >= w.sew0) e = needleNext(s, w, c.x, c.y, c.k.length ? ws.reach * s.stats.area : ws.range * s.stats.area);
+  if (e && c.t < SEW.over) {
+    const dx = e.x - c.x, dy = e.y - c.y, d = Math.hypot(dx, dy) || 1, go = ws.speed * dt;
+    c.to = e.id; c.ux = dx / d; c.uy = dy / d;
+    if (d > go + e.r * 0.4) { c.x += c.ux * go; c.y += c.uy * go; return; }
+    c.x = e.x; c.y = e.y; e.sewK = c.id; e.sewJ = -1;
+    if (!shieldBlocks(s, e, c.ux, c.uy)) {
+      const k0 = s.kills;
+      e.sewJ = c.k.length; c.k.push({ x: e.x, y: e.y, r: e.r, on: true });
+      damageEnemy(s, e, ws.dmg, c.ux, c.uy, 0);
+      s.needleStitch++; s.needleKills += s.kills - k0;
+      addFx(s, { type: 'stitch', x: e.x, y: e.y, ux: c.ux, uy: c.uy, gold: c.gold, t: 0, life: 0.22 });
+      s.events.push('needlein');
+      if (!e.dead) sewn.push(e);
+    }
+    if (c.k.length < ws.stitch && (e = needleNext(s, w, c.x, c.y, ws.reach * s.stats.area))) { c.to = e.id; return; }
+  }
+  if (!sewn.length) { c.st = 'gone'; if (c.k.length) addFx(s, needleCut(c, false)); return; }
+  needleTight(s, c, sewn);
+}
+// the thread is about to be pulled: where the heap is to be. In the middle of the sewn (a guardian among them: at him), but
+// not on top of the hero
+function needleTight(s, c, sewn) {
+  const h = s.hero, big = sewn.find(e => e.boss);
+  let x = 0, y = 0, m = 0;
+  for (const e of sewn) { const q = e.elite ? 3 : 1; x += e.x * q; y += e.y * q; m += q; }
+  c.cx = big ? big.x : x / m; c.cy = big ? big.y : y / m;
+  const dx = c.cx - h.x, dy = c.cy - h.y, d = Math.hypot(dx, dy);
+  if (!big && d < SEW.off) {
+    const ux = d > 3 ? dx / d : -h.dirX, uy = d > 3 ? dy / d : -h.dirY;
+    c.cx = h.x + ux * SEW.off; c.cy = h.y + uy * SEW.off;
+  }
+  c.st = 'pull'; c.t = 0; c.n = sewn.length;
+  s.events.push('needletight');
+}
+function needlePull(s, w, ws, c, sewn, dt) {
+  const h = s.hero, ease = t => { const q = Math.min(1, t / SEW.tight); return q * q; };
+  const a = ease(c.t - dt), b = ease(c.t);
+  for (const e of sewn) {
+    const m = sewDrag(e);
+    if (!m) continue;
+    const k = m * (b - a) / (1 - m * a);   // of what is left of its way
+    const a1 = e.sewJ * 2.4, r = SEW.slack * Math.sqrt(e.sewJ);
+    e.x += (c.cx + Math.cos(a1) * r - e.x) * k; e.y += (c.cy + Math.sin(a1) * r - e.y) * k; e.kbx = e.kby = 0;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, near = e.r + h.r + 2;
+    if (d < near) { e.x = h.x + dx / d * near; e.y = h.y + dy / d * near; }   // it slides round him
+  }
+  if (c.t < SEW.tight) return;
+  const k0 = s.kills, n = sewn.length;
+  for (const e of sewn) {
+    if (ws.hide && murkBlind(e, ENEMIES[e.type]) && !e.state && !(e.fearT > 0)) { e.lost = { x: c.cx, y: c.cy, wait: 0 }; e.lostAt = s.t; e.sewT = ws.hide; s.needleHid++; }
+    damageEnemy(s, e, ws.pull * c.k.length, 0, 0, 0);
+  }
+  c.st = 'gone';
+  if (n) {
+    s.needlePulls++; s.needlePulled += n; s.needleKills += s.kills - k0; s.needleBest = Math.max(s.needleBest, n);
+    addFx(s, { type: 'sewheap', x: c.cx, y: c.cy, n, gold: c.gold, t: 0, life: 0.5, seed: c.id % 97 });
+    s.events.push(n >= 6 ? 'needlebig' : 'needleheap');
+  }
+  addFx(s, needleCut(c, n > 0));
+}
+// the thread left behind, falling (`up`: snapped by the pull)
+const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
 
 // Солнечный зайчик: w.hares, each {x, y where it is, x0, y0 → x1, y1 its hop, t since the hop began (it lands at `fly` s and
 // sits until `cd`), up in the air, flip facing left}. `fan`: rad between two hares; `seek`: how far from the hero it looks for
@@ -11995,7 +12113,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
   s.jolts = []; s.joltN = s.joltN || 0; s.joltDmg = s.joltDmg || 0; s.joltKills = s.joltKills || 0; s.joltLost = s.joltLost || 0; s.joltBest = s.joltBest || 0; s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
@@ -12085,6 +12203,7 @@ function loadRun(json) {
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
   for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
   for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
   s.helms = s.helms || []; for (const k of ['helmN', 'helmKicks', 'helmRises', 'helmHits', 'helmKills', 'helmChains', 'helmBest']) s[k] = s[k] || 0;   // and before the knight's helmet (C276)

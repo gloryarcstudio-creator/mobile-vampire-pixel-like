@@ -1350,6 +1350,23 @@ const WEAPONS = {
       { text: '+9 урона, пятно шире', mod: { dmg: 9, r: 3 } },
     ],
   },
+  // Портновская игла: a needle flies at the nearest foe within `range`, runs it through (`dmg`) and goes straight on to the
+  // nearest one within `reach` it has not sewn yet, a red thread behind it, `stitch` foes at most; the sewn wade as if in
+  // glue. Then the thread is pulled tight: all of them still standing are dragged into one heap (an elite half the way, a
+  // guardian not at all: the others go to him) and each takes `pull` for every stitch on the thread. `count`: needles, each with a
+  // thread of its own. Шито-крыто (`hide`): whoever was in the heap loses sight of the hero for `hide` s
+  needle: {
+    name: 'Портновская игла', icon: 'iNeedle', kind: 'needle', max: 6,
+    desc: 'Игла прошивает врагов одного за другим, и красная нитка стягивает их в кучу. Чем больше сшито, тем больнее каждому.',
+    base: { dmg: 8, cd: 1.8, count: 1, stitch: 5, reach: 50, range: 120, speed: 320, pull: 4 },
+    levels: [
+      { text: '+4 урона', mod: { dmg: 4 } },
+      { text: '+2 врага на нитку', mod: { stitch: 2 } },
+      { text: 'Шьёт чаще', mod: { cd: -0.3 } },
+      { text: 'Нитка стягивает сильнее', mod: { pull: 1 } },
+      { text: '+2 врага на нитку, +5 урона', mod: { stitch: 2, dmg: 5 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -1583,6 +1600,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Солнцеворот', icon: 'iSolstice', kind: 'hare', from: 'hare', needs: 'cuckoo', evolved: true, max: 1,
     desc: 'Четыре зайчика скачут вокруг тебя крестом, а земля, где они приземлились, ещё пылает светом.',
     base: { dmg: 34, cd: 0.5, count: 4, range: 54, r: 21, kb: 40, cross: 1, glow: 1.2, tick: 0.3, after: 0.3 },
+  },
+  tightsewn: {
+    name: 'Шито-крыто', icon: 'iTightsewn', kind: 'needle', from: 'needle', needs: 'hat', evolved: true, max: 1,
+    desc: 'Две иглы шьют по девять врагов. Кого стянула нитка, те на две секунды теряют тебя из виду.',
+    base: { dmg: 24, cd: 1.4, count: 2, stitch: 9, reach: 60, range: 140, speed: 420, pull: 6, hide: 2 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,

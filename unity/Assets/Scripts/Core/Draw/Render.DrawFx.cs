@@ -465,6 +465,10 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * R * Q - z), 2, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "stitch") {   // Портновская игла: it goes through a foe
+            stitchFx(f, X, Y);
+          } else if (f.type == "sewheap") {   // …the thread is pulled tight
+            sewHeapFx(f, X, Y);
           } else if (f.type == "hareland") {   // Солнечный зайчик: where it lands the light splashes out: a flash, a pixel ring, rays that jump up
             double k = f.t / f.life, x = Round(X(f.x)), y = Round(Y(f.y)), R1 = f.r * PPU, q = Min(1, k / 0.35), R = R1 * (0.45 + 0.55 * Sqrt(q)), b = f.n != 0 ? 1 : 0.55; var C = HARE_RIM[f.moon ? 1 - hareMoon(s) : hareMoon(s)];
             l.globalCompositeOperation = "lighter";

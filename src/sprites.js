@@ -2900,6 +2900,13 @@ function mkDoll(f, evo) {
 // still on, bound with gold. 44×34; the handle's end at (3, 17)
 const BESOM = ['#2c1a0a', '#5e3f1a', '#93692c', '#c79c48', '#f0d68c'];
 const BESOM_EVO = ['#12280e', '#2c5a1e', '#549034', '#93c654', '#e0f49c'];
+function needleIcon(p, N, T) {   // 16×16: the needle aslant, its point at the top right, the thread through its eye looping away below it
+  for (const [x, y] of [[4, 10], [5, 11], [6, 12], [6, 13], [5, 14], [4, 14], [3, 13], [2, 12], [1, 12], [0, 13]]) { PF.px(p, x, y + 1, T[0]); PF.px(p, x, y, T[1]); }
+  PF.px(p, 6, 12, T[2]); PF.px(p, 3, 13, T[2]);
+  for (let i = 0; i <= 12; i++) { PF.px(p, 2 + i, 12 - i, N[i > 10 ? 3 : 2]); PF.px(p, 3 + i, 12 - i, N[i > 10 ? 2 : 1]); if (i < 10) PF.px(p, 2 + i, 13 - i, N[i < 5 ? 1 : 0]); if (i % 3 === 1 && i < 10) PF.px(p, 2 + i, 12 - i, N[3]); }
+  for (const [x, y] of [[2, 11], [3, 10], [4, 11], [3, 12]]) PF.px(p, x, y, N[1]);
+  PF.px(p, 3, 11, T[1]);
+}
 function besomIcon(p, C, tie) {   // 16×16: the handle from the top right, the twigs fanning out to the bottom left
   for (let i = 0; i <= 6; i++) { PF.px(p, 14 - i, 1 + i, R.wood[4]); PF.px(p, 15 - i, 1 + i, R.wood[3]); PF.px(p, 15 - i, 2 + i, R.wood[1]); }
   for (let j = -4; j <= 4; j++) for (let i = 0; i <= 7 - (Math.abs(j) > 3 ? 1 : 0); i++) {
@@ -3468,6 +3475,15 @@ const ICON_MAKERS = {
     }
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
+  },
+  iNeedle: p => {   // Портновская игла: a long steel needle aslant, its point up to the right, red thread through the eye and looped below, a cross-stitch
+    needleIcon(p, ['#46506a', '#8c9ab8', '#c8d2e6', '#ffffff'], ['#8a1a2c', '#e8384c', '#ff9a94']);
+    for (let i = -2; i <= 2; i++) { PF.px(p, 12 + i, 12 + i, '#e8384c'); PF.px(p, 12 - i, 12 + i, i ? '#ff9a94' : '#e8384c'); }
+  },
+  iTightsewn: p => {   // Шито-крыто: a gold needle on violet thread, and an eye sewn shut below it
+    needleIcon(p, ['#7a4a10', '#c88a20', '#f0b830', '#fff2b0'], ['#5a2490', '#b05cf0', '#e8c4ff']);
+    for (let x = 9; x <= 15; x++) PF.px(p, x, 12, '#e8c4ff');
+    for (const x of [9, 11, 13, 15]) { PF.px(p, x, 11, '#b05cf0'); PF.px(p, x, 13, '#b05cf0'); }
   },
   iHare: p => {   // Солнечный зайчик: the head of a hare of light, both ears up, rays about it
     const C = HARE_SUN;
@@ -7200,6 +7216,14 @@ function mkGlassStand(f) {
   if (k > 1) crack([[9, 12], [8, 13], [8, 14], [7, 15], [6, 16], [9, 14], [10, 15], [11, 16], [11, 17], [12, 18], [7, 13], [6, 12], [5, 12], [10, 5], [10, 6], [11, 7]]);
   return q;
 }
+// Портновская игла: a bow of thread, two loops and two loose ends; odd frames white-hot as it is tied
+function mkSewKnot(f) {
+  const p = PF.create(19, 14), C = f > 1 ? ['#3c1464', '#b05cf0', '#e8c4ff', '#ffe08a'] : ['#6a1020', '#e8384c', '#ff9a94', '#ffe0d8'];
+  ['..aa.......aa..', '.abca.....abca.', 'abaaca...acaaba', 'aba..ca.ac..aba', 'abca.addda.acba', '.abbbaddabbbba.', '..aaaabbaaaaa..', '....aba.aba....', '...aba...aba...', '..aca.....aca..'].forEach((r, y) => [...r].forEach((ch, x) => {
+    if (ch !== '.') PF.px(p, x + 2, y + 2, f % 2 ? (ch === 'a' ? C[2] : '#ffffff') : C[{ a: 0, b: 1, c: 2, d: 3 }[ch]]);
+  }));
+  return p;
+}
 // Солнечный зайчик: a hare made of light, a white heart and a gold rim (0 sits, 1 pricks up its ears, 2 springs, 3 flies
 // stretched out, 4 comes down paws first; +5: made of moonlight, by night)
 const HARE_SUN = ['#c06c10', '#f0a020', '#ffcf48', '#ffec98', '#ffffff'], HARE_MOON = ['#3c5cb4', '#6f9cea', '#a8ccff', '#dcecff', '#ffffff'];
@@ -8518,6 +8542,7 @@ const SPRITES = {
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  sewKnot: { n: 4, make: mkSewKnot },   // Портновская игла: the knot tied over the heap (0–1 red, 2–3 Шито-крыто's; the even ones as they burst)
   hare: { n: 10, make: mkHare },   // Солнечный зайчик
   weasel: { n: 6, make: mkWeasel },   // Свисток ласки
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
