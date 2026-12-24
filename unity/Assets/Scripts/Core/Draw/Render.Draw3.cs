@@ -235,6 +235,7 @@ namespace Twilight.Core
         if (!s.over) for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) edgeArrow(c.x, c.y - 6, "#7ff0c8", 30, "charmStone"); }   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
         if (T(s.fairy) && !T(s.fairy.end) && !s.over) edgeArrow(s.fairy.x, s.fairy.y, "#b8ffc8", 24);
         if (s.place != null && !s.over) edgeArrow(s.place.x, s.place.y, "#ffe08a", 24);   // Место силы
+        if (s.fork != null && s.fork.got < 0 && !s.over) edgeArrow(s.fork.x, s.fork.y - 8, "#c8d0f0", 24);   // Распутье: where the stone stands
         if (T(s.watch) && !T(s.watch.end) && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, "#ffa24a", 24);   // the watch fire off screen
         if (T(s.sail) && !s.sail.ride && !T(s.sail.end) && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, "#ffe08a", 24);
         if (s.plough != null && !s.plough.held && s.plough.end == null && !s.over) edgeArrow(s.plough.x, s.plough.y - 10, "#cddcff", 24);   // Обережная борозда: where the plough waits

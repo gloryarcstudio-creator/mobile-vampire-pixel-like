@@ -7746,6 +7746,42 @@ function mkCache() {
 // Заговорённая элита: the charm stone, a squat standing stone with a jade rune cut in its face (a stem with two pairs of
 // boughs over a ring at the root); frame f = blows it has taken: cracks spread over it, a chip goes off its head, the rune dims
 const CHARM_JADE = ['#0f3a30', '#1f7a5e', '#3fc49a', '#7ff0c8', '#dcfff2'];
+// Распутье: the rune stone at the parting of the ways, a tall leaning slab, moss at its root and on its shoulder, three
+// short lines of runes, one for each road (red, gold, green). Frames: 0 the runes dull, 1 lit
+const FORK_RUNES = [['#5a2a2a', '#ff7a5a'], ['#5a4a22', '#ffd860'], ['#2a4a32', '#86f08a']];
+function mkForkStone(f) {
+  const p = PF.create(22, 29);
+  PF.poly(p, [[2.6, 28.6], [2, 17], [3.4, 7], [7.6, 1.6], [13, 0.8], [17.6, 4.6], [19.6, 13], [19.8, 28.6]], R.stone.slice(0, 4), { bias: 0.46, sideShade: 0.55 });
+  PF.line(p, 14, 2, 13, 5, R.stone[0]); PF.line(p, 13, 5, 15, 7, R.stone[0]); PF.px(p, 18, 20, R.stone[0]); PF.line(p, 17, 21, 18, 25, R.stone[0]);   // cracks
+  for (const [x, y, c] of [[3, 27, 1], [4, 26, 2], [3, 25, 1], [5, 27, 2], [6, 28, 1], [16, 28, 1], [17, 27, 2], [18, 27, 1], [18, 26, 2], [19, 28, 1], [8, 28, 0], [13, 28, 0], [5, 6, 1], [6, 5, 2], [7, 4, 2], [8, 3, 1], [6, 6, 1], [7, 5, 1]]) PF.px(p, x, y, R.moss[c]);
+  // three rows of runes, cut deep: a dark edge under each stroke
+  const rows = [[[5, 9, 5, 12], [5, 9, 7, 10], [9, 9, 9, 12], [9, 11, 11, 9], [13, 9, 13, 12], [15, 9, 15, 12], [13, 10, 15, 11]],
+    [[5, 15, 5, 18], [5, 16, 7, 15], [9, 15, 11, 18], [11, 15, 9, 18], [13, 15, 13, 18], [13, 17, 16, 15]],
+    [[5, 21, 7, 21], [6, 21, 6, 24], [9, 21, 9, 24], [9, 22, 11, 24], [13, 24, 14, 21], [14, 21, 15, 24]]];
+  rows.forEach((r, i) => { for (const [x0, y0, x1, y1] of r) PF.line(p, x0 + 1, y0 + 1, x1 + 1, y1 + 1, R.stone[0]); for (const [x0, y0, x1, y1] of r) PF.line(p, x0, y0, x1, y1, FORK_RUNES[i][f]); });
+  return PF.outline(p);
+}
+// the sign over the end of a road: what it gives, and small at its lower right the price. Frames: 0 the sword and a drop of
+// blood, 1 the coins and a skull, 2 the heart and a broken blade
+function mkForkSign(f) {
+  const p = PF.create(17, 15);
+  if (f === 0) {
+    PF.line(p, 4, 9, 11, 2, '#8fa8c8'); PF.line(p, 5, 9, 12, 2, '#dcebff'); PF.line(p, 5, 10, 12, 3, '#ffffff'); PF.px(p, 13, 1, '#ffffff'); PF.px(p, 12, 1, '#dcebff');
+    PF.line(p, 2, 7, 6, 12, '#e0a030'); PF.line(p, 3, 7, 7, 12, '#ffd860'); PF.line(p, 1, 12, 3, 10, '#a8582a'); PF.px(p, 1, 13, '#e0a030'); PF.px(p, 2, 12, '#c87840');
+    for (const [x, y, c] of [[13, 8, 1], [12, 10, 1], [13, 9, 2], [14, 10, 1], [12, 11, 2], [13, 10, 2], [13, 11, 1], [14, 11, 1], [12, 12, 1], [13, 12, 1], [14, 12, 0], [13, 13, 0], [15, 11, 0], [11, 11, 0]]) PF.px(p, x, y, ['#8a1420', '#e02a38', '#ff9a90'][c]);
+  } else if (f === 1) {
+    const D = R.gold[0], M = R.gold[2], L = R.gold[3];   // three coins, a dark rim round each
+    for (const [cx, cy] of [[7, 3], [3, 7], [7, 10]]) ['.DDDD.', 'DLLMMD', 'DLWDMD', 'DLMDMD', 'DMMMMD', '.DDDD.'].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(p, cx + x - 3, cy + y - 3, { D, M, L, W: '#fffbe0' }[c]); }));
+    PF.ellipse(p, 12.6, 9.6, 2.7, 2.4, ['#a8a090', '#e4dccc', '#fff8ea'], { bias: 0.5, rim: false });   // the skull
+    for (const [x, y] of [[11, 10], [14, 10]]) { PF.px(p, x, y, '#2a1420'); } PF.px(p, 11, 9, '#2a1420'); PF.px(p, 14, 9, '#2a1420');
+    for (const x of [11, 12, 13, 14]) { PF.px(p, x, 12, x % 2 ? '#e4dccc' : '#6a5a5a'); } PF.px(p, 12, 13, '#c8bca8'); PF.px(p, 13, 13, '#c8bca8');
+  } else {
+    ['.LLM...MMD.', 'LWWMM.MMMMD', 'LWLMMMMMMMD', 'LLMMMMMMMMD', 'LMMMMMMMMDD', '.MMMMMMMDD.', '..MMMMMDD..', '...MMMDD...', '....MDD....', '.....D.....'].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(p, x + 1, y + 1, { D: '#1f7a3a', M: '#46c85e', L: '#a0f59a', W: '#eaffe0' }[c]); }));
+    PF.line(p, 15, 7, 14, 8, '#dcebff'); PF.line(p, 14, 7, 13, 8, '#8fa8c8');   // the blade, snapped: its tip above, its stump and hilt below
+    PF.line(p, 12, 11, 13, 10, '#dcebff'); PF.line(p, 11, 11, 12, 10, '#8fa8c8'); PF.px(p, 10, 11, '#e0a030'); PF.px(p, 11, 12, '#ffd860'); PF.px(p, 12, 13, '#e0a030'); PF.px(p, 10, 13, '#a8582a'); PF.px(p, 9, 14, '#a8582a');
+  }
+  return PF.outline(p);
+}
 function mkCharmStone(f) {
   const p = PF.create(13, 20);
   PF.poly(p, [[2, 19.6], [1.4, 10], [2.6, 4], [5.6, 0.8], [8.8, 1.2], [11, 6], [11.4, 13], [10.8, 19.6]], R.stone.slice(0, 4), { bias: 0.48, sideShade: 0.55 });
@@ -8440,6 +8476,8 @@ const SPRITES = {
   mortarBroom: { n: 3, make: mkMortarBroom },
   cache:    { n: 1, make: () => mkCache() },
   charmStone: { n: 4, make: f => mkCharmStone(f) },
+  forkStone: { n: 2, make: f => mkForkStone(f) },
+  forkSign:  { n: 3, make: f => mkForkSign(f) },
   vein:      { n: 6, make: f => mkVein(f) },
   shaft:     { n: 3, make: f => mkShaft(f) },
   gyreStone: { n: 6, make: f => mkGyreStone(f) },
@@ -8706,6 +8744,10 @@ Object.assign(ICON_MAKERS, {
     const P = [[3, 9], [6, 4], [11, 5], [12, 10], [8, 12]];
     P.forEach(([x, y], i) => { const [x2, y2] = P[(i + 1) % 5]; PF.line(p, x, y, x2, y2, i === 4 ? '#4a66b8' : '#7fa4ee'); });
     for (const [x, y] of P) { for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, '#a9cdff'); PF.px(p, x, y, '#ffffff'); } },
+  iOmenFork: p => { omenSky(p);   // Распутье: a rune stone, three roads running up and out from it: red, gold, green
+    for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
+    PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
+    for (const [x, y, c] of [[7, 9, 0], [9, 9, 0], [7, 11, 1], [8, 11, 1], [9, 11, 1], [7, 13, 2], [9, 13, 2]]) PF.px(p, x, y, ['#c02a20', '#a86a10', '#1f7a3a'][c]); },
   iOmenCat: p => { omenSky(p);   // Чёрная кошка: a black cat sitting against a full moon, yellow eyes, her tail curled round her paws
     PF.ellipse(p, 8.4, 7, 4.4, 4.4, ['#b8a878', '#e0d4a4', '#fff4cc'], { bias: 0.6, rim: false });
     const K = '#08060c';

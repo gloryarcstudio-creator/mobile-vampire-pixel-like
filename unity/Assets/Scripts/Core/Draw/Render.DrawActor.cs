@@ -18,6 +18,7 @@ namespace Twilight.Core
         actors.RemoveRange(0, actors.Count - 0); for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; actors.Add(T(ENEMIES[e.type]?.rides) && (e.state == "load" || e.state == "off") ? new Foe { rugFlat = e, x = e.x, y = e.y - 16 } : e); }   // Шальной ковёр spread on the ground: under those who hop on or off
         for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (!p.dead) actors.Add(p); }
         for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) actors.Add(new Foe { charmS = c, x = c.x, y = c.y }); }
+        if (s.fork != null && !s.over) actors.Add(new Foe { forkS = s.fork, x = s.fork.x, y = s.fork.y - CONFIG.bog.foot });   // Распутье
         if (T(s.vein)) actors.Add(new Foe { veinS = s.vein, x = s.vein.x, y = s.vein.y - 3 });   // Самоцветная жила
         if (s.sundew != null) { var k = s.sundew; actors.Add(new Foe { dewS = k, x = k.x, y = k.y - CONFIG.bog.foot }); actors.Add(new Foe { dewH = k, x = k.x, y = 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
         if (T(s.rick) && s.rick.end != "gone") actors.Add(new Foe { rickS = s.rick, x = s.rick.x, y = s.rick.y - CONFIG.bog.foot });   // Скирда
@@ -144,6 +145,7 @@ namespace Twilight.Core
               l.fillStyle = "#8c6040"; l.fillRect(sx - 8, sy + 8, 1, 4); l.fillRect(sx + 7, sy + 7, 1, 5); l.fillRect(sx - 2, sy + 5, 1, 2);
               l.fillStyle = "#3a8a48"; l.fillRect(sx + 7, sy + 6, 2, 1);
             }
+            forkHero(s, sx, sy);   // Распутье: the heat of the sword's road, or the falling green of the heart's
             foreach (var k in s.traps) if (k.hero && !T(k.open) && !k.dead) spr("trap", 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
             if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
               double gk = Min(1, s.placeLeft / CONFIG.omen.place.linger * 1.5);
@@ -383,6 +385,7 @@ namespace Twilight.Core
             }
             return;
           }
+          if (a.forkS != null) { forkStoneDraw(s, a.forkS, X, Y); return; }   // Распутье
           if (T(a.charmS)) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
             var c = a.charmS; var sx = X(c.x); var sy = Y(c.y);
             if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 20) return;

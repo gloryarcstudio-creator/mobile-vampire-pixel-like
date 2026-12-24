@@ -2971,6 +2971,50 @@ function createRenderer(canvas) {
       l.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1);
     }
   }
+  // Распутье: how far the stone is out of the ground (0..1), and how bright its roads are (they blink through the last seconds)
+  const FORK_C = { might: ['#ff6a4a', '255,106,74', '#ffc0a0'], gold: ['#ffd24a', '255,210,74', '#fff2b0'], mend: ['#5fe07a', '95,224,122', '#d8ffd0'] };
+  const forkRise = k => { const F = CONFIG.omen.fork; return Math.max(0, Math.min(1, k.t / 0.5, k.got >= 0 ? 1 - (k.gt - 0.3) / (F.sink - 0.3) : (F.life - k.t) / F.sink)); };
+  const forkGlow = k => { const F = CONFIG.omen.fork, left = F.life - k.t; return k.got < 0 && left < F.warn && left > F.sink && Math.floor(left * 5) % 2 ? 0.5 : 1; };
+  // the three roads on the ground: a strip of worn earth and flags, lights of its colour running along it to the ring at its
+  // end. Until they ripen the roads only grow out from the stone; the taken one flares, the others crumble
+  function forkGround(s, X, Y) {
+    const F = CONFIG.omen.fork, k = s.fork, grow = Math.min(1, k.t / F.ripe), live = k.t >= F.ripe, rise = forkRise(k), dim = forkGlow(k);
+    for (let i = 0; i < 3; i++) {
+      const [ex, ey] = forkEnd(k, i), C = FORK_C[k.kinds[i]], x0 = X(k.x), y0 = Y(k.y), x1 = X(ex), y1 = Y(ey), L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+      const lost = k.got >= 0 && k.got !== i, a = (lost ? Math.max(0, 1 - k.gt / 0.35) : 1) * rise;
+      if (a <= 0) continue;
+      const R = F.end * PPU, ry = R * F.flat, from = 9, to = (L - R * 0.8 - from) * grow + from;
+      l.globalAlpha = 0.34 * a; l.fillStyle = '#2a1c14';
+      l.beginPath(); l.moveTo(x0 + ux * from - uy * 3, y0 + uy * from + ux * 3); l.lineTo(x0 + ux * to - uy * 5, y0 + uy * to + ux * 5); l.lineTo(x0 + ux * to + uy * 5, y0 + uy * to - ux * 5); l.lineTo(x0 + ux * from + uy * 3, y0 + uy * from - ux * 3); l.closePath(); l.fill();
+      for (let d = from + 2, n = 0; d < to; d += 4, n++) {   // the flags, laid left and right in turn, and the light running over them
+        const o = (n % 2 ? 2 : -2) + (hash(n, i) - 0.5) * 1.5, px = Math.round(x0 + ux * d - uy * o), py = Math.round(y0 + uy * d + ux * o), run = live && !lost ? Math.max(0, 1 - Math.abs(((s.t * 34 + i * 9) % 46) - (d - from)) / 9) : 0;
+        l.globalAlpha = 0.75 * a; l.fillStyle = '#1c1a2a'; l.fillRect(px - 2, py, 4, 2);
+        l.globalAlpha = 0.8 * a; l.fillStyle = n % 3 ? '#8a8ea6' : '#a4a8bc'; l.fillRect(px - 2, py - 1, 4, 2);
+        l.globalAlpha = (0.3 + 0.7 * run) * a * dim; l.fillStyle = C[0]; l.fillRect(px - 2, py - 1, 4, 2);
+        if (run > 0.6) { l.globalAlpha = a * dim; l.fillStyle = C[2]; l.fillRect(px - 1, py - 1, 2, 1); }
+      }
+      if (grow < 1) continue;
+      const b = Math.min(1, (k.t - F.ripe) / 0.25), won = k.got === i ? Math.max(0, 1 - k.gt / 0.6) : 0, pul = 0.5 + 0.5 * Math.sin(s.t * 5 + i);
+      l.globalAlpha = (0.16 + 0.06 * pul + 0.4 * won) * a * dim; l.fillStyle = C[0]; l.beginPath(); l.ellipse(x1, y1, R * b, ry * b, 0, 0, Math.PI * 2); l.fill();
+      l.globalAlpha = 0.5 * a; l.strokeStyle = '#120a1c'; l.lineWidth = 1; l.beginPath(); l.ellipse(x1, y1 + 1, R * b, ry * b, 0, 0, Math.PI * 2); l.stroke();
+      l.globalAlpha = 0.95 * a * dim; l.strokeStyle = C[0]; l.beginPath(); l.ellipse(x1, y1, R * b, ry * b, 0, 0, Math.PI * 2); l.stroke();
+      for (let j = 0; j < 4; j++) { const q = (s.t * 0.8 + j / 4 + i * 0.13) % 1, an = j * 2.1 + i; l.globalAlpha = (1 - q) * a * dim; l.fillStyle = C[2]; l.fillRect(Math.round(x1 + Math.cos(an) * R * 0.7), Math.round(y1 + Math.sin(an) * ry * 0.7 - q * 16), 1, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+  // the signs hang over the ends of the roads and over the crowd, swaying; the taken one flies up and out
+  function forkSigns(s, X, Y) {
+    const F = CONFIG.omen.fork, k = s.fork, rise = forkRise(k), live = k.t >= F.ripe;
+    for (let i = 0; i < 3; i++) {
+      const [ex, ey] = forkEnd(k, i), C = FORK_C[k.kinds[i]], mine = k.got === i, lost = k.got >= 0 && !mine;
+      const q = Math.max(0, Math.min(1, (k.t - 0.25 - i * 0.12) / 0.3)), a = (lost ? Math.max(0, 1 - k.gt / 0.3) : mine ? Math.max(0, 1 - k.gt / 0.7) : q * rise) * forkGlow(k);
+      if (a <= 0) continue;
+      const x = Math.round(X(ex)), y = Math.round(Y(ey) - 17 + (1 - q) * 8 + Math.sin(s.t * 2.6 + i * 2) * 1.4 - (mine ? k.gt * 34 : 0) + (lost ? k.gt * 20 : 0)), sp = SP.forkSign[FORK_ROADS.indexOf(k.kinds[i])];
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 15, `rgba(${C[1]},A)`, (live ? 0.6 : 0.3) * a); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = a; l.drawImage(sp.n, x - Math.floor(sp.w / 2), y - Math.floor(sp.h / 2));
+    }
+    l.globalAlpha = 1;
+  }
   // the threads on the ground from star to star, a pool of light under each; the full figure's outline runs round before it flares
   function zodiacGround(s, X, Y) {
     const Z = CONFIG.omen.zodiac, z = s.zodiac, S = z.stars, n = S.length;
@@ -6117,6 +6161,7 @@ function createRenderer(canvas) {
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
+    if (s.fork && !s.over) forkGround(s, X, Y);   // Распутье: the three roads
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -6278,6 +6323,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.map(e => ENEMIES[e.type].rides && (e.state === 'load' || e.state === 'off') ? { rugFlat: e, x: e.x, y: e.y - 16 } : e);   // Шальной ковёр spread on the ground: under those who hop on or off
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
+    if (s.fork && !s.over) actors.push({ forkS: s.fork, x: s.fork.x, y: s.fork.y - CONFIG.bog.foot });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
     if (s.sundew) { const k = s.sundew; actors.push({ dewS: k, x: k.x, y: k.y - CONFIG.bog.foot }, { dewH: k, x: k.x, y: 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
@@ -6397,6 +6443,16 @@ function createRenderer(canvas) {
           }
           l.fillStyle = '#8c6040'; l.fillRect(sx - 8, sy + 8, 1, 4); l.fillRect(sx + 7, sy + 7, 1, 5); l.fillRect(sx - 2, sy + 5, 1, 2);
           l.fillStyle = '#3a8a48'; l.fillRect(sx + 7, sy + 6, 2, 1);
+        }
+        if (s.forkMight > 0) {   // Распутье, the sword's road: a red heat about him, embers whirling up; it fades out in the last three seconds
+          const k = Math.min(1, s.forkMight / 3) * (s.forkMight < 3 && Math.floor(s.t * 6) % 2 ? 0.5 : 1);
+          l.globalCompositeOperation = 'lighter'; glow(sx, sy + 2, 15, 'rgba(255,90,60,A)', (0.34 + 0.07 * Math.sin(s.t * 7)) * k); l.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 5; i++) { const q = (s.t * 1.1 + i / 5) % 1, an = q * 5 + i * 1.26; l.globalAlpha = (1 - q) * k; l.fillStyle = i % 2 ? '#ffb060' : '#ff6a4a'; l.fillRect(Math.round(sx + Math.cos(an) * (9 - q * 4)), Math.round(sy + 9 - q * 24), 1, 2); }
+          l.globalAlpha = 1;
+        } else if (s.forkWeak > 0) {   // the heart's road: green leaves of light sink about him while his arm is weak
+          const k = Math.min(1, s.forkWeak / 2);
+          for (let i = 0; i < 4; i++) { const q = (s.t * 0.7 + i / 4) % 1; l.globalAlpha = Math.sin(q * Math.PI) * 0.9 * k; l.fillStyle = i % 2 ? '#8af0a0' : '#4ab866'; const px = Math.round(sx - 8 + i * 5 + Math.sin(q * 6 + i) * 2), py = Math.round(sy - 10 + q * 20); l.fillRect(px, py, 2, 1); l.fillRect(px + (i & 1), py + 1, 1, 1); }
+          l.globalAlpha = 1;
         }
         for (const k of s.traps) if (k.hero && !k.open && !k.dead) spr('trap', 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
         if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
@@ -6671,6 +6727,19 @@ function createRenderer(canvas) {
           const k = v.digT / C.dig;
           if (k > 0.75) for (let i = 0; i < 4; i++) { const an = i * 1.7 + s.t * 20; l.fillStyle = i % 2 ? '#ffd27a' : '#ffffff'; l.fillRect(bx + Math.round(Math.cos(an) * (2 + (k - 0.75) * 16)), by + Math.round(Math.sin(an) * (2 + (k - 0.75) * 10)), 1, 1); }
         }
+        continue;
+      }
+      if (a.forkS) {   // Распутье: the rune stone grinds up out of the ground, its runes lighting one row after another; taken or left, it sinks back
+        const k = a.forkS, sx = X(k.x), sy = Y(k.y), rise = forkRise(k), moving = k.t < 0.5 || rise < 1, sh = moving ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0;
+        if (sx < -20 || sy < -10 || sx > W + 20 || sy > H + 40) continue;
+        pxEllipse(l, sx, sy, Math.max(1, Math.round(13 * rise)), 4, 'rgba(12,8,30,0.42)');
+        l.save(); l.beginPath(); l.rect(sx - 16, sy - 40, 32, 42); l.clip();
+        const top = sy + 2 - 14.5 + Math.round((1 - rise) * 31);
+        spr('forkStone', k.t > 0.5 && rise === 1 ? 1 : 0, sx + sh, top);
+        l.restore();
+        if (rise === 1) { l.globalCompositeOperation = 'lighter'; k.kinds.forEach((_, i) => { if (k.t > 0.5 + i * 0.2) glow(sx - 1, sy - 17 + i * 6, 9, `rgba(${FORK_C[FORK_ROADS[i]][1]},A)`, 0.2 + 0.08 * Math.sin(s.t * 3 + i * 2)); }); l.globalCompositeOperation = 'source-over'; }
+        if (moving) for (let i = 0; i < 8; i++) { const q = (s.t * 2.4 + i * 0.37) % 1, an = i * 0.8; l.globalAlpha = (1 - q) * 0.8; l.fillStyle = i % 3 ? '#8a7258' : '#c0a888'; l.fillRect(Math.round(sx + Math.cos(an) * (10 + q * 9)), Math.round(sy + Math.sin(an) * 3 - Math.sin(q * Math.PI) * 6), 2, 1 + (i & 1)); }
+        l.globalAlpha = 1;
         continue;
       }
       if (a.charmS) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
@@ -7522,7 +7591,7 @@ function createRenderer(canvas) {
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
-        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) break;   // sorted by y: the rest stand lower, clear of him
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -8015,6 +8084,7 @@ function createRenderer(canvas) {
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
         if (s.stare) { const o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (const i of [-1, 0, 1]) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st === 'look' ? 0.75 : 0.5) * Math.min(1, o * 2)); }   // «Око сумрака» glows
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
+        if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
@@ -8149,6 +8219,7 @@ function createRenderer(canvas) {
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.zodiac && !s.over) zodiacStars(s, X, Y);   // Созвездие
+    if (s.fork && !s.over) forkSigns(s, X, Y);   // Распутье: the signs over the roads
     if (s.thralls) drawThralls(s, X, Y);
     if (s.murkN || s.hatN) drawMurkMarks(s, X, Y);
     if (s.hatN) drawHat(s, X, Y);   // Шапка-невидимка
@@ -10036,6 +10107,14 @@ function createRenderer(canvas) {
           const a = s.t * 9 + i * Math.PI, sx = Math.round(cx + Math.cos(a) * 4), sy = Math.round(cy - 8 - q * 6 + Math.sin(a) * 1.5);
           l.globalAlpha = 1 - q; l.fillStyle = '#fff2a0'; l.fillRect(sx, sy - 1, 1, 3); l.fillRect(sx - 1, sy, 3, 1); l.globalAlpha = 1;
         }
+      } else if (f.type === 'forktake') {   // Распутье: the road taken flares up in its colour, a ring and a shaft of light at its end
+        const k = f.t / f.life, a = 1 - k, C = FORK_C[f.kind], cx = X(f.x), cy = Y(f.y), R = CONFIG.omen.fork.end * PPU * (1 + 1.9 * Math.sqrt(k)), hgt = Math.round(70 * Math.min(1, k * 6) * a), w = Math.max(1, Math.round(9 * a));
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 6, 34, `rgba(${C[1]},A)`, 0.75 * a);
+        l.fillStyle = `rgba(${C[1]},${(0.35 * a).toFixed(3)})`; l.fillRect(Math.round(cx - w), Math.round(cy - hgt), w * 2, hgt);
+        l.fillStyle = `rgba(255,255,255,${(0.5 * a).toFixed(3)})`; l.fillRect(Math.round(cx - w / 3), Math.round(cy - hgt - 4), Math.max(1, Math.round(w * 0.66)), hgt + 4);
+        l.globalCompositeOperation = 'source-over';
+        l.strokeStyle = `rgba(${C[1]},${(0.95 * a).toFixed(3)})`; l.lineWidth = k < 0.3 ? 2 : 1; l.beginPath(); l.ellipse(cx, cy, R, R * CONFIG.omen.fork.flat, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 14; i++) { const an = i * 0.449 * 2, r = R * (0.35 + 0.5 * hash(i, 3)), up = k * (18 + 22 * hash(i, 7)); l.fillStyle = `rgba(${i % 2 ? C[1] : '255,255,255'},${a.toFixed(3)})`; l.fillRect(Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r * 0.6 - up), i % 3 ? 1 : 2, 2); }
       } else if (f.type === 'placein') {   // Место силы: stepping into the circle, a ring of gold runs out from his feet
         const k = f.t / f.life, rr = 4 + k * 22;
         l.globalAlpha = 1 - k; l.strokeStyle = '#ffe08a'; l.lineWidth = 1;
@@ -10959,6 +11038,7 @@ function createRenderer(canvas) {
     if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы
+    if (s.fork && s.fork.got < 0 && !s.over) edgeArrow(s.fork.x, s.fork.y - 8, '#c8d0f0', 24);   // Распутье: where the stone stands
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);
     if (s.plough && !s.plough.held && !s.plough.end && !s.over) edgeArrow(s.plough.x, s.plough.y - 10, '#cddcff', 24);   // Обережная борозда: where the plough waits

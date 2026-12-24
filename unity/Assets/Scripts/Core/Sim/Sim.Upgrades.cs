@@ -151,6 +151,7 @@ namespace Twilight.Core
           if (s.debt != null && !s.over && s.t - s.debt.t0 >= O.debt.t) debtPay(s, false);   // Отсрочка: the debt falls due
           if (hasOmen(s, "cat") && !s.over) catStep(s, dt);
           if (s.zodiac != null && !s.over) zodiacStep(s);   // Созвездие
+          if (hasOmen(s, "fork") && !s.over) forkStep(s, dt);   // Распутье
           if (hasOmen(s, "storm") && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
             var h = s.hero;
             Foe best = null;
@@ -355,6 +356,7 @@ namespace Twilight.Core
           if (id == "storm") s.stormT = 1;
           if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
           if (id == "zodiac") s.zodiac = new Zodiac { stars = new List<ZodStar>(), next = s.t + CONFIG.omen.zodiac.first, shut = 0 };   // Созвездие
+          if (id == "fork") s.forkAt = s.t + CONFIG.omen.fork.first;   // Распутье: the first stone soon after
           if (id == "cat") s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
           if (id == "year") { s.yearT = 0; s.yearSeason = 0; s.yearTurns++; s.events.Add("yearturn"); addFx(s, new Fx { type = "yearturn", x = s.hero.x, y = s.hero.y, n = 0, t = 0, life = 0.8 }); }   // Колесо года: spring first
           if (id == "lamps") s.propT = Min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after

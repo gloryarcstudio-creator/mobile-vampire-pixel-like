@@ -451,6 +451,8 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.45 - k * (14 + (i * 7) % 12)), i % 2 != 0 ? 2 : 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "forktake") {   // Распутье: the road taken flares up
+            forkFx(s, f, X, Y);
           } else if (f.type == "swordcut" || f.type == "swordstick" || f.type == "swordgone") {   // Меч-кладенец
             swordFx(s, f, X, Y);
           } else if (f.type == "seineland") {   // Невод: it slaps down: a ring of dust, bits of grass jump up

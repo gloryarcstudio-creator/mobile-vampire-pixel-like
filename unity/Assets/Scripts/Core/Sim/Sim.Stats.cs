@@ -204,11 +204,13 @@ namespace Twilight.Core
             if (hasOmen(s, "thick")) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
             if (hasOmen(s, "rush")) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
             if (hasOmen(s, "place") && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
+            if (hasOmen(s, "fork") && s.forkMight > 0) st.might += CONFIG.omen.fork.might.might;   // Распутье: the sword's road
             if (hasOmen(s, "year")) { var Y = CONFIG.omen.year; var n = s.yearSeason;   // Колесо года: what the season gives
               if (n == 0) st.regen += Y.regen; else if (n == 1) st.might += Y.might; else if (n == 2) st.growth += Y.growth; }
             if (hasOmen(s, "poise")) st.might += s.poise * CONFIG.omen.poise.step;   // Без царапины: the steps grown since the last wound
             st.might += chMod(s, "might", 0, (a, v) => a + v);
             st.might += Or(s.whets, 0) * CONFIG.trader.wares["whet"].per;   // Точильные камни from the merchant
+            if (s.forkWeak > 0) st.might *= CONFIG.omen.fork.mend.weak;   // Распутье: the price of the heart's road
             st.maxHp = Round(st.maxHp * chMod(s, "hpMul", 1, (a, v) => a * v) * omenHp);
             st.cd = Max(0.4, st.cd);
             s.stats = st;

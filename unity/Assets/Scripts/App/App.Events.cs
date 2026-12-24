@@ -21,6 +21,9 @@ namespace Twilight.App
         static readonly Dictionary<string, string[]> BANNERS = new Dictionary<string, string[]>
         {
             ["swarm"] = new[] { "Стая налетает!", "" },
+            ["forkmight"] = new[] { "Дорога меча: урон +50% на 20 секунд", "good" },   // Распутье
+            ["forkgold"] = new[] { "Дорога злата: клад твой, но враги уже идут", "boss" },
+            ["forkmend"] = new[] { "Дорога жизни: +30 здоровья, но удары слабее", "good" },
             ["closewarn"] = new[] { "Сумрак смыкается: зайди в новое кольцо", "" },
             ["moonrise"] = new[] { "Восходит кровавая луна: враги злее, кристаллы крупнее", "" },
             ["fairyup"] = new[] { "Вырос ведьмин круг: постой в нём", "good" },

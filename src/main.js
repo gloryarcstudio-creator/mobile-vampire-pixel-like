@@ -1681,6 +1681,12 @@ function moonHud(g) {
   const P = moonPhase(g.t), M = CONFIG.moon;
   return P.up ? ['moon', 'Кровавая луна', P.start + M.dur, M.dur] : P.left <= M.warn ? ['moon', 'Луна восходит', P.start, M.warn] : null;
 }
+// Распутье: the row under the HUD: how long the sword's strength or the heart's weakness lasts, or the stone stands yet
+function forkHud(g) {
+  const F = CONFIG.omen.fork, k = g.fork;
+  return g.forkMight > 0 ? ['fork might', 'Дорога меча', g.t + g.forkMight, F.might.t] : g.forkWeak > 0 ? ['fork mend', 'Удары слабее', g.t + g.forkWeak, F.mend.t]
+    : k && k.got < 0 && k.t < F.life - F.sink ? ['fork', 'Распутье', g.t - k.t + F.life - F.sink, F.life - F.sink] : null;
+}
 // Испытание «Око сумрака»: the row under the HUD while the eye opens (seconds till it looks) and while it looks
 function stareHud(g) {
   const w = g.stare, C = CONFIG.stare;
@@ -2102,6 +2108,7 @@ function heroStats() {
     ...((g.omens || []).includes('strew') ? [['iOmenStrew', 'Вспышки россыпи', String(g.strewN || 0), g.strewN || 0]] : []),
     ...((g.omens || []).includes('debt') ? [['iOmenDebt', 'Списано с ран', String(Math.round(g.debtCut || 0)), g.debtCut || 0]] : []),
     ...((g.omens || []).includes('zodiac') ? [['iOmenZodiac', 'Урон созвездий', fmtNum(Math.round(g.zodDmg || 0)), g.zodN || 0]] : []),
+    ...((g.omens || []).includes('fork') ? [['iOmenFork', 'Пройдено дорог', `${g.forkTook || 0} из ${g.forkN || 0}`, g.forkTook || 0]] : []),
     ...((g.omens || []).includes('cat') ? [['iOmenCat', 'Споткнулись о кошку', String(g.catTrips || 0), g.catTrips || 0]] : []),
     ...((g.omens || []).includes('year') && g.yearSeason >= 0 ? [['iOmenYear', 'Время года', YEAR_NAMES[g.yearSeason], 1]] : []),
     ...((g.omens || []).includes('rush') ? [['iOmenRush', 'Разбег', `+${Math.round((g.rush || 0) * CONFIG.omen.rush.step * 100)}%`, g.rush || 0]] : []),
@@ -2399,7 +2406,7 @@ function updateHud() {
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
     : g.sman && g.sman.st === 'ball' ? ['snowman', 'Снежный ком', g.t - g.sman.idle + CONFIG.snowman.life, CONFIG.snowman.life]   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
-    : moonHud(g) || closeHud(g);   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
+    : moonHud(g) || closeHud(g) || forkHud(g);   // Распутье, last of all: how long the strength or the weakness lasts, or how long the stone stands yet   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
     const left = Math.max(0, ev[2] - g.t), txt = ev[1].endsWith('%') ? ev[1] : `${ev[1]} · ${Math.ceil(left)} с`;
@@ -2503,6 +2510,9 @@ function panelTip(id) {
 
 const SHAKE = { swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
+  forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
+  forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
+  forkmend: ['Дорога жизни: +30 здоровья, но удары слабее', 'good'],
   swarm: ['Стая налетает!', ''],
   closewarn: ['Сумрак смыкается: зайди в новое кольцо', ''],
   moonrise: ['Восходит кровавая луна: враги злее, кристаллы крупнее', ''],

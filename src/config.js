@@ -759,6 +759,15 @@ const CONFIG = {
           // foe inside it or within `pad` of its edge takes `dmg` × might × the night's toll on the foes' health (an elite ×
           // `elite`, a guardian or the Lord × `boss`); the crystals inside fly to the hero
           zodiac: { first: 1, every: 1.5, n: 5, reach: 95, gap: 26, life: 16, close: 0.4, pad: 8, dmg: 40, elite: 1, boss: 0.5 },
+          // Распутье: every `every` s (the first `first` s after the omen) a rune stone rises `dist` ahead of the hero, and three
+          // roads run on from it, `fan` apart, `len` long, in a new order each time. For `ripe` s the signs only show; then the
+          // first road whose end (radius `end`, squashed `flat`) his feet reach is his, and the others crumble. The stone
+          // stands `life` s (the last `warn` it blinks) and sinks in `sink`. The roads, each with its price:
+          //   might: damage +`might` for `t` s, at the cost of `toll` of his greatest health (it never fells him, and is no wound)
+          //   gold:  `n` coins of `coin` each, and `foes` plain foes of the hour come from all round
+          //   mend:  `heal` health at once, but all his damage × `weak` for `t` s
+          fork: { first: 3, every: 45, dist: 50, len: 38, fan: 1.05, end: 10, flat: 0.62, ripe: 1.2, life: 18, warn: 4, sink: 0.8,
+            might: { t: 20, might: 0.5, toll: 0.12 }, gold: { n: 6, coin: [3, 5], foes: 12, r: 13 }, mend: { heal: 30, t: 10, weak: 0.8 } },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -2465,6 +2474,7 @@ const OMENS = {
   year:  { name: 'Колесо года', icon: 'iOmenYear', text: 'Каждые 40 секунд меняется время года: весной здоровье +1 в секунду, летом урон +25%, осенью опыта +30%, зимой враги на 15% медленнее' },
   debt:  { name: 'Отсрочка', icon: 'iOmenDebt', text: 'Рана отнимает здоровье не сразу, а через 5 секунд. Каждый враг, сражённый за это время, списывает с неё 2%, до 20%. Новая рана взыщет прежнюю сразу' },
   zodiac: { name: 'Созвездие', icon: 'iOmenZodiac', text: 'Раз в 1,5 секунды сражённый враг оставляет звезду. Пятая замыкает созвездие: оно вспыхивает, ранит всех внутри и отдаёт тебе все кристаллы из него' },
+  fork:  { name: 'Распутье', icon: 'iOmenFork', text: 'Раз в 45 секунд впереди встаёт камень и три дороги. К мечу: урон +50% на 20 секунд за 12% здоровья. К монетам: клад и толпа врагов. К сердцу: +30 здоровья, но 10 секунд удары слабее' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 

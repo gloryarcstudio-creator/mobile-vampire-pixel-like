@@ -1767,6 +1767,7 @@ namespace Twilight.Core
         public CfgOmenLamps lamps;
         public CfgOmenDebt debt;
         public CfgOmenZodiac zodiac;
+        public CfgOmenFork fork;
         public CfgOmenCat cat;
         public CfgOmenYear year;
         public CfgOmenPlace place;
@@ -1901,6 +1902,46 @@ namespace Twilight.Core
         public double dmg = double.NaN;
         public double elite = double.NaN;
         public double boss = double.NaN;
+    }
+
+    public sealed partial class CfgOmenFork
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double dist = double.NaN;
+        public double len = double.NaN;
+        public double fan = double.NaN;
+        public double end = double.NaN;
+        public double flat = double.NaN;
+        public double ripe = double.NaN;
+        public double life = double.NaN;
+        public double warn = double.NaN;
+        public double sink = double.NaN;
+        public CfgOmenForkMight might;
+        public CfgOmenForkGold gold;
+        public CfgOmenForkMend mend;
+    }
+
+    public sealed partial class CfgOmenForkMight
+    {
+        public double t = double.NaN;
+        public double might = double.NaN;
+        public double toll = double.NaN;
+    }
+
+    public sealed partial class CfgOmenForkGold
+    {
+        public double n = double.NaN;
+        public double[] coin;
+        public double foes = double.NaN;
+        public double r = double.NaN;
+    }
+
+    public sealed partial class CfgOmenForkMend
+    {
+        public double heal = double.NaN;
+        public double t = double.NaN;
+        public double weak = double.NaN;
     }
 
     public sealed partial class CfgOmenCat

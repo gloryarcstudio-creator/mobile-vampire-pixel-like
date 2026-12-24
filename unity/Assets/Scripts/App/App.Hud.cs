@@ -206,7 +206,7 @@ namespace Twilight.App
         {
             ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
-            ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
+            ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
         sealed class EvRow { public string id, name; public double end, dur; public EvRow(string i, string n, double e, double d) { id = i; name = n; end = e; dur = d; } }
         string evShown = "";
@@ -247,7 +247,7 @@ namespace Twilight.App
                 : g.chalk != null ? new EvRow("chalk", "Меловой круг", g.t + g.chalk.t, C.props.chalk.t)   // Обережный мел: how long the circle holds yet
                 : g.cache != null ? new EvRow("cache", "Тайник", g.t + g.cache.t, C.props.key.t)   // Ржавый ключ: how long the cache waits yet
                 : g.sman != null && g.sman.st == "ball" ? new EvRow("snowman", "Снежный ком", g.t - g.sman.idle + C.snowman.life, C.snowman.life)   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
-                : moonHud(g) ?? closeHud(g);
+                : moonHud(g) ?? closeHud(g) ?? forkHud(g);   // Распутье, last of all
             Show(evbar, ev != null);
             if (ev == null) return;
             double left = Math.Max(0, ev.end - g.t);
@@ -270,6 +270,13 @@ namespace Twilight.App
             var N = closeRing(g.t).next;
             if (N == null) return null;
             return N.warn ? new EvRow("closing", "Сумрак сомкнётся", g.t + N.left, CONFIG.closing.warn) : new EvRow("closing", "Сумрак смыкается", g.t + N.left, CONFIG.closing.shrink);
+        }
+        // Распутье: how long the sword's strength or the heart's weakness lasts, or the stone stands yet
+        static EvRow forkHud(Game g)
+        {
+            var F = CONFIG.omen.fork; var k = g.fork;
+            return g.forkMight > 0 ? new EvRow("fork might", "Дорога меча", g.t + g.forkMight, F.might.t) : g.forkWeak > 0 ? new EvRow("fork mend", "Удары слабее", g.t + g.forkWeak, F.mend.t)
+                : k != null && k.got < 0 && k.t < F.life - F.sink ? new EvRow("fork", "Распутье", g.t - k.t + F.life - F.sink, F.life - F.sink) : null;
         }
         // Испытание «Око сумрака»: while the eye opens (seconds till it looks) and while it looks
         static EvRow stareHud(Game g)

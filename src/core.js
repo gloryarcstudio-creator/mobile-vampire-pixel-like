@@ -28,7 +28,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, zodiac: null, zodN: 0, zodStars: 0, zodHits: 0, zodKills: 0, zodDmg: 0, zodBest: 0, zodGems: 0, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, fork: null, forkAt: 0, forkMight: 0, forkWeak: 0, forkN: 0, forkTook: 0, forkM: 0, forkG: 0, forkH: 0, forkToll: 0, forkHeal: 0, forkCoins: 0, forkHot: 0, zodiac: null, zodN: 0, zodStars: 0, zodHits: 0, zodKills: 0, zodDmg: 0, zodBest: 0, zodGems: 0, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -358,11 +358,13 @@ function recalcStats(s) {
   if (hasOmen(s, 'thick')) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
   if (hasOmen(s, 'rush')) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
   if (hasOmen(s, 'place') && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
+  if (hasOmen(s, 'fork') && s.forkMight > 0) st.might += CONFIG.omen.fork.might.might;   // Распутье: the sword's road
   if (hasOmen(s, 'year')) { const Y = CONFIG.omen.year, n = s.yearSeason;   // Колесо года: what the season gives
     if (n === 0) st.regen += Y.regen; else if (n === 1) st.might += Y.might; else if (n === 2) st.growth += Y.growth; }
   if (hasOmen(s, 'poise')) st.might += s.poise * CONFIG.omen.poise.step;   // Без царапины: the steps grown since the last wound   // Охотничий азарт: the elites felled since
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
+  if (s.forkWeak > 0) st.might *= CONFIG.omen.fork.mend.weak;   // Распутье: the price of the heart's road
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
   st.cd = Math.max(0.4, st.cd);
   s.stats = st;
@@ -11376,6 +11378,74 @@ function placeStep(s, dt) {
   }
   if (was !== s.placeLeft > 0) { recalcStats(s); if (was) s.events.push('placeout'); }   // the gold wears off `linger` s after he steps out
 }
+// Распутье (CONFIG.omen.fork): a rune stone rises ahead of the hero with three roads running on from it: to the sword, to
+// the coins, to the heart, each with its price. s.fork {x, y, a bearing, kinds in order, t, got the road taken or -1, gt
+// seconds since}; s.forkMight and s.forkWeak: seconds of the sword's strength and of the heart's weakness left
+const FORK_ROADS = ['might', 'gold', 'mend'];
+function forkEnd(k, i) {
+  const F = CONFIG.omen.fork, a = k.a + (i - 1) * F.fan;
+  return [k.x + Math.cos(a) * F.len, k.y + Math.sin(a) * F.len];
+}
+function forkStep(s, dt) {
+  const F = CONFIG.omen.fork, h = s.hero, fy = h.y + CONFIG.bog.foot;
+  const hot = s.forkMight > 0, weak = s.forkWeak > 0;
+  if (hot) { s.forkMight = Math.max(0, s.forkMight - dt); s.forkHot += dt; }
+  if (weak) s.forkWeak = Math.max(0, s.forkWeak - dt);
+  if (hot && s.forkMight === 0 || weak && s.forkWeak === 0) { recalcStats(s); s.events.push(hot && s.forkMight === 0 ? 'forkend' : 'forkfree'); }
+  if (!s.fork && s.t >= s.forkAt) {
+    s.forkAt = s.t + F.every;
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) : s.rng() * Math.PI * 2, kinds = FORK_ROADS.slice();
+    for (let i = 2; i > 0; i--) { const j = Math.floor(s.rng() * (i + 1)), q = kinds[i]; kinds[i] = kinds[j]; kinds[j] = q; }
+    s.fork = { x: h.x + Math.cos(a) * F.dist, y: fy + Math.sin(a) * F.dist, a, kinds, t: 0, got: -1, gt: 0 };
+    s.forkN++; s.events.push('forkup');
+  }
+  const k = s.fork;
+  if (!k) return;
+  const was = k.t;
+  k.t += dt;
+  if (k.got >= 0) { if ((k.gt += dt) >= F.sink) s.fork = null; return; }
+  if (k.t >= F.life) { s.fork = null; return; }
+  if (k.t >= F.life - F.sink) { if (was < F.life - F.sink) s.events.push('forkgone'); return; }   // nobody came: it sinks
+  if (was < F.ripe && k.t >= F.ripe) s.events.push('forkripe');
+  if (k.t < F.ripe || h.fly || h.hp <= 0) return;
+  for (let i = 0; i < 3; i++) {
+    const [x, y] = forkEnd(k, i), qx = (h.x - x) / F.end, qy = (fy - y) / (F.end * F.flat);
+    if (qx * qx + qy * qy < 1) { forkTake(s, k, i, x, y); break; }
+  }
+}
+// the road is taken: its gift, and its price
+function forkTake(s, k, i, x, y) {
+  const F = CONFIG.omen.fork, h = s.hero, kind = k.kinds[i];
+  k.got = i; k.gt = 0; s.forkTook++;
+  if (kind === 'might') {
+    const toll = Math.min(h.hp - 1, h.maxHp * F.might.toll);
+    if (toll > 0) { h.hp -= toll; s.forkToll += toll; }
+    s.forkMight = F.might.t; s.forkM++;
+  } else if (kind === 'mend') {
+    const hp0 = h.hp;
+    h.hp = Math.min(h.maxHp, h.hp + F.mend.heal); s.forkHeal += h.hp - hp0;
+    if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+    s.forkWeak = F.mend.t; s.forkH++;
+  } else {
+    const G = F.gold;
+    for (let n = 0; n < G.n; n++) {
+      const a = n / G.n * Math.PI * 2 + 0.5, v = G.coin[0] + Math.floor(s.rng() * (G.coin[1] - G.coin[0] + 1));
+      s.pickups.push({ kind: 'coin', x: x + Math.cos(a) * G.r, y: y - CONFIG.bog.foot + Math.sin(a) * G.r * F.flat, v }); s.forkCoins += v;
+    }
+    for (let n = 0; n < G.foes && s.enemies.length < CONFIG.maxEnemies; n++) spawnEnemy(s, forkFoe(s));
+    s.forkG++;
+  }
+  recalcStats(s);
+  addFx(s, { type: 'forktake', x, y, kind, t: 0, life: 0.9 });
+  s.events.push('fork' + kind);
+}
+// the foes the coins' road brings are plain ones of the hour: none of those that come only on their own terms
+const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
+function forkFoe(s) {
+  let type = pickEnemyType(s);
+  for (let n = 0; n < 12 && forkOdd(ENEMIES[type]); n++) type = pickEnemyType(s);
+  return forkOdd(ENEMIES[type]) ? 'skeleton' : type;
+}
 // Чёрная кошка: every `every` s a black cat runs across the screen between the hero and the nearest foe (CONFIG.omen.cat).
 // Her path crosses the line to that foe `gap` from the hero, clipped to the screen round him and `edge` beyond it. A foe
 // that steps within `w` of the part she has run, while she runs and `life` s after, stumbles and is jinxed (damageEnemy)
@@ -11480,6 +11550,7 @@ function omenSystem(s, dt) {
   if (s.debt && !s.over && s.t - s.debt.t0 >= O.debt.t) debtPay(s, false);   // Отсрочка: the debt falls due
   if (hasOmen(s, 'cat') && !s.over) catStep(s, dt);
   if (s.zodiac && !s.over) zodiacStep(s);   // Созвездие
+  if (hasOmen(s, 'fork') && !s.over) forkStep(s, dt);   // Распутье
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -11665,6 +11736,7 @@ function takeOmen(s, i) {
   if (id === 'storm') s.stormT = 1;
   if (id === 'place') s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
   if (id === 'zodiac') s.zodiac = { stars: [], next: s.t + CONFIG.omen.zodiac.first, shut: 0 };   // Созвездие
+  if (id === 'fork') s.forkAt = s.t + CONFIG.omen.fork.first;   // Распутье: the first stone soon after
   if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
   if (id === 'year') { s.yearT = 0; s.yearSeason = 0; s.yearTurns++; s.events.push('yearturn'); addFx(s, { type: 'yearturn', x: s.hero.x, y: s.hero.y, n: 0, t: 0, life: 0.8 }); }   // Колесо года: spring first
   if (id === 'lamps') s.propT = Math.min(s.propT, CONFIG.omen.lamps.first);   // Свет фонарей: the first lantern soon after
@@ -11952,6 +12024,7 @@ function loadRun(json) {
   s.arrowStuck = s.arrowStuck || 0; s.arrowKills = s.arrowKills || 0;   // and before arrows stuck in foes (C245) s.strawBurn = s.strawBurn || 0; s.leopardBack = s.leopardBack || 0; s.leopardHits = s.leopardHits || 0; s.veilShots = s.veilShots || 0; s.veilHits = s.veilHits || 0; s.strewN = s.strewN || 0; s.strewFoes = s.strewFoes || 0; s.strewKills = s.strewKills || 0; s.cat = s.cat || null; s.catAt = s.catAt || 0; s.catRuns = s.catRuns || 0; s.catTrips = s.catTrips || 0; s.catCrits = s.catCrits || 0; s.catKills = s.catKills || 0; s.catSndT = s.catSndT ?? -1e9; s.restlessDue = s.restlessDue || 0; s.restlessUp = s.restlessUp || 0; s.restlessDown = s.restlessDown || 0; s.seasonRanks = s.seasonRanks || 0; s.seasonTop = s.seasonTop || 0; s.seasonFelled = s.seasonFelled || 0;
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
+  s.fork = s.fork || null; for (const k of ['forkAt', 'forkMight', 'forkWeak', 'forkN', 'forkTook', 'forkM', 'forkG', 'forkH', 'forkToll', 'forkHeal', 'forkCoins', 'forkHot']) s[k] = s[k] || 0;   // Распутье (C300)
   s.zodiac = s.zodiac || null; for (const k of ['zodN', 'zodStars', 'zodHits', 'zodKills', 'zodDmg', 'zodBest', 'zodGems']) s[k] = s[k] || 0;   // Созвездие (C291)
   s.debt = s.debt || null; for (const k of ['debtN', 'debtSum', 'debtCut', 'debtPaid', 'debtHalves', 'debtCalled']) s[k] = s[k] || 0;   // Отсрочка (C281)
   s.burrs = s.burrs || [];   // Репейная элита: the burrs stuck on the hero, and its counts

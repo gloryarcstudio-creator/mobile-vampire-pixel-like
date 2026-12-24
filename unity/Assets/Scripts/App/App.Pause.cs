@@ -461,6 +461,7 @@ namespace Twilight.App
             if (omen("strew")) row("iOmenStrew", "Вспышки россыпи", JsNum.ToString(Or(g.strewN, 0)), Or(g.strewN, 0));
             if (omen("debt")) row("iOmenDebt", "Списано с ран", JsNum.ToString(JsMath.Round(Or(g.debtCut, 0))), Or(g.debtCut, 0));
             if (omen("zodiac")) row("iOmenZodiac", "Урон созвездий", fmtNum(JsMath.Round(Or(g.zodDmg, 0))), Or(g.zodN, 0));
+            if (omen("fork")) row("iOmenFork", "Пройдено дорог", JsNum.ToString(Or(g.forkTook, 0)) + " из " + JsNum.ToString(Or(g.forkN, 0)), Or(g.forkTook, 0));
             if (omen("cat")) row("iOmenCat", "Споткнулись о кошку", JsNum.ToString(Or(g.catTrips, 0)), Or(g.catTrips, 0));
             if (omen("year") && g.yearSeason >= 0) row("iOmenYear", "Время года", YEAR_NAMES[(int)g.yearSeason], 1);
             if (omen("rush")) row("iOmenRush", "Разбег", "+" + rnd(Or(g.rush, 0) * CONFIG.omen.rush.step * 100) + "%", Or(g.rush, 0));

@@ -29,6 +29,7 @@ namespace Twilight.Core
         internal Mirage mirageD;
         internal Seine seineS;
         internal Sword swordS;   // Меч-кладенец
+        internal Fork forkS;   // Распутье
         internal Watch watchF;
         internal Sail sailB;
         internal Mill millS;

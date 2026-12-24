@@ -1287,6 +1287,23 @@ namespace Twilight.Core
                         elite = 1.0,
                         boss = 0.5,
                     },
+                    fork = new CfgOmenFork
+                    {
+                        first = 3.0,
+                        every = 45.0,
+                        dist = 50.0,
+                        len = 38.0,
+                        fan = 1.05,
+                        end = 10.0,
+                        flat = 0.62,
+                        ripe = 1.2,
+                        life = 18.0,
+                        warn = 4.0,
+                        sink = 0.8,
+                        might = new CfgOmenForkMight { t = 20.0, might = 0.5, toll = 0.12 },
+                        gold = new CfgOmenForkGold { n = 6.0, coin = new double[] { 3.0, 5.0 }, foes = 12.0, r = 13.0 },
+                        mend = new CfgOmenForkMend { heal = 30.0, t = 10.0, weak = 0.8 },
+                    },
                     cat = new CfgOmenCat
                     {
                         first = 2.0,
@@ -6269,6 +6286,12 @@ namespace Twilight.Core
                     name = "Созвездие",
                     icon = "iOmenZodiac",
                     text = "Раз в 1,5 секунды сражённый враг оставляет звезду. Пятая замыкает созвездие: оно вспыхивает, ранит всех внутри и отдаёт тебе все кристаллы из него",
+                } },
+                { "fork", new OmenDef
+                {
+                    name = "Распутье",
+                    icon = "iOmenFork",
+                    text = "Раз в 45 секунд впереди встаёт камень и три дороги. К мечу: урон +50% на 20 секунд за 12% здоровья. К монетам: клад и толпа врагов. К сердцу: +30 здоровья, но 10 секунд удары слабее",
                 } },
                 { "cat", new OmenDef
                 {

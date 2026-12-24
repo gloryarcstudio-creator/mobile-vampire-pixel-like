@@ -6962,6 +6962,40 @@ const META = {
     zodT.off.ev === '' && zodT.off.hit === '000000' && !zodT.off.err && zodT.on.early === 0 && zodT.on.first === 1 && zodT.on.soon === 1 && zodT.on.near === 1 && zodT.on.far === 1 && zodT.on.two === 2 && zodT.on.saved === 2
       && zodT.on.four === 4 && zodT.on.five === 5 && zodT.on.shut && zodT.on.wait === 1000 && zodT.on.hit === '111001' && zodT.on.rest === 2 && zodT.on.gems === '2/2' && zodT.on.fx && zodT.on.n === '0,1,5,4' && zodT.on.next === 1
       && zodT.on.lives === 1 && zodT.on.gone === 0 && zodT.on.ev === 'zodstar1 zodstar2 zodstar3 zodstar4 zodshut zodflare zodstar1' && zodT.icon && zodT.star === 17 && !zodT.on.err, JSON.stringify(zodT));
+  // Распутье, the twenty-fifth omen: 3 s after it is taken a rune stone rises 50 ahead of the hero with three roads; for 1.2 s
+  // the signs only show, then the first end his feet reach is his: the sword (12% of his health for +50% damage, 20 s), the
+  // coins (6 of them, and 12 foes come) or the heart (+30 health, damage × 0.8 for 10 s); left alone it sinks at 18 s and
+  // the next one comes 45 s after the first; a saved run keeps it
+  const forkT = await game(() => {
+    const S = window.__sr, F = S.CONFIG.omen.fork, foot = S.CONFIG.bog.foot;
+    const run = (on, want) => {
+      const g = createGame(11, {}), h = g.hero, r = { err: '' }, ev = [];
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.omenN = 9; g.stats.crit = -1; g.xpNext = 1e9; h.hp = 60;
+      if (on) { g.omenOffer = ['fork']; takeOmen(g, 0); }
+      const step = (n, i) => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, i || { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^fork/.test(v)).map(v => v + '@' + g.t.toFixed(1))); } };
+      const see = () => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+      const hit = () => Math.round(g.stats.might * 100);
+      r.hit0 = hit(); step(178, { x: 1, y: 0 }); see(); r.early = !!g.fork; step(4, { x: 1, y: 0 });
+      const k = g.fork; if (!k) { step(60 * 60); r.ev = ev.join(' '); r.hit = hit(); return r; }
+      r.at = [Math.round(k.x - h.x), Math.round(k.y - h.y - foot), k.kinds.slice().sort().join('+')].join(); see();
+      const old = loadRun(saveRun(g)); r.saved = old.fork ? old.fork.kinds.join() === k.kinds.join() : false;
+      const i = Math.max(0, k.kinds.indexOf(want)), [x, y] = forkEnd(k, i), n0 = g.enemies.length;
+      h.x = x; h.y = y - foot; step(6); r.raw = k.got;   // too soon: the signs only show yet
+      if (!want) h.x += 300;
+      step(80); see(); r.got = k.got === i; r.hp = +h.hp.toFixed(1); r.hit = hit(); r.foes = g.enemies.length - n0; r.coins = g.forkCoins >= 18 && g.forkCoins <= 30;
+      r.row = forkHud(g) ? forkHud(g)[0] : ''; r.left = [+g.forkMight.toFixed(0), +g.forkWeak.toFixed(0)].join(); see(); step(60); r.gone = !g.fork; see();
+      g.enemies.length = 0; step(60 * 21); r.after = hit(); r.gone2 = !g.fork; step(60 * 22); r.n = [g.forkN, g.forkTook].join(); r.ev = ev.join(' ');
+      return r;
+    };
+    return { off: run(false), might: run(true, 'might'), gold: run(true, 'gold'), mend: run(true, 'mend'), left: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenFork', 2)), sign: S.renderer.sprite('forkSign', 1).width };
+  });
+  check('Распутье: через 3 с в 50 шагах впереди встаёт камень с тремя дорогами; дорога меча даёт +50% урона на 20 с за 12% здоровья, дорога злата 6 монет и 12 врагов, дорога жизни +30 здоровья и слабые удары на 10 с; нетронутый камень уходит, следующий через 45 с',
+    forkT.off.ev === '' && forkT.off.hit === forkT.off.hit0 && !forkT.off.err && ['might', 'gold', 'mend', 'left'].every(k => { const r = forkT[k]; return !r.err && !r.early && /^(49|50),0,gold.mend.might$/.test(r.at) && r.saved && r.raw === -1 && r.hit0 === 100 && r.after === 100 && r.gone2 && /^forkup@3\.0 forkripe@4\.2 /.test(r.ev) && / forkup@48\.0$/.test(r.ev); })
+      && forkT.might.got && forkT.might.hp === 48 && forkT.might.hit === 150 && forkT.might.foes === 0 && forkT.might.row === 'fork might' && /^(19|20),0$/.test(forkT.might.left) && forkT.might.gone && forkT.might.n === '2,1' && / forkmight@4\.2 forkend@24\.2 /.test(forkT.might.ev)
+      && forkT.gold.got && forkT.gold.hp === 60 && forkT.gold.hit === 100 && forkT.gold.foes === 12 && forkT.gold.coins && !forkT.might.coins && forkT.gold.n === '2,1' && / forkgold@4\.2 /.test(forkT.gold.ev)
+      && forkT.mend.got && forkT.mend.hp === 90 && forkT.mend.hit === 80 && forkT.mend.row === 'fork mend' && forkT.mend.n === '2,1' && / forkmend@4\.2 forkfree@14\.2 /.test(forkT.mend.ev)
+      && !forkT.left.got && forkT.left.hp === 60 && forkT.left.hit === 100 && forkT.left.row === 'fork' && forkT.left.n === '2,0' && / forkgone@20\.2 /.test(forkT.left.ev) && forkT.icon && forkT.sign === 17, JSON.stringify(forkT));
   // Отсрочка, the twenty-third omen: a wound is written down as a debt and falls due in 5 s; each foe felled meanwhile strikes
   // 2% off it, 20% at most; a new wound calls the old debt in at once; the debt can fell him and is kept in a saved run
   const debtT = await game(() => {

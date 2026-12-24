@@ -776,6 +776,17 @@ namespace Twilight.Core.Sound
                 ["burrthrow"] = (300, () => { puff(0.14, 0.016); tone(700, 260, 0.16, "triangle", 0.006); tone(900, 340, 0.14, "triangle", 0.004, 0.05); }),   // the fan of burrs flies: a soft whoosh
                 ["burrstick"] = (200, () => { scrape(0.06, 0.018); tone(2200, 1600, 0.04, "square", 0.004); tone(180, 120, 0.06, "sine", 0.01); }),   // a burr catches on the hero: a scratchy snag
                 // Созвездие: each star rings one step higher, the last runs up and round the figure, then it flares
+                // Распутье: the rune stone grinds up and a low bell sounds; the roads ripen: three notes for three roads; the sword's road:
+                // a blade drawn and a rising fifth; the coins' road: a spill of coins and a far horn; the heart's: a warm chord; the stone
+                // sinks unused; the sword's strength goes out; the arm is strong again
+                ["forkup"] = (500, () => { scrape(0.44, 0.03); tone(98, 82, 0.5, "triangle", 0.03); tone(196, 196, 0.9, "sine", 0.016, 0.3); tone(294, 294, 0.8, "sine", 0.007, 0.34); }),
+                ["forkripe"] = (500, () => { Each(new double[] { 392, 494, 587 }, (f, i) => { tone(f, f, 0.3, "triangle", 0.014, i * 0.08); tone(f * 2, f * 2, 0.2, "sine", 0.005, i * 0.08); }); }),
+                ["forkmight"] = (500, () => { hiss(0, 0.2, "highpass", 3600, 0.02); tone(1320, 1760, 0.18, "triangle", 0.012, 0.04); tone(220, 330, 0.35, "sawtooth", 0.012, 0.06); tone(330, 330, 0.5, "triangle", 0.018, 0.2); tone(110, 110, 0.5, "triangle", 0.022, 0.2); }),
+                ["forkgold"] = (500, () => { Each(new double[] { 1568, 2093, 1760, 2349, 1976 }, (f, i) => tone(f, f * 1.01, 0.12, "square", 0.006, i * 0.06)); tone(147, 156, 0.7, "sawtooth", 0.01, 0.34); tone(220, 233, 0.7, "triangle", 0.014, 0.34); }),
+                ["forkmend"] = (500, () => { Each(new double[] { 262, 330, 392, 523 }, (f, i) => tone(f, f, 0.6 - i * 0.05, "sine", 0.016, i * 0.07)); tone(1047, 1047, 0.4, "triangle", 0.005, 0.3); }),
+                ["forkgone"] = (500, () => { scrape(0.4, 0.02); tone(147, 98, 0.5, "triangle", 0.018); }),
+                ["forkend"] = (500, () => { tone(330, 220, 0.3, "triangle", 0.014); tone(165, 110, 0.35, "sine", 0.014, 0.05); }),
+                ["forkfree"] = (500, () => { tone(330, 440, 0.16, "triangle", 0.011); tone(587, 587, 0.2, "sine", 0.008, 0.1); }),
                 ["zodstar1"] = (100, () => { tone(1047, 1047, 0.28, "sine", 0.014); tone(2093, 2093, 0.14, "triangle", 0.004, 0.02); }),
                 ["zodstar2"] = (100, () => { tone(1175, 1175, 0.28, "sine", 0.014); tone(2349, 2349, 0.14, "triangle", 0.004, 0.02); }),
                 ["zodstar3"] = (100, () => { tone(1319, 1319, 0.28, "sine", 0.015); tone(2637, 2637, 0.14, "triangle", 0.004, 0.02); }),

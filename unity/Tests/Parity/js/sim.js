@@ -26,6 +26,7 @@ function loadSim() {
 // `toBall` (--to-ball): rolls the ball of snow (Снеговик) round in a ring
 // `toRug` (--to-rug): waits by a wild carpet shot down, then steps on it and flies in a curve
 // `toFoes` (--to-foes): goes at the nearest foe while he holds a hewing sword
+// `toFork` (--to-fork): down a road of each stone of «Распутье»: the sword's, the coins', the heart's, then one stone left alone
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
 // drained bar and its spill when it falls show up in a trace
 let plN = -1, plA = 0;
@@ -36,13 +37,17 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork) {
   const h = s.hero;
   if (s.stare && s.stare.st === 'look' && s.stares % 3) return { x: 0, y: 0 };   // «Око сумрака»: he stands still under two eyes of three
   if (toRug && !h.fly && s.rugs.length) {   // --to-rug: onto a wild carpet shot down (Шальной ковёр); in the air he turns with the clock
     const k = s.rugs[0], dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1; return k.t < 1.6 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d };
   }
   if (toRug && h.fly && h.fly.rug) return { x: Math.cos(s.t * 1.7), y: Math.sin(s.t * 1.7) };
+  if (toFork && s.fork && s.fork.got < 0 && s.forkN % 4) {
+    const k = s.fork, a = k.a + (k.kinds.indexOf(['might', 'gold', 'mend'][s.forkN % 4 - 1]) - 1) * 1.05, dx = k.x + Math.cos(a) * 38 - h.x, dy = k.y + Math.sin(a) * 38 - h.y - 5, d = Math.hypot(dx, dy) || 1;
+    if (d > 2) return { x: dx / d, y: dy / d };
+  }
   if (toFoes && !h.fly && s.sword && s.sword.st === 'hold') {   // --to-foes: at the nearest foe while he holds Меч-кладенец
     let e = null, bd = 160; for (const q of s.enemies) { if (q.dead || q.prop || q.under || q.boss) continue; const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd) { bd = d; e = q; } }
     if (e && bd > 18) return { x: (e.x - h.x) / bd, y: (e.y - h.y) / bd };

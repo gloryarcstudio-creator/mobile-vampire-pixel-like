@@ -529,6 +529,8 @@ namespace Twilight.Core
         public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
         public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
+        public Fork fork;   // Распутье (C300): the stone with its three roads, while it stands
+        public double forkAt = double.NaN, forkMight = double.NaN, forkWeak = double.NaN, forkN = double.NaN, forkTook = double.NaN, forkM = double.NaN, forkG = double.NaN, forkH = double.NaN, forkToll = double.NaN, forkHeal = double.NaN, forkCoins = double.NaN, forkHot = double.NaN;
         public Zodiac zodiac;   // Созвездие (C291): the stars lit so far, or null without the omen
         public double zodN = double.NaN, zodStars = double.NaN, zodHits = double.NaN, zodKills = double.NaN, zodDmg = double.NaN, zodBest = double.NaN, zodGems = double.NaN;   // figures closed, stars lit, foes struck, felled, damage done, most struck by one, crystals sent to him
         public Debt debt;   // Отсрочка (C281): the wound written down, or null
@@ -2266,6 +2268,13 @@ namespace Twilight.Core
         public double d = double.NaN;
         public double dir = double.NaN;
         public List<double> hit;
+    }
+
+    // s.fork (Распутье): the stone, the bearing of its middle road, the roads in order, the one taken (-1: none) and seconds since
+    public sealed partial class Fork
+    {
+        public double x = double.NaN, y = double.NaN, a = double.NaN, t = double.NaN, got = double.NaN, gt = double.NaN;
+        public string[] kinds;
     }
 
     // s.zodiac (Созвездие): its stars in the order they were lit, when a kill may light the next, when the full figure flares (0: not full)
