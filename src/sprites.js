@@ -7145,6 +7145,59 @@ const TRAPRUST = '#7a3e1e';
 // Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
 // bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
 const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+// Лоскутница: a young seamstress. A needle as tall as she is in her near hand, its point down like a staff's, red thread
+// from its eye; copper hair in a bun stuck with pins; a white blouse, a dark plum bodice, a skirt all of patches. 31 high
+const QUILTHAIR = ['#4a1c0c', '#86360f', '#bc5a20', '#ec9448'];
+const QUILTVEST = ['#1e1030', '#3c2258', '#5e3c84', '#8a68b0'];
+const QUILTBLOUSE = ['#7c7284', '#b8aeb8', '#e6dede', '#ffffff'];
+const QUILTPATCH = [['#8c1e30', '#cc4048', '#f08070'], ['#9a6a14', '#dca830', '#ffdc78'], ['#125a62', '#2a9092', '#70ccc0'], ['#a4946c', '#e2d6ae', '#fff8e4'], ['#325f1e', '#5a9636', '#9ccc64']];
+function mkQuilter(f) {
+  const p = PF.create(23, 31);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 2;
+  // laced boots
+  PF.capsule(p, 8.8 - sw * 0.6, 24, 8.6 - sw * 0.6, 26.2, 1.5, 1.7, R.leather.slice(0, 3));
+  PF.capsule(p, 12 + sw * 0.6, 24, 12.2 + sw * 0.6, 26.2 - (walk && sw > 1 ? 0.6 : 0), 1.6, 1.8, R.leather.slice(0, 3));
+  // the skirt of patches: four across, three down, a dark seam between
+  const y0 = 16 + b, x0 = u => 8 - u * (2.2 + flow * 0.4), x1 = u => 13.2 + u * (2.4 + flow * 0.4);
+  for (let y = Math.floor(y0); y <= 24; y++) {
+    const u = (y - y0) / (24.4 - y0), l = x0(Math.max(0, u)), r = x1(Math.max(0, u));
+    for (let x = Math.round(l); x <= Math.round(r); x++) {
+      const c = (x - l) / (r - l + 0.01) * 4, i = Math.max(0, Math.min(3, Math.floor(c))), j = Math.min(2, Math.floor(Math.max(0, u) * 3)), P = QUILTPATCH[(i * 2 + j * 3 + (i & j)) % 5];
+      PF.px(p, x, y, c - i < 0.2 && x > Math.round(l) ? P[0] : P[i === 0 ? 1 : i === 3 ? 0 : (x + y) % 3 === 0 ? 2 : 1]);
+    }
+  }
+  // the far sleeve; the blouse; the bodice laced over it
+  PF.capsule(p, 8.4, 12.2 + b, 7.8 - sw * 0.2, 15.4 + b, 1.5, 1.2, QUILTBLOUSE.slice(0, 3));
+  PF.poly(p, [[8.2, 10.8 + b], [13.2, 10.8 + b], [13.6, 17 + b], [7.8, 17 + b]], QUILTBLOUSE, { vShade: 0.3, bias: 0.55 });
+  PF.poly(p, [[8, 12.8 + b], [13.4, 12.8 + b], [13.7, 17.2 + b], [7.6, 17.2 + b]], QUILTVEST, { vShade: 0.4, bias: 0.45 });
+  PF.px(p, 11.6, 14 + b, R.red[3]); PF.px(p, 12.4, 15 + b, R.red[3]); PF.px(p, 11.6, 16 + b, R.red[3]);
+  // the face, the copper hair, the bun high behind
+  PF.ellipse(p, 11.6, 8.4 + b, 3.1, 3, R.skin, { bias: 0.68, rim: false });
+  PF.px(p, 12.9, 8 + b, ink); PF.px(p, 14.4, 9 + b, R.skin[2]); PF.px(p, 12.7, 10 + b, '#e08a7a'); PF.px(p, 13.1, 10.8 + b, R.skin[1]);
+  PF.poly(p, [[7.6, 11 + b], [7.6, 6 + b], [9.6, 3.6 + b], [12.8, 3.6 + b], [14.4, 6.2 + b], [11.4, 6 + b], [9.8, 8 + b], [9.4, 11 + b]], QUILTHAIR, { bias: 0.42 });
+  PF.ellipse(p, 7, 3.8 + b, 2.7, 2.5, QUILTHAIR, { bias: 0.5 });
+  // the near arm out to the needle
+  const nx = 16.7 + (walk ? -sw * 0.15 : 0), ny = 14.4 + b;
+  PF.capsule(p, 12.4, 12.4 + b, 14, 14.2 + b, 1.7, 1.5, QUILTBLOUSE.slice(1)); PF.capsule(p, 14.4, 14.4 + b, nx - 0.6, ny, 1, 0.9, R.skin.slice(1));
+  // the needle: a long eye at the top, the point on the ground
+  const X = Math.round(nx), t = Math.round(b);
+  for (let y = 2; y <= 27; y++) { PF.px(p, X, y + (y > 6 ? 0 : t), y > 24 ? '#ffffff' : R.steel[3]); if (y < 16) PF.px(p, X + 1, y + (y > 6 ? 0 : t), R.steel[y % 6 === 1 ? 4 : 2]); }
+  PF.px(p, X, 1 + t, R.steel[3]); PF.px(p, X + 1, 1 + t, R.steel[2]);
+  const q = PF.outline(p);
+  // after the outline: the eye, the thread through it down to her hand and away behind, the pins in her bun
+  const T = Math.round(t), th = (x, y, c) => PF.px(q, Math.round(x) + 1, Math.round(y) + 1, c ? R.red[3] : '#e8384c');
+  for (let y = 3; y <= 5; y++) PF.px(q, X + 1, y + T + 1, '#1a0c18');
+  const way = walk ? sw * 0.3 : f === 5 ? 0.6 : 0;
+  for (let i = 0; i <= 10; i++) { const u = i / 10; th(X + 1 + Math.sin(u * Math.PI) * (2.4 + way), 4 + T + u * (ny - 5 - T), i % 3 === 0); }
+  for (const [x, y, c] of [[4, 2, '#ffd54a'], [5, 0, '#74d0c4'], [8, 0, '#ff6a6a']]) { PF.px(q, x + 1, Math.round(y + b) + 1, c); PF.px(q, x + (x < 6 ? 2 : 0), Math.round(y + b) + 2, R.steel[4]); }
+  return q;
+}
+// …the scraps folded over her arm: a little stack of cloth, a fold taller each time
+function mkQuiltPile(f) {
+  const p = PF.create(9, 10);
+  for (let i = 0; i <= f; i++) { const P = QUILTPATCH[(i * 2 + 1) % 5], y = 8 - i * 2, d = i % 2; for (let x = d; x < 8 - (i > 2 ? 1 : 0); x++) { PF.px(p, x, y, P[x > 5 ? 0 : 1]); PF.px(p, x, y - 1, P[x > 5 ? 1 : 2]); } }
+  return PF.outline(p);
+}
 // Зеркальщица: a maker of mirrors who carries her best one on her back: a tall oval of silvered glass in a carved gold
 // frame that stands up behind her head and flashes as she walks. A teal jacket sewn with round bits of mirror, a plum
 // skirt, a crimson band round black hair; in her near hand a small looking glass held up to the sun. 31 high, like Метельщица
@@ -8540,6 +8593,8 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  quilter:  { n: 6, make: mkQuilter },
+  quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   sewKnot: { n: 4, make: mkSewKnot },   // Портновская игла: the knot tied over the heap (0–1 red, 2–3 Шито-крыто's; the even ones as they burst)
@@ -8839,7 +8894,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { quilter: [...R.skin, ...R.steel, ...R.leather, ...R.red, ...QUILTHAIR, ...QUILTBLOUSE, ...QUILTPATCH.flat(), '#0c0a12', '#e08a7a', '#e8384c', '#1a0c18', '#ffd54a', '#74d0c4', '#ff6a6a'], glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],

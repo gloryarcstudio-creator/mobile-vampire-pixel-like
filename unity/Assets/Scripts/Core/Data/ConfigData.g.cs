@@ -117,6 +117,21 @@ namespace Twilight.Core
                         burst = 28.0,
                         burstK = 1.2,
                     },
+                    quilt = new CfgHeroQuilt
+                    {
+                        need = 20.0,
+                        range = 85.0,
+                        min = 4.0,
+                        hw = 37.0,
+                        hh = 25.0,
+                        lead = 8.0,
+                        fly = 0.45,
+                        lie = 3.0,
+                        elite = 0.5,
+                        frail = 1.0,
+                        off = 0.5,
+                        gap = 1.0,
+                    },
                     stasis = new CfgHeroStasis { low = 0.4, dur = 2.5, durPer = 0.25, every = 60.0, everyPer = -6.0, slow = 0.3, fade = 0.25 },
                 },
                 graze = 7.0,
@@ -2984,6 +2999,7 @@ namespace Twilight.Core
             return new Stats
             {
                 hat = 0.0,
+                quilt = 0.0,
                 glass = 0.0,
                 cuckoo = 0.0,
                 leafHeap = 0.0,
@@ -6191,6 +6207,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { glass = 1.0, maxHp = -15.0 },
                 } },
+                { "quilter", new HeroDef
+                {
+                    name = "Лоскутница",
+                    sprite = "quilter",
+                    weapon = "needle",
+                    cost = 400.0,
+                    alt = 200.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "С каждого прошитого врага, когда он падёт, ей достаётся лоскут" },
+                        new string[] { "+", "Из 20 лоскутов шьёт одеяло: толпа под ним стоит 3 с, удары вдвое больнее" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { quilt = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -7105,7 +7136,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 38.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 39.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

@@ -4230,6 +4230,37 @@ const META = {
   check('Зеркальщица: с Солнечным зайчиком и 85 здоровья; за ней через секунду встаёт зеркало; зайчик приземлился по одну сторону, отражение прыгает на двоих по другую (0,7 урона), в пустоту не прыгает; отдав последнее, зеркало бьётся и ранит рядом стоящего, само падает через 14 с; четвёртое разбивает самое старое, ближе 40 шагов не ставит; у Странника с тем же зайчиком зеркал нет',
     glazeT.start === 'hare/85' && glazeT.set === '/0/glassset/1/14/5' && glazeT.echo === '3/1/2/4/true/true/glassjump+glasshit' && glazeT.none === '1/0/5' && glazeT.shatter === '0/1/1/true/0/glassbreak+glasshit' && glazeT.life === '1/0/1' && glazeT.max === '1,2,3,3/4/1' && glazeT.other === '0/true'
       && glazeT.frames.split(',').every(v => v > 15) && glazeT.card === 3, JSON.stringify(glazeT));
+  // Лоскутница starts with Портновская игла and 85 health. A foe on her thread leaves a scrap when it falls, whoever fells it;
+  // one never sewn leaves none. With 20 scraps and four foes together she throws a quilt: they walk on while it flies (0.45 s),
+  // then for 3 s they neither step nor bite, an elite for half of that, a guardian not at all; one dragged out from under it
+  // is free. A foe felled under the quilt leaves a scrap, and blows wound it twice as hard there. Three foes are too few, nor is one thrown short of 20. The Странник
+  // with the same needle gets none. A run loaded with a quilt lying goes on with it
+  const quiltT = await game(() => {
+    const S = window.__sr, mk = (hero, n) => {
+      const g = createGame(4, { hero, map: 'forest', god: true }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && k !== 'quiltT' && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      g.weapons.length = 0; g.stats.crit = -1; g.scraps = n || 0;
+      return { g, h };
+    };
+    const foe = (g, type, x, y, sp) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.hp = e.maxHp = 1e4; e.dmg = 0; if (!sp) e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } return ev.filter(e => /^(quilt|scrap)/.test(e)).join('+'); };
+    const fell = (g, e) => { e.hp = 1; S.damageEnemy(g, e, 50, 0, 0, 0); }, four = (g, x) => [[0, 0], [16, 6], [-14, 8], [6, -12]].map(p => foe(g, 'slime', x + p[0], p[1], true)), r = {};
+    { const g0 = createGame(4, { hero: 'quilter' }); r.start = g0.weapons.map(w => w.id).join() + '/' + g0.hero.maxHp; }
+    { const { g } = mk('quilter'), a = foe(g, 'slime', 40, 0), b = foe(g, 'slime', 50, 0), c = foe(g, 'slime', 60, 0); a.sewK = 3; a.sewJ = 1; b.sewK = 3; b.sewJ = -1; fell(g, a); fell(g, b); fell(g, c); r.scrap = g.scraps + '/' + step(g, 1); }
+    { const { g } = mk('quilter', 20), a = four(g, 60), x0 = a.map(e => e.x), ev = step(g, 26), walked = a.every((e, i) => x0[i] - e.x > 2), on0 = a.filter(e => e.quiltN).length; const ev2 = step(g, 4), x1 = a.map(e => e.x), on = a.filter(e => e.quiltN).length; step(g, 100); const still = a.every((e, i) => Math.abs(e.x - x1[i]) < 0.1); fell(g, a[0]); const ev3 = step(g, 1), n = g.scraps; const ev4 = step(g, 90); step(g, 20);
+      r.quilt = [ev, walked, on0, ev2, on, still, ev3, n, g.quiltFelled, ev4, a.slice(1).every((e, i) => !e.quiltN && x1[i + 1] - e.x > 2), g.quiltN, g.quiltCovered].join('/'); step(g, 40); r.gone = g.quilts.length; }
+    { const { g } = mk('quilter', 20), a = four(g, 60), el = foe(g, 'slime', 62, 4, true), bo = foe(g, 'slime', 58, -4, true); el.elite = true; bo.boss = true; step(g, 32); const q = [el.quiltN, bo.quiltN || 0].join(); step(g, 95); a[1].x += 60; step(g, 1); r.elite = [q, el.quiltN, a[0].quiltN, a[1].quiltN].join('/'); }
+    { const { g } = mk('quilter', 20); four(g, 60)[0].dead = true; step(g, 60); const few = g.quiltN; const o = mk('quilter', 19); four(o.g, 60); step(o.g, 60); r.few = few + '/' + o.g.quiltN + '/' + g.scraps; }
+    { const { g } = mk('quilter', 20), a = four(g, 60), b = foe(g, 'slime', -60, 0); step(g, 40); const hit = e => { const h0 = e.hp; S.damageEnemy(g, e, 100, 0, 0, 0); return h0 - e.hp; }, u = hit(a[0]), v = hit(b); r.frail = (u >= 178 && u <= 222) + '/' + (v >= 89 && v <= 111); }
+    { const { g } = mk('wanderer', 0), a = foe(g, 'slime', 40, 0); a.sewK = 1; a.sewJ = 0; fell(g, a); step(g, 60); r.other = g.scraps + '/' + g.quiltScraps; }
+    { const { g } = mk('quilter', 20); four(g, 60); step(g, 60); const o = loadRun(JSON.parse(JSON.stringify(saveRun(g)))), e = o.enemies.filter(e => e.quiltN); o.events.length = 0; step(o, 20); r.save = [o.quilts.length, e.length, e.every(x => x.quiltN === 1)].join('/'); }
+    r.frames = [S.renderer.sprite('quilter', 5).width, S.renderer.sprite('quilterAlt', 0).width, S.renderer.sprite('quiltPile', 4).height].join(); r.card = S.HEROES.quilter.perks.length;
+    return r;
+  });
+  check('Лоскутница: с Портновской иглой и 85 здоровья; прошитый враг, пав, оставляет лоскут, непрошитый нет; из 20 лоскутов она бросает одеяло на четверых: пока летит, они идут, под ним стоят 3 с (элита вдвое меньше, страж не под ним), вытащенный свободен; павший под одеялом оставляет лоскут, а удары там вдвое больнее; троих мало, 19 лоскутов тоже; Страннику лоскутов нет; сохранение помнит одеяло',
+    quiltT.start === 'needle/85' && quiltT.scrap === '1/scrap' && quiltT.quilt === 'quilt/true/0/quiltland/4/true/scrap/1/1/quiltoff/true/1/4' && quiltT.gone === 0 && quiltT.elite === '1,0/0/1/0' && quiltT.few === '0/0/20' && quiltT.other === '0/0' && quiltT.frail === 'true/true' && quiltT.save === '1/4/true'
+      && quiltT.frames.split(',').every(v => v > 8) && quiltT.card === 3, JSON.stringify(quiltT));
   // Портновская игла: a needle runs through five slimes one after another, each the nearest to the last (8 each), leaves the
   // sixth, and the thread drags the five into one heap, where each takes 4 × 5 more. With a gap wider than its reach it stops
   // at two (4 × 2). A guardian on the thread stays where he stands and the others come to him; an elite goes half the way. A

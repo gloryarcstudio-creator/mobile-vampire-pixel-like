@@ -222,7 +222,7 @@ namespace Twilight.Core
         internal static bool dances(Foe o)
         {
             var d = ENEMIES[o.type];
-            return !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !T(o.illusion) && !o.under && o.blink == null && !(o.riseT > 0) && o.thrall == null && o.hurl == null && o.lasso == null && o.bub == null && !o.net
+            return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !T(o.illusion) && !o.under && o.blink == null && !(o.riseT > 0) && o.thrall == null && o.hurl == null && o.lasso == null && o.bub == null && !o.net
                 && !T(d.thief) && !T(d.egg) && !T(d.song) && !T(d.chain) && !T(d.dive) && !T(d.elk) && !T(d.final);
         }
         internal static bool leechable(EnemyDef d) => !(T(d.thief) || T(d.egg));   // Элита-пиявка: not a magpie or an egg
@@ -230,7 +230,7 @@ namespace Twilight.Core
         internal static bool shackleable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.thief) || T(d.latch) || T(d.song) || T(d.chain) || T(d.egg));   // Кандальная элита: one that walks the ground and can be dragged
         // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
         // or coming up out of it, one sunk in its shadow, a magpie or an egg)
-        internal static bool edible(Foe o) => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && !(o.riseT > 0) && !T(o.blink) && o.bub == null && !o.net
+        internal static bool edible(Foe o) => !o.dead && !(o.quiltN > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && !(o.riseT > 0) && !T(o.blink) && o.bub == null && !o.net
             && !T(ENEMIES[o.type].thief) && !T(ENEMIES[o.type].egg) && !T(ENEMIES[o.type].final);
     }
 }

@@ -958,7 +958,7 @@ namespace Twilight.Core
           return (vx, vy);
         }
         // Седая волчица (ENEMIES.shewolf.howl). A wolf may run with her: a plain snow wolf with its wits about it
-        static bool packFit(Foe o, EnemyDefHowl K) => o.type == K.kin && !o.dead && !o.elite && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0);
+        static bool packFit(Foe o, EnemyDefHowl K) => o.type == K.kin && !o.dead && !(o.quiltN > 0) && !o.elite && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0);
         internal static bool packLed(List<Foe> leads, double den) { if (leads != null) foreach (var o in leads) if (o.id == den) return true; return false; }
         internal static void packLeave(Foe o)
         {   // on its own again
@@ -1068,7 +1068,7 @@ namespace Twilight.Core
         // `s.plague`: the one swarm there may be: `st` stir (dark, the lane follows the hero till `lock`) or fly, `t` s left of
         // it, (x, y) its middle, (ux, uy) and `len` its lane, `n` of them, `hit`: it has struck him. Its locusts carry its id in
         // `plg`; `calmT`: spent, not to be counted. One with its wits about it can be counted:
-        internal static bool plagueFit(Foe o) => !o.dead && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
+        internal static bool plagueFit(Foe o) => !o.dead && !(o.quiltN > 0) && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
         internal static void plagueLeave(Game s, Foe o)   // on its own again, green and spent
         {
           var K = ENEMIES[o.type].plague;

@@ -51,6 +51,10 @@ namespace Twilight.Core
         if (s.plough != null && s.plough.end != "dust") actors.Add(new Foe { ploughP = s.plough, x = s.plough.x, y = s.plough.y - CONFIG.bog.foot });
         if (T(s.pend)) { var q = pendPose(s, s.pend); actors.Add(new Foe { pendB = s.pend, x = q.x, y = q.y - CONFIG.bog.foot + 0.02 }); }
         if (T(s.wisps) && !T(s.wisps.flare)) { var p = wispPos(s.wisps); actors.Add(new Foe { wispL = s.wisps, x = p.x, y = p.y - CONFIG.bog.foot }); }
+        foreach (var q in s.quilts) {   // Лоскутница's quilts: lying, under all who walk over them; in the air, over all but her
+          var Q = CONFIG.hero.quilt; bool on = Abs(h.x - q.x) < Q.hw + 12 && Abs(h.y - q.y) < Q.hh + 16;
+          actors.Add(new Foe { quilt = q, x = q.x, y = q.t >= Q.fly ? q.y - Q.hh : on ? h.y - 0.1 : 1e9 });
+        }
         if (!s.over) foreach (var p in s.glasses) actors.Add(new Foe { glass = p, x = p.x, y = p.y });   // Зеркальщица's mirrors
         if (s.hatT > 0 && !s.over) actors.Add(new Foe { hatS = true, x = s.hatX, y = s.hatY });   // Шапка-невидимка: his likeness where they last saw him
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.pets) && WEAPONS[w.id].kind == "familiar") for (var (l_p, i_p) = (w.pets, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; actors.Add(new Foe { pet = p, moon = w.id == "moonpack", x = p.x, y = p.y }); } }
@@ -124,6 +128,7 @@ namespace Twilight.Core
             if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
             if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
             else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+            if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr("quiltPile", quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Sin(s.t * 12) > 0.6);   // Лоскутница's scraps
             if (aloft) mortarTub(s, sx, sy, true);
             if (veil < 0.5) heroCrown(s, sx, sy);
             poiseRing(s, sx, sy, false);
@@ -423,6 +428,8 @@ namespace Twilight.Core
           }
           if (T(a.ball)) { drawFlail(s, a.w, a.ball, a.i, X, Y); return; }
           if (a.glass != null) { drawGlass(s, a.glass, X, Y); return; }
+          if (a.quilt != null) { drawQuilt(s, a.quilt, X, Y); return; }
+          if (a.quiltN > 0) return;   // under a quilt: only its hump shows
           if (a.hatS) { drawHatGhost(s, X, Y); return; }
           if (a.rugS != null) { drawRug(s, a.rugS, X, Y); return; }
           if (a.rugFlat != null) { var e = a.rugFlat; double ex = X(e.x), ey = Y(e.y); if (ex > -40 && ey > -40 && ex < W + 40 && ey < H + 40) drawCarpet(s, e, ENEMIES[e.type], ex, ey, frozen); return; }

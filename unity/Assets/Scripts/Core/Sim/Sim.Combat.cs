@@ -273,6 +273,7 @@ namespace Twilight.Core
             * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
             * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
             * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
+            * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
             * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
             * (e.state == "dizzy" && T(ENEMIES[e.type].chainBall) ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
             * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
@@ -494,6 +495,7 @@ namespace Twilight.Core
             else if (T(ENEMIES[e.type].dive) && e.state == "feed") s.carrionFelled++;
           }
           if (T(e.vet)) s.seasonFelled++;   // «Матёрые»: a ranked foe felled
+          if (s.stats.quilt > 0 && !e.prop && ((e.sewK > 0 && e.sewJ >= 0) || e.quiltN > 0)) quiltScrap(s, e);   // Лоскутница
           streakKill(s);
           if (T(ENEMIES[e.type].moth) && e.litT > 0) mothBurst(s, e, ENEMIES[e.type].moth.spare);   // Огнёвка felled alight: it flares all the same (sparing the hero if `spare`)
           if (T(ENEMIES[e.type].blast) && !e.burst) {   // Жаробрюх felled: it bursts all the same, a moment later, but spares the hero

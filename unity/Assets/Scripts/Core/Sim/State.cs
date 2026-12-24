@@ -518,6 +518,8 @@ namespace Twilight.Core
         public double leafN = double.NaN, leafLit = double.NaN, leafSwept = double.NaN, leafBlazed = double.NaN;   // …how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
         public List<Stub> stubs;                           // Свечница: candle stubs burning in their pools of wax
         public double stubN = double.NaN, stubStuck = double.NaN, stubPricked = double.NaN;   // …how many were left, foes that got wax on them, foes pricked for the wax alone
+        public List<Quilt> quilts;                         // Лоскутница: her quilts, in the air, lying and coming apart
+        public double quiltT = double.NaN, scraps = double.NaN, quiltN = double.NaN, quiltScraps = double.NaN, quiltCovered = double.NaN, quiltFelled = double.NaN, quiltBest = double.NaN;   // s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
         public List<Glass> glasses;                        // Зеркальщица: her mirrors on the ground
         public double glassT = double.NaN, glassN = double.NaN, glassEchoes = double.NaN, glassHits = double.NaN, glassKills = double.NaN, glassBroke = double.NaN;   // s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
         public double needleN = double.NaN, needleStitch = double.NaN, needlePulls = double.NaN, needlePulled = double.NaN, needleKills = double.NaN, needleBest = double.NaN, needleHid = double.NaN;   // Портновская игла: needles thrown, stitches, threads pulled, foes dragged, felled, the most on one thread, how many lost sight of him
@@ -1270,6 +1272,7 @@ namespace Twilight.Core
         public double dives = double.NaN;
         public double joltT = double.NaN;
         public FoeLost lost;
+        public double quiltN = double.NaN;   // Лоскутница: the quilt it lies under
         public double sewK = double.NaN, sewJ = double.NaN, sewT = double.NaN;   // Портновская игла: whose thread it hangs on, its place there; s it goes on looking for the hero in the wrong place
         public double lostAt = double.NaN;
         public double foundAt = double.NaN;
@@ -2104,6 +2107,12 @@ namespace Twilight.Core
     {
         public double x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, t = double.NaN;
         public bool up, flip;
+    }
+
+    // s.quilts (Лоскутница): the middle of where it is to lie, where she threw it from, s since then, how many it covered
+    public sealed partial class Quilt
+    {
+        public double id = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, t = double.NaN, n = double.NaN, seed = double.NaN;
     }
 
     // s.glasses (Зеркальщица): n reflections left in it, rest before the next

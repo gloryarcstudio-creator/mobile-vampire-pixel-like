@@ -553,7 +553,7 @@ namespace Twilight.Core
         static void drawRanks(Game s, Func<double, double> X, Func<double, double> Y)
         {
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
-            if (!T(e.vet) || e.dead || e.under || T(e.blink)) continue;
+            if (!T(e.vet) || e.dead || e.under || T(e.blink) || e.quiltN > 0) continue;
             var sx = X(e.x); var sy = Y(e.y);
             if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
             var d = ENEMIES[e.type]; var sp = SP[Or(e.spr, d.sprite)]; var hh = T(sp) ? sp[0].h : 12; double top = Round(sy - (double)hh / 2 - 6 - (e.vet - 1) * 3);

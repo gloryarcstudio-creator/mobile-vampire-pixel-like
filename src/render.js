@@ -2223,6 +2223,89 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Лоскутница's quilt. The cloth is a grid of cells 2 px wide: 64 × 44 of them, a red binding round 6 × 4 patches of ten
+  // cells, a patch for every scrap. `quiltCloth`: what each cell shows, ramp × 4 + shade
+  const QUILT_C = [['#5a101c', '#9c2434', '#d04a4c', '#f48a78'], ['#5e3c08', '#a8741a', '#e0ac34', '#ffe07c'], ['#08343c', '#14626a', '#2c9698', '#74d0c4'], ['#6c5c42', '#b0a07c', '#e6dab4', '#fffaea'],
+    ['#321642', '#5e3076', '#9058ac', '#c496d8'], ['#163a14', '#34661f', '#5c9838', '#a0d068'], ['#3a0a12', '#7a1626', '#b02a38', '#ffe6c8']];
+  const QUILT_W = 64, QUILT_H = 44, quiltCloths = new Map();
+  function quiltCloth(seed) {
+    let c = quiltCloths.get(seed);
+    if (c) return c;
+    c = new Uint8Array(QUILT_W * QUILT_H);
+    for (let j = 0; j < QUILT_H; j++) for (let i = 0; i < QUILT_W; i++) {
+      const u = i - 2, v = j - 2;
+      let r = 6, sh = 2;
+      if (u >= 0 && v >= 0 && u < 60 && v < 40) {
+        const px = Math.floor(u / 10), py = Math.floor(v / 10), a = u % 10, b = v % 10, m = Math.floor(hash(px * 7 + py, seed + 3) * 5);
+        r = (px * 2 + py * 3 + seed + Math.floor(hash(px + py * 11, seed) * 2)) % 6;
+        if (a === 0 || b === 0) { sh = (a + b) % 4 === 2 ? 3 : 0; if (sh) r = 3; }   // the seams, cream stitches along them
+        else if (m === 1) sh = a % 3 === 2 && b % 3 === 2 ? 3 : 1;   // dots
+        else if (m === 2) sh = a % 4 < 2 ? 1 : 2;   // stripes
+        else if (m === 3) sh = (Math.floor(a / 3) + Math.floor(b / 3)) % 2 ? 1 : 2;   // checks
+        else if (m === 4) sh = (a + b) % 5 < 2 ? 3 : 2;   // slanting
+      } else sh = (i + j) % 4 < 2 && (i === 1 || j === 1 || i === QUILT_W - 2 || j === QUILT_H - 2) ? 3 : 1;
+      c[j * QUILT_W + i] = r * 4 + sh;
+    }
+    quiltCloths.set(seed, c);
+    return c;
+  }
+  // …thrown it flutters open as it flies; lying, it humps over whoever is under it, and they struggle; then it comes apart
+  // patch by patch
+  const quiltHump = new Float32Array(QUILT_W * QUILT_H);
+  function drawQuilt(s, q, X, Y) {
+    const Q = CONFIG.hero.quilt, cl = quiltCloth(q.seed), end = Q.fly + Q.lie, u = Math.min(1, q.t / Q.fly), up = u < 1, off = Math.max(0, (q.t - end) / Q.off);
+    const wx = q.x0 + (q.x - q.x0) * u, wy = q.y0 + (q.y - q.y0) * u, k = up ? 0.25 + 0.75 * u : 1, cs = 2 * k, w = QUILT_W * cs, hg = QUILT_H * cs;
+    const cx = X(wx), cy = Y(wy) + 3, z = up ? Math.sin(Math.PI * u) * 34 + (1 - u) * 8 : 0, x0 = cx - w / 2, y0 = cy - hg / 2 - z;
+    if (cx + w < -8 || cx - w > W + 8 || cy + hg < -8 || y0 > H + 30) return;
+    l.globalAlpha = up ? 0.12 + 0.2 * u : 0.34 * (1 - off); l.fillStyle = '#0a0812'; l.fillRect(Math.round(cx - w / 2) + 2, Math.round(cy - hg / 2) + 4, Math.round(w), Math.round(hg));   // its shadow
+    if (off > 0) {   // each patch blows off by itself
+      for (let py = 0; py < 4; py++) for (let px = 0; px < 6; px++) {
+        const n = px + py * 6, d = Math.max(0, Math.min(1, off * 1.5 - hash(n, q.seed) * 0.5)), a = Math.atan2(py - 1.5, px - 2.5) + (hash(n, 5) - 0.5), f = Math.abs(Math.cos(d * 9 + n)), cw = Math.max(3, Math.round(18 * (1 - d * 0.6) * (d > 0 ? 0.35 + 0.65 * f : 1))), ch = Math.round(18 * (1 - d * 0.6));
+        if (d >= 1) continue;
+        const x = Math.round(x0 + 4 + px * 20 + 10 + Math.cos(a) * 26 * d - cw / 2), y = Math.round(y0 + 4 + py * 20 + 10 + Math.sin(a) * 14 * d - 22 * d - ch / 2), C = QUILT_C[cl[(py * 10 + 7) * QUILT_W + px * 10 + 7] >> 2];
+        l.globalAlpha = 1 - d * d; l.fillStyle = C[0]; l.fillRect(x - 1, y - 1, cw + 2, ch + 2); l.fillStyle = C[2]; l.fillRect(x, y, cw, ch); l.fillStyle = C[3]; l.fillRect(x, y, cw, 2); l.fillStyle = C[1]; l.fillRect(x, y + ch - 3, cw, 3);
+      }
+      l.globalAlpha = 1;
+      return;
+    }
+    const hump = quiltHump;
+    hump.fill(0);
+    if (!up) for (const e of s.enemies) if (e.quiltN === q.id && !e.dead) {
+      const sz = SP[e.spr || ENEMIES[e.type].sprite][0], R = Math.max(5, Math.min(12, sz.w * 0.3)), top = Math.min(20, 5 + sz.h * 0.34) * (1 + 0.16 * Math.sin(s.t * 11 + e.phase * 3)) * Math.min(1, (q.t - Q.fly) * 9);
+      const ex = (X(e.x) + Math.sin(s.t * 13 + e.phase * 5) * 1.6 - x0) / 2, ey = (Y(e.y) + 4 - y0) / 2, lift = e.flash > 0 ? 3 : 0;
+      for (let j = Math.max(0, Math.floor(ey - R)); j <= Math.min(QUILT_H - 1, ey + R); j++) for (let i = Math.max(0, Math.floor(ex - R)); i <= Math.min(QUILT_W - 1, ex + R); i++) {
+        const d = ((i - ex) * (i - ex) + (j - ey) * (j - ey)) / (R * R);
+        if (d < 1) hump[j * QUILT_W + i] = Math.max(hump[j * QUILT_W + i], (top + lift) * (1 - d) * (1 - d * 0.5));
+      }
+    }
+    const wave = up ? 5 * (1 - u * 0.5) : 5 * Math.exp(-(q.t - Q.fly) * 9), hi = (i, j) => hump[j * QUILT_W + i] + (wave > 0.2 ? wave * (Math.sin(i * 0.28 + q.t * 22) + Math.cos(j * 0.36 + q.t * 17)) * 0.6 : 0);
+    const sewn = up ? 0 : Math.min(1, (q.t - Q.fly) / 0.3) * 216;   // cream stitches run round it as it settles
+    let clear = 1;   // over a spot a blow is about to land on it goes sheer, so the warning under it shows
+    for (const z of s.hazards) if (Math.abs(z.x - q.x) < Q.hw + (z.r || 0) && Math.abs(z.y - q.y) < Q.hh + (z.r || 0)) clear = 0.5;
+    l.globalAlpha = clear;
+    for (let i = 0; i < QUILT_W; i++) {
+      const x = Math.round(x0 + i * cs), x1 = Math.max(x + 1, Math.round(x0 + (i + 1) * cs));
+      let y = Math.round(y0 - hi(i, 0)), hy = hi(i, 0), from = y, was = '';   // cells of one colour in a row go down at once
+      for (let j = 0; j < QUILT_H; j++) {
+        const last = j === QUILT_H - 1, h1 = last ? hy : hi(i, j + 1), y1 = Math.round(y0 + (j + 1) * cs - h1), hl = i > 0 ? hi(i - 1, j) : hy;
+        if (y1 > y) {
+          const c = cl[j * QUILT_W + i], edge = i === 0 || j === 0 || i === QUILT_W - 1 || last, n = j === 0 ? i : i === QUILT_W - 1 ? 64 + j : last ? 172 - i : 216 - j, sl = (hy - hl) * 0.55 + (h1 - hy) * 0.45;
+          let sh = c & 3;
+          if (sl > 0.9) sh++; else if (sl < -0.9) sh--;
+          if (sl < -2.2) sh--;
+          const ink = edge && !up ? (n < sewn && n % 5 < 3 ? '#fff4d8' : QUILT_C[6][0]) : QUILT_C[c >> 2][Math.max(0, Math.min(3, sh))];
+          if (ink !== was) { if (y > from) { l.fillStyle = was; l.fillRect(x, from, x1 - x, y - from); } was = ink; from = y; }
+          y = y1;
+        }
+        hy = h1;
+      }
+      if (y > from) { l.fillStyle = was; l.fillRect(x, from, x1 - x, y - from); }
+      l.fillStyle = '#24060e'; l.fillRect(x, y, x1 - x, 2);   // its thickness
+    }
+    l.globalAlpha = 1;
+  }
+  // …the scraps she has in hand lie folded over her arm, more of them the nearer the next quilt is
+  const quiltPile = s => Math.min(4, Math.floor(s.scraps / CONFIG.hero.quilt.need * 5));
   // Зеркальщица: a mirror drops into place, the hare looking out of it; it flashes when a reflection leaps out, cracks as they
   // are spent, and trembles before it falls apart
   function drawGlass(s, p, X, Y) {
@@ -2583,7 +2666,7 @@ function createRenderer(canvas) {
   }
   function drawRanks(s, X, Y) {
     for (const e of s.enemies) {
-      if (!e.vet || e.dead || e.under || e.blink) continue;
+      if (!e.vet || e.dead || e.under || e.blink || e.quiltN > 0) continue;
       const sx = X(e.x), sy = Y(e.y);
       if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
       const d = ENEMIES[e.type], sp = SP[e.spr || d.sprite], hh = sp ? sp[0].h : 12, top = Math.round(sy - hh / 2 - 6 - (e.vet - 1) * 3);
@@ -6416,6 +6499,10 @@ function createRenderer(canvas) {
     if (s.plough && s.plough.end !== 'dust') actors.push({ ploughP: s.plough, x: s.plough.x, y: s.plough.y - CONFIG.bog.foot });
     if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
+    for (const q of s.quilts) {   // Лоскутница's quilts: lying, under all who walk over them; in the air, over all but her
+      const Q = CONFIG.hero.quilt, on = Math.abs(h.x - q.x) < Q.hw + 12 && Math.abs(h.y - q.y) < Q.hh + 16;
+      actors.push({ quilt: q, x: q.x, y: q.t >= Q.fly ? q.y - Q.hh : on ? h.y - 0.1 : 1e9 });
+    }
     if (s.glasses.length && !s.over) for (const p of s.glasses) actors.push({ glass: p, x: p.x, y: p.y });   // Зеркальщица's mirrors
     if (s.hatT > 0 && !s.over) actors.push({ hatS: true, x: s.hatX, y: s.hatY });   // Шапка-невидимка: his likeness where they last saw him
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
@@ -6483,6 +6570,7 @@ function createRenderer(canvas) {
         if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
         if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
         else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
         poiseRing(s, sx, sy, false);
@@ -6839,6 +6927,8 @@ function createRenderer(canvas) {
       }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.glass) { drawGlass(s, a.glass, X, Y); continue; }
+      if (a.quilt) { drawQuilt(s, a.quilt, X, Y); continue; }
+      if (a.quiltN > 0) continue;   // under a quilt: only its hump shows
       if (a.hatS) { drawHatGhost(s, X, Y); continue; }
       if (a.rugS) { drawRug(s, a.rugS, X, Y); continue; }
       if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[a.i] && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, a.i, X, Y); continue; }
@@ -8190,6 +8280,7 @@ function createRenderer(canvas) {
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         if (s.hatT > 0) light(X(s.hatX), Y(s.hatY), 26, 0.6);   // Шапка-невидимка: the likeness glimmers
+        for (const q of s.quilts) light(X(q.x), Y(q.y), 74, 0.5 * Math.min(1, q.t / CONFIG.hero.quilt.fly, (CONFIG.hero.quilt.fly + CONFIG.hero.quilt.lie + CONFIG.hero.quilt.off - q.t) / 0.5));   // Лоскутница's quilts
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
@@ -8686,6 +8777,10 @@ function createRenderer(canvas) {
           l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#b8ab8a' : '#8fae62';
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'scrap') {   // Лоскутница: a scrap of cloth flutters over to her
+        const k = f.t / f.life, q = k * k * (3 - 2 * k), x = X(f.x) + (X(h.x) - X(f.x)) * q, y = Y(f.y) + (Y(h.y) - 2 - Y(f.y)) * q - Math.sin(Math.PI * k) * 16, C = QUILT_C[f.seed % 6], w = 2 + Math.round(Math.abs(Math.cos(f.t * 16 + f.seed)) * 3);
+        l.globalAlpha = Math.min(1, (1 - k) * 5); l.fillStyle = C[0]; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, w + 2, 7); l.fillStyle = C[2]; l.fillRect(Math.round(x), Math.round(y), w, 5); l.fillStyle = C[3]; l.fillRect(Math.round(x), Math.round(y), w, 1);
         l.globalAlpha = 1;
       } else if (f.type === 'stitch') {   // Портновская игла: it goes through a foe: a white prick and two ticks of thread thrown out behind
         const k = f.t / f.life, x = X(f.x), y = Y(f.y) - 3, C = SEW_INK[f.gold ? 1 : 0], r = 2 + Math.round(3 * (1 - k));

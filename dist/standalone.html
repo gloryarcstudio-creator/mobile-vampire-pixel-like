@@ -879,6 +879,12 @@ const CONFIG = {
           // of the hare's blow. `gap`: s between two reflections out of one mirror, `open`: s before a new one works. After
           // `uses` reflections, or `life` s, it shatters: the splinters strike all within `burst` for `burstK` of the blow
           glass: { every: 4, apart: 40, max: 3, reach: 100, aim: 40, share: 0.7, gap: 0.25, open: 0.3, uses: 5, life: 14, burst: 28, burstK: 1.2 },
+          // Лоскутница's quilts (stat quilt): each foe she has sewn that falls, whoever fells it, and each that falls under a quilt
+          // leaves a scrap of cloth. Out of `need` scraps she makes a quilt and throws it over the thickest of the foes within
+          // `range` (`min` of them at least), `lead` nearer to her than they stand now. It flies `fly` s and lies for `lie` s,
+          // `hw` × `hh` to each side: whoever is under it can't step, bite or shoot (an elite for `elite` of the time, a
+          // guardian throws it off), and blows wound it `frail` more. `off`: s it takes to come apart, `gap`: s between two quilts
+          quilt: { need: 20, range: 85, min: 4, hw: 37, hh: 25, lead: 8, fly: 0.45, lie: 3, elite: 0.5, frail: 1, off: 0.5, gap: 1 },
           // Застывший миг: once the hero is below `low` of his health, time all but stops for the foes for `dur` s
           // (+ `durPer` a level): they, their shots and all they throw move at `slow` of their pace (enemySystem and
           // hazardSystem run on that much of the step). Then it rests `every` s (`everyPer` a level). `fade`: the veil's
@@ -2449,7 +2455,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { hat: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3231,6 +3237,13 @@ const HEROES = {
                      ['+', 'Отдав пять отражений, зеркало бьётся и ранит осколками всех рядом'],
                      ['-', 'Здоровья на 15 меньше']],
              mods: { glass: 1, maxHp: -15 } },
+  // Лоскутница sews whatever comes to hand, and starts with Портновская игла. The foes on her thread leave scraps as they
+  // fall, and out of the scraps she makes a quilt to throw over the crowd (`quilt`; CONFIG.hero.quilt)
+  quilter: { name: 'Лоскутница', sprite: 'quilter', weapon: 'needle', cost: 400, alt: 200,
+             perks: [['+', 'С каждого прошитого врага, когда он падёт, ей достаётся лоскут'],
+                     ['+', 'Из 20 лоскутов шьёт одеяло: толпа под ним стоит 3 с, удары вдвое больнее'],
+                     ['-', 'Здоровья на 15 меньше']],
+             mods: { quilt: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -10877,6 +10890,59 @@ const TRAPRUST = '#7a3e1e';
 // Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
 // bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
 const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+// Лоскутница: a young seamstress. A needle as tall as she is in her near hand, its point down like a staff's, red thread
+// from its eye; copper hair in a bun stuck with pins; a white blouse, a dark plum bodice, a skirt all of patches. 31 high
+const QUILTHAIR = ['#4a1c0c', '#86360f', '#bc5a20', '#ec9448'];
+const QUILTVEST = ['#1e1030', '#3c2258', '#5e3c84', '#8a68b0'];
+const QUILTBLOUSE = ['#7c7284', '#b8aeb8', '#e6dede', '#ffffff'];
+const QUILTPATCH = [['#8c1e30', '#cc4048', '#f08070'], ['#9a6a14', '#dca830', '#ffdc78'], ['#125a62', '#2a9092', '#70ccc0'], ['#a4946c', '#e2d6ae', '#fff8e4'], ['#325f1e', '#5a9636', '#9ccc64']];
+function mkQuilter(f) {
+  const p = PF.create(23, 31);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 2;
+  // laced boots
+  PF.capsule(p, 8.8 - sw * 0.6, 24, 8.6 - sw * 0.6, 26.2, 1.5, 1.7, R.leather.slice(0, 3));
+  PF.capsule(p, 12 + sw * 0.6, 24, 12.2 + sw * 0.6, 26.2 - (walk && sw > 1 ? 0.6 : 0), 1.6, 1.8, R.leather.slice(0, 3));
+  // the skirt of patches: four across, three down, a dark seam between
+  const y0 = 16 + b, x0 = u => 8 - u * (2.2 + flow * 0.4), x1 = u => 13.2 + u * (2.4 + flow * 0.4);
+  for (let y = Math.floor(y0); y <= 24; y++) {
+    const u = (y - y0) / (24.4 - y0), l = x0(Math.max(0, u)), r = x1(Math.max(0, u));
+    for (let x = Math.round(l); x <= Math.round(r); x++) {
+      const c = (x - l) / (r - l + 0.01) * 4, i = Math.max(0, Math.min(3, Math.floor(c))), j = Math.min(2, Math.floor(Math.max(0, u) * 3)), P = QUILTPATCH[(i * 2 + j * 3 + (i & j)) % 5];
+      PF.px(p, x, y, c - i < 0.2 && x > Math.round(l) ? P[0] : P[i === 0 ? 1 : i === 3 ? 0 : (x + y) % 3 === 0 ? 2 : 1]);
+    }
+  }
+  // the far sleeve; the blouse; the bodice laced over it
+  PF.capsule(p, 8.4, 12.2 + b, 7.8 - sw * 0.2, 15.4 + b, 1.5, 1.2, QUILTBLOUSE.slice(0, 3));
+  PF.poly(p, [[8.2, 10.8 + b], [13.2, 10.8 + b], [13.6, 17 + b], [7.8, 17 + b]], QUILTBLOUSE, { vShade: 0.3, bias: 0.55 });
+  PF.poly(p, [[8, 12.8 + b], [13.4, 12.8 + b], [13.7, 17.2 + b], [7.6, 17.2 + b]], QUILTVEST, { vShade: 0.4, bias: 0.45 });
+  PF.px(p, 11.6, 14 + b, R.red[3]); PF.px(p, 12.4, 15 + b, R.red[3]); PF.px(p, 11.6, 16 + b, R.red[3]);
+  // the face, the copper hair, the bun high behind
+  PF.ellipse(p, 11.6, 8.4 + b, 3.1, 3, R.skin, { bias: 0.68, rim: false });
+  PF.px(p, 12.9, 8 + b, ink); PF.px(p, 14.4, 9 + b, R.skin[2]); PF.px(p, 12.7, 10 + b, '#e08a7a'); PF.px(p, 13.1, 10.8 + b, R.skin[1]);
+  PF.poly(p, [[7.6, 11 + b], [7.6, 6 + b], [9.6, 3.6 + b], [12.8, 3.6 + b], [14.4, 6.2 + b], [11.4, 6 + b], [9.8, 8 + b], [9.4, 11 + b]], QUILTHAIR, { bias: 0.42 });
+  PF.ellipse(p, 7, 3.8 + b, 2.7, 2.5, QUILTHAIR, { bias: 0.5 });
+  // the near arm out to the needle
+  const nx = 16.7 + (walk ? -sw * 0.15 : 0), ny = 14.4 + b;
+  PF.capsule(p, 12.4, 12.4 + b, 14, 14.2 + b, 1.7, 1.5, QUILTBLOUSE.slice(1)); PF.capsule(p, 14.4, 14.4 + b, nx - 0.6, ny, 1, 0.9, R.skin.slice(1));
+  // the needle: a long eye at the top, the point on the ground
+  const X = Math.round(nx), t = Math.round(b);
+  for (let y = 2; y <= 27; y++) { PF.px(p, X, y + (y > 6 ? 0 : t), y > 24 ? '#ffffff' : R.steel[3]); if (y < 16) PF.px(p, X + 1, y + (y > 6 ? 0 : t), R.steel[y % 6 === 1 ? 4 : 2]); }
+  PF.px(p, X, 1 + t, R.steel[3]); PF.px(p, X + 1, 1 + t, R.steel[2]);
+  const q = PF.outline(p);
+  // after the outline: the eye, the thread through it down to her hand and away behind, the pins in her bun
+  const T = Math.round(t), th = (x, y, c) => PF.px(q, Math.round(x) + 1, Math.round(y) + 1, c ? R.red[3] : '#e8384c');
+  for (let y = 3; y <= 5; y++) PF.px(q, X + 1, y + T + 1, '#1a0c18');
+  const way = walk ? sw * 0.3 : f === 5 ? 0.6 : 0;
+  for (let i = 0; i <= 10; i++) { const u = i / 10; th(X + 1 + Math.sin(u * Math.PI) * (2.4 + way), 4 + T + u * (ny - 5 - T), i % 3 === 0); }
+  for (const [x, y, c] of [[4, 2, '#ffd54a'], [5, 0, '#74d0c4'], [8, 0, '#ff6a6a']]) { PF.px(q, x + 1, Math.round(y + b) + 1, c); PF.px(q, x + (x < 6 ? 2 : 0), Math.round(y + b) + 2, R.steel[4]); }
+  return q;
+}
+// …the scraps folded over her arm: a little stack of cloth, a fold taller each time
+function mkQuiltPile(f) {
+  const p = PF.create(9, 10);
+  for (let i = 0; i <= f; i++) { const P = QUILTPATCH[(i * 2 + 1) % 5], y = 8 - i * 2, d = i % 2; for (let x = d; x < 8 - (i > 2 ? 1 : 0); x++) { PF.px(p, x, y, P[x > 5 ? 0 : 1]); PF.px(p, x, y - 1, P[x > 5 ? 1 : 2]); } }
+  return PF.outline(p);
+}
 // Зеркальщица: a maker of mirrors who carries her best one on her back: a tall oval of silvered glass in a carved gold
 // frame that stands up behind her head and flashes as she walks. A teal jacket sewn with round bits of mirror, a plum
 // skirt, a crimson band round black hair; in her near hand a small looking glass held up to the sun. 31 high, like Метельщица
@@ -12272,6 +12338,8 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  quilter:  { n: 6, make: mkQuilter },
+  quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   sewKnot: { n: 4, make: mkSewKnot },   // Портновская игла: the knot tied over the heap (0–1 red, 2–3 Шито-крыто's; the even ones as they burst)
@@ -12571,7 +12639,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { quilter: [...R.skin, ...R.steel, ...R.leather, ...R.red, ...QUILTHAIR, ...QUILTBLOUSE, ...QUILTPATCH.flat(), '#0c0a12', '#e08a7a', '#e8384c', '#1a0c18', '#ffd54a', '#74d0c4', '#ff6a6a'], glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -12681,6 +12749,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
@@ -13158,6 +13227,7 @@ function stepGame(s, dt, input) {
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
   if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
   if (s.leaves.length) leafSystem(s, dt);   // Метельщица's smouldering leaves
+  if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
@@ -13419,7 +13489,7 @@ const shackleable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song ||
 const rewindable = d => shadeable(d) && !d.thief && !d.rise && !d.egg;
 const taborable = d => !(d.thief || d.egg || d.burrow || d.dive || d.latch || d.song);   // Элита с бубном: one that stays above the ground
 // who keeps time with it: a plain foe in the open that walks at the hero of its own accord (no thief, egg, singing face, crawler, flier on the dive, elk)
-const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub && !o.net
+const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub && !o.net
   && !d.thief && !d.egg && !d.song && !d.chain && !d.dive && !d.elk && !d.final; };
 const leechable = d => !(d.thief || d.egg);   // Элита-пиявка: not a magpie or an egg
 const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
@@ -13429,7 +13499,7 @@ const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || 
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
-const edible = o => !o.dead && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net
+const edible = o => !o.dead && !(o.quiltN > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
   const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)));
@@ -14398,6 +14468,7 @@ function enemySystem(s, dt) {
     if (e.bub) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
     if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
+    if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -18398,7 +18469,7 @@ function leopardAct(s, e, dt, dx, dy, d, spd, slow) {
   return [vx, vy];
 }
 // Седая волчица (ENEMIES.shewolf.howl). A wolf may run with her: a plain snow wolf with its wits about it
-const packFit = (o, K) => o.type === K.kin && !o.dead && !o.elite && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0);
+const packFit = (o, K) => o.type === K.kin && !o.dead && !(o.quiltN > 0) && !o.elite && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0);
 function packLeave(o) {   // on its own again
   o.den = 0;
   if (o.state === 'ringset' || o.state === 'ringrush' || o.state === 'ringdown') o.state = null;
@@ -18518,7 +18589,7 @@ function packAct(s, e, dt, dx, dy, d, slow) {
 // `s.plague`: the one swarm there may be: `st` 'stir' (dark, shivering, the lane follows the hero till `lock`) or 'fly', `t` s
 // left of it, (x, y) its middle, (ux, uy) and `len` its lane, `n` of them, `hit`: it has struck him. Its locusts carry its
 // id in `plg`; `calmT`: spent, not to be counted. One with its wits about it can be counted:
-const plagueFit = o => !o.dead && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
+const plagueFit = o => !o.dead && !(o.quiltN > 0) && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
 function plagueLeave(s, o) {   // on its own again, green and spent
   const K = ENEMIES[o.type].plague;
   o.plg = 0; o.calmT = K.calm[0] + s.rng() * (K.calm[1] - K.calm[0]); o.hopT = 0; o.sitT = 0;
@@ -18799,7 +18870,7 @@ function heronSpearable(o) {
 // 'land' (the place `landX`, `landY` is set) or 'off' (they hop down). A foe it has taken: `ride` (the carpet's id), `rideP`
 // 'up' (hopping on), 'on', 'off' (hopping down) or 'fall' (it was shot down under them), `rideT` s left of that, its seat
 // `rideI` of `rideN`, and `rideX`, `rideY` where it will stand. All that while it is `under`: out of reach and of the crowd
-const rideFit = (o, K) => !!K.kin[o.type] && !o.dead && !o.elite && !o.sleep && !o.illusion && !o.under && !o.blink && !o.state && !o.ride && !o.hurl && !o.lasso && !o.bub && !o.net && !o.thrall && !o.lost
+const rideFit = (o, K) => !!K.kin[o.type] && !o.dead && !(o.quiltN > 0) && !o.elite && !o.sleep && !o.illusion && !o.under && !o.blink && !o.state && !o.ride && !o.hurl && !o.lasso && !o.bub && !o.net && !o.thrall && !o.lost
   && !(o.fearT > 0) && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
 const rideSeat = o => (o.rideI - (o.rideN - 1) / 2) * (o.rideN === 2 ? 11 : 8.5);
 // the knot of walkers it goes for: the most seats filled, those behind the hero's back first, then the nearest to it
@@ -19692,6 +19763,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
     * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
+    * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
@@ -19979,6 +20051,7 @@ function killEnemy(s, e) {
     else if (ENEMIES[e.type].dive && e.state === 'feed') s.carrionFelled++;
   }
   if (e.vet) s.seasonFelled++;   // «Матёрые»: a ranked foe felled
+  if (s.stats.quilt > 0 && !e.prop && ((e.sewK > 0 && e.sewJ >= 0) || e.quiltN > 0)) quiltScrap(s, e);   // Лоскутница
   streakKill(s);
   if (ENEMIES[e.type].moth && e.litT > 0) mothBurst(s, e, ENEMIES[e.type].moth.spare);   // Огнёвка felled alight: it flares all the same (sparing the hero if `spare`)
   if (ENEMIES[e.type].blast && !e.burst) {   // Жаробрюх felled: it bursts all the same, a moment later, but spares the hero
@@ -21093,7 +21166,7 @@ function lassoLand(s, o) {
 // Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
 // for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
 const thrallable = (o, big) => lassoable(o, big) && !o.thrall;
-const thrallFree = o => !o.dead && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink;
+const thrallFree = o => !o.dead && !(o.quiltN > 0) && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink;
 const PIPE = { min: 26, scan: 0.25, daze: 0.5, kb: 25, reach: 1 };   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
 function pipeAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
@@ -22171,6 +22244,68 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
+// many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
+const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && (!o.state || o.state === 'latch');
+function quiltSystem(s, dt) {
+  const Q = CONFIG.hero.quilt, h = s.hero, end = Q.fly + Q.lie;
+  for (const q of s.quilts) {
+    const t0 = q.t;
+    q.t += dt;
+    if (t0 < Q.fly && q.t >= Q.fly) quiltLand(s, q);
+    if (t0 < end && q.t >= end) s.events.push('quiltoff');
+  }
+  if (s.quilts.some(q => q.t >= end + Q.off)) s.quilts = s.quilts.filter(q => q.t < end + Q.off);
+  s.quiltT -= dt;
+  if (!(s.stats.quilt > 0) || s.scraps < Q.need || s.quiltT > 0 || h.hp <= 0) return;
+  const p = quiltSpot(s);
+  if (!p) { s.quiltT = 0.2; return; }
+  s.quiltT = Q.gap; s.scraps -= Q.need;
+  s.quilts.push({ id: ++s.quiltN, x: p.x, y: p.y, x0: h.x, y0: h.y, t: 0, n: 0, seed: s.quiltN * 5 % 83 });
+  s.events.push('quilt');
+}
+// the middle of the foes a quilt would cover, laid where it covers the most; null: too few anywhere
+function quiltSpot(s) {
+  const Q = CONFIG.hero.quilt, h = s.hero, far = Math.hypot(Q.hw, Q.hh);
+  let best = null, top = Q.min - 1, bd = 1e9;
+  forEnemiesNear(s, h.x, h.y, Q.range, e => {
+    if (!quiltFit(e) || !inSight(s, e)) return;
+    let n = 0, x = 0, y = 0;
+    forEnemiesNear(s, e.x, e.y, far, o => { if (quiltFit(o) && Math.abs(o.x - e.x) < Q.hw && Math.abs(o.y - e.y) < Q.hh) { n++; x += o.x; y += o.y; } });
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (n > top || (n === top && d < bd && best)) { best = { x: x / n, y: y / n }; top = n; bd = d; }
+  });
+  if (!best) return null;
+  const dx = h.x - best.x, dy = h.y - best.y, d = Math.hypot(dx, dy) || 1, k = Math.min(Q.lead, d) / d;   // they walk on at her while it flies
+  best.x += dx * k; best.y += dy * k;
+  return best;
+}
+function quiltLand(s, q) {
+  const Q = CONFIG.hero.quilt;
+  forEnemiesNear(s, q.x, q.y, Math.hypot(Q.hw, Q.hh), e => {
+    if (!quiltFit(e) || Math.abs(e.x - q.x) >= Q.hw || Math.abs(e.y - q.y) >= Q.hh) return;
+    e.quiltN = q.id; e.state = null; e.kbx = e.kby = 0; q.n++;
+  });
+  s.quiltCovered += q.n; s.quiltBest = Math.max(s.quiltBest, q.n);
+  s.events.push('quiltland');
+}
+// one under a quilt: no steps, no bites, no spells, though a blow still shoves it a little. False: it is free again
+function quiltHold(s, e, dt) {
+  const Q = CONFIG.hero.quilt, q = s.quilts.find(o => o.id === e.quiltN);
+  if (!q || q.t >= Q.fly + Q.lie * (e.elite ? Q.elite : 1) || Math.abs(e.x - q.x) > Q.hw + 4 || Math.abs(e.y - q.y) > Q.hh + 4) { e.quiltN = 0; return false; }
+  e.x += e.kbx * dt * 0.3; e.y += e.kby * dt * 0.3; e.kbx *= 0.86; e.kby *= 0.86;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  return true;
+}
+function quiltScrap(s, e) {   // a scrap of cloth flies to her
+  s.scraps = Math.min(s.scraps + 1, CONFIG.hero.quilt.need * 2); s.quiltScraps++;
+  if (e.quiltN > 0) s.quiltFelled++;
+  addFx(s, { type: 'scrap', x: e.x, y: e.y, t: 0, life: 0.5, seed: s.quiltScraps % 97 });
+  s.events.push('scrap');
+}
 
 // Солнечный зайчик: w.hares, each {x, y where it is, x0, y0 → x1, y1 its hop, t since the hop began (it lands at `fly` s and
 // sits until `cd`), up in the air, flip facing left}. `fan`: rad between two hares; `seek`: how far from the hero it looks for
@@ -24794,6 +24929,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
   for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
@@ -27349,6 +27485,89 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Лоскутница's quilt. The cloth is a grid of cells 2 px wide: 64 × 44 of them, a red binding round 6 × 4 patches of ten
+  // cells, a patch for every scrap. `quiltCloth`: what each cell shows, ramp × 4 + shade
+  const QUILT_C = [['#5a101c', '#9c2434', '#d04a4c', '#f48a78'], ['#5e3c08', '#a8741a', '#e0ac34', '#ffe07c'], ['#08343c', '#14626a', '#2c9698', '#74d0c4'], ['#6c5c42', '#b0a07c', '#e6dab4', '#fffaea'],
+    ['#321642', '#5e3076', '#9058ac', '#c496d8'], ['#163a14', '#34661f', '#5c9838', '#a0d068'], ['#3a0a12', '#7a1626', '#b02a38', '#ffe6c8']];
+  const QUILT_W = 64, QUILT_H = 44, quiltCloths = new Map();
+  function quiltCloth(seed) {
+    let c = quiltCloths.get(seed);
+    if (c) return c;
+    c = new Uint8Array(QUILT_W * QUILT_H);
+    for (let j = 0; j < QUILT_H; j++) for (let i = 0; i < QUILT_W; i++) {
+      const u = i - 2, v = j - 2;
+      let r = 6, sh = 2;
+      if (u >= 0 && v >= 0 && u < 60 && v < 40) {
+        const px = Math.floor(u / 10), py = Math.floor(v / 10), a = u % 10, b = v % 10, m = Math.floor(hash(px * 7 + py, seed + 3) * 5);
+        r = (px * 2 + py * 3 + seed + Math.floor(hash(px + py * 11, seed) * 2)) % 6;
+        if (a === 0 || b === 0) { sh = (a + b) % 4 === 2 ? 3 : 0; if (sh) r = 3; }   // the seams, cream stitches along them
+        else if (m === 1) sh = a % 3 === 2 && b % 3 === 2 ? 3 : 1;   // dots
+        else if (m === 2) sh = a % 4 < 2 ? 1 : 2;   // stripes
+        else if (m === 3) sh = (Math.floor(a / 3) + Math.floor(b / 3)) % 2 ? 1 : 2;   // checks
+        else if (m === 4) sh = (a + b) % 5 < 2 ? 3 : 2;   // slanting
+      } else sh = (i + j) % 4 < 2 && (i === 1 || j === 1 || i === QUILT_W - 2 || j === QUILT_H - 2) ? 3 : 1;
+      c[j * QUILT_W + i] = r * 4 + sh;
+    }
+    quiltCloths.set(seed, c);
+    return c;
+  }
+  // …thrown it flutters open as it flies; lying, it humps over whoever is under it, and they struggle; then it comes apart
+  // patch by patch
+  const quiltHump = new Float32Array(QUILT_W * QUILT_H);
+  function drawQuilt(s, q, X, Y) {
+    const Q = CONFIG.hero.quilt, cl = quiltCloth(q.seed), end = Q.fly + Q.lie, u = Math.min(1, q.t / Q.fly), up = u < 1, off = Math.max(0, (q.t - end) / Q.off);
+    const wx = q.x0 + (q.x - q.x0) * u, wy = q.y0 + (q.y - q.y0) * u, k = up ? 0.25 + 0.75 * u : 1, cs = 2 * k, w = QUILT_W * cs, hg = QUILT_H * cs;
+    const cx = X(wx), cy = Y(wy) + 3, z = up ? Math.sin(Math.PI * u) * 34 + (1 - u) * 8 : 0, x0 = cx - w / 2, y0 = cy - hg / 2 - z;
+    if (cx + w < -8 || cx - w > W + 8 || cy + hg < -8 || y0 > H + 30) return;
+    l.globalAlpha = up ? 0.12 + 0.2 * u : 0.34 * (1 - off); l.fillStyle = '#0a0812'; l.fillRect(Math.round(cx - w / 2) + 2, Math.round(cy - hg / 2) + 4, Math.round(w), Math.round(hg));   // its shadow
+    if (off > 0) {   // each patch blows off by itself
+      for (let py = 0; py < 4; py++) for (let px = 0; px < 6; px++) {
+        const n = px + py * 6, d = Math.max(0, Math.min(1, off * 1.5 - hash(n, q.seed) * 0.5)), a = Math.atan2(py - 1.5, px - 2.5) + (hash(n, 5) - 0.5), f = Math.abs(Math.cos(d * 9 + n)), cw = Math.max(3, Math.round(18 * (1 - d * 0.6) * (d > 0 ? 0.35 + 0.65 * f : 1))), ch = Math.round(18 * (1 - d * 0.6));
+        if (d >= 1) continue;
+        const x = Math.round(x0 + 4 + px * 20 + 10 + Math.cos(a) * 26 * d - cw / 2), y = Math.round(y0 + 4 + py * 20 + 10 + Math.sin(a) * 14 * d - 22 * d - ch / 2), C = QUILT_C[cl[(py * 10 + 7) * QUILT_W + px * 10 + 7] >> 2];
+        l.globalAlpha = 1 - d * d; l.fillStyle = C[0]; l.fillRect(x - 1, y - 1, cw + 2, ch + 2); l.fillStyle = C[2]; l.fillRect(x, y, cw, ch); l.fillStyle = C[3]; l.fillRect(x, y, cw, 2); l.fillStyle = C[1]; l.fillRect(x, y + ch - 3, cw, 3);
+      }
+      l.globalAlpha = 1;
+      return;
+    }
+    const hump = quiltHump;
+    hump.fill(0);
+    if (!up) for (const e of s.enemies) if (e.quiltN === q.id && !e.dead) {
+      const sz = SP[e.spr || ENEMIES[e.type].sprite][0], R = Math.max(5, Math.min(12, sz.w * 0.3)), top = Math.min(20, 5 + sz.h * 0.34) * (1 + 0.16 * Math.sin(s.t * 11 + e.phase * 3)) * Math.min(1, (q.t - Q.fly) * 9);
+      const ex = (X(e.x) + Math.sin(s.t * 13 + e.phase * 5) * 1.6 - x0) / 2, ey = (Y(e.y) + 4 - y0) / 2, lift = e.flash > 0 ? 3 : 0;
+      for (let j = Math.max(0, Math.floor(ey - R)); j <= Math.min(QUILT_H - 1, ey + R); j++) for (let i = Math.max(0, Math.floor(ex - R)); i <= Math.min(QUILT_W - 1, ex + R); i++) {
+        const d = ((i - ex) * (i - ex) + (j - ey) * (j - ey)) / (R * R);
+        if (d < 1) hump[j * QUILT_W + i] = Math.max(hump[j * QUILT_W + i], (top + lift) * (1 - d) * (1 - d * 0.5));
+      }
+    }
+    const wave = up ? 5 * (1 - u * 0.5) : 5 * Math.exp(-(q.t - Q.fly) * 9), hi = (i, j) => hump[j * QUILT_W + i] + (wave > 0.2 ? wave * (Math.sin(i * 0.28 + q.t * 22) + Math.cos(j * 0.36 + q.t * 17)) * 0.6 : 0);
+    const sewn = up ? 0 : Math.min(1, (q.t - Q.fly) / 0.3) * 216;   // cream stitches run round it as it settles
+    let clear = 1;   // over a spot a blow is about to land on it goes sheer, so the warning under it shows
+    for (const z of s.hazards) if (Math.abs(z.x - q.x) < Q.hw + (z.r || 0) && Math.abs(z.y - q.y) < Q.hh + (z.r || 0)) clear = 0.5;
+    l.globalAlpha = clear;
+    for (let i = 0; i < QUILT_W; i++) {
+      const x = Math.round(x0 + i * cs), x1 = Math.max(x + 1, Math.round(x0 + (i + 1) * cs));
+      let y = Math.round(y0 - hi(i, 0)), hy = hi(i, 0), from = y, was = '';   // cells of one colour in a row go down at once
+      for (let j = 0; j < QUILT_H; j++) {
+        const last = j === QUILT_H - 1, h1 = last ? hy : hi(i, j + 1), y1 = Math.round(y0 + (j + 1) * cs - h1), hl = i > 0 ? hi(i - 1, j) : hy;
+        if (y1 > y) {
+          const c = cl[j * QUILT_W + i], edge = i === 0 || j === 0 || i === QUILT_W - 1 || last, n = j === 0 ? i : i === QUILT_W - 1 ? 64 + j : last ? 172 - i : 216 - j, sl = (hy - hl) * 0.55 + (h1 - hy) * 0.45;
+          let sh = c & 3;
+          if (sl > 0.9) sh++; else if (sl < -0.9) sh--;
+          if (sl < -2.2) sh--;
+          const ink = edge && !up ? (n < sewn && n % 5 < 3 ? '#fff4d8' : QUILT_C[6][0]) : QUILT_C[c >> 2][Math.max(0, Math.min(3, sh))];
+          if (ink !== was) { if (y > from) { l.fillStyle = was; l.fillRect(x, from, x1 - x, y - from); } was = ink; from = y; }
+          y = y1;
+        }
+        hy = h1;
+      }
+      if (y > from) { l.fillStyle = was; l.fillRect(x, from, x1 - x, y - from); }
+      l.fillStyle = '#24060e'; l.fillRect(x, y, x1 - x, 2);   // its thickness
+    }
+    l.globalAlpha = 1;
+  }
+  // …the scraps she has in hand lie folded over her arm, more of them the nearer the next quilt is
+  const quiltPile = s => Math.min(4, Math.floor(s.scraps / CONFIG.hero.quilt.need * 5));
   // Зеркальщица: a mirror drops into place, the hare looking out of it; it flashes when a reflection leaps out, cracks as they
   // are spent, and trembles before it falls apart
   function drawGlass(s, p, X, Y) {
@@ -27709,7 +27928,7 @@ function createRenderer(canvas) {
   }
   function drawRanks(s, X, Y) {
     for (const e of s.enemies) {
-      if (!e.vet || e.dead || e.under || e.blink) continue;
+      if (!e.vet || e.dead || e.under || e.blink || e.quiltN > 0) continue;
       const sx = X(e.x), sy = Y(e.y);
       if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
       const d = ENEMIES[e.type], sp = SP[e.spr || d.sprite], hh = sp ? sp[0].h : 12, top = Math.round(sy - hh / 2 - 6 - (e.vet - 1) * 3);
@@ -31542,6 +31761,10 @@ function createRenderer(canvas) {
     if (s.plough && s.plough.end !== 'dust') actors.push({ ploughP: s.plough, x: s.plough.x, y: s.plough.y - CONFIG.bog.foot });
     if (s.pend) { const q = pendPose(s, s.pend); actors.push({ pendB: s.pend, x: q.x, y: q.y - CONFIG.bog.foot + 0.02 }); }
     if (s.wisps && !s.wisps.flare) { const p = wispPos(s.wisps); actors.push({ wispL: s.wisps, x: p.x, y: p.y - CONFIG.bog.foot }); }
+    for (const q of s.quilts) {   // Лоскутница's quilts: lying, under all who walk over them; in the air, over all but her
+      const Q = CONFIG.hero.quilt, on = Math.abs(h.x - q.x) < Q.hw + 12 && Math.abs(h.y - q.y) < Q.hh + 16;
+      actors.push({ quilt: q, x: q.x, y: q.t >= Q.fly ? q.y - Q.hh : on ? h.y - 0.1 : 1e9 });
+    }
     if (s.glasses.length && !s.over) for (const p of s.glasses) actors.push({ glass: p, x: p.x, y: p.y });   // Зеркальщица's mirrors
     if (s.hatT > 0 && !s.over) actors.push({ hatS: true, x: s.hatX, y: s.hatY });   // Шапка-невидимка: his likeness where they last saw him
     for (const w of s.weapons) if (w.pets && WEAPONS[w.id].kind === 'familiar') for (const p of w.pets) actors.push({ pet: p, moon: w.id === 'moonpack', x: p.x, y: p.y });
@@ -31609,6 +31832,7 @@ function createRenderer(canvas) {
         if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
         if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
         else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
         poiseRing(s, sx, sy, false);
@@ -31965,6 +32189,8 @@ function createRenderer(canvas) {
       }
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.glass) { drawGlass(s, a.glass, X, Y); continue; }
+      if (a.quilt) { drawQuilt(s, a.quilt, X, Y); continue; }
+      if (a.quiltN > 0) continue;   // under a quilt: only its hump shows
       if (a.hatS) { drawHatGhost(s, X, Y); continue; }
       if (a.rugS) { drawRug(s, a.rugS, X, Y); continue; }
       if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[a.i] && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, a.i, X, Y); continue; }
@@ -33316,6 +33542,7 @@ function createRenderer(canvas) {
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         if (s.hatT > 0) light(X(s.hatX), Y(s.hatY), 26, 0.6);   // Шапка-невидимка: the likeness glimmers
+        for (const q of s.quilts) light(X(q.x), Y(q.y), 74, 0.5 * Math.min(1, q.t / CONFIG.hero.quilt.fly, (CONFIG.hero.quilt.fly + CONFIG.hero.quilt.lie + CONFIG.hero.quilt.off - q.t) / 0.5));   // Лоскутница's quilts
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
@@ -33812,6 +34039,10 @@ function createRenderer(canvas) {
           l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#b8ab8a' : '#8fae62';
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
         }
+        l.globalAlpha = 1;
+      } else if (f.type === 'scrap') {   // Лоскутница: a scrap of cloth flutters over to her
+        const k = f.t / f.life, q = k * k * (3 - 2 * k), x = X(f.x) + (X(h.x) - X(f.x)) * q, y = Y(f.y) + (Y(h.y) - 2 - Y(f.y)) * q - Math.sin(Math.PI * k) * 16, C = QUILT_C[f.seed % 6], w = 2 + Math.round(Math.abs(Math.cos(f.t * 16 + f.seed)) * 3);
+        l.globalAlpha = Math.min(1, (1 - k) * 5); l.fillStyle = C[0]; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, w + 2, 7); l.fillStyle = C[2]; l.fillRect(Math.round(x), Math.round(y), w, 5); l.fillStyle = C[3]; l.fillRect(Math.round(x), Math.round(y), w, 1);
         l.globalAlpha = 1;
       } else if (f.type === 'stitch') {   // Портновская игла: it goes through a foe: a white prick and two ticks of thread thrown out behind
         const k = f.t / f.life, x = X(f.x), y = Y(f.y) - 3, C = SEW_INK[f.gold ? 1 : 0], r = 2 + Math.round(3 * (1 - k));
@@ -37657,6 +37888,10 @@ function createAudio() {
     glassjump:  [140, () => { tone(980, 1960, 0.08, 'sine', 0.0045); tone(1480, 2940, 0.07, 'sine', 0.0022, 0.03); }],   // a reflection leaps out of the glass: a thin rising chime
     glasshit:   [150, () => { tone(930, 1470, 0.07, 'sine', 0.005); tone(1860, 2900, 0.06, 'triangle', 0.002, 0.02); }],   // …and lands: the hare's ping a fifth higher
     glassbreak: [180, () => { puff(0.12, 0.012); tone(2900, 2300, 0.05, 'square', 0.0035); tone(3600, 2700, 0.06, 'triangle', 0.005, 0.03); tone(2200, 1500, 0.07, 'square', 0.003, 0.06); tone(4100, 3500, 0.08, 'triangle', 0.003, 0.1); tone(1700, 1200, 0.09, 'triangle', 0.003, 0.15); }],   // the mirror shatters: a crack and splinters tinkling down
+    scrap:      [90, () => { puff(0.035, 0.0045); tone(660, 880, 0.04, 'triangle', 0.0035, 0.01); }],   // Лоскутница: a scrap of cloth flicks into her hand
+    quilt:      [400, () => { [0, 0.08, 0.16].forEach((d, i) => tone(320 + i * 90, 210 + i * 60, 0.07, 'triangle', 0.007, d)); scrape(0.3, 0.01); puff(0.22, 0.014); tone(180, 420, 0.3, 'sine', 0.012); }],   // …the quilt flung out, cloth flapping as it opens
+    quiltland:  [400, () => { tone(130, 58, 0.2, 'sine', 0.03); puff(0.2, 0.024); tone(260, 150, 0.09, 'triangle', 0.01, 0.02); [0, 0.05, 0.1, 0.15].forEach((d, i) => tone(1250 + i * 170, 1500 + i * 170, 0.025, 'triangle', 0.0045, 0.08 + d)); }],   // …drops over them with a soft thump, and the stitches run round it
+    quiltoff:   [400, () => { [0, 0.05, 0.11, 0.18, 0.24].forEach((d, i) => tone(900 - i * 110, 1250 - i * 130, 0.035, 'triangle', 0.0055, d)); scrape(0.18, 0.009); puff(0.16, 0.01); }],   // …comes apart, seam by seam
     needle:     [160, () => { tone(1500, 3100, 0.09, 'sine', 0.004); tone(2300, 4200, 0.07, 'triangle', 0.0018, 0.02); puff(0.05, 0.004); }],   // Портновская игла: it darts off with a thin whistle
     needlein:   [70, () => { tone(2600, 1500, 0.03, 'triangle', 0.0045); tone(420, 260, 0.04, 'triangle', 0.005, 0.01); }],   // …through a foe: a tick and a dull prick
     needletight: [160, () => { tone(260, 940, 0.2, 'sawtooth', 0.0032); tone(520, 1880, 0.2, 'triangle', 0.0035, 0.02); puff(0.16, 0.005); }],   // …the thread zips tight, rising
@@ -37795,10 +38030,10 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const WOBBLE = { scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const CUE = { quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -40251,6 +40486,7 @@ function heroStats() {
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
     ...(st.tumbleMore ? [['iTumble', 'Кусты', '+' + st.tumbleMore, st.tumbleMore]] : []),
     ...(st.tumbleHead ? [['iDryrush', 'Куст подрос', 'как после ' + st.tumbleHead, st.tumbleHead]] : []),
+    ...(st.quilt ? [['iNeedle', 'Лоскуты', g.scraps + ' из ' + CONFIG.hero.quilt.need, st.quilt]] : []),
     ...(st.glass ? [['iHare', 'Зеркала', 'отражений в каждом: ' + CONFIG.hero.glass.uses, st.glass]] : []),
     ...(st.leafHeap ? [['iBroom', 'Куча листьев', 'тлеет ' + CONFIG.hero.leaf.life + ' с', st.leafHeap]] : []),
     ...(st.dollMelt ? [['iDoll', 'Лужицы воска', 'от булавки', st.dollMelt]] : []),
@@ -40676,7 +40912,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
