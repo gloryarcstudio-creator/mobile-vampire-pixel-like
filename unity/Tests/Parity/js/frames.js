@@ -74,7 +74,8 @@ const sc = {
       const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
       if (id === 'omen') { s.omenOffer = [lv]; S.takeOmen(s, 0); s.events.length = 0; continue; }   // --give omen:strew: an omen kept from the start
       if (id === 'find') { S.CONFIG.props.drops = [[lv, 1]]; continue; }   // --give find:seine: every lantern holds this find
-      if (id === 'trait') { for (const k of Object.keys(S.CONFIG.elite.traits)) if (k !== lv && k !== 'ward') delete S.CONFIG.elite.traits[k]; continue; }   // --give trait:rewind: elites get only this gift (or the ward, where it can't)
+      if (id === 'often') { S.CONFIG.elite.every = +lv; s.nextElite = +lv; continue; }   // --give often:15: an elite every 15 s
+  if (id === 'trait') { for (const k of Object.keys(S.CONFIG.elite.traits)) if (k !== lv && k !== 'ward') delete S.CONFIG.elite.traits[k]; continue; }   // --give trait:rewind: elites get only this gift (or the ward, where it can't)
       for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
     }
     window.__s = s; window.__k = 0; window.__inputs = []; window.__hashes = [window.__canonHash(s)];

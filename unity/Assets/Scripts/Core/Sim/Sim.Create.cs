@@ -508,6 +508,7 @@ namespace Twilight.Core
                 gyreBroken = 0,
                 gyreRegrown = 0,
                 gyreHits = 0,
+                husks = new System.Collections.Generic.List<Husk>(), huskQ = new System.Collections.Generic.List<HuskBurst>(), matN = 0, matOpens = 0, matFelled = 0, matIn = 0, matFoot = 0, matBroke = 0, matBursts = 0, matHits = 0, matKills = 0,
                 toyBreaks = 0, toyRuns = 0, toyHits = 0, toyKills = 0,
                 swap = null, swapAt = -1e9, swaps = 0, swapSnaps = 0, swapCrowd = 0, swapHurts = 0,
                 shackle = null,

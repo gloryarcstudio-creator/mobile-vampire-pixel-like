@@ -24,6 +24,7 @@ namespace Twilight.Core
         if (T(s.rick) && s.rick.end != "gone") actors.Add(new Foe { rickS = s.rick, x = s.rick.x, y = s.rick.y - CONFIG.bog.foot });   // Скирда
         if (s.sman != null) actors.Add(new Foe { smanS = s.sman, x = s.sman.x, y = s.sman.y - CONFIG.bog.foot });   // Снеговик
         if (s.drake != null && (s.drake.st == "egg" || s.drake.st == "lost" || s.drake.st == "hatch")) actors.Add(new Foe { eggS = s.drake, x = s.drake.x, y = s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
+        foreach (var k in s.husks) actors.Add(new Foe { huskS = k, x = k.x, y = k.y });   // Элита-матрёшка: her empty shells
         if (s.vanka != null) actors.Add(new Foe { vankaS = s.vanka, x = s.vanka.x, y = s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
         if (s.samovar != null) actors.Add(new Foe { samS = s.samovar, x = s.samovar.x, y = s.samovar.y - CONFIG.bog.foot });   // Самовар
         if (s.caravan != null) foreach (var c in s.caravan.camels) actors.Add(new Foe { camelS = c, x = c.x, y = c.y - CONFIG.bog.foot });   // Призрачный караван
@@ -368,6 +369,7 @@ namespace Twilight.Core
           if (a.dewS != null) { drawDewLeaves(a.dewS, X, Y); return; }   // Росянка
           if (T(a.rickS)) { drawRick(s, a.rickS, X, Y); return; }   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
           if (a.smanS != null) { drawSman(s, a.smanS, X, Y); return; }   // Снеговик
+          if (a.huskS != null) { drawHusk(s, a.huskS, X, Y); return; }   // Элита-матрёшка
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
           if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо
           if (a.samS != null) { drawSamovar(s, a.samS, X, Y); return; }   // Самовар
@@ -630,6 +632,7 @@ namespace Twilight.Core
             + (surge && !T(a.state) ? Round(Sin(PI * a.surgeT / CONFIG.elite.traits["tabor"].surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
             + (a.toySt == "run" && !ice ? Round(Abs(Sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits["toy"].run) : 0)   // Заводная элита: hopping along while the spring is strong
             + (a.swapFly && s.swap != null ? Round(Sin(PI * Min(1, s.swap.t / CONFIG.elite.traits["swap"].air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
+            + (a.matT > 0 ? Round(Sin(PI * (1 - a.matT / CONFIG.elite.traits["matry"].air)) * 26) : a.matN > 0 && !ice && !(a.dazeT > 0) && !(a.trapT > 0) ? Round(Abs(Sin(s.t * (7 + 1.5 * (3 - a.matN)) + a.phase)) * 5) : 0)   // Элита-матрёшка: leaping out of her shell, or hopping along in it
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
             + (a.net && s.seine != null ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
@@ -652,14 +655,15 @@ namespace Twilight.Core
           }
           if (a.elite) {
             var eheave = T(d.roll) && a.state == "heave" && !ice;
-            var k = (sz.w > 24 ? 1.5 : 2) * (Or(a.grow, 1)); var list = SP[eheave ? "yetiHeave" : d.sprite]; var im = list[((hfr % list.Count) + list.Count) % list.Count];   // Ненасытная элита grows on its meals
+            int doll = a.matN > 0 ? (int)(CONFIG.elite.traits["matry"].n - a.matN) : -1; double k1 = (sz.w > 24 ? 1.5 : 2) * (Or(a.grow, 1));   // Элита-матрёшка: which of her shells she has on
+            double k = doll >= 0 ? 1 : k1; var list = SP[eheave ? "yetiHeave" : d.sprite]; var im = doll >= 0 ? SP["matry"][doll] : list[((hfr % list.Count) + list.Count) % list.Count];   // Ненасытная элита grows on its meals
             bool whirl = a.toySt == "spin" && !ice;   // Заводная элита: spinning like a top
             var eflip = whirl ? Cos(s.t * 24) < 0 : T(a.state) && a.state != "cast" ? a.cdx < 0 : h.x < a.x;
             var img = a.flash > 0 ? (eflip ? im.wf : im.wn) : ice ? icy(eflip ? im.f : im.n) : (eflip ? im.f : im.n);
             var tr = a.trait; var tc = Or(ELITE_GLOW[tr], "255,210,80");
             glow(sx, sy, Round(26 * (Or(a.grow, 1))), ("rgba(" + (tc) + ",A)"), (tr == "volatile" ? 0.4 + Sin(s.t * 11) * 0.18 : 0.35 + Sin(s.t * 6) * 0.1));
             var gq = tr == "glutton" ? Max(0, 1 - (s.t - a.gulpAt) / 0.35) : 0;   // Ненасытная элита: it swells as a meal goes down
-            double dw = Round(im.w * k * (1 + 0.2 * gq) * (whirl ? 0.4 + 0.6 * Abs(Cos(s.t * 24)) : 1)); double dh = Round(im.h * k * (1 - 0.08 * gq)); double top = Round(sy + bob - lift - dh / 2 - (k - 1) * 4);
+            double dw = Round(im.w * k * (1 + 0.2 * gq) * (whirl ? 0.4 + 0.6 * Abs(Cos(s.t * 24)) : 1)); double dh = Round(im.h * k * (1 - 0.08 * gq)); double top = doll >= 0 ? Round(sy - lift + sz.h * k1 / 2 - (k1 - 1) * 4) - dh : Round(sy + bob - lift - dh / 2 - (k - 1) * 4);
             if (tr == "swift" && !ice) {   // afterimages trailing away from the hero
               var ax = sx - X(h.x); var ay = sy - Y(h.y); var al = Or(Hypot(ax, ay), 1);
               foreach (var (o, al2) in new (double, double)[] { (10, 0.18), (5, 0.32) }) {
@@ -690,6 +694,11 @@ namespace Twilight.Core
             if (whirl) toyWhirl(s, sx, top, im.w * k, dh, false);
             if (d.ghost) l.globalAlpha = 0.85;
             if (T(d.chainBall)) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, eflip, false, k);
+            if (doll >= 0) {   // Элита-матрёшка: swaying as she hops, cracked as the shell wears out
+              double w = s.t * (7 + 1.5 * doll) + a.phase; bool still = ice || a.dazeT > 0 || a.trapT > 0;
+              matryBody(a.flash > 0 ? im.wn : ice ? icy(im.n) : im.n, doll, sx, top, still || a.matT > 0 ? 0 : Cos(w) * 0.9, still ? 0 : a.matT > 0 ? 3 : Abs(Sin(w)) < 0.3 ? 2 : 0);
+              if (!(a.flash > 0) && !ice) matryCracks(doll, sx, top, a.hp / a.maxHp, a.id % 89 + doll);
+            } else
             l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
             l.globalAlpha = 1;
             if (T(a.illusion) && !ice) {   // Двоящаяся элита: now and then a pale band runs down a double, as through haze
@@ -779,6 +788,11 @@ namespace Twilight.Core
             l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
             if (T(tr)) eliteSign(tr, sx + 7, cy0 - 2);
             if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
+            return;
+          }
+          if (a.huskHp > 0) {   // Элита-матрёшка: a foe in one of her shells
+            double top = drawHusked(s, a, d, sx, sy + bob, lift, sz.h, fr, ice, h.x < a.x);
+            if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 1);
             return;
           }
           var charging = a.state == "windup" || a.state == "dash" || a.state == "rest" || a.state == "aim" || a.state == "rush";

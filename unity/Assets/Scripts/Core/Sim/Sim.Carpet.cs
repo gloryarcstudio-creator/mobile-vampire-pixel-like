@@ -17,7 +17,7 @@ namespace Twilight.Core
         // them), `rideT` s left of that, its seat `rideI` of `rideN`, and `rideX`, `rideY` where it will stand. All that while it
         // is `under`: out of reach and of the crowd
         static double rideKin(EnemyDefRides K, string type) => type switch { "sandling" => K.kin.sandling, "skeleton" => K.kin.skeleton, "scorpion" => K.kin.scorpion, "boar" => K.kin.boar, "troll" => K.kin.troll, _ => 0 };
-        static bool rideFit(Foe o, EnemyDefRides K) => rideKin(K, o.type) > 0 && !o.dead && !(o.quiltN > 0) && !o.elite && !o.sleep && !T(o.illusion) && !o.under && o.blink == null && !T(o.state) && !T(o.ride) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.thrall == null && o.lost == null
+        static bool rideFit(Foe o, EnemyDefRides K) => rideKin(K, o.type) > 0 && !o.dead && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.elite && !o.sleep && !T(o.illusion) && !o.under && o.blink == null && !T(o.state) && !T(o.ride) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.thrall == null && o.lost == null
           && !(o.fearT > 0) && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
         static double rideSeat(Foe o) => (o.rideI - (o.rideN - 1) / 2) * (o.rideN == 2 ? 11 : 8.5);
         // the knot of walkers it goes for: the most seats filled, those behind the hero's back first, then the nearest to it

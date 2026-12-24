@@ -572,6 +572,8 @@ namespace Twilight.Core
         public double hurlKills = double.NaN;
         public double hurlDrops = double.NaN;
         public Swap swap;   // Элита-подменыш: the flight on, when he last landed, places traded, threads broken, foes round him as he landed, wounds in the second and a half after
+        public System.Collections.Generic.List<Husk> husks; public System.Collections.Generic.List<HuskBurst> huskQ;   // Элита-матрёшка (C313): her empty shells lying about, and those about to burst
+        public double matN = double.NaN, matOpens = double.NaN, matFelled = double.NaN, matIn = double.NaN, matFoot = double.NaN, matBroke = double.NaN, matBursts = double.NaN, matHits = double.NaN, matKills = double.NaN;   // …elites, shells opened, felled for good, foes who climbed in, shells trodden on, broken off a foe, bursts, foes struck and felled by splinters
         public double toyBreaks = double.NaN, toyRuns = double.NaN, toyHits = double.NaN, toyKills = double.NaN;   // Заводная элита: springs broken, runs of the whirl, foes it struck and felled
         public double swapAt = double.NaN, swaps = double.NaN, swapSnaps = double.NaN, swapCrowd = double.NaN, swapHurts = double.NaN;
         public Shackle shackle;
@@ -1226,6 +1228,8 @@ namespace Twilight.Core
         public bool aimLock;
         public double aimX = double.NaN, aimY = double.NaN;   // Жница: the tip of her sickle's loop
         public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
+        public double matN = double.NaN, matHp = double.NaN, matR = double.NaN, matSp = double.NaN, matDmg = double.NaN, matT = double.NaN, matX = double.NaN, matY = double.NaN, matTx = double.NaN, matTy = double.NaN;   // Элита-матрёшка: shells she still has on, what she came with, s of her leap left, from where to where
+        public double huskTo = double.NaN, huskHp = double.NaN, huskMax = double.NaN, huskL = double.NaN, huskOf = double.NaN, huskR = double.NaN, huskAt = double.NaN;   // …a foe: the empty shell it makes for; in one: what the shell can take yet, which it is, whose, the foe's own size, when it climbed in
         public string toySt;   // Заводная элита: what she does: rest, run, spin, done
         public double toyT = double.NaN, toyA = double.NaN, toyB = double.NaN, toyKey = double.NaN, toyLeg = double.NaN, toyUx = double.NaN, toyUy = double.NaN, toyEnd = double.NaN; public bool toyOn;   // …for how long yet, how far round her he has run, his bearing, the key's turn, runs of the whirl so far, which way this one goes, till when blows count double; he is near enough
         public double toyN = double.NaN;   // …a foe: the run of a whirl that struck it last
@@ -1727,6 +1731,8 @@ namespace Twilight.Core
     }
 
     // s.vanka: Ванька-встанька: st hop → sway → bow; where he hopped from, which way he leans and how far, how far through the swing, swings of the whirl left
+    public sealed partial class Husk { public double id = double.NaN, x = double.NaN, y = double.NaN, lv = double.NaN, t = double.NaN, of = double.NaN, xp = double.NaN, who = double.NaN; public bool gone; }   // Элита-матрёшка: an empty shell of hers
+    public sealed partial class HuskBurst { public double x = double.NaN, y = double.NaN, lv = double.NaN, t = double.NaN, id = double.NaN; public string how; public bool gone; }   // …and one about to fly to splinters
     public sealed partial class Vanka : LureSpot
     {
         public string st;

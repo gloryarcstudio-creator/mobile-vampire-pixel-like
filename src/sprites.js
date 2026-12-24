@@ -8390,6 +8390,70 @@ function vankaDoll(p, CX, CY, R0, R1, UP, way, th) {   // the middle of the lowe
   }
   return PF.outline(p, { ink: '#1a0e1c', amount: 0.78 });
 }
+// Элита-матрёшка: three nesting dolls turned from wood and lacquered, 0 the biggest. A round head in a kerchief flows into a
+// wide body; the outline is a surface of revolution, so the paint is looked up by how far round the doll a point lies. The
+// deeper the doll, the darker its colours and the worse its temper: the first smiles with her eyes shut, the second leers,
+// the third bares her teeth. MATRY_SEAM is the row the shell parts at
+const MATRY_SIZE = [[38, 56], [32, 46], [26, 37]], MATRY_SEAM = [27, 22, 18];
+const MATRY_SKIN = ['#b06a48', '#dc9a6c', '#f8cc9c', '#ffe6c4', '#fff6e0'];
+const MATRY_COL = [
+  { shawl: ['#8a4a0c', '#c8800e', '#f0b020', '#ffd95a', '#fff2b0'], dot: '#c8242e', dress: ['#5a0c1c', '#96141f', '#ce2430', '#f0504a', '#ff9a86'], bloom: ['#ffe9a8', '#ff8aa0', '#b81838'], leaf: '#2f8a4a', hair: '#7a3a14' },
+  { shawl: ['#0c4634', '#14704a', '#24a062', '#6cd48a', '#c8f8c4'], dot: '#ffd84a', dress: ['#141c56', '#223290', '#3658c8', '#6a92f0', '#b0d0ff'], bloom: ['#c8501a', '#ffd84a', '#fff4b8'], leaf: '#4cc070', hair: '#3a2018' },
+  { shawl: ['#2a0e44', '#4c1a72', '#7c34a8', '#b06ad8', '#e4b8ff'], dot: '#ff8a3a', dress: ['#14101e', '#2a2038', '#443454', '#6a5478', '#a08cb0'], bloom: ['#ffc83a', '#ff5a2a', '#8a1420'], leaf: '#9ab83a', hair: '#1a1018' },
+];
+function matryHalf(v) {   // half the doll's width (in heights) at `v` of her height from the top
+  const q = (c, r, w) => { const d = (v - c) / r; return d > -1 && d < 1 ? w * Math.sqrt(1 - d * d) : 0; }, a = q(0.235, 0.232, 0.222), b = q(0.72, 0.36, 0.322);
+  return v > 0.985 ? 0 : v < 0.235 ? a : Math.pow(Math.pow(a, 5) + Math.pow(b, 5), 0.2);
+}
+function mkMatry(f) {
+  const [W, H] = MATRY_SIZE[f], p = PF.create(W, H), C = MATRY_COL[f], cx = W / 2, S = MATRY_SEAM[f];
+  const ramp = (r, t) => r[Math.max(0, Math.min(r.length - 1, Math.floor(t * r.length)))];
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+    const v = (j + 0.5) / H, w = matryHalf(v) * H, x = i + 0.5 - cx;
+    if (!(w > 0) || Math.abs(x) > w) continue;
+    const n = x / w, lon = Math.asin(n), dv = (matryHalf(Math.min(0.98, v + 0.02)) - matryHalf(Math.max(0, v - 0.02))) / 0.04;   // round the doll, and how far she leans out here
+    const tilt = Math.max(-0.5, Math.min(0.5, dv * 0.35));
+    let t = 0.56 - n * 0.36 - Math.abs(n) * n * n * 0.2 - tilt * 0.55 - (n > 0.75 ? 0.12 : 0);
+    const X = x / H, Y = v - 0.255, face = (X / 0.142) * (X / 0.142) + (Y / 0.142) * (Y / 0.142);
+    let r = C.shawl;
+    if (v < 0.47) {
+      if (face < 1) {   // the face, two wings of hair over the brow
+        r = MATRY_SKIN; t = 0.78 - n * 0.22 - face * 0.12;
+        if (Y < (f === 2 ? -0.078 : -0.052) - 0.05 * Math.cos(X * 24) + Math.abs(X) * 0.35) { r = [C.hair]; }
+      } else if (face < 1.32) r = [C.shawl[1]];
+      else {   // dots on the kerchief
+        const a = (lon / 0.62 + (Math.floor(v * 11) % 2) * 0.5 + 20) % 1, b = (v * 11) % 1;
+        if (Math.abs(a - 0.5) < 0.2 && Math.abs(b - 0.5) < 0.24) r = [C.dot];
+      }
+    } else {
+      r = C.dress;
+      const kx = X, ky = v - 0.5;   // the ends of the kerchief, tied under the chin
+      if (ky < 0.09 && Math.abs(kx) < 0.03 + ky * 1.1 && Math.abs(kx) > ky * 0.35 - 0.008) r = C.shawl;
+      const flower = (fx, fy, q) => {   // a rose: a heart, petals round it
+        const a = lon - fx, b = (v - fy) * 3.1, d = Math.hypot(a, b), g = Math.atan2(b, a);
+        return d < q * 0.32 ? 0 : d < q * (0.82 + 0.18 * Math.cos(g * 5)) ? (d < q * 0.62 ? 1 : 2) : -1;
+      };
+      for (const [fx, fy, q] of [[0, 0.735, 0.44], [-0.98, 0.66, 0.26], [0.98, 0.66, 0.26], [-0.8, 0.88, 0.2], [0.8, 0.88, 0.2]]) { const z = flower(fx, fy, q); if (z >= 0) { r = [C.bloom[z]]; break; } if (Math.abs(Math.hypot((lon - fx) * 0.8, (v - fy) * 3.1) - q * 1.12) < 0.07 && Math.abs(Math.sin(Math.atan2((v - fy) * 3.1, lon - fx) * 2 + 0.6)) > 0.72) { r = [C.leaf]; break; } }
+      if (v > 0.945) r = [C.shawl[t > 0.5 ? 2 : 1]];
+    }
+    PF.px(p, i, j, ramp(r, t));
+    if (n > -0.62 && n < -0.44 && ((v > 0.1 && v < 0.2 && face > 1.3) || (v > 0.56 && v < 0.78))) PF.px(p, i, j, r === C.dress ? C.dress[4] : r === C.shawl ? C.shawl[4] : '#ffffff');   // the lacquer shines
+  }
+  const mid = Math.floor(cx), ey = Math.round(H * 0.262), px = (x, y, c) => { PF.px(p, mid - 1 - x, y, c); PF.px(p, mid + x, y, c); }, ink = '#2a1218';   // the face (the doll is even, so two pixels make her middle)
+  if (f === 0) {   // asleep, or so it seems: lashes, rosy cheeks, a sweet mouth
+    px(2, ey, ink); px(3, ey + 1, ink); px(4, ey + 1, ink); px(5, ey, ink); px(3, ey + 2, ink); px(5, ey + 1, ink); px(3, ey - 3, C.hair); px(4, ey - 3, C.hair); px(5, ey - 2, C.hair);
+    for (const [x, y] of [[4, 3], [5, 3], [4, 4], [5, 4], [6, 3]]) px(x, ey + y, '#f47a70');
+    px(0, ey + 5, '#c8242e'); px(1, ey + 5, '#c8242e'); px(2, ey + 4, '#c8242e'); px(0, ey + 6, '#ff6a64'); px(0, ey + 2, '#dc9a6c');
+  } else if (f === 1) {   // she leers sideways
+    for (const x of [mid - 5, mid + 2]) { for (let i = 0; i < 4; i++) { PF.px(p, x + i, ey - 1, ink); PF.px(p, x + i, ey, '#ffffff'); PF.px(p, x + i, ey + 1, i > 0 && i < 3 ? '#ffffff' : null || MATRY_SKIN[3]); } PF.px(p, x + 2, ey, ink); PF.px(p, x + 3, ey, ink); PF.px(p, x + 2, ey + 1, ink); }
+    px(4, ey + 3, '#f0706a'); px(5, ey + 3, '#f0706a'); PF.px(p, mid - 2, ey + 4, '#a81828'); PF.px(p, mid - 1, ey + 4, '#a81828'); PF.px(p, mid, ey + 4, '#a81828'); PF.px(p, mid + 1, ey + 3, '#a81828'); PF.px(p, mid + 2, ey + 2, '#a81828');
+  } else {   // she bares her teeth
+    px(1, ey - 1, ink); px(2, ey - 2, ink); px(3, ey - 3, ink); px(1, ey, '#ffe03a'); px(2, ey, '#ff5a1a'); px(2, ey - 1, '#ffe03a'); px(3, ey - 1, ink); px(3, ey, ink);
+    for (let x = 0; x < 3; x++) { px(x, ey + 2, ink); px(x, ey + 3, x % 2 ? '#ffffff' : '#e8d8c0'); px(x, ey + 4, ink); } px(3, ey + 2, ink);
+  }
+  for (let i = 0; i < W; i++) if (PF.get(p, i, S)) { PF.px(p, i, S - 1, C.shawl[1]); PF.px(p, i, S, '#1c0c14'); }   // where the halves meet
+  return PF.outline(p, { ink: '#1a0a14', amount: 0.8 });
+}
 // Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
 // sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
 // eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
@@ -8998,6 +9062,7 @@ const SPRITES = {
   locustDark: { n: 2, make: f => mkLocust(f, LOC_DARK, true) },
   locustFly: { n: 4, make: mkLocustFly },
   vanka: { n: 33, make: mkVanka },
+  matry: { n: 3, make: mkMatry },
   goose: { n: 4, make: f => mkGoose('walk', f, false) },
   gooseRush: { n: 2, make: f => mkGoose('rush', f, false) },
   gooseFlap: { n: 2, make: f => mkGoose('flap', f, false) },

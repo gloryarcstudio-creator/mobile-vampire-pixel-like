@@ -175,6 +175,7 @@ namespace Twilight.Core
             propSystem(s, dt);
             if (s.charms.Count > 0) charmSystem(s, dt);
             if (s.gyres.Count > 0) gyreSystem(s, dt);
+            if (s.husks.Count > 0 || s.huskQ.Count > 0) matrySystem(s, dt);   // Элита-матрёшка: her empty shells
             altarSystem(s, dt);
             omenSystem(s, dt);
             traderSystem(s, dt);

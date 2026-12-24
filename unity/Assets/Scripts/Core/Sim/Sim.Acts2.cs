@@ -958,7 +958,7 @@ namespace Twilight.Core
           return (vx, vy);
         }
         // Седая волчица (ENEMIES.shewolf.howl). A wolf may run with her: a plain snow wolf with its wits about it
-        static bool packFit(Foe o, EnemyDefHowl K) => o.type == K.kin && !o.dead && !(o.quiltN > 0) && !o.elite && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0);
+        static bool packFit(Foe o, EnemyDefHowl K) => o.type == K.kin && !o.dead && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.elite && !T(o.illusion) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && o.blink == null && !(o.fearT > 0) && o.lost == null && o.thrall == null && !(o.riseT > 0);
         internal static bool packLed(List<Foe> leads, double den) { if (leads != null) foreach (var o in leads) if (o.id == den) return true; return false; }
         internal static void packLeave(Foe o)
         {   // on its own again

@@ -280,6 +280,7 @@ namespace Twilight.Core
             * (e.state == "dizzy" && T(ENEMIES[e.type].chainBall) ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
             * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
           if (e.net && s.seine != null) { seineStore(s, e, dmg); return; }   // Невод: the strands take the blow and keep it
+          if (e.huskHp > 0) { huskHit(s, e, dmg, nx, ny, kb, crit); return; }   // Элита-матрёшка: the shell it sits in takes the blow
           var armor = ENEMIES[e.type].armor;
           if (T(armor)) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
           bool cased = e.toySt == "run" || e.toySt == "rest";   // Заводная элита: with the key in, her brass case takes half of it
@@ -481,6 +482,7 @@ namespace Twilight.Core
           if (e.net) { e.net = false; s.seineFelled++; }   // Невод: felled in the net
           if (e.bub != null) { var B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
           if (T(e.illusion)) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
+          if (e.trait == "matry" && e.matN > 0) { matryOpen(s, e); return; }   // Элита-матрёшка: only a shell of hers
           var rise = ENEMIES[e.type].rise;
           if (T(rise) && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
             e.dead = true;
@@ -538,6 +540,7 @@ namespace Twilight.Core
             s.events.Add("songcut");
             if (!s.enemies.Exists(o => o != e && !o.dead && o.state == "sing" && T(ENEMIES[o.type].song))) s.events.Add("songhush");
           }
+          if (e.huskHp > 0) huskOff(s, e, 0);   // Элита-матрёшка: felled in one of her shells without a blow on it
           if (e.burnT > 0) spreadFire(s, e);
           if (ENEMIES[e.type].final) { winRun(s, e); return; }
           var marked = e.marked;
@@ -588,6 +591,7 @@ namespace Twilight.Core
             s.events.Add(e.boss ? "bossdown" : "elitedown");
             if (e.elite && !e.boss && hasOmen(s, "hunt")) huntTrophy(s, e);
             if (e.trait == "glutton" && e.meals > 0) gluttonSpill(s, e);   // Ненасытная элита: what it swallowed spills out
+            if (e.trait == "matry") matryFall(s, e);   // Элита-матрёшка: the last of her
             if (e.trait == "tabor") taborFall(s, e);   // Элита с бубном: the crowd loses the time
             if (e.trait == "leech" && e.sipXp > 0) leechSpill(s, e);   // Элита-пиявка: what it drank spills out, and more
             if (e.boss) { s.bossKills++; markRun(s, "down"); }

@@ -232,12 +232,13 @@ namespace Twilight.Core
                 && !T(d.thief) && !T(d.egg) && !T(d.song) && !T(d.chain) && !T(d.dive) && !T(d.elk) && !T(d.final);
         }
         internal static bool toyable(EnemyDef d) => shackleable(d) && !(T(d.charge) || T(d.@float) || T(d.ranged) || T(d.rides) || T(d.jab) || T(d.elk) || T(d.gaze) || T(d.toss) || T(d.moth) || T(d.howl));   // Заводная элита: one that simply walks at the hero, so her pace is seen
+        internal static bool matryable(EnemyDef d) => toyable(d) && !(T(d.rise) || T(d.split) || T(d.mimic) || T(d.gaggle) || T(d.plague));   // Элита-матрёшка: a walker that falls once and for all
         internal static bool leechable(EnemyDef d) => !(T(d.thief) || T(d.egg));   // Элита-пиявка: not a magpie or an egg
         internal static bool burrable(EnemyDef d) => !(T(d.burrow) || T(d.thief) || T(d.egg));   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
         internal static bool shackleable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.thief) || T(d.latch) || T(d.song) || T(d.chain) || T(d.egg));   // Кандальная элита: one that walks the ground and can be dragged
         // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
         // or coming up out of it, one sunk in its shadow, a magpie or an egg)
-        internal static bool edible(Foe o) => !o.dead && !(o.quiltN > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && !(o.riseT > 0) && !T(o.blink) && o.bub == null && !o.net
+        internal static bool edible(Foe o) => !o.dead && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && !(o.riseT > 0) && !T(o.blink) && o.bub == null && !o.net
             && !T(ENEMIES[o.type].thief) && !T(ENEMIES[o.type].egg) && !T(ENEMIES[o.type].final);
     }
 }

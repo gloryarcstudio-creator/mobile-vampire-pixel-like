@@ -29,6 +29,7 @@ namespace Twilight.Core
                 var e = list[i];
                 if (e.dead) continue;
                 if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
+                if (e.matT > 0 && !(s.freezeT > 0)) { matryLeap(s, e, dt); continue; }   // Элита-матрёшка: leaping out of her shell
                 if (T(e.illusion)) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
                 if (e.hurl != null) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
                 if (e.lasso != null) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
@@ -84,6 +85,7 @@ namespace Twilight.Core
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
                     * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits["tabor"].still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
+                    * (e.huskHp > 0 ? CONFIG.elite.traits["matry"].trot : 1)   // Элита-матрёшка: a foe in one of her shells
                     * (e.trait == "toy" ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
                     * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
@@ -146,6 +148,10 @@ namespace Twilight.Core
                 else if (e.lost != null)
                 {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
                     (vx, vy) = s.hatT > 0 && e.hatN == s.hatN ? hatRush(s, e, spd) : murkWander(s, e, dt, spd);   // (or under Шапка-невидимка)
+                }
+                else if (e.huskTo > 0 || e.huskHp > 0)
+                {   // Элита-матрёшка: after an empty shell, or in one
+                    (vx, vy) = huskWalk(s, e, vx, vy, spd);
                 }
                 else if (T(def.moth))
                 {

@@ -242,6 +242,7 @@ const CONFIG = {
   //   tabor    — beats a tambourine: before the beat the crowd round it stands still, then the beat runs through it and it bounds at the hero
   //   swap     — trades places with the hero: two threads run between them, and he lands where it stood, in the middle of its crowd
   //   toy      — a wind-up toy: its key drives it in bursts; run right round it and the spring breaks, and it whirls through its own crowd
+  //   matry    — sits inside three painted wooden dolls, one in another: each opens as it falls and a smaller one jumps out; a plain foe climbs into an empty one
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -338,6 +339,18 @@ const CONFIG = {
              // lies dazed `daze` s. From the break to the end of the daze blows on it are `frail` heavier; after that it walks on
              // like any other
              toy:      { name: 'Заводная элита', first: 0.8, run: 3, rest: 1.1, fast: 2, slow: 0.5, cap: 0.95, near: 85, touch: 4, back: 0.5, turns: 0.75, cut: 0.5, legs: 3, leg: 0.55, speed: 165, foe: 0.5, dmg: 20, kb: 210, daze: 1.6, frail: 1 },
+             // a nesting doll: she sits inside `n` painted wooden shells, one in another. Each shell, and she herself at the end,
+             // has `part` of her max HP, is `big` as big, `pace` as fast (no faster than `cap` × the hero) and bites `bite` as hard.
+             // Down to nothing, a shell falls open in two halves and the next doll leaps out (`air` s, out of reach) up to `leap`
+             // towards the hero, never nearer to him than `clear`. The halves lie there `lie` s: the hero's foot (`tread` past his
+             // own size, from `young` s on) breaks them, crystals worth `gem` of hers in them. From `wait` s on the nearest plain
+             // walker within `call` makes for them (`rush` times its pace), climbs in at `into` and slams the lid: it goes on inside
+             // (`size` across, if it is smaller) at `trot` of its pace, the shell taking `shell` × its max HP before a blow finds it; then it breaks and leaves it dazed
+             // `daze` s. Any shell of hers that breaks strikes everyone else within `burst` with its splinters: a plain foe for `foe`
+             // of its max HP (at least `dmg`). When she falls for good every shell of hers goes, one each `fuse` s
+             matry:    { name: 'Элита-матрёшка', n: 3, part: [0.42, 0.32, 0.24, 0.2], big: [1, 0.82, 0.66, 0.55], pace: [0.95, 1.15, 1.35, 1.8], cap: 0.95, bite: [1, 0.9, 0.8, 0.7],
+                         air: 0.42, leap: 30, clear: 36, lie: 9, young: 0.2, tread: 8, gem: 0.12, wait: 1.4, call: 75, rush: 1.3, into: 6, trot: 0.8, shell: [3, 2.2, 1.5], size: [8, 6.6, 5.4],
+                         daze: 0.9, burst: 42, foe: 0.5, dmg: 20, kb: 130, fuse: 0.12 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -2751,6 +2764,7 @@ const TIPS = {
   tabor:   { run: true, text: 'Элита бьёт в бубен. Кольцо сжимается к ней, и толпа вокруг замирает: бей её сейчас. С ударом все разом прыгнут к тебе: отбегай' },
   swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   toy:     { run: true, text: 'У элиты в спине медный ключ, и удары по ней звенят! Беги вокруг неё, пока дуга на земле не дойдёт до красной метки: пружина лопнет, и она волчком полетит по своей же толпе' },
+  matry:   { run: true, text: 'Элита-матрёшка! Упадёт одна, из неё выпрыгнет другая, поменьше и позлее. Наступи на пустые половинки, пока в них не залез кто-нибудь из толпы: они разлетятся щепками по врагам' },
   leech:   { run: true, text: 'Элита-пиявка пьёт твой опыт, пока ты в её малиновом круге: полоска до нового уровня тает. Выйди из круга или срази её: всё выпитое высыплется кристаллами, да ещё с лихвой' },
   rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },
   gyre:    { run: true, text: 'Вокруг элиты кружат камни? Они ловят стрелы и топоры, а кто попадёт под них, получит удар. Бей тем, что задевает всех вокруг: камни раскалываются за два удара, но через несколько секунд отрастают.' },

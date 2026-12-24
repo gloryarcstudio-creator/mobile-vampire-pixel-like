@@ -754,6 +754,23 @@ namespace Twilight.Core
         public double legs = double.NaN;
         public double leg = double.NaN;
         public double kb = double.NaN;
+        public double[] part;
+        public double[] big;
+        public double[] pace;
+        public double[] bite;
+        public double leap = double.NaN;
+        public double clear = double.NaN;
+        public double tread = double.NaN;
+        public double gem = double.NaN;
+        public double wait = double.NaN;
+        public double call = double.NaN;
+        public double rush = double.NaN;
+        public double into = double.NaN;
+        public double trot = double.NaN;
+        public double[] shell;
+        public double[] size;
+        public double burst = double.NaN;
+        public double fuse = double.NaN;
     }
 
     public sealed partial class CfgGold

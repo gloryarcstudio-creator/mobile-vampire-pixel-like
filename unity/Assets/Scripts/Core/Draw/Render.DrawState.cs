@@ -17,6 +17,7 @@ namespace Twilight.Core
         internal Sman smanS;   // Снеговик
         internal Rug rugS;   // Шальной ковёр, tame
         internal Foe rugFlat;   // …and one spread on the ground
+        internal Husk huskS;   // Элита-матрёшка: an empty shell of hers
         internal Vanka vankaS;   // Ванька-встанька
         internal Samovar samS;   // Самовар
         internal Sundew dewS, dewH;   // Росянка: its leaves, and its head over the crowd
