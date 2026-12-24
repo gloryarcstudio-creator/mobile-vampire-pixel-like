@@ -3945,6 +3945,16 @@ const ICON_MAKERS = {
     for (const [x, y] of [[3, 12], [4, 14], [6, 15], [8, 15], [10, 14], [11, 12]]) PF.px(p, x, y, '#bfe0ff');   // nobody there
     PF.px(p, 5, 12, '#e8f6ff'); PF.px(p, 9, 12, '#e8f6ff');
   },
+  iYoke: p => {   // Коромысло: a bent yoke with two pails, dead water glowing violet in the left one and living water green gold in the right
+    const Wd = ['#2a1608', '#6a3c18', '#a86a30', '#dca458'];
+    for (let x = 0; x < 16; x++) { const u = (x - 7.5) / 7.5, y = Math.round(1.4 + u * u * 2.6); PF.px(p, x, y, Wd[3]); PF.px(p, x, y + 1, Wd[1]); }
+    for (const [x, c] of [[1, ['#3a2c8c', '#8478dc', '#f0ecff']], [9, ['#0f7a5c', '#5cd890', '#fff6b0']]]) {
+      PF.line(p, x + 1, 5, x, 7, '#d8c49a'); PF.line(p, x + 3, 5, x + 4, 7, '#d8c49a');
+      PF.box(p, x, 8, 6, 7, [Wd[1], Wd[2], Wd[3]]);
+      for (let i = 0; i < 6; i++) { PF.px(p, x + i, 8, c[i === 2 ? 2 : 1]); PF.px(p, x + i, 10, i === 4 ? '#ffffff' : '#8a94a8'); PF.px(p, x + i, 13, i === 4 ? '#ffffff' : '#8a94a8'); }
+      PF.px(p, x + 1, 7, c[1]); PF.px(p, x + 2, 6, c[2]); PF.px(p, x + 3, 7, c[1]); PF.px(p, x + 4, 11, c[1]); PF.px(p, x + 4, 12, c[0]);
+    }
+  },
   iHorn: p => {   // Охотничий рог: a curved cow-horn hunting horn, from its small mouthpiece low on the left up to the wide bell on
     // the right, two brass bands round it and a leather strap slung under it; the bell's dark mouth faces right
     const HN = ['#3a2210', '#8a5a2a', '#c89452', '#ecc888', '#fff2d0'], BR = ['#4a2e08', '#a06a1a', '#e8b040', '#fff4a8'];
@@ -7145,6 +7155,24 @@ const TRAPRUST = '#7a3e1e';
 // Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
 // bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
 const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+// Коромысло: the bent beam as it lies on his shoulders, a hook at each end; the pail, upright and tipped to the left
+const YOKEWOOD = ['#2a1608', '#6a3c18', '#a86a30', '#dca458'];
+function mkYokeBeam() {
+  const p = PF.create(35, 6);
+  for (let x = 0; x < 35; x++) { const u = (x - 17) / 17, y = Math.round(1 + u * u * 2.4); PF.px(p, x, y, YOKEWOOD[Math.abs(u) < 0.25 ? 3 : 2]); PF.px(p, x, y + 1, YOKEWOOD[1]); }
+  return PF.outline(p);
+}
+function mkPail(f) {
+  const p = PF.create(10, 9), c = [YOKEWOOD[1], YOKEWOOD[2], YOKEWOOD[3], YOKEWOOD[2], YOKEWOOD[1]];
+  if (f === 0) {
+    for (let y = 0; y < 8; y++) { const w = y < 3 ? 4 : 3; for (let x = 5 - w; x < 5 + w; x++) PF.px(p, x, y, y === 0 ? '#1c0e06' : c[Math.min(4, Math.floor((x - 5 + w) / (2 * w) * 5))]); }
+    for (const y of [2, 6]) for (let x = 5 - (y < 3 ? 4 : 3); x < 5 + (y < 3 ? 4 : 3); x++) PF.px(p, x, y, x === 6 ? R.steel[4] : R.steel[2]);
+  } else {
+    for (let x = 1; x < 9; x++) { const w = x < 4 ? 4 : 3; for (let y = 5 - w; y < 5 + w; y++) PF.px(p, x, y, x === 1 ? '#1c0e06' : c[Math.min(4, Math.floor((y - 5 + w) / (2 * w) * 5))]); }
+    for (const x of [3, 7]) for (let y = 5 - (x < 4 ? 4 : 3); y < 5 + (x < 4 ? 4 : 3); y++) PF.px(p, x, y, y === 3 ? R.steel[4] : R.steel[2]);
+  }
+  return PF.outline(p);
+}
 // Лоскутница: a young seamstress. A needle as tall as she is in her near hand, its point down like a staff's, red thread
 // from its eye; copper hair in a bun stuck with pins; a white blouse, a dark plum bodice, a skirt all of patches. 31 high
 const QUILTHAIR = ['#4a1c0c', '#86360f', '#bc5a20', '#ec9448'];
@@ -8593,6 +8621,8 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  yokeBeam: { n: 1, make: mkYokeBeam },
+  pail:     { n: 2, make: mkPail },
   quilter:  { n: 6, make: mkQuilter },
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },

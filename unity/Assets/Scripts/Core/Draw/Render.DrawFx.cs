@@ -465,6 +465,10 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * R * Q - z), 2, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "yokeheal") {   // Коромысло: living water
+            yokeHealFx(s, f, X, Y);
+          } else if (f.type == "yokehit") {
+            yokeHitFx(f, X, Y);
           } else if (f.type == "scrap") {   // Лоскутница: a scrap of cloth flutters over to her
             scrapFx(s, f, X, Y);
           } else if (f.type == "stitch") {   // Портновская игла: it goes through a foe

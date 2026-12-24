@@ -217,6 +217,7 @@ namespace Twilight.Core
             if (s.stakes.Count > 0) stakeSystem(s, dt);   // Частокол
             if (s.stubs.Count > 0) stubSystem(s, dt);   // Свечница's pools of wax
             if (s.leaves.Count > 0) leafSystem(s, dt);   // Метельщица's smouldering leaves
+            if (s.stats.yoke > 0 || s.waves.Count > 0) yokeSystem(s, dt);   // Коромысло
             if (s.stats.quilt > 0 || s.quilts.Count > 0) quiltSystem(s, dt);   // Лоскутница
             if (s.stats.trap > 0 || s.traps.Count > 0 || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
             if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка

@@ -4230,6 +4230,37 @@ const META = {
   check('Зеркальщица: с Солнечным зайчиком и 85 здоровья; за ней через секунду встаёт зеркало; зайчик приземлился по одну сторону, отражение прыгает на двоих по другую (0,7 урона), в пустоту не прыгает; отдав последнее, зеркало бьётся и ранит рядом стоящего, само падает через 14 с; четвёртое разбивает самое старое, ближе 40 шагов не ставит; у Странника с тем же зайчиком зеркал нет',
     glazeT.start === 'hare/85' && glazeT.set === '/0/glassset/1/14/5' && glazeT.echo === '3/1/2/4/true/true/glassjump+glasshit' && glazeT.none === '1/0/5' && glazeT.shatter === '0/1/1/true/0/glassbreak+glasshit' && glazeT.life === '1/0/1' && glazeT.max === '1,2,3,3/4/1' && glazeT.other === '0/true'
       && glazeT.frames.split(',').every(v => v > 15) && glazeT.card === 3, JSON.stringify(glazeT));
+  // Коромысло: crystals go into the two pails by turns, 16 to each at the first level (8 at the fifth). The dead water goes over
+  // the thickest of the crowd: foes in the wave are struck once (16, at the fifth level 48), thrown on and wet; one behind the
+  // hero, one aside and a guardian's place stay as they were (the guardian is struck but not slowed). Two foes are too few, and
+  // so is a pail not yet full. 4 s to the next wave. The living water waits till he is short of 4 health, then heals them, and
+  // no sooner than 9 s after the last. A run loaded with a wave running goes on with it
+  const yokeT = await game(() => {
+    const S = window.__sr, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && k !== 'yokeDrinkT' && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'yoke', level: L });
+      g.stats.crit = -1; h.maxHp = 100; h.hp = 100;
+      return { g, h };
+    };
+    const foe = (g, type, x, y) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.hp = e.maxHp = 1e4; e.dmg = 0; e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } return ev.filter(e => /^yoke/.test(e)).join('+'); };
+    const gem = (g, n) => { for (let i = 0; i < n; i++) g.gems.push({ x: g.hero.x, y: g.hero.y, v: 1, age: 1, mag: true, born: g.t }); }, lost = e => Math.round(e.maxHp - e.hp), r = {};
+    { const { g } = mk(1); gem(g, 5); step(g, 2); const a = [g.yokeA, g.yokeB].join(); gem(g, 40); const ev = step(g, 2); r.fill = [a, g.yokeA, g.yokeB, ev].join('/'); const o = mk(5); gem(o.g, 40); step(o.g, 2); r.fill5 = [o.g.yokeA, o.g.yokeB].join(); }
+    { const { g, h } = mk(1), a = [foe(g, 'slime', 40, 0), foe(g, 'slime', 60, 8), foe(g, 'slime', 80, -10), foe(g, 'slime', 95, 0)], back = foe(g, 'slime', -40, 0), side = foe(g, 'slime', 40, 45), bo = foe(g, 'troll', 70, 0), x0 = a.map(e => e.x); bo.boss = true; g.yokeA = 15; const e0 = step(g, 5); g.yokeA = 16; g.yokeCd = 0; const ev = step(g, 1), ev2 = step(g, 50);
+      r.wave = [e0, ev, ev2.split('+').every(v => v === 'yokehit'), a.every(e => lost(e) >= 14 && lost(e) <= 18), a.every((e, i) => e.x - x0[i] > 8), a.every(e => e.slowT > 0 && e.slowBy === 'yoke'), lost(back), lost(side), lost(bo) > 13, bo.slowT > 0, g.yokeA, g.yokeN, g.yokeHits, g.yokeBest].join('/');
+      g.yokeA = 16; step(g, 170); const n = g.yokeN; step(g, 40); r.rest = n + '/' + g.yokeN + '/' + g.waves.length; }
+    { const { g } = mk(5), a = [foe(g, 'slime', 0, 40), foe(g, 'slime', 6, 60), foe(g, 'slime', -8, 80)]; g.yokeA = 8; step(g, 50); r.lv5 = a.every(e => lost(e) >= 43 && lost(e) <= 53); }
+    { const { g } = mk(1); foe(g, 'slime', 40, 0); foe(g, 'slime', 60, 0); g.yokeA = 16; step(g, 60); r.few = g.yokeN + '/' + g.yokeA; }
+    { const { g, h } = mk(1); g.stats.regen = 0; g.yokeB = 16; h.hp = 98; const e0 = step(g, 10); h.hp = 90; const ev = step(g, 1), hp = Math.round(h.hp); g.yokeB = 16; step(g, 300); const hp2 = Math.round(h.hp); step(g, 260); r.heal = [e0, ev, hp, hp2, Math.round(h.hp), g.yokeDrinks, Math.round(g.yokeHeal)].join('/'); }
+    { const { g } = mk(1); for (const x of [70, 80, 90]) foe(g, 'slime', x, 0); g.yokeA = 16; step(g, 6); const o = loadRun(JSON.parse(JSON.stringify(saveRun(g)))), n0 = o.yokeHits; step(o, 50); r.save = [o.yokeN, n0, o.yokeHits].join('/'); }
+    r.icon = [S.renderer.sprite('yokeBeam', 0).width > 30, S.renderer.sprite('pail', 1).width > 8, !!S.renderer.iconURL('iYoke')].join();
+    return r;
+  });
+  check('Коромысло: кристаллы по очереди наполняют два ведра (по 16, на пятом уровне по 8); мёртвая вода катится волной туда, где гуще: каждый в ней ранен один раз, отброшен и вымок, стоящий сзади и сбоку сух, стража не замедлить; следующая волна через 4 секунды, для двоих вода не льётся; живая ждёт, пока он потеряет 4 здоровья, и лечит не чаще раза в 9 секунд; сохранение помнит волну',
+    yokeT.fill === '3,2/16/16/yokefull+yokefull' && yokeT.fill5 === '8,8' && yokeT.wave === '/yokepour/true/true/true/true/0/0/true/false/0/1/5/5' && yokeT.rest === '1/2/1' && yokeT.lv5 === true && yokeT.few === '0/16'
+      && yokeT.heal === '/yokeheal/94/94/98/2/8' && yokeT.save === '1/0/3' && yokeT.icon === 'true,true,true', JSON.stringify(yokeT));
   // Лоскутница starts with Портновская игла and 85 health. A foe on her thread leaves a scrap when it falls, whoever fells it;
   // one never sewn leaves none. With 20 scraps and four foes together she throws a quilt: they walk on while it flies (0.45 s),
   // then for 3 s they neither step nor bite, an elite for half of that, a guardian not at all; one dragged out from under it

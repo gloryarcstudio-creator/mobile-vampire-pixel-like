@@ -216,6 +216,7 @@ namespace Twilight.Core
                 }
               }
               gainXp(s, v);
+              if (s.stats.yoke > 0) yokeFill(s);   // Коромысло
               if (s.windOn) s.windEv++;   // «По ветру»
               if (hasOmen(s, "dew")) h.hp = Min(h.maxHp, h.hp + CONFIG.omen.dew.heal);   // Роса
               s.events.Add("gem");

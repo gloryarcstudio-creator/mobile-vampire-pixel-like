@@ -131,6 +131,7 @@ namespace Twilight.Core
             if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr("quiltPile", quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Sin(s.t * 12) > 0.6);   // Лоскутница's scraps
             if (aloft) mortarTub(s, sx, sy, true);
             if (veil < 0.5) heroCrown(s, sx, sy);
+            if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
             poiseRing(s, sx, sy, false);
             wardBerries(s, X, Y, false);
             if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt

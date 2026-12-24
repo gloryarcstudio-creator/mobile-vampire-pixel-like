@@ -799,6 +799,13 @@ const CONFIG = {
           // lose him, rush (`rush` × their pace) to where they last saw him and mill about there within `claw`, doing nothing
           // else, and he walks right through them. Then it rests rest + restPer × (level − 1) s
           hat: { dur: 2, durPer: 0.5, rest: 24, restPer: -2, first: 2, grace: 0.4, rush: 1.25, claw: 9 },
+          // Коромысло: two pails on a yoke across the hero's shoulders, filled by turns, a crystal of xp each time (`need` +
+          // needPer × (level − 1) to a pail; one that is full lets the other have them). The left one holds dead water: full, and
+          // `min` foes within reach, it goes over where they stand thickest, a wave `len` × area long that widens from `near` to
+          // `far` to each side as it runs for `run` s: dmg + dmgPer × (level − 1) to each, thrown on by `kb` and wet for `wet` s
+          // (slowed). `rest` s between two waves. The right one holds living water: full, and the hero short of that much health,
+          // it is poured over him for heal + healPer × (level − 1); `drink` s between two
+          yoke: { need: 16, needPer: -2, rest: 4, min: 3, len: 105, near: 13, far: 34, run: 0.75, dmg: 16, dmgPer: 8, kb: 190, wet: 1.2, heal: 4, healPer: 1, drink: 9 },
           // Охотничий рог: every need + needPer × (level − 1) foes felled in one streak (Серия: no wound, no pause over
           // CONFIG.streak.gap) the horn sounds, though never again within rest + restPer × (level − 1) s of the last call
           // (the count runs on meanwhile): every foe within (r + rPer × level) × area is thrown back kb (elites a third of
@@ -2445,6 +2452,9 @@ const PASSIVES = {
   // Охотничий рог: a long enough streak of felled foes sounds the horn, and the crowd round the hero scatters
   // (CONFIG.hero.horn, streakKill → hornBlow in core.js)
   horn:    { name: 'Охотничий рог', icon: 'iHorn', max: 5, stat: 'horn', per: 1, text: 'Каждые 30 врагов, сражённых одной серией (без раны и без передышки), ты трубишь в рог, но не чаще раза в 6 секунд: враги вокруг отлетают и в страхе разбегаются. С уровнем трубишь чаще' },
+  // Коромысло: crystals fill two pails, one of dead water that goes over the crowd in a wave, one of living water that heals
+  // (CONFIG.hero.yoke, pickupSystem → yokeFill and yokeSystem in core.js)
+  yoke:    { name: 'Коромысло', icon: 'iYoke', max: 5, stat: 'yoke', per: 1, text: 'Кристаллы по очереди наполняют два ведра: мёртвая вода волной бьёт по толпе, живая лечит тебя. С уровнем вёдра наполняются быстрее' },
   // Часы с кукушкой: every so often a cuckoo calls, and at each call every weapon strikes several times over (CONFIG.hero.cuckoo,
   // cuckooSystem in core.js)
   cuckoo:  { name: 'Часы с кукушкой', icon: 'iCuckoo', max: 5, stat: 'cuckoo', per: 1, text: 'Раз в 15 секунд кукует кукушка, и на каждое «ку-ку» всё твоё оружие бьёт наперебой. С уровнем кукует дольше' },
@@ -2454,7 +2464,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -7689,6 +7699,16 @@ const ICON_MAKERS = {
     for (const [x, y] of [[3, 12], [4, 14], [6, 15], [8, 15], [10, 14], [11, 12]]) PF.px(p, x, y, '#bfe0ff');   // nobody there
     PF.px(p, 5, 12, '#e8f6ff'); PF.px(p, 9, 12, '#e8f6ff');
   },
+  iYoke: p => {   // Коромысло: a bent yoke with two pails, dead water glowing violet in the left one and living water green gold in the right
+    const Wd = ['#2a1608', '#6a3c18', '#a86a30', '#dca458'];
+    for (let x = 0; x < 16; x++) { const u = (x - 7.5) / 7.5, y = Math.round(1.4 + u * u * 2.6); PF.px(p, x, y, Wd[3]); PF.px(p, x, y + 1, Wd[1]); }
+    for (const [x, c] of [[1, ['#3a2c8c', '#8478dc', '#f0ecff']], [9, ['#0f7a5c', '#5cd890', '#fff6b0']]]) {
+      PF.line(p, x + 1, 5, x, 7, '#d8c49a'); PF.line(p, x + 3, 5, x + 4, 7, '#d8c49a');
+      PF.box(p, x, 8, 6, 7, [Wd[1], Wd[2], Wd[3]]);
+      for (let i = 0; i < 6; i++) { PF.px(p, x + i, 8, c[i === 2 ? 2 : 1]); PF.px(p, x + i, 10, i === 4 ? '#ffffff' : '#8a94a8'); PF.px(p, x + i, 13, i === 4 ? '#ffffff' : '#8a94a8'); }
+      PF.px(p, x + 1, 7, c[1]); PF.px(p, x + 2, 6, c[2]); PF.px(p, x + 3, 7, c[1]); PF.px(p, x + 4, 11, c[1]); PF.px(p, x + 4, 12, c[0]);
+    }
+  },
   iHorn: p => {   // Охотничий рог: a curved cow-horn hunting horn, from its small mouthpiece low on the left up to the wide bell on
     // the right, two brass bands round it and a leather strap slung under it; the bell's dark mouth faces right
     const HN = ['#3a2210', '#8a5a2a', '#c89452', '#ecc888', '#fff2d0'], BR = ['#4a2e08', '#a06a1a', '#e8b040', '#fff4a8'];
@@ -10889,6 +10909,24 @@ const TRAPRUST = '#7a3e1e';
 // Свисток ласки: the weasel, side on, facing right. Frames 0–3 its bounding run (stretched out, the back arching up,
 // bunched, stretching again), 4–5 sitting up on its haunches, nose up, sniffing (the nose dips in 5)
 const WEASEL = ['#24120a', '#4e2c14', '#7c4a22', '#a86c34', '#cc9452'];
+// Коромысло: the bent beam as it lies on his shoulders, a hook at each end; the pail, upright and tipped to the left
+const YOKEWOOD = ['#2a1608', '#6a3c18', '#a86a30', '#dca458'];
+function mkYokeBeam() {
+  const p = PF.create(35, 6);
+  for (let x = 0; x < 35; x++) { const u = (x - 17) / 17, y = Math.round(1 + u * u * 2.4); PF.px(p, x, y, YOKEWOOD[Math.abs(u) < 0.25 ? 3 : 2]); PF.px(p, x, y + 1, YOKEWOOD[1]); }
+  return PF.outline(p);
+}
+function mkPail(f) {
+  const p = PF.create(10, 9), c = [YOKEWOOD[1], YOKEWOOD[2], YOKEWOOD[3], YOKEWOOD[2], YOKEWOOD[1]];
+  if (f === 0) {
+    for (let y = 0; y < 8; y++) { const w = y < 3 ? 4 : 3; for (let x = 5 - w; x < 5 + w; x++) PF.px(p, x, y, y === 0 ? '#1c0e06' : c[Math.min(4, Math.floor((x - 5 + w) / (2 * w) * 5))]); }
+    for (const y of [2, 6]) for (let x = 5 - (y < 3 ? 4 : 3); x < 5 + (y < 3 ? 4 : 3); x++) PF.px(p, x, y, x === 6 ? R.steel[4] : R.steel[2]);
+  } else {
+    for (let x = 1; x < 9; x++) { const w = x < 4 ? 4 : 3; for (let y = 5 - w; y < 5 + w; y++) PF.px(p, x, y, x === 1 ? '#1c0e06' : c[Math.min(4, Math.floor((y - 5 + w) / (2 * w) * 5))]); }
+    for (const x of [3, 7]) for (let y = 5 - (x < 4 ? 4 : 3); y < 5 + (x < 4 ? 4 : 3); y++) PF.px(p, x, y, y === 3 ? R.steel[4] : R.steel[2]);
+  }
+  return PF.outline(p);
+}
 // Лоскутница: a young seamstress. A needle as tall as she is in her near hand, its point down like a staff's, red thread
 // from its eye; copper hair in a bun stuck with pins; a white blouse, a dark plum bodice, a skirt all of patches. 31 high
 const QUILTHAIR = ['#4a1c0c', '#86360f', '#bc5a20', '#ec9448'];
@@ -12337,6 +12375,8 @@ const SPRITES = {
   damLog: { n: 2, make: v => mkDamLog(v) },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
+  yokeBeam: { n: 1, make: mkYokeBeam },
+  pail:     { n: 2, make: mkPail },
   quilter:  { n: 6, make: mkQuilter },
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
@@ -12748,6 +12788,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
@@ -13226,6 +13267,7 @@ function stepGame(s, dt, input) {
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
   if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
   if (s.leaves.length) leafSystem(s, dt);   // Метельщица's smouldering leaves
+  if (s.stats.yoke > 0 || s.waves.length) yokeSystem(s, dt);   // Коромысло
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
@@ -23105,6 +23147,77 @@ function stasisSystem(s, dt) {
   return s.stasisT > 0 ? dt * C.slow : dt;
 }
 
+// Коромысло: a crystal goes into one pail, the next into the other; a full one passes its turn. s.waves, each {id, x, y where
+// it was tipped, ux, uy, t, n struck}; a foe a wave has struck carries its id (e.waveN)
+const yokeNeed = s => CONFIG.hero.yoke.need + CONFIG.hero.yoke.needPer * (s.stats.yoke - 1);
+function yokeFill(s) {
+  const need = yokeNeed(s), a = s.yokeA < need, b = s.yokeB < need;
+  if (!a && !b) return;
+  if (a && (s.yokeTurn === 0 || !b)) { s.yokeTurn = 1; if (++s.yokeA >= need) s.events.push('yokefull'); }
+  else { s.yokeTurn = 0; if (++s.yokeB >= need) s.events.push('yokefull'); }
+}
+const yokeHalf = (C, a, len) => C.near + (C.far - C.near) * Math.max(0, Math.min(1, a / len));   // how wide the wave is `a` along
+function yokeSystem(s, dt) {
+  const C = CONFIG.hero.yoke, h = s.hero, need = yokeNeed(s);
+  for (const w of s.waves) yokeWave(s, w, dt);
+  if (s.waves.some(w => w.t >= C.run + 0.6)) s.waves = s.waves.filter(w => w.t < C.run + 0.6);   // what is left of it dries
+  s.yokeCd -= dt; s.yokeDrinkT -= dt;
+  if (!(s.stats.yoke > 0) || h.hp <= 0) return;
+  const heal = C.heal + C.healPer * (s.stats.yoke - 1);
+  if (s.yokeB >= need && s.yokeDrinkT <= 0 && h.hp <= h.maxHp - heal) {
+    const hp0 = h.hp;
+    h.hp = Math.min(h.maxHp, h.hp + heal); s.yokeHeal += h.hp - hp0; s.yokeDrinks++;
+    s.yokeB = 0; s.yokeDrinkT = C.drink; s.yokeAtB = s.t;
+    addFx(s, { type: 'yokeheal', x: h.x, y: h.y, t: 0, life: 1.3, seed: s.yokeDrinks % 89 });
+    addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: heal, heal: true, t: 0, life: 0.7 });
+    s.events.push('yokeheal');
+  }
+  if (s.yokeA >= need && s.yokeCd <= 0) {
+    const a = yokeAim(s);
+    if (a === null) { s.yokeCd = 0.15; return; }
+    s.yokeA = 0; s.yokeCd = C.rest; s.yokeAtA = s.t;
+    s.waves.push({ id: ++s.yokeN, x: h.x, y: h.y, ux: Math.cos(a), uy: Math.sin(a), t: 0, n: 0 });
+    s.events.push('yokepour');
+  }
+}
+// which way the wave would take the most foes (of 16); null: fewer than `min` whichever way
+function yokeAim(s) {
+  const C = CONFIG.hero.yoke, h = s.hero, len = C.len * s.stats.area, near = [];
+  forEnemiesNear(s, h.x, h.y, len, e => { if (!e.dead && !e.prop && !e.sleep && !e.under && !e.thrall && !e.calm && inSight(s, e)) near.push(e); });
+  let best = null, top = C.min - 1;
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a);
+    let n = 0;
+    for (const e of near) { const dx = e.x - h.x, dy = e.y - h.y, al = dx * ux + dy * uy; if (al > 0 && al < len && Math.abs(dy * ux - dx * uy) < yokeHalf(C, al, len) * s.stats.area) n++; }
+    if (n > top) { top = n; best = a; }
+  }
+  return best;
+}
+const yokeFront = (C, t) => { const k = Math.min(1, t / C.run); return 1 - (1 - k) * (1 - k); };   // how far of its way it has run: fast at first
+function yokeWave(s, w, dt) {
+  const C = CONFIG.hero.yoke, len = C.len * s.stats.area, f0 = yokeFront(C, w.t) * len;
+  w.t += dt;
+  if (w.t - dt >= C.run) return;
+  const f = yokeFront(C, w.t) * len, dmg = C.dmg + C.dmgPer * (Math.max(1, s.stats.yoke) - 1), src = s.dmgSrc, k0 = s.kills, hit = [];
+  forEnemiesNear(s, w.x + w.ux * f, w.y + w.uy * f, C.far * s.stats.area + 24, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.thrall || e.calm || e.waveN === w.id) return;
+    const dx = e.x - w.x, dy = e.y - w.y, al = dx * w.ux + dy * w.uy;
+    if (al < f0 - 12 || al > f + e.r || Math.abs(dy * w.ux - dx * w.uy) > yokeHalf(C, al, len) * s.stats.area + e.r * 0.5) return;
+    hit.push(e);
+  });
+  s.dmgSrc = null;
+  for (const e of hit) {
+    e.waveN = w.id; w.n++;
+    if (!e.boss) { e.slowT = Math.max(e.slowT || 0, C.wet); e.slowBy = 'yoke'; }
+    addFx(s, { type: 'yokehit', x: e.x, y: e.y, ux: w.ux, uy: w.uy, t: 0, life: 0.35, seed: (e.id * 7 + w.id) % 97 });
+    damageEnemy(s, e, dmg, w.ux, w.uy, C.kb);
+  }
+  s.dmgSrc = src;
+  if (!hit.length) return;
+  s.yokeHits += hit.length; s.yokeKills += s.kills - k0; s.yokeBest = Math.max(s.yokeBest, w.n);
+  s.events.push('yokehit');
+}
+
 // Шапка-невидимка: a blow that would have wounded the hero finds nobody there (hurtHero → hatOn), he goes unseen for a while;
 // whoever can be fooled runs to where he was last seen and claws at the air there. Those in the middle of a blow finish it first; a tick lets go of him
 function hatSystem(s, dt) {
@@ -23267,6 +23380,7 @@ function pickupSystem(s, dt) {
         }
       }
       gainXp(s, v);
+      if (s.stats.yoke > 0) yokeFill(s);   // Коромысло
       if (s.windOn) s.windEv++;   // «По ветру»
       if (hasOmen(s, 'dew')) h.hp = Math.min(h.maxHp, h.hp + CONFIG.omen.dew.heal);   // Роса
       s.events.push('gem');
@@ -24928,6 +25042,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
@@ -26413,8 +26528,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
+  const SLOW_SPECKS = { yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_RING = { yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
       const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
@@ -26429,7 +26544,7 @@ function createRenderer(canvas) {
     for (let i = 0; i < 4; i++) {
       const q = (t * (a.slowBy === 'star' ? 0.9 : 0.7) + i / 4 + a.phase * 0.37) % 1, ox = Math.round((hash(i, Math.floor(a.phase * 97)) - 0.5) * w);
       let x = sx + ox, y;
-      if (a.slowBy === 'ice' || a.slowBy === 'dusk' || a.slowBy === 'wax') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
+      if (a.slowBy === 'ice' || a.slowBy === 'dusk' || a.slowBy === 'wax' || a.slowBy === 'yoke') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
       else if (a.slowBy === 'rune' || a.slowBy === 'mirage' || a.slowBy === 'steam') y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
       else if (a.slowBy === 'kite') { x = sx + (q - 0.5) * w * 1.5; y = sy - hgt * 0.3 + i * hgt * 0.2; }   // gusts off the kite blow past it
       else { y = sy + hgt / 2 - 1 - Math.round(Math.abs(Math.sin(q * Math.PI)) * 3); x += Math.round(Math.sin(q * 6.28 + i) * 2); }   // dust at its feet
@@ -27481,6 +27596,77 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u - z - 6), i > 6 ? 2 : 1, i > 6 ? 2 : 1);
         }
       }
+    }
+    l.globalAlpha = 1;
+  }
+  // Коромысло: a bent yoke across the hero's shoulders, a pail swinging from each end: on the left dead water, dark and violet,
+  // on the right living water, green gold. The water shines through the staves as high as it stands; a full pail glows and
+  // drips over, one just tipped hangs over on its side
+  const YOKE_WATER = [['#2a1c66', '#5648b8', '#9a8ff0', '#e8e4ff'], ['#0c5a50', '#1fa07c', '#7ce8a0', '#fff6b0']];
+  function heroYoke(s, sx, sy, fr) {
+    const h = s.hero, need = yokeNeed(s), bob = h.moving ? fr % 2 : 0, y = Math.round(sy) - 5 + bob, x = Math.round(sx);
+    spr('yokeBeam', 0, x, y - 1);
+    for (let i = 0; i < 2; i++) {
+      const n = i ? s.yokeB : s.yokeA, age = s.t - (i ? s.yokeAtB : s.yokeAtA), tip = age < 0.4, full = n >= need, W4 = YOKE_WATER[i];
+      const sw = Math.round(Math.sin(s.t * (h.moving ? 9 : 2) + i * 2) * (h.moving ? 1.2 : 0.6)), px = x + (i ? 16 : -16) + sw, py = y + 10;
+      l.fillStyle = '#d8c49a'; l.fillRect(x + (i ? 15 : -16), y + 1, 1, 3); l.fillRect(px - 2, y + 4, 1, 1); l.fillRect(px + 1, y + 4, 1, 1);   // the cord and the bail
+      if (full) { l.globalCompositeOperation = 'lighter'; glow(px, py, 9, i ? 'rgba(140,255,170,A)' : 'rgba(150,130,255,A)', 0.32 + 0.14 * Math.sin(s.t * 6 + i)); l.globalCompositeOperation = 'source-over'; }
+      spr('pail', tip ? 1 : 0, px, py, i === 1);
+      if (tip) continue;
+      const lv = Math.round(Math.min(1, n / need) * 5);
+      for (let k = 0; k < lv; k++) { l.fillStyle = W4[k === lv - 1 ? 2 : 1]; l.fillRect(px - 2, py + 2 - k, 4, 1); }   // …through the staves
+      if (n > 0) { l.fillStyle = W4[2]; l.fillRect(px - 3, py - 3, 6, 1); if ((s.t * 2 + i) % 1 < 0.3) { l.fillStyle = W4[3]; l.fillRect(px - 2 + Math.floor(s.t * 3) % 4, py - 3, 1, 1); } }
+      if (full) for (let k = 0; k < 2; k++) { const q = (s.t * 1.3 + k / 2 + i * 0.3) % 1; l.globalAlpha = 1 - q; l.fillStyle = W4[3]; l.fillRect(px + (k ? 3 : -4), Math.round(py - 3 + q * 10), 1, 2); l.globalAlpha = 1; }   // it drips over
+    }
+  }
+  // …the wave of dead water: a crest with foam on it, the water behind it thinning out into streaks, all in cells of 2 px
+  const WAVE_C = ['#f6f4ff', '#c4bcfa', '#8478dc', '#5648b8', '#3a2c8c'];
+  function drawWave(s, w, X, Y) {
+    const C = CONFIG.hero.yoke, A = s.stats.area, len = C.len * A, F = yokeFront(C, w.t) * len, over = Math.max(0, w.t - C.run) / 0.6, ox = X(w.x), oy = Y(w.y) + 4, dep = 30 * (1 - over * 0.6);
+    const hw = yokeHalf(C, F, len) * A + 4, px = -w.uy, py = w.ux, xs = [], ys = [];
+    for (const a of [Math.max(0, F - dep - 6), F + 6]) for (const c of [-hw, hw]) { xs.push(ox + (w.ux * a + px * c) * PPU); ys.push(oy + (w.uy * a + py * c) * PPU); }
+    const x0 = Math.max(-2, Math.floor(Math.min(...xs) / 2) * 2), x1 = Math.min(W + 2, Math.max(...xs)), y0 = Math.max(-2, Math.floor(Math.min(...ys) / 2) * 2), y1 = Math.min(H + 2, Math.max(...ys));
+    l.globalAlpha = 0.92 * (1 - over * over);
+    for (let y = y0; y <= y1; y += 2) {
+      let from = 0, was = -1;
+      for (let x = x0; x <= x1 + 2; x += 2) {
+        let ink = -1;
+        const dx = (x + 1 - ox) / PPU, dy = (y + 1 - oy) / PPU, a = dx * w.ux + dy * w.uy, c = dx * px + dy * py, half = yokeHalf(C, a, len) * A, u = Math.abs(c) / half;
+        if (x <= x1 && a > 3 && u < 1) {
+          const crest = F - u * u * 9 + Math.sin(c * 0.32 + w.t * 11 + w.id) * 1.6 + Math.sin(c * 0.75 - w.t * 7) * 0.8, d = crest - a, D = dep * (1 - u * u * 0.4);
+          if (d >= 0 && d < D) {
+            const q = d / D, g = hash(Math.floor(c / 1.4) + w.id * 7, Math.floor((a - F * 0.35) / 2.2));
+            if (q > 0.35 && g < (q - 0.35) * 1.5 + over * 0.7) ink = -1;   // it tears into streaks
+            else ink = d < 2 ? 0 : d < 4.5 ? (g < 0.45 ? 0 : 1) : d < 9 ? (g < 0.18 ? 1 : 2) : g < 0.1 ? 1 : g < 0.55 ? 3 : 4;
+          }
+        }
+        if (ink !== was) { if (was >= 0) { l.fillStyle = WAVE_C[was]; l.fillRect(from, y, x - from, 2); } was = ink; from = x; }
+      }
+    }
+    l.globalAlpha = 1;
+    for (let i = 0; i < 26; i++) {   // the wet it leaves glints a while; drops fly off the crest
+      const a = hash(i, w.id) * len, c = (hash(i, w.id + 9) * 2 - 1) * yokeHalf(C, a, len) * A * 0.9, x = Math.round(ox + (w.ux * a + px * c) * PPU), y = Math.round(oy + (w.uy * a + py * c) * PPU);
+      if (a < F - 14) { l.globalAlpha = 0.5 * Math.max(0, 1 - w.t / (C.run + 0.6)); l.fillStyle = i % 3 ? '#6a5cc8' : '#c4bcfa'; l.fillRect(x - 2, y, 3 + i % 3, 1); }
+      else if (a < F + 4 && !over) { const q = (F + 4 - a) / 18; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#f6f4ff' : '#a498f0'; l.fillRect(x, Math.round(y - Math.sin(Math.PI * q) * 11), 2, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+  // …living water poured over him: it runs down in green gold, and grass and flowers spring up round his feet and fade again
+  function yokeHealFx(s, f, X, Y) {
+    const h = s.hero, t = f.t, k = f.t / f.life, cx = X(h.x), cy = Y(h.y);
+    if (t < 0.45) for (let i = 0; i < 16; i++) {   // the pour
+      const q = t / 0.45 * 1.4 - hash(i, f.seed) * 0.4;
+      if (q < 0 || q > 1) continue;
+      const x = Math.round(cx + (hash(i, f.seed + 3) - 0.5) * 18), y = Math.round(cy - 20 + q * q * 32);
+      l.globalAlpha = 0.9 * (1 - q * 0.4); l.fillStyle = YOKE_WATER[1][1 + i % 3]; l.fillRect(x, y, 1 + i % 2, 3 + i % 3);
+    }
+    const gx = X(f.x), gy = Y(f.y) + 13, up = Math.min(1, t / 0.35), out = Math.min(1, (f.life - t) / 0.4);
+    l.globalAlpha = 0.5 * out * up; l.strokeStyle = '#7ce8a0'; l.lineWidth = 1; l.beginPath(); l.ellipse(gx, gy, 6 + 16 * up, (6 + 16 * up) * 0.5, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < 15; i++) {   // the grass
+      const a = i / 15 * Math.PI * 2 + hash(i, f.seed + 5) * 0.4, r = 11 + hash(i, f.seed + 7) * 11, x = Math.round(gx + Math.cos(a) * r), y = Math.round(gy + Math.sin(a) * r * 0.5), n = Math.sin(a) < 0 && Math.abs(x - gx) < 11 ? 0 : Math.round((3 + hash(i, f.seed + 1) * 4) * Math.max(0, Math.min(1, up * 1.5 - i % 4 * 0.12)));
+      l.globalAlpha = out;
+      for (let j = 0; j < n; j++) { l.fillStyle = j === n - 1 ? '#a8f080' : j ? '#4fae4c' : '#256a34'; l.fillRect(x + (j > 2 ? (i % 2 ? 1 : -1) : 0), y - j, 1, 1); }
+      if (i % 3 === 0 && n > 3) { const fx = x + (i % 2 ? 1 : -1), fy = y - n; l.fillStyle = ['#ffe07c', '#ff9ac0', '#ffffff', '#8ad4ff', '#ffb060'][i / 3 % 5]; l.fillRect(fx - 1, fy, 3, 1); l.fillRect(fx, fy - 1, 1, 3); l.fillStyle = '#b06a10'; l.fillRect(fx, fy, 1, 1); }
     }
     l.globalAlpha = 1;
   }
@@ -31566,6 +31752,7 @@ function createRenderer(canvas) {
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
     if (s.fork && !s.over) forkGround(s, X, Y);   // Распутье: the three roads
+    for (const w of s.waves) drawWave(s, w, X, Y);   // Коромысло: the wave of dead water
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -31834,6 +32021,7 @@ function createRenderer(canvas) {
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
+        if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
@@ -33541,6 +33729,7 @@ function createRenderer(canvas) {
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         if (s.hatT > 0) light(X(s.hatX), Y(s.hatY), 26, 0.6);   // Шапка-невидимка: the likeness glimmers
+        for (const w of s.waves) { const F = yokeFront(CONFIG.hero.yoke, w.t) * CONFIG.hero.yoke.len * s.stats.area; light(X(w.x + w.ux * F), Y(w.y + w.uy * F), 60, 0.7 * Math.max(0, 1 - w.t / (CONFIG.hero.yoke.run + 0.6))); }   // Коромысло's wave
         for (const q of s.quilts) light(X(q.x), Y(q.y), 74, 0.5 * Math.min(1, q.t / CONFIG.hero.quilt.fly, (CONFIG.hero.quilt.fly + CONFIG.hero.quilt.lie + CONFIG.hero.quilt.off - q.t) / 0.5));   // Лоскутница's quilts
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
@@ -33587,6 +33776,7 @@ function createRenderer(canvas) {
           else if (f.type === 'starehit') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // «Око сумрака»
           else if (f.type === 'swapland') { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+          else if (f.type === 'yokeheal') light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));   // Коромысло
           else if (f.type === 'hat' || f.type === 'hatoff') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
           else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
@@ -34037,6 +34227,15 @@ function createRenderer(canvas) {
           const a = i / 16 * Math.PI * 2 + hash(i, 4), z = Math.sin(Math.PI * k) * (4 + 7 * hash(i, 6));
           l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#b8ab8a' : '#8fae62';
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'yokeheal') {   // Коромысло: living water
+        yokeHealFx(s, f, X, Y);
+      } else if (f.type === 'yokehit') {   // …the wave breaks over a foe
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y);
+        for (let i = 0; i < 7; i++) {
+          const a = Math.atan2(f.uy, f.ux) + (i - 3) * 0.42, r = 4 + (12 + hash(i, f.seed) * 8) * (1 - (1 - k) * (1 - k)), z = Math.sin(Math.PI * k) * (6 + i % 3 * 3);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#dcd8ff' : '#7a6ce0'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.8 - z), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'scrap') {   // Лоскутница: a scrap of cloth flutters over to her
@@ -37887,6 +38086,10 @@ function createAudio() {
     glassjump:  [140, () => { tone(980, 1960, 0.08, 'sine', 0.0045); tone(1480, 2940, 0.07, 'sine', 0.0022, 0.03); }],   // a reflection leaps out of the glass: a thin rising chime
     glasshit:   [150, () => { tone(930, 1470, 0.07, 'sine', 0.005); tone(1860, 2900, 0.06, 'triangle', 0.002, 0.02); }],   // …and lands: the hare's ping a fifth higher
     glassbreak: [180, () => { puff(0.12, 0.012); tone(2900, 2300, 0.05, 'square', 0.0035); tone(3600, 2700, 0.06, 'triangle', 0.005, 0.03); tone(2200, 1500, 0.07, 'square', 0.003, 0.06); tone(4100, 3500, 0.08, 'triangle', 0.003, 0.1); tone(1700, 1200, 0.09, 'triangle', 0.003, 0.15); }],   // the mirror shatters: a crack and splinters tinkling down
+    yokefull:  [300, () => { tone(760, 1240, 0.06, 'sine', 0.006); tone(1140, 1720, 0.05, 'sine', 0.004, 0.07); }],   // Коромысло: a pail is full, a drop falls
+    yokepour:  [300, () => { hiss(0, 0.5, 'bandpass', 900, 0.02, 0.8, 0.12); puff(0.3, 0.02); tone(260, 90, 0.34, 'sine', 0.018); [0, 0.06, 0.12].forEach((d, i) => tone(520 - i * 90, 300 - i * 50, 0.07, 'sine', 0.007, d)); }],   // …dead water goes over in a wave
+    yokehit:   [140, () => { puff(0.1, 0.012); tone(420, 160, 0.09, 'sine', 0.01); tone(1300, 700, 0.05, 'triangle', 0.003, 0.02); }],   // …it breaks over them
+    yokeheal:  [500, () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.22, 'sine', 0.011, 0.05 + i * 0.07)); [0, 0.08, 0.15, 0.24].forEach((d, i) => tone(900 + i * 140, 1500 + i * 160, 0.04, 'sine', 0.005, d)); hiss(0, 0.4, 'highpass', 3000, 0.006, 0.7, 0.1); }],   // …living water: bubbles, and four warm notes rising
     scrap:      [90, () => { puff(0.035, 0.0045); tone(660, 880, 0.04, 'triangle', 0.0035, 0.01); }],   // Лоскутница: a scrap of cloth flicks into her hand
     quilt:      [400, () => { [0, 0.08, 0.16].forEach((d, i) => tone(320 + i * 90, 210 + i * 60, 0.07, 'triangle', 0.007, d)); scrape(0.3, 0.01); puff(0.22, 0.014); tone(180, 420, 0.3, 'sine', 0.012); }],   // …the quilt flung out, cloth flapping as it opens
     quiltland:  [400, () => { tone(130, 58, 0.2, 'sine', 0.03); puff(0.2, 0.024); tone(260, 150, 0.09, 'triangle', 0.01, 0.02); [0, 0.05, 0.1, 0.15].forEach((d, i) => tone(1250 + i * 170, 1500 + i * 170, 0.025, 'triangle', 0.0045, 0.08 + d)); }],   // …drops over them with a soft thump, and the stitches run round it
@@ -38029,10 +38232,10 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const WOBBLE = { yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const CUE = { yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -40318,6 +40521,7 @@ const CARD_STAT = {
   revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
   shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
   plantain: ['Заживает', st => leafText(st), 'swap'],
+  yoke: ['Ведро', st => yokeText(st), 'swap'],   // Коромысло: crystals to a pail
   hat: ['Шапка', st => hatText(st), 'swap'],   // Шапка-невидимка: how long she hides him, how often
   cuckoo: ['Кукушка', st => cuckText(st), 'swap'],   // Часы с кукушкой: calls an hour, and how often
   horn: ['Рог', st => hornText(st), 'swap'],   // Охотничий рог: how many foes of one streak sound it   // Подорожник: the share of each wound that mends back
@@ -40334,6 +40538,7 @@ const CARD_STAT = {
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
+function yokeText(st) { const C = CONFIG.hero.yoke, n = st.yoke, k = C.need + C.needPer * (n - 1); return n ? k + ' ' + (k === 1 ? 'кристалл' : 'кристаллов') : '0'; }   // Коромысло
 function hatText(st) { const C = CONFIG.hero.hat, n = st.hat; return n ? String(C.dur + C.durPer * (n - 1)).replace('.', ',') + ' с раз в ' + (C.rest + C.restPer * (n - 1)) + ' с' : '0'; }   // Шапка-невидимка
 function cuckText(st) { const n = st.cuckoo; return n ? n + (n > 1 && n < 5 ? ' раза' : ' раз') + ' за ' + CONFIG.hero.cuckoo.every + ' с' : '0'; }   // Часы с кукушкой
 function hornText(st) { const H = CONFIG.hero.horn; return st.horn ? 'за ' + Math.max(1, H.need + H.needPer * (st.horn - 1)) + ' подряд' : '0'; }   // Охотничий рог
@@ -40428,6 +40633,7 @@ function heroStats() {
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.plantain ? [['iPlantain', 'Заживает', leafText(st), st.plantain]] : []),
+    ...(st.yoke ? [['iYoke', 'Вёдра', `${g.yokeA} и ${g.yokeB} из ${yokeNeed(g)}`, st.yoke]] : []),
     ...(st.hat ? [['iHat', 'Шапка прячет', hatText(st), st.hat]] : []),
     ...(st.cuckoo ? [['iCuckoo', 'Кукушка кукует', cuckText(st), st.cuckoo]] : []),
     ...(st.horn ? [['iHorn', 'Рог трубит', hornText(st), st.horn]] : []),
@@ -40911,7 +41117,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],

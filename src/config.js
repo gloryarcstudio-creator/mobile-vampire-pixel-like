@@ -36,6 +36,13 @@ const CONFIG = {
           // lose him, rush (`rush` × their pace) to where they last saw him and mill about there within `claw`, doing nothing
           // else, and he walks right through them. Then it rests rest + restPer × (level − 1) s
           hat: { dur: 2, durPer: 0.5, rest: 24, restPer: -2, first: 2, grace: 0.4, rush: 1.25, claw: 9 },
+          // Коромысло: two pails on a yoke across the hero's shoulders, filled by turns, a crystal of xp each time (`need` +
+          // needPer × (level − 1) to a pail; one that is full lets the other have them). The left one holds dead water: full, and
+          // `min` foes within reach, it goes over where they stand thickest, a wave `len` × area long that widens from `near` to
+          // `far` to each side as it runs for `run` s: dmg + dmgPer × (level − 1) to each, thrown on by `kb` and wet for `wet` s
+          // (slowed). `rest` s between two waves. The right one holds living water: full, and the hero short of that much health,
+          // it is poured over him for heal + healPer × (level − 1); `drink` s between two
+          yoke: { need: 16, needPer: -2, rest: 4, min: 3, len: 105, near: 13, far: 34, run: 0.75, dmg: 16, dmgPer: 8, kb: 190, wet: 1.2, heal: 4, healPer: 1, drink: 9 },
           // Охотничий рог: every need + needPer × (level − 1) foes felled in one streak (Серия: no wound, no pause over
           // CONFIG.streak.gap) the horn sounds, though never again within rest + restPer × (level − 1) s of the last call
           // (the count runs on meanwhile): every foe within (r + rPer × level) × area is thrown back kb (elites a third of
@@ -1682,6 +1689,9 @@ const PASSIVES = {
   // Охотничий рог: a long enough streak of felled foes sounds the horn, and the crowd round the hero scatters
   // (CONFIG.hero.horn, streakKill → hornBlow in core.js)
   horn:    { name: 'Охотничий рог', icon: 'iHorn', max: 5, stat: 'horn', per: 1, text: 'Каждые 30 врагов, сражённых одной серией (без раны и без передышки), ты трубишь в рог, но не чаще раза в 6 секунд: враги вокруг отлетают и в страхе разбегаются. С уровнем трубишь чаще' },
+  // Коромысло: crystals fill two pails, one of dead water that goes over the crowd in a wave, one of living water that heals
+  // (CONFIG.hero.yoke, pickupSystem → yokeFill and yokeSystem in core.js)
+  yoke:    { name: 'Коромысло', icon: 'iYoke', max: 5, stat: 'yoke', per: 1, text: 'Кристаллы по очереди наполняют два ведра: мёртвая вода волной бьёт по толпе, живая лечит тебя. С уровнем вёдра наполняются быстрее' },
   // Часы с кукушкой: every so often a cuckoo calls, and at each call every weapon strikes several times over (CONFIG.hero.cuckoo,
   // cuckooSystem in core.js)
   cuckoo:  { name: 'Часы с кукушкой', icon: 'iCuckoo', max: 5, stat: 'cuckoo', per: 1, text: 'Раз в 15 секунд кукует кукушка, и на каждое «ку-ку» всё твоё оружие бьёт наперебой. С уровнем кукует дольше' },
@@ -1691,7 +1701,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).

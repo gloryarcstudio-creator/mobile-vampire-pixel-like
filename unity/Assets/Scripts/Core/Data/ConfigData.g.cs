@@ -47,6 +47,24 @@ namespace Twilight.Core
                     plantain = new CfgHeroPlantain { share = 0.25, sharePer = 0.07, wait = 1.0, rate = 8.0, cap = 0.3 },
                     cuckoo = new CfgHeroCuckoo { first = 5.0, every = 15.0, warn = 1.2, beat = 0.7, rush = 0.3, extra = 4.0, near = 130.0, shut = 0.5 },
                     hat = new CfgHeroHat { dur = 2.0, durPer = 0.5, rest = 24.0, restPer = -2.0, first = 2.0, grace = 0.4, rush = 1.25, claw = 9.0 },
+                    yoke = new CfgHeroYoke
+                    {
+                        need = 16.0,
+                        needPer = -2.0,
+                        rest = 4.0,
+                        min = 3.0,
+                        len = 105.0,
+                        near = 13.0,
+                        far = 34.0,
+                        run = 0.75,
+                        dmg = 16.0,
+                        dmgPer = 8.0,
+                        kb = 190.0,
+                        wet = 1.2,
+                        heal = 4.0,
+                        healPer = 1.0,
+                        drink = 9.0,
+                    },
                     horn = new CfgHeroHorn { need = 30.0, needPer = -4.0, rest = 6.0, restPer = -0.5, r = 54.0, rPer = 6.0, kb = 150.0, fear = 4.0 },
                     paw = new CfgHeroPaw
                     {
@@ -2962,6 +2980,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Каждые 30 врагов, сражённых одной серией (без раны и без передышки), ты трубишь в рог, но не чаще раза в 6 секунд: враги вокруг отлетают и в страхе разбегаются. С уровнем трубишь чаще",
                 } },
+                { "yoke", new PassiveDef
+                {
+                    name = "Коромысло",
+                    icon = "iYoke",
+                    max = 5.0,
+                    stat = "yoke",
+                    per = 1.0,
+                    text = "Кристаллы по очереди наполняют два ведра: мёртвая вода волной бьёт по толпе, живая лечит тебя. С уровнем вёдра наполняются быстрее",
+                } },
                 { "cuckoo", new PassiveDef
                 {
                     name = "Часы с кукушкой",
@@ -2998,6 +3025,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                yoke = 0.0,
                 hat = 0.0,
                 quilt = 0.0,
                 glass = 0.0,

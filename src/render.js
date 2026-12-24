@@ -1152,8 +1152,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
-  const SLOW_RING = { ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
+  const SLOW_SPECKS = { yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_RING = { yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
       const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
@@ -1168,7 +1168,7 @@ function createRenderer(canvas) {
     for (let i = 0; i < 4; i++) {
       const q = (t * (a.slowBy === 'star' ? 0.9 : 0.7) + i / 4 + a.phase * 0.37) % 1, ox = Math.round((hash(i, Math.floor(a.phase * 97)) - 0.5) * w);
       let x = sx + ox, y;
-      if (a.slowBy === 'ice' || a.slowBy === 'dusk' || a.slowBy === 'wax') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
+      if (a.slowBy === 'ice' || a.slowBy === 'dusk' || a.slowBy === 'wax' || a.slowBy === 'yoke') y = sy - hgt / 2 + q * hgt;   // flakes fall past it (the dark water drips off it)
       else if (a.slowBy === 'rune' || a.slowBy === 'mirage' || a.slowBy === 'steam') y = sy + hgt / 2 - q * hgt;   // sparks rise off it (the haze clings and rises)
       else if (a.slowBy === 'kite') { x = sx + (q - 0.5) * w * 1.5; y = sy - hgt * 0.3 + i * hgt * 0.2; }   // gusts off the kite blow past it
       else { y = sy + hgt / 2 - 1 - Math.round(Math.abs(Math.sin(q * Math.PI)) * 3); x += Math.round(Math.sin(q * 6.28 + i) * 2); }   // dust at its feet
@@ -2220,6 +2220,77 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u - z - 6), i > 6 ? 2 : 1, i > 6 ? 2 : 1);
         }
       }
+    }
+    l.globalAlpha = 1;
+  }
+  // Коромысло: a bent yoke across the hero's shoulders, a pail swinging from each end: on the left dead water, dark and violet,
+  // on the right living water, green gold. The water shines through the staves as high as it stands; a full pail glows and
+  // drips over, one just tipped hangs over on its side
+  const YOKE_WATER = [['#2a1c66', '#5648b8', '#9a8ff0', '#e8e4ff'], ['#0c5a50', '#1fa07c', '#7ce8a0', '#fff6b0']];
+  function heroYoke(s, sx, sy, fr) {
+    const h = s.hero, need = yokeNeed(s), bob = h.moving ? fr % 2 : 0, y = Math.round(sy) - 5 + bob, x = Math.round(sx);
+    spr('yokeBeam', 0, x, y - 1);
+    for (let i = 0; i < 2; i++) {
+      const n = i ? s.yokeB : s.yokeA, age = s.t - (i ? s.yokeAtB : s.yokeAtA), tip = age < 0.4, full = n >= need, W4 = YOKE_WATER[i];
+      const sw = Math.round(Math.sin(s.t * (h.moving ? 9 : 2) + i * 2) * (h.moving ? 1.2 : 0.6)), px = x + (i ? 16 : -16) + sw, py = y + 10;
+      l.fillStyle = '#d8c49a'; l.fillRect(x + (i ? 15 : -16), y + 1, 1, 3); l.fillRect(px - 2, y + 4, 1, 1); l.fillRect(px + 1, y + 4, 1, 1);   // the cord and the bail
+      if (full) { l.globalCompositeOperation = 'lighter'; glow(px, py, 9, i ? 'rgba(140,255,170,A)' : 'rgba(150,130,255,A)', 0.32 + 0.14 * Math.sin(s.t * 6 + i)); l.globalCompositeOperation = 'source-over'; }
+      spr('pail', tip ? 1 : 0, px, py, i === 1);
+      if (tip) continue;
+      const lv = Math.round(Math.min(1, n / need) * 5);
+      for (let k = 0; k < lv; k++) { l.fillStyle = W4[k === lv - 1 ? 2 : 1]; l.fillRect(px - 2, py + 2 - k, 4, 1); }   // …through the staves
+      if (n > 0) { l.fillStyle = W4[2]; l.fillRect(px - 3, py - 3, 6, 1); if ((s.t * 2 + i) % 1 < 0.3) { l.fillStyle = W4[3]; l.fillRect(px - 2 + Math.floor(s.t * 3) % 4, py - 3, 1, 1); } }
+      if (full) for (let k = 0; k < 2; k++) { const q = (s.t * 1.3 + k / 2 + i * 0.3) % 1; l.globalAlpha = 1 - q; l.fillStyle = W4[3]; l.fillRect(px + (k ? 3 : -4), Math.round(py - 3 + q * 10), 1, 2); l.globalAlpha = 1; }   // it drips over
+    }
+  }
+  // …the wave of dead water: a crest with foam on it, the water behind it thinning out into streaks, all in cells of 2 px
+  const WAVE_C = ['#f6f4ff', '#c4bcfa', '#8478dc', '#5648b8', '#3a2c8c'];
+  function drawWave(s, w, X, Y) {
+    const C = CONFIG.hero.yoke, A = s.stats.area, len = C.len * A, F = yokeFront(C, w.t) * len, over = Math.max(0, w.t - C.run) / 0.6, ox = X(w.x), oy = Y(w.y) + 4, dep = 30 * (1 - over * 0.6);
+    const hw = yokeHalf(C, F, len) * A + 4, px = -w.uy, py = w.ux, xs = [], ys = [];
+    for (const a of [Math.max(0, F - dep - 6), F + 6]) for (const c of [-hw, hw]) { xs.push(ox + (w.ux * a + px * c) * PPU); ys.push(oy + (w.uy * a + py * c) * PPU); }
+    const x0 = Math.max(-2, Math.floor(Math.min(...xs) / 2) * 2), x1 = Math.min(W + 2, Math.max(...xs)), y0 = Math.max(-2, Math.floor(Math.min(...ys) / 2) * 2), y1 = Math.min(H + 2, Math.max(...ys));
+    l.globalAlpha = 0.92 * (1 - over * over);
+    for (let y = y0; y <= y1; y += 2) {
+      let from = 0, was = -1;
+      for (let x = x0; x <= x1 + 2; x += 2) {
+        let ink = -1;
+        const dx = (x + 1 - ox) / PPU, dy = (y + 1 - oy) / PPU, a = dx * w.ux + dy * w.uy, c = dx * px + dy * py, half = yokeHalf(C, a, len) * A, u = Math.abs(c) / half;
+        if (x <= x1 && a > 3 && u < 1) {
+          const crest = F - u * u * 9 + Math.sin(c * 0.32 + w.t * 11 + w.id) * 1.6 + Math.sin(c * 0.75 - w.t * 7) * 0.8, d = crest - a, D = dep * (1 - u * u * 0.4);
+          if (d >= 0 && d < D) {
+            const q = d / D, g = hash(Math.floor(c / 1.4) + w.id * 7, Math.floor((a - F * 0.35) / 2.2));
+            if (q > 0.35 && g < (q - 0.35) * 1.5 + over * 0.7) ink = -1;   // it tears into streaks
+            else ink = d < 2 ? 0 : d < 4.5 ? (g < 0.45 ? 0 : 1) : d < 9 ? (g < 0.18 ? 1 : 2) : g < 0.1 ? 1 : g < 0.55 ? 3 : 4;
+          }
+        }
+        if (ink !== was) { if (was >= 0) { l.fillStyle = WAVE_C[was]; l.fillRect(from, y, x - from, 2); } was = ink; from = x; }
+      }
+    }
+    l.globalAlpha = 1;
+    for (let i = 0; i < 26; i++) {   // the wet it leaves glints a while; drops fly off the crest
+      const a = hash(i, w.id) * len, c = (hash(i, w.id + 9) * 2 - 1) * yokeHalf(C, a, len) * A * 0.9, x = Math.round(ox + (w.ux * a + px * c) * PPU), y = Math.round(oy + (w.uy * a + py * c) * PPU);
+      if (a < F - 14) { l.globalAlpha = 0.5 * Math.max(0, 1 - w.t / (C.run + 0.6)); l.fillStyle = i % 3 ? '#6a5cc8' : '#c4bcfa'; l.fillRect(x - 2, y, 3 + i % 3, 1); }
+      else if (a < F + 4 && !over) { const q = (F + 4 - a) / 18; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#f6f4ff' : '#a498f0'; l.fillRect(x, Math.round(y - Math.sin(Math.PI * q) * 11), 2, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+  // …living water poured over him: it runs down in green gold, and grass and flowers spring up round his feet and fade again
+  function yokeHealFx(s, f, X, Y) {
+    const h = s.hero, t = f.t, k = f.t / f.life, cx = X(h.x), cy = Y(h.y);
+    if (t < 0.45) for (let i = 0; i < 16; i++) {   // the pour
+      const q = t / 0.45 * 1.4 - hash(i, f.seed) * 0.4;
+      if (q < 0 || q > 1) continue;
+      const x = Math.round(cx + (hash(i, f.seed + 3) - 0.5) * 18), y = Math.round(cy - 20 + q * q * 32);
+      l.globalAlpha = 0.9 * (1 - q * 0.4); l.fillStyle = YOKE_WATER[1][1 + i % 3]; l.fillRect(x, y, 1 + i % 2, 3 + i % 3);
+    }
+    const gx = X(f.x), gy = Y(f.y) + 13, up = Math.min(1, t / 0.35), out = Math.min(1, (f.life - t) / 0.4);
+    l.globalAlpha = 0.5 * out * up; l.strokeStyle = '#7ce8a0'; l.lineWidth = 1; l.beginPath(); l.ellipse(gx, gy, 6 + 16 * up, (6 + 16 * up) * 0.5, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < 15; i++) {   // the grass
+      const a = i / 15 * Math.PI * 2 + hash(i, f.seed + 5) * 0.4, r = 11 + hash(i, f.seed + 7) * 11, x = Math.round(gx + Math.cos(a) * r), y = Math.round(gy + Math.sin(a) * r * 0.5), n = Math.sin(a) < 0 && Math.abs(x - gx) < 11 ? 0 : Math.round((3 + hash(i, f.seed + 1) * 4) * Math.max(0, Math.min(1, up * 1.5 - i % 4 * 0.12)));
+      l.globalAlpha = out;
+      for (let j = 0; j < n; j++) { l.fillStyle = j === n - 1 ? '#a8f080' : j ? '#4fae4c' : '#256a34'; l.fillRect(x + (j > 2 ? (i % 2 ? 1 : -1) : 0), y - j, 1, 1); }
+      if (i % 3 === 0 && n > 3) { const fx = x + (i % 2 ? 1 : -1), fy = y - n; l.fillStyle = ['#ffe07c', '#ff9ac0', '#ffffff', '#8ad4ff', '#ffb060'][i / 3 % 5]; l.fillRect(fx - 1, fy, 3, 1); l.fillRect(fx, fy - 1, 1, 3); l.fillStyle = '#b06a10'; l.fillRect(fx, fy, 1, 1); }
     }
     l.globalAlpha = 1;
   }
@@ -6305,6 +6376,7 @@ function createRenderer(canvas) {
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
     if (s.fork && !s.over) forkGround(s, X, Y);   // Распутье: the three roads
+    for (const w of s.waves) drawWave(s, w, X, Y);   // Коромысло: the wave of dead water
     if (s.thunder) thunderGround(s, X, Y);   // Сухая гроза: the bolt's mark, the running fire, the ash it leaves
     if (s.wisps) wispGround(s, X, Y);   // Болотные огни: the trail of gas behind the caught lights, the light's glow on the mire, the flame along the path
 
@@ -6573,6 +6645,7 @@ function createRenderer(canvas) {
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
+        if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
@@ -8280,6 +8353,7 @@ function createRenderer(canvas) {
         if (s.herd && s.herd.deer) for (const d of s.herd.deer) light(X(d.x), Y(d.y) - 8, 24, 0.7);   // the stags shine in the dark
         for (const w of s.weapons) if (w.pets) for (const p of w.pets) light(X(p.x), Y(p.y) - 4, 18, 0.5);
         if (s.hatT > 0) light(X(s.hatX), Y(s.hatY), 26, 0.6);   // Шапка-невидимка: the likeness glimmers
+        for (const w of s.waves) { const F = yokeFront(CONFIG.hero.yoke, w.t) * CONFIG.hero.yoke.len * s.stats.area; light(X(w.x + w.ux * F), Y(w.y + w.uy * F), 60, 0.7 * Math.max(0, 1 - w.t / (CONFIG.hero.yoke.run + 0.6))); }   // Коромысло's wave
         for (const q of s.quilts) light(X(q.x), Y(q.y), 74, 0.5 * Math.min(1, q.t / CONFIG.hero.quilt.fly, (CONFIG.hero.quilt.fly + CONFIG.hero.quilt.lie + CONFIG.hero.quilt.off - q.t) / 0.5));   // Лоскутница's quilts
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
@@ -8326,6 +8400,7 @@ function createRenderer(canvas) {
           else if (f.type === 'starehit') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // «Око сумрака»
           else if (f.type === 'swapland') { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+          else if (f.type === 'yokeheal') light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));   // Коромысло
           else if (f.type === 'hat' || f.type === 'hatoff') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
           else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'hornblow') light(X(f.x), Y(f.y), f.r * PPU * 0.8, 0.45 * (1 - f.t / f.life));
@@ -8776,6 +8851,15 @@ function createRenderer(canvas) {
           const a = i / 16 * Math.PI * 2 + hash(i, 4), z = Math.sin(Math.PI * k) * (4 + 7 * hash(i, 6));
           l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#b8ab8a' : '#8fae62';
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
+        }
+        l.globalAlpha = 1;
+      } else if (f.type === 'yokeheal') {   // Коромысло: living water
+        yokeHealFx(s, f, X, Y);
+      } else if (f.type === 'yokehit') {   // …the wave breaks over a foe
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y);
+        for (let i = 0; i < 7; i++) {
+          const a = Math.atan2(f.uy, f.ux) + (i - 3) * 0.42, r = 4 + (12 + hash(i, f.seed) * 8) * (1 - (1 - k) * (1 - k)), z = Math.sin(Math.PI * k) * (6 + i % 3 * 3);
+          l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#dcd8ff' : '#7a6ce0'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.8 - z), 2, 2);
         }
         l.globalAlpha = 1;
       } else if (f.type === 'scrap') {   // Лоскутница: a scrap of cloth flutters over to her

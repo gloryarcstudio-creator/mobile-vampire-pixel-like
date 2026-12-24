@@ -89,6 +89,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
@@ -567,6 +568,7 @@ function stepGame(s, dt, input) {
   if (s.stakes.length) stakeSystem(s, dt);   // Частокол
   if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
   if (s.leaves.length) leafSystem(s, dt);   // Метельщица's smouldering leaves
+  if (s.stats.yoke > 0 || s.waves.length) yokeSystem(s, dt);   // Коромысло
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
@@ -10446,6 +10448,77 @@ function stasisSystem(s, dt) {
   return s.stasisT > 0 ? dt * C.slow : dt;
 }
 
+// Коромысло: a crystal goes into one pail, the next into the other; a full one passes its turn. s.waves, each {id, x, y where
+// it was tipped, ux, uy, t, n struck}; a foe a wave has struck carries its id (e.waveN)
+const yokeNeed = s => CONFIG.hero.yoke.need + CONFIG.hero.yoke.needPer * (s.stats.yoke - 1);
+function yokeFill(s) {
+  const need = yokeNeed(s), a = s.yokeA < need, b = s.yokeB < need;
+  if (!a && !b) return;
+  if (a && (s.yokeTurn === 0 || !b)) { s.yokeTurn = 1; if (++s.yokeA >= need) s.events.push('yokefull'); }
+  else { s.yokeTurn = 0; if (++s.yokeB >= need) s.events.push('yokefull'); }
+}
+const yokeHalf = (C, a, len) => C.near + (C.far - C.near) * Math.max(0, Math.min(1, a / len));   // how wide the wave is `a` along
+function yokeSystem(s, dt) {
+  const C = CONFIG.hero.yoke, h = s.hero, need = yokeNeed(s);
+  for (const w of s.waves) yokeWave(s, w, dt);
+  if (s.waves.some(w => w.t >= C.run + 0.6)) s.waves = s.waves.filter(w => w.t < C.run + 0.6);   // what is left of it dries
+  s.yokeCd -= dt; s.yokeDrinkT -= dt;
+  if (!(s.stats.yoke > 0) || h.hp <= 0) return;
+  const heal = C.heal + C.healPer * (s.stats.yoke - 1);
+  if (s.yokeB >= need && s.yokeDrinkT <= 0 && h.hp <= h.maxHp - heal) {
+    const hp0 = h.hp;
+    h.hp = Math.min(h.maxHp, h.hp + heal); s.yokeHeal += h.hp - hp0; s.yokeDrinks++;
+    s.yokeB = 0; s.yokeDrinkT = C.drink; s.yokeAtB = s.t;
+    addFx(s, { type: 'yokeheal', x: h.x, y: h.y, t: 0, life: 1.3, seed: s.yokeDrinks % 89 });
+    addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: heal, heal: true, t: 0, life: 0.7 });
+    s.events.push('yokeheal');
+  }
+  if (s.yokeA >= need && s.yokeCd <= 0) {
+    const a = yokeAim(s);
+    if (a === null) { s.yokeCd = 0.15; return; }
+    s.yokeA = 0; s.yokeCd = C.rest; s.yokeAtA = s.t;
+    s.waves.push({ id: ++s.yokeN, x: h.x, y: h.y, ux: Math.cos(a), uy: Math.sin(a), t: 0, n: 0 });
+    s.events.push('yokepour');
+  }
+}
+// which way the wave would take the most foes (of 16); null: fewer than `min` whichever way
+function yokeAim(s) {
+  const C = CONFIG.hero.yoke, h = s.hero, len = C.len * s.stats.area, near = [];
+  forEnemiesNear(s, h.x, h.y, len, e => { if (!e.dead && !e.prop && !e.sleep && !e.under && !e.thrall && !e.calm && inSight(s, e)) near.push(e); });
+  let best = null, top = C.min - 1;
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a);
+    let n = 0;
+    for (const e of near) { const dx = e.x - h.x, dy = e.y - h.y, al = dx * ux + dy * uy; if (al > 0 && al < len && Math.abs(dy * ux - dx * uy) < yokeHalf(C, al, len) * s.stats.area) n++; }
+    if (n > top) { top = n; best = a; }
+  }
+  return best;
+}
+const yokeFront = (C, t) => { const k = Math.min(1, t / C.run); return 1 - (1 - k) * (1 - k); };   // how far of its way it has run: fast at first
+function yokeWave(s, w, dt) {
+  const C = CONFIG.hero.yoke, len = C.len * s.stats.area, f0 = yokeFront(C, w.t) * len;
+  w.t += dt;
+  if (w.t - dt >= C.run) return;
+  const f = yokeFront(C, w.t) * len, dmg = C.dmg + C.dmgPer * (Math.max(1, s.stats.yoke) - 1), src = s.dmgSrc, k0 = s.kills, hit = [];
+  forEnemiesNear(s, w.x + w.ux * f, w.y + w.uy * f, C.far * s.stats.area + 24, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.thrall || e.calm || e.waveN === w.id) return;
+    const dx = e.x - w.x, dy = e.y - w.y, al = dx * w.ux + dy * w.uy;
+    if (al < f0 - 12 || al > f + e.r || Math.abs(dy * w.ux - dx * w.uy) > yokeHalf(C, al, len) * s.stats.area + e.r * 0.5) return;
+    hit.push(e);
+  });
+  s.dmgSrc = null;
+  for (const e of hit) {
+    e.waveN = w.id; w.n++;
+    if (!e.boss) { e.slowT = Math.max(e.slowT || 0, C.wet); e.slowBy = 'yoke'; }
+    addFx(s, { type: 'yokehit', x: e.x, y: e.y, ux: w.ux, uy: w.uy, t: 0, life: 0.35, seed: (e.id * 7 + w.id) % 97 });
+    damageEnemy(s, e, dmg, w.ux, w.uy, C.kb);
+  }
+  s.dmgSrc = src;
+  if (!hit.length) return;
+  s.yokeHits += hit.length; s.yokeKills += s.kills - k0; s.yokeBest = Math.max(s.yokeBest, w.n);
+  s.events.push('yokehit');
+}
+
 // Шапка-невидимка: a blow that would have wounded the hero finds nobody there (hurtHero → hatOn), he goes unseen for a while;
 // whoever can be fooled runs to where he was last seen and claws at the air there. Those in the middle of a blow finish it first; a tick lets go of him
 function hatSystem(s, dt) {
@@ -10608,6 +10681,7 @@ function pickupSystem(s, dt) {
         }
       }
       gainXp(s, v);
+      if (s.stats.yoke > 0) yokeFill(s);   // Коромысло
       if (s.windOn) s.windEv++;   // «По ветру»
       if (hasOmen(s, 'dew')) h.hp = Math.min(h.maxHp, h.hp + CONFIG.omen.dew.heal);   // Роса
       s.events.push('gem');
@@ -12269,6 +12343,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
