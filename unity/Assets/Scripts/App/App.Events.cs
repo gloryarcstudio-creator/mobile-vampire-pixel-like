@@ -225,6 +225,7 @@ namespace Twilight.App
             ["sapplant"] = ("sapper", 0.1),
             ["stingup"] = ("scorpion", 0.1),
             ["blowtell"] = ("blower", 0.1),
+            ["castleset"] = ("castle", 0.1),
             ["whirlup"] = ("convict", 0.1),
             ["siegeaim"] = ("arbalist", 0.1),
             ["sunlit"] = ("lensman", 0.1),

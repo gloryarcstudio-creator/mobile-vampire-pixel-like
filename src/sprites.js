@@ -4848,6 +4848,47 @@ function mkSentry(f, horn) {
   }
   return PF.outline(p);
 }
+// Каменная тура: a rook off a giant's chessboard, old ivory-coloured marble: a ringed foot on a green felt pad, a waisted
+// body with moss in the joints, a collar, a crown of merlons with the dark well of the tower in it, and two arrow slits for
+// eyes. 0 calm, the slits barely smouldering; 1 taking aim, they blaze; 2 sliding, she leans back; 3 stuck askew, cracked, the slits dark
+const ROOKST = ['#2b2430', '#5c5058', '#8f8078', '#c2b498', '#ece2c4'];
+function mkCastle(f) {
+  const w = 38, h = 37, p = PF.create(w, h), c = 19, T = ROOKST;
+  const row = (y, r, sq, ramp, o) => { PF.box(p, c - r, y, r * 2, sq, ramp, { r: Math.min(1.6, sq / 2), contrast: 0.9, bias: 0.4, ...o }); };
+  // the body first, lathe-turned: wide at the foot, narrow at the waist, flaring under the collar
+  for (let y = 12; y < 29; y++) {
+    const u = (y - 12) / 16, r = 6.4 + 2.7 * u * u + 0.9 * Math.max(0, 1 - u * 4);
+    for (let x = Math.floor(c - r); x < c + r; x++) {
+      const n = (x + 0.5 - c) / r; if (n < -1 || n > 1) continue;
+      let t = 0.62 - n * 0.55 - n * n * 0.25; if (n < -0.72) t -= 0.22;   // lit from the left, its own shadow on the right
+      const j = (y - 12) % 5 === 4 || (x + (Math.floor((y - 12) / 5) % 2 ? 3 : 0)) % 6 === 0 && Math.abs(n) < 0.95;   // courses of stone
+      PF.px(p, x, y, T[Math.max(0, Math.min(4, Math.round(t * 4 + ((x + y) % 2 ? 0.2 : -0.2)) - (j ? 1 : 0)))]);
+    }
+  }
+  // the foot: two rings and the felt pad
+  row(27.4, 10.4, 3, T); row(30, 12, 4, T);
+  for (let x = c - 11; x < c + 11; x++) PF.px(p, x, 34, x % 5 === 0 ? '#1d4a34' : '#2e6a48');
+  // the collar and the crown, the well of the tower dark inside it, the far merlons in its shade
+  row(10.4, 8.4, 2.6, T);
+  PF.box(p, c - 9.4, 4.4, 18.8, 6.4, T, { r: 1.4, contrast: 0.9, bias: 0.38 });
+  PF.ellipse(p, c, 4.6, 8.6, 2.6, [T[0], T[0], T[1]], { flat: 0.1, rim: false });
+  for (const x of [-5.4, 0.2]) PF.box(p, c + x, 1.2, 3.6, 3, T.slice(0, 4), { r: 0.4, flat: 0.3, rim: false });
+  for (const [x, b] of [[-9.6, 0.5], [-2.7, 0.62], [4.4, 0.3]]) { PF.box(p, c + x, 2, 5.4, 4.8, T, { r: 0.6, contrast: 0.6, bias: b, rim: false }); PF.line(p, c + x + 0.6, 2, c + x + 4.2, 2, T[4]); }
+  PF.line(p, c - 8, 7.6, c + 7, 7.6, T[2]);
+  // the slits
+  const eye = [['#5a2410', '#a8481c'], ['#ffb03a', '#fff0b0'], ['#ff9a2a', '#ffe08a'], ['#1a1218', '#1a1218']][f];
+  for (const x of [-3.6, 2.6]) { for (let y = 14; y < 20; y++) PF.px(p, c + x, y, T[0]); for (let y = 14; y < 20; y++) PF.px(p, c + x - 1, y, T[1]); for (let y = 15; y < 19; y++) PF.px(p, c + x, y, y === 16 || y === 17 ? eye[1] : eye[0]); }
+  // moss, a chipped merlon, old cracks
+  for (const [x, y] of [[-10, 30], [-9, 29], [-8, 30], [-9, 31], [-7, 29], [8, 32], [9, 31], [-8, 11], [-7, 12]]) PF.px(p, c + x, y, (x + y) % 2 ? R.moss[2] : R.moss[1]);
+  PF.px(p, c + 9, 2, null); PF.px(p, c + 8, 2, null); PF.px(p, c + 9, 3, null);
+  for (const [x, y] of [[4, 21], [5, 22], [5, 23], [6, 24]]) PF.px(p, c + x, y, T[0]);
+  if (f === 3) for (const [x, y] of [[-5, 7], [-4, 8], [-4, 9], [-3, 10], [-3, 11], [-2, 12], [-1, 13], [-1, 20], [0, 21], [0, 22], [-1, 23], [-2, 24], [-2, 25], [1, 23], [2, 24], [3, 25], [3, 26], [6, 8], [7, 9]]) PF.px(p, c + x, y, T[0]);
+  const lean = [0, 0, -0.14, 0.3][f];   // leaning on her foot
+  if (!lean) return PF.outline(p);
+  const q = PF.create(w, h), up = f === 3 ? 0.12 : 0;   // stuck askew, the back of her foot is off the ground
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = p.px[y * w + x]; if (v) { const X = x + Math.round((34 - y) * lean), Y = y + (up ? Math.round((x - c - 8) * up) : 0); if (X >= 0 && X < w && Y >= 0 && Y < h) { q.px[Y * w + X] = v; } } }
+  return PF.outline(q);
+}
 // Самострельщик: a skeleton of the garrison in a padded wine-red jack and an iron sallet, a heavy crossbow on his shoulder
 // and its forked stand slung on his back, a bolt case at his hip. `set` (arbalistSet): the crossbow on its stand
 // pointing ahead, a quarrel laid in, he crouches behind it with a hand on the long trigger (frame 1: the trigger drawn
@@ -8909,6 +8950,7 @@ const SPRITES = {
   sentry:   { n: 4, make: f => mkSentry(f) },
   bannerman: { n: 4, make: mkBannerman },
   convict: { n: 4, make: f => mkConvict(f) },
+  castle: { n: 4, make: f => mkCastle(f) },
   arbalist: { n: 4, make: f => mkArbalist(f) },
   arbalistSet: { n: 2, make: f => mkArbalist(f, 'set') },
   arbalistSpan: { n: 2, make: f => mkArbalist(f, 'span') },

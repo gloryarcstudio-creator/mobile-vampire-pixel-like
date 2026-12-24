@@ -334,7 +334,7 @@ namespace Twilight.Core
         // A beaten foe bursts into chunks of its own sprite: they fly out, bounce and settle, then fade. Each kind leaves
         // a mark on the ground for a few seconds: bones, a splat, a scorch, frost or a small stain. Spirits rise and thin
         // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
-        static readonly JsMap<string> DEATH_KIND = new JsMap<string> { ["skeleton"] = "bones", ["slime"] = "splat", ["ooze"] = "splat", ["mudling"] = "splat", ["toad"] = "splat", ["kikimora"] = "splat", ["wraith"] = "spirit", ["wisp"] = "spirit", ["dusklord"] = "spirit", ["cinder"] = "scorch", ["beetle"] = "scorch", ["brooder"] = "scorch", ["emberEgg"] = "scorch", ["bloater"] = "scorch", ["imp"] = "scorch", ["ashgolem"] = "scorch", ["frostling"] = "frost", ["icegolem"] = "frost", ["archer"] = "bones", ["bannerman"] = "bones", ["convict"] = "bones", ["armored"] = "rust", ["irongolem"] = "rust", ["necro"] = "bones", ["worm"] = "scorch", ["yeti"] = "frost", ["miner"] = "bones", ["shardling"] = "frost", ["gemeater"] = "frost", ["gemeater2"] = "frost", ["gemeater3"] = "frost", ["crystalgolem"] = "frost", ["ringer"] = "frost", ["shieldman"] = "frost", ["frostwitch"] = "frost", ["shieldmanCracked"] = "frost", ["shieldmanBare"] = "frost", ["sandling"] = "sand", ["blower"] = "sand", ["sandgolem"] = "sand" };
+        static readonly JsMap<string> DEATH_KIND = new JsMap<string> { ["skeleton"] = "bones", ["slime"] = "splat", ["ooze"] = "splat", ["mudling"] = "splat", ["toad"] = "splat", ["kikimora"] = "splat", ["wraith"] = "spirit", ["wisp"] = "spirit", ["dusklord"] = "spirit", ["cinder"] = "scorch", ["beetle"] = "scorch", ["brooder"] = "scorch", ["emberEgg"] = "scorch", ["bloater"] = "scorch", ["imp"] = "scorch", ["ashgolem"] = "scorch", ["frostling"] = "frost", ["icegolem"] = "frost", ["archer"] = "bones", ["bannerman"] = "bones", ["convict"] = "bones", ["armored"] = "rust", ["irongolem"] = "rust", ["necro"] = "bones", ["worm"] = "scorch", ["yeti"] = "frost", ["miner"] = "bones", ["shardling"] = "frost", ["gemeater"] = "frost", ["gemeater2"] = "frost", ["gemeater3"] = "frost", ["crystalgolem"] = "frost", ["ringer"] = "frost", ["shieldman"] = "frost", ["frostwitch"] = "frost", ["shieldmanCracked"] = "frost", ["shieldmanBare"] = "frost", ["castle"] = "rubble", ["sandling"] = "sand", ["blower"] = "sand", ["sandgolem"] = "sand" };
         static Chunks chunksOf(string name)
         {   // the sprite cut into small blocks that have something in them
           if (chunkCache.TryGetValue(name, out var cached)) return cached;
@@ -515,7 +515,7 @@ namespace Twilight.Core
             }
           }
           if (kind == "debris" || f.apart) return;   // (a knight whose helmet rolled aside: helmLie draws his plates)
-          marks.Add(new DeathMark { kind = kind, x = f.x, y = feet, t = 0, life = kind == "bones" || kind == "rust" ? 4.5 : 3, col = ENEMY_BLOOD.TryGetValue(f.sprite, out var bc) ? bc : "#c8c0b0", seed = hash(seed, 9), big = big });
+          marks.Add(new DeathMark { kind = kind, x = f.x, y = feet, t = 0, life = kind == "bones" || kind == "rust" || kind == "rubble" ? 4.5 : 3, col = ENEMY_BLOOD.TryGetValue(f.sprite, out var bc) ? bc : "#c8c0b0", seed = hash(seed, 9), big = big });
           if (marks.Count > 80) marks.RemoveAt(0);
         }
         // a spinning blade (axe, sickle) in eighth turns, with two faint ghosts a turn-step behind it: the whirl reads as a blur
@@ -636,6 +636,7 @@ namespace Twilight.Core
                 pxEllipse(l, hx, sy - 1, 3, 2, "#6c4029"); l.fillStyle = "#93613d"; l.fillRect(hx - 2, sy - 3, 3, 1);
                 l.fillStyle = "#22130e"; l.fillRect(hx - 1, sy - 1, 3, 1);   // the visor slit
               }
+            } else if (m.kind == "rubble") { castleHeap(m, sx, sy, sc);   // Каменная тура
             } else {   // a small stain in the foe's colour
               l.globalAlpha = a * 0.55;
               pxEllipse(l, sx, sy, (3 + m.seed * 2) * sc, 1.4 * sc, m.col, m.seed);

@@ -775,6 +775,7 @@ namespace Twilight.Core
             if (T(d.dive)) { e.state = "sky"; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
             if (T(d.shield)) e.shield = d.shield.hits;   // Ледяной щитоносец: shots left before the slab bursts
             if (T(d.egg)) e.hatchT = d.egg.hatch;   // Жаркое яйцо: seconds until it hatches
+            if (T(d.rank)) s.castleSeen++;
             if (T(d.elk)) e.calm = true;   // Сохатый: minding nobody until something strikes it
             s.enemies.Add(e);
             return e;

@@ -1678,6 +1678,7 @@ namespace Twilight.Core
             l.fillRect(cx - r - 1, cy, 2, 1); l.fillRect(cx + r, cy, 2, 1); l.fillRect(cx, cy - r - 1, 1, 2); l.fillRect(cx, cy + r, 1, 2);
             if (k < 0.4) { l.fillStyle = "#ffffff"; l.fillRect(cx, cy, 1, 1); }
             l.globalAlpha = 1;
+          } else if (f.type == "castlecrack") { castleCrackFx(f, X, Y);
           } else if (f.type == "ballhit") {   // Каторжник's ball smacks into one of his own: a grey-white burst at the ball,
             // up where it flies, and chips of stone flung out
             var k = f.t / f.life; double cx = Round(X(f.x)); double cy = Round(Y(f.y)) - 10; var r = 3 + Round(6 * Sqrt(k));

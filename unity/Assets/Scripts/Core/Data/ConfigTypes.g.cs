@@ -3133,6 +3133,7 @@ namespace Twilight.Core
         public EnemyDefBanner banner;
         public EnemyDefChainBall chainBall;
         public EnemyDefSiege siege;
+        public EnemyDefRank rank;
         public EnemyDefEat eat;
         public EnemyDefChain chain;
         public EnemyDefRing ring;
@@ -3707,6 +3708,34 @@ namespace Twilight.Core
         public double gap = double.NaN;
         public double max = double.NaN;
         public double nose = double.NaN;
+    }
+
+    public sealed partial class EnemyDefRank
+    {
+        public double cell = double.NaN;
+        public double hop = double.NaN;
+        public double air = double.NaN;
+        public double lead = double.NaN;
+        public double lane = double.NaN;
+        public double near = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double gap = double.NaN;
+        public double tell = double.NaN;
+        public double speed = double.NaN;
+        public double min = double.NaN;
+        public double past = double.NaN;
+        public double far = double.NaN;
+        public double foe = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double kb = double.NaN;
+        public double bite = double.NaN;
+        public double jam = double.NaN;
+        public double cut = double.NaN;
+        public double frail = double.NaN;
+        public double crack = double.NaN;
+        public double max = double.NaN;
     }
 
     public sealed partial class EnemyDefEat

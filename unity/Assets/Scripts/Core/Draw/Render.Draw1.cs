@@ -1063,6 +1063,8 @@ namespace Twilight.Core
           l.setLineDash(new double[] {  });
         }
 
+        for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].rank) && T(e.state)) castleLane(s, e, X, Y); }   // Каменная тура: the squares of her slide
+
         // the Dusk Lord fading into the dark: a pool of shadow gathers where he will step out, beside the hero
         for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
           if (e.state != "fade" || !T(ENEMIES[e.type].lord)) continue;

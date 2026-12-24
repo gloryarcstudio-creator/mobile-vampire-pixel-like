@@ -77,6 +77,7 @@ namespace Twilight.Parity
         {
             var parts = g.Split(':');
             if (parts[0] == "find") { Config.CONFIG.props.drops = new[] { new CfgPropsDrop { _0 = parts[1], _1 = 1 } }; return; }   // --give find:seine: every lantern holds this find
+            if (parts[0] == "soon") { Config.ENEMIES[parts[1]].from = 5; Config.ENEMIES[parts[1]].weight *= 4; return; }   // --give soon:castle: this foe from the start, and often
             if (parts[0] == "often") { Config.CONFIG.elite.every = double.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture); s.nextElite = Config.CONFIG.elite.every; return; }   // --give often:15: an elite every 15 s
             if (parts[0] == "trait") { foreach (var k in new List<string>(Config.CONFIG.elite.traits.Keys)) if (k != parts[1] && k != "ward") Config.CONFIG.elite.traits.Remove(k); return; }   // --give trait:rewind: elites get only this gift (or the ward, where it can't)
             if (parts[0] == "omen") { s.omenOffer = new List<string> { parts[1] }; Sim.takeOmen(s, 0); s.events.Clear(); return; }   // --give omen:strew: an omen kept from the start

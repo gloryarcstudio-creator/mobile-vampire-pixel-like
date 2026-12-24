@@ -2106,6 +2106,18 @@ const ENEMIES = {
   arbalist: { name: 'Самострельщик',   sprite: 'arbalist', hp: 44,  speed: 20, dmg: 6,  r: 6,  xp: 6, from: 300, weight: 1.1,
               siege: { keep: 80, near: 150, first: 2, every: 5, set: 0.6, aim: 1.3, lock: 0.45, turn: 2.2, len: 320, speed: 500,
                        w: 3, dmg: 12, foe: 30, kb: 80, reload: 2.2, shots: 2, pack: 0.6, gap: 1.5, max: 2, nose: 8 } },
+  // a tower off a giant's chessboard, as tall as a man and all of stone: no blow moves it, and a whole one takes only `cut` of
+  // each. It goes as a rook does, straight along a row or a column: a hop of `cell` (`air` s in the air), then `hop` s of rest, first
+  // the way that brings it onto the hero's row or column (it reckons where he will be `lead` s on). Standing on his line
+  // (off it by less than `lane`) and within `near`, it takes aim for `tell` s: the squares it is about to cross light up. Then
+  // it slides along them at `speed`, `past` beyond him (`min`..`far` in all), crushing every foe on the way (`foe` + `part` of
+  // its health, `elite` of an elite's, thrown aside by `kb`), breaking lanterns, and hitting the hero for `bite` × its blow if he
+  // is still on them. It ends the slide stuck askew for `jam` s, taking `frail` × each blow. A guardian or another tower in its
+  // way stops it short, and it cracks (`crack` of its health). `every` s between slides, `gap` s between any two towers' slides;
+  // at most `max` of them about.
+  castle:   { name: 'Каменная тура',   sprite: 'castle', hp: 80,  speed: 19, dmg: 11, r: 8,  xp: 9, from: 260, weight: 1.1,
+              rank: { cell: 15, hop: 0.8, air: 0.28, lead: 0.4, lane: 6, near: 140, first: 1.5, every: 2.4, gap: 0.8, tell: 0.85, speed: 190,
+                      min: 60, past: 55, far: 190, foe: 36, part: 0.35, elite: 0.15, kb: 190, bite: 1.6, jam: 1.7, cut: 0.4, frail: 1.7, crack: 0.6, max: 2 } },
   // Crystal mines
   shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
   // a stone glutton that goes for the experience lying about rather than the hero: a gem within `range` that the hero
@@ -2364,6 +2376,7 @@ const LORE = {
   ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
   bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
   arbalist: 'Стоял на стене заставы у станкового самострела и не ушёл с поста, когда застава пала. Теперь таскает самострел с собой, а завидев живого, ставит его на рогатину и целится: красная линия показывает, куда полетит болт. За миг до выстрела линия замирает. Тяжёлый болт пробивает всех на своём пути, и мертвецы на линии тоже падают.',
+  castle: 'Великаны играли в шахматы на плацу заставы и бросили партию, когда пришла тьма. Тура с их доски ходит до сих пор, и только по прямой. Встанешь с ней на одну линию, она прицелится, и по земле лягут клетки: через миг она пронесётся по ним и раздавит всякого, кто не сошёл, хоть своего. С разгона она застревает между плит. Тогда её и бей: целый камень гасит больше половины удара.',
   convict: 'Умер в подвале заставы, прикованный к чугунному ядру, и так и не снял кандалов. Волочит ядро за собой, а подойдя, раскручивает его на цепи вокруг себя: красный круг на земле показывает, где оно пролетит. Ядру всё равно, кого бить, и мертвецы на его пути разлетаются. Раскрутившись, он шатается и пропускает удары.',
   sentry: 'Стоял в дозоре, когда застава пала, и до сих пор обходит стены с фонарём. Идёт мимо, светя перед собой. Попадёшь в свет, он заметит, остановится и затрубит в рог, и из-под плит встанет гарнизон. Пока трубит, его можно успеть сразить.',
   necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
@@ -2409,9 +2422,9 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов.',
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Каменная тура ездит только прямо и давит всех на своей линии. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов.',
     cost: 500, unlockAt: 840, alarm: true, watch: true, mill: true, pendulum: true,
-    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict', 'arbalist'], from: { wraith: 160, troll: 260 },
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict', 'arbalist', 'castle'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
@@ -2753,6 +2766,7 @@ const TIPS = {
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
   bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },
   arbalist: { run: true, text: 'Самострельщик целится: красная линия показывает, куда полетит болт. Когда она замрёт, шагни в сторону. Болт пробивает и врагов на линии' },
+  castle: { run: true, text: 'Каменная тура ходит прямо, как в шахматах. Она прицелилась: шагни вбок с клеток, и она проедет мимо, давя врагов. Пока она стоит накренившись, удары по ней больнее' },
   convict: { run: true, text: 'Каторжник раскручивает ядро: красный круг показывает, где оно пролетит. Отойди за круг или прижмись к нему вплотную, а потом бей, пока он шатается' },
   sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
@@ -2926,6 +2940,7 @@ const ACHIEVEMENTS = {
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150, maps: ['ruins'] },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150, maps: ['marsh'] },
+  castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },
   duneSong:  { name: 'Голос песков',     text: 'Открой под барханами два сундука за один забег', stat: 'bkhRich', goal: 2, gold: 150, maps: ['dunes'] },
   avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150, maps: ['pass'] },

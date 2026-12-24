@@ -46,6 +46,17 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     for (const G of s.gaggles) if (G.id % 3 && G.st !== 'flee' && G.st !== 'rest') for (const e of s.enemies) if (e.gan === G.id && !e.dead) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
     if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
   }
+  if (!h.fly) for (const e of s.enemies) {   // Каменная тура: of three he steps off the lane of two and stands in the way of the third; he walks onto the line of one ready to slide
+    if (e.dead || e.rankCd === undefined) continue;
+    const dx = e.x - h.x, dy = e.y - h.y;
+    if (e.state === 'rankset' || e.state === 'rankrun') {
+      const off = e.cdx ? dy : dx;
+      if (Math.abs(off) > 24 || Math.hypot(dx, dy) > 200) continue;
+      if (e.id % 3 === 0) return { x: 0, y: 0 };
+      const sg = off > 0 ? -1 : 1; return e.cdx ? { x: 0, y: sg } : { x: sg, y: 0 };
+    }
+    if (!e.state && e.rankCd < 0.5 && Math.hypot(dx, dy) < 110 && Math.min(Math.abs(dx), Math.abs(dy)) > 3) return Math.abs(dx) < Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+  }
   if (toToy && !h.fly) {
     let e = null, bd = 130;
     for (const q of s.enemies) { if (q.dead || q.trait !== 'toy' || (q.toySt !== 'run' && q.toySt !== 'rest')) continue; const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd) { bd = d; e = q; } }

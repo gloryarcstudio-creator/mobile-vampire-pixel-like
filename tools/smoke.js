@@ -7713,6 +7713,46 @@ const META = {
       && convT.hug.hits === 0 && convT.hug.lost === 0 && convT.out.hits === 0 && convT.out.lost === 0 && convT.out.whirls === 1
       && convT.kin.foes === 1 && convT.kin.kin === 35 && convT.ring.frail === 15
       && /^whirlup@0\.00,whirl@0\.90,.*dizzy@3\.1\d,whirlup@4\.0\d,whirl@4\.9\d/.test(convT.two.ev) && convT.two.whirls === 2 && convT.sprites === '28,28,28,10', JSON.stringify(convT));
+  // Каменная тура (ruins): she hops a square of 15 at a time along one axis only, first onto the hero's row; on his line she
+  // takes aim 0.85 s, then slides down it 55 past him: he is struck once if he stays (18), not if he steps off; a foe in the
+  // way is crushed (36 + 35% of its health) and thrown aside, an elite loses 15%; she stands askew 1.7 s and takes 1.7 of a
+  // blow, whole only 0.4; two head-on both crack, a guardian stops her unhurt; fear breaks her aim; at most two at once
+  const castleT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.castle.rank, r = {};
+    const mk = () => { const g = createGame(5, { map: 'ruins' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4; g.rng = () => 0.5; h.dirX = 1; h.dirY = 0; return g; };
+    const tower = (g, x, y, cd = 0) => { const e = S.spawnEnemy(g, 'castle', g.hero.x + x, g.hero.y + y); e.rankCd = cd; e.ckT = 0.2; e.ckA = 0; e.ckV = 0; e.speed = S.ENEMIES.castle.speed; return e; };
+    const run = (g, sec, each) => { const ev = []; for (let i = 0; i < sec * 60; i++) { S.stepGame(g, 1 / 60, each ? each(i) || { x: 0, y: 0 } : { x: 0, y: 0 }); for (const k of g.events) if (/^castle/.test(k)) ev.push(k.slice(6) + '@' + (i / 60).toFixed(2)); g.events.length = 0; g.xp = 0; g.offer = null; } return ev.join(); };
+    { // the walk: straight, a square at a time, the nearer way onto his row
+      const g = mk(), e = tower(g, 70, 40, 1e9); let both = 0, px = e.x, py = e.y, one = null; const y0 = e.y;
+      run(g, 3.4, i => { if (Math.abs(e.x - px) > 0.01 && Math.abs(e.y - py) > 0.01) both++; px = e.x; py = e.y; if (one === null && y0 - e.y > 1 && !(e.ckA > 0)) one = +(y0 - e.y).toFixed(1); });
+      r.walk = [both, one, +(e.y - g.hero.y).toFixed(1), +(e.x - g.hero.x).toFixed(1)]; }
+    { // he stands on her line, a skeleton and an elite in the way
+      const g = mk(), h = g.hero, e = tower(g, -60, 0), k = S.spawnEnemy(g, 'skeleton', h.x - 30, h.y + 3); k.speed = 0; k.dmg = 0; k.hp = k.maxHp = 400;
+      const el = S.spawnEnemy(g, 'skeleton', h.x + 30, h.y - 3); el.elite = true; el.speed = 0; el.dmg = 0; el.hp = el.maxHp = 1000; const x0 = e.x, hy = k.y; let draws = 0;
+      r.ev = run(g, 4, i => { if (i % 7 === 0) { S.renderer.draw(g, null, 0.5, 0); draws++; } if (e.state === 'rankset' && !r.set) r.set = [e.cdx, e.cdy, Math.round(e.lineL)].join();
+        if (e.state === 'rankjam' && !r.jam) { r.jam = +(e.x - x0).toFixed(0); const hp = e.hp; g.dmgSrc = 'bolt'; S.damageEnemy(g, e, 10, 0, 0, 0); g.dmgSrc = null; r.frail = +(hp - e.hp).toFixed(1); } });
+      r.stay = [g.castleHits, +(1e4 - h.hp).toFixed(1), g.castleRuns, g.castleTrod, 400 - k.hp, k.y - hy > 1, Math.round(1000 - el.hp), draws > 20];
+      const hp = e.hp; g.dmgSrc = 'bolt'; S.damageEnemy(g, e, 10, 9, 0, 900); g.dmgSrc = null; r.cut = [+(hp - e.hp).toFixed(1), g.events.includes('clank')]; const ex = e.x; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.still = Math.abs(e.x - ex) < 1.5; }
+    { // he steps off: she runs by and fells the rats behind him
+      const g = mk(), h = g.hero, e = tower(g, 0, -60); for (let i = 0; i < 3; i++) { const k = S.spawnEnemy(g, 'rat', h.x + i * 5 - 5, h.y + 30); k.speed = 0; k.dmg = 0; }
+      run(g, 3, () => (e.state === 'rankset' && Math.abs(h.x - e.x) < 24 ? { x: 1, y: 0 } : { x: 0, y: 0 })); r.aside = [g.castleHits, g.castleKills, g.castleBest, +(1e4 - h.hp).toFixed(1)]; }
+    { // head-on, and against a guardian
+      const g = mk(), h = g.hero, a = tower(g, -60, 0), b = tower(g, 40, 0, 1e9); a.hp = a.maxHp = b.hp = b.maxHp = 1000; b.ckT = 1e9; r.two = run(g, 1.8).replace(/@[\d.]+/g, ''); r.crack = [Math.round(1000 - a.hp), Math.round(1000 - b.hp), a.state, b.state, g.castleCracks];
+      const g2 = mk(), c = tower(g2, -60, 0), bo = S.spawnEnemy(g2, 'irongolem', g2.hero.x + 30, g2.hero.y); c.hp = c.maxHp = 1000; bo.speed = 0; bo.slamCd = bo.throwCd = 1e9; const b0 = bo.hp; run(g2, 1.7); r.boss = [Math.round(1000 - c.hp), b0 === bo.hp, c.state]; }
+    { const g = mk(), e = tower(g, -60, 0); run(g, 0.3); const st = e.state; e.fearT = 2; run(g, 0.2); r.fear = [st, e.state, g.castleRuns]; }
+    { const g = mk(); g.t = 600; g.rng = Math.random; g.spawnAcc = 0; const D = S.ENEMIES.castle, w = D.weight; D.weight = 1e6; for (let i = 0; i < 60 * 12; i++) { g.hero.hp = 1e4; g.spawnAcc += 1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; g.xp = 0; g.offer = null; } D.weight = w; r.cap = g.enemies.filter(o => !o.dead && o.type === 'castle').length; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('castle')).map(([id]) => id).join();
+    r.spr = [0, 1, 2, 3].map(i => { const c = S.renderer.sprite('castle', i); return c.width + 'x' + c.height; }).join();
+    return r;
+  });
+  check('Каменная тура: ходит клетками только прямо, встаёт на линию героя, целится и проносится по ней; давит врагов и героя на линии, но не того, кто сошёл; застряв, получает больше; две тура об туру трескаются, страж её останавливает; не больше двух сразу',
+    castleT.walk[0] === 0 && Math.abs(castleT.walk[1] - 15) < 1 && Math.abs(castleT.walk[2]) < 1 && castleT.set === '1,0,115'
+      && /^set@0\.00,run@0\.8\d,crush@\d\.\d\d,hit@\d\.\d\d,crush@\d\.\d\d,jam@1\.\d\d,up@3\.\d\d/.test(castleT.ev) && Math.abs(castleT.jam - 115) < 4
+      && JSON.stringify(castleT.stay) === '[1,17.6,1,2,176,true,150,true]' && castleT.frail === 17 && JSON.stringify(castleT.cut) === '[4,true]' && castleT.still
+      && JSON.stringify(castleT.aside) === '[0,3,3,0]' && castleT.two === 'set,run,hit,crack,jam,jam' && castleT.crack[0] === 600 && castleT.crack[1] === 600 && castleT.crack[2] === 'rankjam' && castleT.crack[3] === 'rankjam' && castleT.crack[4] === 1
+      && castleT.boss[0] === 600 && castleT.boss[1] && castleT.boss[2] === 'rankjam' && castleT.fear[0] === 'rankset' && castleT.fear[1] === null && castleT.fear[2] === 0 && castleT.cap === 2 && castleT.where === 'ruins' && castleT.spr === '38x37,38x37,38x37,38x37', JSON.stringify(castleT));
   // Пыльник (dunes) zigzags as it comes, like a bat, but stays on the sand (`whirl`, a funnel takes it); the convict's ball
   // has a name of its own (`chainBall`): sharing `whirl` once made sandlings walk straight at the hero and gave their page
   // a blank «Ядро» row

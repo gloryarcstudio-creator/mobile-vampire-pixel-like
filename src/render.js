@@ -290,7 +290,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', bloater: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', castle: 'rubble', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -463,7 +463,7 @@ function createRenderer(canvas) {
       });
     }
     if (kind === 'debris' || f.apart) return;   // (a knight whose helmet rolled aside: helmLie draws his plates)
-    marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' || kind === 'rust' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
+    marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' || kind === 'rust' || kind === 'rubble' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
     if (marks.length > 80) marks.shift();
   }
   // a spinning blade (axe, sickle) in eighth turns, with two faint ghosts a turn-step behind it: the whirl reads as a blur
@@ -577,6 +577,14 @@ function createRenderer(canvas) {
           const hx = Math.round(sx + (m.seed - 0.5) * 6);
           pxEllipse(l, hx, sy - 1, 3, 2, '#6c4029'); l.fillStyle = '#93613d'; l.fillRect(hx - 2, sy - 3, 3, 1);
           l.fillStyle = '#22130e'; l.fillRect(hx - 1, sy - 1, 3, 1);   // the visor slit
+        }
+      } else if (m.kind === 'rubble') {   // Каменная тура: a heap of marble blocks, one with a merlon still on it
+        pxEllipse(l, sx, sy + 1, 10 * sc, 2.8 * sc, 'rgba(30,24,34,0.45)', m.seed);
+        for (let i = 0; i < 8; i++) {
+          const q = hash(i, Math.floor(m.seed * 999)), w = (3 + i % 3) * sc, bx = Math.round(sx + ((i + 0.5) / 8 - 0.5) * 20 * sc), by = Math.round(sy - (1 - Math.abs(i - 3.5) / 3.5) * 5 * sc + q * 3);
+          l.fillStyle = '#2b2430'; l.fillRect(bx - 1, by - 1, w + 2, 3 * sc + 2);
+          l.fillStyle = i % 3 === 0 ? '#8f8078' : '#c2b498'; l.fillRect(bx, by, w, 3 * sc);
+          l.fillStyle = '#ece2c4'; l.fillRect(bx, by, w - 1, sc);
         }
       } else {   // a small stain in the foe's colour
         l.globalAlpha = a * 0.55;
@@ -2256,6 +2264,38 @@ function createRenderer(canvas) {
     l.fillStyle = 'rgba(12,8,30,0.32)';
     l.fillRect(Math.round(x) - hw, Math.round(y) - 1, hw * 2, 3);
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
+  }
+
+  // Каменная тура (ENEMIES.castle.rank): 0 standing or hopping, 1 taking aim, 2 sliding (leaning back, but upright on her way up
+  // or down the screen), 3 stuck askew; how high the hop carries her; and the squares she is about to slide over, two abreast as
+  // wide as the slide hits: they light up one after another away from her, redden as she is about to go, and go out behind her
+  function castleFrame(a, ice) { return a.state === 'rankset' ? (ice ? 0 : 1) : a.state === 'rankrun' ? (a.cdx ? 2 : 1) : a.state === 'rankjam' ? 3 : 0; }
+  function castleLift(a, K) { return a.ckA > 0 ? Math.round(Math.sin(Math.PI * (1 - a.ckA / K.air)) * 7) : 0; }
+  function castleLane(s, e, X, Y) {
+    const K = ENEMIES[e.type].rank, run = e.state === 'rankrun', jam = e.state === 'rankjam', q = e.r + s.hero.r;
+    if ((!run && !jam && e.state !== 'rankset') || !(e.lineL > 0)) return;
+    const fade = jam ? 1 - (K.jam - e.stateT) / 0.45 : 1;
+    if (fade <= 0) return;
+    const k = e.state === 'rankset' ? 1 - e.stateT / K.tell : 1, n = Math.ceil((e.lineL + e.r) / q), gone = (e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy;
+    const hot = run || (!jam && k > 0.6 && Math.floor(s.t * 16) % 2 === 0);
+    for (let i = 0; i < n; i++) {
+      const lit = Math.min(1, (k * 1.7 - i / n) * 5);
+      if (lit <= 0) break;
+      const left = run || jam ? Math.max(0, Math.min(1, ((i + 1) * q - gone) / q + 0.6)) : 1;   // behind her they go out
+      const al = lit * fade * (run || jam ? 0.25 + 0.75 * left : 1);
+      for (const side of [-1, 0]) {
+        const u0 = i * q, v0 = side * q, x0 = e.cdx ? e.lineX + e.cdx * u0 : e.lineX + v0, y0 = e.cdx ? e.lineY + v0 : e.lineY + e.cdy * u0;
+        const x1 = e.cdx ? x0 + e.cdx * q : x0 + q, y1 = e.cdx ? y0 + q : y0 + e.cdy * q;
+        const px = Math.round(Math.min(X(x0), X(x1))), py = Math.round(Math.min(Y(y0), Y(y1))) + 10, w = Math.round(Math.max(X(x0), X(x1))) - px, hh = Math.round(Math.max(Y(y0), Y(y1))) + 10 - py;
+        const light = (i + side) % 2 === 0;
+        l.globalAlpha = al * (light ? 0.5 : 0.42);
+        l.fillStyle = light ? (hot ? '#ffb49a' : '#ece2c4') : (hot ? '#6a1c24' : '#2b2430');
+        l.fillRect(px, py, w, hh);
+        l.globalAlpha = al * 0.35; l.fillStyle = light ? '#ffffff' : '#120a1c';   // a bevel, so that each reads as a slab
+        l.fillRect(px, py, w, 1); l.fillRect(px, py, 1, hh);
+      }
+    }
+    l.globalAlpha = 1;
   }
 
   // Каторжник: his iron ball on its chain. Walking (or reeling), it drags along the ground behind him; winding up, it
@@ -7010,6 +7050,8 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].rank && e.state) castleLane(s, e, X, Y);   // Каменная тура: the squares of her slide
+
     // the Dusk Lord fading into the dark: a pool of shadow gathers where he will step out, beside the hero
     for (const e of s.enemies) {
       if (e.state !== 'fade' || !ENEMIES[e.type].lord) continue;
@@ -8214,7 +8256,7 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
@@ -8227,6 +8269,7 @@ function createRenderer(canvas) {
         + (a.net && s.seine ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
         + (a.ride ? riderLift(s, a) : 0)   // Шальной ковёр: hopping on, aboard, hopping off or falling
+        + (d.rank && !ice ? castleLift(a, d.rank) : 0)   // Каменная тура: hopping to the next square
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
@@ -8247,7 +8290,7 @@ function createRenderer(canvas) {
         const doll = a.matN > 0 ? CONFIG.elite.traits.matry.n - a.matN : -1, k1 = (sz.w > 24 ? 1.5 : 2) * (a.grow || 1);   // Элита-матрёшка: which of her shells she has on
         const k = doll >= 0 ? 1 : k1, list = SP[heave ? 'yetiHeave' : d.sprite], im = doll >= 0 ? SP.matry[doll] : list[((hfr % list.length) + list.length) % list.length];   // Ненасытная элита grows on its meals
         const whirl = a.toySt === 'spin' && !ice;   // Заводная элита: spinning like a top
-        const flip = whirl ? Math.cos(s.t * 24) < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
+        const flip = whirl ? Math.cos(s.t * 24) < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
         glow(sx, sy, Math.round(26 * (a.grow || 1)), `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
@@ -8389,10 +8432,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const flip = d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -8544,6 +8587,12 @@ function createRenderer(canvas) {
           l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
         }
       }
+      if (d.rank && (a.state === 'rankset' || a.state === 'rankrun') && !ice) {   // Каменная тура: her slits blaze, brighter as she is about to go
+        const k = a.state === 'rankrun' ? 1 : 1 - a.stateT / d.rank.tell;
+        l.globalCompositeOperation = 'lighter';
+        for (const o of [-3, 3]) glow(sx + jit + o, py - 2, 5 + 4 * k, 'rgba(255,170,60,A)', (0.3 + 0.4 * k) * (0.85 + 0.15 * Math.sin(s.t * 22)));
+        l.globalCompositeOperation = 'source-over';
+      } else if (d.rank && a.state === 'rankjam' && !ice) dazeStars(sx + (flip ? -9 : 9), py - 21, s.t * 5 + a.phase, 1);   // stuck: little stars over her crown
       if (d.chainBall) {
         convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
         if (a.state === 'dizzy' && !ice) {   // reeling after the whirl: three little stars wheel round his head
@@ -8753,6 +8802,9 @@ function createRenderer(canvas) {
         const P = d.siege, lock = e.stateT <= P.lock, k = Math.min(1, Math.max(0, 1 - (e.stateT - P.lock) / (P.aim - P.lock))), len = P.len * PPU, ex = X(e.x), ey = Y(e.y);
         if (onScreen(ex, ey, len)) edges(ex, ey, Math.cos(e.aimA), Math.sin(e.aimA), P.nose * PPU, len, 0, lock ? (Math.floor(s.t * 16) % 2 ? '255,236,190' : '255,56,40') : '255,70,90',
           lock ? 0.95 : 0.25 + 0.45 * k, lock ? [] : [5, 3], lock ? 0 : -s.t * 46);
+      } else if (d.rank && (e.state === 'rankset' || e.state === 'rankrun')) {   // Каменная тура: a red edge along the squares of her slide
+        const k = e.state === 'rankset' ? 1 - e.stateT / d.rank.tell : 1, len = (e.lineL + e.r + h.r) * PPU * Math.min(1, k * 1.7), ex = X(e.lineX), ey = Y(e.lineY) + 10, from = (e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy;
+        if (onScreen(ex, ey, len + 20) && len > from * PPU) edges(ex, ey, e.cdx, e.cdy, from * PPU, len, (e.r + h.r) * PPU, '255,70,60', 0.3 + 0.5 * k, [5, 3], -s.t * 30);
       } else if (e.state === 'aim' && (d.lord || d.dive)) {
         const k = 1 - e.stateT / (d.lord ? d.lord.rush.windup : d.dive.aim), len = (d.lord ? d.lord.rush.len : e.diveLen) * PPU, ex = X(e.x), ey = Y(e.y) + 6;
         const a = Math.atan2(e.cdy, e.cdx);
@@ -9372,6 +9424,11 @@ function createRenderer(canvas) {
           else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
           else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
           else if (ed.egg) { const k = Math.max(0, 1 - e.hatchT / ed.egg.hatch); light(X(e.x), Y(e.y), 12 + 10 * k, 0.4 + 0.4 * k); }   // Жаркое яйцо glows in the dark, hotter near hatching
+          else if (ed.rank && (e.state === 'rankset' || e.state === 'rankrun')) {   // Каменная тура: her slits, and the squares ahead of her
+            const left = e.lineL - ((e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy);
+            light(X(e.x), Y(e.y) - 4, 18, 0.6);
+            for (let u = 20; u < left + e.r; u += 24) light(X(e.x + e.cdx * u), Y(e.y + e.cdy * u) + 10, 26, 0.45);
+          }
           else if (ed.lay) light(X(e.x), Y(e.y) + 2, 16, e.state === 'squat' ? 0.7 : 0.45);   // and so does a brooder's craw
           else if (ed.blast) light(X(e.x), Y(e.y), e.state === 'swell' ? 30 : 12, e.state === 'swell' ? 0.85 : 0.35);   // a bloater's cracked belly
         }
@@ -11309,6 +11366,15 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k; l.fillStyle = f.evo ? '#ff9a6a' : '#ffe27a';
         l.fillRect(cx - r - 1, cy, 2, 1); l.fillRect(cx + r, cy, 2, 1); l.fillRect(cx, cy - r - 1, 1, 2); l.fillRect(cx, cy + r, 1, 2);
         if (k < 0.4) { l.fillStyle = '#ffffff'; l.fillRect(cx, cy, 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'castlecrack') {   // two stone towers (or one and a guardian) have run into each other: a white burst, and splinters of marble
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)) - 4, r = 4 + 20 * Math.sqrt(k);
+        if (k < 0.3) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, 26, 'rgba(255,240,200,A)', 1 - k / 0.3); l.globalCompositeOperation = 'source-over'; }
+        l.globalAlpha = 1 - k * k;
+        for (let i = 0; i < 14; i++) {
+          const an = i * 2.4 + 0.3, q = r * (0.6 + (i * 7 % 5) * 0.14), up = Math.sin(Math.PI * k) * (4 + i % 4 * 3), z = k < 0.6 ? 3 - i % 2 : 2;
+          l.fillStyle = ['#ece2c4', '#c2b498', '#8f8078'][i % 3]; l.fillRect(Math.round(cx + Math.cos(an) * q), Math.round(cy + Math.sin(an) * q * 0.7 - up), z, z);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'ballhit') {   // Каторжник's ball smacks into one of his own: a grey-white burst at the ball,
         // up where it flies, and chips of stone flung out

@@ -2872,6 +2872,18 @@ const ENEMIES = {
   arbalist: { name: 'Самострельщик',   sprite: 'arbalist', hp: 44,  speed: 20, dmg: 6,  r: 6,  xp: 6, from: 300, weight: 1.1,
               siege: { keep: 80, near: 150, first: 2, every: 5, set: 0.6, aim: 1.3, lock: 0.45, turn: 2.2, len: 320, speed: 500,
                        w: 3, dmg: 12, foe: 30, kb: 80, reload: 2.2, shots: 2, pack: 0.6, gap: 1.5, max: 2, nose: 8 } },
+  // a tower off a giant's chessboard, as tall as a man and all of stone: no blow moves it, and a whole one takes only `cut` of
+  // each. It goes as a rook does, straight along a row or a column: a hop of `cell` (`air` s in the air), then `hop` s of rest, first
+  // the way that brings it onto the hero's row or column (it reckons where he will be `lead` s on). Standing on his line
+  // (off it by less than `lane`) and within `near`, it takes aim for `tell` s: the squares it is about to cross light up. Then
+  // it slides along them at `speed`, `past` beyond him (`min`..`far` in all), crushing every foe on the way (`foe` + `part` of
+  // its health, `elite` of an elite's, thrown aside by `kb`), breaking lanterns, and hitting the hero for `bite` × its blow if he
+  // is still on them. It ends the slide stuck askew for `jam` s, taking `frail` × each blow. A guardian or another tower in its
+  // way stops it short, and it cracks (`crack` of its health). `every` s between slides, `gap` s between any two towers' slides;
+  // at most `max` of them about.
+  castle:   { name: 'Каменная тура',   sprite: 'castle', hp: 80,  speed: 19, dmg: 11, r: 8,  xp: 9, from: 260, weight: 1.1,
+              rank: { cell: 15, hop: 0.8, air: 0.28, lead: 0.4, lane: 6, near: 140, first: 1.5, every: 2.4, gap: 0.8, tell: 0.85, speed: 190,
+                      min: 60, past: 55, far: 190, foe: 36, part: 0.35, elite: 0.15, kb: 190, bite: 1.6, jam: 1.7, cut: 0.4, frail: 1.7, crack: 0.6, max: 2 } },
   // Crystal mines
   shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
   // a stone glutton that goes for the experience lying about rather than the hero: a gem within `range` that the hero
@@ -3130,6 +3142,7 @@ const LORE = {
   ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
   bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
   arbalist: 'Стоял на стене заставы у станкового самострела и не ушёл с поста, когда застава пала. Теперь таскает самострел с собой, а завидев живого, ставит его на рогатину и целится: красная линия показывает, куда полетит болт. За миг до выстрела линия замирает. Тяжёлый болт пробивает всех на своём пути, и мертвецы на линии тоже падают.',
+  castle: 'Великаны играли в шахматы на плацу заставы и бросили партию, когда пришла тьма. Тура с их доски ходит до сих пор, и только по прямой. Встанешь с ней на одну линию, она прицелится, и по земле лягут клетки: через миг она пронесётся по ним и раздавит всякого, кто не сошёл, хоть своего. С разгона она застревает между плит. Тогда её и бей: целый камень гасит больше половины удара.',
   convict: 'Умер в подвале заставы, прикованный к чугунному ядру, и так и не снял кандалов. Волочит ядро за собой, а подойдя, раскручивает его на цепи вокруг себя: красный круг на земле показывает, где оно пролетит. Ядру всё равно, кого бить, и мертвецы на его пути разлетаются. Раскрутившись, он шатается и пропускает удары.',
   sentry: 'Стоял в дозоре, когда застава пала, и до сих пор обходит стены с фонарём. Идёт мимо, светя перед собой. Попадёшь в свет, он заметит, остановится и затрубит в рог, и из-под плит встанет гарнизон. Пока трубит, его можно успеть сразить.',
   necro: 'Служил при часовне заставы и служит до сих пор. Держится позади толпы и поднимает из-под плит костяных воинов. Падёт он, и все поднятые им рассыплются в прах.',
@@ -3175,9 +3188,9 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов.',
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Каменная тура ездит только прямо и давит всех на своей линии. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов.',
     cost: 500, unlockAt: 840, alarm: true, watch: true, mill: true, pendulum: true,
-    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict', 'arbalist'], from: { wraith: 160, troll: 260 },
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict', 'arbalist', 'castle'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
@@ -3519,6 +3532,7 @@ const TIPS = {
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
   bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },
   arbalist: { run: true, text: 'Самострельщик целится: красная линия показывает, куда полетит болт. Когда она замрёт, шагни в сторону. Болт пробивает и врагов на линии' },
+  castle: { run: true, text: 'Каменная тура ходит прямо, как в шахматах. Она прицелилась: шагни вбок с клеток, и она проедет мимо, давя врагов. Пока она стоит накренившись, удары по ней больнее' },
   convict: { run: true, text: 'Каторжник раскручивает ядро: красный круг показывает, где оно пролетит. Отойди за круг или прижмись к нему вплотную, а потом бей, пока он шатается' },
   sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
@@ -3692,6 +3706,7 @@ const ACHIEVEMENTS = {
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150, maps: ['ruins'] },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150, maps: ['marsh'] },
+  castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },
   duneSong:  { name: 'Голос песков',     text: 'Открой под барханами два сундука за один забег', stat: 'bkhRich', goal: 2, gold: 150, maps: ['dunes'] },
   avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150, maps: ['pass'] },
@@ -8773,6 +8788,47 @@ function mkSentry(f, horn) {
   }
   return PF.outline(p);
 }
+// Каменная тура: a rook off a giant's chessboard, old ivory-coloured marble: a ringed foot on a green felt pad, a waisted
+// body with moss in the joints, a collar, a crown of merlons with the dark well of the tower in it, and two arrow slits for
+// eyes. 0 calm, the slits barely smouldering; 1 taking aim, they blaze; 2 sliding, she leans back; 3 stuck askew, cracked, the slits dark
+const ROOKST = ['#2b2430', '#5c5058', '#8f8078', '#c2b498', '#ece2c4'];
+function mkCastle(f) {
+  const w = 38, h = 37, p = PF.create(w, h), c = 19, T = ROOKST;
+  const row = (y, r, sq, ramp, o) => { PF.box(p, c - r, y, r * 2, sq, ramp, { r: Math.min(1.6, sq / 2), contrast: 0.9, bias: 0.4, ...o }); };
+  // the body first, lathe-turned: wide at the foot, narrow at the waist, flaring under the collar
+  for (let y = 12; y < 29; y++) {
+    const u = (y - 12) / 16, r = 6.4 + 2.7 * u * u + 0.9 * Math.max(0, 1 - u * 4);
+    for (let x = Math.floor(c - r); x < c + r; x++) {
+      const n = (x + 0.5 - c) / r; if (n < -1 || n > 1) continue;
+      let t = 0.62 - n * 0.55 - n * n * 0.25; if (n < -0.72) t -= 0.22;   // lit from the left, its own shadow on the right
+      const j = (y - 12) % 5 === 4 || (x + (Math.floor((y - 12) / 5) % 2 ? 3 : 0)) % 6 === 0 && Math.abs(n) < 0.95;   // courses of stone
+      PF.px(p, x, y, T[Math.max(0, Math.min(4, Math.round(t * 4 + ((x + y) % 2 ? 0.2 : -0.2)) - (j ? 1 : 0)))]);
+    }
+  }
+  // the foot: two rings and the felt pad
+  row(27.4, 10.4, 3, T); row(30, 12, 4, T);
+  for (let x = c - 11; x < c + 11; x++) PF.px(p, x, 34, x % 5 === 0 ? '#1d4a34' : '#2e6a48');
+  // the collar and the crown, the well of the tower dark inside it, the far merlons in its shade
+  row(10.4, 8.4, 2.6, T);
+  PF.box(p, c - 9.4, 4.4, 18.8, 6.4, T, { r: 1.4, contrast: 0.9, bias: 0.38 });
+  PF.ellipse(p, c, 4.6, 8.6, 2.6, [T[0], T[0], T[1]], { flat: 0.1, rim: false });
+  for (const x of [-5.4, 0.2]) PF.box(p, c + x, 1.2, 3.6, 3, T.slice(0, 4), { r: 0.4, flat: 0.3, rim: false });
+  for (const [x, b] of [[-9.6, 0.5], [-2.7, 0.62], [4.4, 0.3]]) { PF.box(p, c + x, 2, 5.4, 4.8, T, { r: 0.6, contrast: 0.6, bias: b, rim: false }); PF.line(p, c + x + 0.6, 2, c + x + 4.2, 2, T[4]); }
+  PF.line(p, c - 8, 7.6, c + 7, 7.6, T[2]);
+  // the slits
+  const eye = [['#5a2410', '#a8481c'], ['#ffb03a', '#fff0b0'], ['#ff9a2a', '#ffe08a'], ['#1a1218', '#1a1218']][f];
+  for (const x of [-3.6, 2.6]) { for (let y = 14; y < 20; y++) PF.px(p, c + x, y, T[0]); for (let y = 14; y < 20; y++) PF.px(p, c + x - 1, y, T[1]); for (let y = 15; y < 19; y++) PF.px(p, c + x, y, y === 16 || y === 17 ? eye[1] : eye[0]); }
+  // moss, a chipped merlon, old cracks
+  for (const [x, y] of [[-10, 30], [-9, 29], [-8, 30], [-9, 31], [-7, 29], [8, 32], [9, 31], [-8, 11], [-7, 12]]) PF.px(p, c + x, y, (x + y) % 2 ? R.moss[2] : R.moss[1]);
+  PF.px(p, c + 9, 2, null); PF.px(p, c + 8, 2, null); PF.px(p, c + 9, 3, null);
+  for (const [x, y] of [[4, 21], [5, 22], [5, 23], [6, 24]]) PF.px(p, c + x, y, T[0]);
+  if (f === 3) for (const [x, y] of [[-5, 7], [-4, 8], [-4, 9], [-3, 10], [-3, 11], [-2, 12], [-1, 13], [-1, 20], [0, 21], [0, 22], [-1, 23], [-2, 24], [-2, 25], [1, 23], [2, 24], [3, 25], [3, 26], [6, 8], [7, 9]]) PF.px(p, c + x, y, T[0]);
+  const lean = [0, 0, -0.14, 0.3][f];   // leaning on her foot
+  if (!lean) return PF.outline(p);
+  const q = PF.create(w, h), up = f === 3 ? 0.12 : 0;   // stuck askew, the back of her foot is off the ground
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = p.px[y * w + x]; if (v) { const X = x + Math.round((34 - y) * lean), Y = y + (up ? Math.round((x - c - 8) * up) : 0); if (X >= 0 && X < w && Y >= 0 && Y < h) { q.px[Y * w + X] = v; } } }
+  return PF.outline(q);
+}
 // Самострельщик: a skeleton of the garrison in a padded wine-red jack and an iron sallet, a heavy crossbow on his shoulder
 // and its forked stand slung on his back, a bolt case at his hip. `set` (arbalistSet): the crossbow on its stand
 // pointing ahead, a quarrel laid in, he crouches behind it with a hand on the long trigger (frame 1: the trigger drawn
@@ -12834,6 +12890,7 @@ const SPRITES = {
   sentry:   { n: 4, make: f => mkSentry(f) },
   bannerman: { n: 4, make: mkBannerman },
   convict: { n: 4, make: f => mkConvict(f) },
+  castle: { n: 4, make: f => mkCastle(f) },
   arbalist: { n: 4, make: f => mkArbalist(f) },
   arbalistSet: { n: 2, make: f => mkArbalist(f, 'set') },
   arbalistSpan: { n: 2, make: f => mkArbalist(f, 'span') },
@@ -13471,6 +13528,7 @@ function createGame(seed, opts = {}) {
     carrion: [], carrionN: 0, carrionGlides: 0, carrionFeeds: 0, carrionFelled: 0, carrionSndT: -9,   // Падаль: carcasses on the sand, carcasses so far, vultures that went down to one, that landed, that were felled there, when one last cried   // Тонкий лёд: sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
     mothLit: 0, mothBursts: 0, mothHits: 0, mothKills: 0, mothCaught: 0, mothSndT: -9,   // Огнёвки: moths that caught fire, bursts, bursts on the hero, foes the bursts felled, foes a moth set alight
     packNext: 0, packHowls: 0, packRushes: 0, packSprung: 0, packBites: 0, packCrashes: 0, packDowned: 0, packBest: 0, packFelled: 0, packScared: 0,   // Седая волчица: when another may come, howls, springs, wolves that sprang, bites landed, times they ran into each other, wolves stunned, the most at once, leaders felled, wolves scared off
+    castleLast: -1e9, castleSeen: 0, castleRuns: 0, castleHits: 0, castleTrod: 0, castleKills: 0, castleBest: 0, castleCracks: 0, castleProps: 0,   // Каменная тура: when one last took aim; how many came, slides, the hero struck, foes crushed, felled by it, the most felled in one slide, cracks, lanterns broken
     elkNext: 0, elkRages: 0, elkCharges: 0, elkGored: 0, elkKills: 0, elkHits: 0, elkLeft: 0, elkCalmed: 0,   // Сохатый: angered, charges, foes gored, felled by it, hero hit, gone off, calmed down
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
@@ -14122,6 +14180,7 @@ function spawnSystem(s, dt) {
     if (ENEMIES[type].lob && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].lob.max) continue;   // so many squirrels about at once
     if (ENEMIES[type].sap && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].sap.max) continue;   // so many sappers about at once
     if (ENEMIES[type].siege && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].siege.max) continue;   // so many crossbows on the walls at once
+    if (ENEMIES[type].rank && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].rank.max) continue;   // so many stone towers on the board at once
     if (ENEMIES[type].lens && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].lens.max) continue;   // so many lenses about at once
     if (ENEMIES[type].jet && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jet.max) continue;   // so many nozzles about at once
     if (ENEMIES[type].skate && s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].skate.max) continue;   // so many striders on the water at once
@@ -14255,7 +14314,7 @@ const taborable = d => !(d.thief || d.egg || d.burrow || d.dive || d.latch || d.
 // who keeps time with it: a plain foe in the open that walks at the hero of its own accord (no thief, egg, singing face, crawler, flier on the dive, elk)
 const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub && !o.net
   && !d.thief && !d.egg && !d.song && !d.chain && !d.dive && !d.elk && !d.final; };
-const toyable = d => shackleable(d) && !(d.charge || d.float || d.ranged || d.rides || d.jab || d.elk || d.gaze || d.toss || d.moth || d.howl);   // Заводная элита: one that simply walks at the hero, so her pace is seen
+const toyable = d => shackleable(d) && !(d.charge || d.float || d.ranged || d.rides || d.jab || d.elk || d.gaze || d.toss || d.moth || d.howl || d.rank);   // Заводная элита: one that simply walks at the hero, so her pace is seen
 const matryable = d => toyable(d) && !(d.rise || d.split || d.mimic || d.gaggle || d.plague);   // Элита-матрёшка: a walker that falls once and for all
 const leechable = d => !(d.thief || d.egg);   // Элита-пиявка: not a magpie or an egg
 const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
@@ -15128,6 +15187,7 @@ function spawnEnemy(s, type, x, y) {
   if (d.dive) { e.state = 'sky'; e.under = true; e.diveCd = d.dive.first; }   // a vulture arrives high up
   if (d.shield) e.shield = d.shield.hits;   // Ледяной щитоносец: shots left before the slab bursts
   if (d.egg) e.hatchT = d.egg.hatch;   // Жаркое яйцо: seconds until it hatches
+  if (d.rank) s.castleSeen++;
   if (d.elk) e.calm = true;   // Сохатый: minding nobody until something strikes it
   s.enemies.push(e);
   return e;
@@ -15469,7 +15529,7 @@ function enemySystem(s, dt) {
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && !e.gan && !(ENEMIES[e.type].rides && e.state) && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way, a gaggle comes round as one)
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && !e.gan && !(ENEMIES[e.type].rides && e.state) && !(ENEMIES[e.type].rank && e.state) && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way, a gaggle comes round as one)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -15529,6 +15589,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost) && def.gaze && e.state) { e.state = null; e.hopP = 0; }   // a scarecrow scared off (or lost) just walks
     if ((e.fearT > 0 || e.lost || e.thrall) && def.jab && e.state) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
     if ((e.fearT > 0 || e.lost || e.thrall) && def.elk && e.state) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
+    if ((e.fearT > 0 || e.lost || e.thrall) && def.rank && e.state) { e.state = null; e.ckA = 0; e.rankCd = def.rank.every; }   // a stone tower scared off, lost or charmed leaves its line
     if ((e.fearT > 0 || e.lost || e.thrall) && def.toss && e.state === 'wind') { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
     if ((e.fearT > 0 || e.lost || e.thrall) && def.rides && e.state) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
     if (e.den && !leads.some(o => o.id === e.den)) packLeave(e);   // its leader is gone
@@ -15599,6 +15660,9 @@ function enemySystem(s, dt) {
       if (e.dead) continue;
     } else if (def.chainBall) {
       [vx, vy] = convictAct(s, e, dt, dx, dy, d, spd);
+    } else if (def.rank) {
+      [vx, vy] = castleAct(s, e, dt, spd, slow);
+      if (e.dead) continue;   // split against another tower
     } else if (def.siege) {
       [vx, vy] = arbalistAct(s, e, dt, dx, dy, d, spd);
     } else if (def.lens) {
@@ -15746,7 +15810,7 @@ function enemySystem(s, dt) {
       const dd = ox * ox + oy * oy;
       if (dd < rr * rr && dd > 0.0001) {
         const dl = Math.sqrt(dd), push = (rr - dl) * 0.5;
-        const wE = o.boss || ENEMIES[o.type].song || ENEMIES[o.type].elk || heronHeld(o) ? 1 : (e.boss || def.song || def.elk || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
+        const wE = o.boss || ENEMIES[o.type].song || ENEMIES[o.type].elk || ENEMIES[o.type].rank || heronHeld(o) ? 1 : (e.boss || def.song || def.elk || def.rank || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
@@ -15765,7 +15829,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -16325,7 +16389,7 @@ function beltGrab(s, b) {
 // `s.leanX/Y`: the slope just now, 0..1 along `a`; the hero's step adds it. A foe that has lost its feet has `rollV` > 0, its speed,
 // and `rollA`, how far it has turned over; the hero, `h.tumT` s left to roll and `h.tumA`
 const giantOn = s => chMod(s, 'giant', 0, Math.max) > 0;
-const rollable = d => !(d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.elk || d.thief || d.egg || d.final || d.latch || d.rides || d.moth || d.gaggle || d.plague || d.jab);
+const rollable = d => !(d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.elk || d.thief || d.egg || d.final || d.latch || d.rides || d.moth || d.gaggle || d.plague || d.jab || d.rank);
 const rollFit = o => quiltFit(o) && !o.elite && !o.state && !(o.huskTo > 0) && !(o.trapT > 0) && !(o.swimT > 0) && !(o.jigT > 0) && !(o.gazeT > 0) && rollable(ENEMIES[o.type]);
 // how far down the slope from the hero the screen reaches
 function leanReach(s, ux, uy) { return Math.min(s.view.w / 2 / Math.max(0.001, Math.abs(ux)), s.view.h / 2 / Math.max(0.001, Math.abs(uy))); }
@@ -20724,6 +20788,95 @@ function convictAct(s, e, dt, dx, dy, d, spd) {
   }
   return [vx, vy];
 }
+// Каменная тура (ENEMIES.castle.rank): she hops a square at a time along a row or a column until the hero stands on her line, takes
+// aim (`rankset`), slides down it (`rankrun`) and sticks fast at the end (`rankjam`)
+function castleAct(s, e, dt, spd, slow) {
+  const def = ENEMIES[e.type], K = def.rank, h = s.hero;
+  e.kbx = e.kby = 0;   // no blow moves stone
+  if (e.rankCd === undefined) { e.rankCd = K.first; e.ckT = K.hop * (e.phase % 1); e.ckA = 0; e.ckV = 0; }
+  if (e.rankCd > 0) e.rankCd -= dt;
+  if (e.state === 'rankjam') {
+    if ((e.stateT -= dt) <= 0) { e.state = null; e.rankCd = K.every; e.ckT = K.hop * 0.5; if (inSight(s, e)) s.events.push('castleup'); }
+    return [0, 0];
+  }
+  if (e.state) {
+    const gone = (e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy, off = Math.abs((e.x - e.lineX) * e.cdy - (e.y - e.lineY) * e.cdx);
+    if (e.state === 'rankset') {
+      if (off > 3 || Math.abs(gone) > 3) { e.state = null; e.rankCd = K.every; return [0, 0]; }   // something has carried it off its square
+      if ((e.stateT -= dt) <= 0) { e.state = 'rankrun'; e.rankN = ++s.castleRuns; e.rankK = 0; e.rankBit = false; if (inSight(s, e)) s.events.push('castlerun'); }
+      return [0, 0];
+    }
+    if (!slow || off > 3 || gone >= e.lineL) { castleJam(s, e, K); return [0, 0]; }
+    castleCrush(s, e, K);
+    if (e.state !== 'rankrun') return [0, 0];
+    if (Math.floor(gone / 9) !== Math.floor((gone - K.speed * dt) / 9)) addFx(s, { type: 'puff', x: e.x - e.cdx * 5 + (e.cdy ? (Math.floor(gone / 9) % 2 ? 9 : -9) : 0), y: e.y + e.r * 0.7, r: 3.5, t: 0, life: 0.45 });   // dust ground up, behind her or to both sides
+    const v = K.speed * slow * Math.min(1, 0.3 + (e.lineL - gone) / 26);   // it grinds to a stop
+    return [e.cdx * v, e.cdy * v];
+  }
+  if (e.ckA > 0) {   // in the air
+    if ((e.ckA -= dt) > 0) return [e.cdx * e.ckV, e.cdy * e.ckV];
+    e.ckA = 0;
+    addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.8, r: 3, t: 0, life: 0.3 });
+    if (inSight(s, e)) s.events.push('castlehop');
+    return [0, 0];
+  }
+  const ahead = h.moving ? CONFIG.hero.speed * (s.stats.speed || 1) * K.lead : 0;
+  const px = h.x + h.dirX * ahead - e.x, py = h.y + h.dirY * ahead - e.y, ax = Math.abs(px), ay = Math.abs(py), off = Math.min(ax, ay), far = Math.max(ax, ay);
+  const seen = Math.abs(h.x - e.x) < s.view.w / 2 - 4 && Math.abs(h.y - e.y) < s.view.h / 2 - 4;
+  if (e.rankCd <= 0 && slow && seen && off < K.lane && far < K.near && !(s.t - s.castleLast < K.gap)) {
+    const hor = ax >= ay;
+    e.cdx = hor ? (px < 0 ? -1 : 1) : 0; e.cdy = hor ? 0 : (py < 0 ? -1 : 1);
+    e.state = 'rankset'; e.stateT = K.tell; e.lineX = e.x; e.lineY = e.y; e.lineL = Math.min(K.far, Math.max(K.min, far + K.past));
+    s.castleLast = s.t;
+    s.events.push('castleset');
+    return [0, 0];
+  }
+  if ((e.ckT -= dt * spd / def.speed) <= 0) {   // a hop: from afar along the longer way, near by onto his row or column, and once on it along it
+    const hor = far > K.near || off < K.lane ? ax >= ay : ax < ay, q = hor ? px : py;
+    e.cdx = hor ? (q < 0 ? -1 : 1) : 0; e.cdy = hor ? 0 : (q < 0 ? -1 : 1);
+    e.ckA = K.air; e.ckV = Math.min(K.cell, Math.abs(q)) / K.air; e.ckT = K.hop;
+  }
+  return [0, 0];
+}
+function castleJam(s, e, K) {   // the end of the slide: a jolt, and it stands askew, stuck between the flagstones
+  e.state = 'rankjam'; e.stateT = K.jam;
+  s.castleBest = Math.max(s.castleBest, e.rankK);
+  addFx(s, { type: 'puff', x: e.x + e.cdx * 6, y: e.y + e.r * 0.8 + e.cdy * 6, r: 6, t: 0, life: 0.5 });
+  if (inSight(s, e)) s.events.push('castlejam');
+}
+// on the slide: every foe and lantern in the way, once a slide, crushed and thrown aside; a guardian or another tower stops it
+function castleCrush(s, e, K) {
+  const h = s.hero, src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  let wall = null;
+  forEnemiesNear(s, e.x, e.y, e.r + 12, o => {
+    if (o === e || o.dead || o.under || o.rankN === e.rankN || (!o.prop && ENEMIES[o.type].thief)) return;
+    const ox = o.x - e.x, oy = o.y - e.y, or = o.r || 4;
+    if (Math.hypot(ox, oy) >= e.r + or + 1) return;
+    if (!o.prop && (o.boss || ENEMIES[o.type].rank)) { if (ox * e.cdx + oy * e.cdy > 0) wall = wall || o; return; }
+    o.rankN = e.rankN;
+    if (o.prop) { s.castleProps++; damageEnemy(s, o, 1, e.cdx, e.cdy, 0); return; }
+    const side = ox * -e.cdy + oy * e.cdx >= 0 ? 1 : -1, nx = e.cdx * 0.5 - e.cdy * side, ny = e.cdy * 0.5 + e.cdx * side, nl = Math.hypot(nx, ny), k0 = s.kills;
+    damageEnemy(s, o, o.elite ? o.maxHp * K.elite : K.foe + o.maxHp * K.part, nx / nl, ny / nl, K.kb);
+    addFx(s, { type: 'ballhit', x: o.x, y: o.y + 4, t: 0, life: 0.3 });
+    s.castleTrod++;
+    if (s.kills > k0) { s.castleKills++; e.rankK++; }
+    if (inSight(s, e)) s.events.push('castlecrush');
+  });
+  if (wall) {   // stopped dead: it cracks, and so does the other one if it is a tower too
+    s.castleCracks++;
+    addFx(s, { type: 'castlecrack', x: (e.x + wall.x) / 2, y: (e.y + wall.y) / 2, t: 0, life: 0.6 });
+    s.events.push('castlecrack');
+    if (ENEMIES[wall.type].rank) {
+      damageEnemy(s, wall, wall.maxHp * K.crack, 0, 0, 0);
+      if (!wall.dead && wall.state !== 'rankjam') { wall.ckA = 0; wall.cdx = -e.cdx; wall.cdy = -e.cdy; wall.rankK = 0; wall.lineL = 0; castleJam(s, wall, K); }
+    }
+    damageEnemy(s, e, e.maxHp * K.crack, 0, 0, 0);
+    if (!e.dead) castleJam(s, e, K); else s.castleBest = Math.max(s.castleBest, e.rankK);
+  }
+  s.dmgSrc = src;
+  if (!e.rankBit && h.iframes <= 0 && h.hp > 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r && hurtHero(s, e.dmg * K.bite, e.type, e.x, e.y) !== false) { e.rankBit = true; s.castleHits++; s.events.push('castlehit'); }
+}
 // is direction `a` (from the ring's centre) inside one of its openings?
 function ringGap(z, a) {
   const step = Math.PI * 2 / z.n;
@@ -21228,6 +21381,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
+    * (e.state === 'rankjam' ? ENEMIES[e.type].rank.frail : 1)   // Каменная тура stuck askew at the end of her slide
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   if (e.net && s.seine) { seineStore(s, e, dmg); return; }   // Невод: the strands take the blow and keep it
   if (e.huskHp > 0) { huskHit(s, e, dmg, nx, ny, kb, crit); return; }   // Элита-матрёшка: the shell it sits in takes the blow
@@ -21235,6 +21389,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
   const cased = e.toySt === 'run' || e.toySt === 'rest';   // Заводная элита: with the key in, her brass case takes half of it
   if (cased) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * CONFIG.elite.traits.toy.cut)); }
+  const stony = !!ENEMIES[e.type].rank && e.state !== 'rankjam' && s.dmgSrc;   // Каменная тура: whole, she is stone all round
+  if (stony) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * ENEMIES[e.type].rank.cut)); }
   const charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
   if (charmed) {
     const kept = dmg - Math.max(1, Math.round(dmg * CONFIG.elite.traits.charm.cut));
@@ -21264,8 +21420,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
   const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
-  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
-  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased, jolt: pure, t: 0, life: crit ? 0.8 : 0.6 });
+  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased || !!stony, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
+  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased || !!stony, jolt: pure, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   const rg = ENEMIES[e.type].ranged;
   if (rg && !rg.arrow && e.state === 'cast' && !tick) misfire(s, e, rg);   // Осечка: struck mid-spell, the caster loses it
@@ -21671,7 +21827,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { carpet: '#e0b04a', convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { castle: '#b8ae98', carpet: '#e0b04a', convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -23251,7 +23407,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.rides || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.rank || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.rides || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
@@ -26234,7 +26390,7 @@ function forkTake(s, k, i, x, y) {
   s.events.push('fork' + kind);
 }
 // the foes the coins' road brings are plain ones of the hour: none of those that come only on their own terms
-const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.gaggle || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
+const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.rank || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.gaggle || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
 function forkFoe(s) {
   let type = pickEnemyType(s);
   for (let n = 0; n < 12 && forkOdd(ENEMIES[type]); n++) type = pickEnemyType(s);
@@ -26960,6 +27116,7 @@ function loadRun(json) {
   s.seine = s.seine || null; for (const k of ['seineN', 'seineCaught', 'seineFelled', 'seineStored', 'seineGems', 'seineBest', 'seineHauls']) s[k] = s[k] || 0;   // and before Невод (C290)
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
+  s.castleLast = s.castleLast ?? -1e9; for (const k of ['castleSeen', 'castleRuns', 'castleHits', 'castleTrod', 'castleKills', 'castleBest', 'castleCracks', 'castleProps']) s[k] = s[k] || 0;   // and before Каменная тура (C316)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
   s.rugs = s.rugs || []; for (const k of ['rugN', 'rugNext', 'rugLoads', 'rugFlights', 'rugDrops', 'rugBrought', 'rugShot', 'rugFell', 'rugFellKills', 'rugShed', 'rugRides', 'rugLandHits']) s[k] = s[k] || 0;   // and before Шальной ковёр (C298)
   s.gaggles = s.gaggles || []; for (const k of ['gaggleN', 'gooseNext', 'gooseLots', 'gooseChases', 'gooseBites', 'gooseScares', 'gooseHits', 'gooseKills', 'gooseBest']) s[k] = s[k] || 0;   // and before Гуси (C307)
@@ -27015,7 +27172,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    castleBest: s.castleBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -27572,7 +27729,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', bloater: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', castle: 'rubble', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -27745,7 +27902,7 @@ function createRenderer(canvas) {
       });
     }
     if (kind === 'debris' || f.apart) return;   // (a knight whose helmet rolled aside: helmLie draws his plates)
-    marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' || kind === 'rust' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
+    marks.push({ kind, x: f.x, y: feet, t: 0, life: kind === 'bones' || kind === 'rust' || kind === 'rubble' ? 4.5 : 3, col: ENEMY_BLOOD[f.sprite] || '#c8c0b0', seed: hash(seed, 9), big });
     if (marks.length > 80) marks.shift();
   }
   // a spinning blade (axe, sickle) in eighth turns, with two faint ghosts a turn-step behind it: the whirl reads as a blur
@@ -27859,6 +28016,14 @@ function createRenderer(canvas) {
           const hx = Math.round(sx + (m.seed - 0.5) * 6);
           pxEllipse(l, hx, sy - 1, 3, 2, '#6c4029'); l.fillStyle = '#93613d'; l.fillRect(hx - 2, sy - 3, 3, 1);
           l.fillStyle = '#22130e'; l.fillRect(hx - 1, sy - 1, 3, 1);   // the visor slit
+        }
+      } else if (m.kind === 'rubble') {   // Каменная тура: a heap of marble blocks, one with a merlon still on it
+        pxEllipse(l, sx, sy + 1, 10 * sc, 2.8 * sc, 'rgba(30,24,34,0.45)', m.seed);
+        for (let i = 0; i < 8; i++) {
+          const q = hash(i, Math.floor(m.seed * 999)), w = (3 + i % 3) * sc, bx = Math.round(sx + ((i + 0.5) / 8 - 0.5) * 20 * sc), by = Math.round(sy - (1 - Math.abs(i - 3.5) / 3.5) * 5 * sc + q * 3);
+          l.fillStyle = '#2b2430'; l.fillRect(bx - 1, by - 1, w + 2, 3 * sc + 2);
+          l.fillStyle = i % 3 === 0 ? '#8f8078' : '#c2b498'; l.fillRect(bx, by, w, 3 * sc);
+          l.fillStyle = '#ece2c4'; l.fillRect(bx, by, w - 1, sc);
         }
       } else {   // a small stain in the foe's colour
         l.globalAlpha = a * 0.55;
@@ -29538,6 +29703,38 @@ function createRenderer(canvas) {
     l.fillStyle = 'rgba(12,8,30,0.32)';
     l.fillRect(Math.round(x) - hw, Math.round(y) - 1, hw * 2, 3);
     l.fillRect(Math.round(x) - hw + 2, Math.round(y) - 2, hw * 2 - 4, 5);
+  }
+
+  // Каменная тура (ENEMIES.castle.rank): 0 standing or hopping, 1 taking aim, 2 sliding (leaning back, but upright on her way up
+  // or down the screen), 3 stuck askew; how high the hop carries her; and the squares she is about to slide over, two abreast as
+  // wide as the slide hits: they light up one after another away from her, redden as she is about to go, and go out behind her
+  function castleFrame(a, ice) { return a.state === 'rankset' ? (ice ? 0 : 1) : a.state === 'rankrun' ? (a.cdx ? 2 : 1) : a.state === 'rankjam' ? 3 : 0; }
+  function castleLift(a, K) { return a.ckA > 0 ? Math.round(Math.sin(Math.PI * (1 - a.ckA / K.air)) * 7) : 0; }
+  function castleLane(s, e, X, Y) {
+    const K = ENEMIES[e.type].rank, run = e.state === 'rankrun', jam = e.state === 'rankjam', q = e.r + s.hero.r;
+    if ((!run && !jam && e.state !== 'rankset') || !(e.lineL > 0)) return;
+    const fade = jam ? 1 - (K.jam - e.stateT) / 0.45 : 1;
+    if (fade <= 0) return;
+    const k = e.state === 'rankset' ? 1 - e.stateT / K.tell : 1, n = Math.ceil((e.lineL + e.r) / q), gone = (e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy;
+    const hot = run || (!jam && k > 0.6 && Math.floor(s.t * 16) % 2 === 0);
+    for (let i = 0; i < n; i++) {
+      const lit = Math.min(1, (k * 1.7 - i / n) * 5);
+      if (lit <= 0) break;
+      const left = run || jam ? Math.max(0, Math.min(1, ((i + 1) * q - gone) / q + 0.6)) : 1;   // behind her they go out
+      const al = lit * fade * (run || jam ? 0.25 + 0.75 * left : 1);
+      for (const side of [-1, 0]) {
+        const u0 = i * q, v0 = side * q, x0 = e.cdx ? e.lineX + e.cdx * u0 : e.lineX + v0, y0 = e.cdx ? e.lineY + v0 : e.lineY + e.cdy * u0;
+        const x1 = e.cdx ? x0 + e.cdx * q : x0 + q, y1 = e.cdx ? y0 + q : y0 + e.cdy * q;
+        const px = Math.round(Math.min(X(x0), X(x1))), py = Math.round(Math.min(Y(y0), Y(y1))) + 10, w = Math.round(Math.max(X(x0), X(x1))) - px, hh = Math.round(Math.max(Y(y0), Y(y1))) + 10 - py;
+        const light = (i + side) % 2 === 0;
+        l.globalAlpha = al * (light ? 0.5 : 0.42);
+        l.fillStyle = light ? (hot ? '#ffb49a' : '#ece2c4') : (hot ? '#6a1c24' : '#2b2430');
+        l.fillRect(px, py, w, hh);
+        l.globalAlpha = al * 0.35; l.fillStyle = light ? '#ffffff' : '#120a1c';   // a bevel, so that each reads as a slab
+        l.fillRect(px, py, w, 1); l.fillRect(px, py, 1, hh);
+      }
+    }
+    l.globalAlpha = 1;
   }
 
   // Каторжник: his iron ball on its chain. Walking (or reeling), it drags along the ground behind him; winding up, it
@@ -34292,6 +34489,8 @@ function createRenderer(canvas) {
       l.setLineDash([]);
     }
 
+    for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].rank && e.state) castleLane(s, e, X, Y);   // Каменная тура: the squares of her slide
+
     // the Dusk Lord fading into the dark: a pool of shadow gathers where he will step out, beside the hero
     for (const e of s.enemies) {
       if (e.state !== 'fade' || !ENEMIES[e.type].lord) continue;
@@ -35496,7 +35695,7 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
@@ -35509,6 +35708,7 @@ function createRenderer(canvas) {
         + (a.net && s.seine ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
         + (a.ride ? riderLift(s, a) : 0)   // Шальной ковёр: hopping on, aboard, hopping off or falling
+        + (d.rank && !ice ? castleLift(a, d.rank) : 0)   // Каменная тура: hopping to the next square
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
@@ -35529,7 +35729,7 @@ function createRenderer(canvas) {
         const doll = a.matN > 0 ? CONFIG.elite.traits.matry.n - a.matN : -1, k1 = (sz.w > 24 ? 1.5 : 2) * (a.grow || 1);   // Элита-матрёшка: which of her shells she has on
         const k = doll >= 0 ? 1 : k1, list = SP[heave ? 'yetiHeave' : d.sprite], im = doll >= 0 ? SP.matry[doll] : list[((hfr % list.length) + list.length) % list.length];   // Ненасытная элита grows on its meals
         const whirl = a.toySt === 'spin' && !ice;   // Заводная элита: spinning like a top
-        const flip = whirl ? Math.cos(s.t * 24) < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
+        const flip = whirl ? Math.cos(s.t * 24) < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
         glow(sx, sy, Math.round(26 * (a.grow || 1)), `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
@@ -35671,10 +35871,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const flip = d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -35826,6 +36026,12 @@ function createRenderer(canvas) {
           l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3);
         }
       }
+      if (d.rank && (a.state === 'rankset' || a.state === 'rankrun') && !ice) {   // Каменная тура: her slits blaze, brighter as she is about to go
+        const k = a.state === 'rankrun' ? 1 : 1 - a.stateT / d.rank.tell;
+        l.globalCompositeOperation = 'lighter';
+        for (const o of [-3, 3]) glow(sx + jit + o, py - 2, 5 + 4 * k, 'rgba(255,170,60,A)', (0.3 + 0.4 * k) * (0.85 + 0.15 * Math.sin(s.t * 22)));
+        l.globalCompositeOperation = 'source-over';
+      } else if (d.rank && a.state === 'rankjam' && !ice) dazeStars(sx + (flip ? -9 : 9), py - 21, s.t * 5 + a.phase, 1);   // stuck: little stars over her crown
       if (d.chainBall) {
         convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, true);
         if (a.state === 'dizzy' && !ice) {   // reeling after the whirl: three little stars wheel round his head
@@ -36035,6 +36241,9 @@ function createRenderer(canvas) {
         const P = d.siege, lock = e.stateT <= P.lock, k = Math.min(1, Math.max(0, 1 - (e.stateT - P.lock) / (P.aim - P.lock))), len = P.len * PPU, ex = X(e.x), ey = Y(e.y);
         if (onScreen(ex, ey, len)) edges(ex, ey, Math.cos(e.aimA), Math.sin(e.aimA), P.nose * PPU, len, 0, lock ? (Math.floor(s.t * 16) % 2 ? '255,236,190' : '255,56,40') : '255,70,90',
           lock ? 0.95 : 0.25 + 0.45 * k, lock ? [] : [5, 3], lock ? 0 : -s.t * 46);
+      } else if (d.rank && (e.state === 'rankset' || e.state === 'rankrun')) {   // Каменная тура: a red edge along the squares of her slide
+        const k = e.state === 'rankset' ? 1 - e.stateT / d.rank.tell : 1, len = (e.lineL + e.r + h.r) * PPU * Math.min(1, k * 1.7), ex = X(e.lineX), ey = Y(e.lineY) + 10, from = (e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy;
+        if (onScreen(ex, ey, len + 20) && len > from * PPU) edges(ex, ey, e.cdx, e.cdy, from * PPU, len, (e.r + h.r) * PPU, '255,70,60', 0.3 + 0.5 * k, [5, 3], -s.t * 30);
       } else if (e.state === 'aim' && (d.lord || d.dive)) {
         const k = 1 - e.stateT / (d.lord ? d.lord.rush.windup : d.dive.aim), len = (d.lord ? d.lord.rush.len : e.diveLen) * PPU, ex = X(e.x), ey = Y(e.y) + 6;
         const a = Math.atan2(e.cdy, e.cdx);
@@ -36654,6 +36863,11 @@ function createRenderer(canvas) {
           else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
           else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
           else if (ed.egg) { const k = Math.max(0, 1 - e.hatchT / ed.egg.hatch); light(X(e.x), Y(e.y), 12 + 10 * k, 0.4 + 0.4 * k); }   // Жаркое яйцо glows in the dark, hotter near hatching
+          else if (ed.rank && (e.state === 'rankset' || e.state === 'rankrun')) {   // Каменная тура: her slits, and the squares ahead of her
+            const left = e.lineL - ((e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy);
+            light(X(e.x), Y(e.y) - 4, 18, 0.6);
+            for (let u = 20; u < left + e.r; u += 24) light(X(e.x + e.cdx * u), Y(e.y + e.cdy * u) + 10, 26, 0.45);
+          }
           else if (ed.lay) light(X(e.x), Y(e.y) + 2, 16, e.state === 'squat' ? 0.7 : 0.45);   // and so does a brooder's craw
           else if (ed.blast) light(X(e.x), Y(e.y), e.state === 'swell' ? 30 : 12, e.state === 'swell' ? 0.85 : 0.35);   // a bloater's cracked belly
         }
@@ -38591,6 +38805,15 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k; l.fillStyle = f.evo ? '#ff9a6a' : '#ffe27a';
         l.fillRect(cx - r - 1, cy, 2, 1); l.fillRect(cx + r, cy, 2, 1); l.fillRect(cx, cy - r - 1, 1, 2); l.fillRect(cx, cy + r, 1, 2);
         if (k < 0.4) { l.fillStyle = '#ffffff'; l.fillRect(cx, cy, 1, 1); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'castlecrack') {   // two stone towers (or one and a guardian) have run into each other: a white burst, and splinters of marble
+        const k = f.t / f.life, cx = Math.round(X(f.x)), cy = Math.round(Y(f.y)) - 4, r = 4 + 20 * Math.sqrt(k);
+        if (k < 0.3) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, 26, 'rgba(255,240,200,A)', 1 - k / 0.3); l.globalCompositeOperation = 'source-over'; }
+        l.globalAlpha = 1 - k * k;
+        for (let i = 0; i < 14; i++) {
+          const an = i * 2.4 + 0.3, q = r * (0.6 + (i * 7 % 5) * 0.14), up = Math.sin(Math.PI * k) * (4 + i % 4 * 3), z = k < 0.6 ? 3 - i % 2 : 2;
+          l.fillStyle = ['#ece2c4', '#c2b498', '#8f8078'][i % 3]; l.fillRect(Math.round(cx + Math.cos(an) * q), Math.round(cy + Math.sin(an) * q * 0.7 - up), z, z);
+        }
         l.globalAlpha = 1;
       } else if (f.type === 'ballhit') {   // Каторжник's ball smacks into one of his own: a grey-white burst at the ball,
         // up where it flies, and chips of stone flung out
@@ -40987,6 +41210,14 @@ function createAudio() {
     streakend: [200, () => { if (streakN) [784, 659, 523].forEach((f, i) => tone(f, f * 0.998, 0.16, 'triangle', 0.007, i * 0.07)); streakN = 0; }],
     streakcut: [200, () => { if (streakN) { tone(1800, 600, 0.12, 'square', 0.006); tone(300, 140, 0.2, 'triangle', 0.012, 0.03); } streakN = 0; }],
     // Медвежья лапа: a foe thrown into another, a dull thump and a knock; down a long run of skittles a wooden clatter on top
+    castlehop:  [140, () => { tone(96, 52, 0.09, 'sine', 0.026); hiss(0, 0.05, 'lowpass', 380, 0.014, 0.8); }],   // Каменная тура: a block of marble set down on the next square
+    castleset:  [300, () => { hiss(0, 0.3, 'bandpass', 420, 0.02, 1.1, 0.05); tone(196, 196, 0.12, 'triangle', 0.018); tone(294, 294, 0.16, 'triangle', 0.018, 0.15); tone(370, 370, 0.3, 'triangle', 0.02, 0.3); }],   // she turns on her foot and takes aim: check!
+    castlerun:  [300, () => { hiss(0, 0.7, 'lowpass', 520, 0.05, 0.9, 0.04); tone(58, 92, 0.6, 'sawtooth', 0.026); tone(61, 97, 0.6, 'square', 0.008, 0.02); }],   // off she goes, stone grinding on stone
+    castlecrush: [90, () => { tone(150, 52, 0.1, 'square', 0.022); hiss(0, 0.07, 'bandpass', 900, 0.02, 1); }],   // one of the crowd goes under her
+    castlejam:  [300, () => { tone(82, 34, 0.3, 'sine', 0.06); hiss(0, 0.2, 'lowpass', 600, 0.04, 0.8); tone(420, 380, 0.05, 'triangle', 0.01, 0.1); tone(400, 360, 0.05, 'triangle', 0.007, 0.2); }],   // she fetches up askew between the slabs, rocking
+    castleup:   [300, () => { hiss(0, 0.2, 'bandpass', 520, 0.016, 1.2, 0.05); tone(110, 74, 0.1, 'sine', 0.024, 0.2); }],   // and works herself loose
+    castlecrack: [400, () => { hiss(0, 0.4, 'highpass', 1500, 0.04, 0.7); [0, 0.05, 0.1].forEach((d, i) => tone(900 - i * 220, 180, 0.09, 'square', 0.018, d)); tone(70, 30, 0.5, 'sine', 0.06, 0.05); }],   // two of them head-on: marble splits
+    castlehit:  [250, () => { tone(104, 42, 0.24, 'sine', 0.06); tone(480, 180, 0.1, 'square', 0.014); hiss(0, 0.1, 'lowpass', 700, 0.03, 0.8); }],   // right over the hero
     whirlup: [300, () => { [0, 0.12, 0.24].forEach((d, i) => tone(300 + i * 40, 220 + i * 40, 0.05, 'square', 0.008, d)); }],   // Каторжник: the chain clinks as the ball lifts
     whirl:   [400, () => { roar(0.35, 0.02, 0.6); tone(90, 160, 0.3, 'sawtooth', 0.01); }],   // up to speed: a heavy whoosh
     whirlswish: [140, () => { roar(0.16, 0.012, 0.9); }],   // each half turn
@@ -41418,10 +41649,10 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const WOBBLE = { castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const CUE = { castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -42290,7 +42521,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'hutFace', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'gooseRun', 'drakes']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'castleMate', 'tideDry', 'dewBloom', 'hutFace', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'gooseRun', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'firebird', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'wonGiant', 'daily3']],
 ];
@@ -42298,7 +42529,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
-  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', gooseRun: 's:goose', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', hutFace: 's:hutIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', gooseRun: 's:goose', castleMate: 's:castle', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', hutFace: 's:hutIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', firebird: 's:salute', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonGiant: 'iGiant', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -42567,6 +42798,7 @@ function showBeast(id, back) {
     ...(d.blow ? [['Порыв', `клин на ${d.blow.len} шагов, песок сечёт на ${Math.round(d.dmg * d.blow.sting)}`]] : []),
     ...(d.numb ? [['Обморожение', `${d.numb.t} секунды всё оружие бьёт в ${(1 / d.numb.rate).toFixed(1).replace('.', ',')} раза реже`]] : []),
     ...(d.chainBall ? [['Ядро', `кружит на ${d.chainBall.R} шагов, бьёт на ${Math.round(d.dmg * d.chainBall.mul)}, задевает и своих`]] : []),
+    ...(d.rank ? [['Ход', `только прямо; рывок до ${d.rank.far} шагов бьёт на ${Math.round(d.dmg * d.rank.bite)} и давит своих`], ['Камень', `целая держит ${Math.round((1 - d.rank.cut) * 100)}% удара, а застряв, получает на ${Math.round((d.rank.frail - 1) * 100)}% больше`]] : []),
     ...(d.lay ? [['Кладка', `яйцо раз в ${d.lay.every} секунд, не больше ${d.lay.max} сразу`]] : []),
     ...(d.egg ? [['Вылупится', `через ${d.egg.hatch} секунд, ${d.egg.n} уголька`]] : []),
     ...(d.banner ? [['Знамя', `враги в ${d.banner.r} шагах от него быстрее на ${Math.round((d.banner.speed - 1) * 100)}%`]] : []),
@@ -43585,6 +43817,7 @@ const HURT_TIP = {
   bellows: 'Пока Горнодув качает мехи, на пепле видно, где пройдёт струя: выйди за край веера или дальше струи. Рывок проносит сквозь огонь',
   firemoth: 'Огнёвка загорается от огня и вспыхивает рядом с тобой. Сбивай горящую издали, лучше в толпе: сбитая вспыхивает там, где упала',
   arbalist: 'Самострельщик бьёт болтом по красной линии: когда она замрёт, шагни вбок, а не назад. Убегая по линии, ты так и останешься под болтом',
+  castle: 'Каменная тура едет только прямо, по клеткам, что легли на землю: сойди с них вбок. Когда она застрянет и накренится, бей',
   convict: 'Каторжник раскручивает ядро по красному кругу: отойди за круг или прижмись к нему вплотную, а когда он зашатается, бей',
   dusklord: 'Владыка замирает перед броском напролом: отойди вбок с его пути',
 };
@@ -44350,7 +44583,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -44685,6 +44918,7 @@ function handleEvents() {
     else if (ev === 'sapplant') wantTip('sapper', 0.1);
     else if (ev === 'stingup') wantTip('scorpion', 0.1);
     else if (ev === 'blowtell') wantTip('blower', 0.1);
+    else if (ev === 'castleset') wantTip('castle', 0.1);
     else if (ev === 'whirlup') wantTip('convict', 0.1);
     else if (ev === 'siegeaim') wantTip('arbalist', 0.1);
     else if (ev === 'sunlit') wantTip('lensman', 0.1);

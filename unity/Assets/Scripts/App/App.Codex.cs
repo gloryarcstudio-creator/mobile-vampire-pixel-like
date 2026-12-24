@@ -270,6 +270,7 @@ namespace Twilight.App
             if (d.blow != null) traits.Add(("Порыв", "клин на " + JsNum.ToString(d.blow.len) + " шагов, песок сечёт на " + JsNum.ToString(JsMath.Round(d.dmg * d.blow.sting))));
             if (d.numb != null) traits.Add(("Обморожение", JsNum.ToString(d.numb.t) + " секунды всё оружие бьёт в " + (1 / d.numb.rate).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " раза реже"));
             if (d.chainBall != null) traits.Add(("Ядро", "кружит на " + JsNum.ToString(d.chainBall.R) + " шагов, бьёт на " + JsNum.ToString(JsMath.Round(d.dmg * d.chainBall.mul)) + ", задевает и своих"));
+            if (d.rank != null) { traits.Add(("Ход", "только прямо; рывок до " + JsNum.ToString(d.rank.far) + " шагов бьёт на " + JsNum.ToString(JsMath.Round(d.dmg * d.rank.bite)) + " и давит своих")); traits.Add(("Камень", "целая держит " + JsNum.ToString(JsMath.Round((1 - d.rank.cut) * 100)) + "% удара, а застряв, получает на " + JsNum.ToString(JsMath.Round((d.rank.frail - 1) * 100)) + "% больше")); }
             if (d.lay != null) traits.Add(("Кладка", "яйцо раз в " + JsNum.ToString(d.lay.every) + " секунд, не больше " + JsNum.ToString(d.lay.max) + " сразу"));
             if (d.egg != null) traits.Add(("Вылупится", "через " + JsNum.ToString(d.egg.hatch) + " секунд, " + JsNum.ToString(d.egg.n) + " уголька"));
             if (d.banner != null) traits.Add(("Знамя", "враги в " + JsNum.ToString(d.banner.r) + " шагах от него быстрее на " + JsNum.ToString(JsMath.Round((d.banner.speed - 1) * 100)) + "%"));

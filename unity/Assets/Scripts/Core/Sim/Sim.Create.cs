@@ -471,6 +471,7 @@ namespace Twilight.Core
                 gaggles = new List<Gaggle>(), gaggleN = 0, gooseNext = 0, gooseLots = 0, gooseChases = 0, gooseBites = 0, gooseScares = 0, gooseHits = 0, gooseKills = 0, gooseBest = 0,   // Гуси
                 plague = null, plagueN = 0, plagueT = 0, locNext = 0, locLots = 0, locStirs = 0, locBreaks = 0, locFlights = 0, locHits = 0, locBest = 0, locFelled = 0, locSwept = 0, locHunts = 0, locPecked = 0,   // Саранча
                 packNext = 0, packHowls = 0, packRushes = 0, packSprung = 0, packBites = 0, packCrashes = 0, packDowned = 0, packBest = 0, packFelled = 0, packScared = 0,
+                castleLast = -1e9, castleSeen = 0, castleRuns = 0, castleHits = 0, castleTrod = 0, castleKills = 0, castleBest = 0, castleCracks = 0, castleProps = 0,   // Каменная тура
                 elkNext = 0, elkRages = 0, elkCharges = 0, elkGored = 0, elkKills = 0, elkHits = 0, elkLeft = 0, elkCalmed = 0,
                 toadSnaps = 0, toadSndT = -9,
                 heronFlights = 0, heronJabs = 0, heronHits = 0, heronFoes = 0, heronKills = 0, heronGulps = 0,

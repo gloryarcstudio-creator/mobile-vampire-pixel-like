@@ -91,6 +91,9 @@ namespace Twilight.Core
             var P = d.siege; var @lock = e.stateT <= P.@lock; double k = Min(1, Max(0, 1 - (e.stateT - P.@lock) / (P.aim - P.@lock))); var len = P.len * PPU; var ex = X(e.x); var ey = Y(e.y);
             if (T(onScreen(ex, ey, len))) edges(ex, ey, Cos(e.aimA), Sin(e.aimA), P.nose * PPU, len, 0, @lock ? (T(Floor(s.t * 16) % 2) ? "255,236,190" : "255,56,40") : "255,70,90",
               @lock ? 0.95 : 0.25 + 0.45 * k, @lock ? new double[0] : new double[] { 5, 3 }, @lock ? 0 : -s.t * 46);
+          } else if (T(d.rank) && (e.state == "rankset" || e.state == "rankrun")) {   // Каменная тура: a red edge along the squares of her slide
+            double k = e.state == "rankset" ? 1 - e.stateT / d.rank.tell : 1, len = (e.lineL + e.r + h.r) * PPU * Min(1, k * 1.7), ex = X(e.lineX), ey = Y(e.lineY) + 10, from = (e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy;
+            if (T(onScreen(ex, ey, len + 20)) && len > from * PPU) edges(ex, ey, e.cdx, e.cdy, from * PPU, len, (e.r + h.r) * PPU, "255,70,60", 0.3 + 0.5 * k, new double[] { 5, 3 }, -s.t * 30);
           } else if (e.state == "aim" && (T(d.lord) || T(d.dive))) {
             var k = 1 - e.stateT / (T(d.lord) ? d.lord.rush.windup : d.dive.aim); var len = (T(d.lord) ? d.lord.rush.len : e.diveLen) * PPU; var ex = X(e.x); var ey = Y(e.y) + 6;
             double a = Atan2(e.cdy, e.cdx);
@@ -722,6 +725,11 @@ namespace Twilight.Core
               else if (T(ed.sting) && e.state == "sting") light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
               else if (T(ed.eat) && e.belly > 0) light(X(e.x), Y(e.y) - 4, Min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
               else if (T(ed.egg)) { var k = Max(0, 1 - e.hatchT / ed.egg.hatch); light(X(e.x), Y(e.y), 12 + 10 * k, 0.4 + 0.4 * k); }   // Жаркое яйцо glows in the dark, hotter near hatching
+              else if (T(ed.rank) && (e.state == "rankset" || e.state == "rankrun")) {   // Каменная тура: her slits, and the squares ahead of her
+                double left = e.lineL - ((e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy);
+                light(X(e.x), Y(e.y) - 4, 18, 0.6);
+                for (double u = 20; u < left + e.r; u += 24) light(X(e.x + e.cdx * u), Y(e.y + e.cdy * u) + 10, 26, 0.45);
+              }
               else if (T(ed.lay)) light(X(e.x), Y(e.y) + 2, 16, e.state == "squat" ? 0.7 : 0.45);   // and so does a brooder's craw
               else if (T(ed.blast)) light(X(e.x), Y(e.y), e.state == "swell" ? 30 : 12, e.state == "swell" ? 0.85 : 0.35);   // a bloater's cracked belly
             }
