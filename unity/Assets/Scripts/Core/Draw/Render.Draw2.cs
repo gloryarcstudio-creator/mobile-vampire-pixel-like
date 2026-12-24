@@ -724,6 +724,7 @@ namespace Twilight.Core
             if (s.stare != null) { double o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (int i = -1; i <= 1; i++) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i != 0 ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st == "look" ? 0.75 : 0.5) * Min(1, o * 2)); }   // «Око сумрака» glows
             if (s.place != null) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Max(0, Min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
             if (s.fork != null) { var k = s.fork; double r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (int i = 0; i < 3; i++) if (k.got < 0 || k.got == i) { var (x, y) = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
+            if (s.comet != null) { var k = s.comet; double R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); foreach (var (q, r) in new[] { (0.1, 20.0), (0.2, 32.0), (0.33, 48.0), (0.5, 68.0), (0.72, 92.0) }) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
             if (s.zodiac != null) foreach (var p in s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
             if (T(s.fairy) && s.fairy.end != "done") light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (T(s.fairy.end) ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
             for (var (l_p, i_p) = (s.pickups, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; light(X(p.x), Y(p.y), p.kind == "chest" ? 26 : p.kind == "coin" || p.kind == "potion" ? 10 : 18, p.kind == "chest" ? 0.85 : 0.5); }
@@ -878,6 +879,7 @@ namespace Twilight.Core
         if (s.samovar != null || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
         if (s.omens.Contains("cat")) { drawJinx(s, X, Y); if (s.cat != null) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
         if (s.debt != null && !s.over) drawBill(s, X, Y);   // Отсрочка
+        if (s.comet != null && !s.over && !(s.shaft != null && s.shaft.ride != null)) cometStar(s, X, Y);   // Хвостатая звезда
         if (s.zodiac != null && !s.over) zodiacStars(s, X, Y);   // Созвездие
         if (s.fork != null && !s.over) forkSigns(s, X, Y);   // Распутье: the signs over the roads
         if (T(s.thralls)) drawThralls(s, X, Y);

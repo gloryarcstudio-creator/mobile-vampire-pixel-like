@@ -152,6 +152,7 @@ namespace Twilight.Core
           if (hasOmen(s, "cat") && !s.over) catStep(s, dt);
           if (s.zodiac != null && !s.over) zodiacStep(s);   // Созвездие
           if (hasOmen(s, "fork") && !s.over) forkStep(s, dt);   // Распутье
+          if (s.comet != null && !s.over) cometStep(s, dt);   // Хвостатая звезда
           if (hasOmen(s, "storm") && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
             var h = s.hero;
             Foe best = null;
@@ -218,6 +219,7 @@ namespace Twilight.Core
           var O = CONFIG.omen;
           if (s.debt != null) debtKill(s);   // Отсрочка
           if (s.zodiac != null && !e.prop) zodiacStar(s, e);   // Созвездие
+          if (s.comet != null && !e.prop) cometKill(s, e);   // Хвостатая звезда
           if (hasOmen(s, "wrath") && s.kills % O.wrath.per == 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
           if (hasOmen(s, "reap") && ++s.omenKills % O.reap.every == 0) {   // Жатва: this one bursts
             var src = s.dmgSrc;
@@ -355,6 +357,7 @@ namespace Twilight.Core
           s.omens.Add(id); s.omenOffer = null; s.buildVersion++;
           if (id == "storm") s.stormT = 1;
           if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
+          if (id == "comet") cometRise(s);   // Хвостатая звезда
           if (id == "zodiac") s.zodiac = new Zodiac { stars = new List<ZodStar>(), next = s.t + CONFIG.omen.zodiac.first, shut = 0 };   // Созвездие
           if (id == "fork") s.forkAt = s.t + CONFIG.omen.fork.first;   // Распутье: the first stone soon after
           if (id == "cat") s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after

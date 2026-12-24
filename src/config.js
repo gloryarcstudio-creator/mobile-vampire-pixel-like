@@ -822,6 +822,12 @@ const CONFIG = {
           //   mend:  `heal` health at once, but all his damage × `weak` for `t` s
           fork: { first: 3, every: 45, dist: 50, len: 38, fan: 1.05, end: 10, flat: 0.62, ripe: 1.2, life: 18, warn: 4, sink: 0.8,
             might: { t: 20, might: 0.5, toll: 0.12 }, gold: { n: 6, coin: [3, 5], foes: 12, r: 13 }, mend: { heal: 30, t: 10, weak: 0.8 } },
+          // Хвостатая звезда: a comet stands over the hero's head, and its tail lies on the field as a fan of light `half` wide
+          // either side and `reach` long, turning once round him in `turn` s. A foe in it takes +`might` from every blow (a
+          // guardian or the Lord that × `boss`). `need` foes felled in it, and the star flares up for `flare` s and lashes its
+          // tail right round him in `whip` s: everyone the tail passes takes `dmg` × might × the night's toll and is thrown off
+          // (`kb`). Then it turns the other way, and for `rest` s no foe counts
+          comet: { turn: 40, half: 0.7, reach: 190, might: 0.5, boss: 0.5, need: 50, flare: 0.45, whip: 1.1, dmg: 18, kb: 170, rest: 4 },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -2573,6 +2579,7 @@ const OMENS = {
   debt:  { name: 'Отсрочка', icon: 'iOmenDebt', text: 'Рана отнимает здоровье не сразу, а через 5 секунд. Каждый враг, сражённый за это время, списывает с неё 2%, до 20%. Новая рана взыщет прежнюю сразу' },
   zodiac: { name: 'Созвездие', icon: 'iOmenZodiac', text: 'Раз в 1,5 секунды сражённый враг оставляет звезду. Пятая замыкает созвездие: оно вспыхивает, ранит всех внутри и отдаёт тебе все кристаллы из него' },
   fork:  { name: 'Распутье', icon: 'iOmenFork', text: 'Раз в 45 секунд впереди встаёт камень и три дороги. К мечу: урон +50% на 20 секунд за 12% здоровья. К монетам: клад и толпа врагов. К сердцу: +30 здоровья, но 10 секунд удары слабее' },
+  comet: { name: 'Хвостатая звезда', icon: 'iOmenComet', text: 'Над тобой встаёт комета, её хвост медленно метёт поле по кругу. В его свете удары по врагам сильнее на 50%. Срази там 50 врагов, и звезда хлестнёт хвостом вокруг тебя' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 

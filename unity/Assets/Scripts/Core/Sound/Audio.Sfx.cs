@@ -19,34 +19,35 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "salset", "salup", "salburst0", "salburst1", "salburst2", "salhit", "goosehit", "bkhhit",
-            "toybump", "yokehit", "scrap", "needlein", "swordswing", "swordhit", "swordclang", "smanroll",
-            "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump", "glasshit", "harehit", "seinegrab",
-            "seinehum", "veil", "harvcut", "augerbite", "crownshot", "crownsplit", "lassogo", "lassospin",
-            "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit", "skate", "jetfoe",
-            "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot",
-            "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip", "gyrebreak", "ravendive",
-            "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow", "conebounce", "conerest",
-            "blast", "twang", "soulin", "flint", "millcrush", "pendcut", "pendswing", "twinpop",
-            "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit", "kill",
-            "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare", "zap",
-            "cast", "castup", "draw", "loose", "throw", "bite", "leap", "pounce",
-            "cut", "clank", "crush", "strew", "cattrip", "zodstar1", "zodstar2", "zodstar3",
-            "zodstar4", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp",
-            "dewsnap", "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns",
-            "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish",
-            "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip",
-            "fright"
+            "cometmote", "comethit", "salset", "salup", "salburst0", "salburst1", "salburst2", "salhit",
+            "goosehit", "bkhhit", "toybump", "yokehit", "scrap", "needlein", "swordswing", "swordhit",
+            "swordclang", "smanroll", "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump", "glasshit",
+            "harehit", "seinegrab", "seinehum", "veil", "harvcut", "augerbite", "crownshot", "crownsplit",
+            "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit",
+            "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim",
+            "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip",
+            "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow",
+            "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush", "pendcut",
+            "pendswing", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit",
+            "crithit", "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst",
+            "flare", "zap", "cast", "castup", "draw", "loose", "throw", "bite",
+            "leap", "pounce", "cut", "clank", "crush", "strew", "cattrip", "zodstar1",
+            "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot", "sling", "ricochet", "meteor",
+            "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism", "hammerup",
+            "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit",
+            "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance",
+            "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
-            ["salup"] = 0.14, ["salset"] = 0.06, ["salburst0"] = 0.08, ["salburst1"] = 0.08, ["salburst2"] = 0.05, ["salgasp"] = 0.06,
-            ["salhit"] = 0.1, ["goosehit"] = 0.12, ["goosehiss"] = 0.05, ["goosebite"] = 0.08, ["goosescare"] = 0.05, ["bkhhit"] = 0.08,
-            ["toybump"] = 0.1, ["yokehit"] = 0.1, ["scrap"] = 0.12, ["swordswing"] = 0.1, ["swordhit"] = 0.1, ["swordclang"] = 0.08,
-            ["smanroll"] = 0.1, ["smanbump"] = 0.06, ["smanthrow"] = 0.08, ["smanhit"] = 0.08, ["seinehum"] = 0.09, ["seinegrab"] = 0.08,
-            ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08, ["ricochet"] = 0.06, ["hit"] = 0.07,
-            ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05, ["cut"] = 0.05, ["clank"] = 0.04,
-            ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03, ["throw"] = 0.04, ["propbreak"] = 0.05
+            ["cometmote"] = 0.12, ["comethit"] = 0.1, ["salup"] = 0.14, ["salset"] = 0.06, ["salburst0"] = 0.08, ["salburst1"] = 0.08,
+            ["salburst2"] = 0.05, ["salgasp"] = 0.06, ["salhit"] = 0.1, ["goosehit"] = 0.12, ["goosehiss"] = 0.05, ["goosebite"] = 0.08,
+            ["goosescare"] = 0.05, ["bkhhit"] = 0.08, ["toybump"] = 0.1, ["yokehit"] = 0.1, ["scrap"] = 0.12, ["swordswing"] = 0.1,
+            ["swordhit"] = 0.1, ["swordclang"] = 0.08, ["smanroll"] = 0.1, ["smanbump"] = 0.06, ["smanthrow"] = 0.08, ["smanhit"] = 0.08,
+            ["seinehum"] = 0.09, ["seinegrab"] = 0.08, ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08,
+            ["ricochet"] = 0.06, ["hit"] = 0.07, ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05,
+            ["cut"] = 0.05, ["clank"] = 0.04, ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03,
+            ["throw"] = 0.04, ["propbreak"] = 0.05
         };
         static readonly Dictionary<string, double> CUE = new Dictionary<string, double>
         {
@@ -836,6 +837,11 @@ namespace Twilight.Core.Sound
                 ["forkgone"] = (500, () => { scrape(0.4, 0.02); tone(147, 98, 0.5, "triangle", 0.018); }),
                 ["forkend"] = (500, () => { tone(330, 220, 0.3, "triangle", 0.014); tone(165, 110, 0.35, "sine", 0.014, 0.05); }),
                 ["forkfree"] = (500, () => { tone(330, 440, 0.16, "triangle", 0.011); tone(587, 587, 0.2, "sine", 0.008, 0.1); }),
+                ["cometup"] = (500, () => { Each(new double[] { 523, 659, 784, 1047, 1319 }, (f, i) => tone(f, f * 1.01, 0.5 - i * 0.05, "sine", 0.014, i * 0.09)); tone(2093, 1568, 0.7, "triangle", 0.004, 0.4); }),   // Хвостатая звезда
+                ["cometmote"] = (90, () => { tone(1760, 2349, 0.09, "sine", 0.007); }),
+                ["cometfull"] = (500, () => { tone(392, 1568, 0.42, "sine", 0.022); tone(784, 3136, 0.42, "triangle", 0.006); hiss(0.05, 0.4, "highpass", 4200, 0.012); }),
+                ["cometwhip"] = (500, () => { hiss(0, 1.1, "bandpass", 900, 0.07); hiss(0.25, 0.6, "highpass", 3000, 0.03); tone(180, 640, 0.55, "sawtooth", 0.012); tone(640, 150, 0.6, "sawtooth", 0.012, 0.5); tone(1568, 784, 0.9, "sine", 0.012, 0.1); }),
+                ["comethit"] = (70, () => { tone(230, 90, 0.12, "triangle", 0.03); hiss(0, 0.07, "highpass", 2600, 0.014); }),
                 ["zodstar1"] = (100, () => { tone(1047, 1047, 0.28, "sine", 0.014); tone(2093, 2093, 0.14, "triangle", 0.004, 0.02); }),
                 ["zodstar2"] = (100, () => { tone(1175, 1175, 0.28, "sine", 0.014); tone(2349, 2349, 0.14, "triangle", 0.004, 0.02); }),
                 ["zodstar3"] = (100, () => { tone(1319, 1319, 0.28, "sine", 0.015); tone(2637, 2637, 0.14, "triangle", 0.004, 0.02); }),

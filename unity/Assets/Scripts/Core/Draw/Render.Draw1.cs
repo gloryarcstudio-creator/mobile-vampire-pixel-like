@@ -1436,6 +1436,7 @@ namespace Twilight.Core
         if (T(s.mirage)) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
         if (s.omens.Contains("umbra") && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
         if (s.cat != null) catGround(s, X, Y);   // Чёрная кошка: her paw prints
+        if (s.comet != null && !s.over && !(s.shaft != null && s.shaft.ride != null)) cometTail(s, X, Y);   // Хвостатая звезда
         if (s.zodiac != null && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
         if (s.fork != null && !s.over) forkGround(s, X, Y);   // Распутье: the three roads
         foreach (var w in s.waves) drawWave(s, w, X, Y);   // Коромысло: the wave of dead water

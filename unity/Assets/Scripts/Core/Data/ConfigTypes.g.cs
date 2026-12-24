@@ -1899,6 +1899,7 @@ namespace Twilight.Core
         public CfgOmenDebt debt;
         public CfgOmenZodiac zodiac;
         public CfgOmenFork fork;
+        public CfgOmenComet comet;
         public CfgOmenCat cat;
         public CfgOmenYear year;
         public CfgOmenPlace place;
@@ -2073,6 +2074,21 @@ namespace Twilight.Core
         public double heal = double.NaN;
         public double t = double.NaN;
         public double weak = double.NaN;
+    }
+
+    public sealed partial class CfgOmenComet
+    {
+        public double turn = double.NaN;
+        public double half = double.NaN;
+        public double reach = double.NaN;
+        public double might = double.NaN;
+        public double boss = double.NaN;
+        public double need = double.NaN;
+        public double flare = double.NaN;
+        public double whip = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double rest = double.NaN;
     }
 
     public sealed partial class CfgOmenCat

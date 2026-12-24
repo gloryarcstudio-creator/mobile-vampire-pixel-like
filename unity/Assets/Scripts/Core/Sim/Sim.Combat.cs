@@ -271,6 +271,7 @@ namespace Twilight.Core
           if (jinx && !roll) s.catCrits++;
           dmg = pure ? Max(1, Round(dmg)) : Round(dmg * s.stats.might * (s.dusk ? 1 + s.stats.duskMight : 1) * (T(s.stats.bigMight) && (e.elite || e.boss) ? 1 + s.stats.bigMight : 1)   // Кузнец: big game
             * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
+            * (s.comet != null ? cometMight(s, e) : 1)   // Хвостатая звезда: in the light of her tail
             * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
             * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
             * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming

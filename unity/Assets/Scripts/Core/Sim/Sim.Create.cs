@@ -494,6 +494,7 @@ namespace Twilight.Core
                 strewFoes = 0,
                 strewKills = 0,
                 fork = null, forkAt = 0, forkMight = 0, forkWeak = 0, forkN = 0, forkTook = 0, forkM = 0, forkG = 0, forkH = 0, forkToll = 0, forkHeal = 0, forkCoins = 0, forkHot = 0,
+                comet = null, cometN = 0, cometFelled = 0, cometHits = 0, cometKills = 0, cometBest = 0, cometLit = 0, cometBlows = 0,
                 zodiac = null, zodN = 0, zodStars = 0, zodHits = 0, zodKills = 0, zodDmg = 0, zodBest = 0, zodGems = 0,
                 debt = null, debtN = 0, debtSum = 0, debtCut = 0, debtPaid = 0, debtHalves = 0, debtCalled = 0,
                 cat = null, catAt = 0, catRuns = 0, catTrips = 0, catCrits = 0, catKills = 0, catSndT = -1e9,

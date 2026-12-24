@@ -1433,6 +1433,20 @@ namespace Twilight.Core
                         gold = new CfgOmenForkGold { n = 6.0, coin = new double[] { 3.0, 5.0 }, foes = 12.0, r = 13.0 },
                         mend = new CfgOmenForkMend { heal = 30.0, t = 10.0, weak = 0.8 },
                     },
+                    comet = new CfgOmenComet
+                    {
+                        turn = 40.0,
+                        half = 0.7,
+                        reach = 190.0,
+                        might = 0.5,
+                        boss = 0.5,
+                        need = 50.0,
+                        flare = 0.45,
+                        whip = 1.1,
+                        dmg = 18.0,
+                        kb = 170.0,
+                        rest = 4.0,
+                    },
                     cat = new CfgOmenCat
                     {
                         first = 2.0,
@@ -6522,6 +6536,12 @@ namespace Twilight.Core
                     name = "Распутье",
                     icon = "iOmenFork",
                     text = "Раз в 45 секунд впереди встаёт камень и три дороги. К мечу: урон +50% на 20 секунд за 12% здоровья. К монетам: клад и толпа врагов. К сердцу: +30 здоровья, но 10 секунд удары слабее",
+                } },
+                { "comet", new OmenDef
+                {
+                    name = "Хвостатая звезда",
+                    icon = "iOmenComet",
+                    text = "Над тобой встаёт комета, её хвост медленно метёт поле по кругу. В его свете удары по врагам сильнее на 50%. Срази там 50 врагов, и звезда хлестнёт хвостом вокруг тебя",
                 } },
                 { "cat", new OmenDef
                 {

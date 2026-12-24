@@ -3504,6 +3504,52 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
   // the threads on the ground from star to star, a pool of light under each; the full figure's outline runs round before it flares
+  // Хвостатая звезда: her tail on the ground, a soft fan of cold light, bent back a little the way she turns, with ribbons of
+  // dust streaming out along it, brighter with each foe felled there; as she lashes it, the fans it has just left trail after it
+  function cometTail(s, X, Y) {
+    const C = CONFIG.omen.comet, k = s.comet, h = s.hero, cx = X(h.x), cy = Y(h.y) + 4, lash = k.whip >= 0, up = Math.min(1, (s.t - k.at) / 0.7), R = C.reach * PPU * up, full = lash || k.full > 0, bend = -k.dir * (lash ? 0.5 : 0.16);
+    const pow = (full ? 1 : 0.5 + 0.35 * k.n / C.need) * (s.t < k.rest ? 0.6 : 1) * up, fan = (a, w, z, c, al) => {   // (flat leaves one in another, not a gradient: they are wide, and a phone draws them in half the time)
+      const L = R * z, tp = z < 0.9 ? 0.55 : 0; l.fillStyle = `rgba(${c},${al.toFixed(3)})`; l.beginPath(); l.moveTo(cx, cy);
+      for (let i = 0; i <= 6; i++) { const q = i / 6, b = a - w * (1 - tp * q * q * q) + bend * (q * q - 0.4); l.lineTo(cx + Math.cos(b) * L * q, cy + Math.sin(b) * L * q); }
+      for (let i = 1; i < 6; i++) { const b = a + w * (1 - tp) * (i / 3 - 1) + bend * 0.6, z1 = L * (1 + tp * 0.3 * Math.sin(i / 6 * Math.PI)); l.lineTo(cx + Math.cos(b) * z1, cy + Math.sin(b) * z1); }
+      for (let i = 6; i > 0; i--) { const q = i / 6, b = a + w * (1 - tp * q * q * q) + bend * (q * q - 0.4); l.lineTo(cx + Math.cos(b) * L * q, cy + Math.sin(b) * L * q); }
+      l.closePath(); l.fill();
+    };
+    l.globalCompositeOperation = 'lighter';
+    if (lash) for (let j = 3; j >= 1; j--) { const q = Math.max(0, k.whip - j * 0.05) / C.whip; fan(k.a0 + k.dir * Math.PI * 2 * q * q * (3 - 2 * q), C.half * 0.9, 0.95, '90,140,255', 0.11 * (1 - j / 4)); }
+    fan(k.a, C.half, 1, '90,120,255', 0.1 * pow); fan(k.a, C.half * 0.8, 0.86, '100,150,255', 0.08 * pow); fan(k.a, C.half * 0.55, 0.68, '120,180,255', 0.08 * pow); fan(k.a, C.half * 0.3, 0.46, '150,205,255', 0.08 * pow);
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 90; i++) {   // the dust: strokes running out along the ribbons, thinning towards the end
+      const v = 0.3 + 0.35 * hash(i, 2) + (full ? 0.5 : 0), q = (s.t * v + hash(i, 3)) % 1, rib = (i % 9) / 8 * 2 - 1, a0 = k.a + (rib * 0.88 + (hash(i, 1) - 0.5) * 0.16) * C.half, al = Math.min(1, q * 6) * (1 - q * 0.85) * (0.5 + 0.5 * pow), n = i % 3 === 0 ? 6 : 3;
+      for (let j = 0; j < n; j++) {
+        const u = q - j * 0.011; if (u < 0.03) break;
+        const a = a0 + bend * (u * u - 0.4), x = Math.round(cx + Math.cos(a) * R * u), y = Math.round(cy + Math.sin(a) * R * u);
+        l.fillStyle = `rgba(${i % 10 === 0 ? '255,230,150' : j === 0 ? '240,250,255' : i % 2 ? '160,212,255' : '128,160,255'},${(al * (1 - j / n)).toFixed(3)})`; l.fillRect(x, y, j < 2 && i % 3 === 0 ? 2 : 1, j < 2 && i % 3 === 0 ? 2 : 1);
+      }
+    }
+  }
+  const COMET_UP = 40;   // px from his feet to the star
+  // …and the star herself over his head, sparks falling from her to the ground along the tail; six motes round her light up as
+  // the foes are felled
+  function cometStar(s, X, Y) {
+    const C = CONFIG.omen.comet, k = s.comet, h = s.hero, up = Math.min(1, (s.t - k.at) / 0.7), full = k.whip >= 0 || k.full > 0, x = Math.round(X(h.x)), y = Math.round(Y(h.y) + 4 - COMET_UP * up + Math.sin(s.t * 2.2) * 1.5);
+    const g = full ? 1 : k.n / C.need;
+    l.globalCompositeOperation = 'lighter';
+    glow(x, y, 14 + 8 * g, 'rgba(90,140,255,A)', 0.4 + 0.2 * g);
+    if (full) glow(x, y, 30, 'rgba(255,214,120,A)', 0.24 + 0.1 * Math.sin(s.t * 40));
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 16; i++) {   // sparks from the star down to the head of the fan
+      const q = (s.t * (0.9 + 0.5 * hash(i, 5)) + hash(i, 6)) % 1, a = k.a + (hash(i, 7) * 2 - 1) * C.half * 0.8, r = 6 + q * 44;
+      l.fillStyle = `rgba(${i % 4 === 0 ? '255,236,170' : i % 2 ? '200,232,255' : '130,180,255'},${((1 - q) * 0.95 * up).toFixed(3)})`;
+      l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 2 + (Y(h.y) + 4 - y) * q * q + Math.sin(a) * r), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+    }
+    const sp = SP.cometStar[Math.floor(s.t * (full ? 16 : 6)) % 4]; l.drawImage(sp.n, x - 10, y - 10);
+    if (up === 1) for (let i = 0; i < 6; i++) {
+      const on = full || k.n >= (i + 1) * C.need / 6, a = i / 6 * Math.PI * 2 + s.t * 0.9, px = Math.round(x + Math.cos(a) * 14), py = Math.round(y + Math.sin(a) * 5 + 2);
+      if (Math.sin(a) < 0 && Math.abs(px - x) < 8) continue;   // behind the star
+      l.fillStyle = on ? '#fff0b0' : 'rgba(60,80,150,0.8)'; l.fillRect(px, py, on ? 2 : 1, on ? 2 : 1);
+    }
+  }
   function zodiacGround(s, X, Y) {
     const Z = CONFIG.omen.zodiac, z = s.zodiac, S = z.stars, n = S.length;
     if (!n) return;
@@ -6823,6 +6869,7 @@ function createRenderer(canvas) {
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
+    if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometTail(s, X, Y);   // Хвостатая звезда
     if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
     if (s.fork && !s.over) forkGround(s, X, Y);   // Распутье: the three roads
     for (const w of s.waves) drawWave(s, w, X, Y);   // Коромысло: the wave of dead water
@@ -8782,6 +8829,7 @@ function createRenderer(canvas) {
         if (s.stare) { const o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (const i of [-1, 0, 1]) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st === 'look' ? 0.75 : 0.5) * Math.min(1, o * 2)); }   // «Око сумрака» glows
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
+        if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
@@ -8933,6 +8981,7 @@ function createRenderer(canvas) {
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
+    if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometStar(s, X, Y);   // Хвостатая звезда
     if (s.zodiac && !s.over) zodiacStars(s, X, Y);   // Созвездие
     if (s.fork && !s.over) forkSigns(s, X, Y);   // Распутье: the signs over the roads
     if (s.thralls) drawThralls(s, X, Y);
@@ -9402,6 +9451,9 @@ function createRenderer(canvas) {
           if (t === 0) l.fillRect(gx - 1, gy, 3, 1); else if (t === 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t === 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'cometmote') {   // Хвостатая звезда: a light goes up from the felled to the star
+        const k = f.t / f.life, q = k * k * (3 - 2 * k), x1 = X(s.hero.x), y1 = Y(s.hero.y) + 4 - COMET_UP, x0 = X(f.x), y0 = Y(f.y);
+        for (let j = 0; j < 5; j++) { const v = Math.max(0, q - j * 0.05), x = x0 + (x1 - x0) * v, y = y0 + (y1 - y0) * v - Math.sin(v * Math.PI) * 14; l.fillStyle = `rgba(${j ? '150,205,255' : '255,246,200'},${(1 - j * 0.2).toFixed(3)})`; l.fillRect(Math.round(x) - (j ? 0 : 1), Math.round(y) - (j ? 0 : 1), j ? 1 : 3, j ? 1 : 3); }
       } else if (f.type === 'zodiac') {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star
         const k = f.t / f.life, a = 1 - k, H = f.pts, flash = Math.max(0, 1 - f.t / 0.18);
         let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;

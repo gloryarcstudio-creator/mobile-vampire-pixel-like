@@ -7216,6 +7216,35 @@ const META = {
     zodT.off.ev === '' && zodT.off.hit === '000000' && !zodT.off.err && zodT.on.early === 0 && zodT.on.first === 1 && zodT.on.soon === 1 && zodT.on.near === 1 && zodT.on.far === 1 && zodT.on.two === 2 && zodT.on.saved === 2
       && zodT.on.four === 4 && zodT.on.five === 5 && zodT.on.shut && zodT.on.wait === 1000 && zodT.on.hit === '111001' && zodT.on.rest === 2 && zodT.on.gems === '2/2' && zodT.on.fx && zodT.on.n === '0,1,5,4' && zodT.on.next === 1
       && zodT.on.lives === 1 && zodT.on.gone === 0 && zodT.on.ev === 'zodstar1 zodstar2 zodstar3 zodstar4 zodshut zodflare zodstar1' && zodT.icon && zodT.star === 17 && !zodT.on.err, JSON.stringify(zodT));
+  // Хвостатая звезда, the twenty-sixth omen: her tail starts behind the hero and turns a quarter in 10 s; a blow on a foe in its
+  // light is half as strong again (a guardian a quarter), one beside it is not. Fifty foes felled there (one felled outside does
+  // not count), and 0.45 s later the tail goes right round in 1.1 s: eight foes all about him are struck once each and thrown
+  // off, one out of its reach is not. Then it turns the other way, and for 4 s no foe counts. A saved run keeps the count
+  const cometT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(11, {}), h = g.hero, r = { err: '' }, ev = [];
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.omenN = 9; g.xpNext = 1e9; h.dirX = 1; h.dirY = 0;
+      if (on) { g.omenOffer = ['comet']; takeOmen(g, 0); } g.stats.crit = -1; ev.push(...g.events.filter(v => /^comet/.test(v)));
+      const step = n => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.stats.crit = -1; ev.push(...g.events.filter(v => /^comet(?!mote|hit)/.test(v))); } };
+      const put = (x, y, hp = 1000, type = 'skeleton') => { const e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+      const blow = e => { const hp = e.hp; damageEnemy(g, e, 100, 1, 0, 0); return Math.round((hp - e.hp) / 25) / 4; }, see = () => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+      step(2); see(); const L = put(-50, 0), R = put(50, 0), B = put(-60, 10, 1000, 'golem'), many = e => { let n = 0; for (let i = 0; i < 40; i++) { e.hp = 1000; n += blow(e); } return Math.round(n / 40 * 20) / 20; }; B.boss = true;
+      r.blow = [many(L), many(R), many(B)].join(); for (const e of [L, R, B]) e.dead = true; const a0 = on ? g.comet.a : 0; step(600); r.turn = on ? Math.round((g.comet.a - a0) * 100) : 0; see();
+      const kill = side => { const k = g.comet || { ux: -1, uy: 0 }, e = put(k.ux * 50 * side, k.uy * 50 * side, 1); g.events.length = 0; damageEnemy(g, e, 1e4, 1, 0, 0); ev.push(...g.events.filter(v => /^cometfull/.test(v))); }, n = () => g.comet ? g.comet.n : -1;
+      kill(1); kill(-1); r.one = n(); r.saved = (o => o.comet ? o.comet.n : -1)(loadRun(saveRun(g))); see();
+      for (let i = 0; i < 49; i++) kill(1); r.full = [n(), !!(on && g.comet.full > 0)].join(); see();
+      for (const e of g.enemies) e.dead = true; const ring = [0, 1, 2, 3, 4, 5, 6, 7].map(i => put(Math.cos(i * 0.785) * 60, Math.sin(i * 0.785) * 60)), off = put(215, 0);
+      step(20); see(); r.wait = ring.every(e => e.hp === 1000); let k = 0; while (k++ < 80) { step(1); if (k % 8 === 0) see(); }
+      const D = 18 * 1.5 * enemyHpMul(g); r.lash = ring.map(e => +(Math.abs(1000 - e.hp - D) <= D * 0.12 + 1)).join('') + '/' + (off.hp === 1000) + '/' + ring.every(e => Math.hypot(e.x - h.x, e.y - h.y) > 66);
+      r.after = on ? [g.comet.n, g.comet.dir, g.comet.whip, g.cometN, g.cometHits, g.cometFelled].join() : ''; kill(1); r.rest = n(); step(250); kill(1); r.next = n(); step(30); see(); r.ev = ev.join(' ');
+      return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenComet', 2)), star: S.renderer.sprite('cometStar', 2).width };
+  });
+  check('Хвостатая звезда: в свете хвоста удар в полтора раза сильнее (по стражу на четверть), хвост поворачивается за 40 с; пятьдесят сражённых в нём, и он хлещет кругом каждого по разу и отбрасывает; потом метёт в другую сторону; без знамения ничего',
+    JSON.stringify(cometT) === '{"off":{"err":"","blow":"1,1,1","turn":0,"one":-1,"saved":-1,"full":"-1,false","wait":true,"lash":"00000000/true/false","after":"","rest":-1,"next":-1,"ev":""},"on":{"err":"","blow":"1.5,1,1.25","turn":157,"one":1,"saved":1,"full":"50,true","wait":true,"lash":"11111111/true/true","after":"0,-1,-1,1,8,50","rest":0,"next":1,"ev":"cometup cometfull cometwhip"},"icon":true,"star":21}', JSON.stringify(cometT));
   // Распутье, the twenty-fifth omen: 3 s after it is taken a rune stone rises 50 ahead of the hero with three roads; for 1.2 s
   // the signs only show, then the first end his feet reach is his: the sword (12% of his health for +50% damage, 20 s), the
   // coins (6 of them, and 12 foes come) or the heart (+30 health, damage × 0.8 for 10 s); left alone it sinks at 18 s and

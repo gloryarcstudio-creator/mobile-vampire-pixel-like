@@ -543,6 +543,8 @@ namespace Twilight.Core
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
         public Fork fork;   // Распутье (C300): the stone with its three roads, while it stands
         public double forkAt = double.NaN, forkMight = double.NaN, forkWeak = double.NaN, forkN = double.NaN, forkTook = double.NaN, forkM = double.NaN, forkG = double.NaN, forkH = double.NaN, forkToll = double.NaN, forkHeal = double.NaN, forkCoins = double.NaN, forkHot = double.NaN;
+        public Comet comet;   // Хвостатая звезда (C309): or null without the omen
+        public double cometN = double.NaN, cometFelled = double.NaN, cometHits = double.NaN, cometKills = double.NaN, cometBest = double.NaN, cometLit = double.NaN, cometBlows = double.NaN;   // lashes, foes felled in her light, struck and felled by the lashes, most by one, blows in her light, all blows
         public Zodiac zodiac;   // Созвездие (C291): the stars lit so far, or null without the omen
         public double zodN = double.NaN, zodStars = double.NaN, zodHits = double.NaN, zodKills = double.NaN, zodDmg = double.NaN, zodBest = double.NaN, zodGems = double.NaN;   // figures closed, stars lit, foes struck, felled, damage done, most struck by one, crystals sent to him
         public Debt debt;   // Отсрочка (C281): the wound written down, or null
@@ -1223,6 +1225,7 @@ namespace Twilight.Core
         public double toyN = double.NaN;   // …a foe: the run of a whirl that struck it last
         public double swapCd = double.NaN, swapT = double.NaN;   // Элита-подменыш: s to its next try, what is left of its winding up
         public double swordN = double.NaN;   // Меч-кладенец: the sweep that struck it last
+        public double cometN = double.NaN;   // Хвостатая звезда: the lash that struck it last
         public double gazeT = double.NaN, gazeN = double.NaN, gazeX = double.NaN, gazeY = double.NaN, gazeE = double.NaN, birdN = double.NaN;   // Потешные огни: s it stares yet, the row it stared at last, the burst it runs to and till when no other calls it away, the row whose Firebird struck it
         public double rideCd = double.NaN, pick = double.NaN, landX = double.NaN, landY = double.NaN;   // Шальной ковёр: s to its next go, whom it slides to, where it comes down
         public double ride = double.NaN, rideI = double.NaN, rideN = double.NaN, rideT = double.NaN, rideX = double.NaN, rideY = double.NaN; public string rideP;   // …and one aboard it: the carpet's id, its seat, of how many, s left of the hop, where to, which (up, on, off, fall)
@@ -2371,6 +2374,9 @@ namespace Twilight.Core
         public string[] kinds;
     }
 
+    // s.comet (Хвостатая звезда): the way her tail lies, the same as a vector, which way she turns, foes felled in the light, s till
+    // the lash, s into it (−1: none), where it began, its number, kills by it, when she rose, till when no foe counts
+    public sealed partial class Comet { public double a = double.NaN, ux = double.NaN, uy = double.NaN, dir = double.NaN, n = double.NaN, full = double.NaN, whip = double.NaN, a0 = double.NaN, id = double.NaN, kills = double.NaN, at = double.NaN, rest = double.NaN; }
     // s.zodiac (Созвездие): its stars in the order they were lit, when a kill may light the next, when the full figure flares (0: not full)
     public sealed partial class Zodiac
     {

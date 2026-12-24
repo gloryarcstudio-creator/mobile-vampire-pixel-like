@@ -7940,6 +7940,16 @@ function mkZodStar(f) {
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if (!x || !y) PF.px(p, c + x, c + y, STARLIGHT[4]);
   return p;
 }
+// Хвостатая звезда: the comet's head over the hero, a five-pointed star with a warm heart in an icy rim, breathing
+const COMET = ['#1a2a78', '#3f74e6', '#8cc8ff', '#f2fbff'];
+function mkCometStar(f) {
+  const p = PF.create(21, 21), R0 = [9.6, 9, 8.4, 9][f], tw = [0, 0.07, 0, -0.07][f] - Math.PI / 2;
+  PF.poly(p, starPts(10.5, 10.5, R0 + 0.9, (R0 + 0.9) * 0.52, 5, tw), ['#0e1650']);   // a dark rim, so she reads on light ground and in her own glow
+  PF.poly(p, starPts(10.5, 10.5, R0, R0 * 0.48, 5, tw), COMET, { bias: 0.6, rim: false });
+  PF.ellipse(p, 10.5, 10.8, 3, 2.9, ['#f0a830', '#ffd86a', '#fff6c8'], { bias: 0.6, rim: false });
+  PF.px(p, 9, 9, '#ffffff'); PF.px(p, 10, 9, '#ffffff'); PF.px(p, 9, 10, '#ffffff');
+  return p;
+}
 // Отсрочка: the bill for a wound, a strip of parchment curled at the top with four lines of ink and a red wax seal; `f` lines
 // are struck off already (none left at 4: the seal has turned green)
 const BILL = ['#7a5a34', '#c9a870', '#ecd9a8', '#fff4d2'];
@@ -8748,6 +8758,7 @@ const SPRITES = {
   key:      { n: 1, make: () => mkKey() },
   chalk:    { n: 1, make: () => mkChalk() },
   zodStar:  { n: 4, make: mkZodStar },
+  cometStar: { n: 4, make: mkCometStar },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
   salute:    { n: 2, make: mkSalute },
@@ -9043,6 +9054,11 @@ Object.assign(ICON_MAKERS, {
     const P = [[3, 9], [6, 4], [11, 5], [12, 10], [8, 12]];
     P.forEach(([x, y], i) => { const [x2, y2] = P[(i + 1) % 5]; PF.line(p, x, y, x2, y2, i === 4 ? '#4a66b8' : '#7fa4ee'); });
     for (const [x, y] of P) { for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + dx, y + dy, '#a9cdff'); PF.px(p, x, y, '#ffffff'); } },
+  iOmenComet: p => { omenSky(p);   // Хвостатая звезда: a star flying up to the left, her tail streaming down behind her in three ribbons
+    for (const [x0, y0, x1, y1, c] of [[7, 8, 13, 10, '#4a78e0'], [6, 9, 9, 14, '#4a78e0'], [7, 9, 12, 13, '#8fc4ff'], [7, 8, 12, 12, '#d8f0ff'], [6, 8, 11, 13, '#5a8cf0']]) PF.line(p, x0, y0, x1, y1, c);
+    PF.poly(p, starPts(5.6, 6, 3.9, 1.7, 5, -Math.PI / 2), ['#5a8cf0', '#a8d8ff', '#ffffff'], { bias: 0.6, rim: false });
+    for (const [x, y] of [[5, 5], [5, 6], [6, 6]]) PF.px(p, x, y, '#ffe08a');
+    PF.px(p, 13, 12, '#ffffff'); PF.px(p, 10, 14, '#ffffff'); },
   iOmenFork: p => { omenSky(p);   // Распутье: a rune stone, three roads running up and out from it: red, gold, green
     for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
     PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
