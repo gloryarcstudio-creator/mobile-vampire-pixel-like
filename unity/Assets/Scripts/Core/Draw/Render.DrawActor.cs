@@ -573,6 +573,7 @@ namespace Twilight.Core
           var fr = ice || held || a.rideP == "on" ? Floor(a.phase) : Floor(aT * (T(d.moth) ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
           double bob = ice || T(d.plague) ? 0 : d.ghost || d.@float ? Round(Sin(s.t * 3 + a.phase) * 2)
             : a.leapT > 0 ? -Round(Sin(PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
+            : a.jigT > 0 && a.solo == a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
             : a.jigT > 0 ? -Round(Sin(PI * Min(1, a.jigA / a.jigD)) * 7)   // Гусли-самогуды: a hop in the round dance
             : a.gazeT > 0 ? -Round(Abs(Sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
           if (T(d.latch) && a.state == "hide") {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then

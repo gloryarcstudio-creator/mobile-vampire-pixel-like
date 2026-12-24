@@ -531,6 +531,7 @@ namespace Twilight.Core
         public double quiltT = double.NaN, scraps = double.NaN, quiltN = double.NaN, quiltScraps = double.NaN, quiltCovered = double.NaN, quiltFelled = double.NaN, quiltBest = double.NaN;   // s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
         public List<Glass> glasses;                        // Зеркальщица: her mirrors on the ground
         public double glassT = double.NaN, glassN = double.NaN, glassEchoes = double.NaN, glassHits = double.NaN, glassKills = double.NaN, glassBroke = double.NaN;   // s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+        public double soloN = double.NaN, soloKicks = double.NaN, soloHit = double.NaN, soloKills = double.NaN, soloBest = double.NaN, soloDone = double.NaN;   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
         public double gusN = double.NaN, gusStamps = double.NaN, gusDanced = double.NaN, gusHits = double.NaN, gusKills = double.NaN, gusBest = double.NaN, gusReek = double.NaN;   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
         public double needleN = double.NaN, needleStitch = double.NaN, needlePulls = double.NaN, needlePulled = double.NaN, needleKills = double.NaN, needleBest = double.NaN, needleHid = double.NaN;   // Портновская игла: needles thrown, stitches, threads pulled, foes dragged, felled, the most on one thread, how many lost sight of him
         public double hareN = double.NaN, hareHits = double.NaN, hareKills = double.NaN, hareBest = double.NaN;   // Солнечный зайчик: landings, foes struck, felled, most by one landing
@@ -1229,6 +1230,7 @@ namespace Twilight.Core
         public double swapCd = double.NaN, swapT = double.NaN;   // Элита-подменыш: s to its next try, what is left of its winding up
         public double swordN = double.NaN;   // Меч-кладенец: the sweep that struck it last
         public double cometN = double.NaN;   // Хвостатая звезда: the lash that struck it last
+        public double solo = double.NaN, soloA = double.NaN;   // Гусляр: the tune it is the soloist of, which way it last hopped
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
         public double gazeT = double.NaN, gazeN = double.NaN, gazeX = double.NaN, gazeY = double.NaN, gazeE = double.NaN, birdN = double.NaN;   // Потешные огни: s it stares yet, the row it stared at last, the burst it runs to and till when no other calls it away, the row whose Firebird struck it
         public double rideCd = double.NaN, pick = double.NaN, landX = double.NaN, landY = double.NaN;   // Шальной ковёр: s to its next go, whom it slides to, where it comes down
@@ -1918,6 +1920,7 @@ namespace Twilight.Core
     {
         public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
         public double spot = double.NaN;   // Репейная элита: where on the hero the burr that fell off sat
+        public bool last; public double sd = double.NaN;   // solokick: the last kick of the dance, which leg
         public double rx = double.NaN, ry = double.NaN;   // Тонкий лёд: the sheet that broke
         public double lv = double.NaN;
         public double dir = double.NaN;   // toyburst: which way round she was wound

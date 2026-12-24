@@ -128,6 +128,13 @@ const CONFIG = {
           // `hw` × `hh` to each side: whoever is under it can't step, bite or shoot (an elite for `elite` of the time, a
           // guardian throws it off), and blows wound it `frail` more. `off`: s it takes to come apart, `gap`: s between two quilts
           quilt: { need: 20, range: 85, min: 4, hw: 37, hh: 25, lead: 8, fly: 0.45, lie: 3, elite: 0.5, frail: 1, off: 0.5, gap: 1 },
+          // Гусляр's soloist (stat solo): with each tune of the psaltery the hardiest walker within `call` comes out to dance squatting
+          // through the crowd. It goes `step` a beat where the foes stand thickest, no nearer to him than `near`, no further than
+          // `call` and never out of the view, and on every beat kicks out: whoever is within `r`, but for the ring, takes `dmg` of the
+          // tune's blow and is thrown away (`kb`); an elite kicks `elite` as hard. On the last beat it kicks `wide` as far and `fin`
+          // times as hard and drops, `worn` of its health gone (an elite's `wornE`), dazed for `daze` s. Felled before that, another
+          // takes its place
+          solo: { call: 110, near: 34, step: 27, r: 26, dmg: 0.9, kb: 80, elite: 1.5, wide: 1.4, fin: 1.6, worn: 0.5, wornE: 0.1, daze: 1.2 },   // forest 48: dmg 1.4, r 28, kb 110, fin 2 gave 39 wins, this 32
           // Застывший миг: once the hero is below `low` of his health, time all but stops for the foes for `dur` s
           // (+ `durPer` a level): they, their shots and all they throw move at `slow` of their pace (enemySystem and
           // hazardSystem run on that much of the step). Then it rests `every` s (`everyPer` a level). `fade`: the veil's
@@ -1772,7 +1779,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2573,6 +2580,13 @@ const HEROES = {
                      ['+', 'Из 20 лоскутов шьёт одеяло: толпа под ним стоит 3 с, удары вдвое больнее'],
                      ['-', 'Здоровья на 15 меньше']],
              mods: { quilt: 1, maxHp: -15 } },
+  // Гусляр (C311): an old teller of tales with a white beard, whose Гусли-самогуды play by themselves. The hardiest of the foes
+  // can't keep its feet still and comes out to dance squatting (`solo`; CONFIG.hero.solo), kicking the crowd about
+  gusliar: { name: 'Гусляр', sprite: 'gusliar', weapon: 'gusli', cost: 400, alt: 150,
+             perks: [['+', 'Под гусли самый крепкий враг идёт вприсядку сквозь толпу'],
+                     ['+', 'На каждый такт раскидывает всех пинками, в конце падает без сил'],
+                     ['-', 'Здоровья на 15 меньше']],
+             mods: { solo: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

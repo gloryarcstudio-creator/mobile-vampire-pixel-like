@@ -480,6 +480,7 @@ namespace Twilight.Core
                 waves = new List<Wave>(), yokeA = 0, yokeB = 0, yokeTurn = 0, yokeCd = 0, yokeDrinkT = 0, yokeN = 0, yokeHits = 0, yokeKills = 0, yokeBest = 0, yokeDrinks = 0, yokeHeal = 0, yokeAtA = -1e9, yokeAtB = -1e9,
                 quilts = new List<Quilt>(), quiltT = 0, scraps = 0, quiltN = 0, quiltScraps = 0, quiltCovered = 0, quiltFelled = 0, quiltBest = 0,
                 glasses = new List<Glass>(), glassT = 1, glassN = 0, glassEchoes = 0, glassHits = 0, glassKills = 0, glassBroke = 0,
+                soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,
                 gusN = 0, gusStamps = 0, gusDanced = 0, gusHits = 0, gusKills = 0, gusBest = 0, gusReek = 0,
                 needleN = 0, needleStitch = 0, needlePulls = 0, needlePulled = 0, needleKills = 0, needleBest = 0, needleHid = 0,
                 hareN = 0, hareHits = 0, hareKills = 0, hareBest = 0,

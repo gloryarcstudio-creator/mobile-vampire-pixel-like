@@ -150,6 +150,21 @@ namespace Twilight.Core
                         off = 0.5,
                         gap = 1.0,
                     },
+                    solo = new CfgHeroSolo
+                    {
+                        call = 110.0,
+                        near = 34.0,
+                        step = 27.0,
+                        r = 26.0,
+                        dmg = 0.9,
+                        kb = 80.0,
+                        elite = 1.5,
+                        wide = 1.4,
+                        fin = 1.6,
+                        worn = 0.5,
+                        wornE = 0.1,
+                        daze = 1.2,
+                    },
                     stasis = new CfgHeroStasis { low = 0.4, dur = 2.5, durPer = 0.25, every = 60.0, everyPer = -6.0, slow = 0.3, fade = 0.25 },
                 },
                 graze = 7.0,
@@ -3198,6 +3213,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                solo = 0.0,
                 yoke = 0.0,
                 hat = 0.0,
                 quilt = 0.0,
@@ -6469,6 +6485,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { quilt = 1.0, maxHp = -15.0 },
                 } },
+                { "gusliar", new HeroDef
+                {
+                    name = "Гусляр",
+                    sprite = "gusliar",
+                    weapon = "gusli",
+                    cost = 400.0,
+                    alt = 150.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Под гусли самый крепкий враг идёт вприсядку сквозь толпу" },
+                        new string[] { "+", "На каждый такт раскидывает всех пинками, в конце падает без сил" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { solo = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -7414,7 +7445,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 39.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 40.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

@@ -893,6 +893,13 @@ const CONFIG = {
           // `hw` × `hh` to each side: whoever is under it can't step, bite or shoot (an elite for `elite` of the time, a
           // guardian throws it off), and blows wound it `frail` more. `off`: s it takes to come apart, `gap`: s between two quilts
           quilt: { need: 20, range: 85, min: 4, hw: 37, hh: 25, lead: 8, fly: 0.45, lie: 3, elite: 0.5, frail: 1, off: 0.5, gap: 1 },
+          // Гусляр's soloist (stat solo): with each tune of the psaltery the hardiest walker within `call` comes out to dance squatting
+          // through the crowd. It goes `step` a beat where the foes stand thickest, no nearer to him than `near`, no further than
+          // `call` and never out of the view, and on every beat kicks out: whoever is within `r`, but for the ring, takes `dmg` of the
+          // tune's blow and is thrown away (`kb`); an elite kicks `elite` as hard. On the last beat it kicks `wide` as far and `fin`
+          // times as hard and drops, `worn` of its health gone (an elite's `wornE`), dazed for `daze` s. Felled before that, another
+          // takes its place
+          solo: { call: 110, near: 34, step: 27, r: 26, dmg: 0.9, kb: 80, elite: 1.5, wide: 1.4, fin: 1.6, worn: 0.5, wornE: 0.1, daze: 1.2 },   // forest 48: dmg 1.4, r 28, kb 110, fin 2 gave 39 wins, this 32
           // Застывший миг: once the hero is below `low` of his health, time all but stops for the foes for `dur` s
           // (+ `durPer` a level): they, their shots and all they throw move at `slow` of their pace (enemySystem and
           // hazardSystem run on that much of the step). Then it rests `every` s (`everyPer` a level). `fade`: the veil's
@@ -2537,7 +2544,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3338,6 +3345,13 @@ const HEROES = {
                      ['+', 'Из 20 лоскутов шьёт одеяло: толпа под ним стоит 3 с, удары вдвое больнее'],
                      ['-', 'Здоровья на 15 меньше']],
              mods: { quilt: 1, maxHp: -15 } },
+  // Гусляр (C311): an old teller of tales with a white beard, whose Гусли-самогуды play by themselves. The hardiest of the foes
+  // can't keep its feet still and comes out to dance squatting (`solo`; CONFIG.hero.solo), kicking the crowd about
+  gusliar: { name: 'Гусляр', sprite: 'gusliar', weapon: 'gusli', cost: 400, alt: 150,
+             perks: [['+', 'Под гусли самый крепкий враг идёт вприсядку сквозь толпу'],
+                     ['+', 'На каждый такт раскидывает всех пинками, в конце падает без сил'],
+                     ['-', 'Здоровья на 15 меньше']],
+             mods: { solo: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -11165,6 +11179,45 @@ function mkQuilter(f) {
   for (const [x, y, c] of [[4, 2, '#ffd54a'], [5, 0, '#74d0c4'], [8, 0, '#ff6a6a']]) { PF.px(q, x + 1, Math.round(y + b) + 1, c); PF.px(q, x + (x < 6 ? 2 : 0), Math.round(y + b) + 2, R.steel[4]); }
   return q;
 }
+// Гусляр: an old teller of tales. Long iron-grey hair under a thin gold band, a grey beard down to his belt; a
+// linen shirt to the knee, its hem worked in red, a pine-green cloak pinned at the shoulder; bast shoes over wound leg cloths. One hand
+// lies on his beard, the other plucks at strings that aren't there: the psaltery plays by itself. 30 high
+const GUSLHAIR = ['#363a4e', '#646a82', '#98a0b6', '#d0d6e4'];
+const GUSLSHIRT = ['#74654e', '#b4a27e', '#e6d8b4', '#fff6dc'];
+const GUSLCLOAK = ['#07262c', '#0f4a4c', '#1f7670', '#48ac98'];
+const GUSLBAST = ['#5a3c18', '#94692e', '#c89c50', '#ecc87c'];
+function mkGusliar(f) {
+  const p = PF.create(23, 30);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 0.6, lo = b0 * 0.6 + 1.6;
+  // the cloak behind him, blown back as he walks
+  PF.poly(p, [[8, 10.4 + b], [12, 10 + b], [12.6, 20 + b], [10.4, 24 + (lo - 0.4)], [4 - flow * 1.1, 24.6 + (lo - 0.4)], [5 - flow * 0.6, 17 + b]], GUSLCLOAK, { vShade: 0.5, bias: 0.4 });
+  PF.line(p, 7.4 - flow * 0.3, 14 + b, 6.2 - flow * 0.8, 23.6 + (lo - 0.4), GUSLCLOAK[0]);
+  // legs in wound cloths, bast shoes
+  PF.capsule(p, 9.4 - sw * 0.7, 21 + (lo - 0.4), 9.2 - sw * 0.8, 25, 1.3, 1.2, GUSLSHIRT.slice(0, 3)); PF.capsule(p, 12.4 + sw * 0.7, 21 + (lo - 0.4), 12.6 + sw * 0.8, 25, 1.3, 1.2, GUSLSHIRT.slice(0, 3));
+  PF.line(p, 8.4 - sw * 0.8, 23.4, 10.4 - sw * 0.8, 24.2, GUSLBAST[1]); PF.line(p, 11.6 + sw * 0.8, 23.4, 13.6 + sw * 0.8, 24.2, GUSLBAST[1]);
+  PF.ellipse(p, 9.6 - sw * 0.8, 26.2, 2.1, 1.2, GUSLBAST); PF.ellipse(p, 13.2 + sw * 0.8, 26.2 - (walk && sw > 1 ? 0.6 : 0), 2.2, 1.3, GUSLBAST);
+  // the long shirt, a red sash, the worked hem
+  PF.poly(p, [[8, 11 + b], [13.8, 11 + b], [14.4 + flow * 0.2, 17 + b], [15.2 + flow * 0.4, 22.6 + lo], [7.2 - flow * 0.3, 22.6 + lo], [7.6, 17 + b]], GUSLSHIRT, { vShade: 0.45, bias: 0.5 });
+  for (let x = 7; x <= 15; x++) PF.px(p, x, Math.round(21.6 + lo), x % 2 ? R.red[2] : R.red[1]);
+  PF.line(p, 7.6, 16.4 + b, 14.4, 16.4 + b, R.red[2]); PF.line(p, 8.6, 17 + b, 8 - flow * 0.3, 19.4 + b, R.red[2]);
+  // the hair over his shoulders and behind the face
+  PF.poly(p, [[6.8, 15 + b], [6 - flow * 0.4, 11.4 + b], [7, 6 + b], [9, 2.8 + b], [12.8, 2.6 + b], [14.6, 5 + b], [10.8, 6.4 + b], [10, 11 + b], [9.2, 15 + b]], GUSLHAIR, { bias: 0.42 });
+  PF.ellipse(p, 12.2, 7.8 + b, 2.9, 2.9, R.skin, { bias: 0.62, rim: false });
+  // the near arm out, its fingers on the strings that aren't there
+  const hx = 17.6 + (f % 2 ? 0.7 : 0), hy = 14.4 + b + (f % 2 ? -0.8 : 0);
+  PF.capsule(p, 12.6, 12.6 + b, 14, 15.6 + b, 1.7, 1.5, GUSLSHIRT.slice(1)); PF.capsule(p, 14.4, 15.6 + b, hx - 1.2, hy + 0.4, 1.4, 1.3, GUSLSHIRT.slice(1));
+  PF.line(p, hx - 1.6, hy - 0.8, hx - 1, hy + 1.6, R.red[2]);
+  PF.ellipse(p, hx, hy, 1.1, 1, R.skin.slice(1)); PF.px(p, hx + 1.4, hy - 1, R.skin[3]); PF.px(p, hx + 1.6, hy + 0.4, R.skin[3]);
+  // the beard to his belt, a moustache, a bushy brow
+  PF.poly(p, [[10, 9.6 + b], [15, 9.8 + b], [14.8, 12.4 + b], [13.8 - flow * 0.2, 16 + b], [12.4 - flow * 0.4, 18.8 + b], [10.6 - flow * 0.3, 15 + b]], GUSLHAIR, { bias: 0.6 });
+  PF.line(p, 12.2, 11.6 + b, 12.6 - flow * 0.2, 15.8 + b, GUSLHAIR[1]); PF.line(p, 13, 9.6 + b, 15, 10 + b, GUSLHAIR[3]);
+  PF.px(p, 13.4, 8.4 + b0, ink); PF.px(p, 13.4, 7.4 + b0, GUSLHAIR[3]); PF.px(p, 14.4, 7.4 + b0, GUSLHAIR[2]); PF.px(p, 12.4, 7.4 + b0, GUSLHAIR[2]); PF.px(p, 15, 8.4 + b, R.skin[3]); PF.px(p, 11.6, 9 + b, R.skin[1]);
+  // the thin gold band round his brow
+  PF.line(p, 7.2, 5.6 + b, 14.4, 5 + b, R.gold[2]); PF.px(p, 13, 5 + b, R.red[3]); PF.px(p, 9, 5.4 + b, R.gold[3]);
+  // the pin of the cloak
+  PF.line(p, 7.8, 11.4 + b, 10, 13 + b, GUSLCLOAK[2]); PF.px(p, 10, 13 + b, R.gold[3]);
+  return PF.outline(p);
+}
 // …the scraps folded over her arm: a little stack of cloth, a fold taller each time
 function mkQuiltPile(f) {
   const p = PF.create(9, 10);
@@ -12704,6 +12757,7 @@ const SPRITES = {
   yokeBeam: { n: 1, make: mkYokeBeam },
   pail:     { n: 2, make: mkPail },
   quilter:  { n: 6, make: mkQuilter },
+  gusliar:  { n: 6, make: mkGusliar },
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
@@ -13020,7 +13074,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { quilter: [...R.skin, ...R.steel, ...R.leather, ...R.red, ...QUILTHAIR, ...QUILTBLOUSE, ...QUILTPATCH.flat(), '#0c0a12', '#e08a7a', '#e8384c', '#1a0c18', '#ffd54a', '#74d0c4', '#ff6a6a'], glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
+const ALT_KEEP = { gusliar: [...R.skin, ...GUSLHAIR, ...GUSLSHIRT, ...GUSLBAST, ...R.gold, '#0c0a12'],
+  quilter: [...R.skin, ...R.steel, ...R.leather, ...R.red, ...QUILTHAIR, ...QUILTBLOUSE, ...QUILTPATCH.flat(), '#0c0a12', '#e08a7a', '#e8384c', '#1a0c18', '#ffd54a', '#74d0c4', '#ff6a6a'], glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],
   jester: [...R.leather, ...R.gold, ...R.wood, ...R.petalW, '#e8d8b0', '#f6ecd0', '#e05a5a', '#f08080', '#6a7486', '#aab6c8', '#dfe8f4', '#8a94a8'],
@@ -13136,6 +13191,7 @@ function createGame(seed, opts = {}) {
     waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+    soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
     gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
@@ -23049,7 +23105,8 @@ function gusliAct(s, w, ws, dt) {
     const near = gusliNear(s, ws);
     if (!near.length && !gusliBosses(s, ws).length) { w.cd = 0.15; return; }
     w.tune = { id: ++s.gusN, k: 0, t: JIG.lead, dir: s.gusN % 2 ? 1 : -1, n: 0 };
-    for (const e of near.slice(0, ws.count)) jigTake(s, w.tune, ws, e, JIG.lead);
+    if (s.stats.solo > 0) soloCall(s, w.tune, JIG.lead);   // Гусляр: the hardiest goes first, the ring makes do with the rest
+    for (const e of near.filter(e => !(e.jigT > 0)).slice(0, ws.count)) jigTake(s, w.tune, ws, e, JIG.lead);
     s.events.push('gusli');
     return;
   }
@@ -23087,7 +23144,8 @@ function jigHold(e, dt) {   // in the ring: no bites, no spells, though a blow s
 // all the dancers come down at once
 function gusliBeat(s, w, ws, T) {
   const last = T.k >= ws.beats - 1, blow = ws.dmg * (1 + ws.rise * T.k) * (last ? ws.fin : 1), R = ws.r * s.stats.area, k0 = s.kills, mark = ++s.gusStamps;
-  const L = s.enemies.filter(e => e.jigT > 0 && e.jigN === T.id && jigFit(e)), side = gusliBosses(s, ws);
+  const D = s.enemies.filter(e => e.jigT > 0 && e.jigN === T.id && jigFit(e)), L = D.filter(e => e.solo !== T.id), star = D.find(e => e.solo === T.id), side = gusliBosses(s, ws);
+  if (star) star.jigS = mark;   // Гусляр's soloist: nobody stamps on its toes
   for (const e of L) e.jigS = mark;
   for (const e of side) e.jigS = mark;
   for (const e of L) forEnemiesNear(s, e.x, e.y, R, o => { if (o.jigS !== mark && !o.prop && swordFair(o)) { o.jigS = mark; side.push(o); } });
@@ -23097,6 +23155,7 @@ function gusliBeat(s, w, ws, T) {
   s.gusKills += s.kills - k0;
   const on = L.filter(e => !e.dead && jigFit(e));
   s.events.push(last ? 'jigend' : 'jig' + T.k % 8);
+  if (star) soloKick(s, T, ws, star, last);
   if (last) {
     for (const e of on) { e.jigT = 0; e.dazeT = Math.max(e.dazeT || 0, ws.daze); }
     if (ws.smoke) { (w.smokes || (w.smokes = [])).push({ x: s.hero.x, y: s.hero.y, t: 0, tick: 0, r: ws.reek * s.stats.area, life: ws.smoke, id: T.id }); s.events.push('jigsmoke'); }
@@ -23107,7 +23166,53 @@ function gusliBeat(s, w, ws, T) {
   let n = on.length;
   for (const e of side) if (n < ws.most && !e.dead && !(e.jigT > 0) && jigFit(e)) { jigTake(s, T, ws, e, ws.beat); n++; }
   if (n < ws.count) for (const e of gusliNear(s, ws)) { if (n >= ws.count) break; jigTake(s, T, ws, e, ws.beat); n++; }   // the ring has thinned out: others are called in
+  if (s.stats.solo > 0 && T.k < ws.beats - 2 && !(star && !star.dead && star.jigT > 0)) soloCall(s, T, ws.beat);   // Гусляр: the soloist fell, another takes its place
   T.k++; T.t += ws.beat;
+}
+// Гусляр: the soloist. It wears the tune's number twice (e.jigN and e.solo) and is held as the ring is, but goes its own way (e.soloA)
+function soloCall(s, T, t) {
+  const h = s.hero, K = CONFIG.hero.solo;
+  let b = null, bd = 0;
+  forEnemiesNear(s, h.x, h.y, K.call, e => {
+    if (e.jigT > 0 || !jigFit(e) || !inSight(s, e)) return;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (!b || e.maxHp > b.maxHp || (e.maxHp === b.maxHp && (d < bd || (d === bd && e.id < b.id)))) { b = e; bd = d; }
+  });
+  if (!b) return;
+  b.jigN = b.solo = T.id; b.jigK = 0; b.state = null; b.kbx = b.kby = 0; b.soloA = Math.atan2(b.y - h.y, b.x - h.x);
+  s.soloN++; soloHop(s, T, b, t);
+  s.events.push('solo');
+}
+// a hop on to where the foes stand thickest, straight ahead if it is all the same
+function soloHop(s, T, e, t) {
+  const h = s.hero, K = CONFIG.hero.solo;
+  let a = null, bn = -1;
+  for (let i = 0; i < 12; i++) {
+    const q = e.soloA + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, x = e.x + Math.cos(q) * K.step, y = e.y + Math.sin(q) * K.step, d = Math.hypot(x - h.x, y - h.y);
+    if (d < K.near || d > K.call || Math.abs(x - h.x) > s.view.w / 2 - 12 || Math.abs(y - h.y) > s.view.h / 2 - 16) continue;   // it stays where he can see it
+    let n = 0;
+    forEnemiesNear(s, x, y, K.r, o => { if (o !== e && !o.prop && swordFair(o) && !(o.jigT > 0 && o.jigN === T.id)) n++; });
+    if (n > bn) { bn = n; a = q; }
+  }
+  if (a === null) a = Math.hypot(e.x - h.x, e.y - h.y) < K.near ? Math.atan2(e.y - h.y, e.x - h.x) : Math.atan2(h.y - e.y, h.x - e.x);   // too near, or left behind: out, or back in
+  e.soloA = a; e.jigD = t * JIG.air; e.jigX = Math.cos(a) * K.step / e.jigD; e.jigY = Math.sin(a) * K.step / e.jigD; e.jigA = 0; e.jigT = t + JIG.lag; e.jigK++;
+}
+function soloKick(s, T, ws, e, last) {
+  const K = CONFIG.hero.solo, R = K.r * s.stats.area * (last ? K.wide : 1), blow = ws.dmg * K.dmg * (1 + ws.rise * T.k) * (last ? K.fin : 1) * (e.elite ? K.elite : 1), k0 = s.kills, L = [];
+  forEnemiesNear(s, e.x, e.y, R, o => { if (o !== e && !o.prop && swordFair(o) && !(o.jigT > 0 && o.jigN === T.id)) L.push(o); });
+  s.soloKicks++; s.soloHit += L.length; s.soloBest = Math.max(s.soloBest, L.length);
+  addFx(s, { type: 'solokick', x: e.x, y: e.y + e.r * 0.6, r: R, last, sd: e.jigK % 2 ? 1 : -1, t: 0, life: last ? 0.45 : 0.3 });
+  s.events.push(last ? 'soloend' : 'solokick');
+  for (const o of L) {
+    if (o.dead) continue;
+    const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, o, blow, dx / d, dy / d, K.kb);
+  }
+  if (last) {   // danced off its feet
+    s.soloDone++; e.jigT = 0; e.dazeT = Math.max(e.dazeT || 0, K.daze);
+    if (!e.dead) { s.pureHit = true; damageEnemy(s, e, e.maxHp * (e.elite ? K.wornE : K.worn), 0, 0, 0); s.pureHit = false; }
+  } else soloHop(s, T, e, ws.beat);
+  s.soloKills += s.kills - k0;
 }
 function gusliReek(s, w, ws, dt) {   // Дым коромыслом
   for (const c of w.smokes) {
@@ -26095,6 +26200,7 @@ function loadRun(json) {
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
+  for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
   for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
   for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
@@ -27512,12 +27618,73 @@ function createRenderer(canvas) {
       }
     }
   }
+  // Гусляр's soloist: the circle its boots reach, a warm patch of ground with a ring of dashes going round
+  const soloOn = e => e.jigT > 0 && e.solo === e.jigN && !e.dead && !e.under;
+  const soloBeat = e => Math.min(1.15, e.jigA / (e.jigD / 0.7));   // how far through its beat it is (JIG.air in core.js)
+  function soloGround(s, X, Y) {
+    for (const e of s.enemies) if (soloOn(e)) {
+      const S = SP[ENEMIES[e.type].sprite], x = X(e.x), y = Math.round(Y(e.y) + (S ? S[0].h / 2 : 9) - 3), r = CONFIG.hero.solo.r * s.stats.area * PPU, k = Math.min(1, soloBeat(e)), a = 0.5 + 0.3 * (1 - k);
+      if (x < -r || y < -r || x > W + r || y > H + r) continue;
+      pxEllipse(l, x, y, r, r, 'rgba(255,190,90,0.10)'); pxEllipse(l, x, y, r * 0.62, r * 0.62, 'rgba(255,214,130,0.10)');
+      for (let i = 0; i < 30; i++) {
+        if (i % 3 === 2) continue;
+        const an = i / 30 * Math.PI * 2 + s.t * 1.4;
+        l.fillStyle = i % 3 ? `rgba(232,56,76,${a.toFixed(3)})` : `rgba(255,232,160,${a.toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(an) * r) - 1, Math.round(y + Math.sin(an) * r), 3, 1);
+      }
+    }
+  }
+  // …it squats and throws out one leg and then the other, two to a beat: wide blue trousers over its feet, red boots with their
+  // toes up, a cap with a flower over one ear (an elite keeps its crown)
+  const soloHeads = {};
+  function soloHead(name) {   // where its head is: how far down the picture and how far from the middle
+    if (soloHeads[name]) return soloHeads[name];
+    const p = SPRITES[name].make(0);
+    let y = 0, x0 = 0, n = 0;
+    for (; y < p.h - 3; y++) { let c = 0; for (let x = 0; x < p.w; x++) if (p.px[y * p.w + x]) c++; if (c >= 3) break; }
+    for (let j = y; j < y + 3; j++) for (let x = 0; x < p.w; x++) if (p.px[j * p.w + x]) { x0 += x; n++; }
+    return soloHeads[name] = [Math.round(x0 / Math.max(1, n) - p.w / 2 + 0.5), y];
+  }
+  const SOLO_CAP = [[0, 0, 7, 1, '#3c62b8'], [-1, 1, 9, 2, '#26438c'], [0, 3, 8, 1, '#141c44']];
+  function soloSign(s, e, X, Y) {
+    const S = SP[ENEMIES[e.type].sprite], z = e.elite ? (S && S[0].w > 24 ? 1.5 : 2) * (e.grow || 1) : 1, hw = (S ? S[0].w / 2 : 8) * z, hh = (S ? S[0].h / 2 : 9) * z, up = (z - 1) * 6;
+    const ph = soloBeat(e) * 2, n = Math.floor(ph) % 2, ext = Math.sin(Math.PI * (ph % 1)), sd = (e.jigK % 2 ? 1 : -1) * (n ? -1 : 1), x = Math.round(X(e.x)), by = Math.round(Y(e.y) + hh - up), top = Math.round(Y(e.y) - hh - up) + soloBob(e);
+    if (x < -30 || by < -20 || x > W + 30 || by > H + 50) return;
+    const rx = Math.round(Math.min(9, hw * 0.45) + 1), leg = (x0, y0, x1, y1, q) => {   // from the hip to the heel; `q`: the toe up
+      const m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))), o = x1 >= x0 ? 1 : -1, bx = Math.round(x1), yy = Math.round(y1);
+      for (const [d, c] of [[1, '#120c1e'], [0, '#4a5cac']]) for (let i = 0; i <= m; i++) { l.fillStyle = c; l.fillRect(Math.round(x0 + (x1 - x0) * i / m) - d, Math.round(y0 + (y1 - y0) * i / m) - d, 3 + d * 2, 3 + d * 2); }
+      l.fillStyle = '#120c1e'; l.fillRect(bx - (o > 0 ? 2 : 5), yy - (q ? 4 : 2), 9, q ? 9 : 7);
+      l.fillStyle = '#c42236'; l.fillRect(bx - 1, yy - 1, 4, 4); l.fillRect(o > 0 ? bx - 1 : bx - 4, yy + 1, 7, 3); if (q) l.fillRect(o > 0 ? bx + 4 : bx - 4, yy - 3, 2, 5);
+      l.fillStyle = '#ff7a6e'; l.fillRect(o > 0 ? bx : bx + 1, yy, 1, 3); l.fillStyle = '#ffd54a'; l.fillRect(bx - 1, yy - 1, 4, 1);
+    };
+    leg(x + sd * (rx - 4), by - 3, x + sd * (rx + 1 + ext * 11), by - 1 - ext * 7, ext > 0.4);
+    for (const [d, c] of [[1, '#120c1e'], [0, '']]) for (let i = -4 - d; i <= 3 + d; i++) {
+      const w = Math.round((rx + d) * Math.sqrt(1 - (i / (4.8 + d)) * (i / (4.8 + d))));
+      l.fillStyle = c || (i < -2 ? '#7488d6' : i < 1 ? '#4a5cac' : '#2c3876'); l.fillRect(x - w, by - 1 + i, w * 2, 1);
+    }
+    leg(x - sd * 2, by, x - sd * (rx - 2), by + 2, false);
+    l.fillStyle = '#e8384c'; l.fillRect(x - rx + 2, by - 5, rx * 2 - 4, 1); l.fillStyle = '#ffd54a'; l.fillRect(x - 1, by - 5, 2, 1);   // a sash
+    if (e.elite) return;
+    const [ox0, oy0] = soloHead(ENEMIES[e.type].sprite), cx = x - 3 + (e.jigK % 2 ? ox0 : -ox0), cy = top + oy0 - 2, fx = cx + (sd > 0 ? -2 : 7);
+    l.fillStyle = '#0c0a1c'; l.fillRect(cx - 2, cy - 1, 11, 6);
+    for (const [ox, oy, w, hg, c] of SOLO_CAP) { l.fillStyle = c; l.fillRect(cx + ox, cy + oy, w, hg); }
+    l.fillStyle = '#0c0a1c'; l.fillRect(fx - 1, cy - 2, 5, 5); l.fillStyle = '#ff5a6a'; l.fillRect(fx, cy - 1, 3, 3); l.fillStyle = '#ffe48a'; l.fillRect(fx + 1, cy, 1, 1);
+  }
+  const soloBob = e => 5 - Math.round(Math.abs(Math.sin(Math.PI * soloBeat(e) * 2)) * 5);
+  function soloKickFx(f, X, Y) {   // dust and sparks fly out where it kicked
+    const k = f.t / f.life, q = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y), R = f.r * PPU, n = f.last ? 22 : 14;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + f.sd * (0.3 + q * 0.9), r = R * (0.3 + 0.7 * q), px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r), z = i % 3 === 0 ? 3 : 2;
+      l.fillStyle = i % 2 ? `rgba(226,206,164,${(0.85 * (1 - k)).toFixed(3)})` : f.last ? `rgba(255,228,138,${(1 - k).toFixed(3)})` : `rgba(255,248,226,${(0.9 * (1 - k)).toFixed(3)})`;
+      l.fillRect(px - 1, py, z + (k < 0.5 ? 1 : 0), z - 1);
+      if (i % 2 === 0) { const r1 = r - 5 - 5 * (1 - k); l.fillRect(Math.round(x + Math.cos(a - f.sd * 0.09) * r1), Math.round(y + Math.sin(a - f.sd * 0.09) * r1), 2, 1); }
+    }
+  }
   // every dancer waves a kerchief, now on this side, now on that, and comes down in a puff of dust; a ribbon runs from hand to
   // hand round the ring
   const KERCH_COL = [['#e8384c', '#ff9a94', '#8a1a2c'], ['#fff2d8', '#ffffff', '#e8384c'], ['#f0a830', '#ffe48a', '#a8501a']];
   function jigSigns(s, X, Y) {
     const h = s.hero, L = [];
-    for (const e of s.enemies) if (e.jigT > 0 && !e.dead && !e.under) {
+    for (const e of s.enemies) if (e.jigT > 0 && e.solo !== e.jigN && !e.dead && !e.under) {
       const S = SP[ENEMIES[e.type].sprite], hw = S ? S[0].w / 2 : 8, hh = S ? S[0].h / 2 : 9, z = Math.sin(Math.PI * Math.min(1, e.jigA / e.jigD)) * 7;
       L.push({ e, x: X(e.x), y: Y(e.y), z, hw, hh, a: Math.atan2(e.y - h.y, e.x - h.x), g: e.jigN });
     }
@@ -32634,6 +32801,7 @@ function createRenderer(canvas) {
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
+    if (s.soloN) { soloGround(s, X, Y); for (const f of s.fx) if (f.type === 'solokick') soloKickFx(f, X, Y); }   // Гусляр
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
     // Шальной ковёр: where one is about to set its riders down
@@ -34155,6 +34323,7 @@ function createRenderer(canvas) {
       const fr = ice || held || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
+        : a.jigT > 0 && a.solo === a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
         : a.jigT > 0 ? -Math.round(Math.sin(Math.PI * Math.min(1, a.jigA / a.jigD)) * 7)   // Гусли-самогуды: a hop in the round dance
         : a.gazeT > 0 ? -Math.round(Math.abs(Math.sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
@@ -35407,6 +35576,7 @@ function createRenderer(canvas) {
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
+        if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
         for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
@@ -35510,6 +35680,7 @@ function createRenderer(canvas) {
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
+    if (s.soloN) for (const e of s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
     if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
 
     // Знак ловчего: the marked foe, over the night and the crowd
@@ -39850,6 +40021,9 @@ function createAudio() {
     quilt:      [400, () => { [0, 0.08, 0.16].forEach((d, i) => tone(320 + i * 90, 210 + i * 60, 0.07, 'triangle', 0.007, d)); scrape(0.3, 0.01); puff(0.22, 0.014); tone(180, 420, 0.3, 'sine', 0.012); }],   // …the quilt flung out, cloth flapping as it opens
     quiltland:  [400, () => { tone(130, 58, 0.2, 'sine', 0.03); puff(0.2, 0.024); tone(260, 150, 0.09, 'triangle', 0.01, 0.02); [0, 0.05, 0.1, 0.15].forEach((d, i) => tone(1250 + i * 170, 1500 + i * 170, 0.025, 'triangle', 0.0045, 0.08 + d)); }],   // …drops over them with a soft thump, and the stitches run round it
     quiltoff:   [400, () => { [0, 0.05, 0.11, 0.18, 0.24].forEach((d, i) => tone(900 - i * 110, 1250 - i * 130, 0.035, 'triangle', 0.0055, d)); scrape(0.18, 0.009); puff(0.16, 0.01); }],   // …comes apart, seam by seam
+    solo:       [500, () => { tone(1100, 2300, 0.16, 'sine', 0.014); tone(2300, 1500, 0.2, 'sine', 0.013, 0.17); tone(1650, 3450, 0.16, 'sine', 0.003); [0.3, 0.42].forEach(d => { tone(150, 62, 0.08, 'sine', 0.03, d); puff(0.04, 0.012); }); tone(300, 420, 0.12, 'triangle', 0.01, 0.42); }],   // Гусляр: a whistle through two fingers, and out steps the dancer
+    solokick:   [120, () => { tone(170, 60, 0.07, 'sine', 0.026); tone(150, 55, 0.07, 'sine', 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, 'triangle', 0.006, 0.02); }],   // …heel and toe, and somebody flies
+    soloend:    [300, () => { [0, 0.07, 0.14].forEach((d, i) => tone(180 - i * 20, 56, 0.08, 'sine', 0.026, d)); tone(420, 210, 0.3, 'triangle', 0.012, 0.16); tone(90, 40, 0.26, 'sine', 0.034, 0.2); puff(0.2, 0.024); }],   // …three stamps, and down it goes
     gusli:      [400, () => { [220, 330, 440, 523, 659, 880].forEach((f, i) => { tone(f, f * 0.998, 0.5, 'triangle', 0.012, i * 0.045); tone(f * 2, f * 2, 0.16, 'sine', 0.004, i * 0.045); }); }],   // Гусли-самогуды: a sweep down all the strings
     jig0:       [120, () => { tone(440, 440, 0.34, 'triangle', 0.02); tone(880, 880, 0.1, 'sine', 0.007); tone(523, 523, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],   // …a beat: a string, the one that answers it, feet on the ground
     jig1:       [120, () => { tone(659, 659, 0.34, 'triangle', 0.02); tone(1318, 1318, 0.1, 'sine', 0.007); tone(587, 587, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],
@@ -40021,9 +40195,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -42505,6 +42679,7 @@ function heroStats() {
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
     ...(st.tumbleMore ? [['iTumble', 'Кусты', '+' + st.tumbleMore, st.tumbleMore]] : []),
     ...(st.tumbleHead ? [['iDryrush', 'Куст подрос', 'как после ' + st.tumbleHead, st.tumbleHead]] : []),
+    ...(st.solo ? [['iGusli', 'Плясун раскидал', String(g.soloHit), st.solo]] : []),
     ...(st.quilt ? [['iNeedle', 'Лоскуты', g.scraps + ' из ' + CONFIG.hero.quilt.need, st.quilt]] : []),
     ...(st.glass ? [['iHare', 'Зеркала', 'отражений в каждом: ' + CONFIG.hero.glass.uses, st.glass]] : []),
     ...(st.leafHeap ? [['iBroom', 'Куча листьев', 'тлеет ' + CONFIG.hero.leaf.life + ' с', st.leafHeap]] : []),
@@ -42936,7 +43111,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],

@@ -4372,6 +4372,41 @@ const META = {
   });
   check('Гусли-самогуды: трое ближних пускаются в пляс, никого не кусают, с каждым тактом им больнее, и ходят вокруг героя по кругу, в следующий раз в другую сторону; кто стоял рядом с плясуном, получает половину и встаёт в хоровод; дальний не слышит; после последнего такта падают; больше положенного не пляшут; страж не пляшет, но каждый такт бьёт и его; элита прыгает вполовину; спящую обманку не будят; павшего сменяет другой; забег грузится посреди пляски; с Коромыслом растут в Дым коромыслом: дым душит и держит; цифры на карточках',
     JSON.stringify(gusliT) === '{"start":"111000/true/3","first":"1,1,1,0,0,0","second":"true/true/true","end":"true/true/true/true/0/1/6/true","ev":"gusli+jig0+jig1+jig2+jig3+jig4+jigend","back":true,"join":"true,true,0/true/2/2","most":true,"boss":"true/false/true/true","elite":"2/true","sleep":"true/0/0","thin":"false/true/true","load":"true/1/2/false/2","evo":"66/true/6/5/0/true 0/false/0/0/-/false","grow":"-/revel","card":"Урон 5 → 8|Тактов 6 → 8|Хоровод до 10 → 14|Играют раз в 2,5 → 1,8 с|Урон 8 → 12 · Пляшут сразу 3 → 5","icons":"true,true,36"}', JSON.stringify(gusliT));
+  // Гусляр starts with Гусли-самогуды and 85 health. With each tune the hardiest foe about, not the nearest, comes out of the
+  // crowd to dance squatting; the ring makes do with the others. It goes where they stand thickest and on every beat kicks out:
+  // whoever is within reach but for the ring takes 0.9 of the tune's blow and flies off; it stays in sight and off his toes.
+  // The last kick is harder; then it drops, half its health gone (an elite's tenth), dazed. Felled in mid-dance, another
+  // takes its place. A guardian won't dance. The Странник with the same psaltery calls nobody. A run loaded in mid-dance goes on
+  const soloT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.hero.solo, B = weaponStats('gusli', 1, 0), mk = hero => {
+      const g = createGame(4, { map: 'forest', hero }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      if (!g.weapons.some(w => w.id === 'gusli')) { g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'gusli', level: 1 }); }
+      g.stats.crit = -1; g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, dx, dy, hp) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = hp || 1e4; e.speed = 0; e.riseT = 0; return e; };
+    const ev = [], step = (g, n, f) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; if (f) f(); } };
+    const beats = (g, n, f) => { for (let i = 0, to = g.gusStamps + n; i < 600 && g.gusStamps < to; i++) step(g, 1, f); };
+    const lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => Math.abs(lost(e) - d) <= d * 0.1 + 1.5, solo = e => e.jigT > 0 && e.solo === e.jigN, r = {};
+    { const { g, h } = mk('gusliar'); r.start = [g.weapons.map(w => w.id).join(), h.maxHp, S.HEROES.gusliar.perks.length].join('/'); }
+    { const { g, h, w } = mk('gusliar'), ring = [foe(g, 'slime', -40, 0), foe(g, 'slime', -20, 40), foe(g, 'slime', -20, -40)], a = foe(g, 'slime', 56, 0, 2e4), near = [foe(g, 'slime', 66, 24), foe(g, 'slime', 56, 28), foe(g, 'slime', 74, 20)];
+      step(g, 2); r.call = [solo(a), ring.every(e => e.jigT > 0 && !solo(e)), near.some(e => e.jigT > 0), g.soloN].join('/');
+      beats(g, 1); const ax = a.x, ay = a.y, y1 = ay - h.y, off = e => Math.hypot(e.x - ax, e.y - ay), q = near.map(off);
+      r.kick = [near.every(e => about(e, B.dmg * K.dmg)), y1 > 12, ring.every(e => about(e, B.dmg)), lost(a), g.soloHit].join('/'); step(g, 12); r.thrown = near.every((e, i) => off(e) > q[i] + 4);
+      let lo = 1e9, hi = 0; beats(g, B.beats - 2, () => { const d = Math.hypot(a.x - h.x, a.y - h.y); lo = Math.min(lo, d); hi = Math.max(hi, Math.abs(a.x - h.x)); });
+      const on = solo(a), x0 = lost(a); beats(g, 1); r.end = [on, x0, Math.abs(lost(a) / a.maxHp - K.worn) < 0.01, solo(a), a.dazeT > 1, lo > K.near - 8, hi < g.view.w / 2, g.soloDone, g.soloKicks, w.tune === null].join('/');
+      r.ev = ev.filter(e => /^solo/.test(e)).join('+'); }
+    { const { g } = mk('gusliar'), a = foe(g, 'slime', 60, 0, 2e4), b = foe(g, 'slime', 68, 20); a.elite = true; const o = [foe(g, 'slime', -40, 0), foe(g, 'slime', -20, 40), foe(g, 'slime', -20, -40)]; beats(g, 1); const k1 = about(b, B.dmg * K.dmg * K.elite); beats(g, B.beats - 1); r.elite = [k1, Math.abs(lost(a) / a.maxHp - K.wornE) < 0.01, o.length].join('/'); }
+    { const { g } = mk('gusliar'), a = foe(g, 'slime', 60, 0, 2e4), b = foe(g, 'slime', 60, 40, 15e3); for (const [x, y] of [[-40, 0], [-20, 40], [-20, -40]]) foe(g, 'slime', x, y); beats(g, 1); const was = solo(a) && !solo(b); S.killEnemy(g, a); beats(g, 1); r.next = [was, solo(b), g.soloN].join('/'); }
+    { const { g } = mk('gusliar'); foe(g, 'golem', 50, -10); g.hero.iframes = 1e9; beats(g, 2); const o = mk('wanderer'); for (let i = 0; i < 5; i++) foe(o.g, 'slime', 40 + i * 5, i * 9); beats(o.g, 3); r.none = [g.soloN, g.gusN, o.g.soloN, o.g.soloHit].join('/'); }
+    { const { g } = mk('gusliar'); for (let i = 0; i < 6; i++) foe(g, 'slime', 40 + i * 5, i * 9 - 20, 1e4 + i); beats(g, 2); const q = loadRun(JSON.parse(JSON.stringify(saveRun(g)))); step(q, 40); const off = q.enemies.every(e => !solo(e)); q.weapons[0].cd = 0; step(q, 60); r.load = [g.soloN, off, q.soloN, q.enemies.filter(solo).length].join('/'); }
+    r.frames = [S.renderer.sprite('gusliar', 5).width, S.renderer.sprite('gusliarAlt', 0).width].join();
+    return r;
+  });
+  check('Гусляр: на наигрыш самый крепкий враг, а не ближний, идёт вприсядку туда, где гуще, хоровод обходится остальными; каждый такт он пинает всех вокруг и раскидывает их, хоровод не трогает; из виду не уходит; под конец падает: полздоровья, у элиты десятая доля; павшего сменяет другой; страж не пляшет; у Странника с теми же гуслями плясуна нет; забег грузится посреди пляски',
+    JSON.stringify(soloT) === '{"start":"gusli/85/3","call":"true/true/false/1","kick":"true/true/true/0/3","thrown":true,"end":"true/0/true/false/true/true/true/1/6/true","ev":"solo+solokick+solokick+solokick+solokick+solokick+soloend","elite":"true/true/3","next":"true/true/2","none":"0/1/0/0","load":"1/true/2/1","frames":"23,23"}', JSON.stringify(soloT));
   // Портновская игла: a needle runs through five slimes one after another, each the nearest to the last (8 each), leaves the
   // sixth, and the thread drags the five into one heap, where each takes 4 × 5 more. With a gap wider than its reach it stops
   // at two (4 × 2). A guardian on the thread stays where he stands and the others come to him; an elite goes half the way. A
@@ -9063,7 +9098,8 @@ const META = {
   const lightAt = () => game(() => { const cv = document.getElementById('screen'), c = cv.getContext('2d'), w = cv.width, h = cv.height;
     const lum = (x, y, bw, bh) => { const d = c.getImageData(x, y, bw, bh).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
     return { mid: lum(Math.round(w / 2) - 16, Math.round(h / 2) - 14, 32, 28), rim: [[0, 0], [w - 16, 0], [0, h - 16], [w - 16, h - 16]].reduce((a, [x, y]) => a + lum(x, y, 16, 16), 0) / 4 }; });
-  const lit0 = await lightAt();
+  const lits = []; for (let i = 0; i < 5; i++) { lits.push(await lightAt()); await wait(120); }   // the middle one of five: a flash of the live run over the hero in one frame passed for his usual light
+  const lit0 = lits.sort((a, b) => a.mid - b.mid)[2];
   await game(() => { const g = window.__sr.game; g.god = false; g.revivesUsed = 9; g.gold = 25; g.killsBy = { slime: 2 }; g.hurtBy = { skeleton: 40, meteor: 12.4, slime: 3 }; g.lastHurt = 'slime'; g.dodges = 0; g.stats.regen = 0; g.hero.hp = 0; g.hero.iframes = 1; });   // iframes: a foe touching him in the last frame took the last blow («Раны» flaked); regen 0 and the vine's
   // guard: a heal before the next step's death check lifted him off 0 and a wraith struck the last blow 1 s later
   // the death plays out in game time (frames are capped at 0.1 s), so a slow headless frame rate stretches it: poll

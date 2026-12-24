@@ -1083,12 +1083,73 @@ function createRenderer(canvas) {
       }
     }
   }
+  // Гусляр's soloist: the circle its boots reach, a warm patch of ground with a ring of dashes going round
+  const soloOn = e => e.jigT > 0 && e.solo === e.jigN && !e.dead && !e.under;
+  const soloBeat = e => Math.min(1.15, e.jigA / (e.jigD / 0.7));   // how far through its beat it is (JIG.air in core.js)
+  function soloGround(s, X, Y) {
+    for (const e of s.enemies) if (soloOn(e)) {
+      const S = SP[ENEMIES[e.type].sprite], x = X(e.x), y = Math.round(Y(e.y) + (S ? S[0].h / 2 : 9) - 3), r = CONFIG.hero.solo.r * s.stats.area * PPU, k = Math.min(1, soloBeat(e)), a = 0.5 + 0.3 * (1 - k);
+      if (x < -r || y < -r || x > W + r || y > H + r) continue;
+      pxEllipse(l, x, y, r, r, 'rgba(255,190,90,0.10)'); pxEllipse(l, x, y, r * 0.62, r * 0.62, 'rgba(255,214,130,0.10)');
+      for (let i = 0; i < 30; i++) {
+        if (i % 3 === 2) continue;
+        const an = i / 30 * Math.PI * 2 + s.t * 1.4;
+        l.fillStyle = i % 3 ? `rgba(232,56,76,${a.toFixed(3)})` : `rgba(255,232,160,${a.toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(an) * r) - 1, Math.round(y + Math.sin(an) * r), 3, 1);
+      }
+    }
+  }
+  // …it squats and throws out one leg and then the other, two to a beat: wide blue trousers over its feet, red boots with their
+  // toes up, a cap with a flower over one ear (an elite keeps its crown)
+  const soloHeads = {};
+  function soloHead(name) {   // where its head is: how far down the picture and how far from the middle
+    if (soloHeads[name]) return soloHeads[name];
+    const p = SPRITES[name].make(0);
+    let y = 0, x0 = 0, n = 0;
+    for (; y < p.h - 3; y++) { let c = 0; for (let x = 0; x < p.w; x++) if (p.px[y * p.w + x]) c++; if (c >= 3) break; }
+    for (let j = y; j < y + 3; j++) for (let x = 0; x < p.w; x++) if (p.px[j * p.w + x]) { x0 += x; n++; }
+    return soloHeads[name] = [Math.round(x0 / Math.max(1, n) - p.w / 2 + 0.5), y];
+  }
+  const SOLO_CAP = [[0, 0, 7, 1, '#3c62b8'], [-1, 1, 9, 2, '#26438c'], [0, 3, 8, 1, '#141c44']];
+  function soloSign(s, e, X, Y) {
+    const S = SP[ENEMIES[e.type].sprite], z = e.elite ? (S && S[0].w > 24 ? 1.5 : 2) * (e.grow || 1) : 1, hw = (S ? S[0].w / 2 : 8) * z, hh = (S ? S[0].h / 2 : 9) * z, up = (z - 1) * 6;
+    const ph = soloBeat(e) * 2, n = Math.floor(ph) % 2, ext = Math.sin(Math.PI * (ph % 1)), sd = (e.jigK % 2 ? 1 : -1) * (n ? -1 : 1), x = Math.round(X(e.x)), by = Math.round(Y(e.y) + hh - up), top = Math.round(Y(e.y) - hh - up) + soloBob(e);
+    if (x < -30 || by < -20 || x > W + 30 || by > H + 50) return;
+    const rx = Math.round(Math.min(9, hw * 0.45) + 1), leg = (x0, y0, x1, y1, q) => {   // from the hip to the heel; `q`: the toe up
+      const m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))), o = x1 >= x0 ? 1 : -1, bx = Math.round(x1), yy = Math.round(y1);
+      for (const [d, c] of [[1, '#120c1e'], [0, '#4a5cac']]) for (let i = 0; i <= m; i++) { l.fillStyle = c; l.fillRect(Math.round(x0 + (x1 - x0) * i / m) - d, Math.round(y0 + (y1 - y0) * i / m) - d, 3 + d * 2, 3 + d * 2); }
+      l.fillStyle = '#120c1e'; l.fillRect(bx - (o > 0 ? 2 : 5), yy - (q ? 4 : 2), 9, q ? 9 : 7);
+      l.fillStyle = '#c42236'; l.fillRect(bx - 1, yy - 1, 4, 4); l.fillRect(o > 0 ? bx - 1 : bx - 4, yy + 1, 7, 3); if (q) l.fillRect(o > 0 ? bx + 4 : bx - 4, yy - 3, 2, 5);
+      l.fillStyle = '#ff7a6e'; l.fillRect(o > 0 ? bx : bx + 1, yy, 1, 3); l.fillStyle = '#ffd54a'; l.fillRect(bx - 1, yy - 1, 4, 1);
+    };
+    leg(x + sd * (rx - 4), by - 3, x + sd * (rx + 1 + ext * 11), by - 1 - ext * 7, ext > 0.4);
+    for (const [d, c] of [[1, '#120c1e'], [0, '']]) for (let i = -4 - d; i <= 3 + d; i++) {
+      const w = Math.round((rx + d) * Math.sqrt(1 - (i / (4.8 + d)) * (i / (4.8 + d))));
+      l.fillStyle = c || (i < -2 ? '#7488d6' : i < 1 ? '#4a5cac' : '#2c3876'); l.fillRect(x - w, by - 1 + i, w * 2, 1);
+    }
+    leg(x - sd * 2, by, x - sd * (rx - 2), by + 2, false);
+    l.fillStyle = '#e8384c'; l.fillRect(x - rx + 2, by - 5, rx * 2 - 4, 1); l.fillStyle = '#ffd54a'; l.fillRect(x - 1, by - 5, 2, 1);   // a sash
+    if (e.elite) return;
+    const [ox0, oy0] = soloHead(ENEMIES[e.type].sprite), cx = x - 3 + (e.jigK % 2 ? ox0 : -ox0), cy = top + oy0 - 2, fx = cx + (sd > 0 ? -2 : 7);
+    l.fillStyle = '#0c0a1c'; l.fillRect(cx - 2, cy - 1, 11, 6);
+    for (const [ox, oy, w, hg, c] of SOLO_CAP) { l.fillStyle = c; l.fillRect(cx + ox, cy + oy, w, hg); }
+    l.fillStyle = '#0c0a1c'; l.fillRect(fx - 1, cy - 2, 5, 5); l.fillStyle = '#ff5a6a'; l.fillRect(fx, cy - 1, 3, 3); l.fillStyle = '#ffe48a'; l.fillRect(fx + 1, cy, 1, 1);
+  }
+  const soloBob = e => 5 - Math.round(Math.abs(Math.sin(Math.PI * soloBeat(e) * 2)) * 5);
+  function soloKickFx(f, X, Y) {   // dust and sparks fly out where it kicked
+    const k = f.t / f.life, q = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y), R = f.r * PPU, n = f.last ? 22 : 14;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + f.sd * (0.3 + q * 0.9), r = R * (0.3 + 0.7 * q), px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r), z = i % 3 === 0 ? 3 : 2;
+      l.fillStyle = i % 2 ? `rgba(226,206,164,${(0.85 * (1 - k)).toFixed(3)})` : f.last ? `rgba(255,228,138,${(1 - k).toFixed(3)})` : `rgba(255,248,226,${(0.9 * (1 - k)).toFixed(3)})`;
+      l.fillRect(px - 1, py, z + (k < 0.5 ? 1 : 0), z - 1);
+      if (i % 2 === 0) { const r1 = r - 5 - 5 * (1 - k); l.fillRect(Math.round(x + Math.cos(a - f.sd * 0.09) * r1), Math.round(y + Math.sin(a - f.sd * 0.09) * r1), 2, 1); }
+    }
+  }
   // every dancer waves a kerchief, now on this side, now on that, and comes down in a puff of dust; a ribbon runs from hand to
   // hand round the ring
   const KERCH_COL = [['#e8384c', '#ff9a94', '#8a1a2c'], ['#fff2d8', '#ffffff', '#e8384c'], ['#f0a830', '#ffe48a', '#a8501a']];
   function jigSigns(s, X, Y) {
     const h = s.hero, L = [];
-    for (const e of s.enemies) if (e.jigT > 0 && !e.dead && !e.under) {
+    for (const e of s.enemies) if (e.jigT > 0 && e.solo !== e.jigN && !e.dead && !e.under) {
       const S = SP[ENEMIES[e.type].sprite], hw = S ? S[0].w / 2 : 8, hh = S ? S[0].h / 2 : 9, z = Math.sin(Math.PI * Math.min(1, e.jigA / e.jigD)) * 7;
       L.push({ e, x: X(e.x), y: Y(e.y), z, hw, hh, a: Math.atan2(e.y - h.y, e.x - h.x), g: e.jigN });
     }
@@ -6205,6 +6266,7 @@ function createRenderer(canvas) {
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
+    if (s.soloN) { soloGround(s, X, Y); for (const f of s.fx) if (f.type === 'solokick') soloKickFx(f, X, Y); }   // Гусляр
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
     // Шальной ковёр: where one is about to set its riders down
@@ -7726,6 +7788,7 @@ function createRenderer(canvas) {
       const fr = ice || held || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
+        : a.jigT > 0 && a.solo === a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
         : a.jigT > 0 ? -Math.round(Math.sin(Math.PI * Math.min(1, a.jigA / a.jigD)) * 7)   // Гусли-самогуды: a hop in the round dance
         : a.gazeT > 0 ? -Math.round(Math.abs(Math.sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
@@ -8978,6 +9041,7 @@ function createRenderer(canvas) {
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
+        if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
         for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
         for (const w of s.weapons) if (w.wells) for (const p of w.wells) light(X(p.x), Y(p.y) + 3, p.R * PPU, 0.25 * Math.min(1, p.t / WELL.open));   // a pool of dusk glows faintly at its rim
@@ -9081,6 +9145,7 @@ function createRenderer(canvas) {
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
+    if (s.soloN) for (const e of s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
     if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
 
     // Знак ловчего: the marked foe, over the night and the crowd

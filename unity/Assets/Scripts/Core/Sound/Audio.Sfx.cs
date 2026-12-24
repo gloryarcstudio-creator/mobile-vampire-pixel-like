@@ -19,36 +19,36 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "jig0", "jig1", "jig2", "jig3", "jig4", "jig5", "jig6", "jig7",
-            "cometmote", "comethit", "salset", "salup", "salburst0", "salburst1", "salburst2", "salhit",
-            "goosehit", "bkhhit", "toybump", "yokehit", "scrap", "needlein", "swordswing", "swordhit",
-            "swordclang", "smanroll", "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump", "glasshit",
-            "harehit", "seinegrab", "seinehum", "veil", "harvcut", "augerbite", "crownshot", "crownsplit",
-            "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit",
-            "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim",
-            "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip",
-            "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow",
-            "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush", "pendcut",
-            "pendswing", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit",
-            "crithit", "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst",
-            "flare", "zap", "cast", "castup", "draw", "loose", "throw", "bite",
-            "leap", "pounce", "cut", "clank", "crush", "strew", "cattrip", "zodstar1",
-            "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot", "sling", "ricochet", "meteor",
-            "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism", "hammerup",
-            "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit",
-            "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance",
-            "charmglance", "charmchip", "fright"
+            "solokick", "jig0", "jig1", "jig2", "jig3", "jig4", "jig5", "jig6",
+            "jig7", "cometmote", "comethit", "salset", "salup", "salburst0", "salburst1", "salburst2",
+            "salhit", "goosehit", "bkhhit", "toybump", "yokehit", "scrap", "needlein", "swordswing",
+            "swordhit", "swordclang", "smanroll", "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump",
+            "glasshit", "harehit", "seinegrab", "seinehum", "veil", "harvcut", "augerbite", "crownshot",
+            "crownsplit", "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble",
+            "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe",
+            "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper",
+            "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup",
+            "conethrow", "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush",
+            "pendcut", "pendswing", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander",
+            "hit", "crithit", "kill", "powder", "gem", "shoot", "coin", "rune",
+            "runeburst", "flare", "zap", "cast", "castup", "draw", "loose", "throw",
+            "bite", "leap", "pounce", "cut", "clank", "crush", "strew", "cattrip",
+            "zodstar1", "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot", "sling", "ricochet",
+            "meteor", "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism",
+            "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block",
+            "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc",
+            "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
-            ["cometmote"] = 0.12, ["comethit"] = 0.1, ["salup"] = 0.14, ["salset"] = 0.06, ["salburst0"] = 0.08, ["salburst1"] = 0.08,
-            ["salburst2"] = 0.05, ["salgasp"] = 0.06, ["salhit"] = 0.1, ["goosehit"] = 0.12, ["goosehiss"] = 0.05, ["goosebite"] = 0.08,
-            ["goosescare"] = 0.05, ["bkhhit"] = 0.08, ["toybump"] = 0.1, ["yokehit"] = 0.1, ["scrap"] = 0.12, ["swordswing"] = 0.1,
-            ["swordhit"] = 0.1, ["swordclang"] = 0.08, ["smanroll"] = 0.1, ["smanbump"] = 0.06, ["smanthrow"] = 0.08, ["smanhit"] = 0.08,
-            ["seinehum"] = 0.09, ["seinegrab"] = 0.08, ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08,
-            ["ricochet"] = 0.06, ["hit"] = 0.07, ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05,
-            ["cut"] = 0.05, ["clank"] = 0.04, ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03,
-            ["throw"] = 0.04, ["propbreak"] = 0.05
+            ["solokick"] = 0.08, ["cometmote"] = 0.12, ["comethit"] = 0.1, ["salup"] = 0.14, ["salset"] = 0.06, ["salburst0"] = 0.08,
+            ["salburst1"] = 0.08, ["salburst2"] = 0.05, ["salgasp"] = 0.06, ["salhit"] = 0.1, ["goosehit"] = 0.12, ["goosehiss"] = 0.05,
+            ["goosebite"] = 0.08, ["goosescare"] = 0.05, ["bkhhit"] = 0.08, ["toybump"] = 0.1, ["yokehit"] = 0.1, ["scrap"] = 0.12,
+            ["swordswing"] = 0.1, ["swordhit"] = 0.1, ["swordclang"] = 0.08, ["smanroll"] = 0.1, ["smanbump"] = 0.06, ["smanthrow"] = 0.08,
+            ["smanhit"] = 0.08, ["seinehum"] = 0.09, ["seinegrab"] = 0.08, ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07,
+            ["fairylit"] = 0.08, ["ricochet"] = 0.06, ["hit"] = 0.07, ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04,
+            ["bite"] = 0.05, ["cut"] = 0.05, ["clank"] = 0.04, ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04,
+            ["zap"] = 0.03, ["throw"] = 0.04, ["propbreak"] = 0.05
         };
         static readonly Dictionary<string, double> CUE = new Dictionary<string, double>
         {
@@ -798,6 +798,9 @@ namespace Twilight.Core.Sound
                 ["quilt"] = (400, () => { Each(new double[] { 0, 0.08, 0.16 }, (d, i) => tone(320 + i * 90, 210 + i * 60, 0.07, "triangle", 0.007, d)); scrape(0.3, 0.01); puff(0.22, 0.014); tone(180, 420, 0.3, "sine", 0.012); }),   // …the quilt flung out, cloth flapping as it opens
                 ["quiltland"] = (400, () => { tone(130, 58, 0.2, "sine", 0.03); puff(0.2, 0.024); tone(260, 150, 0.09, "triangle", 0.01, 0.02); Each(new double[] { 0, 0.05, 0.1, 0.15 }, (d, i) => tone(1250 + i * 170, 1500 + i * 170, 0.025, "triangle", 0.0045, 0.08 + d)); }),   // …drops over them with a soft thump, and the stitches run round it
                 ["quiltoff"] = (400, () => { Each(new double[] { 0, 0.05, 0.11, 0.18, 0.24 }, (d, i) => tone(900 - i * 110, 1250 - i * 130, 0.035, "triangle", 0.0055, d)); scrape(0.18, 0.009); puff(0.16, 0.01); }),   // …comes apart, seam by seam
+                ["solo"] = (500, () => { tone(1100, 2300, 0.16, "sine", 0.014); tone(2300, 1500, 0.2, "sine", 0.013, 0.17); tone(1650, 3450, 0.16, "sine", 0.003); Each(new double[] { 0.3, 0.42 }, d => { tone(150, 62, 0.08, "sine", 0.03, d); puff(0.04, 0.012); }); tone(300, 420, 0.12, "triangle", 0.01, 0.42); }),   // Гусляр: a whistle through two fingers, and out steps the dancer
+                ["solokick"] = (120, () => { tone(170, 60, 0.07, "sine", 0.026); tone(150, 55, 0.07, "sine", 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, "triangle", 0.006, 0.02); }),   // …heel and toe, and somebody flies
+                ["soloend"] = (300, () => { Each(new double[] { 0, 0.07, 0.14 }, (d, i) => tone(180 - i * 20, 56, 0.08, "sine", 0.026, d)); tone(420, 210, 0.3, "triangle", 0.012, 0.16); tone(90, 40, 0.26, "sine", 0.034, 0.2); puff(0.2, 0.024); }),   // …three stamps, and down it goes
                 ["gusli"] = (400, () => { Each(new double[] { 220, 330, 440, 523, 659, 880 }, (f, i) => { tone(f, f * 0.998, 0.5, "triangle", 0.012, i * 0.045); tone(f * 2, f * 2, 0.16, "sine", 0.004, i * 0.045); }); }),   // Гусли-самогуды: a sweep down all the strings
                 ["jig0"] = (120, () => { tone(440, 440, 0.34, "triangle", 0.02); tone(880, 880, 0.1, "sine", 0.007); tone(523, 523, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),   // …a beat: a string, the one that answers it, feet on the ground
                 ["jig1"] = (120, () => { tone(659, 659, 0.34, "triangle", 0.02); tone(1318, 1318, 0.1, "sine", 0.007); tone(587, 587, 0.22, "triangle", 0.011, 0.19); tone(120, 58, 0.09, "sine", 0.03); puff(0.05, 0.008); }),

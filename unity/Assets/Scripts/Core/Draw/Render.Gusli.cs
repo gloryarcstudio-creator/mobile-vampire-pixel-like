@@ -37,7 +37,7 @@ namespace Twilight.Core
         struct JigSign { public Foe e; public double x, y, z, hw, hh, a, g; }
         static void jigSigns(Game s, Func<double, double> X, Func<double, double> Y) {
           var h = s.hero; var L = new List<JigSign>();
-          foreach (var e in s.enemies) if (e.jigT > 0 && !e.dead && !e.under) {
+          foreach (var e in s.enemies) if (e.jigT > 0 && e.solo != e.jigN && !e.dead && !e.under) {
             var S = SP[ENEMIES[e.type].sprite];
             double hw = S != null ? S[0].w / 2.0 : 8, hh = S != null ? S[0].h / 2.0 : 9, z = Sin(PI * Min(1, e.jigA / e.jigD)) * 7;
             L.Add(new JigSign { e = e, x = X(e.x), y = Y(e.y), z = z, hw = hw, hh = hh, a = Atan2(e.y - h.y, e.x - h.x), g = e.jigN });

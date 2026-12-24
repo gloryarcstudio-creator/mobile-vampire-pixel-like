@@ -28,7 +28,8 @@ namespace Twilight.Core
             var near = gusliNear(s, ws);
             if (near.Count == 0 && gusliBosses(s, ws).Count == 0) { w.cd = 0.15; return; }
             w.tune = new JigTune { id = ++s.gusN, k = 0, t = JIG.lead, dir = s.gusN % 2 != 0 ? 1 : -1, n = 0 };
-            for (int i = 0; i < near.Count && i < ws.count; i++) jigTake(s, w.tune, ws, near[i], JIG.lead);
+            if (s.stats.solo > 0) soloCall(s, w.tune, JIG.lead);   // Гусляр: the hardiest goes first, the ring makes do with the rest
+            foreach (var e in near.Where(e => !(e.jigT > 0)).Take((int)ws.count).ToList()) jigTake(s, w.tune, ws, e, JIG.lead);
             s.events.Add("gusli");
             return;
           }
@@ -71,7 +72,8 @@ namespace Twilight.Core
         static void gusliBeat(Game s, Weapon w, WNums ws, JigTune N)
         {
           bool last = N.k >= ws.beats - 1; double blow = ws.dmg * (1 + ws.rise * N.k) * (last ? ws.fin : 1), R = ws.r * s.stats.area, k0 = s.kills, mark = ++s.gusStamps;
-          var L = s.enemies.Where(e => e.jigT > 0 && e.jigN == N.id && jigFit(e)).ToList(); var side = gusliBosses(s, ws);
+          var D = s.enemies.Where(e => e.jigT > 0 && e.jigN == N.id && jigFit(e)).ToList(); var L = D.Where(e => e.solo != N.id).ToList(); var star = D.Find(e => e.solo == N.id); var side = gusliBosses(s, ws);
+          if (star != null) star.jigS = mark;   // Гусляр's soloist: nobody stamps on its toes
           foreach (var e in L) e.jigS = mark;
           foreach (var e in side) e.jigS = mark;
           foreach (var e in L) forEnemiesNear(s, e.x, e.y, R, o => { if (o.jigS != mark && !o.prop && swordFair(o)) { o.jigS = mark; side.Add(o); } });
@@ -81,6 +83,7 @@ namespace Twilight.Core
           s.gusKills += s.kills - k0;
           var on = L.Where(e => !e.dead && jigFit(e)).ToList();
           s.events.Add(last ? "jigend" : "jig" + (int)(N.k % 8));
+          if (star != null) soloKick(s, N, ws, star, last);
           if (last) {
             foreach (var e in on) { e.jigT = 0; e.dazeT = Max(Or(e.dazeT, 0), ws.daze); }
             if (T(ws.smoke)) { (w.smokes ??= new List<JigSmoke>()).Add(new JigSmoke { x = s.hero.x, y = s.hero.y, t = 0, tick = 0, r = ws.reek * s.stats.area, life = ws.smoke, id = N.id }); s.events.Add("jigsmoke"); }
@@ -91,6 +94,7 @@ namespace Twilight.Core
           int n = on.Count;
           foreach (var e in side) if (n < ws.most && !e.dead && !(e.jigT > 0) && jigFit(e)) { jigTake(s, N, ws, e, ws.beat); n++; }
           if (n < ws.count) foreach (var e in gusliNear(s, ws)) { if (n >= ws.count) break; jigTake(s, N, ws, e, ws.beat); n++; }   // the ring has thinned out: others are called in
+          if (s.stats.solo > 0 && N.k < ws.beats - 2 && !(star != null && !star.dead && star.jigT > 0)) soloCall(s, N, ws.beat);   // Гусляр: the soloist fell, another takes its place
           N.k++; N.t += ws.beat;
         }
         static void gusliReek(Game s, Weapon w, WNums ws, double dt)   // Дым коромыслом

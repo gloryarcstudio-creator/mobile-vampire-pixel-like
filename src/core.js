@@ -95,6 +95,7 @@ function createGame(seed, opts = {}) {
     waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+    soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
     gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
@@ -10008,7 +10009,8 @@ function gusliAct(s, w, ws, dt) {
     const near = gusliNear(s, ws);
     if (!near.length && !gusliBosses(s, ws).length) { w.cd = 0.15; return; }
     w.tune = { id: ++s.gusN, k: 0, t: JIG.lead, dir: s.gusN % 2 ? 1 : -1, n: 0 };
-    for (const e of near.slice(0, ws.count)) jigTake(s, w.tune, ws, e, JIG.lead);
+    if (s.stats.solo > 0) soloCall(s, w.tune, JIG.lead);   // Гусляр: the hardiest goes first, the ring makes do with the rest
+    for (const e of near.filter(e => !(e.jigT > 0)).slice(0, ws.count)) jigTake(s, w.tune, ws, e, JIG.lead);
     s.events.push('gusli');
     return;
   }
@@ -10046,7 +10048,8 @@ function jigHold(e, dt) {   // in the ring: no bites, no spells, though a blow s
 // all the dancers come down at once
 function gusliBeat(s, w, ws, T) {
   const last = T.k >= ws.beats - 1, blow = ws.dmg * (1 + ws.rise * T.k) * (last ? ws.fin : 1), R = ws.r * s.stats.area, k0 = s.kills, mark = ++s.gusStamps;
-  const L = s.enemies.filter(e => e.jigT > 0 && e.jigN === T.id && jigFit(e)), side = gusliBosses(s, ws);
+  const D = s.enemies.filter(e => e.jigT > 0 && e.jigN === T.id && jigFit(e)), L = D.filter(e => e.solo !== T.id), star = D.find(e => e.solo === T.id), side = gusliBosses(s, ws);
+  if (star) star.jigS = mark;   // Гусляр's soloist: nobody stamps on its toes
   for (const e of L) e.jigS = mark;
   for (const e of side) e.jigS = mark;
   for (const e of L) forEnemiesNear(s, e.x, e.y, R, o => { if (o.jigS !== mark && !o.prop && swordFair(o)) { o.jigS = mark; side.push(o); } });
@@ -10056,6 +10059,7 @@ function gusliBeat(s, w, ws, T) {
   s.gusKills += s.kills - k0;
   const on = L.filter(e => !e.dead && jigFit(e));
   s.events.push(last ? 'jigend' : 'jig' + T.k % 8);
+  if (star) soloKick(s, T, ws, star, last);
   if (last) {
     for (const e of on) { e.jigT = 0; e.dazeT = Math.max(e.dazeT || 0, ws.daze); }
     if (ws.smoke) { (w.smokes || (w.smokes = [])).push({ x: s.hero.x, y: s.hero.y, t: 0, tick: 0, r: ws.reek * s.stats.area, life: ws.smoke, id: T.id }); s.events.push('jigsmoke'); }
@@ -10066,7 +10070,53 @@ function gusliBeat(s, w, ws, T) {
   let n = on.length;
   for (const e of side) if (n < ws.most && !e.dead && !(e.jigT > 0) && jigFit(e)) { jigTake(s, T, ws, e, ws.beat); n++; }
   if (n < ws.count) for (const e of gusliNear(s, ws)) { if (n >= ws.count) break; jigTake(s, T, ws, e, ws.beat); n++; }   // the ring has thinned out: others are called in
+  if (s.stats.solo > 0 && T.k < ws.beats - 2 && !(star && !star.dead && star.jigT > 0)) soloCall(s, T, ws.beat);   // Гусляр: the soloist fell, another takes its place
   T.k++; T.t += ws.beat;
+}
+// Гусляр: the soloist. It wears the tune's number twice (e.jigN and e.solo) and is held as the ring is, but goes its own way (e.soloA)
+function soloCall(s, T, t) {
+  const h = s.hero, K = CONFIG.hero.solo;
+  let b = null, bd = 0;
+  forEnemiesNear(s, h.x, h.y, K.call, e => {
+    if (e.jigT > 0 || !jigFit(e) || !inSight(s, e)) return;
+    const d = Math.hypot(e.x - h.x, e.y - h.y);
+    if (!b || e.maxHp > b.maxHp || (e.maxHp === b.maxHp && (d < bd || (d === bd && e.id < b.id)))) { b = e; bd = d; }
+  });
+  if (!b) return;
+  b.jigN = b.solo = T.id; b.jigK = 0; b.state = null; b.kbx = b.kby = 0; b.soloA = Math.atan2(b.y - h.y, b.x - h.x);
+  s.soloN++; soloHop(s, T, b, t);
+  s.events.push('solo');
+}
+// a hop on to where the foes stand thickest, straight ahead if it is all the same
+function soloHop(s, T, e, t) {
+  const h = s.hero, K = CONFIG.hero.solo;
+  let a = null, bn = -1;
+  for (let i = 0; i < 12; i++) {
+    const q = e.soloA + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, x = e.x + Math.cos(q) * K.step, y = e.y + Math.sin(q) * K.step, d = Math.hypot(x - h.x, y - h.y);
+    if (d < K.near || d > K.call || Math.abs(x - h.x) > s.view.w / 2 - 12 || Math.abs(y - h.y) > s.view.h / 2 - 16) continue;   // it stays where he can see it
+    let n = 0;
+    forEnemiesNear(s, x, y, K.r, o => { if (o !== e && !o.prop && swordFair(o) && !(o.jigT > 0 && o.jigN === T.id)) n++; });
+    if (n > bn) { bn = n; a = q; }
+  }
+  if (a === null) a = Math.hypot(e.x - h.x, e.y - h.y) < K.near ? Math.atan2(e.y - h.y, e.x - h.x) : Math.atan2(h.y - e.y, h.x - e.x);   // too near, or left behind: out, or back in
+  e.soloA = a; e.jigD = t * JIG.air; e.jigX = Math.cos(a) * K.step / e.jigD; e.jigY = Math.sin(a) * K.step / e.jigD; e.jigA = 0; e.jigT = t + JIG.lag; e.jigK++;
+}
+function soloKick(s, T, ws, e, last) {
+  const K = CONFIG.hero.solo, R = K.r * s.stats.area * (last ? K.wide : 1), blow = ws.dmg * K.dmg * (1 + ws.rise * T.k) * (last ? K.fin : 1) * (e.elite ? K.elite : 1), k0 = s.kills, L = [];
+  forEnemiesNear(s, e.x, e.y, R, o => { if (o !== e && !o.prop && swordFair(o) && !(o.jigT > 0 && o.jigN === T.id)) L.push(o); });
+  s.soloKicks++; s.soloHit += L.length; s.soloBest = Math.max(s.soloBest, L.length);
+  addFx(s, { type: 'solokick', x: e.x, y: e.y + e.r * 0.6, r: R, last, sd: e.jigK % 2 ? 1 : -1, t: 0, life: last ? 0.45 : 0.3 });
+  s.events.push(last ? 'soloend' : 'solokick');
+  for (const o of L) {
+    if (o.dead) continue;
+    const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, o, blow, dx / d, dy / d, K.kb);
+  }
+  if (last) {   // danced off its feet
+    s.soloDone++; e.jigT = 0; e.dazeT = Math.max(e.dazeT || 0, K.daze);
+    if (!e.dead) { s.pureHit = true; damageEnemy(s, e, e.maxHp * (e.elite ? K.wornE : K.worn), 0, 0, 0); s.pureHit = false; }
+  } else soloHop(s, T, e, ws.beat);
+  s.soloKills += s.kills - k0;
 }
 function gusliReek(s, w, ws, dt) {   // Дым коромыслом
   for (const c of w.smokes) {
@@ -13054,6 +13104,7 @@ function loadRun(json) {
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
+  for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
   for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
   for (const k of ['broomN', 'broomCarried', 'broomHits', 'broomKills', 'broomGems', 'broomBest', 'broomMend']) s[k] = s[k] || 0;   // and before the besom (C282)
