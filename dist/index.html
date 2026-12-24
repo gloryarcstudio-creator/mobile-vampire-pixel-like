@@ -808,6 +808,17 @@ const CONFIG = {
           // (slowed). `rest` s between two waves. The right one holds living water: full, and the hero short of that much health,
           // it is poured over him for heal + healPer × (level − 1); `drink` s between two
           yoke: { need: 16, needPer: -2, rest: 4, min: 3, len: 105, near: 13, far: 34, run: 0.75, dmg: 16, dmgPer: 8, kb: 190, wet: 1.2, heal: 4, healPer: 1, drink: 9 },
+          // Ванька-встанька: every every + everyPer × (level − 1) s (the first `first` s after he was found), once `need` foes are
+          // within `near`, a wooden roly-poly hops `off` out towards them (`rise` s) and teases them for `life` s: walkers within
+          // call × area go for him, not for the hero. He sways, `beat` s to a side, `start` of a full lean at first, `keep` of
+          // it left with each swing; whoever stands at him (within `touch`) shoves him, `push` more lean apiece, up to `most`,
+          // and he goes over away from them and comes back at them. At the end of each swing his head strikes everyone on that
+          // side within (reach + far × lean) × area: dmg + dmgPer × (level − 1), `soft` of it for no lean at all, thrown back by
+          // kb + kbFull × lean. The hero running into him gives him a full lean (`shove` near, `rest` s between two), dashing
+          // sets him whirling for `spin` swings, all round at once. At the end he hops up and comes down hard (`bow` × the
+          // blow within bowR × area, dazed `daze` s), and is gone; also once the hero is `far0` off
+          vanka: { first: 3, every: 14, everyPer: -1, near: 85, knot: 30, need: 4, off: 24, rise: 0.45, life: 5, call: 80, stop: 13, beat: 0.48, start: 0.35, keep: 0.92, touch: 13, push: 0.15, most: 4,
+                   reach: 19, far: 20, dmg: 8, dmgPer: 3, soft: 0.5, kb: 15, kbFull: 35, shove: 13, rest: 1, spin: 4, bow: 1.5, bowR: 36, kbBow: 190, daze: 0.9, fall: 0.36, off0: 0.75, far0: 260 },
           // Охотничий рог: every need + needPer × (level − 1) foes felled in one streak (Серия: no wound, no pause over
           // CONFIG.streak.gap) the horn sounds, though never again within rest + restPer × (level − 1) s of the last call
           // (the count runs on meanwhile): every foe within (r + rPer × level) × area is thrown back kb (elites a third of
@@ -2535,6 +2546,9 @@ const PASSIVES = {
   // Коромысло: crystals fill two pails, one of dead water that goes over the crowd in a wave, one of living water that heals
   // (CONFIG.hero.yoke, pickupSystem → yokeFill and yokeSystem in core.js)
   yoke:    { name: 'Коромысло', icon: 'iYoke', max: 5, stat: 'yoke', per: 1, text: 'Кристаллы по очереди наполняют два ведра: мёртвая вода волной бьёт по толпе, живая лечит тебя. С уровнем вёдра наполняются быстрее' },
+  // Ванька-встанька: a roly-poly doll hops out among the foes; the harder they shove him, the harder he strikes back
+  // (CONFIG.hero.vanka, vankaSystem in core.js)
+  vanka:   { name: 'Ванька-встанька', icon: 'iVanka', max: 5, stat: 'vanka', per: 1, text: 'Кукла прыгает в толпу и дразнит врагов: чем сильнее её толкают, тем шире она качается и больнее бьёт. Толкни и сам! С уровнем бьёт сильнее и чаще' },
   // Часы с кукушкой: every so often a cuckoo calls, and at each call every weapon strikes several times over (CONFIG.hero.cuckoo,
   // cuckooSystem in core.js)
   cuckoo:  { name: 'Часы с кукушкой', icon: 'iCuckoo', max: 5, stat: 'cuckoo', per: 1, text: 'Раз в 15 секунд кукует кукушка, и на каждое «ку-ку» всё твоё оружие бьёт наперебой. С уровнем кукует дольше' },
@@ -2544,7 +2558,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -7849,6 +7863,10 @@ const ICON_MAKERS = {
     for (const [x, y] of [[3, 12], [4, 14], [6, 15], [8, 15], [10, 14], [11, 12]]) PF.px(p, x, y, '#bfe0ff');   // nobody there
     PF.px(p, 5, 12, '#e8f6ff'); PF.px(p, 9, 12, '#e8f6ff');
   },
+  iVanka: p => {   // Ванька-встанька: the doll himself leaning to the right, two strokes of air behind him
+    vankaDoll(p, 6.6, 10.2, 5, 4.3, 6.4, 0, 0.42);
+    for (const [x, y] of [[1, 3], [2, 2], [3, 1], [0, 5]]) PF.px(p, x, y, '#fff2a0');
+  },
   iYoke: p => {   // Коромысло: a bent yoke with two pails, dead water glowing violet in the left one and living water green gold in the right
     const Wd = ['#2a1608', '#6a3c18', '#a86a30', '#dca458'];
     for (let x = 0; x < 16; x++) { const u = (x - 7.5) / 7.5, y = Math.round(1.4 + u * u * 2.6); PF.px(p, x, y, Wd[3]); PF.px(p, x, y + 1, Wd[1]); }
@@ -12199,6 +12217,59 @@ function mkGoose(pose, f, G) {
   }
   return PF.outline(p, { ink: '#141824' });
 }
+// Ванька-встанька: a turned wooden roly-poly, a straw-haired lad in a red shirt with white dots, belted in gold, blue below
+// with gilt flowers. Two balls one on the other seen from half above, so that he can lean any way at all: frame 0 upright, then
+// for each of eight ways (0 right, 2 towards us, 4 left, 6 away) four leans, 19° to 76° (the round bottom rolls along a little).
+// He stands on (36, 41) of the 72 × 50 frame
+const VANKA_LEAN = [19, 38, 58, 76];
+const VANKA_RED = ['#5a1020', '#a82430', '#e0463c', '#ff8a66'], VANKA_BLUE = ['#16224e', '#2a4690', '#4676cc', '#86b8f0'], VANKA_GOLD = ['#7a4a10', '#c88a22', '#f4c84a', '#fff2a0'];
+const VANKA_SKIN = ['#a05c3a', '#e09a68', '#fac898', '#ffe8c8'], VANKA_HAIR = ['#7a4a14', '#c88c2c', '#f0c050', '#fff0a0'], VANKA_DOT = ['#b08a8a', '#e4d4cc', '#fff6ea', '#ffffff'];
+function mkVanka(f) { return vankaDoll(PF.create(72, 50), 36, 29, 12, 9.4, 15.6, f ? Math.floor((f - 1) / 4) * Math.PI / 4 : 0, f ? VANKA_LEAN[(f - 1) % 4] * Math.PI / 180 : 0); }
+function vankaDoll(p, CX, CY, R0, R1, UP, way, th) {   // the middle of the lower ball, the two radii, how far the upper ball sits above it, which way he leans and how far
+  const W = p.w, H = p.h, EL = 21 * Math.PI / 180, ce = Math.cos(EL), se = Math.sin(EL), ct = Math.cos(th), st = Math.sin(th), dx = Math.cos(way), dy = Math.sin(way);
+  const rl = R0 * th * 0.35, L = [-0.505, -0.661, 0.555];   // (y towards us, z up)
+  const local = (x, y, z) => { const a = (x * dx + y * dy) * ct - z * st, u = (x * dx + y * dy) * st + z * ct, q = -x * dy + y * dx; return [a * dx - q * dy, a * dy + q * dx, u]; };   // from the world back to the doll's own axes
+  const balls = [[dx * rl, dy * rl, 0, R0, 0], [dx * (rl + UP * st), dy * (rl + UP * st), UP * ct, R1, 1]].map(([x, y, z, r, head]) => ({ x: CX + x, y: CY - (z * ce - y * se), d: y * ce + z * se, r, head }));
+  const spot = (x, z, a, b, r) => (x - a) * (x - a) + (z - b) * (z - b) < r * r;
+  const face = (x, y, z) => {   // the painted head
+    const side = Math.abs(x);
+    if (y < 0.05 ? z > -0.5 : z > (side > 0.78 ? -0.1 : side > 0.6 ? 0.36 : 0.5)) return VANKA_HAIR;
+    if (y > 0) {
+      if (side > 0.2 && side < 0.42 && z > 0.08 && z < 0.34) return ['#1c1220'];
+      if (spot(side, z, 0.58, -0.12, 0.17)) return ['#c85a48', '#f08868', '#ff9c7c'];
+      if (side < 0.3 && Math.abs(z + 0.36 - side * side * 1.6) < 0.09) return ['#a8283a'];
+    }
+    return VANKA_SKIN;
+  };
+  const coat = (x, y, z) => {
+    const side = Math.abs(x), lon = Math.atan2(x, y);
+    if (z > -0.02) {
+      if (y > 0 && side < 0.1) return VANKA_GOLD;
+      if (y > 0.2 && spot(side, z, 0.52, 0.12, 0.17)) return VANKA_SKIN;   // his hands on his belly
+      const row = Math.floor(z * 2.7), u = (lon / Math.PI * 4 + row * 0.5 + 100) % 1, w = (z * 2.7) % 1;
+      return Math.abs(u - 0.5) < 0.17 && Math.abs(w - 0.5) < 0.2 ? VANKA_DOT : VANKA_RED;
+    }
+    if (z > -0.2) return VANKA_GOLD;
+    const u = (lon / Math.PI * 4 + 100.5) % 1 - 0.5, w = (z + 0.52) * 2.2, d = Math.hypot(u * 1.1, w);
+    return d < 0.12 ? VANKA_RED : d < 0.34 ? VANKA_GOLD : VANKA_BLUE;
+  };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    let best = null;
+    for (const b of balls) {
+      const a = (i + 0.5 - b.x) / b.r, u = -(j + 0.5 - b.y) / b.r, q = 1 - a * a - u * u;
+      if (q <= 0) continue;
+      const c = Math.sqrt(q), d = b.d + b.r * c;
+      if (!best || d > best.d) best = { d, a, u, c, b };
+    }
+    if (!best) continue;
+    const { a, u, c, b } = best, n = local(a, c * ce - u * se, c * se + u * ce), ramp = b.head ? face(...n) : coat(...n);
+    let t = (a * L[0] - u * L[1] + c * L[2]) * 0.62 + 0.4;
+    const o = balls[1 - b.head], gap = Math.hypot((i + 0.5 - o.x) / o.r, (j + 0.5 - o.y) / o.r);
+    if (gap < 1.16 && gap > 1 && o.d > b.d) t -= 0.3;   // the shade of one ball on the other
+    PF.px(p, i, j, ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(t * ramp.length)))]);
+  }
+  return PF.outline(p, { ink: '#1a0e1c', amount: 0.78 });
+}
 // Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
 // sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
 // eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
@@ -12806,6 +12877,7 @@ const SPRITES = {
   locust:    { n: 3, make: f => mkLocust(f) },
   locustDark: { n: 2, make: f => mkLocust(f, LOC_DARK, true) },
   locustFly: { n: 4, make: mkLocustFly },
+  vanka: { n: 33, make: mkVanka },
   goose: { n: 4, make: f => mkGoose('walk', f, false) },
   gooseRush: { n: 2, make: f => mkGoose('rush', f, false) },
   gooseFlap: { n: 2, make: f => mkGoose('flap', f, false) },
@@ -13189,6 +13261,7 @@ function createGame(seed, opts = {}) {
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
     toyBreaks: 0, toyRuns: 0, toyHits: 0, toyKills: 0,   // Заводная элита: springs broken, runs of the whirl, foes it struck and felled
     waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
+    vanka: null, vankaCd: CONFIG.hero.vanka.first, vankaN: 0, vankaSlaps: 0, vankaHits: 0, vankaKills: 0, vankaBest: 0, vankaShoves: 0,   // Ванька-встанька: the doll out there, s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
@@ -13675,6 +13748,7 @@ function stepGame(s, dt, input) {
   if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
   if (s.leaves.length) leafSystem(s, dt);   // Метельщица's smouldering leaves
   if (s.stats.yoke > 0 || s.waves.length) yokeSystem(s, dt);   // Коромысло
+  if (s.stats.vanka > 0 || s.vanka) vankaSystem(s, dt);   // Ванька-встанька
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
@@ -22488,6 +22562,8 @@ function runeLures(s) {
   if (wf && !wf.end) { wf.lureR = CONFIG.watch.lure; wf.pull = CONFIG.watch.pull; wf.lured = 0; (out || (out = [])).push(wf); }
   const m = s.mirage;   // Морок: the hero's double beckons too, from further off and wholly
   if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
+  const v = s.vanka;   // Ванька-встанька: he teases them, and they go and shove him
+  if (v && v.st === 'sway') { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (out || (out = [])).push(v); }
   const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
   if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
   return out;
@@ -24162,6 +24238,118 @@ function yokeWave(s, w, dt) {
   if (!hit.length) return;
   s.yokeHits += hit.length; s.yokeKills += s.kills - k0; s.yokeBest = Math.max(s.yokeBest, w.n);
   s.events.push('yokehit');
+}
+
+// Ванька-встанька: s.vanka {id, x, y where he stands (x0, y0 where he hopped from), t in this state, st: 'hop' out | 'sway' | 'bow',
+// ux, uy the way he leans in this swing, a how far (0–1), ph 0–1 through the swing (upright, over, upright), hit: struck in it
+// yet, n swings, felled, spin swings of the whirl left, gone: the hero has stepped away from him, rest s to his next shove}
+const vankaDmg = s => CONFIG.hero.vanka.dmg + CONFIG.hero.vanka.dmgPer * (Math.max(1, s.stats.vanka) - 1);
+const vankaFair = e => swordFair(e) && !e.prop;
+function vankaSystem(s, dt) {
+  const C = CONFIG.hero.vanka, h = s.hero, v = s.vanka;
+  s.vankaCd -= dt;
+  if (!v) {
+    if (s.vankaCd > 0 || !(s.stats.vanka > 0) || h.hp <= 0) return;
+    const a = vankaAim(s);
+    if (a === null) { s.vankaCd = 0.25; return; }
+    s.vankaCd = C.every + C.everyPer * (s.stats.vanka - 1);
+    const dx = a.x - h.x, dy = a.y - h.y, d = Math.hypot(dx, dy) || 1, k = Math.max(C.off, d) / d;   // no closer to the hero than `off`
+    s.vanka = { id: ++s.vankaN, x: h.x + dx * k, y: h.y + dy * k, x0: h.x, y0: h.y, t: 0, st: 'hop', ux: dx / d, uy: dy / d, a: C.start, ph: 0, hit: false, n: 0, felled: 0, spin: 0, gone: false, rest: 0 };
+    s.events.push('vankaout');
+    return;
+  }
+  v.t += dt;
+  if (v.st === 'hop') {
+    if (v.t < C.rise) return;
+    v.st = 'sway'; v.t = 0;
+    addFx(s, { type: 'quake', x: v.x, y: v.y + 2.5, r: 9, a: v.id * 2.4, t: 0, life: 0.45, big: false });
+    s.events.push('vankaland');
+    return;
+  }
+  if (v.st === 'bow') {   // up, and down with a thump
+    if (!v.hit && v.t >= C.fall) { v.hit = true; vankaThump(s, v); }
+    if (v.t >= C.off0) { addFx(s, { type: 'puff', x: v.x, y: v.y, r: 9, t: 0, life: 0.4 }); s.vanka = null; }
+    return;
+  }
+  const dx = v.x - h.x, dy = v.y - h.y, d = Math.hypot(dx, dy);
+  if (d > C.far0) { addFx(s, { type: 'puff', x: v.x, y: v.y, r: 9, t: 0, life: 0.4 }); s.vanka = null; return; }   // the hero has run off: he goes after him
+  v.rest -= dt;
+  if (d > C.off) v.gone = true;
+  if (v.gone && v.rest <= 0 && d < C.shove && (h.moving || h.dashT > 0) && h.hp > 0) {   // the hero himself gives him a shove
+    v.rest = C.rest; v.a = 1; v.ph = 0; v.hit = false; s.vankaShoves++;
+    if (d > 0.5) { v.ux = dx / d; v.uy = dy / d; }
+    if (h.dashT > 0) v.spin = C.spin;
+    s.events.push(v.spin > 0 ? 'vankaspin' : 'vankashove');
+  }
+  v.ph += dt / C.beat;
+  if (!v.hit && v.ph >= 0.5) { v.hit = true; vankaSlap(s, v); }
+  if (v.ph < 1) return;
+  v.ph -= 1; v.hit = false; v.n++;
+  if (v.spin > 0) v.spin--;
+  if (v.spin > 0) return;
+  v.ux = -v.ux; v.uy = -v.uy; v.a *= C.keep;
+  vankaPushed(s, v);
+  if (v.t >= C.life) { v.st = 'bow'; v.t = 0; s.events.push('vankabow'); }
+}
+// where the foes near the hero stand thickest (beside the one with the most others about it); null: too few of them
+function vankaAim(s) {
+  const C = CONFIG.hero.vanka, h = s.hero, near = [];
+  forEnemiesNear(s, h.x, h.y, C.near, e => { if (vankaFair(e) && inSight(s, e)) near.push(e); });
+  let best = null, top = C.need - 1;
+  for (const e of near) {
+    let n = 0;
+    for (const o of near) if ((o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y) < C.knot * C.knot) n++;
+    if (n > top) { top = n; best = e; }
+  }
+  return best;
+}
+// upright again: those who stand at him shove him, and he goes over away from them, further the more of them there are
+function vankaPushed(s, v) {
+  const C = CONFIG.hero.vanka;
+  let n = 0, mx = 0, my = 0;
+  forEnemiesNear(s, v.x, v.y, C.touch + 16, e => {
+    const dx = v.x - e.x, dy = v.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (!vankaFair(e) || d > C.touch + e.r) return;
+    n++; mx += dx / d; my += dy / d;
+  });
+  if (!n) return;
+  const k = Math.min(n, C.most) * C.push, m = Math.hypot(mx, my) || 1, x = v.ux * v.a + mx / m * k * 1.5, y = v.uy * v.a + my / m * k * 1.5, l = Math.hypot(x, y);
+  v.a = Math.min(1, v.a + k);
+  if (l > 0.05) { v.ux = x / l; v.uy = y / l; }
+  addFx(s, { type: 'vankapush', x: v.x - mx / m * 6, y: v.y - my / m * 6, ux: mx / m, uy: my / m, t: 0, life: 0.3, seed: (v.id * 13 + v.n) % 97 });
+}
+// all the way over: his head strikes whoever stands on that side (in the whirl, everyone round him)
+function vankaSlap(s, v) {
+  const C = CONFIG.hero.vanka, R = (C.reach + C.far * v.a) * s.stats.area, hit = [];
+  forEnemiesNear(s, v.x, v.y, R + 24, e => {
+    if (!vankaFair(e)) return;
+    const dx = e.x - v.x, dy = e.y - v.y, d = Math.hypot(dx, dy);
+    if (d > R + e.r || (!(v.spin > 0) && d > 4 && (dx * v.ux + dy * v.uy) / d < 0.2)) return;
+    hit.push(e);
+  });
+  addFx(s, { type: 'vankaslap', x: v.x, y: v.y, ux: v.ux, uy: v.uy, r: R, a: v.a, all: v.spin > 0, n: hit.length, t: 0, life: 0.28, seed: (v.id * 13 + v.n) % 97 });
+  vankaStrike(s, v, hit, vankaDmg(s) * (C.soft + (1 - C.soft) * v.a), C.kb + C.kbFull * v.a, 0);
+  s.events.push(hit.length ? (v.a > 0.7 ? 'vankahit2' : 'vankahit') : 'vankatock');
+}
+function vankaThump(s, v) {
+  const C = CONFIG.hero.vanka, R = C.bowR * s.stats.area, hit = [];
+  forEnemiesNear(s, v.x, v.y, R + 24, e => { if (vankaFair(e) && Math.hypot(e.x - v.x, e.y - v.y) <= R + e.r) hit.push(e); });
+  addFx(s, { type: 'vankathump', x: v.x, y: v.y, r: R, t: 0, life: 0.5, seed: v.id % 97 });
+  vankaStrike(s, v, hit, vankaDmg(s) * C.bow, C.kbBow, C.daze);
+  s.events.push('vankathump');
+}
+function vankaStrike(s, v, hit, dmg, kb, daze) {
+  const src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null;
+  for (const e of hit) {
+    const dx = e.x - v.x, dy = e.y - v.y, d = Math.hypot(dx, dy), x = d > 0.5 ? dx / d : v.ux, y = d > 0.5 ? dy / d : v.uy;
+    damageEnemy(s, e, dmg, x, y, kb);
+    if (daze && !e.dead && !e.boss) e.dazeT = Math.max(e.dazeT || 0, daze);
+  }
+  s.dmgSrc = src;
+  v.felled += s.kills - k0; s.vankaKills += s.kills - k0; s.vankaHits += hit.length;
+  if (hit.length) s.vankaSlaps++;
+  s.vankaBest = Math.max(s.vankaBest, v.felled);
 }
 
 // Шапка-невидимка: a blow that would have wounded the hero finds nobody there (hurtHero → hatOn), he goes unseen for a while;
@@ -26196,6 +26384,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.vanka = s.vanka || null; s.vankaCd = s.vankaCd ?? CONFIG.hero.vanka.first; for (const k of ['vankaN', 'vankaSlaps', 'vankaHits', 'vankaKills', 'vankaBest', 'vankaShoves']) s[k] = s[k] || 0;   // and before Ванька-встанька
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
@@ -30678,6 +30867,65 @@ function createRenderer(canvas) {
     if (melt > 0) for (let i = 0; i < 6; i++) { const q = (s.t * 1.2 + i / 6) % 1; l.globalAlpha = 0.9 * (1 - q) * (gone ? Math.max(0, 1 - k.stT / C.fade) : melt); l.fillStyle = '#3a78c8'; l.fillRect(Math.round(sx + (hash(i, 3) - 0.5) * r * 2), Math.round(sy - G.up[2] * (1 - i / 7) + q * q * 22), 1, 3); }
     l.globalAlpha = 1;
   }
+  // Ванька-встанька: out he hops head over heels, sways from side to side (the picture for the way and the lean nearest to his),
+  // whirls round when the hero dashed into him, and at the end springs up and thumps down. Under him on the side he leans to runs
+  // a row of dashes, as far off as his head will reach: gold at a small lean, red at a full one
+  const vankaPic = (way, lean) => { const n = Math.min(4, Math.round(lean * 4)); return n > 0 ? 1 + ((Math.round(way / (Math.PI / 4)) % 8 + 8) % 8) * 4 + n - 1 : 0; };
+  function vankaPose(v) {   // [picture, how high he is off the ground, how far along from where he hopped]
+    const C = CONFIG.hero.vanka;
+    if (v.st === 'hop') { const k = Math.min(1, v.t / C.rise); return [vankaPic(k * Math.PI * 4 * (v.ux < 0 ? -1 : 1), 1), 34 * 4 * k * (1 - k), k]; }
+    if (v.st === 'bow') { const k = v.t / C.fall; return k < 1 ? [vankaPic(k * Math.PI * 4, 0.5), 30 * 4 * k * (1 - k), 1] : [vankaPic(Math.PI / 2, 0.55 * Math.sin(Math.min(1, (v.t - C.fall) / (C.off0 - C.fall)) * Math.PI)), 0, 1]; }
+    if (v.spin > 0) return [vankaPic(Math.atan2(v.uy, v.ux) + (v.n + v.ph) * Math.PI * 2, 0.75), 0, 1];
+    return [vankaPic(Math.atan2(v.uy, v.ux), v.a * Math.sin(Math.PI * v.ph)), 0, 1];
+  }
+  function vankaGround(s, v, X, Y) {
+    const C = CONFIG.hero.vanka, [, z, k] = vankaPose(v), x = X(v.x0 + (v.x - v.x0) * k), y = Y(v.y0 + (v.y - v.y0) * k) + 4, r = Math.round(14 - z * 0.16);
+    if (x < -90 || y < -90 || x > W + 90 || y > H + 90) return;
+    pxEllipse(l, x, y, r, Math.round(r * 0.42), 'rgba(8,4,16,0.4)');
+    if (v.st !== 'sway') return;
+    const R = (C.reach + C.far * v.a) * s.stats.area * PPU, a0 = Math.atan2(v.uy, v.ux), all = v.spin > 0, q = Math.sin(Math.PI * Math.min(1, v.ph)), n = Math.max(6, Math.round(R * (all ? 0.9 : 0.38)));
+    for (let i = 0; i <= n; i++) {
+      if (i % 3 === 2) continue;
+      const an = all ? i / n * Math.PI * 2 + s.t * 5 : a0 + (i / n * 2 - 1) * 1.36;
+      l.fillStyle = v.a > 0.7 ? `rgba(255,96,72,${(0.18 + 0.6 * q).toFixed(3)})` : `rgba(255,214,110,${(0.18 + 0.6 * q).toFixed(3)})`;
+      l.fillRect(Math.round(x + Math.cos(an) * R) - 1, Math.round(y + Math.sin(an) * R), 2, 1);
+    }
+  }
+  function drawVanka(s, v, X, Y) {
+    const [f, z, k] = vankaPose(v), x = Math.round(X(v.x0 + (v.x - v.x0) * k)), y = Math.round(Y(v.y0 + (v.y - v.y0) * k) + 4 - z);
+    if (x < -40 || y < -30 || x > W + 40 || y > H + 50) return;
+    spr('vanka', f, x, y - 16);
+  }
+  // …his head sweeps over that side: a crescent of air, thicker the further he leans, and where it struck somebody stars fly
+  function vankaSlapFx(f, X, Y) {
+    const k = f.t / f.life, R = f.r * PPU, x = X(f.x), y = Y(f.y) + 2, a0 = Math.atan2(f.uy, f.ux), w = 2 + Math.round(4 * f.a), half = f.all ? Math.PI : 1.36, n = Math.round(R * half * 1.1), al = 0.85 * (1 - k);
+    for (let i = 0; i <= n; i++) {
+      const u = i / n * 2 - 1, an = a0 + u * half, th = f.all ? w * 0.6 : w * (1 - u * u), r = R * (0.82 + 0.18 * k);
+      if (th < 0.6) continue;
+      for (let j = 0; j < th; j++) { l.fillStyle = j < th * 0.4 ? `rgba(255,255,255,${al.toFixed(3)})` : `rgba(255,${f.a > 0.7 ? 150 : 222},${f.a > 0.7 ? 96 : 140},${(al * 0.7).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(an) * (r - j * 1.4)), Math.round(y + Math.sin(an) * (r - j * 1.4)), 2, 2); }
+    }
+    if (f.n) for (let i = 0; i < 4 + 2 * Math.min(4, f.n); i++) {
+      const an = f.all ? hash(i, f.seed) * 6.283 : a0 + (hash(i, f.seed) * 2 - 1) * 1.1, r = R * (0.5 + 0.75 * Math.sqrt(k) * (0.6 + 0.4 * hash(i, f.seed + 5))), px = Math.round(x + Math.cos(an) * r), py = Math.round(y + Math.sin(an) * r - 14 * k * (1 - k) * 4);
+      l.fillStyle = `rgba(255,${i % 2 ? 236 : 180},${i % 2 ? 150 : 80},${(1 - k).toFixed(3)})`; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+    }
+  }
+  function vankaPushFx(f, X, Y) {   // a shove: three strokes at his side
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y) - 6;
+    l.fillStyle = `rgba(255,250,232,${(0.9 * (1 - k)).toFixed(3)})`;
+    for (const o of [-1, 0, 1]) { const px = x - f.ux * (3 + 9 * k) - f.uy * o * (4 + 3 * k), py = y - f.uy * (3 + 9 * k) + f.ux * o * (4 + 3 * k); l.fillRect(Math.round(px), Math.round(py), 2, 2); l.fillRect(Math.round(px - f.ux * 3), Math.round(py - f.uy * 3), 1, 1); }
+  }
+  function vankaThumpFx(f, X, Y) {   // he comes down: two rings run out, bits of turf fly
+    const k = f.t / f.life, q = 1 - (1 - k) * (1 - k), R = f.r * PPU, x = X(f.x), y = Y(f.y) + 3;
+    for (const [d, c] of [[0, '255,236,170'], [0.22, '255,130,88']]) {
+      const r = R * (q - d) / (1 - d); if (r <= 2) continue;
+      const n = Math.round(r * 3.2); l.fillStyle = `rgba(${c},${(0.9 * (1 - k)).toFixed(3)})`;
+      for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(an) * r), Math.round(y + Math.sin(an) * r), 2, 2); }
+    }
+    for (let i = 0; i < 18; i++) {
+      const an = i / 18 * Math.PI * 2 + f.seed, r = R * q * (0.45 + 0.5 * hash(i, f.seed)), h = 60 * k * (1 - k) * (0.4 + 0.6 * hash(i, f.seed + 3));
+      l.fillStyle = `rgba(${i % 3 ? '214,190,146' : '255,248,224'},${(1 - k).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(an) * r) - 1, Math.round(y + Math.sin(an) * r - h), i % 2 ? 2 : 3, 2);
+    }
+  }
   // Бархан: the dune with the sand still up on its crest, cut piece by piece from the picture of it whole and the one with
   // all its sand slid down. Along the crest still standing glints run and grains blow off into the hollow; till he first sets
   // foot on it, footprints walk along it to show the way
@@ -32801,6 +33049,8 @@ function createRenderer(canvas) {
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
+    if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
+    if (s.vankaN) for (const f of s.fx) if (f.type === 'vankathump') vankaThumpFx(f, X, Y); else if (f.type === 'vankaslap') vankaSlapFx(f, X, Y);
     if (s.soloN) { soloGround(s, X, Y); for (const f of s.fx) if (f.type === 'solokick') soloKickFx(f, X, Y); }   // Гусляр
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
@@ -33724,6 +33974,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
     if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
+    if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
@@ -34106,6 +34357,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
+      if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -35018,6 +35270,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
+        if (actors[i].vankaS) { const v = actors[i]; if (v.vankaS.st !== 'hop' && Math.abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
@@ -35576,6 +35829,7 @@ function createRenderer(canvas) {
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
+        if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
         if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
         for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
@@ -36086,6 +36340,8 @@ function createRenderer(canvas) {
         toyBurstFx(f, X, Y);
       } else if (f.type === 'yokeheal') {   // Коромысло: living water
         yokeHealFx(s, f, X, Y);
+      } else if (f.type === 'vankapush') {   // Ванька-встанька
+        vankaPushFx(f, X, Y);
       } else if (f.type === 'yokehit') {   // …the wave breaks over a foe
         const k = f.t / f.life, x = X(f.x), y = Y(f.y);
         for (let i = 0; i < 7; i++) {
@@ -40021,6 +40277,15 @@ function createAudio() {
     quilt:      [400, () => { [0, 0.08, 0.16].forEach((d, i) => tone(320 + i * 90, 210 + i * 60, 0.07, 'triangle', 0.007, d)); scrape(0.3, 0.01); puff(0.22, 0.014); tone(180, 420, 0.3, 'sine', 0.012); }],   // …the quilt flung out, cloth flapping as it opens
     quiltland:  [400, () => { tone(130, 58, 0.2, 'sine', 0.03); puff(0.2, 0.024); tone(260, 150, 0.09, 'triangle', 0.01, 0.02); [0, 0.05, 0.1, 0.15].forEach((d, i) => tone(1250 + i * 170, 1500 + i * 170, 0.025, 'triangle', 0.0045, 0.08 + d)); }],   // …drops over them with a soft thump, and the stitches run round it
     quiltoff:   [400, () => { [0, 0.05, 0.11, 0.18, 0.24].forEach((d, i) => tone(900 - i * 110, 1250 - i * 130, 0.035, 'triangle', 0.0055, d)); scrape(0.18, 0.009); puff(0.16, 0.01); }],   // …comes apart, seam by seam
+    vankaout:   [500, () => { tone(320, 980, 0.2, 'triangle', 0.016); tone(660, 1500, 0.16, 'sine', 0.007, 0.06); }],   // Ванька-встанька: up he hops
+    vankaland:  [500, () => { tone(210, 80, 0.12, 'sine', 0.03); puff(0.08, 0.016); [1319, 1760, 2093].forEach((f, i) => tone(f, f * 0.998, 0.4, 'sine', 0.008 - i * 0.002, 0.05 + i * 0.05)); }],   // …down on his round bottom, and the little bell in him rings
+    vankatock:  [160, () => { tone(1568, 1562, 0.24, 'sine', 0.005); tone(520, 470, 0.05, 'triangle', 0.006); }],   // …a swing past everybody
+    vankahit:   [130, () => { tone(430, 190, 0.07, 'triangle', 0.02); puff(0.03, 0.012); tone(1760, 1752, 0.26, 'sine', 0.007); }],   // …a knock of the wooden head
+    vankahit2:  [130, () => { tone(330, 110, 0.1, 'triangle', 0.028); tone(120, 60, 0.09, 'sine', 0.024); puff(0.05, 0.018); [1760, 2637].forEach((f, i) => tone(f, f * 0.997, 0.3, 'sine', 0.008 - i * 0.003, i * 0.03)); }],   // …with all his swing
+    vankashove: [300, () => { tone(240, 620, 0.12, 'triangle', 0.018); puff(0.06, 0.014); [1319, 1568, 2093].forEach((f, i) => tone(f, f, 0.2, 'sine', 0.007, 0.03 + i * 0.05)); }],   // …the hero gives him a shove
+    vankaspin:  [300, () => { tone(260, 900, 0.4, 'triangle', 0.018); hiss(0, 0.7, 'bandpass', 1400, 0.014, 1.2, 0.1); [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, f, 0.22, 'sine', 0.008, 0.04 + i * 0.06)); }],   // …and sets him whirling
+    vankabow:   [500, () => { tone(280, 1100, 0.24, 'triangle', 0.018); }],   // …his time is up: he springs into the air
+    vankathump: [300, () => { tone(140, 44, 0.3, 'sine', 0.045); puff(0.2, 0.03); tone(300, 120, 0.12, 'triangle', 0.02); [2093, 1568, 1047].forEach((f, i) => tone(f, f * 0.995, 0.36, 'sine', 0.009, 0.08 + i * 0.09)); }],   // …and thumps down
     solo:       [500, () => { tone(1100, 2300, 0.16, 'sine', 0.014); tone(2300, 1500, 0.2, 'sine', 0.013, 0.17); tone(1650, 3450, 0.16, 'sine', 0.003); [0.3, 0.42].forEach(d => { tone(150, 62, 0.08, 'sine', 0.03, d); puff(0.04, 0.012); }); tone(300, 420, 0.12, 'triangle', 0.01, 0.42); }],   // Гусляр: a whistle through two fingers, and out steps the dancer
     solokick:   [120, () => { tone(170, 60, 0.07, 'sine', 0.026); tone(150, 55, 0.07, 'sine', 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, 'triangle', 0.006, 0.02); }],   // …heel and toe, and somebody flies
     soloend:    [300, () => { [0, 0.07, 0.14].forEach((d, i) => tone(180 - i * 20, 56, 0.08, 'sine', 0.026, d)); tone(420, 210, 0.3, 'triangle', 0.012, 0.16); tone(90, 40, 0.26, 'sine', 0.034, 0.2); puff(0.2, 0.024); }],   // …three stamps, and down it goes
@@ -40195,9 +40460,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -42508,6 +42773,7 @@ const CARD_STAT = {
   revenge: ['Возмездие', st => revengeText(st), 'swap'],   // Медальон возмездия: what each wound strikes back with
   shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
   plantain: ['Заживает', st => leafText(st), 'swap'],
+  vanka: ['Оплеуха', st => vankaText(st), 'swap'],   // Ванька-встанька: how hard he strikes back at a full lean
   yoke: ['Ведро', st => yokeText(st), 'swap'],   // Коромысло: crystals to a pail
   hat: ['Шапка', st => hatText(st), 'swap'],   // Шапка-невидимка: how long she hides him, how often
   cuckoo: ['Кукушка', st => cuckText(st), 'swap'],   // Часы с кукушкой: calls an hour, and how often
@@ -42525,6 +42791,7 @@ const CARD_STAT = {
   temper: ['Насквозь', st => Math.round(st.temper * 100) + '%', 'swap'],   // Калёный наконечник: the chance a stopped shot flies on
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
+function vankaText(st) { const C = CONFIG.hero.vanka, n = st.vanka; return n ? C.dmg + C.dmgPer * (n - 1) + ' урона' : '0'; }   // Ванька-встанька
 function yokeText(st) { const C = CONFIG.hero.yoke, n = st.yoke, k = C.need + C.needPer * (n - 1); return n ? k + ' ' + (k === 1 ? 'кристалл' : 'кристаллов') : '0'; }   // Коромысло
 function hatText(st) { const C = CONFIG.hero.hat, n = st.hat; return n ? String(C.dur + C.durPer * (n - 1)).replace('.', ',') + ' с раз в ' + (C.rest + C.restPer * (n - 1)) + ' с' : '0'; }   // Шапка-невидимка
 function cuckText(st) { const n = st.cuckoo; return n ? n + (n > 1 && n < 5 ? ' раза' : ' раз') + ' за ' + CONFIG.hero.cuckoo.every + ' с' : '0'; }   // Часы с кукушкой
@@ -42621,6 +42888,7 @@ function heroStats() {
     ...(st.revenge ? [['iRevenge', 'Возмездие', revengeText(st), st.revenge]] : []),
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.plantain ? [['iPlantain', 'Заживает', leafText(st), st.plantain]] : []),
+    ...(st.vanka ? [['iVanka', 'Оплеух от Ваньки', String(g.vankaHits), st.vanka]] : []),
     ...(st.yoke ? [['iYoke', 'Вёдра', `${g.yokeA} и ${g.yokeB} из ${yokeNeed(g)}`, st.yoke]] : []),
     ...(st.hat ? [['iHat', 'Шапка прячет', hatText(st), st.hat]] : []),
     ...(st.cuckoo ? [['iCuckoo', 'Кукушка кукует', cuckText(st), st.cuckoo]] : []),
@@ -43111,7 +43379,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],

@@ -469,6 +469,8 @@ namespace Twilight.Core
             toyBurstFx(f, X, Y);
           } else if (f.type == "yokeheal") {   // Коромысло: living water
             yokeHealFx(s, f, X, Y);
+          } else if (f.type == "vankapush") {   // Ванька-встанька
+            vankaPushFx(f, X, Y);
           } else if (f.type == "yokehit") {
             yokeHitFx(f, X, Y);
           } else if (f.type == "scrap") {   // Лоскутница: a scrap of cloth flutters over to her

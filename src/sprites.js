@@ -3983,6 +3983,10 @@ const ICON_MAKERS = {
     for (const [x, y] of [[3, 12], [4, 14], [6, 15], [8, 15], [10, 14], [11, 12]]) PF.px(p, x, y, '#bfe0ff');   // nobody there
     PF.px(p, 5, 12, '#e8f6ff'); PF.px(p, 9, 12, '#e8f6ff');
   },
+  iVanka: p => {   // Ванька-встанька: the doll himself leaning to the right, two strokes of air behind him
+    vankaDoll(p, 6.6, 10.2, 5, 4.3, 6.4, 0, 0.42);
+    for (const [x, y] of [[1, 3], [2, 2], [3, 1], [0, 5]]) PF.px(p, x, y, '#fff2a0');
+  },
   iYoke: p => {   // Коромысло: a bent yoke with two pails, dead water glowing violet in the left one and living water green gold in the right
     const Wd = ['#2a1608', '#6a3c18', '#a86a30', '#dca458'];
     for (let x = 0; x < 16; x++) { const u = (x - 7.5) / 7.5, y = Math.round(1.4 + u * u * 2.6); PF.px(p, x, y, Wd[3]); PF.px(p, x, y + 1, Wd[1]); }
@@ -8333,6 +8337,59 @@ function mkGoose(pose, f, G) {
   }
   return PF.outline(p, { ink: '#141824' });
 }
+// Ванька-встанька: a turned wooden roly-poly, a straw-haired lad in a red shirt with white dots, belted in gold, blue below
+// with gilt flowers. Two balls one on the other seen from half above, so that he can lean any way at all: frame 0 upright, then
+// for each of eight ways (0 right, 2 towards us, 4 left, 6 away) four leans, 19° to 76° (the round bottom rolls along a little).
+// He stands on (36, 41) of the 72 × 50 frame
+const VANKA_LEAN = [19, 38, 58, 76];
+const VANKA_RED = ['#5a1020', '#a82430', '#e0463c', '#ff8a66'], VANKA_BLUE = ['#16224e', '#2a4690', '#4676cc', '#86b8f0'], VANKA_GOLD = ['#7a4a10', '#c88a22', '#f4c84a', '#fff2a0'];
+const VANKA_SKIN = ['#a05c3a', '#e09a68', '#fac898', '#ffe8c8'], VANKA_HAIR = ['#7a4a14', '#c88c2c', '#f0c050', '#fff0a0'], VANKA_DOT = ['#b08a8a', '#e4d4cc', '#fff6ea', '#ffffff'];
+function mkVanka(f) { return vankaDoll(PF.create(72, 50), 36, 29, 12, 9.4, 15.6, f ? Math.floor((f - 1) / 4) * Math.PI / 4 : 0, f ? VANKA_LEAN[(f - 1) % 4] * Math.PI / 180 : 0); }
+function vankaDoll(p, CX, CY, R0, R1, UP, way, th) {   // the middle of the lower ball, the two radii, how far the upper ball sits above it, which way he leans and how far
+  const W = p.w, H = p.h, EL = 21 * Math.PI / 180, ce = Math.cos(EL), se = Math.sin(EL), ct = Math.cos(th), st = Math.sin(th), dx = Math.cos(way), dy = Math.sin(way);
+  const rl = R0 * th * 0.35, L = [-0.505, -0.661, 0.555];   // (y towards us, z up)
+  const local = (x, y, z) => { const a = (x * dx + y * dy) * ct - z * st, u = (x * dx + y * dy) * st + z * ct, q = -x * dy + y * dx; return [a * dx - q * dy, a * dy + q * dx, u]; };   // from the world back to the doll's own axes
+  const balls = [[dx * rl, dy * rl, 0, R0, 0], [dx * (rl + UP * st), dy * (rl + UP * st), UP * ct, R1, 1]].map(([x, y, z, r, head]) => ({ x: CX + x, y: CY - (z * ce - y * se), d: y * ce + z * se, r, head }));
+  const spot = (x, z, a, b, r) => (x - a) * (x - a) + (z - b) * (z - b) < r * r;
+  const face = (x, y, z) => {   // the painted head
+    const side = Math.abs(x);
+    if (y < 0.05 ? z > -0.5 : z > (side > 0.78 ? -0.1 : side > 0.6 ? 0.36 : 0.5)) return VANKA_HAIR;
+    if (y > 0) {
+      if (side > 0.2 && side < 0.42 && z > 0.08 && z < 0.34) return ['#1c1220'];
+      if (spot(side, z, 0.58, -0.12, 0.17)) return ['#c85a48', '#f08868', '#ff9c7c'];
+      if (side < 0.3 && Math.abs(z + 0.36 - side * side * 1.6) < 0.09) return ['#a8283a'];
+    }
+    return VANKA_SKIN;
+  };
+  const coat = (x, y, z) => {
+    const side = Math.abs(x), lon = Math.atan2(x, y);
+    if (z > -0.02) {
+      if (y > 0 && side < 0.1) return VANKA_GOLD;
+      if (y > 0.2 && spot(side, z, 0.52, 0.12, 0.17)) return VANKA_SKIN;   // his hands on his belly
+      const row = Math.floor(z * 2.7), u = (lon / Math.PI * 4 + row * 0.5 + 100) % 1, w = (z * 2.7) % 1;
+      return Math.abs(u - 0.5) < 0.17 && Math.abs(w - 0.5) < 0.2 ? VANKA_DOT : VANKA_RED;
+    }
+    if (z > -0.2) return VANKA_GOLD;
+    const u = (lon / Math.PI * 4 + 100.5) % 1 - 0.5, w = (z + 0.52) * 2.2, d = Math.hypot(u * 1.1, w);
+    return d < 0.12 ? VANKA_RED : d < 0.34 ? VANKA_GOLD : VANKA_BLUE;
+  };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    let best = null;
+    for (const b of balls) {
+      const a = (i + 0.5 - b.x) / b.r, u = -(j + 0.5 - b.y) / b.r, q = 1 - a * a - u * u;
+      if (q <= 0) continue;
+      const c = Math.sqrt(q), d = b.d + b.r * c;
+      if (!best || d > best.d) best = { d, a, u, c, b };
+    }
+    if (!best) continue;
+    const { a, u, c, b } = best, n = local(a, c * ce - u * se, c * se + u * ce), ramp = b.head ? face(...n) : coat(...n);
+    let t = (a * L[0] - u * L[1] + c * L[2]) * 0.62 + 0.4;
+    const o = balls[1 - b.head], gap = Math.hypot((i + 0.5 - o.x) / o.r, (j + 0.5 - o.y) / o.r);
+    if (gap < 1.16 && gap > 1 && o.d > b.d) t -= 0.3;   // the shade of one ball on the other
+    PF.px(p, i, j, ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(t * ramp.length)))]);
+  }
+  return PF.outline(p, { ink: '#1a0e1c', amount: 0.78 });
+}
 // Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
 // sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
 // eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
@@ -8940,6 +8997,7 @@ const SPRITES = {
   locust:    { n: 3, make: f => mkLocust(f) },
   locustDark: { n: 2, make: f => mkLocust(f, LOC_DARK, true) },
   locustFly: { n: 4, make: mkLocustFly },
+  vanka: { n: 33, make: mkVanka },
   goose: { n: 4, make: f => mkGoose('walk', f, false) },
   gooseRush: { n: 2, make: f => mkGoose('rush', f, false) },
   gooseFlap: { n: 2, make: f => mkGoose('flap', f, false) },

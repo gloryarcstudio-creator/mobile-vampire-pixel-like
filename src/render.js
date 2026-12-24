@@ -4143,6 +4143,65 @@ function createRenderer(canvas) {
     if (melt > 0) for (let i = 0; i < 6; i++) { const q = (s.t * 1.2 + i / 6) % 1; l.globalAlpha = 0.9 * (1 - q) * (gone ? Math.max(0, 1 - k.stT / C.fade) : melt); l.fillStyle = '#3a78c8'; l.fillRect(Math.round(sx + (hash(i, 3) - 0.5) * r * 2), Math.round(sy - G.up[2] * (1 - i / 7) + q * q * 22), 1, 3); }
     l.globalAlpha = 1;
   }
+  // Ванька-встанька: out he hops head over heels, sways from side to side (the picture for the way and the lean nearest to his),
+  // whirls round when the hero dashed into him, and at the end springs up and thumps down. Under him on the side he leans to runs
+  // a row of dashes, as far off as his head will reach: gold at a small lean, red at a full one
+  const vankaPic = (way, lean) => { const n = Math.min(4, Math.round(lean * 4)); return n > 0 ? 1 + ((Math.round(way / (Math.PI / 4)) % 8 + 8) % 8) * 4 + n - 1 : 0; };
+  function vankaPose(v) {   // [picture, how high he is off the ground, how far along from where he hopped]
+    const C = CONFIG.hero.vanka;
+    if (v.st === 'hop') { const k = Math.min(1, v.t / C.rise); return [vankaPic(k * Math.PI * 4 * (v.ux < 0 ? -1 : 1), 1), 34 * 4 * k * (1 - k), k]; }
+    if (v.st === 'bow') { const k = v.t / C.fall; return k < 1 ? [vankaPic(k * Math.PI * 4, 0.5), 30 * 4 * k * (1 - k), 1] : [vankaPic(Math.PI / 2, 0.55 * Math.sin(Math.min(1, (v.t - C.fall) / (C.off0 - C.fall)) * Math.PI)), 0, 1]; }
+    if (v.spin > 0) return [vankaPic(Math.atan2(v.uy, v.ux) + (v.n + v.ph) * Math.PI * 2, 0.75), 0, 1];
+    return [vankaPic(Math.atan2(v.uy, v.ux), v.a * Math.sin(Math.PI * v.ph)), 0, 1];
+  }
+  function vankaGround(s, v, X, Y) {
+    const C = CONFIG.hero.vanka, [, z, k] = vankaPose(v), x = X(v.x0 + (v.x - v.x0) * k), y = Y(v.y0 + (v.y - v.y0) * k) + 4, r = Math.round(14 - z * 0.16);
+    if (x < -90 || y < -90 || x > W + 90 || y > H + 90) return;
+    pxEllipse(l, x, y, r, Math.round(r * 0.42), 'rgba(8,4,16,0.4)');
+    if (v.st !== 'sway') return;
+    const R = (C.reach + C.far * v.a) * s.stats.area * PPU, a0 = Math.atan2(v.uy, v.ux), all = v.spin > 0, q = Math.sin(Math.PI * Math.min(1, v.ph)), n = Math.max(6, Math.round(R * (all ? 0.9 : 0.38)));
+    for (let i = 0; i <= n; i++) {
+      if (i % 3 === 2) continue;
+      const an = all ? i / n * Math.PI * 2 + s.t * 5 : a0 + (i / n * 2 - 1) * 1.36;
+      l.fillStyle = v.a > 0.7 ? `rgba(255,96,72,${(0.18 + 0.6 * q).toFixed(3)})` : `rgba(255,214,110,${(0.18 + 0.6 * q).toFixed(3)})`;
+      l.fillRect(Math.round(x + Math.cos(an) * R) - 1, Math.round(y + Math.sin(an) * R), 2, 1);
+    }
+  }
+  function drawVanka(s, v, X, Y) {
+    const [f, z, k] = vankaPose(v), x = Math.round(X(v.x0 + (v.x - v.x0) * k)), y = Math.round(Y(v.y0 + (v.y - v.y0) * k) + 4 - z);
+    if (x < -40 || y < -30 || x > W + 40 || y > H + 50) return;
+    spr('vanka', f, x, y - 16);
+  }
+  // …his head sweeps over that side: a crescent of air, thicker the further he leans, and where it struck somebody stars fly
+  function vankaSlapFx(f, X, Y) {
+    const k = f.t / f.life, R = f.r * PPU, x = X(f.x), y = Y(f.y) + 2, a0 = Math.atan2(f.uy, f.ux), w = 2 + Math.round(4 * f.a), half = f.all ? Math.PI : 1.36, n = Math.round(R * half * 1.1), al = 0.85 * (1 - k);
+    for (let i = 0; i <= n; i++) {
+      const u = i / n * 2 - 1, an = a0 + u * half, th = f.all ? w * 0.6 : w * (1 - u * u), r = R * (0.82 + 0.18 * k);
+      if (th < 0.6) continue;
+      for (let j = 0; j < th; j++) { l.fillStyle = j < th * 0.4 ? `rgba(255,255,255,${al.toFixed(3)})` : `rgba(255,${f.a > 0.7 ? 150 : 222},${f.a > 0.7 ? 96 : 140},${(al * 0.7).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(an) * (r - j * 1.4)), Math.round(y + Math.sin(an) * (r - j * 1.4)), 2, 2); }
+    }
+    if (f.n) for (let i = 0; i < 4 + 2 * Math.min(4, f.n); i++) {
+      const an = f.all ? hash(i, f.seed) * 6.283 : a0 + (hash(i, f.seed) * 2 - 1) * 1.1, r = R * (0.5 + 0.75 * Math.sqrt(k) * (0.6 + 0.4 * hash(i, f.seed + 5))), px = Math.round(x + Math.cos(an) * r), py = Math.round(y + Math.sin(an) * r - 14 * k * (1 - k) * 4);
+      l.fillStyle = `rgba(255,${i % 2 ? 236 : 180},${i % 2 ? 150 : 80},${(1 - k).toFixed(3)})`; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+    }
+  }
+  function vankaPushFx(f, X, Y) {   // a shove: three strokes at his side
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y) - 6;
+    l.fillStyle = `rgba(255,250,232,${(0.9 * (1 - k)).toFixed(3)})`;
+    for (const o of [-1, 0, 1]) { const px = x - f.ux * (3 + 9 * k) - f.uy * o * (4 + 3 * k), py = y - f.uy * (3 + 9 * k) + f.ux * o * (4 + 3 * k); l.fillRect(Math.round(px), Math.round(py), 2, 2); l.fillRect(Math.round(px - f.ux * 3), Math.round(py - f.uy * 3), 1, 1); }
+  }
+  function vankaThumpFx(f, X, Y) {   // he comes down: two rings run out, bits of turf fly
+    const k = f.t / f.life, q = 1 - (1 - k) * (1 - k), R = f.r * PPU, x = X(f.x), y = Y(f.y) + 3;
+    for (const [d, c] of [[0, '255,236,170'], [0.22, '255,130,88']]) {
+      const r = R * (q - d) / (1 - d); if (r <= 2) continue;
+      const n = Math.round(r * 3.2); l.fillStyle = `rgba(${c},${(0.9 * (1 - k)).toFixed(3)})`;
+      for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(an) * r), Math.round(y + Math.sin(an) * r), 2, 2); }
+    }
+    for (let i = 0; i < 18; i++) {
+      const an = i / 18 * Math.PI * 2 + f.seed, r = R * q * (0.45 + 0.5 * hash(i, f.seed)), h = 60 * k * (1 - k) * (0.4 + 0.6 * hash(i, f.seed + 3));
+      l.fillStyle = `rgba(${i % 3 ? '214,190,146' : '255,248,224'},${(1 - k).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(an) * r) - 1, Math.round(y + Math.sin(an) * r - h), i % 2 ? 2 : 3, 2);
+    }
+  }
   // Бархан: the dune with the sand still up on its crest, cut piece by piece from the picture of it whole and the one with
   // all its sand slid down. Along the crest still standing glints run and grains blow off into the hollow; till he first sets
   // foot on it, footprints walk along it to show the way
@@ -6266,6 +6325,8 @@ function createRenderer(canvas) {
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
+    if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
+    if (s.vankaN) for (const f of s.fx) if (f.type === 'vankathump') vankaThumpFx(f, X, Y); else if (f.type === 'vankaslap') vankaSlapFx(f, X, Y);
     if (s.soloN) { soloGround(s, X, Y); for (const f of s.fx) if (f.type === 'solokick') soloKickFx(f, X, Y); }   // Гусляр
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
@@ -7189,6 +7250,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
     if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
+    if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
@@ -7571,6 +7633,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
+      if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -8483,6 +8546,7 @@ function createRenderer(canvas) {
       const { fr, sx, sy, blink } = seenHero, hi = actors.indexOf(h);
       let over = 0;
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
+        if (actors[i].vankaS) { const v = actors[i]; if (v.vankaS.st !== 'hop' && Math.abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
@@ -9041,6 +9105,7 @@ function createRenderer(canvas) {
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
+        if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
         if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
         for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
         for (const w of s.weapons) if (w.hares) { for (const c of w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns) for (const p of w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Math.min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик
@@ -9551,6 +9616,8 @@ function createRenderer(canvas) {
         toyBurstFx(f, X, Y);
       } else if (f.type === 'yokeheal') {   // Коромысло: living water
         yokeHealFx(s, f, X, Y);
+      } else if (f.type === 'vankapush') {   // Ванька-встанька
+        vankaPushFx(f, X, Y);
       } else if (f.type === 'yokehit') {   // …the wave breaks over a foe
         const k = f.t / f.life, x = X(f.x), y = Y(f.y);
         for (let i = 0; i < 7; i++) {

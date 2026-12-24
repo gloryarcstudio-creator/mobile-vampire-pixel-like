@@ -215,6 +215,7 @@ namespace Twilight.Core
           var fr = seenHero.fr; var sx = seenHero.sx; var sy = seenHero.sy; var blink = seenHero.blink; var hi = actors.IndexOf(heroActor);
           double over = 0;
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
+            if (actors[i].vankaS != null) { var v = actors[i]; if (v.vankaS.st != "hop" && Abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
             var a = actors[i]; if (a.smanS != null) { if (a.smanS.st != "gone" && a.smanS.st != "lost" && Abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
             if (a.dead || a.prop || T(a.mound) || a.under || a.rugS != null || a.rugFlat != null || a.forkS != null || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
@@ -785,6 +786,7 @@ namespace Twilight.Core
             foreach (var p in s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
             foreach (var w in s.weapons) if (w.echoes != null) foreach (var c in w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
             foreach (var w in s.weapons) if (w.tune != null) light(gusliX(s, X), gusliY(s, Y), 26, 0.6);   // Гусли-самогуды
+            if (s.vanka != null) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
             if (T(s.soloN)) foreach (var e in s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
             foreach (var w in s.weapons) if (w.needles != null) foreach (var c in w.needles) { if (c.st == "fly") light(X(c.x), Y(c.y) - 4, 18, 0.7); foreach (var p in c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
             foreach (var w in s.weapons) if (w.hares != null) { foreach (var c in w.hares) light(X(c.x), Y(c.y) - 4, 30, 0.85); if (w.suns != null) foreach (var p in w.suns) light(X(p.x), Y(p.y), p.r * PPU * 1.1, 0.7 * Min(1, (w.st.glow - p.t) / 0.4)); }   // Солнечный зайчик

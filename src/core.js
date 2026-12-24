@@ -93,6 +93,7 @@ function createGame(seed, opts = {}) {
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
     toyBreaks: 0, toyRuns: 0, toyHits: 0, toyKills: 0,   // Заводная элита: springs broken, runs of the whirl, foes it struck and felled
     waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
+    vanka: null, vankaCd: CONFIG.hero.vanka.first, vankaN: 0, vankaSlaps: 0, vankaHits: 0, vankaKills: 0, vankaBest: 0, vankaShoves: 0,   // Ванька-встанька: the doll out there, s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
@@ -579,6 +580,7 @@ function stepGame(s, dt, input) {
   if (s.stubs.length) stubSystem(s, dt);   // Свечница's pools of wax
   if (s.leaves.length) leafSystem(s, dt);   // Метельщица's smouldering leaves
   if (s.stats.yoke > 0 || s.waves.length) yokeSystem(s, dt);   // Коромысло
+  if (s.stats.vanka > 0 || s.vanka) vankaSystem(s, dt);   // Ванька-встанька
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
@@ -9392,6 +9394,8 @@ function runeLures(s) {
   if (wf && !wf.end) { wf.lureR = CONFIG.watch.lure; wf.pull = CONFIG.watch.pull; wf.lured = 0; (out || (out = [])).push(wf); }
   const m = s.mirage;   // Морок: the hero's double beckons too, from further off and wholly
   if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
+  const v = s.vanka;   // Ванька-встанька: he teases them, and they go and shove him
+  if (v && v.st === 'sway') { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (out || (out = [])).push(v); }
   const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
   if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
   return out;
@@ -11066,6 +11070,118 @@ function yokeWave(s, w, dt) {
   if (!hit.length) return;
   s.yokeHits += hit.length; s.yokeKills += s.kills - k0; s.yokeBest = Math.max(s.yokeBest, w.n);
   s.events.push('yokehit');
+}
+
+// Ванька-встанька: s.vanka {id, x, y where he stands (x0, y0 where he hopped from), t in this state, st: 'hop' out | 'sway' | 'bow',
+// ux, uy the way he leans in this swing, a how far (0–1), ph 0–1 through the swing (upright, over, upright), hit: struck in it
+// yet, n swings, felled, spin swings of the whirl left, gone: the hero has stepped away from him, rest s to his next shove}
+const vankaDmg = s => CONFIG.hero.vanka.dmg + CONFIG.hero.vanka.dmgPer * (Math.max(1, s.stats.vanka) - 1);
+const vankaFair = e => swordFair(e) && !e.prop;
+function vankaSystem(s, dt) {
+  const C = CONFIG.hero.vanka, h = s.hero, v = s.vanka;
+  s.vankaCd -= dt;
+  if (!v) {
+    if (s.vankaCd > 0 || !(s.stats.vanka > 0) || h.hp <= 0) return;
+    const a = vankaAim(s);
+    if (a === null) { s.vankaCd = 0.25; return; }
+    s.vankaCd = C.every + C.everyPer * (s.stats.vanka - 1);
+    const dx = a.x - h.x, dy = a.y - h.y, d = Math.hypot(dx, dy) || 1, k = Math.max(C.off, d) / d;   // no closer to the hero than `off`
+    s.vanka = { id: ++s.vankaN, x: h.x + dx * k, y: h.y + dy * k, x0: h.x, y0: h.y, t: 0, st: 'hop', ux: dx / d, uy: dy / d, a: C.start, ph: 0, hit: false, n: 0, felled: 0, spin: 0, gone: false, rest: 0 };
+    s.events.push('vankaout');
+    return;
+  }
+  v.t += dt;
+  if (v.st === 'hop') {
+    if (v.t < C.rise) return;
+    v.st = 'sway'; v.t = 0;
+    addFx(s, { type: 'quake', x: v.x, y: v.y + 2.5, r: 9, a: v.id * 2.4, t: 0, life: 0.45, big: false });
+    s.events.push('vankaland');
+    return;
+  }
+  if (v.st === 'bow') {   // up, and down with a thump
+    if (!v.hit && v.t >= C.fall) { v.hit = true; vankaThump(s, v); }
+    if (v.t >= C.off0) { addFx(s, { type: 'puff', x: v.x, y: v.y, r: 9, t: 0, life: 0.4 }); s.vanka = null; }
+    return;
+  }
+  const dx = v.x - h.x, dy = v.y - h.y, d = Math.hypot(dx, dy);
+  if (d > C.far0) { addFx(s, { type: 'puff', x: v.x, y: v.y, r: 9, t: 0, life: 0.4 }); s.vanka = null; return; }   // the hero has run off: he goes after him
+  v.rest -= dt;
+  if (d > C.off) v.gone = true;
+  if (v.gone && v.rest <= 0 && d < C.shove && (h.moving || h.dashT > 0) && h.hp > 0) {   // the hero himself gives him a shove
+    v.rest = C.rest; v.a = 1; v.ph = 0; v.hit = false; s.vankaShoves++;
+    if (d > 0.5) { v.ux = dx / d; v.uy = dy / d; }
+    if (h.dashT > 0) v.spin = C.spin;
+    s.events.push(v.spin > 0 ? 'vankaspin' : 'vankashove');
+  }
+  v.ph += dt / C.beat;
+  if (!v.hit && v.ph >= 0.5) { v.hit = true; vankaSlap(s, v); }
+  if (v.ph < 1) return;
+  v.ph -= 1; v.hit = false; v.n++;
+  if (v.spin > 0) v.spin--;
+  if (v.spin > 0) return;
+  v.ux = -v.ux; v.uy = -v.uy; v.a *= C.keep;
+  vankaPushed(s, v);
+  if (v.t >= C.life) { v.st = 'bow'; v.t = 0; s.events.push('vankabow'); }
+}
+// where the foes near the hero stand thickest (beside the one with the most others about it); null: too few of them
+function vankaAim(s) {
+  const C = CONFIG.hero.vanka, h = s.hero, near = [];
+  forEnemiesNear(s, h.x, h.y, C.near, e => { if (vankaFair(e) && inSight(s, e)) near.push(e); });
+  let best = null, top = C.need - 1;
+  for (const e of near) {
+    let n = 0;
+    for (const o of near) if ((o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y) < C.knot * C.knot) n++;
+    if (n > top) { top = n; best = e; }
+  }
+  return best;
+}
+// upright again: those who stand at him shove him, and he goes over away from them, further the more of them there are
+function vankaPushed(s, v) {
+  const C = CONFIG.hero.vanka;
+  let n = 0, mx = 0, my = 0;
+  forEnemiesNear(s, v.x, v.y, C.touch + 16, e => {
+    const dx = v.x - e.x, dy = v.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (!vankaFair(e) || d > C.touch + e.r) return;
+    n++; mx += dx / d; my += dy / d;
+  });
+  if (!n) return;
+  const k = Math.min(n, C.most) * C.push, m = Math.hypot(mx, my) || 1, x = v.ux * v.a + mx / m * k * 1.5, y = v.uy * v.a + my / m * k * 1.5, l = Math.hypot(x, y);
+  v.a = Math.min(1, v.a + k);
+  if (l > 0.05) { v.ux = x / l; v.uy = y / l; }
+  addFx(s, { type: 'vankapush', x: v.x - mx / m * 6, y: v.y - my / m * 6, ux: mx / m, uy: my / m, t: 0, life: 0.3, seed: (v.id * 13 + v.n) % 97 });
+}
+// all the way over: his head strikes whoever stands on that side (in the whirl, everyone round him)
+function vankaSlap(s, v) {
+  const C = CONFIG.hero.vanka, R = (C.reach + C.far * v.a) * s.stats.area, hit = [];
+  forEnemiesNear(s, v.x, v.y, R + 24, e => {
+    if (!vankaFair(e)) return;
+    const dx = e.x - v.x, dy = e.y - v.y, d = Math.hypot(dx, dy);
+    if (d > R + e.r || (!(v.spin > 0) && d > 4 && (dx * v.ux + dy * v.uy) / d < 0.2)) return;
+    hit.push(e);
+  });
+  addFx(s, { type: 'vankaslap', x: v.x, y: v.y, ux: v.ux, uy: v.uy, r: R, a: v.a, all: v.spin > 0, n: hit.length, t: 0, life: 0.28, seed: (v.id * 13 + v.n) % 97 });
+  vankaStrike(s, v, hit, vankaDmg(s) * (C.soft + (1 - C.soft) * v.a), C.kb + C.kbFull * v.a, 0);
+  s.events.push(hit.length ? (v.a > 0.7 ? 'vankahit2' : 'vankahit') : 'vankatock');
+}
+function vankaThump(s, v) {
+  const C = CONFIG.hero.vanka, R = C.bowR * s.stats.area, hit = [];
+  forEnemiesNear(s, v.x, v.y, R + 24, e => { if (vankaFair(e) && Math.hypot(e.x - v.x, e.y - v.y) <= R + e.r) hit.push(e); });
+  addFx(s, { type: 'vankathump', x: v.x, y: v.y, r: R, t: 0, life: 0.5, seed: v.id % 97 });
+  vankaStrike(s, v, hit, vankaDmg(s) * C.bow, C.kbBow, C.daze);
+  s.events.push('vankathump');
+}
+function vankaStrike(s, v, hit, dmg, kb, daze) {
+  const src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null;
+  for (const e of hit) {
+    const dx = e.x - v.x, dy = e.y - v.y, d = Math.hypot(dx, dy), x = d > 0.5 ? dx / d : v.ux, y = d > 0.5 ? dy / d : v.uy;
+    damageEnemy(s, e, dmg, x, y, kb);
+    if (daze && !e.dead && !e.boss) e.dazeT = Math.max(e.dazeT || 0, daze);
+  }
+  s.dmgSrc = src;
+  v.felled += s.kills - k0; s.vankaKills += s.kills - k0; s.vankaHits += hit.length;
+  if (hit.length) s.vankaSlaps++;
+  s.vankaBest = Math.max(s.vankaBest, v.felled);
 }
 
 // Шапка-невидимка: a blow that would have wounded the hero finds nobody there (hurtHero → hatOn), he goes unseen for a while;
@@ -13100,6 +13216,7 @@ function loadRun(json) {
   for (const k of ['tumbleN', 'tumbleHits', 'tumbleKills', 'tumbleBursts', 'tumbleBurstKills', 'tumbleBest', 'tumbleYoung']) s[k] = s[k] || 0;   // and before the tumbleweed (C259)
   for (const k of ['augerN', 'augerBores', 'augerKills', 'augerLine', 'augerLineKills', 'augerPulls', 'augerBest']) s[k] = s[k] || 0;   // and before the auger (C268)
   for (const k of ['dollPins', 'dollHits', 'dollKills', 'dollKinds', 'dollBest']) s[k] = s[k] || 0;   // and before the wax doll (C274)
+  s.vanka = s.vanka || null; s.vankaCd = s.vankaCd ?? CONFIG.hero.vanka.first; for (const k of ['vankaN', 'vankaSlaps', 'vankaHits', 'vankaKills', 'vankaBest', 'vankaShoves']) s[k] = s[k] || 0;   // and before Ванька-встанька
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)

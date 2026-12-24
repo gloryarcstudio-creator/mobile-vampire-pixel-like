@@ -531,6 +531,8 @@ namespace Twilight.Core
         public double quiltT = double.NaN, scraps = double.NaN, quiltN = double.NaN, quiltScraps = double.NaN, quiltCovered = double.NaN, quiltFelled = double.NaN, quiltBest = double.NaN;   // s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
         public List<Glass> glasses;                        // Зеркальщица: her mirrors on the ground
         public double glassT = double.NaN, glassN = double.NaN, glassEchoes = double.NaN, glassHits = double.NaN, glassKills = double.NaN, glassBroke = double.NaN;   // s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+        public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
+        public double vankaCd = double.NaN, vankaN = double.NaN, vankaSlaps = double.NaN, vankaHits = double.NaN, vankaKills = double.NaN, vankaBest = double.NaN, vankaShoves = double.NaN;
         public double soloN = double.NaN, soloKicks = double.NaN, soloHit = double.NaN, soloKills = double.NaN, soloBest = double.NaN, soloDone = double.NaN;   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
         public double gusN = double.NaN, gusStamps = double.NaN, gusDanced = double.NaN, gusHits = double.NaN, gusKills = double.NaN, gusBest = double.NaN, gusReek = double.NaN;   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
         public double needleN = double.NaN, needleStitch = double.NaN, needlePulls = double.NaN, needlePulled = double.NaN, needleKills = double.NaN, needleBest = double.NaN, needleHid = double.NaN;   // Портновская игла: needles thrown, stitches, threads pulled, foes dragged, felled, the most on one thread, how many lost sight of him
@@ -1724,6 +1726,14 @@ namespace Twilight.Core
         public bool tell, blow;
     }
 
+    // s.vanka: Ванька-встанька: st hop → sway → bow; where he hopped from, which way he leans and how far, how far through the swing, swings of the whirl left
+    public sealed partial class Vanka : LureSpot
+    {
+        public string st;
+        public double id = double.NaN, t = double.NaN, x0 = double.NaN, y0 = double.NaN, ux = double.NaN, uy = double.NaN, a = double.NaN, ph = double.NaN, n = double.NaN, felled = double.NaN, spin = double.NaN, rest = double.NaN;
+        public bool hit, gone;
+    }
+
     // s.belt: «Дырявый пояс»: st slip → fall → lie → home; the weapon, its slot
     public sealed partial class Belt : LureSpot
     {
@@ -1920,6 +1930,7 @@ namespace Twilight.Core
     {
         public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
         public double spot = double.NaN;   // Репейная элита: where on the hero the burr that fell off sat
+        public bool all;   // vankaslap: all round him, not one side
         public bool last; public double sd = double.NaN;   // solokick: the last kick of the dance, which leg
         public double rx = double.NaN, ry = double.NaN;   // Тонкий лёд: the sheet that broke
         public double lv = double.NaN;

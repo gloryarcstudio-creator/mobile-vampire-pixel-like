@@ -138,6 +138,8 @@ namespace Twilight.Core
           if (T(wf) && !T(wf.end)) { wf.lureR = CONFIG.watch.lure; wf.pull = CONFIG.watch.pull; wf.lured = 0; (@out ??= new List<LureSpot>()).Add(wf); }
           var m = s.mirage;   // Морок: the hero's double beckons too, from further off and wholly
           if (T(m) && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (@out ??= new List<LureSpot>()).Add(m); }
+          var v = s.vanka;   // Ванька-встанька: he teases them, and they go and shove him
+          if (v != null && v.st == "sway") { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (@out ??= new List<LureSpot>()).Add(v); }
           var b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
           if (b != null && b.st == "lie" && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (@out ??= new List<LureSpot>()).Add(b); }
           return @out;

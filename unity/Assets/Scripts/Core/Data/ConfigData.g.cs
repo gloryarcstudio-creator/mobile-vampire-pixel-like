@@ -65,6 +65,43 @@ namespace Twilight.Core
                         healPer = 1.0,
                         drink = 9.0,
                     },
+                    vanka = new CfgHeroVanka
+                    {
+                        first = 3.0,
+                        every = 14.0,
+                        everyPer = -1.0,
+                        near = 85.0,
+                        knot = 30.0,
+                        need = 4.0,
+                        off = 24.0,
+                        rise = 0.45,
+                        life = 5.0,
+                        call = 80.0,
+                        stop = 13.0,
+                        beat = 0.48,
+                        start = 0.35,
+                        keep = 0.92,
+                        touch = 13.0,
+                        push = 0.15,
+                        most = 4.0,
+                        reach = 19.0,
+                        far = 20.0,
+                        dmg = 8.0,
+                        dmgPer = 3.0,
+                        soft = 0.5,
+                        kb = 15.0,
+                        kbFull = 35.0,
+                        shove = 13.0,
+                        rest = 1.0,
+                        spin = 4.0,
+                        bow = 1.5,
+                        bowR = 36.0,
+                        kbBow = 190.0,
+                        daze = 0.9,
+                        fall = 0.36,
+                        off0 = 0.75,
+                        far0 = 260.0,
+                    },
                     horn = new CfgHeroHorn { need = 30.0, needPer = -4.0, rest = 6.0, restPer = -0.5, r = 54.0, rPer = 6.0, kb = 150.0, fear = 4.0 },
                     paw = new CfgHeroPaw
                     {
@@ -3177,6 +3214,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Кристаллы по очереди наполняют два ведра: мёртвая вода волной бьёт по толпе, живая лечит тебя. С уровнем вёдра наполняются быстрее",
                 } },
+                { "vanka", new PassiveDef
+                {
+                    name = "Ванька-встанька",
+                    icon = "iVanka",
+                    max = 5.0,
+                    stat = "vanka",
+                    per = 1.0,
+                    text = "Кукла прыгает в толпу и дразнит врагов: чем сильнее её толкают, тем шире она качается и больнее бьёт. Толкни и сам! С уровнем бьёт сильнее и чаще",
+                } },
                 { "cuckoo", new PassiveDef
                 {
                     name = "Часы с кукушкой",
@@ -3213,6 +3259,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                vanka = 0.0,
                 solo = 0.0,
                 yoke = 0.0,
                 hat = 0.0,

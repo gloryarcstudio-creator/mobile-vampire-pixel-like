@@ -4265,6 +4265,43 @@ const META = {
   check('Зеркальщица: с Солнечным зайчиком и 85 здоровья; за ней через секунду встаёт зеркало; зайчик приземлился по одну сторону, отражение прыгает на двоих по другую (0,7 урона), в пустоту не прыгает; отдав последнее, зеркало бьётся и ранит рядом стоящего, само падает через 14 с; четвёртое разбивает самое старое, ближе 40 шагов не ставит; у Странника с тем же зайчиком зеркал нет',
     glazeT.start === 'hare/85' && glazeT.set === '/0/glassset/1/14/5' && glazeT.echo === '3/1/2/4/true/true/glassjump+glasshit' && glazeT.none === '1/0/5' && glazeT.shatter === '0/1/1/true/0/glassbreak+glasshit' && glazeT.life === '1/0/1' && glazeT.max === '1,2,3,3/4/1' && glazeT.other === '0/true'
       && glazeT.frames.split(',').every(v => v > 15) && glazeT.card === 3, JSON.stringify(glazeT));
+  // Ванька-встанька: with four foes about, the doll hops to the one with the most others round it (three are too few), and is back
+  // in 14 s (10 at the fifth level). Walkers near him leave the hero and go for him, a guardian does not. Those who stand at him
+  // shove him: he leans further with every swing, his reach and his blow grow with the lean (5 at first, 8 at the full, 20 at the
+  // fifth level), and only the side he leans to is struck. The hero running into him gives him a full lean at once, dashing into him
+  // sets him whirling, and then everyone round is struck. At the end he hops up and thumps down (12, dazed), and is gone; also
+  // when the hero has run far off. A run loaded with him out there goes on with him
+  const vankaT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.hero.vanka, mk = lv => {
+      const g = createGame(4, { map: 'forest', god: true });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.props.length = 0; g.weapons.length = 0;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'vanka', level: L });
+      g.stats.crit = -1; g.vankaCd = 0;
+      return { g, h: g.hero };
+    };
+    const foe = (g, x, y, sp) => { const h = g.hero, e = S.spawnEnemy(g, 'slime', h.x + x, h.y + y); e.hp = e.maxHp = 1e4; e.dmg = 0; if (!sp) e.speed = 0; e.riseT = 0; return e; };
+    const step = (g, n, inp) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp || { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } return ev.filter(e => /^vanka/.test(e)).join('+'); };
+    const lost = e => Math.round(e.maxHp - e.hp), r = {};
+    // a doll already standing 60 to the right of the hero, upright, about to lean to the right by `a`
+    const doll = (g, a) => { const h = g.hero; g.vanka = { id: ++g.vankaN, x: h.x + 60, y: h.y, x0: h.x, y0: h.y, t: 0, st: 'sway', ux: 1, uy: 0, a, ph: 0, hit: false, n: 0, felled: 0, spin: 0, gone: true, rest: 0 }; g.vankaCd = 1e9; return g.vanka; };
+    { const { g, h } = mk(1); foe(g, -50, 0); foe(g, 60, 0); foe(g, 66, 8); const e0 = step(g, 30); foe(g, 54, -8); const e1 = step(g, 30), none = g.vankaN; foe(g, 62, -10); const e2 = step(g, 16), v = g.vanka, at = Math.round(v.x - h.x), cd = Math.round(g.vankaCd), e3 = step(g, 28); r.out = [e0 + e1, none, e2, at > 50 && at < 70, v.st, cd, e3].join('/'); const o = mk(5); for (let i = 0; i < 4; i++) foe(o.g, 50, i * 6 - 9); step(o.g, 2); r.cd5 = Math.round(o.g.vankaCd); }
+    { const { g, h } = mk(1), v = doll(g, 0.35), a = foe(g, 100, 0, true), b = foe(g, 62, 50, true), bo = foe(g, 60, -50, true); bo.boss = true; const d = e => Math.hypot(e.x - v.x, e.y - v.y), da = d(a), db = d(b), hb = Math.hypot(bo.x - h.x, bo.y - h.y); step(g, 60); r.lure = [da - d(a) > 12, db - d(b) > 12, hb - Math.hypot(bo.x - h.x, bo.y - h.y) > 5, v.lured].join('/'); }
+    { const { g } = mk(1), v = doll(g, 0.35), R = foe(g, 80, 0), L = foe(g, 40, 0), up = foe(g, 60, -22), far = foe(g, 100, 0); const ev = step(g, 16); r.slap = [ev, lost(R) >= 4 && lost(R) <= 6, lost(L), lost(up), lost(far)].join('/'); }
+    { const { g } = mk(1), v = doll(g, 0.35), as = []; for (const y of [-6, 0, 6]) foe(g, 72, y); for (let i = 0; i < 5; i++) { step(g, 29); as.push(v.a.toFixed(2)); } r.push = as.join(); }
+    const full = lv => { const { g } = mk(lv), v = doll(g, 1), e = foe(g, 90, 0); step(g, 16); return lost(e); };
+    { const a = full(1), b = full(5); r.full = [a >= 7 && a <= 9, b >= 17 && b <= 23].join(); }
+    { const { g, h } = mk(1), v = doll(g, 0.1); h.x += 44; const ev = step(g, 12, { x: 1, y: 0 }); r.shove = [ev, v.a, v.spin, v.ux > 0.9].join('/'); }
+    { const { g, h } = mk(1), v = doll(g, 0.1), a = foe(g, 90, 0), b = foe(g, 60, 30), c = foe(g, 60, -30); h.x += 30; g.dashCd = 0; const ev = step(g, 24, { x: 1, y: 0, dash: true }); r.spin = [ev, v.a, lost(a) > 0, lost(b) > 0, lost(c) > 0].join('/'); step(g, 120); r.spinEnd = v.spin; }
+    { const { g } = mk(1), v = doll(g, 0.35), e = foe(g, 90, 0); v.t = 4.6; const ev = step(g, 60).replace(/vankatock\+|vankahit\+/g, ''), w0 = !!g.vanka; const ev2 = step(g, 24), dz = e.dazeT > 0; step(g, 30); r.end = [ev, ev2, lost(e) >= 14 && lost(e) <= 20, dz, g.vanka === null].join('/'); }
+    { const { g, h } = mk(1); doll(g, 0.35); h.x -= 230; step(g, 1); r.far = g.vanka === null; }
+    { const { g } = mk(1), v = doll(g, 0.35); foe(g, 80, 0); step(g, 5); const o = loadRun(JSON.parse(JSON.stringify(saveRun(g)))); const n0 = o.vankaHits; step(o, 12); r.save = [o.vanka.st, n0, o.vankaHits].join('/'); }
+    r.frames = [S.renderer.sprite('vanka', 0).width, S.renderer.sprite('vanka', 32).width, !!S.renderer.iconURL('iVanka')].join();
+    return r;
+  });
+  check('Ванька-встанька: прыгает к врагу, вокруг которого гуще (троих мало), и снова через 14 с (на пятом уровне 10); простые враги идут к нему, а страж к герою; бьёт только ту сторону, куда клонится; чем сильнее толкают, тем шире качается и больнее бьёт; герой толкнул — полный размах, с рывка кружится и бьёт всех вокруг; под конец подпрыгивает и глушит; ушли далеко — пропадает; переживает сохранение',
+    vankaT.out === '/0/vankaout/true/sway/14/vankaland' && vankaT.cd5 === 10 && vankaT.lure === 'true/true/true/2' && vankaT.slap === 'vankahit/true/0/0/0' && vankaT.push === '0.77,1.00,0.92,0.85,0.78' && vankaT.full === 'true,true'
+      && vankaT.shove === 'vankashove/1/0/true' && vankaT.spin === 'vankaspin+vankahit2/1/true/true/true' && vankaT.spinEnd === 0 && vankaT.end === 'vankabow+vankathump//true/true/true' && vankaT.far === true && vankaT.save === 'sway/0/1' && vankaT.frames === '72,72,true', JSON.stringify(vankaT));
   // Коромысло: crystals go into the two pails by turns, 16 to each at the first level (8 at the fifth). The dead water goes over
   // the thickest of the crowd: foes in the wave are struck once (16, at the fifth level 48), thrown on and wet; one behind the
   // hero, one aside and a guardian's place stay as they were (the guardian is struck but not slowed). Two foes are too few, and
@@ -8438,6 +8475,8 @@ const META = {
       h.x = c.x + c.r + 30;   // ran out in time
       return { r: c.r, warn: c.life }; });
   }
+  await game(() => { const g = window.__sr.game, e = g.smokeCrushed, x = e.x, y = e.y; let left = 600;   // a weapon of the live run (a broom, say) could sweep it out from under the crack: it stays put, frame by frame
+    const hold = () => { if (!g.cave || e.dead || left-- <= 0) return; e.x = x; e.y = y; e.kbx = e.kby = 0; e.hp = e.maxHp; requestAnimationFrame(hold); }; hold(); });
   for (let i = 0; i < 40; i++) { if (await game(() => !window.__sr.game.cave)) break; await wait(100); }
   await game(() => { const S = window.__sr, g = S.game, m = g.mounds[g.mounds.length - 1], h = g.hero;
     g.smokeCrush = { dead: g.smokeCrushed.dead, hits: g.caveHits, mounds: g.mounds.length };
