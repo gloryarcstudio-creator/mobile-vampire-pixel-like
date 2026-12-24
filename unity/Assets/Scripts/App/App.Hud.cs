@@ -156,10 +156,11 @@ namespace Twilight.App
                 SetIgnore(el);
                 slots.Add(el);
             }
-            foreach (var w in g.weapons)
+            var off = g.belt?.w;   // «Дырявый пояс»: the slot of the weapon on the ground is empty, the rested one glows
+            foreach (var w in armsOf(g))
             {
                 var W = WEAPONS[w.id];
-                slot("w:" + w.id, W.icon, w.level, T(W.max) ? W.max : 99, W.evolved ? " evo" : ready.Contains(w.id) ? " ready" : "");
+                slot("w:" + w.id, W.icon, w.level, T(W.max) ? W.max : 99, w == off ? " off" : (W.evolved ? " evo" : ready.Contains(w.id) ? " ready" : "") + (w.eagerT > 0 ? " eager" : ""));
             }
             foreach (var id in g.passives.Keys)
                 slot("p:" + id, PASSIVES[id].icon, g.passives[id], T(PASSIVES[id].max) ? PASSIVES[id].max : 99, " p");
@@ -206,7 +207,7 @@ namespace Twilight.App
         {
             ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
-            ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
+            ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
         sealed class EvRow { public string id, name; public double end, dur; public EvRow(string i, string n, double e, double d) { id = i; name = n; end = e; dur = d; } }
         string evShown = "";
@@ -214,7 +215,7 @@ namespace Twilight.App
         void evHud(Game g)
         {
             var C = CONFIG;
-            EvRow ev = stareHud(g) is EvRow eye ? eye   // «Око сумрака»: first of all, it is short
+            EvRow ev = (stareHud(g) ?? beltHud(g, false)) is EvRow eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
                 : Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
                 : g.sword != null && (g.sword.st == "up" || g.sword.st == "hold") ? new EvRow("sword", $"Меч · {g.sword.kills}", g.t + C.props.sword.t - (g.sword.st == "hold" ? g.sword.t : 0), C.props.sword.t)   // Меч-кладенец: how many it has felled, how long he holds it yet
                 : g.seine != null ? new EvRow("seine", $"Невод · {g.seine.n}", g.seine.st == "drag" ? g.t - g.seine.t + C.props.seine.t : g.seine.st == "cast" ? g.t + C.props.seine.t : g.t, C.props.seine.t)   // Невод: how many it holds, how long before it bursts
@@ -247,7 +248,7 @@ namespace Twilight.App
                 : g.chalk != null ? new EvRow("chalk", "Меловой круг", g.t + g.chalk.t, C.props.chalk.t)   // Обережный мел: how long the circle holds yet
                 : g.cache != null ? new EvRow("cache", "Тайник", g.t + g.cache.t, C.props.key.t)   // Ржавый ключ: how long the cache waits yet
                 : g.sman != null && g.sman.st == "ball" ? new EvRow("snowman", "Снежный ком", g.t - g.sman.idle + C.snowman.life, C.snowman.life)   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
-                : moonHud(g) ?? closeHud(g) ?? forkHud(g);   // Распутье, last of all
+                : moonHud(g) ?? closeHud(g) ?? forkHud(g) ?? beltHud(g, true);   // Распутье, last of all
             Show(evbar, ev != null);
             if (ev == null) return;
             double left = Math.Max(0, ev.end - g.t);
@@ -277,6 +278,16 @@ namespace Twilight.App
             var F = CONFIG.omen.fork; var k = g.fork;
             return g.forkMight > 0 ? new EvRow("fork might", "Дорога меча", g.t + g.forkMight, F.might.t) : g.forkWeak > 0 ? new EvRow("fork mend", "Удары слабее", g.t + g.forkWeak, F.mend.t)
                 : k != null && k.got < 0 && k.t < F.life - F.sink ? new EvRow("fork", "Распутье", g.t - k.t + F.life - F.sink, F.life - F.sink) : null;
+        }
+        // Испытание «Дырявый пояс»: while a weapon works loose, lies on the ground (seconds till it comes home by itself) and,
+        // last of all the rows (`rest`), how long the rested one strikes faster
+        static EvRow beltHud(Game g, bool rest)
+        {
+            var C = CONFIG.belt; var b = g.belt;
+            if (rest) { double q = 0; foreach (var w in g.weapons) if (w.eagerT > q) q = w.eagerT; return q > 0 ? new EvRow("belt eager", "Бьёт чаще", g.t + q, C.eager) : null; }
+            if (b == null || b.st == "home") return null;
+            double wait = g.weapons.Count > 0 ? C.wait : C.alone;
+            return b.st == "slip" ? new EvRow("belt", "Пояс расползается", g.t + Math.Max(0, C.slip - b.t), C.slip) : new EvRow("belt lost", "Подбери оружие", g.t + wait - (b.st == "lie" ? b.t : 0), wait);
         }
         // Испытание «Око сумрака»: while the eye opens (seconds till it looks) and while it looks
         static EvRow stareHud(Game g)

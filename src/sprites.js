@@ -4105,6 +4105,15 @@ const ICON_MAKERS = {
     PF.poly(p, [[3, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.5, rim: false }); PF.poly(p, [[13, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.2, rim: false });
     for (const x of [5, 9]) { PF.px(p, x, 5, '#ffffff'); PF.px(p, x + 1, 5, '#ffffff'); PF.px(p, x, 6, '#120a1c'); PF.px(p, x + 1, 6, '#ffffff'); }
     PF.px(p, 7, 9, '#120a1c'); PF.px(p, 8, 9, '#120a1c'); PF.px(p, 0, 11, '#d8cdb8'); PF.px(p, 1, 10, '#efe6d2'); PF.px(p, 0, 8, '#d8cdb8'); },
+  iBelt: p => {   // Испытание «Дырявый пояс»: a leather belt with a brass buckle, a frayed hole in it, a sword slipping out
+    PF.poly(p, [[0, 4], [16, 4], [16, 8.5], [0, 8.5]], R.leather, { bias: 0.4 }); PF.line(p, 0, 4, 15, 4, '#120a1c'); PF.line(p, 0, 9, 15, 9, '#120a1c');
+    for (const [x, y] of [[1, 3], [1, 9], [2, 3], [2, 9], [5, 3], [5, 9], [4, 3], [4, 9], [3, 3], [3, 9], [1, 4], [1, 5], [1, 6], [1, 7], [1, 8], [5, 4], [5, 5], [5, 6], [5, 7], [5, 8]]) PF.px(p, x, y, y < 6 ? R.gold[3] : R.gold[1]);
+    PF.px(p, 3, 6, R.gold[3]); PF.px(p, 4, 6, R.gold[3]);
+    PF.ellipse(p, 10.5, 6.5, 2.6, 1.8, ['#120a1c', '#120a1c', '#120a1c', '#120a1c'], { rim: false, dither: 0 });
+    for (const [x, y] of [[8, 4], [13, 5], [8, 8], [13, 8]]) PF.px(p, x, y, R.leather[3]);
+    PF.line(p, 10, 6, 10, 13, R.ice[4]); PF.line(p, 11, 6, 11, 13, R.ice[2]); PF.px(p, 10, 14, '#ffffff'); PF.px(p, 9, 13, '#120a1c'); PF.px(p, 12, 13, '#120a1c');
+    for (const y of [7, 9, 11]) { PF.px(p, 9, y, '#120a1c'); PF.px(p, 12, y, '#120a1c'); }
+    PF.line(p, 8, 2, 13, 2, R.gold[2]); PF.line(p, 10, 0, 10, 1, R.wood[2]); PF.line(p, 11, 0, 11, 1, R.wood[1]); },
   iStare: p => {   // Испытание «Око сумрака»: a wide violet eye, lashes above and below, a gold iris with a slit
     for (const [x, y, x1, y1] of [[2, 4, 1, 2], [5, 2, 4, 0], [8, 2, 8, 0], [10, 2, 11, 0], [13, 4, 14, 2], [4, 13, 3, 14], [8, 14, 8, 15], [11, 13, 12, 14]]) PF.line(p, x, y, x1, y1, '#9a5ae0');
     for (let x = 0; x < 16; x++) { const q = (x - 7.5) / 8, h = Math.round(6 * (1 - q * q)); for (let y = -h; y <= h; y++) PF.px(p, x, 8 + y, Math.abs(y) >= h ? '#c99cff' : Math.abs(y) >= h - 1 ? '#4a2478' : '#1c0c34'); }

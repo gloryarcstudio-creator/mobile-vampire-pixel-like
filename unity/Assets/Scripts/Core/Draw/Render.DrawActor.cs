@@ -44,6 +44,7 @@ namespace Twilight.Core
         }
         if (s.seine != null) actors.Add(new Foe { seineS = s.seine, x = s.seine.x, y = s.seine.st == "cast" ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
         if (T(s.mirage)) actors.Add(new Foe { mirageD = s.mirage, x = s.mirage.x, y = s.mirage.y });
+        if (s.belt != null && s.belt.st == "lie") actors.Add(new Foe { beltS = s.belt, x = s.belt.x, y = s.belt.y });   // «Дырявый пояс»
         if (T(s.watch)) actors.Add(new Foe { watchF = s.watch, x = s.watch.x, y = s.watch.y - 2 / PPU });
         if (T(s.sail) && !s.sail.ride && s.sail.end != "wreck") actors.Add(new Foe { sailB = s.sail, x = s.sail.x, y = s.sail.y - CONFIG.bog.foot });
         foreach (var m in s.helms) if (m.st != "lie") actors.Add(new Foe { helmF = m, x = m.x, y = m.y - CONFIG.bog.foot });
@@ -464,6 +465,7 @@ namespace Twilight.Core
           if (a.seineS != null) { drawSeine(s, a.seineS, X, Y); return; }
           if (a.swordS != null) { drawSword(s, a.swordS, X, Y); return; }
           if (T(a.mirageD)) { drawMirage(s, a.mirageD, X, Y); return; }
+          if (a.beltS != null) { drawBelt(s, a.beltS, X, Y); return; }
           if (T(a.peddler)) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
             var tr = a.peddler; var sx = X(tr.x); var sy = Y(tr.y) - 14;
             if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) return;

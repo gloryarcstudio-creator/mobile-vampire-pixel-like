@@ -38,6 +38,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    belt: null, beltT: CONFIG.belt.first, beltLast: '', belts: 0, beltGrabs: 0, beltHits: 0, beltKills: 0, beltHome: 0, beltOff: 0, beltMost: 0,   // «Дырявый пояс»: the weapon on the ground, when the next one falls, which fell last; falls, snatched up, foes struck and felled doing so, flown home by themselves, seconds without them, the most gapers
     stare: null, stareT: CONFIG.stare.first, stares: 0, stareSeen: 0, stareHits: 0, stareTurns: 0, stareFoes: 0, stareKills: 0,   // «Око сумрака»: the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
     shyRuns: 0, shyTired: 0, shyCaught: 0, shySndAt: -1e9,   // «Пугливые кристаллы»: times a crystal took to its heels, ran out of breath, was caught after it; the last patter
     scar: 0, scarSum: 0, scarPeak: 0, scarHeals: 0,   // «Шрамы»: what the scars take off the greatest health now, in all, at most, levels that healed them
@@ -519,6 +520,7 @@ function stepGame(s, dt, input) {
   closingSystem(s, dt);
   moonSystem(s);
   if (stareOn(s)) stareSystem(s, dt);   // «Око сумрака»
+  if (beltOn(s)) beltSystem(s, dt);   // «Дырявый пояс»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
   hungerSystem(s, dt);
   if (s.kitLeft > 0) kitSystem(s);
@@ -1963,7 +1965,7 @@ function enemySystem(s, dt) {
       const lx = lure.x - e.x, ly = lure.y - e.y, ld = Math.hypot(lx, ly) || 1, P = lure.pull || RUNE.lure.pull;
       const ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Math.hypot(ux, uy) || 1;
       vx = ux / ul * spd; vy = uy / ul * spd;
-      if (P >= 1 && ld < e.r + 4) { vx = 0; vy = 0; }   // at the double: it claws at the haze
+      if (P >= 1 && ld < (lure.stop || e.r + 4)) { vx = 0; vy = 0; }   // at the double: it claws at the haze
       lure.lured++;
     }
     if (def.eat) {   // Рудоед: a gem lying about is worth more to him than the hero
@@ -2691,6 +2693,83 @@ function stareTurn(s, w) {
   s.stareTurns++; s.stareFoes += n;
   addFx(s, { type: 'stareturn', x: w.x, y: w.y, n, t: 0, life: 0.5 });
   s.events.push('stareturn');
+}
+
+// Испытание «Дырявый пояс»: `s.belt` {st, t, w, i, x, y, x0, y0}: st 'slip' (the weapon dangles at the hero's hip), 'fall'
+// (in the air), 'lie' (sticks in the ground), 'home' (flies back). From the fall on the weapon `w` is out of s.weapons,
+// so nothing of it strikes or is drawn; `i` is the slot it goes back to. `armsOf`: all he owns, the fallen one in its slot
+const beltOn = s => chMod(s, 'belt', 0, Math.max) > 0;
+function armsOf(s) {
+  const b = s.belt;
+  if (!b || b.st === 'slip') return s.weapons;
+  const a = s.weapons.slice(); a.splice(b.i, 0, b.w);
+  return a;
+}
+// a weapon laid aside, or read from a save: what it had in the air is gone
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function beltSystem(s, dt) {
+  const C = CONFIG.belt, h = s.hero;
+  for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
+  const b = s.belt;
+  if (!b) {
+    if (s.t < s.beltT || !swapFree(s) || h.hp <= 0 || !s.weapons.length) return;
+    let i = Math.floor(s.rng() * s.weapons.length);
+    if (s.weapons.length > 1 && s.weapons[i].id === s.beltLast) i = (i + 1) % s.weapons.length;   // not the same one twice running
+    s.beltLast = s.weapons[i].id;
+    s.belt = { st: 'slip', t: 0, w: null, i, x: h.x, y: h.y, x0: h.x, y0: h.y, lured: 0, gaped: false };
+    s.events.push('beltslip');
+    return;
+  }
+  b.t += dt;
+  if (b.st === 'slip') {
+    if (b.t < C.slip || !swapFree(s)) return;
+    b.w = s.weapons.splice(b.i, 1)[0]; restWeapon(s, b.w); b.w.eagerT = 0;
+    b.st = 'fall'; b.t = 0; b.x0 = h.x; b.y0 = h.y; b.x = h.x - h.dirX * C.drop; b.y = h.y - h.dirY * C.drop;
+    s.buildVersion++; s.belts++;
+    s.events.push('beltfall');
+    return;
+  }
+  s.beltOff += dt;
+  if (b.st === 'fall') {
+    if (b.t < C.fall) return;
+    b.st = 'lie'; b.t = 0;
+    addFx(s, { type: 'beltland', x: b.x, y: b.y, t: 0, life: 0.5 });
+    s.events.push('beltland');
+  } else if (b.st === 'lie') {
+    s.beltMost = Math.max(s.beltMost, b.lured || 0);
+    if (!b.gaped && b.lured >= 4) { b.gaped = true; s.events.push('beltgape'); }
+    const dx = b.x - h.x, dy = b.y - h.y;
+    if (dx * dx + dy * dy < C.reach * C.reach && h.hp > 0 && !h.fly && mortarFree(s)) beltGrab(s, b);
+    else if (b.t >= (s.weapons.length ? C.wait : C.alone)) { b.st = 'home'; b.t = 0; b.x0 = b.x; b.y0 = b.y; s.events.push('beltback'); }
+  } else {
+    const k = Math.min(1, b.t / C.home), q = k * k;
+    b.x = b.x0 + (h.x - b.x0) * q; b.y = b.y0 + (h.y - b.y0) * q;
+    if (k >= 1) { s.beltHome++; beltIn(s, b); s.events.push('beltin'); }
+  }
+}
+// back in its slot
+function beltIn(s, b) {
+  s.weapons.splice(b.i, 0, b.w); b.w.cd = Math.min(b.w.cd || 0, 0.2);
+  s.belt = null; s.beltT = s.t + CONFIG.belt.every; s.buildVersion++;
+}
+// he snatches it up with a swing right round: those who gaped at it fly aside, dazed
+function beltGrab(s, b) {
+  const C = CONFIG.belt, src = s.dmgSrc, dmg = C.dmg * enemyHpMul(s);
+  let n = 0;
+  s.dmgSrc = b.w.id;
+  forEnemiesNear(s, b.x, b.y, C.r, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0) return;
+    const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg, dx / d, dy / d, C.kb);
+    n++;
+    if (e.dead) s.beltKills++;
+    else if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, C.daze);
+  });
+  s.dmgSrc = src;
+  s.beltGrabs++; s.beltHits += n; b.w.eagerT = C.eager;
+  addFx(s, { type: 'beltgrab', x: b.x, y: b.y, n, id: b.w.id, t: 0, life: 0.6 });
+  beltIn(s, b);
+  s.events.push('beltgrab');
 }
 
 // Испытание «Тесный круг»: the dusk closes round the spot where the run began. The next ring shows `warn` s ahead
@@ -8698,9 +8777,10 @@ function nearestTo(s, x, y, r, skip, seen) {
   return best;
 }
 
-function weaponSystem(s, dt) {
+function weaponSystem(s, dt0) {
   const h = s.hero, st = s.stats;
   for (const w of s.weapons) {
+    const dt = w.eagerT > 0 ? dt0 * CONFIG.belt.rate : dt0;   // «Дырявый пояс»: rested on the ground, it works faster
     const ws = w.st, n0 = s.projectiles.length;
     s.dmgSrc = w.id;
     switch (WEAPONS[w.id].kind || w.id) {
@@ -9085,6 +9165,8 @@ function runeLures(s) {
   if (wf && !wf.end) { wf.lureR = CONFIG.watch.lure; wf.pull = CONFIG.watch.pull; wf.lured = 0; (out || (out = [])).push(wf); }
   const m = s.mirage;   // Морок: the hero's double beckons too, from further off and wholly
   if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
+  const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
+  if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
   return out;
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
@@ -12109,9 +12191,9 @@ function takeOmen(s, i) {
 function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
   const pool = [], kit = !!s.kitTurn;   // Походный мешок: new items only
   const banned = new Set(s.banned || []);
-  const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
-  if (!kit) for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
-  if (!kit && s.weapons.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
+  const arms = armsOf(s), owned = new Set(arms.flatMap(w => [w.id, WEAPONS[w.id].from]));
+  if (!kit) for (const w of arms) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
+  if (!kit && arms.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
     for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved && !banned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
   const pCount = Object.keys(s.passives).filter(id => !PASSIVES[id].free).length;   // `free` items take no slot
   for (const id in PASSIVES) {
@@ -12162,7 +12244,7 @@ function boonPool(s) {
 // Evolutions available right now: a maxed weapon whose partner passive is owned
 function getEvolutions(s) {
   const out = [];
-  for (const w of s.weapons) {
+  for (const w of armsOf(s)) {
     if (w.level < WEAPONS[w.id].max) continue;
     for (const id in WEAPONS_EVOLVED) {
       const ev = WEAPONS_EVOLVED[id];
@@ -12269,7 +12351,7 @@ function describeChoice(c, s) {
     if (ev) hint = `Эволюция: максимум + «${PASSIVES[ev.needs].name}»`;
   } else {
     text = def.text;
-    const owned = s ? s.weapons.map(w => w.id) : [];
+    const owned = s ? armsOf(s).map(w => w.id) : [];
     for (const wid of owned) {
       const ev = evolutionOf(wid);
       if (ev && ev.needs === c.id) { hint = `Ключ к эволюции «${WEAPONS[wid].name}»`; break; }
@@ -12296,14 +12378,14 @@ function applyUpgrade(s, c) {
     return;
   }
   if (c.kind === 'evolve') {
-    const w = s.weapons.find(x => x.id === c.from);
+    const w = armsOf(s).find(x => x.id === c.from);
     if (w) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = []; s.buildVersion++; }
     s.evolutions++;
     s.events.push('evolve'); markRun(s, 'evo', c.id);
     return;
   }
   if (c.kind === 'weapon') {
-    const w = s.weapons.find(x => x.id === c.id);
+    const w = armsOf(s).find(x => x.id === c.id);
     if (!w) addWeapon(s, c.id);
     else { w.level = c.level; restat(s, w); s.buildVersion++; }
   } else {
@@ -12311,7 +12393,7 @@ function applyUpgrade(s, c) {
     s.buildVersion++;
     recalcStats(s);
     if (c.id === 'heart') h.hp = Math.min(h.maxHp, h.hp + 20);
-    if (PASSIVES[c.id].stat === 'amount') for (const w of s.weapons) { restat(s, w); w.blades = []; }
+    if (PASSIVES[c.id].stat === 'amount') for (const w of armsOf(s)) { restat(s, w); w.blades = []; }
   }
 }
 
@@ -12321,7 +12403,7 @@ function applyUpgrade(s, c) {
 // heroes: meta.heroes lists the unlocked ids (the wanderer is always free)
 // Damage per weapon the hero holds now; an evolved weapon also counts what its base form dealt.
 function damageReport(s) {
-  const rows = s.weapons.map(w => {
+  const rows = armsOf(s).map(w => {
     const from = WEAPONS[w.id].from;
     return { id: w.id, level: w.level, dmg: Math.round((s.dmgBy[w.id] || 0) + (from ? s.dmgBy[from] || 0 : 0)) };
   });
@@ -12352,7 +12434,9 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+  s.belt = s.belt && (!s.belt.w || WEAPONS[s.belt.w.id]) ? s.belt : null; s.beltT = s.beltT ?? s.t + CONFIG.belt.first; s.beltLast = s.beltLast || ''; for (const k of ['belts', 'beltGrabs', 'beltHits', 'beltKills', 'beltHome', 'beltOff', 'beltMost']) s[k] = s[k] || 0;   // «Дырявый пояс»
+  if (s.belt) { s.belt.i = Math.min(s.belt.i, s.belt.w ? s.weapons.length : s.weapons.length - 1); if (s.belt.w) restWeapon(s, s.belt.w); }
+  for (const w of s.weapons) restWeapon(s, w);
   s.jolts = []; s.joltN = s.joltN || 0; s.joltDmg = s.joltDmg || 0; s.joltKills = s.joltKills || 0; s.joltLost = s.joltLost || 0; s.joltBest = s.joltBest || 0; s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
@@ -12508,7 +12592,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -12570,7 +12654,7 @@ function witnessed(meta) {
 // ids held this run; an evolution counts its base weapon too
 function armsOfRun(s) {
   const out = new Set();
-  for (const w of s.weapons) { out.add(w.id); if (WEAPONS[w.id] && WEAPONS[w.id].from) out.add(WEAPONS[w.id].from); }
+  for (const w of armsOf(s)) { out.add(w.id); if (WEAPONS[w.id] && WEAPONS[w.id].from) out.add(WEAPONS[w.id].from); }
   return [...out];
 }
 // banked once per weapon per run, even when Вечная ночь banks the run twice
@@ -12613,7 +12697,7 @@ function chronicleEntry(s, result, day, gold) {
   let top = null, most = 0;
   for (const id in s.dmgBy || {}) if (s.dmgBy[id] > most) { most = s.dmgBy[id]; top = id; }
   return { day, r: result, h: s.heroId, m: s.mapId, t: Math.round(s.t), lv: s.level, k: s.kills, g: gold,
-    w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
+    w: armsOf(s).map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
     td: Math.round(most), n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, st: s.streakBest || 0, lords: s.lordsDown || 0, by: !s.ended && (!s.won || s.endless) ? s.lastHurt || null : null };   // who struck the last blow of a fall
 }
 // runs, wins and the longest run of each hero; an older save rebuilds them from the runs it still keeps

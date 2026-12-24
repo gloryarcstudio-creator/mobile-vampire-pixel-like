@@ -687,6 +687,27 @@ namespace Twilight.Core
                     burn = 14.0,
                     daze = 1.1,
                 },
+                belt = new CfgBelt
+                {
+                    first = 40.0,
+                    every = 14.0,
+                    slip = 1.6,
+                    fall = 0.7,
+                    drop = 85.0,
+                    wait = 15.0,
+                    alone = 7.0,
+                    home = 0.6,
+                    reach = 17.0,
+                    lure = 45.0,
+                    stop = 17.0,
+                    gape = 0.6,
+                    r = 46.0,
+                    dmg = 12.0,
+                    kb = 170.0,
+                    daze = 0.9,
+                    rate = 1.3,
+                    eager = 5.0,
+                },
                 rift = new CfgRift
                 {
                     first = 285.0,
@@ -6614,6 +6635,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг",
                 } },
+                { "belt", new TipDef
+                {
+                    run = true,
+                    text = "Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще",
+                } },
                 { "shy", new TipDef
                 {
                     run = true,
@@ -7368,6 +7394,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "stare",
                 } },
+                { "wonBelt", new AchDef
+                {
+                    name = "Затяни пояс",
+                    text = "Победи Владыку в испытании «Дырявый пояс»",
+                    stat = "wonBelt",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "belt",
+                } },
                 { "wonScars", new AchDef
                 {
                     name = "Меченый",
@@ -7805,6 +7840,13 @@ namespace Twilight.Core
                     text = "Открылось Око: замри, пока оно тебя ищет",
                     gold = 0.3,
                     mods = new ChalDefMods { stare = 1.0 },
+                } },
+                { "belt", new ChalDef
+                {
+                    name = "Дырявый пояс",
+                    text = "Оружие выпадает из-за пояса: вернись и подбери",
+                    gold = 0.3,
+                    mods = new ChalDefMods { belt = 1.0 },
                 } },
             };
         }

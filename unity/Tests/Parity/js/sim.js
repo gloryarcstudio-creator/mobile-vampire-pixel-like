@@ -45,6 +45,9 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     for (const q of s.enemies) { if (q.dead || q.trait !== 'toy' || (q.toySt !== 'run' && q.toySt !== 'rest')) continue; const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd) { bd = d; e = q; } }
     if (e) { const b = Math.atan2(h.y - e.y, h.x - e.x), r = bd < 38 ? 0.7 : bd > 50 ? -0.7 : 0, x = -Math.sin(b) + Math.cos(b) * r, y = Math.cos(b) + Math.sin(b) * r, m = Math.hypot(x, y); return { x: x / m, y: y / m }; }
   }
+  if (s.belt && s.belt.st === 'lie' && s.belt.t > 1.2 && s.belts % 3 && !h.fly) {   // «Дырявый пояс»: he goes back for two fallen weapons of three
+    const b = s.belt, dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
+  }
   if (s.stare && s.stare.st === 'look' && s.stares % 3) return { x: 0, y: 0 };   // «Око сумрака»: he stands still under two eyes of three
   if (toRug && !h.fly && s.rugs.length) {   // --to-rug: onto a wild carpet shot down (Шальной ковёр); in the air he turns with the clock
     const k = s.rugs[0], dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1; return k.t < 1.6 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d };

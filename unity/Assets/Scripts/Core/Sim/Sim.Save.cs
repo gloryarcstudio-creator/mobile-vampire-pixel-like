@@ -46,6 +46,9 @@ namespace Twilight.Core
             // the copy, so his first bite after a resume misses)
             foreach (var e in s.enemies) e.gem = null;
             s.weapons = (s.weapons ?? new List<Weapon>()).FindAll(w => w != null && w.id != null && WEAPONS.Has(w.id));
+            if (double.IsNaN(s.beltT)) { s.beltT = s.t + CONFIG.belt.first; s.beltLast = ""; s.belts = 0; s.beltGrabs = 0; s.beltHits = 0; s.beltKills = 0; s.beltHome = 0; s.beltOff = 0; s.beltMost = 0; }   // saves before «Дырявый пояс»
+            if (s.belt != null && s.belt.w != null && !(s.belt.w.id != null && WEAPONS.Has(s.belt.w.id))) s.belt = null;
+            if (s.belt != null) { s.belt.i = Math.Min(s.belt.i, s.belt.w != null ? s.weapons.Count : s.weapons.Count - 1); if (s.belt.w != null) restWeapon(s, s.belt.w); }
             foreach (var w in s.weapons)
             {
                 restat(s, w);

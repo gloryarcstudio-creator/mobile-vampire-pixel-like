@@ -480,6 +480,12 @@ const CONFIG = {
   // (+`perMin` a minute), again every `again` s as long as he moves. One who never stirred it does not find: the gaze turns
   // on the foes inside instead, `burn` × the foes' health growth and a daze of `daze` s. It shuts in `shut` s
   stare: { first: 22, every: 25, warn: 2.6, beats: 3, follow: 5, look: 1.6, grace: 0.25, again: 0.8, shut: 0.45, r: 78, h: 44, dmg: 15, perMin: 1, burn: 14, daze: 1.1 },
+  // Испытание «Дырявый пояс»: every `every` s one of the hero's weapons works loose (`slip` s, it dangles at his hip), the strap
+  // snaps and it flies `drop` behind him and sticks in the ground (`fall` s in the air). While it lies there it does not strike, and walkers
+  // within `lure` come to gape at it from `stop` off. The hero within `reach` snatches it up: `dmg` (growing with the foes'
+  // health) and a daze to all within `r`, and the rested weapon works `rate` as fast for `eager` s. Left for `wait` s
+  // (`alone`, when it is his only one) it flies home by itself (`home` s)
+  belt: { first: 40, every: 14, slip: 1.6, fall: 0.7, drop: 85, wait: 15, alone: 7, home: 0.6, reach: 17, lure: 45, stop: 17, gape: 0.6, r: 46, dmg: 12, kb: 170, daze: 0.9, rate: 1.3, eager: 5 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -2599,6 +2605,7 @@ const TIPS = {
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
+  belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   shy:    { run: true, text: 'Кристаллы отрастили ножки и бегут от тебя! Ты быстрее: догони, пока они не выдохлись, или гони их туда, где нет врагов' },
   scars:  { run: true, text: 'Каждая рана оставляет шрам: тёмный хвост полоски здоровья не лечится ничем. Новый уровень сводит все шрамы разом, так что набирай опыт и не подставляйся' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
@@ -2748,6 +2755,7 @@ const ACHIEVEMENTS = {
   wonPouch:  { name: 'Крепкая спина',  text: 'Победи Владыку в испытании «Тяжёлая сума»', stat: 'wonPouch', goal: 1, gold: 200, chal: 'pouch' },
   wonShy:    { name: 'Догонялки',     text: 'Победи Владыку в испытании «Пугливые кристаллы»', stat: 'wonShy', goal: 1, gold: 200 },
   wonStare:  { name: 'Морская фигура', text: 'Победи Владыку в испытании «Око сумрака»', stat: 'wonStare', goal: 1, gold: 200, chal: 'stare' },
+  wonBelt:   { name: 'Затяни пояс', text: 'Победи Владыку в испытании «Дырявый пояс»', stat: 'wonBelt', goal: 1, gold: 200, chal: 'belt' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
@@ -2845,5 +2853,7 @@ const CHALLENGES = {
   shy:    { name: 'Пугливые кристаллы', text: 'Кристаллы отрастили ножки и убегают от тебя', gold: 0.25, mods: { shy: 1 } },
   // `stare`: now and then an eye opens on the ground round the hero; while it looks he must stand still (CONFIG.stare)
   stare:  { name: 'Око сумрака',      text: 'Открылось Око: замри, пока оно тебя ищет', gold: 0.3, mods: { stare: 1 } },
+  // `belt`: now and then one of his weapons falls from the hero's belt and lies on the ground till he picks it up (CONFIG.belt)
+  belt:   { name: 'Дырявый пояс',     text: 'Оружие выпадает из-за пояса: вернись и подбери', gold: 0.3, mods: { belt: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

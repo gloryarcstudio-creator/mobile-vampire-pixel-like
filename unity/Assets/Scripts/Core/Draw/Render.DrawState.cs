@@ -26,6 +26,7 @@ namespace Twilight.Core
         internal bool altarStone, moon;
         internal Trader peddler;
         internal Captive captive;
+        internal Belt beltS;
         internal Mirage mirageD;
         internal Seine seineS;
         internal Sword swordS;   // Меч-кладенец

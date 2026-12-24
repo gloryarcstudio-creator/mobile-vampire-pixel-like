@@ -7775,6 +7775,41 @@ const META = {
       && stareCk.foes === '484,true 500,false 500,false 500,false' && stareCk.n === '1,0,0,1,1' && stareCk.hp === 500 && stareCk.shut && stareCk.next === 20
       && stareCk.walk === 'stareseen,hurt,starehit,hurt,starehit,stareshut' && Math.abs(stareCk.lost - 2 * stareCk.dmg) < 0.3 && stareCk.lost === stareCk.by && stareCk.n2 === '1,2,0,true' && stareCk.late === ',false,,0'
       && stareCk.dash === 'stareseen,true,stareshut,500' && stareCk.cap === ',false' && stareCk.air === 'stareshut,true,0' && stareCk.none === ',0' && stareCk.save === '2,true' && stareCk.won && stareCk.icon, JSON.stringify(stareCk));
+  // «Дырявый пояс»: at 40 s one of his weapons dangles for 1.6 s, then flies 85 behind him (0.7 s in the air) and lies there: it
+  // is out of his hands (a fallen axe throws nothing), yet its slot is kept (upgrades and cards still know it). Walkers within
+  // 45 stop 17 short of it, an archer goes on after the hero. Within 17 of it he takes it back: 12 to all within
+  // 46, a daze, and it works 1.3 times as fast for 5 s; left for 15 s (7, if it is his only one) it flies home without that
+  const beltCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.belt, r = {};
+    const mk = (ch, ids = ['axe', 'bolt']) => { const g = createGame(4, { challenges: ch, map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'beltT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; for (const id of ids) S.applyUpgrade(g, { kind: 'weapon', id, level: 1 }); g.xpNext = 1e9; g.stats.crit = -1; g.events.length = 0; g.hero.hp = g.hero.maxHp = 500; return g; };
+    const step = (g, n, x = 0, y = 0) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); for (const v of g.events) if (/^belt/.test(v)) ev.push(v); g.events.length = 0; } return ev.join(); };
+    const foe = (g, type, dx, dy) => { const e = S.spawnEnemy(g, type, g.hero.x + dx, g.hero.y + dy); e.hp = e.maxHp = 5000; e.riseT = 0; e.dmg = 0; return e; };
+    const lie = (g, k = 0) => { g.t = C.first; step(g, 1); g.belt.i = k; let n = 0; while (g.belt.st !== 'lie' && n < 400) { step(g, 1); n++; } return n; };
+    const g = mk(['belt']), h = g.hero;
+    r.early = [step(g, 2390), g.belt === null].join(); let ev = ''; while (!g.belt) ev += step(g, 1); r.first = [+g.t.toFixed(1), ev, g.belt.st, g.weapons.length].join(); g.belt.i = 0;
+    r.slip = step(g, 95); const x0 = h.x; r.fall = [step(g, 4), g.belt.st, g.belt.w.id, x0 - g.belt.x, g.weapons.map(w => w.id).join('+'), armsOf(g).map(w => w.id).join('+')].join();
+    r.land = [step(g, 43), g.belt.st].join();
+    S.applyUpgrade(g, { kind: 'weapon', id: 'axe', level: 2 }); r.up = [g.belt.w.level, g.weapons.length].join(); let again = 0; for (let i = 0; i < 40; i++) again += getUpgradeChoices(g, 4).filter(c => c.id === 'axe' && c.level < 3).length; r.deck = again;
+    const w1 = foe(g, 'skeleton', -127, 0), w2 = foe(g, 'skeleton', -85, 42), far = foe(g, 'skeleton', 90, 0), w4 = foe(g, 'slime', -72, -22), w5 = foe(g, 'slime', -110, -25), arch = foe(g, 'archer', -60, 20); step(g, 5); h.iframes = 1e9;
+    r.gape = step(g, 200); const off = e => Math.round(Math.hypot(e.x - g.belt.x, e.y - g.belt.y)); r.stop = [off(w1), off(w2), g.belt.lured, g.beltMost, off(arch) > 20].join(); r.axes = g.projectiles.filter(p => p.kind === 'axe').length;
+    const b = g.belt; g.weapons[0].cd = 1e9; g.projectiles.length = 0; const hp = [w1.hp, w2.hp, far.hp]; let n = 0, got = ''; while (g.belt && n < 200) { got += step(g, 1, -1); n++; }
+    r.grab = [got, g.belt === null, Math.hypot(h.x - b.x, h.y - b.y) < C.reach, g.weapons.map(w => w.id).join('+'), g.beltGrabs, g.beltHits >= 2, w1.dazeT > 0.8, w2.dazeT > 0.8].join();
+    r.hit = [hp[0] - w1.hp, hp[1] - w2.hp].join(); r.dmg = +(C.dmg * enemyHpMul(g)).toFixed(1); r.eager = [g.weapons[0].eagerT, g.weapons[1].eagerT || 0, +(g.beltT - g.t).toFixed(1)].join();
+    const ax = g.weapons[0]; ax.cd = 100; step(g, 60); r.rate = +(100 - ax.cd).toFixed(2); r.end = step(g, 241); ax.cd = 100; step(g, 60); r.slow = +(100 - ax.cd).toFixed(2);
+    const g2 = mk(['belt']); r.t2 = lie(g2, 1); g2.hero.x += 200; r.home = [step(g2, 899), g2.belt.st, step(g2, 40), g2.belt === null, g2.weapons.map(w => w.id).join('+'), g2.weapons[1].eagerT || 0, g2.beltHome, g2.beltGrabs].join(); r.off = +g2.beltOff.toFixed(1);
+    const g3 = mk(['belt'], ['axe']); lie(g3); g3.hero.x += 200; r.alone = [g3.weapons.length, step(g3, 419), step(g3, 40), g3.weapons.length].join();
+    const g4 = mk(['belt']); lie(g4); const L = loadRun(saveRun(g4)); r.save = L ? [L.belt.st, L.belt.w.id, L.belt.w.st.dmg > 0, L.weapons.length, armsOf(L).length].join() : 'no';
+    const g5 = mk([]); step(g5, 2600); r.none = [g5.belt, g5.belts].join();
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['belt'] }), { won: true }), { ach: [], gold: 0 }).includes('wonBelt');
+    r.icon = /^data:image/.test(S.renderer.iconURL('iBelt', 3));
+    return r;
+  });
+  check('Дырявый пояс: на 40-й секунде оружие выпадает за спину и не бьёт, гнездо за ним остаётся; враги встают вокруг поглазеть; подобрал: взмах, зеваки оглушены, 5 секунд бьёт в 1,3 раза чаще; не подобрал: вернётся само',
+    beltCk.early === ',true' && beltCk.first === '40,beltslip,slip,2' && beltCk.slip === '' && beltCk.fall === 'beltfall,fall,axe,85,bolt,axe+bolt' && beltCk.land === 'beltland,lie' && beltCk.up === '2,1' && beltCk.deck === 0
+      && beltCk.gape === 'beltgape' && beltCk.stop === '17,17,4,4,true' && beltCk.axes === 0 && beltCk.grab === 'beltgrab,true,true,axe+bolt,1,true,true,true' && beltCk.hit.split(',').every(v => Math.abs(v - beltCk.dmg) < beltCk.dmg * 0.13 + 1)
+      && beltCk.eager === '5,0,14' && beltCk.rate === 1.3 && beltCk.end === 'beltend' && beltCk.slow === 1 && beltCk.home === ',lie,beltback,beltin,true,axe+bolt,0,1,0' && Math.abs(beltCk.off - 16.3) < 0.11
+      && beltCk.alone === '0,,beltback,beltin,1' && beltCk.save === 'lie,axe,true,1,2' && beltCk.none === ',0' && beltCk.won && beltCk.icon, JSON.stringify(beltCk));
   // «Пугливые кристаллы»: a second after it falls a crystal grows legs; with the hero closer than his magnet's reach + 30 it
   // runs from him at 36 ± 15% a second (slower than he walks), and goes on till he is 14 further off; after 2.4 s it sits
   // panting for 2.5 s; his magnet takes it as any other; without the trial it lies still

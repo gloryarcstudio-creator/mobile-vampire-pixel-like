@@ -640,6 +640,8 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public Belt belt;   // «Дырявый пояс» (C305): the weapon that fell, when the next one does, which fell last; falls, snatched up, foes struck and felled so, flown home, seconds without, the most gapers
+        public double beltT = double.NaN, belts = double.NaN, beltGrabs = double.NaN, beltHits = double.NaN, beltKills = double.NaN, beltHome = double.NaN, beltOff = double.NaN, beltMost = double.NaN; public string beltLast;
         public Stare stare;   // «Око сумрака» (C296): the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
         public double stareT = double.NaN, stares = double.NaN, stareSeen = double.NaN, stareHits = double.NaN, stareTurns = double.NaN, stareFoes = double.NaN, stareKills = double.NaN;
         public double shyRuns = double.NaN, shyTired = double.NaN, shyCaught = double.NaN, shySndAt = double.NaN;   // «Пугливые кристаллы» (C287): times a crystal took to its heels, ran out of breath, was caught after it; the last patter
@@ -837,6 +839,7 @@ namespace Twilight.Core
         public double cd = double.NaN;
         public double tick = double.NaN;
         public WNums st;
+        public double eagerT = double.NaN;                 // «Дырявый пояс»: rested on the ground, it works faster for so long yet
         public double selfT = double.NaN;                  // Княжна: how long her empty crown has waited
         public double left = double.NaN, pinAt = double.NaN, pinN = double.NaN;   // Восковая кукла: pins left in the volley, when the last went in, pins in all
         public List<WeaponBlade> blades;
@@ -1673,6 +1676,15 @@ namespace Twilight.Core
         public bool tell, blow;
     }
 
+    // s.belt: «Дырявый пояс»: st slip → fall → lie → home; the weapon, its slot
+    public sealed partial class Belt : LureSpot
+    {
+        public string st;
+        public double t = double.NaN, i = double.NaN, x0 = double.NaN, y0 = double.NaN;
+        public Weapon w;
+        public bool gaped;
+    }
+
     // s.stare
     public sealed partial class Stare
     {
@@ -1865,6 +1877,7 @@ namespace Twilight.Core
         public double dir = double.NaN;   // toyburst: which way round she was wound
         public bool starve;
         public string icon;
+        public string id;   // beltgrab: the weapon snatched up
         public string type;
         public bool up;   // sewcut: the thread was snapped by the pull
         public string kind;   // packdrop: what the bundle held

@@ -2809,6 +2809,97 @@ function createRenderer(canvas) {
     l.strokeStyle = last ? '#ffffff' : strain > 0.6 ? '#ff8a6a' : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
     l.fillStyle = CHAIN_IRON[2]; l.fillRect(Math.round(hx) - 3, Math.round(hy) - 2, 2, 1);
   }
+  // Испытание «Дырявый пояс»: the weapon that fell, drawn by its own icon. `beltPic`: the icon at a tilt, a pale line round
+  // it if `line`; `beltGround`: the mark under it: a dent, clods, a ring at arm's reach that runs out with the time left,
+  // ripples out to where it draws the foes from; `drawBelt`: it stands in the ground, quivering at first, a glint on it,
+  // a pillar of light over it; `beltOver` (over the crowd): the weapon loose at his hip, in the air, or its outline
+  // through those who hide it, and question marks over the gapers
+  const BELT_ASK = ['111', '..1', '.11', '...', '.1.'];
+  function beltPic(id, x, y, rot, k, al, line) {
+    const sp = SP[WEAPONS[id].icon][0], out = line ? outlined(sp.n, false) : null;
+    l.save(); l.globalAlpha = al; l.translate(Math.round(x), Math.round(y)); if (rot) l.rotate(rot); if (k !== 1) l.scale(k, k);
+    if (out) l.drawImage(out, -Math.round(sp.w / 2) - 1, -Math.round(sp.h / 2) - 1);
+    l.drawImage(sp.n, -Math.round(sp.w / 2), -Math.round(sp.h / 2)); l.restore(); l.globalAlpha = 1;
+  }
+  function beltGround(s, X, Y) {
+    const b = s.belt, C = CONFIG.belt, x = Math.round(X(b.x)), y = Math.round(Y(b.y)) + 9;
+    if (b.st === 'fall') {   // its shadow runs ahead to where it will stick
+      const k = b.t / C.fall, sx = X(b.x0 + (b.x - b.x0) * k), sy = Y(b.y0 + (b.y - b.y0) * k) + 10;
+      l.globalAlpha = 0.45; pxEllipse(l, Math.round(sx), Math.round(sy), 4 + Math.round(3 * k), 2, '#120a1c');
+      l.globalAlpha = 0.5 * k; l.fillStyle = '#ffd54a'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + s.t * 3; l.fillRect(Math.round(x + Math.cos(a) * 12), Math.round(y + Math.sin(a) * 7), 2, 1); }
+      l.globalAlpha = 1; return;
+    }
+    if (b.st !== 'lie') return;
+    const wait = s.weapons.length ? C.wait : C.alone, left = Math.max(0, 1 - b.t / wait), R = Math.round(C.reach * PPU), sq = 0.62, n = 40, late = b.t > wait - 4 && Math.floor(s.t * 6) % 2 === 0;
+    for (let j = 0; j < 2; j++) {   // ripples: the crowd hears of it
+      const q = ((s.t * 0.45 + j * 0.5) % 1), r = R + (C.lure * PPU - R) * q, m = Math.round(22 + 26 * q);
+      if (b.t < C.gape) break;
+      l.fillStyle = '#ffc890'; l.globalAlpha = 0.4 * (1 - q) * Math.min(1, q * 6);
+      for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2 + j * 0.06; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * sq), 2, 1); }
+    }
+    l.globalAlpha = 0.28; pxEllipse(l, x, y, R - 2, Math.round((R - 2) * sq), '#5a3410');
+    for (let i = 0; i < n; i++) {   // the ring at arm's reach: gold for the time left
+      const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < n * left, px = Math.round(x + Math.cos(a) * R), py = Math.round(y + Math.sin(a) * R * sq);
+      l.globalAlpha = on ? 0.95 : 0.35; l.fillStyle = '#120a1c'; l.fillRect(px - 1, py, 5, 3); l.fillStyle = on ? (late ? '#ff7a4a' : '#ffd54a') : '#8a6a4a'; l.fillRect(px, py, 3, 1);
+    }
+    l.globalAlpha = 0.8; pxEllipse(l, x, y, 8, 3, '#1c1008'); l.globalAlpha = 1;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; l.fillStyle = i % 2 ? '#7a5230' : '#4e3018'; l.fillRect(Math.round(x + Math.cos(a) * 9) - 1, Math.round(y + Math.sin(a) * 4), 3, 2); }
+  }
+  function drawBelt(s, b, X, Y) {
+    const C = CONFIG.belt, x = Math.round(X(b.x)), y = Math.round(Y(b.y)), q = Math.max(0, 1 - b.t / 0.45), sh = q > 0 ? Math.sin(b.t * 60) * 0.3 * q : 0, up = Math.round(Math.sin(s.t * 3) * 1), beam = 0.16 + 0.07 * Math.sin(s.t * 4);
+    l.globalCompositeOperation = 'lighter';
+    for (const [w, h, a] of [[10, 34, 0.5], [6, 46, 0.8], [2, 58, 1]]) for (let i = 0; i < h; i += 2) { l.fillStyle = `rgba(255,214,120,${(beam * a * (1 - i / h)).toFixed(3)})`; l.fillRect(x - w / 2, y + 6 - i, w, 2); }
+    l.globalCompositeOperation = 'source-over';
+    beltPic(b.w.id, x, y - 1 + (q > 0 ? 0 : up * 0), sh, 1, 1, true);
+    l.fillStyle = '#3a2210'; l.fillRect(x - 6, y + 7, 12, 3); l.fillStyle = '#6a4424'; l.fillRect(x - 5, y + 7, 4, 1); l.fillRect(x + 1, y + 8, 4, 1);   // the earth it stands in
+    const g = (s.t * 0.8) % 1;   // the glint slides up it
+    if (g < 0.4) { const gx = x - 5 + Math.round(g / 0.4 * 9), gy = y + 5 - Math.round(g / 0.4 * 10), z = g > 0.12 && g < 0.28 ? 3 : 1; l.fillStyle = '#ffffff'; l.fillRect(gx - z, gy, z * 2 + 1, 1); l.fillRect(gx, gy - z, 1, z * 2 + 1); }
+  }
+  function beltOver(s, X, Y) {
+    const b = s.belt, C = CONFIG.belt, h = s.hero;
+    if (b.st === 'slip') {
+      const id = s.weapons[b.i].id, q = Math.min(1, b.t / C.slip), side = h.facing > 0 ? -1 : 1, x = X(h.x) + side * 8, y = Y(h.y) + 1 + 5 * q;
+      l.fillStyle = '#120a1c'; l.fillRect(Math.round(x) - side * 2 - 1, Math.round(y) - 10, 3, 6); l.fillStyle = '#a06a3a'; l.fillRect(Math.round(x) - side * 2, Math.round(y) - 10, 1, 5);   // the strap it hangs by
+      beltPic(id, x, y, side * (0.3 + 0.7 * q) + Math.sin(s.t * 15) * 0.22 * (0.4 + q), 0.75 + 0.25 * q, 1, true);
+      const g = b.t * 3.2 % 1;   // threads and studs jump off it
+      for (let i = 0; i < 3; i++) { l.fillStyle = i ? '#ffd54a' : '#c08a54'; l.globalAlpha = 1 - g; l.fillRect(Math.round(x + side * (2 + i * 3) * g * 2), Math.round(y - 8 - 7 * g + 16 * g * g + i), 2, 1); }
+      l.globalAlpha = 1; return;
+    }
+    if (b.st === 'fall' || b.st === 'home') {
+      const back = b.st === 'home', k = Math.min(1, b.t / (back ? C.home : C.fall));
+      for (let i = 3; i >= 0; i--) {   // three ghosts trail it
+        const q = Math.max(0, k - i * 0.07), e = back ? q * q : q, tx = back ? h.x : b.x, ty = back ? h.y : b.y;
+        const x = X(b.x0 + (tx - b.x0) * e), y = Y(b.y0 + (ty - b.y0) * e) - Math.sin(q * Math.PI) * (back ? 30 : 42);
+        beltPic(b.w.id, x, y, q * (back ? 12.566 : 9.425), 1, i ? 0.32 - i * 0.08 : 1, !i);
+      }
+      return;
+    }
+    beltPic(b.w.id, X(b.x), Y(b.y) - 1, 0, 1, 0.45, true);   // seen through those who crowd round it
+    let n = 0;
+    for (const e of s.enemies) {   // they wonder what it is
+      if (n >= 7 || e.dead || e.boss || e.prop || e.sleep || e.under) continue;
+      const dx = e.x - b.x, dy = e.y - b.y, d2 = dx * dx + dy * dy, near = C.stop + 12;
+      if (d2 > near * near || b.t < C.gape + 0.3) continue;
+      const p = s.t * 1.3 + e.id * 0.37, on = p % 1;
+      n++;
+      if (on > 0.62) continue;
+      const x = Math.round(X(e.x)) - 3, y = Math.round(Y(e.y)) - 22 - Math.round(Math.sin(Math.min(1, on * 5) * 1.5708) * 4);
+      l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, 8, 12);
+      l.fillStyle = '#ffe9a0'; for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (BELT_ASK[r][c] === '1') l.fillRect(x + c * 2, y + r * 2, 2, 2);
+    }
+  }
+  // the rested weapon is quick in his hand: gold sparks circle him and rise, fewer as it wears off
+  function beltEager(s, X, Y) {
+    let q = 0; for (const w of s.weapons) q = Math.max(q, w.eagerT || 0);
+    if (!(q > 0) || s.over) return;
+    const x = X(s.hero.x), y = Y(s.hero.y) + 8, n = 3 + Math.ceil(q);
+    for (let i = 0; i < n; i++) {
+      const p = (s.t * 1.1 + i / n) % 1, a = i * 2.4 + s.t * 4, r = 13 - 4 * p;
+      l.globalAlpha = Math.min(1, q) * (1 - p); l.fillStyle = i % 3 ? '#ffd54a' : '#fff6d0';
+      l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.45 - 26 * p), i % 3 ? 1 : 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
   // Испытание «Око сумрака»: an eye on the ground round the hero. `stareOpen`: how far its lids are apart, 0..1: a third a
   // beat while it opens, wide as it looks. The first pass, under everything: the dark between the lids, the iris with the
   // hero in its pupil, the lids and lashes. The second, over the night and the crowd: the field outside the lids goes dim
@@ -5780,6 +5871,7 @@ function createRenderer(canvas) {
     }
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
+    if (s.belt) beltGround(s, X, Y);   // «Дырявый пояс»
     // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
     // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it
     if (s.place) {
@@ -6638,6 +6730,7 @@ function createRenderer(canvas) {
     }
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
+    if (s.belt && s.belt.st === 'lie') actors.push({ beltS: s.belt, x: s.belt.x, y: s.belt.y });   // «Дырявый пояс»
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.sail && !s.sail.ride && s.sail.end !== 'wreck') actors.push({ sailB: s.sail, x: s.sail.x, y: s.sail.y - CONFIG.bog.foot });
     for (const m of s.helms) if (m.st !== 'lie') actors.push({ helmF: m, x: m.x, y: m.y - CONFIG.bog.foot });
@@ -7108,6 +7201,7 @@ function createRenderer(canvas) {
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
+      if (a.beltS) { drawBelt(s, a.beltS, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -8384,6 +8478,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.belt && s.belt.st === 'lie') light(X(s.belt.x), Y(s.belt.y), 46, 0.8);   // «Дырявый пояс»: the weapon gleams in the dark
         if (s.stare) { const o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (const i of [-1, 0, 1]) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st === 'look' ? 0.75 : 0.5) * Math.min(1, o * 2)); }   // «Око сумрака» glows
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
@@ -8477,6 +8572,7 @@ function createRenderer(canvas) {
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
+          else if (f.type === 'beltgrab') light(X(f.x), Y(f.y), CONFIG.belt.r * PPU, 0.9 * (1 - f.t / f.life));   // «Дырявый пояс»
           else if (f.type === 'starehit') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // «Око сумрака»
           else if (f.type === 'swapland') { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
@@ -8517,6 +8613,8 @@ function createRenderer(canvas) {
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
+    if (s.belt && !s.over) beltOver(s, X, Y);   // «Дырявый пояс»
+    if (s.beltGrabs) beltEager(s, X, Y);
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
@@ -9344,6 +9442,25 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'beltland') {   // «Дырявый пояс»: it sticks in the ground: a ring of dust, clods thrown up
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y) + 9, r = 6 + 20 * Math.sqrt(k);
+        l.globalAlpha = 0.7 * (1 - k); l.fillStyle = '#c8a878';
+        for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * 0.5), i % 3 ? 2 : 3, 2); }
+        l.globalAlpha = 1 - k * k; l.fillStyle = '#6a4424';
+        for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.5, v = 10 + i % 3 * 5; l.fillRect(Math.round(x + Math.cos(a) * v * k * 1.6), Math.round(y + Math.sin(a) * v * k * 0.7 - (20 + i % 2 * 10) * k * (1 - k) * 2), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'beltgrab') {   // snatched up: a gold swing right round, the weapon held up over the hero
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y) + 4, R = CONFIG.belt.r * PPU, go = Math.min(1, k / 0.45), a = 1 - k, h0 = -Math.PI / 2 + go * Math.PI * 2, n = 120;
+        l.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < n; i++) {   // the blade's wake, brightest at its head
+          const q = i / n, g = h0 - q * Math.min(Math.PI * 1.7, go * Math.PI * 2), fade = (1 - q) * a;
+          if (fade < 0.04) continue;
+          for (const [r, wd, al, c] of [[R * 0.64, 9, 0.1, '255,170,70'], [R * 0.79, 8, 0.2, '255,214,120'], [R * 0.93, 4, 0.7, '255,246,208']]) { l.fillStyle = `rgba(${c},${(al * fade).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(g) * r - wd / 2), Math.round(y + Math.sin(g) * r * 0.72 - wd / 2), wd, wd); }
+        }
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = a * 0.8; l.strokeStyle = '#ffd54a'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, R * (0.4 + 0.6 * go), R * (0.4 + 0.6 * go) * 0.72, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1; l.globalAlpha = 1;
+        const z = k < 0.2 ? 1 + 5 * k : 2 - Math.min(1, (k - 0.2) * 1.2);
+        beltPic(f.id, X(s.hero.x), Y(s.hero.y) - 24 - 8 * Math.min(1, k * 3), 0, z, k > 0.75 ? (1 - k) * 4 : 1, true);
       } else if (f.type === 'starehit') {   // «Око сумрака»: the gaze strikes him: a red bolt out of the dark above, a ring at his feet
         const k = f.t / f.life, x = X(f.x), y = Y(f.y), a = 1 - k;
         for (const [c, wd, al] of [['60,0,20', 7, 0.5], ['255,70,60', 4, 0.9], ['255,230,210', 1, 1]]) {
@@ -11379,6 +11496,7 @@ function createRenderer(canvas) {
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
+    if (s.belt && s.belt.st === 'lie' && !s.over) edgeArrow(s.belt.x, s.belt.y, '#ffd54a', 30, WEAPONS[s.belt.w.id].icon, 1.1);   // «Дырявый пояс»: where the weapon lies
     if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);
     if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);

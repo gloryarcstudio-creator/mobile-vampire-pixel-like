@@ -10,10 +10,11 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        internal static void weaponSystem(Game s, double dt)
+        internal static void weaponSystem(Game s, double dt0)
         {
           var h = s.hero; var st = s.stats;
           for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
+            double dt = w.eagerT > 0 ? dt0 * CONFIG.belt.rate : dt0;   // «Дырявый пояс»: rested on the ground, it works faster
             var ws = w.st; var n0 = s.projectiles.Count;
             s.dmgSrc = w.id;
             switch (Or(WEAPONS[w.id].kind, w.id)) {

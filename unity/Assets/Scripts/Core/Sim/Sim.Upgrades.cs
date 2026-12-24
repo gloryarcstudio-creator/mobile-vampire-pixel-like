@@ -374,9 +374,9 @@ namespace Twilight.Core
           var pool = new List<Choice>(); var kit = s.kitTurn;   // Походный мешок: new items only
           var banned = new HashSet<string>(s.banned ?? new List<string>());
           var owned = new HashSet<string>();
-          for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; owned.Add(w.id); var f = WEAPONS[w.id].from; if (f != null) owned.Add(f); }
-          if (!kit) for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (w.level < WEAPONS[w.id].max && !banned.Contains(w.id)) pool.Add(new Choice { kind = "weapon", id = w.id, level = w.level + 1, weight = 10 }); }
-          if (!kit && s.weapons.Count < chMod(s, "weapons", CONFIG.maxWeapons, Min))   // «Аскет»: one weapon only
+          for (var (l_w, i_w) = (armsOf(s), 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; owned.Add(w.id); var f = WEAPONS[w.id].from; if (f != null) owned.Add(f); }
+          if (!kit) for (var (l_w, i_w) = (armsOf(s), 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (w.level < WEAPONS[w.id].max && !banned.Contains(w.id)) pool.Add(new Choice { kind = "weapon", id = w.id, level = w.level + 1, weight = 10 }); }
+          if (!kit && armsOf(s).Count < chMod(s, "weapons", CONFIG.maxWeapons, Min))   // «Аскет»: one weapon only
             foreach (var id in WEAPONS.Keys) if (!owned.Contains(id) && !WEAPONS[id].evolved && !banned.Contains(id)) pool.Add(new Choice { kind = "weapon", id = id, level = 1, weight = 8 });
           double pCount = 0;   // `free` items take no slot
           foreach (var id in s.passives.Keys) if (!PASSIVES[id].free) pCount++;
@@ -431,7 +431,7 @@ namespace Twilight.Core
         public static List<Choice> getEvolutions(Game s)
         {
           var @out = new List<Choice>();
-          for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
+          for (var (l_w, i_w) = (armsOf(s), 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
             if (w.level < WEAPONS[w.id].max) continue;
             foreach (var id in WEAPONS_EVOLVED.Keys) {
               var ev = WEAPONS_EVOLVED[id];
@@ -550,7 +550,7 @@ namespace Twilight.Core
           } else {
             var def = PASSIVES[c.id]; name = def.name; icon = def.icon;
             text = def.text;
-            if (s != null) for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
+            if (s != null) for (var (l_w, i_w) = (armsOf(s), 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w];
               var ev = evolutionOf(w.id);
               if (ev != null && ev.needs == c.id) { hint = "Ключ к эволюции «" + WEAPONS[w.id].name + "»"; break; }
             }
@@ -577,14 +577,14 @@ namespace Twilight.Core
             return;
           }
           if (c.kind == "evolve") {
-            var w = s.weapons.Find(x => x.id == c.from);
+            var w = armsOf(s).Find(x => x.id == c.from);
             if (w != null) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = new List<WeaponBlade>(); s.buildVersion++; }
             s.evolutions++;
             s.events.Add("evolve"); markRun(s, "evo", c.id);
             return;
           }
           if (c.kind == "weapon") {
-            var w = s.weapons.Find(x => x.id == c.id);
+            var w = armsOf(s).Find(x => x.id == c.id);
             if (w == null) addWeapon(s, c.id);
             else { w.level = c.level; restat(s, w); s.buildVersion++; }
           } else {
@@ -592,14 +592,14 @@ namespace Twilight.Core
             s.buildVersion++;
             recalcStats(s);
             if (c.id == "heart") h.hp = Min(h.maxHp, h.hp + 20);
-            if (PASSIVES[c.id].stat == "amount") for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; restat(s, w); w.blades = new List<WeaponBlade>(); }
+            if (PASSIVES[c.id].stat == "amount") for (var (l_w, i_w) = (armsOf(s), 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; restat(s, w); w.blades = new List<WeaponBlade>(); }
           }
         }
 
         // Damage per weapon the hero holds now; an evolved weapon also counts what its base form dealt.
         public static DamageReport damageReport(Game s)
         {
-          var rows = s.weapons.ConvertAll(w => {
+          var rows = armsOf(s).ConvertAll(w => {
             var from = WEAPONS[w.id].from;
             return new DamageRow { id = w.id, level = w.level, dmg = Round(Or(s.dmgBy[w.id], 0) + (T(from) ? Or(s.dmgBy[from], 0) : 0)) };
           });

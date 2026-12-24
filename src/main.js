@@ -502,7 +502,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'samTea', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -511,7 +511,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', snowmen: 's:snowmanM', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -1643,7 +1643,7 @@ function showOmen() {
 }
 
 function buildList() {
-  const items = game.weapons.map(w => [WEAPONS[w.id], w.level])
+  const items = armsOf(game).map(w => [WEAPONS[w.id], w.level])
     .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]))
     .concat(Object.entries(game.boons || {}).map(([id, n]) => [BOONS[id], '×' + n]))
     .concat((game.omens || []).map(id => [OMENS[id], '']));
@@ -1688,6 +1688,15 @@ function forkHud(g) {
   const F = CONFIG.omen.fork, k = g.fork;
   return g.forkMight > 0 ? ['fork might', 'Дорога меча', g.t + g.forkMight, F.might.t] : g.forkWeak > 0 ? ['fork mend', 'Удары слабее', g.t + g.forkWeak, F.mend.t]
     : k && k.got < 0 && k.t < F.life - F.sink ? ['fork', 'Распутье', g.t - k.t + F.life - F.sink, F.life - F.sink] : null;
+}
+// Испытание «Дырявый пояс»: the row while a weapon works loose, lies on the ground (seconds till it comes home by itself)
+// and, last of all the rows (`rest`), how long the rested one strikes faster
+function beltHud(g, rest) {
+  const C = CONFIG.belt, b = g.belt;
+  if (rest) { let q = 0; for (const w of g.weapons) q = Math.max(q, w.eagerT || 0); return q > 0 ? ['belt eager', 'Бьёт чаще', g.t + q, C.eager] : null; }
+  if (!b || b.st === 'home') return null;
+  const wait = g.weapons.length ? C.wait : C.alone;
+  return b.st === 'slip' ? ['belt', 'Пояс расползается', g.t + Math.max(0, C.slip - b.t), C.slip] : ['belt lost', 'Подбери оружие', g.t + wait - (b.st === 'lie' ? b.t : 0), wait];
 }
 // Испытание «Око сумрака»: the row under the HUD while the eye opens (seconds till it looks) and while it looks
 function stareHud(g) {
@@ -1883,7 +1892,7 @@ function evoList() {
   const known = evolutionsKnown(meta), wMax = chMod(game, 'weapons', CONFIG.maxWeapons, Math.min);
   const pMax = CONFIG.maxPassives + chMod(game, 'passives', 0, (x, v) => x + v);
   const pCount = Object.keys(game.passives).filter(id => !PASSIVES[id].free).length;
-  const rows = game.weapons.map(w => {
+  const arms = armsOf(game), rows = arms.map(w => {
     const W = WEAPONS[w.id];
     if (W.evolved) return `<li class="ok"><img src="${icon(W.icon)}" alt=""><span><b>${W.name}</b><i>Уже переродилось</i></span></li>`;
     const evId = Object.keys(WEAPONS_EVOLVED).find(k => WEAPONS_EVOLVED[k].from === w.id), E = WEAPONS_EVOLVED[evId];
@@ -1894,7 +1903,7 @@ function evoList() {
       + `<img class="${has ? '' : 'off'}" src="${icon(P.icon)}" alt="${P.name}" title="${P.name}"><em>→</em>`
       + `<img src="${armPic(evId, !known.includes(evId), 2)}" alt="${known.includes(evId) ? E.name : '???'}" title="${known.includes(evId) ? E.name : '???'}"></li>`;
   }).join('');
-  return `<p class="lbl">Оружие ${game.weapons.length} из ${wMax} · предметы ${pCount} из ${pMax}</p><ul class="evo">${rows}</ul>`;
+  return `<p class="lbl">Оружие ${arms.length} из ${wMax} · предметы ${pCount} из ${pMax}</p><ul class="evo">${rows}</ul>`;
 }
 // what the hero's stats add up to right now: shrine, hero, items and challenges together
 // what an item card changes for this hero, as the pause «Герой» tab counts it: «Скорость −12% → −2%» for the warden.
@@ -2345,8 +2354,9 @@ function updateHud() {
       const k = cls + (lv >= max ? ' max' : '') + (was && !(key in was) ? ' new' : was && was[key] < lv ? ' up' : '');
       return `<span class="slot${k}" data-k="${key}"><img src="${icon(ic)}" alt=""><i>${lv}</i></span>`;
     };
-    $('slots').innerHTML = g.weapons.map(w => { const W = WEAPONS[w.id];
-      return slot('w:' + w.id, W.icon, w.level, W.max || 99, W.evolved ? ' evo' : ready.has(w.id) ? ' ready' : ''); }).join('') +
+    const off = g.belt && g.belt.w;   // «Дырявый пояс»: the slot of the weapon on the ground is empty, the rested one glows
+    $('slots').innerHTML = armsOf(g).map(w => { const W = WEAPONS[w.id];
+      return slot('w:' + w.id, W.icon, w.level, W.max || 99, w === off ? ' off' : (W.evolved ? ' evo' : ready.has(w.id) ? ' ready' : '') + (w.eagerT > 0 ? ' eager' : '')); }).join('') +
       Object.entries(g.passives).map(([id, lv]) => slot('p:' + id, PASSIVES[id].icon, lv, PASSIVES[id].max || 99, ' p')).join('');
   }
   const dk = Math.max(0, g.dashCd || 0) / (g.dashMax || CONFIG.dash.cd);   // Рывок: the dark sweep shrinks as the dash comes back
@@ -2383,7 +2393,7 @@ function updateHud() {
   }
   // a map event that runs for a while: its name and the seconds left, the line drains to its end. The banner names it
   // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
-  const eye = stareHud(g), ev = eye ? eye   // «Око сумрака»: first of all, it is short
+  const eye = stareHud(g) || beltHud(g, false), ev = eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
     : inMortar(g) ? ['mortar', 'Ступа', g.hero.fly.end, CONFIG.props.mortar.t]   // Летучая ступа: how long he is up yet
     : g.sword && (g.sword.st === 'up' || g.sword.st === 'hold') ? ['sword', `Меч · ${g.sword.kills}`, g.t + CONFIG.props.sword.t - (g.sword.st === 'hold' ? g.sword.t : 0), CONFIG.props.sword.t]   // Меч-кладенец: how many it has felled, how long he holds it yet
     : g.seine ? ['seine', `Невод · ${g.seine.n}`, g.seine.st === 'drag' ? g.t - g.seine.t + CONFIG.props.seine.t : g.seine.st === 'cast' ? g.t + CONFIG.props.seine.t : g.t, CONFIG.props.seine.t]   // Невод: how many it holds, how long before it bursts
@@ -2413,7 +2423,7 @@ function updateHud() {
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
     : g.sman && g.sman.st === 'ball' ? ['snowman', 'Снежный ком', g.t - g.sman.idle + CONFIG.snowman.life, CONFIG.snowman.life]   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
-    : moonHud(g) || closeHud(g) || forkHud(g);   // Распутье, last of all: how long the strength or the weakness lasts, or how long the stone stands yet   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
+    : moonHud(g) || closeHud(g) || forkHud(g) || beltHud(g, true);   // Распутье, last of all: how long the strength or the weakness lasts, or how long the stone stands yet   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
     const left = Math.max(0, ev[2] - g.t), txt = ev[1].endsWith('%') ? ev[1] : `${ev[1]} · ${Math.ceil(left)} с`;
@@ -2515,7 +2525,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -2825,6 +2835,7 @@ function handleEvents() {
     else if (ev === 'pouchheavy') wantTip('pouch', 0.3);
     else if (ev === 'scar') wantTip('scars', 0.6);
     else if (ev === 'stareopen') wantTip('stare', 0.2);
+    else if (ev === 'beltland') wantTip('belt', 0.1);
     else if (ev === 'shyrun') wantTip('shy', 0.1);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);

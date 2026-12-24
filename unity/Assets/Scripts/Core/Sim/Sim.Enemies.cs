@@ -99,7 +99,7 @@ namespace Twilight.Core
                     double lx = lure.x - e.x, ly = lure.y - e.y, ld = Or(Hypot(lx, ly), 1), P = Or(lure.pull, RUNE.lure.pull);
                     double ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Or(Hypot(ux, uy), 1);
                     vx = ux / ul * spd; vy = uy / ul * spd;
-                    if (P >= 1 && ld < e.r + 4) { vx = 0; vy = 0; }   // at the double: it claws at the haze
+                    if (P >= 1 && ld < Or(lure.stop, e.r + 4)) { vx = 0; vy = 0; }   // at the double: it claws at the haze
                     lure.lured++;
                 }
                 if (T(def.eat))

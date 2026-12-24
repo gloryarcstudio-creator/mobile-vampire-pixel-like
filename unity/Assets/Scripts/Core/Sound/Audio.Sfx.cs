@@ -47,15 +47,16 @@ namespace Twilight.Core.Sound
         };
         static readonly Dictionary<string, double> CUE = new Dictionary<string, double>
         {
-            ["toyburst"] = 500, ["yokeheal"] = 300, ["quilt"] = 300, ["stareopen"] = 500, ["starebeat"] = 300, ["starelook"] = 500,
-            ["stareturn"] = 500, ["hurt"] = 250, ["heal"] = 200, ["levelup"] = 450, ["pick"] = 250, ["chest"] = 350,
-            ["chestopen"] = 700, ["evoopen"] = 900, ["evolve"] = 700, ["elite"] = 450, ["elitedown"] = 600, ["boss"] = 700,
-            ["bossin"] = 600, ["bossdown"] = 900, ["starshard"] = 500, ["magnet"] = 400, ["freeze"] = 450, ["drum"] = 450,
-            ["flies"] = 400, ["ward"] = 400, ["sword"] = 500, ["seinecast"] = 400, ["seineburstbig"] = 450, ["mortarup"] = 500,
-            ["mortarland"] = 500, ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450, ["revive"] = 600, ["omen"] = 600,
-            ["vowkept"] = 600, ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300, ["lorddown"] = 900, ["enrage"] = 600,
-            ["guardrage"] = 600, ["dewbloom"] = 500, ["samboil"] = 450, ["drakehatch"] = 500, ["finale"] = 900, ["cavein"] = 500,
-            ["gasboom"] = 350, ["avalhit"] = 450, ["siegelock"] = 250, ["shackle"] = 300, ["gameover"] = 900, ["victory"] = 1000
+            ["beltland"] = 400, ["beltgrab"] = 500, ["toyburst"] = 500, ["yokeheal"] = 300, ["quilt"] = 300, ["stareopen"] = 500,
+            ["starebeat"] = 300, ["starelook"] = 500, ["stareturn"] = 500, ["hurt"] = 250, ["heal"] = 200, ["levelup"] = 450,
+            ["pick"] = 250, ["chest"] = 350, ["chestopen"] = 700, ["evoopen"] = 900, ["evolve"] = 700, ["elite"] = 450,
+            ["elitedown"] = 600, ["boss"] = 700, ["bossin"] = 600, ["bossdown"] = 900, ["starshard"] = 500, ["magnet"] = 400,
+            ["freeze"] = 450, ["drum"] = 450, ["flies"] = 400, ["ward"] = 400, ["sword"] = 500, ["seinecast"] = 400,
+            ["seineburstbig"] = 450, ["mortarup"] = 500, ["mortarland"] = 500, ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450,
+            ["revive"] = 600, ["omen"] = 600, ["vowkept"] = 600, ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300,
+            ["lorddown"] = 900, ["enrage"] = 600, ["guardrage"] = 600, ["dewbloom"] = 500, ["samboil"] = 450, ["drakehatch"] = 500,
+            ["finale"] = 900, ["cavein"] = 500, ["gasboom"] = 350, ["avalhit"] = 450, ["siegelock"] = 250, ["shackle"] = 300,
+            ["gameover"] = 900, ["victory"] = 1000
         };
 
         Dictionary<string, (double ms, Action fn)> SFX;
@@ -818,6 +819,14 @@ namespace Twilight.Core.Sound
                 ["taborhush"] = (400, () => { for (int i = 0; i < 7; i++) hiss(i * 0.12, 0.05, "highpass", 6800, 0.004 + i * 0.0011, 0.8); tone(210, 236, 0.8, "triangle", 0.007); }),   // Элита с бубном: the jingles shiver, louder and louder, before the beat
                 ["taborbeat"] = (150, () => { tone(168, 58, 0.2, "sine", 0.05); tone(330, 150, 0.07, "triangle", 0.02); hiss(0, 0.05, "bandpass", 1500, 0.02, 0.9); hiss(0.01, 0.16, "highpass", 6500, 0.012, 0.7); }),   // the beat: a slap on the skin, a splash of jingles
                 ["taborfall"] = (400, () => { tone(240, 70, 0.16, "sawtooth", 0.016); hiss(0, 0.12, "bandpass", 900, 0.022, 0.8); Each(new double[] { 2637, 3136, 2349, 2794, 2093 }, (f, i) => tone(f, f * 0.97, 0.07, "square", 0.004, 0.08 + i * 0.07)); }),   // it falls: the skin tears, the jingles scatter over the ground
+                ["beltslip"] = (1000, () => { Each(new double[] { 0, 0.34, 0.68, 1.02, 1.3 }, (t, i) => { tone(190 + i * 14, 150, 0.07, "sawtooth", 0.01, t); tone(2093 + i * 90, 1980, 0.05, "square", 0.005, t + 0.04); tone(3136, 3040, 0.05, "triangle", 0.006, t + 0.08); }); hiss(1.3, 0.24, "highpass", 2600, 0.016, 0.8); }),   // «Дырявый пояс»: the leather creaks, the buckle clinks, the strap tears
+                ["beltfall"] = (600, () => { tone(320, 780, 0.1, "triangle", 0.018); tone(760, 300, 0.34, "sine", 0.014, 0.1); Each(new double[] { 0.1, 0.2, 0.3, 0.4 }, t => hiss(t, 0.06, "bandpass", 1500, 0.014, 1.2)); }),   // it slips out and turns over in the air
+                ["beltland"] = (500, () => { tone(120, 52, 0.18, "sine", 0.06); puff(0.12, 0.024); Each(new double[] { 880, 1318, 1976, 2637 }, (f, i) => tone(f, f * 0.985, 0.5 - i * 0.08, "triangle", 0.013 - i * 0.002, 0.02)); Each(new double[] { 0.08, 0.16, 0.24 }, t => tone(1318, 1290, 0.05, "square", 0.005, t)); }),   // sticks in the ground and quivers
+                ["beltgape"] = (800, () => { Each(new double[] { 196, 233, 175, 262, 208 }, (f, i) => { tone(f, f * 1.35, 0.13, "triangle", 0.018, i * 0.08); tone(f * 2, f * 2.6, 0.1, "sine", 0.007, i * 0.08 + 0.02); }); }),   // the foes come to look: a murmur of questions
+                ["beltgrab"] = (500, () => { hiss(0, 0.26, "bandpass", 1100, 0.04, 0.7); tone(180, 620, 0.16, "sawtooth", 0.018); tone(92, 48, 0.26, "sine", 0.06, 0.04); Each(new double[] { 659, 880, 1109, 1319 }, (f, i) => tone(f, f, 0.26, "triangle", 0.016, 0.06 + i * 0.05)); tone(2637, 2620, 0.4, "sine", 0.007, 0.22); }),   // snatched up with a swing
+                ["beltback"] = (700, () => { Each(new double[] { 0, 0.12, 0.24, 0.36, 0.48 }, (t, i) => hiss(t, 0.08, "bandpass", 900 + i * 220, 0.014, 1.2)); tone(260, 560, 0.56, "sine", 0.014); }),   // nobody came: it whirls home
+                ["beltin"] = (400, () => { tone(520, 260, 0.08, "square", 0.012); tone(130, 80, 0.12, "sine", 0.035); tone(1568, 1540, 0.12, "triangle", 0.009, 0.05); }),   // back under the belt, the buckle shuts
+                ["beltend"] = (600, () => { tone(880, 587, 0.22, "triangle", 0.011); tone(587, 440, 0.26, "sine", 0.01, 0.12); }),   // the rested arm has tired again
                 ["stareopen"] = (2000, () => { tone(58, 66, 2.3, "sine", 0.04, 0.05); tone(87, 99, 2.2, "triangle", 0.012, 0.1); tone(220, 311, 2.1, "sine", 0.005, 0.2); tone(120, 74, 0.16, "sine", 0.05); tone(94, 60, 0.18, "sine", 0.035, 0.17); }),   // «Око сумрака»: the lids part: a hum that rises for as long as they take, and the first beat of a heart
                 ["starebeat"] = (300, () => { tone(132, 80, 0.16, "sine", 0.055); tone(102, 64, 0.18, "sine", 0.04, 0.17); tone(523, 554, 0.1, "triangle", 0.007); }),   // the next beats
                 ["starelook"] = (1000, () => { puff(0.25, 0.014); tone(1175, 1175, 1.5, "sine", 0.007, 0.03); tone(1245, 1238, 1.5, "sine", 0.006, 0.05); tone(311, 311, 1.4, "triangle", 0.007, 0.03); tone(70, 70, 1.4, "sine", 0.03, 0.03); }),   // wide open: a held, uneasy ringing while it looks

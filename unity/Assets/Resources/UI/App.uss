@@ -133,6 +133,11 @@
 .slot.evo .slotin { border-color: #c9a2ff; }
 .slot.ready .slotin { border-width: 2px; border-color: #e8d2ff; }
 .slot.ready { border-color: #b07cff; }
+.slot.off { border-color: #ff9a6a; background-color: #120a1c; }
+.slot.off .slotin { border-color: rgba(0, 0, 0, 0); }
+.slot.off Image, .slot.off .lv { opacity: 0.3; }
+.slot.eager { border-color: #ffd05a; }
+.slot.eager .slotin { border-width: 2px; border-color: #fff0b0; }
 .slot Image { width: 20px; height: 20px; }
 .slot .lv {
     position: absolute; right: -3px; bottom: -4px; padding: 0; margin: 0;

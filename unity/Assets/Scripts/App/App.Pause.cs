@@ -106,7 +106,7 @@ namespace Twilight.App
         VisualElement buildList()
         {
             var ul = Div("build");
-            foreach (var w in game.weapons) ul.Add(Div("li", Pic(icon(WEAPONS[w.id].icon)), Text("n", WEAPONS[w.id].name), Text("v", JsNum.ToString(w.level))));
+            foreach (var w in armsOf(game)) ul.Add(Div("li", Pic(icon(WEAPONS[w.id].icon)), Text("n", WEAPONS[w.id].name), Text("v", JsNum.ToString(w.level))));
             foreach (var kv in game.passives) ul.Add(Div("li", Pic(icon(PASSIVES[kv.Key].icon)), Text("n", PASSIVES[kv.Key].name), Text("v", JsNum.ToString(kv.Value))));
             if (game.boons != null) foreach (var kv in game.boons) ul.Add(Div("li", Pic(icon(BOONS[kv.Key].icon)), Text("n", BOONS[kv.Key].name), Text("v", "×" + JsNum.ToString(kv.Value))));
             if (game.omens != null) foreach (var id in game.omens) ul.Add(Div("li", Pic(icon(OMENS[id].icon)), Text("n", OMENS[id].name), Text("v", "")));
@@ -316,9 +316,9 @@ namespace Twilight.App
             double pMax = CONFIG.maxPassives + chMod(game, "passives", 0, (x, v) => x + v);
             double pCount = 0; foreach (var kv in game.passives) if (!PASSIVES[kv.Key].free) pCount++;
             var box = Div(null);
-            box.Add(Text("lbl", "Оружие " + game.weapons.Count + " из " + JsNum.ToString(wMax) + " · предметы " + JsNum.ToString(pCount) + " из " + JsNum.ToString(pMax)));
+            box.Add(Text("lbl", "Оружие " + armsOf(game).Count + " из " + JsNum.ToString(wMax) + " · предметы " + JsNum.ToString(pCount) + " из " + JsNum.ToString(pMax)));
             var ul = Div("evo");
-            foreach (var w in game.weapons)
+            foreach (var w in armsOf(game))
             {
                 var W = WEAPONS[w.id];
                 VisualElement Info(string b, string i) => Div("ei", Text("b", b), Text("i", i));

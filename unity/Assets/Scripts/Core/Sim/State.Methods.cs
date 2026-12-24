@@ -94,6 +94,6 @@ namespace Twilight.Core
 
     public abstract class LureSpot : Body
     {
-        public double lureR = double.NaN, pull = double.NaN, lured = double.NaN;
+        public double lureR = double.NaN, pull = double.NaN, lured = double.NaN, stop = double.NaN;
     }
 }

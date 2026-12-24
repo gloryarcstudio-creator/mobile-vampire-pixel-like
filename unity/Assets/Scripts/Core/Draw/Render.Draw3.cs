@@ -236,6 +236,7 @@ namespace Twilight.Core
         if (T(s.altar) && !T(s.vow) && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, "#a979ff", 24);
         if (T(s.trader) && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, "#ffd54a", 24);
         if (T(s.captive) && s.captive.state == "tied" && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, "#9fe07a", 24);
+        if (s.belt != null && s.belt.st == "lie" && !s.over) edgeArrow(s.belt.x, s.belt.y, "#ffd54a", 30, WEAPONS[s.belt.w.id].icon, 1.1);   // «Дырявый пояс»: where the weapon lies
         if (T(s.cache) && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, "#ffd54a", 30, "key", 1.1);
         if (!s.over) for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) edgeArrow(c.x, c.y - 6, "#7ff0c8", 30, "charmStone"); }   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
         if (T(s.fairy) && !T(s.fairy.end) && !s.over) edgeArrow(s.fairy.x, s.fairy.y, "#b8ffc8", 24);

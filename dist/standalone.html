@@ -41,6 +41,8 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 .slot.ready{animation:evoReady 1s steps(5) infinite alternate}
 .slot.new{animation:slotNew .5s steps(5)}
 .slot.new.evo{animation:slotEvo .7s steps(7)}
+.slot.off{border-style:dashed;border-color:#ff9a6a;box-shadow:none;background:#120a1c}.slot.off img{opacity:.3;filter:grayscale(1)}.slot.off i{opacity:.4}
+.slot.eager{box-shadow:inset 0 0 0 1px #fff0b0,0 0 0 1px var(--gold),0 0 7px 2px rgba(255,208,90,.85)}
 .slot.up{animation:slotUp .45s steps(5)}
 .slot.up.ready{animation:slotUp .45s steps(5),evoReady 1s steps(5) .45s infinite alternate}
 .slot.up i{animation:slotLv .45s steps(5)}
@@ -172,7 +174,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1244,6 +1246,12 @@ const CONFIG = {
   // (+`perMin` a minute), again every `again` s as long as he moves. One who never stirred it does not find: the gaze turns
   // on the foes inside instead, `burn` × the foes' health growth and a daze of `daze` s. It shuts in `shut` s
   stare: { first: 22, every: 25, warn: 2.6, beats: 3, follow: 5, look: 1.6, grace: 0.25, again: 0.8, shut: 0.45, r: 78, h: 44, dmg: 15, perMin: 1, burn: 14, daze: 1.1 },
+  // Испытание «Дырявый пояс»: every `every` s one of the hero's weapons works loose (`slip` s, it dangles at his hip), the strap
+  // snaps and it flies `drop` behind him and sticks in the ground (`fall` s in the air). While it lies there it does not strike, and walkers
+  // within `lure` come to gape at it from `stop` off. The hero within `reach` snatches it up: `dmg` (growing with the foes'
+  // health) and a daze to all within `r`, and the rested weapon works `rate` as fast for `eager` s. Left for `wait` s
+  // (`alone`, when it is his only one) it flies home by itself (`home` s)
+  belt: { first: 40, every: 14, slip: 1.6, fall: 0.7, drop: 85, wait: 15, alone: 7, home: 0.6, reach: 17, lure: 45, stop: 17, gape: 0.6, r: 46, dmg: 12, kb: 170, daze: 0.9, rate: 1.3, eager: 5 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -3363,6 +3371,7 @@ const TIPS = {
   heels: { run: true, text: 'Твоя тень идёт по твоим следам и ранит при встрече. Не стой на месте дольше трёх секунд и не возвращайся той же тропой: обходи её сбоку или проскочи рывком' },
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
+  belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   shy:    { run: true, text: 'Кристаллы отрастили ножки и бегут от тебя! Ты быстрее: догони, пока они не выдохлись, или гони их туда, где нет врагов' },
   scars:  { run: true, text: 'Каждая рана оставляет шрам: тёмный хвост полоски здоровья не лечится ничем. Новый уровень сводит все шрамы разом, так что набирай опыт и не подставляйся' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
@@ -3512,6 +3521,7 @@ const ACHIEVEMENTS = {
   wonPouch:  { name: 'Крепкая спина',  text: 'Победи Владыку в испытании «Тяжёлая сума»', stat: 'wonPouch', goal: 1, gold: 200, chal: 'pouch' },
   wonShy:    { name: 'Догонялки',     text: 'Победи Владыку в испытании «Пугливые кристаллы»', stat: 'wonShy', goal: 1, gold: 200 },
   wonStare:  { name: 'Морская фигура', text: 'Победи Владыку в испытании «Око сумрака»', stat: 'wonStare', goal: 1, gold: 200, chal: 'stare' },
+  wonBelt:   { name: 'Затяни пояс', text: 'Победи Владыку в испытании «Дырявый пояс»', stat: 'wonBelt', goal: 1, gold: 200, chal: 'belt' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
@@ -3609,6 +3619,8 @@ const CHALLENGES = {
   shy:    { name: 'Пугливые кристаллы', text: 'Кристаллы отрастили ножки и убегают от тебя', gold: 0.25, mods: { shy: 1 } },
   // `stare`: now and then an eye opens on the ground round the hero; while it looks he must stand still (CONFIG.stare)
   stare:  { name: 'Око сумрака',      text: 'Открылось Око: замри, пока оно тебя ищет', gold: 0.3, mods: { stare: 1 } },
+  // `belt`: now and then one of his weapons falls from the hero's belt and lies on the ground till he picks it up (CONFIG.belt)
+  belt:   { name: 'Дырявый пояс',     text: 'Оружие выпадает из-за пояса: вернись и подбери', gold: 0.3, mods: { belt: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -7872,6 +7884,15 @@ const ICON_MAKERS = {
     PF.poly(p, [[3, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.5, rim: false }); PF.poly(p, [[13, 5], [8, 5], [8, 12.5]], R.blue, { flat: 0.2, rim: false });
     for (const x of [5, 9]) { PF.px(p, x, 5, '#ffffff'); PF.px(p, x + 1, 5, '#ffffff'); PF.px(p, x, 6, '#120a1c'); PF.px(p, x + 1, 6, '#ffffff'); }
     PF.px(p, 7, 9, '#120a1c'); PF.px(p, 8, 9, '#120a1c'); PF.px(p, 0, 11, '#d8cdb8'); PF.px(p, 1, 10, '#efe6d2'); PF.px(p, 0, 8, '#d8cdb8'); },
+  iBelt: p => {   // Испытание «Дырявый пояс»: a leather belt with a brass buckle, a frayed hole in it, a sword slipping out
+    PF.poly(p, [[0, 4], [16, 4], [16, 8.5], [0, 8.5]], R.leather, { bias: 0.4 }); PF.line(p, 0, 4, 15, 4, '#120a1c'); PF.line(p, 0, 9, 15, 9, '#120a1c');
+    for (const [x, y] of [[1, 3], [1, 9], [2, 3], [2, 9], [5, 3], [5, 9], [4, 3], [4, 9], [3, 3], [3, 9], [1, 4], [1, 5], [1, 6], [1, 7], [1, 8], [5, 4], [5, 5], [5, 6], [5, 7], [5, 8]]) PF.px(p, x, y, y < 6 ? R.gold[3] : R.gold[1]);
+    PF.px(p, 3, 6, R.gold[3]); PF.px(p, 4, 6, R.gold[3]);
+    PF.ellipse(p, 10.5, 6.5, 2.6, 1.8, ['#120a1c', '#120a1c', '#120a1c', '#120a1c'], { rim: false, dither: 0 });
+    for (const [x, y] of [[8, 4], [13, 5], [8, 8], [13, 8]]) PF.px(p, x, y, R.leather[3]);
+    PF.line(p, 10, 6, 10, 13, R.ice[4]); PF.line(p, 11, 6, 11, 13, R.ice[2]); PF.px(p, 10, 14, '#ffffff'); PF.px(p, 9, 13, '#120a1c'); PF.px(p, 12, 13, '#120a1c');
+    for (const y of [7, 9, 11]) { PF.px(p, 9, y, '#120a1c'); PF.px(p, 12, y, '#120a1c'); }
+    PF.line(p, 8, 2, 13, 2, R.gold[2]); PF.line(p, 10, 0, 10, 1, R.wood[2]); PF.line(p, 11, 0, 11, 1, R.wood[1]); },
   iStare: p => {   // Испытание «Око сумрака»: a wide violet eye, lashes above and below, a gold iris with a slit
     for (const [x, y, x1, y1] of [[2, 4, 1, 2], [5, 2, 4, 0], [8, 2, 8, 0], [10, 2, 11, 0], [13, 4, 14, 2], [4, 13, 3, 14], [8, 14, 8, 15], [11, 13, 12, 14]]) PF.line(p, x, y, x1, y1, '#9a5ae0');
     for (let x = 0; x < 16; x++) { const q = (x - 7.5) / 8, h = Math.round(6 * (1 - q * q)); for (let y = -h; y <= h; y++) PF.px(p, x, 8 + y, Math.abs(y) >= h ? '#c99cff' : Math.abs(y) >= h - 1 ? '#4a2478' : '#1c0c34'); }
@@ -12750,6 +12771,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    belt: null, beltT: CONFIG.belt.first, beltLast: '', belts: 0, beltGrabs: 0, beltHits: 0, beltKills: 0, beltHome: 0, beltOff: 0, beltMost: 0,   // «Дырявый пояс»: the weapon on the ground, when the next one falls, which fell last; falls, snatched up, foes struck and felled doing so, flown home by themselves, seconds without them, the most gapers
     stare: null, stareT: CONFIG.stare.first, stares: 0, stareSeen: 0, stareHits: 0, stareTurns: 0, stareFoes: 0, stareKills: 0,   // «Око сумрака»: the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
     shyRuns: 0, shyTired: 0, shyCaught: 0, shySndAt: -1e9,   // «Пугливые кристаллы»: times a crystal took to its heels, ran out of breath, was caught after it; the last patter
     scar: 0, scarSum: 0, scarPeak: 0, scarHeals: 0,   // «Шрамы»: what the scars take off the greatest health now, in all, at most, levels that healed them
@@ -13231,6 +13253,7 @@ function stepGame(s, dt, input) {
   closingSystem(s, dt);
   moonSystem(s);
   if (stareOn(s)) stareSystem(s, dt);   // «Око сумрака»
+  if (beltOn(s)) beltSystem(s, dt);   // «Дырявый пояс»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
   hungerSystem(s, dt);
   if (s.kitLeft > 0) kitSystem(s);
@@ -14675,7 +14698,7 @@ function enemySystem(s, dt) {
       const lx = lure.x - e.x, ly = lure.y - e.y, ld = Math.hypot(lx, ly) || 1, P = lure.pull || RUNE.lure.pull;
       const ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Math.hypot(ux, uy) || 1;
       vx = ux / ul * spd; vy = uy / ul * spd;
-      if (P >= 1 && ld < e.r + 4) { vx = 0; vy = 0; }   // at the double: it claws at the haze
+      if (P >= 1 && ld < (lure.stop || e.r + 4)) { vx = 0; vy = 0; }   // at the double: it claws at the haze
       lure.lured++;
     }
     if (def.eat) {   // Рудоед: a gem lying about is worth more to him than the hero
@@ -15403,6 +15426,83 @@ function stareTurn(s, w) {
   s.stareTurns++; s.stareFoes += n;
   addFx(s, { type: 'stareturn', x: w.x, y: w.y, n, t: 0, life: 0.5 });
   s.events.push('stareturn');
+}
+
+// Испытание «Дырявый пояс»: `s.belt` {st, t, w, i, x, y, x0, y0}: st 'slip' (the weapon dangles at the hero's hip), 'fall'
+// (in the air), 'lie' (sticks in the ground), 'home' (flies back). From the fall on the weapon `w` is out of s.weapons,
+// so nothing of it strikes or is drawn; `i` is the slot it goes back to. `armsOf`: all he owns, the fallen one in its slot
+const beltOn = s => chMod(s, 'belt', 0, Math.max) > 0;
+function armsOf(s) {
+  const b = s.belt;
+  if (!b || b.st === 'slip') return s.weapons;
+  const a = s.weapons.slice(); a.splice(b.i, 0, b.w);
+  return a;
+}
+// a weapon laid aside, or read from a save: what it had in the air is gone
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function beltSystem(s, dt) {
+  const C = CONFIG.belt, h = s.hero;
+  for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
+  const b = s.belt;
+  if (!b) {
+    if (s.t < s.beltT || !swapFree(s) || h.hp <= 0 || !s.weapons.length) return;
+    let i = Math.floor(s.rng() * s.weapons.length);
+    if (s.weapons.length > 1 && s.weapons[i].id === s.beltLast) i = (i + 1) % s.weapons.length;   // not the same one twice running
+    s.beltLast = s.weapons[i].id;
+    s.belt = { st: 'slip', t: 0, w: null, i, x: h.x, y: h.y, x0: h.x, y0: h.y, lured: 0, gaped: false };
+    s.events.push('beltslip');
+    return;
+  }
+  b.t += dt;
+  if (b.st === 'slip') {
+    if (b.t < C.slip || !swapFree(s)) return;
+    b.w = s.weapons.splice(b.i, 1)[0]; restWeapon(s, b.w); b.w.eagerT = 0;
+    b.st = 'fall'; b.t = 0; b.x0 = h.x; b.y0 = h.y; b.x = h.x - h.dirX * C.drop; b.y = h.y - h.dirY * C.drop;
+    s.buildVersion++; s.belts++;
+    s.events.push('beltfall');
+    return;
+  }
+  s.beltOff += dt;
+  if (b.st === 'fall') {
+    if (b.t < C.fall) return;
+    b.st = 'lie'; b.t = 0;
+    addFx(s, { type: 'beltland', x: b.x, y: b.y, t: 0, life: 0.5 });
+    s.events.push('beltland');
+  } else if (b.st === 'lie') {
+    s.beltMost = Math.max(s.beltMost, b.lured || 0);
+    if (!b.gaped && b.lured >= 4) { b.gaped = true; s.events.push('beltgape'); }
+    const dx = b.x - h.x, dy = b.y - h.y;
+    if (dx * dx + dy * dy < C.reach * C.reach && h.hp > 0 && !h.fly && mortarFree(s)) beltGrab(s, b);
+    else if (b.t >= (s.weapons.length ? C.wait : C.alone)) { b.st = 'home'; b.t = 0; b.x0 = b.x; b.y0 = b.y; s.events.push('beltback'); }
+  } else {
+    const k = Math.min(1, b.t / C.home), q = k * k;
+    b.x = b.x0 + (h.x - b.x0) * q; b.y = b.y0 + (h.y - b.y0) * q;
+    if (k >= 1) { s.beltHome++; beltIn(s, b); s.events.push('beltin'); }
+  }
+}
+// back in its slot
+function beltIn(s, b) {
+  s.weapons.splice(b.i, 0, b.w); b.w.cd = Math.min(b.w.cd || 0, 0.2);
+  s.belt = null; s.beltT = s.t + CONFIG.belt.every; s.buildVersion++;
+}
+// he snatches it up with a swing right round: those who gaped at it fly aside, dazed
+function beltGrab(s, b) {
+  const C = CONFIG.belt, src = s.dmgSrc, dmg = C.dmg * enemyHpMul(s);
+  let n = 0;
+  s.dmgSrc = b.w.id;
+  forEnemiesNear(s, b.x, b.y, C.r, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0) return;
+    const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg, dx / d, dy / d, C.kb);
+    n++;
+    if (e.dead) s.beltKills++;
+    else if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, C.daze);
+  });
+  s.dmgSrc = src;
+  s.beltGrabs++; s.beltHits += n; b.w.eagerT = C.eager;
+  addFx(s, { type: 'beltgrab', x: b.x, y: b.y, n, id: b.w.id, t: 0, life: 0.6 });
+  beltIn(s, b);
+  s.events.push('beltgrab');
 }
 
 // Испытание «Тесный круг»: the dusk closes round the spot where the run began. The next ring shows `warn` s ahead
@@ -21410,9 +21510,10 @@ function nearestTo(s, x, y, r, skip, seen) {
   return best;
 }
 
-function weaponSystem(s, dt) {
+function weaponSystem(s, dt0) {
   const h = s.hero, st = s.stats;
   for (const w of s.weapons) {
+    const dt = w.eagerT > 0 ? dt0 * CONFIG.belt.rate : dt0;   // «Дырявый пояс»: rested on the ground, it works faster
     const ws = w.st, n0 = s.projectiles.length;
     s.dmgSrc = w.id;
     switch (WEAPONS[w.id].kind || w.id) {
@@ -21797,6 +21898,8 @@ function runeLures(s) {
   if (wf && !wf.end) { wf.lureR = CONFIG.watch.lure; wf.pull = CONFIG.watch.pull; wf.lured = 0; (out || (out = [])).push(wf); }
   const m = s.mirage;   // Морок: the hero's double beckons too, from further off and wholly
   if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
+  const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
+  if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
   return out;
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
@@ -24821,9 +24924,9 @@ function takeOmen(s, i) {
 function getUpgradeChoices(s, n = 3, avoid = null, strict = false) {
   const pool = [], kit = !!s.kitTurn;   // Походный мешок: new items only
   const banned = new Set(s.banned || []);
-  const owned = new Set(s.weapons.flatMap(w => [w.id, WEAPONS[w.id].from]));
-  if (!kit) for (const w of s.weapons) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
-  if (!kit && s.weapons.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
+  const arms = armsOf(s), owned = new Set(arms.flatMap(w => [w.id, WEAPONS[w.id].from]));
+  if (!kit) for (const w of arms) if (w.level < WEAPONS[w.id].max && !banned.has(w.id)) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, weight: 10 });
+  if (!kit && arms.length < chMod(s, 'weapons', CONFIG.maxWeapons, Math.min))   // «Аскет»: one weapon only
     for (const id in WEAPONS) if (!owned.has(id) && !WEAPONS[id].evolved && !banned.has(id)) pool.push({ kind: 'weapon', id, level: 1, weight: 8 });
   const pCount = Object.keys(s.passives).filter(id => !PASSIVES[id].free).length;   // `free` items take no slot
   for (const id in PASSIVES) {
@@ -24874,7 +24977,7 @@ function boonPool(s) {
 // Evolutions available right now: a maxed weapon whose partner passive is owned
 function getEvolutions(s) {
   const out = [];
-  for (const w of s.weapons) {
+  for (const w of armsOf(s)) {
     if (w.level < WEAPONS[w.id].max) continue;
     for (const id in WEAPONS_EVOLVED) {
       const ev = WEAPONS_EVOLVED[id];
@@ -24981,7 +25084,7 @@ function describeChoice(c, s) {
     if (ev) hint = `Эволюция: максимум + «${PASSIVES[ev.needs].name}»`;
   } else {
     text = def.text;
-    const owned = s ? s.weapons.map(w => w.id) : [];
+    const owned = s ? armsOf(s).map(w => w.id) : [];
     for (const wid of owned) {
       const ev = evolutionOf(wid);
       if (ev && ev.needs === c.id) { hint = `Ключ к эволюции «${WEAPONS[wid].name}»`; break; }
@@ -25008,14 +25111,14 @@ function applyUpgrade(s, c) {
     return;
   }
   if (c.kind === 'evolve') {
-    const w = s.weapons.find(x => x.id === c.from);
+    const w = armsOf(s).find(x => x.id === c.from);
     if (w) { w.id = c.id; w.level = 1; restat(s, w); w.cd = 0.2; w.blades = []; s.buildVersion++; }
     s.evolutions++;
     s.events.push('evolve'); markRun(s, 'evo', c.id);
     return;
   }
   if (c.kind === 'weapon') {
-    const w = s.weapons.find(x => x.id === c.id);
+    const w = armsOf(s).find(x => x.id === c.id);
     if (!w) addWeapon(s, c.id);
     else { w.level = c.level; restat(s, w); s.buildVersion++; }
   } else {
@@ -25023,7 +25126,7 @@ function applyUpgrade(s, c) {
     s.buildVersion++;
     recalcStats(s);
     if (c.id === 'heart') h.hp = Math.min(h.maxHp, h.hp + 20);
-    if (PASSIVES[c.id].stat === 'amount') for (const w of s.weapons) { restat(s, w); w.blades = []; }
+    if (PASSIVES[c.id].stat === 'amount') for (const w of armsOf(s)) { restat(s, w); w.blades = []; }
   }
 }
 
@@ -25033,7 +25136,7 @@ function applyUpgrade(s, c) {
 // heroes: meta.heroes lists the unlocked ids (the wanderer is always free)
 // Damage per weapon the hero holds now; an evolved weapon also counts what its base form dealt.
 function damageReport(s) {
-  const rows = s.weapons.map(w => {
+  const rows = armsOf(s).map(w => {
     const from = WEAPONS[w.id].from;
     return { id: w.id, level: w.level, dmg: Math.round((s.dmgBy[w.id] || 0) + (from ? s.dmgBy[from] || 0 : 0)) };
   });
@@ -25064,7 +25167,9 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
-  for (const w of s.weapons) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+  s.belt = s.belt && (!s.belt.w || WEAPONS[s.belt.w.id]) ? s.belt : null; s.beltT = s.beltT ?? s.t + CONFIG.belt.first; s.beltLast = s.beltLast || ''; for (const k of ['belts', 'beltGrabs', 'beltHits', 'beltKills', 'beltHome', 'beltOff', 'beltMost']) s[k] = s[k] || 0;   // «Дырявый пояс»
+  if (s.belt) { s.belt.i = Math.min(s.belt.i, s.belt.w ? s.weapons.length : s.weapons.length - 1); if (s.belt.w) restWeapon(s, s.belt.w); }
+  for (const w of s.weapons) restWeapon(s, w);
   s.jolts = []; s.joltN = s.joltN || 0; s.joltDmg = s.joltDmg || 0; s.joltKills = s.joltKills || 0; s.joltLost = s.joltLost || 0; s.joltBest = s.joltBest || 0; s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
   s.wellsOpened = s.wellsOpened || 0; s.abyssGems = s.abyssGems || 0; s.wellHealed = s.wellHealed || 0; s.blocked = s.blocked || 0; s.revenges = s.revenges || 0; s.shellTurned = s.shellTurned || 0; s.bumps = s.bumps || 0; s.bumpDmg = s.bumpDmg || 0; s.bowlBest = s.bowlBest || 0; s.beeStings = s.beeStings || 0; s.beeHops = s.beeHops || 0; s.sageDoubles = s.sageDoubles || 0; s.sageXp = s.sageXp || 0; s.sageFxAt = s.sageFxAt ?? -1e9; s.flintLit = s.flintLit || 0; s.flintFxAt = s.flintFxAt ?? -1e9; s.tempers = s.tempers || 0; s.temperBest = s.temperBest || 0; s.temperFxAt = s.temperFxAt ?? -1e9; s.foxT = s.foxT || 0; s.foxAt = s.foxAt ?? -1e9; s.foxSide = s.foxSide || 1; s.foxDodges = s.foxDodges || 0; s.soulsCaught = s.soulsCaught || 0; s.soulVolleys = s.soulVolleys || 0; s.soulFlames = s.soulFlames || 0; s.threadPegs = s.threadPegs || 0; s.threadTwangs = s.threadTwangs || 0; s.threadHits = s.threadHits || 0; s.soulFxAt = s.soulFxAt ?? -1e9; s.soulFxN = s.soulFxN || 0; s.psnOn = !!s.psnOn; s.sporePuffs = s.sporePuffs || 0; s.sporeLayers = s.sporeLayers || 0; s.sporeFull = s.sporeFull || 0; s.poisonDmg = s.poisonDmg || 0; s.poisonKills = s.poisonKills || 0; s.streak = s.streak || 0; s.streakAt = s.streakAt ?? -1e9; s.streakMark = s.streakMark || 0; s.streakBest = s.streakBest || 0; s.streakMarks = s.streakMarks || 0; s.streaks = s.streaks || 0; s.revengeDmg = s.revengeDmg || 0; s.rallied = s.rallied || 0;
   for (const id in s.passives) if (!PASSIVES[id]) delete s.passives[id];
@@ -25220,7 +25325,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -25282,7 +25387,7 @@ function witnessed(meta) {
 // ids held this run; an evolution counts its base weapon too
 function armsOfRun(s) {
   const out = new Set();
-  for (const w of s.weapons) { out.add(w.id); if (WEAPONS[w.id] && WEAPONS[w.id].from) out.add(WEAPONS[w.id].from); }
+  for (const w of armsOf(s)) { out.add(w.id); if (WEAPONS[w.id] && WEAPONS[w.id].from) out.add(WEAPONS[w.id].from); }
   return [...out];
 }
 // banked once per weapon per run, even when Вечная ночь banks the run twice
@@ -25325,7 +25430,7 @@ function chronicleEntry(s, result, day, gold) {
   let top = null, most = 0;
   for (const id in s.dmgBy || {}) if (s.dmgBy[id] > most) { most = s.dmgBy[id]; top = id; }
   return { day, r: result, h: s.heroId, m: s.mapId, t: Math.round(s.t), lv: s.level, k: s.kills, g: gold,
-    w: s.weapons.map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
+    w: armsOf(s).map(w => w.id), top, c: (s.challenges || []).slice(), dy: s.daily ? 1 : 0,
     td: Math.round(most), n: s.endless ? Math.round(s.t - s.endlessFrom) : 0, st: s.streakBest || 0, lords: s.lordsDown || 0, by: !s.ended && (!s.won || s.endless) ? s.lastHurt || null : null };   // who struck the last blow of a fall
 }
 // runs, wins and the longest run of each hero; an older save rebuilds them from the runs it still keeps
@@ -28296,6 +28401,97 @@ function createRenderer(canvas) {
     l.strokeStyle = CHAIN_IRON[0]; l.lineWidth = 3; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
     l.strokeStyle = last ? '#ffffff' : strain > 0.6 ? '#ff8a6a' : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
     l.fillStyle = CHAIN_IRON[2]; l.fillRect(Math.round(hx) - 3, Math.round(hy) - 2, 2, 1);
+  }
+  // Испытание «Дырявый пояс»: the weapon that fell, drawn by its own icon. `beltPic`: the icon at a tilt, a pale line round
+  // it if `line`; `beltGround`: the mark under it: a dent, clods, a ring at arm's reach that runs out with the time left,
+  // ripples out to where it draws the foes from; `drawBelt`: it stands in the ground, quivering at first, a glint on it,
+  // a pillar of light over it; `beltOver` (over the crowd): the weapon loose at his hip, in the air, or its outline
+  // through those who hide it, and question marks over the gapers
+  const BELT_ASK = ['111', '..1', '.11', '...', '.1.'];
+  function beltPic(id, x, y, rot, k, al, line) {
+    const sp = SP[WEAPONS[id].icon][0], out = line ? outlined(sp.n, false) : null;
+    l.save(); l.globalAlpha = al; l.translate(Math.round(x), Math.round(y)); if (rot) l.rotate(rot); if (k !== 1) l.scale(k, k);
+    if (out) l.drawImage(out, -Math.round(sp.w / 2) - 1, -Math.round(sp.h / 2) - 1);
+    l.drawImage(sp.n, -Math.round(sp.w / 2), -Math.round(sp.h / 2)); l.restore(); l.globalAlpha = 1;
+  }
+  function beltGround(s, X, Y) {
+    const b = s.belt, C = CONFIG.belt, x = Math.round(X(b.x)), y = Math.round(Y(b.y)) + 9;
+    if (b.st === 'fall') {   // its shadow runs ahead to where it will stick
+      const k = b.t / C.fall, sx = X(b.x0 + (b.x - b.x0) * k), sy = Y(b.y0 + (b.y - b.y0) * k) + 10;
+      l.globalAlpha = 0.45; pxEllipse(l, Math.round(sx), Math.round(sy), 4 + Math.round(3 * k), 2, '#120a1c');
+      l.globalAlpha = 0.5 * k; l.fillStyle = '#ffd54a'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + s.t * 3; l.fillRect(Math.round(x + Math.cos(a) * 12), Math.round(y + Math.sin(a) * 7), 2, 1); }
+      l.globalAlpha = 1; return;
+    }
+    if (b.st !== 'lie') return;
+    const wait = s.weapons.length ? C.wait : C.alone, left = Math.max(0, 1 - b.t / wait), R = Math.round(C.reach * PPU), sq = 0.62, n = 40, late = b.t > wait - 4 && Math.floor(s.t * 6) % 2 === 0;
+    for (let j = 0; j < 2; j++) {   // ripples: the crowd hears of it
+      const q = ((s.t * 0.45 + j * 0.5) % 1), r = R + (C.lure * PPU - R) * q, m = Math.round(22 + 26 * q);
+      if (b.t < C.gape) break;
+      l.fillStyle = '#ffc890'; l.globalAlpha = 0.4 * (1 - q) * Math.min(1, q * 6);
+      for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2 + j * 0.06; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * sq), 2, 1); }
+    }
+    l.globalAlpha = 0.28; pxEllipse(l, x, y, R - 2, Math.round((R - 2) * sq), '#5a3410');
+    for (let i = 0; i < n; i++) {   // the ring at arm's reach: gold for the time left
+      const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < n * left, px = Math.round(x + Math.cos(a) * R), py = Math.round(y + Math.sin(a) * R * sq);
+      l.globalAlpha = on ? 0.95 : 0.35; l.fillStyle = '#120a1c'; l.fillRect(px - 1, py, 5, 3); l.fillStyle = on ? (late ? '#ff7a4a' : '#ffd54a') : '#8a6a4a'; l.fillRect(px, py, 3, 1);
+    }
+    l.globalAlpha = 0.8; pxEllipse(l, x, y, 8, 3, '#1c1008'); l.globalAlpha = 1;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; l.fillStyle = i % 2 ? '#7a5230' : '#4e3018'; l.fillRect(Math.round(x + Math.cos(a) * 9) - 1, Math.round(y + Math.sin(a) * 4), 3, 2); }
+  }
+  function drawBelt(s, b, X, Y) {
+    const C = CONFIG.belt, x = Math.round(X(b.x)), y = Math.round(Y(b.y)), q = Math.max(0, 1 - b.t / 0.45), sh = q > 0 ? Math.sin(b.t * 60) * 0.3 * q : 0, up = Math.round(Math.sin(s.t * 3) * 1), beam = 0.16 + 0.07 * Math.sin(s.t * 4);
+    l.globalCompositeOperation = 'lighter';
+    for (const [w, h, a] of [[10, 34, 0.5], [6, 46, 0.8], [2, 58, 1]]) for (let i = 0; i < h; i += 2) { l.fillStyle = `rgba(255,214,120,${(beam * a * (1 - i / h)).toFixed(3)})`; l.fillRect(x - w / 2, y + 6 - i, w, 2); }
+    l.globalCompositeOperation = 'source-over';
+    beltPic(b.w.id, x, y - 1 + (q > 0 ? 0 : up * 0), sh, 1, 1, true);
+    l.fillStyle = '#3a2210'; l.fillRect(x - 6, y + 7, 12, 3); l.fillStyle = '#6a4424'; l.fillRect(x - 5, y + 7, 4, 1); l.fillRect(x + 1, y + 8, 4, 1);   // the earth it stands in
+    const g = (s.t * 0.8) % 1;   // the glint slides up it
+    if (g < 0.4) { const gx = x - 5 + Math.round(g / 0.4 * 9), gy = y + 5 - Math.round(g / 0.4 * 10), z = g > 0.12 && g < 0.28 ? 3 : 1; l.fillStyle = '#ffffff'; l.fillRect(gx - z, gy, z * 2 + 1, 1); l.fillRect(gx, gy - z, 1, z * 2 + 1); }
+  }
+  function beltOver(s, X, Y) {
+    const b = s.belt, C = CONFIG.belt, h = s.hero;
+    if (b.st === 'slip') {
+      const id = s.weapons[b.i].id, q = Math.min(1, b.t / C.slip), side = h.facing > 0 ? -1 : 1, x = X(h.x) + side * 8, y = Y(h.y) + 1 + 5 * q;
+      l.fillStyle = '#120a1c'; l.fillRect(Math.round(x) - side * 2 - 1, Math.round(y) - 10, 3, 6); l.fillStyle = '#a06a3a'; l.fillRect(Math.round(x) - side * 2, Math.round(y) - 10, 1, 5);   // the strap it hangs by
+      beltPic(id, x, y, side * (0.3 + 0.7 * q) + Math.sin(s.t * 15) * 0.22 * (0.4 + q), 0.75 + 0.25 * q, 1, true);
+      const g = b.t * 3.2 % 1;   // threads and studs jump off it
+      for (let i = 0; i < 3; i++) { l.fillStyle = i ? '#ffd54a' : '#c08a54'; l.globalAlpha = 1 - g; l.fillRect(Math.round(x + side * (2 + i * 3) * g * 2), Math.round(y - 8 - 7 * g + 16 * g * g + i), 2, 1); }
+      l.globalAlpha = 1; return;
+    }
+    if (b.st === 'fall' || b.st === 'home') {
+      const back = b.st === 'home', k = Math.min(1, b.t / (back ? C.home : C.fall));
+      for (let i = 3; i >= 0; i--) {   // three ghosts trail it
+        const q = Math.max(0, k - i * 0.07), e = back ? q * q : q, tx = back ? h.x : b.x, ty = back ? h.y : b.y;
+        const x = X(b.x0 + (tx - b.x0) * e), y = Y(b.y0 + (ty - b.y0) * e) - Math.sin(q * Math.PI) * (back ? 30 : 42);
+        beltPic(b.w.id, x, y, q * (back ? 12.566 : 9.425), 1, i ? 0.32 - i * 0.08 : 1, !i);
+      }
+      return;
+    }
+    beltPic(b.w.id, X(b.x), Y(b.y) - 1, 0, 1, 0.45, true);   // seen through those who crowd round it
+    let n = 0;
+    for (const e of s.enemies) {   // they wonder what it is
+      if (n >= 7 || e.dead || e.boss || e.prop || e.sleep || e.under) continue;
+      const dx = e.x - b.x, dy = e.y - b.y, d2 = dx * dx + dy * dy, near = C.stop + 12;
+      if (d2 > near * near || b.t < C.gape + 0.3) continue;
+      const p = s.t * 1.3 + e.id * 0.37, on = p % 1;
+      n++;
+      if (on > 0.62) continue;
+      const x = Math.round(X(e.x)) - 3, y = Math.round(Y(e.y)) - 22 - Math.round(Math.sin(Math.min(1, on * 5) * 1.5708) * 4);
+      l.fillStyle = '#120a1c'; l.fillRect(x - 1, y - 1, 8, 12);
+      l.fillStyle = '#ffe9a0'; for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (BELT_ASK[r][c] === '1') l.fillRect(x + c * 2, y + r * 2, 2, 2);
+    }
+  }
+  // the rested weapon is quick in his hand: gold sparks circle him and rise, fewer as it wears off
+  function beltEager(s, X, Y) {
+    let q = 0; for (const w of s.weapons) q = Math.max(q, w.eagerT || 0);
+    if (!(q > 0) || s.over) return;
+    const x = X(s.hero.x), y = Y(s.hero.y) + 8, n = 3 + Math.ceil(q);
+    for (let i = 0; i < n; i++) {
+      const p = (s.t * 1.1 + i / n) % 1, a = i * 2.4 + s.t * 4, r = 13 - 4 * p;
+      l.globalAlpha = Math.min(1, q) * (1 - p); l.fillStyle = i % 3 ? '#ffd54a' : '#fff6d0';
+      l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.45 - 26 * p), i % 3 ? 1 : 2, 2);
+    }
+    l.globalAlpha = 1;
   }
   // Испытание «Око сумрака»: an eye on the ground round the hero. `stareOpen`: how far its lids are apart, 0..1: a third a
   // beat while it opens, wide as it looks. The first pass, under everything: the dark between the lids, the iris with the
@@ -31268,6 +31464,7 @@ function createRenderer(canvas) {
     }
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
+    if (s.belt) beltGround(s, X, Y);   // «Дырявый пояс»
     // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
     // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it
     if (s.place) {
@@ -32126,6 +32323,7 @@ function createRenderer(canvas) {
     }
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
+    if (s.belt && s.belt.st === 'lie') actors.push({ beltS: s.belt, x: s.belt.x, y: s.belt.y });   // «Дырявый пояс»
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
     if (s.sail && !s.sail.ride && s.sail.end !== 'wreck') actors.push({ sailB: s.sail, x: s.sail.x, y: s.sail.y - CONFIG.bog.foot });
     for (const m of s.helms) if (m.st !== 'lie') actors.push({ helmF: m, x: m.x, y: m.y - CONFIG.bog.foot });
@@ -32596,6 +32794,7 @@ function createRenderer(canvas) {
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
+      if (a.beltS) { drawBelt(s, a.beltS, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
         if (sx < -30 || sy < -50 || sx > W + 30 || sy > H + 30) continue;
@@ -33872,6 +34071,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.belt && s.belt.st === 'lie') light(X(s.belt.x), Y(s.belt.y), 46, 0.8);   // «Дырявый пояс»: the weapon gleams in the dark
         if (s.stare) { const o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (const i of [-1, 0, 1]) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st === 'look' ? 0.75 : 0.5) * Math.min(1, o * 2)); }   // «Око сумрака» glows
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
@@ -33965,6 +34165,7 @@ function createRenderer(canvas) {
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
+          else if (f.type === 'beltgrab') light(X(f.x), Y(f.y), CONFIG.belt.r * PPU, 0.9 * (1 - f.t / f.life));   // «Дырявый пояс»
           else if (f.type === 'starehit') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // «Око сумрака»
           else if (f.type === 'swapland') { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
@@ -34005,6 +34206,8 @@ function createRenderer(canvas) {
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
+    if (s.belt && !s.over) beltOver(s, X, Y);   // «Дырявый пояс»
+    if (s.beltGrabs) beltEager(s, X, Y);
     drawCharms(s, X, Y);
     drawRanks(s, X, Y);
     drawFrights(s, X, Y);
@@ -34832,6 +35035,25 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'beltland') {   // «Дырявый пояс»: it sticks in the ground: a ring of dust, clods thrown up
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y) + 9, r = 6 + 20 * Math.sqrt(k);
+        l.globalAlpha = 0.7 * (1 - k); l.fillStyle = '#c8a878';
+        for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * 0.5), i % 3 ? 2 : 3, 2); }
+        l.globalAlpha = 1 - k * k; l.fillStyle = '#6a4424';
+        for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.5, v = 10 + i % 3 * 5; l.fillRect(Math.round(x + Math.cos(a) * v * k * 1.6), Math.round(y + Math.sin(a) * v * k * 0.7 - (20 + i % 2 * 10) * k * (1 - k) * 2), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'beltgrab') {   // snatched up: a gold swing right round, the weapon held up over the hero
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y) + 4, R = CONFIG.belt.r * PPU, go = Math.min(1, k / 0.45), a = 1 - k, h0 = -Math.PI / 2 + go * Math.PI * 2, n = 120;
+        l.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < n; i++) {   // the blade's wake, brightest at its head
+          const q = i / n, g = h0 - q * Math.min(Math.PI * 1.7, go * Math.PI * 2), fade = (1 - q) * a;
+          if (fade < 0.04) continue;
+          for (const [r, wd, al, c] of [[R * 0.64, 9, 0.1, '255,170,70'], [R * 0.79, 8, 0.2, '255,214,120'], [R * 0.93, 4, 0.7, '255,246,208']]) { l.fillStyle = `rgba(${c},${(al * fade).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(g) * r - wd / 2), Math.round(y + Math.sin(g) * r * 0.72 - wd / 2), wd, wd); }
+        }
+        l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = a * 0.8; l.strokeStyle = '#ffd54a'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, R * (0.4 + 0.6 * go), R * (0.4 + 0.6 * go) * 0.72, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1; l.globalAlpha = 1;
+        const z = k < 0.2 ? 1 + 5 * k : 2 - Math.min(1, (k - 0.2) * 1.2);
+        beltPic(f.id, X(s.hero.x), Y(s.hero.y) - 24 - 8 * Math.min(1, k * 3), 0, z, k > 0.75 ? (1 - k) * 4 : 1, true);
       } else if (f.type === 'starehit') {   // «Око сумрака»: the gaze strikes him: a red bolt out of the dark above, a ring at his feet
         const k = f.t / f.life, x = X(f.x), y = Y(f.y), a = 1 - k;
         for (const [c, wd, al] of [['60,0,20', 7, 0.5], ['255,70,60', 4, 0.9], ['255,230,210', 1, 1]]) {
@@ -36867,6 +37089,7 @@ function createRenderer(canvas) {
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);
+    if (s.belt && s.belt.st === 'lie' && !s.over) edgeArrow(s.belt.x, s.belt.y, '#ffd54a', 30, WEAPONS[s.belt.w.id].icon, 1.1);   // «Дырявый пояс»: where the weapon lies
     if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);
     if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
@@ -38346,6 +38569,14 @@ function createAudio() {
     taborhush: [400, () => { for (let i = 0; i < 7; i++) hiss(i * 0.12, 0.05, 'highpass', 6800, 0.004 + i * 0.0011, 0.8); tone(210, 236, 0.8, 'triangle', 0.007); }],   // Элита с бубном: the jingles shiver, louder and louder, before the beat
     taborbeat: [150, () => { tone(168, 58, 0.2, 'sine', 0.05); tone(330, 150, 0.07, 'triangle', 0.02); hiss(0, 0.05, 'bandpass', 1500, 0.02, 0.9); hiss(0.01, 0.16, 'highpass', 6500, 0.012, 0.7); }],   // the beat: a slap on the skin, a splash of jingles
     taborfall: [400, () => { tone(240, 70, 0.16, 'sawtooth', 0.016); hiss(0, 0.12, 'bandpass', 900, 0.022, 0.8); [2637, 3136, 2349, 2794, 2093].forEach((f, i) => tone(f, f * 0.97, 0.07, 'square', 0.004, 0.08 + i * 0.07)); }],   // it falls: the skin tears, the jingles scatter over the ground
+    beltslip: [1000, () => { [0, 0.34, 0.68, 1.02, 1.3].forEach((t, i) => { tone(190 + i * 14, 150, 0.07, 'sawtooth', 0.01, t); tone(2093 + i * 90, 1980, 0.05, 'square', 0.005, t + 0.04); tone(3136, 3040, 0.05, 'triangle', 0.006, t + 0.08); }); hiss(1.3, 0.24, 'highpass', 2600, 0.016, 0.8); }],   // «Дырявый пояс»: the leather creaks, the buckle clinks, the strap tears
+    beltfall: [600, () => { tone(320, 780, 0.1, 'triangle', 0.018); tone(760, 300, 0.34, 'sine', 0.014, 0.1); [0.1, 0.2, 0.3, 0.4].forEach(t => hiss(t, 0.06, 'bandpass', 1500, 0.014, 1.2)); }],   // it slips out and turns over in the air
+    beltland: [500, () => { tone(120, 52, 0.18, 'sine', 0.06); puff(0.12, 0.024); [880, 1318, 1976, 2637].forEach((f, i) => tone(f, f * 0.985, 0.5 - i * 0.08, 'triangle', 0.013 - i * 0.002, 0.02)); [0.08, 0.16, 0.24].forEach(t => tone(1318, 1290, 0.05, 'square', 0.005, t)); }],   // sticks in the ground and quivers
+    beltgape: [800, () => { [196, 233, 175, 262, 208].forEach((f, i) => { tone(f, f * 1.35, 0.13, 'triangle', 0.018, i * 0.08); tone(f * 2, f * 2.6, 0.1, 'sine', 0.007, i * 0.08 + 0.02); }); }],   // the foes come to look: a murmur of questions
+    beltgrab: [500, () => { hiss(0, 0.26, 'bandpass', 1100, 0.04, 0.7); tone(180, 620, 0.16, 'sawtooth', 0.018); tone(92, 48, 0.26, 'sine', 0.06, 0.04); [659, 880, 1109, 1319].forEach((f, i) => tone(f, f, 0.26, 'triangle', 0.016, 0.06 + i * 0.05)); tone(2637, 2620, 0.4, 'sine', 0.007, 0.22); }],   // snatched up with a swing
+    beltback: [700, () => { [0, 0.12, 0.24, 0.36, 0.48].forEach((t, i) => hiss(t, 0.08, 'bandpass', 900 + i * 220, 0.014, 1.2)); tone(260, 560, 0.56, 'sine', 0.014); }],   // nobody came: it whirls home
+    beltin: [400, () => { tone(520, 260, 0.08, 'square', 0.012); tone(130, 80, 0.12, 'sine', 0.035); tone(1568, 1540, 0.12, 'triangle', 0.009, 0.05); }],   // back under the belt, the buckle shuts
+    beltend: [600, () => { tone(880, 587, 0.22, 'triangle', 0.011); tone(587, 440, 0.26, 'sine', 0.01, 0.12); }],   // the rested arm has tired again
     stareopen: [2000, () => { tone(58, 66, 2.3, 'sine', 0.04, 0.05); tone(87, 99, 2.2, 'triangle', 0.012, 0.1); tone(220, 311, 2.1, 'sine', 0.005, 0.2); tone(120, 74, 0.16, 'sine', 0.05); tone(94, 60, 0.18, 'sine', 0.035, 0.17); }],   // «Око сумрака»: the lids part: a hum that rises for as long as they take, and the first beat of a heart
     starebeat: [300, () => { tone(132, 80, 0.16, 'sine', 0.055); tone(102, 64, 0.18, 'sine', 0.04, 0.17); tone(523, 554, 0.1, 'triangle', 0.007); }],   // the next beats
     starelook: [1000, () => { puff(0.25, 0.014); tone(1175, 1175, 1.5, 'sine', 0.007, 0.03); tone(1245, 1238, 1.5, 'sine', 0.006, 0.05); tone(311, 311, 1.4, 'triangle', 0.007, 0.03); tone(70, 70, 1.4, 'sine', 0.03, 0.03); }],   // wide open: a held, uneasy ringing while it looks
@@ -38439,7 +38670,7 @@ function createAudio() {
   const BUSY = new Set(['toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const CUE = { beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -39310,7 +39541,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'samTea', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -39319,7 +39550,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', snowmen: 's:snowmanM', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -40451,7 +40682,7 @@ function showOmen() {
 }
 
 function buildList() {
-  const items = game.weapons.map(w => [WEAPONS[w.id], w.level])
+  const items = armsOf(game).map(w => [WEAPONS[w.id], w.level])
     .concat(Object.entries(game.passives).map(([id, lv]) => [PASSIVES[id], lv]))
     .concat(Object.entries(game.boons || {}).map(([id, n]) => [BOONS[id], '×' + n]))
     .concat((game.omens || []).map(id => [OMENS[id], '']));
@@ -40496,6 +40727,15 @@ function forkHud(g) {
   const F = CONFIG.omen.fork, k = g.fork;
   return g.forkMight > 0 ? ['fork might', 'Дорога меча', g.t + g.forkMight, F.might.t] : g.forkWeak > 0 ? ['fork mend', 'Удары слабее', g.t + g.forkWeak, F.mend.t]
     : k && k.got < 0 && k.t < F.life - F.sink ? ['fork', 'Распутье', g.t - k.t + F.life - F.sink, F.life - F.sink] : null;
+}
+// Испытание «Дырявый пояс»: the row while a weapon works loose, lies on the ground (seconds till it comes home by itself)
+// and, last of all the rows (`rest`), how long the rested one strikes faster
+function beltHud(g, rest) {
+  const C = CONFIG.belt, b = g.belt;
+  if (rest) { let q = 0; for (const w of g.weapons) q = Math.max(q, w.eagerT || 0); return q > 0 ? ['belt eager', 'Бьёт чаще', g.t + q, C.eager] : null; }
+  if (!b || b.st === 'home') return null;
+  const wait = g.weapons.length ? C.wait : C.alone;
+  return b.st === 'slip' ? ['belt', 'Пояс расползается', g.t + Math.max(0, C.slip - b.t), C.slip] : ['belt lost', 'Подбери оружие', g.t + wait - (b.st === 'lie' ? b.t : 0), wait];
 }
 // Испытание «Око сумрака»: the row under the HUD while the eye opens (seconds till it looks) and while it looks
 function stareHud(g) {
@@ -40691,7 +40931,7 @@ function evoList() {
   const known = evolutionsKnown(meta), wMax = chMod(game, 'weapons', CONFIG.maxWeapons, Math.min);
   const pMax = CONFIG.maxPassives + chMod(game, 'passives', 0, (x, v) => x + v);
   const pCount = Object.keys(game.passives).filter(id => !PASSIVES[id].free).length;
-  const rows = game.weapons.map(w => {
+  const arms = armsOf(game), rows = arms.map(w => {
     const W = WEAPONS[w.id];
     if (W.evolved) return `<li class="ok"><img src="${icon(W.icon)}" alt=""><span><b>${W.name}</b><i>Уже переродилось</i></span></li>`;
     const evId = Object.keys(WEAPONS_EVOLVED).find(k => WEAPONS_EVOLVED[k].from === w.id), E = WEAPONS_EVOLVED[evId];
@@ -40702,7 +40942,7 @@ function evoList() {
       + `<img class="${has ? '' : 'off'}" src="${icon(P.icon)}" alt="${P.name}" title="${P.name}"><em>→</em>`
       + `<img src="${armPic(evId, !known.includes(evId), 2)}" alt="${known.includes(evId) ? E.name : '???'}" title="${known.includes(evId) ? E.name : '???'}"></li>`;
   }).join('');
-  return `<p class="lbl">Оружие ${game.weapons.length} из ${wMax} · предметы ${pCount} из ${pMax}</p><ul class="evo">${rows}</ul>`;
+  return `<p class="lbl">Оружие ${arms.length} из ${wMax} · предметы ${pCount} из ${pMax}</p><ul class="evo">${rows}</ul>`;
 }
 // what the hero's stats add up to right now: shrine, hero, items and challenges together
 // what an item card changes for this hero, as the pause «Герой» tab counts it: «Скорость −12% → −2%» for the warden.
@@ -41153,8 +41393,9 @@ function updateHud() {
       const k = cls + (lv >= max ? ' max' : '') + (was && !(key in was) ? ' new' : was && was[key] < lv ? ' up' : '');
       return `<span class="slot${k}" data-k="${key}"><img src="${icon(ic)}" alt=""><i>${lv}</i></span>`;
     };
-    $('slots').innerHTML = g.weapons.map(w => { const W = WEAPONS[w.id];
-      return slot('w:' + w.id, W.icon, w.level, W.max || 99, W.evolved ? ' evo' : ready.has(w.id) ? ' ready' : ''); }).join('') +
+    const off = g.belt && g.belt.w;   // «Дырявый пояс»: the slot of the weapon on the ground is empty, the rested one glows
+    $('slots').innerHTML = armsOf(g).map(w => { const W = WEAPONS[w.id];
+      return slot('w:' + w.id, W.icon, w.level, W.max || 99, w === off ? ' off' : (W.evolved ? ' evo' : ready.has(w.id) ? ' ready' : '') + (w.eagerT > 0 ? ' eager' : '')); }).join('') +
       Object.entries(g.passives).map(([id, lv]) => slot('p:' + id, PASSIVES[id].icon, lv, PASSIVES[id].max || 99, ' p')).join('');
   }
   const dk = Math.max(0, g.dashCd || 0) / (g.dashMax || CONFIG.dash.cd);   // Рывок: the dark sweep shrinks as the dash comes back
@@ -41191,7 +41432,7 @@ function updateHud() {
   }
   // a map event that runs for a while: its name and the seconds left, the line drains to its end. The banner names it
   // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
-  const eye = stareHud(g), ev = eye ? eye   // «Око сумрака»: first of all, it is short
+  const eye = stareHud(g) || beltHud(g, false), ev = eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
     : inMortar(g) ? ['mortar', 'Ступа', g.hero.fly.end, CONFIG.props.mortar.t]   // Летучая ступа: how long he is up yet
     : g.sword && (g.sword.st === 'up' || g.sword.st === 'hold') ? ['sword', `Меч · ${g.sword.kills}`, g.t + CONFIG.props.sword.t - (g.sword.st === 'hold' ? g.sword.t : 0), CONFIG.props.sword.t]   // Меч-кладенец: how many it has felled, how long he holds it yet
     : g.seine ? ['seine', `Невод · ${g.seine.n}`, g.seine.st === 'drag' ? g.t - g.seine.t + CONFIG.props.seine.t : g.seine.st === 'cast' ? g.t + CONFIG.props.seine.t : g.t, CONFIG.props.seine.t]   // Невод: how many it holds, how long before it bursts
@@ -41221,7 +41462,7 @@ function updateHud() {
     : g.chalk ? ['chalk', 'Меловой круг', g.t + g.chalk.t, CONFIG.props.chalk.t]   // Обережный мел: how long the circle holds yet
     : g.cache ? ['cache', 'Тайник', g.t + g.cache.t, CONFIG.props.key.t]   // Ржавый ключ: how long the cache waits yet
     : g.sman && g.sman.st === 'ball' ? ['snowman', 'Снежный ком', g.t - g.sman.idle + CONFIG.snowman.life, CONFIG.snowman.life]   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
-    : moonHud(g) || closeHud(g) || forkHud(g);   // Распутье, last of all: how long the strength or the weakness lasts, or how long the stone stands yet   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
+    : moonHud(g) || closeHud(g) || forkHud(g) || beltHud(g, true);   // Распутье, last of all: how long the strength or the weakness lasts, or how long the stone stands yet   // Кровавая луна: how long it shines yet   // Тесный круг: how soon the dusk closes in, how long it is closing yet   // Песчаная ладья: how long it waits, how long the ride lasts yet   // Сторожевой костёр: how long yet to hold it
   $('evbar').hidden = !ev;
   if (ev) {
     const left = Math.max(0, ev[2] - g.t), txt = ev[1].endsWith('%') ? ev[1] : `${ev[1]} · ${Math.ceil(left)} с`;
@@ -41323,7 +41564,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -41633,6 +41874,7 @@ function handleEvents() {
     else if (ev === 'pouchheavy') wantTip('pouch', 0.3);
     else if (ev === 'scar') wantTip('scars', 0.6);
     else if (ev === 'stareopen') wantTip('stare', 0.2);
+    else if (ev === 'beltland') wantTip('belt', 0.1);
     else if (ev === 'shyrun') wantTip('shy', 0.1);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);
