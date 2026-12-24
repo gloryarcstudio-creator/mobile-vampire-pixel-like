@@ -618,6 +618,7 @@ namespace Twilight.Core
             + (!double.IsNaN(a.tossAt) && s.t - a.tossAt < a.tossDur ? Round(Sin(PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
             + (a.state == "ringrush" && !ice ? Round(Sin(PI * Max(0, Min(1, 1 - (a.stateT - ENEMIES["shewolf"].howl.on) / ENEMIES["shewolf"].howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
             + (surge && !T(a.state) ? Round(Sin(PI * a.surgeT / CONFIG.elite.traits["tabor"].surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
+            + (a.toySt == "run" && !ice ? Round(Abs(Sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits["toy"].run) : 0)   // Заводная элита: hopping along while the spring is strong
             + (a.swapFly && s.swap != null ? Round(Sin(PI * Min(1, s.swap.t / CONFIG.elite.traits["swap"].air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
@@ -640,12 +641,13 @@ namespace Twilight.Core
           if (a.elite) {
             var eheave = T(d.roll) && a.state == "heave" && !ice;
             var k = (sz.w > 24 ? 1.5 : 2) * (Or(a.grow, 1)); var list = SP[eheave ? "yetiHeave" : d.sprite]; var im = list[((hfr % list.Count) + list.Count) % list.Count];   // Ненасытная элита grows on its meals
-            var eflip = T(a.state) && a.state != "cast" ? a.cdx < 0 : h.x < a.x;
+            bool whirl = a.toySt == "spin" && !ice;   // Заводная элита: spinning like a top
+            var eflip = whirl ? Cos(s.t * 24) < 0 : T(a.state) && a.state != "cast" ? a.cdx < 0 : h.x < a.x;
             var img = a.flash > 0 ? (eflip ? im.wf : im.wn) : ice ? icy(eflip ? im.f : im.n) : (eflip ? im.f : im.n);
             var tr = a.trait; var tc = Or(ELITE_GLOW[tr], "255,210,80");
             glow(sx, sy, Round(26 * (Or(a.grow, 1))), ("rgba(" + (tc) + ",A)"), (tr == "volatile" ? 0.4 + Sin(s.t * 11) * 0.18 : 0.35 + Sin(s.t * 6) * 0.1));
             var gq = tr == "glutton" ? Max(0, 1 - (s.t - a.gulpAt) / 0.35) : 0;   // Ненасытная элита: it swells as a meal goes down
-            double dw = Round(im.w * k * (1 + 0.2 * gq)); double dh = Round(im.h * k * (1 - 0.08 * gq)); double top = Round(sy + bob - lift - dh / 2 - (k - 1) * 4);
+            double dw = Round(im.w * k * (1 + 0.2 * gq) * (whirl ? 0.4 + 0.6 * Abs(Cos(s.t * 24)) : 1)); double dh = Round(im.h * k * (1 - 0.08 * gq)); double top = Round(sy + bob - lift - dh / 2 - (k - 1) * 4);
             if (tr == "swift" && !ice) {   // afterimages trailing away from the hero
               var ax = sx - X(h.x); var ay = sy - Y(h.y); var al = Or(Hypot(ax, ay), 1);
               foreach (var (o, al2) in new (double, double)[] { (10, 0.18), (5, 0.32) }) {
@@ -672,6 +674,8 @@ namespace Twilight.Core
                 l.globalAlpha = 1;
               }
             }
+            if (a.toySt == "run" || a.toySt == "rest") toyKey(Round(sx + (eflip ? 1 : -1) * dw * 0.3) + (a.toySt == "rest" && !ice ? Floor(s.t * 20) % 2 : 0), Round(top + dh * 0.5), eflip ? 1 : -1, a.toyKey);   // Заводная элита: the key in her back
+            if (whirl) toyWhirl(s, sx, top, im.w * k, dh, false);
             if (d.ghost) l.globalAlpha = 0.85;
             if (T(d.chainBall)) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, eflip, false, k);
             l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
@@ -694,6 +698,7 @@ namespace Twilight.Core
             }
             if (tr == "tabor") tabDrum(s, a, sx, top, dw, eflip, ice);   // Элита с бубном: the tambourine in its hand
             if (tr == "leech" && a.sipXp > 0 && !ice) leechBelly(s, a, sx, top, dw, dh);   // Элита-пиявка: the light it drank
+            if (whirl) toyWhirl(s, sx, top, im.w * k, dh, true);
             if (tr == "burr") burrHide(s, a, sx, top, dw, dh, ice);   // Репейная элита: its burrs, bristling as it winds up
             if (tr == "ward" && a.ward > 0) {   // a shimmering bubble, as thick as the shield is full
               var f = a.ward / a.wardMax; var rx = dw / 2 + 4; var ry = dh / 2 + 3; var cy = top + dh / 2;

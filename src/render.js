@@ -4862,6 +4862,77 @@ function createRenderer(canvas) {
       l.fillStyle = b ? '#fff6c8' : '#ffc83c'; l.fillRect(Math.round(x + Math.cos(an) * rx) - 1, Math.round(y + Math.sin(an) * ry) - 1, 2, 2);
     }
   }
+  // Заводная элита: the brass key in her back. `p`: how far it has turned (its bow is seen edge-on twice a turn), dir: the side it sticks out on
+  const BRASS = ['#3a2208', '#b06c20', '#e0a038', '#ffd36a', '#fff2b8'];
+  function toyKey(x, y, dir, p) {
+    const hh = Math.round(11 * Math.abs(Math.cos(p))), lit = Math.sin(p) > 0 ? 3 : 2, bx = x + dir * 11, x0 = Math.min(x, bx);
+    l.fillStyle = BRASS[0]; l.fillRect(x0 - 1, y - 2, 13, 5);
+    l.fillStyle = BRASS[2]; l.fillRect(x0, y - 1, 11, 3); l.fillStyle = BRASS[4]; l.fillRect(x0, y - 1, 11, 1);
+    if (hh < 4) {   // edge-on: a bar
+      l.fillStyle = BRASS[0]; l.fillRect(bx - 3, y - hh - 2, 7, hh * 2 + 5);
+      l.fillStyle = BRASS[lit]; l.fillRect(bx - 2, y - hh - 1, 5, hh * 2 + 3); l.fillStyle = BRASS[4]; l.fillRect(bx - 2, y - hh - 1, 2, hh * 2 + 3);
+      return;
+    }
+    for (const o of [-1, 1]) {   // two rings, one above the shaft and one below
+      const cy = y + o * Math.round(hh * 0.7), ry = Math.max(2, Math.round(hh * 0.55));
+      pxEllipse(l, bx, cy, 7, ry + 1, BRASS[0]); pxEllipse(l, bx, cy, 6, ry, BRASS[lit]); pxEllipse(l, bx, cy, 2, Math.max(1, ry - 2), BRASS[0]);
+      l.fillStyle = BRASS[4]; l.fillRect(bx - 3, cy - ry + 1, 4, 1);
+    }
+  }
+  // her dial on the ground: a ring of notches; the hero's run round her lays a bright arc along it, from where he began to where
+  // he is, and when it comes to the red stop the spring breaks. With no arc yet, three sparks run round it: this way
+  function toyDial(s, e, X, Y) {
+    const T = CONFIG.elite.traits.toy, h = s.hero, d = Math.hypot(h.x - e.x, h.y - e.y), cx = X(e.x), cy = Y(e.y) + 7, R = (e.r + 11) * PPU, F = 0.66;
+    if (cx < -R - 4 || cy < -R - 4 || cx > W + R + 4 || cy > H + R + 4) return;
+    const at = a => { const c = Math.cos(a), n = Math.sin(a), r = R / Math.hypot(c, n / F); return [Math.round(cx + c * r), Math.round(cy + n * r)]; };   // on the ray from her, so the arc ends towards him
+    const A = Math.abs(e.toyA), q = Math.min(1, A / (T.turns * Math.PI * 2)), vis = Math.max(0.25, Math.min(1, 1.6 - d / T.near));
+    l.globalAlpha = 0.75 * vis;
+    for (let i = 0; i < 24; i++) { const [x, y] = at(i / 24 * Math.PI * 2), big = i % 6 === 0; l.fillStyle = BRASS[0]; l.fillRect(x - 2, y - 1, big ? 5 : 4, big ? 5 : 4); l.fillStyle = big ? BRASS[3] : BRASS[2]; l.fillRect(x - 1, y, big ? 3 : 2, big ? 3 : 2); }
+    if (A > 0.02) {
+      const n = Math.ceil(A / 0.07), sg = e.toyA > 0 ? 1 : -1, hot = q > 0.75 && Math.floor(s.t * 12) % 2 === 0, c = hot ? '#ffffff' : q > 0.75 ? '#ff8a3c' : q > 0.5 ? '#ffb43c' : '#ffd84a';
+      { const [x, y] = at(e.toyB + sg * (T.turns * Math.PI * 2 - A)), z = q > 0.6 ? 1 + Math.floor(s.t * 8) % 2 : 1;   // the stop: how far he has to go yet
+        l.globalAlpha = 1; l.fillStyle = '#2a0608'; l.fillRect(x - 4 - z, y - 7 - z, 8 + z * 2, 13 + z * 2); l.fillStyle = '#ff4a3a'; l.fillRect(x - 3 - z, y - 6 - z, 6 + z * 2, 11 + z * 2); l.fillStyle = '#ffd0c0'; l.fillRect(x - 2, y - 5, 2, 9); }
+      for (let i = 0; i <= n; i++) { const [x, y] = at(e.toyB - sg * A * i / n); l.fillStyle = BRASS[0]; l.fillRect(x - 3, y - 2, 6, 6); }
+      for (let i = 0; i <= n; i++) { const [x, y] = at(e.toyB - sg * A * i / n); l.fillStyle = c; l.fillRect(x - 2, y - 1, 4, 4); if (i % 3 === 0) { l.fillStyle = '#fff6c8'; l.fillRect(x - 1, y - 1, 2, 1); } }
+      const [x, y] = at(e.toyB);   // its head, towards the hero
+      l.fillStyle = BRASS[0]; l.fillRect(x - 4, y - 3, 9, 9); l.fillStyle = '#ffffff'; l.fillRect(x - 3, y - 2, 7, 7); l.fillStyle = c; l.fillRect(x - 1, y, 3, 3);
+    } else if (d < T.near * 1.5) {
+      l.globalAlpha = vis;
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const [x, y] = at(s.t * 1.9 + j / 3 * Math.PI * 2 - i * 0.13); l.fillStyle = i ? BRASS[4 - i] : '#ffffff'; l.fillRect(x - 1, y, 4 - i, 4 - i); }
+    }
+    l.globalAlpha = 1;
+  }
+  // the whirl round her as she spins: three rings of streaks, wide at the top, and dust at her foot
+  function toyWhirl(s, x, top, dw, dh, front) {
+    for (let j = 0; j < 4; j++) {
+      const y = top + dh * (0.25 + j * 0.23), rx = dw * (0.78 - j * 0.12), ph = s.t * 19 + j * 1.7;
+      for (let i = 0; i < 14; i++) {
+        const an = front ? i / 14 * Math.PI : Math.PI + i / 14 * Math.PI, k = ((an - ph) / (Math.PI * 2) % 1 + 1) % 1;
+        if (k > 0.55) continue;
+        l.globalAlpha = 0.85 * (1 - k / 0.55); l.fillStyle = j % 2 ? '#ffd36a' : '#fff6d8';
+        l.fillRect(Math.round(x + Math.cos(an) * rx) - 2, Math.round(y + Math.sin(an) * rx * 0.26), 4, 2);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // the spring breaks: the key flies up turning, cogs scatter, the spring itself springs out
+  function toyCog(x, y, r, a, c) {
+    l.fillStyle = BRASS[0]; for (let i = 0; i < 6; i++) { const b = a + i / 6 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(b) * (r + 1)) - 1, Math.round(y + Math.sin(b) * (r + 1)) - 1, 3, 3); }
+    pxEllipse(l, x, y, r, r, c); l.fillStyle = BRASS[0]; l.fillRect(x - 1, y - 1, 2, 2);
+  }
+  function toyBurstFx(f, X, Y) {
+    const x = X(f.x), y = Y(f.y), t = f.t, gone = Math.min(1, (f.life - t) / 0.3), fall = (v, w) => Math.min(8, v * t + 190 * t * t * w);
+    if (t < 0.3) { const k = t / 0.3; l.strokeStyle = `rgba(255,232,150,${(0.9 * (1 - k)).toFixed(3)})`; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y + 4, 10 + 40 * k, (10 + 40 * k) * 0.62, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1; }
+    l.globalAlpha = gone;
+    for (let i = 0; i < 9; i++) {
+      const a = hash(i, f.seed) * Math.PI * 2, v = 26 + hash(i + 9, f.seed) * 44, up = -70 - hash(i + 20, f.seed) * 60, dy = fall(up, 1.1);
+      toyCog(Math.round(x + Math.cos(a) * v * t), Math.round(y - 6 + Math.sin(a) * v * t * 0.6 + dy), 2 + i % 3, a + t * 9, BRASS[1 + i % 3]);
+    }
+    const sx = x + f.dir * 34 * t, sy = y - 10 + fall(-150, 1);   // the spring, stretched out and shaking
+    for (let i = 0; i < 12; i++) { const w = 3 + Math.sin(t * 30) * 1.5; l.fillStyle = i % 3 === 0 ? '#fff6d8' : '#c8d0e0'; l.fillRect(Math.round(sx + Math.sin(i * 1.6) * 4) - 2, Math.round(sy - 14 + i * w), 4, 2); }
+    toyKey(Math.round(x - f.dir * 44 * t), Math.round(y - 14 + fall(-190, 1)), f.dir, t * 22);
+    l.globalAlpha = 1;
+  }
   // a foe that lost its footing (thrown, knocked off the beat): three little stars wheel over its head
   function dazeStars(x0, y0, t, z = 1) {   // `z`: twice the size over an elite
     for (let i = 0; i < 3; i++) {
@@ -4875,7 +4946,7 @@ function createRenderer(canvas) {
 
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+  const ELITE_GLOW = { toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -4896,6 +4967,7 @@ function createRenderer(canvas) {
     burr:     ['#d878d8', ['.1.1.', '..1..', '.111.', '11111', '.111.']],   // a burr with its tuft
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
+    toy:      ['#ffce5a', ['11.11', '1.1.1', '11.11', '..1..', '..1..']],   // a wind-up key
     swap:     ['#8af0f4', ['.1...', '1111.', '.....', '.1111', '...1.']],   // two arrows passing each other
   };
   function eliteSign(tr, x, y) {
@@ -5449,6 +5521,8 @@ function createRenderer(canvas) {
         l.lineWidth = 1;
       }
     }
+
+    for (const e of s.enemies) if (e.trait === 'toy' && !e.dead && (e.toySt === 'run' || e.toySt === 'rest') && !e.under && !e.blink && !(s.freezeT > 0)) toyDial(s, e, X, Y);   // Заводная элита
 
     // Элита-пиявка: its ring on the ground (the ellipse the sim checks): a faint crimson wash, a dashed rim creeping round;
     // while it drinks the wash throbs darker and specks of light run in from the rim to it
@@ -7188,6 +7262,7 @@ function createRenderer(canvas) {
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
         + (surge && !a.state ? Math.round(Math.sin(Math.PI * a.surgeT / CONFIG.elite.traits.tabor.surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
+        + (a.toySt === 'run' && !ice ? Math.round(Math.abs(Math.sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits.toy.run) : 0)   // Заводная элита: hopping along while the spring is strong
         + (a.swapFly && s.swap ? Math.round(Math.sin(Math.PI * Math.min(1, s.swap.t / CONFIG.elite.traits.swap.air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
@@ -7210,12 +7285,13 @@ function createRenderer(canvas) {
       if (a.elite) {
         const heave = d.roll && a.state === 'heave' && !ice;
         const k = (sz.w > 24 ? 1.5 : 2) * (a.grow || 1), list = SP[heave ? 'yetiHeave' : d.sprite], im = list[((hfr % list.length) + list.length) % list.length];   // Ненасытная элита grows on its meals
-        const flip = a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
+        const whirl = a.toySt === 'spin' && !ice;   // Заводная элита: spinning like a top
+        const flip = whirl ? Math.cos(s.t * 24) < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
         glow(sx, sy, Math.round(26 * (a.grow || 1)), `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
         const gq = tr === 'glutton' ? Math.max(0, 1 - (s.t - a.gulpAt) / 0.35) : 0;   // Ненасытная элита: it swells as a meal goes down
-        const dw = Math.round(im.w * k * (1 + 0.2 * gq)), dh = Math.round(im.h * k * (1 - 0.08 * gq)), top = Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4);
+        const dw = Math.round(im.w * k * (1 + 0.2 * gq) * (whirl ? 0.4 + 0.6 * Math.abs(Math.cos(s.t * 24)) : 1)), dh = Math.round(im.h * k * (1 - 0.08 * gq)), top = Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4);
         if (tr === 'swift' && !ice) {   // afterimages trailing away from the hero
           const ax = sx - X(h.x), ay = sy - Y(h.y), al = Math.hypot(ax, ay) || 1;
           for (const [o, al2] of [[10, 0.18], [5, 0.32]]) {
@@ -7242,6 +7318,8 @@ function createRenderer(canvas) {
             l.globalAlpha = 1;
           }
         }
+        if (a.toySt === 'run' || a.toySt === 'rest') toyKey(Math.round(sx + (flip ? 1 : -1) * dw * 0.3) + (a.toySt === 'rest' && !ice ? Math.floor(s.t * 20) % 2 : 0), Math.round(top + dh * 0.5), flip ? 1 : -1, a.toyKey);   // Заводная элита: the key in her back
+        if (whirl) toyWhirl(s, sx, top, im.w * k, dh, false);
         if (d.ghost) l.globalAlpha = 0.85;
         if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, false, k);
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
@@ -7262,6 +7340,7 @@ function createRenderer(canvas) {
           l.strokeStyle = '#ffffff'; l.lineWidth = 2;
           l.beginPath(); l.moveTo(sx, cy); l.lineTo(Math.round(sx + Math.cos(b) * R * 0.85), Math.round(cy + Math.sin(b) * R * 0.68)); l.stroke(); l.lineWidth = 1;
         }
+        if (whirl) toyWhirl(s, sx, top, im.w * k, dh, true);
         if (tr === 'burr') burrHide(s, a, sx, top, dw, dh, ice);   // Репейная элита: its burrs, bristling as it winds up
         if (tr === 'tabor') tabDrum(s, a, sx, top, dw, flip, ice);   // Элита с бубном: the tambourine in its hand
         if (tr === 'leech' && a.sipXp > 0 && !ice) leechBelly(s, a, sx, top, dw, dh);   // Элита-пиявка: the light it drank
@@ -8345,6 +8424,7 @@ function createRenderer(canvas) {
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
         for (const r of s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
+        for (const e of s.enemies) if (e.trait === 'toy' && !e.dead && !e.under && !e.blink && e.toySt !== 'done') light(X(e.x), Y(e.y), e.toySt === 'spin' ? 46 : 34, e.toySt === 'spin' ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
         for (const e of s.enemies) if (e.trait === 'tabor' && !e.dead && !e.under && !e.blink) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits.tabor.hush ? 0.6 : 0.35);   // Элита с бубном: the gleam of its jingles
         for (const e of s.enemies) if (e.trait === 'leech' && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5);   // Элита-пиявка: the light it drank glows in it
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
@@ -8400,6 +8480,7 @@ function createRenderer(canvas) {
           else if (f.type === 'starehit') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // «Око сумрака»
           else if (f.type === 'swapland') { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
           else if (f.type === 'leechspill') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+          else if (f.type === 'toyburst') light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));   // Заводная элита
           else if (f.type === 'yokeheal') light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));   // Коромысло
           else if (f.type === 'hat' || f.type === 'hatoff') light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
           else if (f.type === 'cuckoo') light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));
@@ -8853,6 +8934,8 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * Q - z), 2, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'toyburst') {   // Заводная элита: her spring breaks
+        toyBurstFx(f, X, Y);
       } else if (f.type === 'yokeheal') {   // Коромысло: living water
         yokeHealFx(s, f, X, Y);
       } else if (f.type === 'yokehit') {   // …the wave breaks over a foe

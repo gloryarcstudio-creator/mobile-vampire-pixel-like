@@ -690,6 +690,12 @@ namespace Twilight.Core
         public double bow = double.NaN;
         public double grace = double.NaN;
         public double whiff = double.NaN;
+        public double run = double.NaN;
+        public double touch = double.NaN;
+        public double turns = double.NaN;
+        public double legs = double.NaN;
+        public double leg = double.NaN;
+        public double kb = double.NaN;
     }
 
     public sealed partial class CfgGold

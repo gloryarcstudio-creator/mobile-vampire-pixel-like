@@ -61,6 +61,7 @@ namespace Twilight.Core
                     if (e.stepCd > 0) e.stepCd -= dt;
                     continue;
                 }
+                if (e.toySt == "spin") { toySpin(s, e, dt); continue; }   // Заводная элита with her spring broken: whirling through the crowd
                 if (T(e.blink)) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
@@ -80,6 +81,7 @@ namespace Twilight.Core
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
                     * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits["tabor"].still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
+                    * (e.trait == "toy" ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
                     * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
                     * (s.yearSeason == 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back

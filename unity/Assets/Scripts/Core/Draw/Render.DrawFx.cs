@@ -465,6 +465,8 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * R), Round(cy + Sin(a) * R * Q - z), 2, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "toyburst") {   // Заводная элита: her spring breaks
+            toyBurstFx(f, X, Y);
           } else if (f.type == "yokeheal") {   // Коромысло: living water
             yokeHealFx(s, f, X, Y);
           } else if (f.type == "yokehit") {

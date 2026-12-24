@@ -89,6 +89,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    toyBreaks: 0, toyRuns: 0, toyHits: 0, toyKills: 0,   // Заводная элита: springs broken, runs of the whirl, foes it struck and felled
     waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
@@ -833,6 +834,7 @@ const taborable = d => !(d.thief || d.egg || d.burrow || d.dive || d.latch || d.
 // who keeps time with it: a plain foe in the open that walks at the hero of its own accord (no thief, egg, singing face, crawler, flier on the dive, elk)
 const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub && !o.net
   && !d.thief && !d.egg && !d.song && !d.chain && !d.dive && !d.elk && !d.final; };
+const toyable = d => shackleable(d) && !(d.charge || d.float || d.ranged || d.rides || d.jab || d.elk || d.gaze || d.toss || d.moth || d.howl);   // Заводная элита: one that simply walks at the hero, so her pace is seen
 const leechable = d => !(d.thief || d.egg);   // Элита-пиявка: not a magpie or an egg
 const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
 const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.float || d.wobble || d.ghost);   // Элита-метательница: one that walks the ground
@@ -844,7 +846,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !(o.quiltN > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -863,6 +865,7 @@ function makeElite(s, e, force) {
   if (id === 'burr') { e.burrCd = T.first; e.burrT = 0; }
   if (id === 'tabor') { e.tabCd = T.first; e.tabW = -1; }
   if (id === 'swap') { e.swapCd = T.first; e.swapT = 0; e.swapFly = false; }
+  if (id === 'toy') { e.toySt = 'rest'; e.toyT = T.first; e.toyA = 0; e.toyB = 0; e.toyOn = false; e.toyKey = 0; e.toyLeg = 0; e.toyUx = 0; e.toyUy = 0; e.toyEnd = -1e9; }
   if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
@@ -1130,6 +1133,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'leech') leechStep(s, e, T, dt);
   else if (e.trait === 'tabor') taborStep(s, e, T, dt);
   else if (e.trait === 'swap') swapStep(s, e, T, dt);
+  else if (e.trait === 'toy') toyStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -1369,6 +1373,95 @@ function swapSystem(s, dt) {
   forEnemiesNear(s, h.x, h.y, 45, o => { if (!o.dead && !o.prop && o !== e) s.swapCrowd++; });
   addFx(s, { type: 'swapland', x: h.x, y: h.y, ex: w.x0, ey: w.y0, sprite: e ? ENEMIES[e.type].sprite : 'slime', t: 0, life: 0.5 });
   s.events.push('swapland');
+}
+// Заводная элита: e.toySt says what she does ('run' while the spring drives her, 'rest' while the key winds itself up, 'spin'
+// with the spring broken, 'done' after), e.toyT how long yet, e.toyKey how far the key has turned (for the eye). e.toyA is how
+// far round her the hero has run (radians, the sign says which way), e.toyB the bearing from her to him where that turn ends
+function toyPace(e) {
+  const T = CONFIG.elite.traits.toy;
+  if (e.toySt === 'done') return 1;
+  if (e.toySt !== 'run') return 0;
+  return Math.min(T.slow + (T.fast - T.slow) * e.toyT / T.run, CONFIG.hero.speed * T.cap / e.speed);
+}
+function toyStep(s, e, T, dt) {
+  if (e.toySt === 'spin' || e.toySt === 'done') return;
+  const h = s.hero, dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy), was = Math.abs(e.toyA);
+  if (!(e.dazeT > 0) && !(e.trapT > 0)) {   // held fast, the spring holds too
+    e.toyKey += dt * (e.toySt === 'run' ? -2.4 * (0.4 + e.toyT / T.run) : 9);
+    if ((e.toyT -= dt) <= 0) {
+      e.toySt = e.toySt === 'run' ? 'rest' : 'run'; e.toyT = e.toySt === 'run' ? T.run : T.rest;
+      if (inSight(s, e)) s.events.push(e.toySt === 'run' ? 'toygo' : 'toywind');
+    }
+  }
+  const on = d < T.near && d > e.r + T.touch && h.hp > 0 && !s.over && !h.fly && !e.under && !e.blink && inSight(s, e);
+  if (on) {
+    const b = Math.atan2(dy, dx);
+    if (e.toyOn) {
+      let da = b - e.toyB;
+      if (da > Math.PI) da -= Math.PI * 2; else if (da < -Math.PI) da += Math.PI * 2;
+      if (Math.abs(da) < 0.35) { e.toyA += da; e.toyKey += da * 2; }
+    }
+    e.toyB = b;
+  } else if (e.toyA !== 0) e.toyA -= Math.sign(e.toyA) * Math.min(was, T.back * dt);
+  e.toyOn = on;
+  const full = T.turns * Math.PI * 2, now = Math.abs(e.toyA), q = Math.floor(now / full * 4);
+  if (now >= full) { toyBreak(s, e, T); return; }
+  if (q > Math.floor(was / full * 4)) s.events.push('toyk' + q);   // a quarter of the way: a click, each higher than the last
+}
+function toyBreak(s, e, T) {
+  e.toySt = 'spin'; e.toyLeg = 0; e.toyT = 0; e.toyOn = false; e.kbx = e.kby = 0; e.state = null; e.spr = null;
+  e.toyEnd = s.t + T.legs * T.leg + T.daze; s.toyBreaks++;
+  addFx(s, { type: 'toyburst', x: e.x, y: e.y, r: e.r, dir: e.toyA > 0 ? 1 : -1, seed: e.id % 97, t: 0, life: 1.1 });
+  s.events.push('toyburst');
+}
+// whom her whirl strikes: a plain foe in the open
+const toyHits = o => !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.thrall && !o.calm && !o.hurl && !o.net && !o.bub;
+// which way (of 16) the most of them stand; she stays on the screen
+function toyAim(s, e, T) {
+  const h = s.hero, len = T.speed * T.leg * 0.7, near = [];
+  forEnemiesNear(s, e.x, e.y, len + e.r, o => { if (o !== e && toyHits(o)) near.push(o); });
+  let best = Math.atan2(h.y - e.y, h.x - e.x), top = -1;   // nobody anywhere: past the hero
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a);
+    if (Math.abs(e.x + ux * len - h.x) > s.view.w / 2 - 6 || Math.abs(e.y + uy * len - h.y) > s.view.h / 2 - 6) continue;
+    let n = 0;
+    for (const o of near) { const dx = o.x - e.x, dy = o.y - e.y, al = dx * ux + dy * uy; if (al > 0 && al < len + e.r && Math.abs(dy * ux - dx * uy) < e.r + o.r + 2) n++; }
+    if (n > top) { top = n; best = a; }
+  }
+  return best;
+}
+function toySpin(s, e, dt) {
+  const T = CONFIG.elite.traits.toy;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (e.toyT <= 0) {
+    if (e.toyLeg >= T.legs) {   // run out: she topples over
+      e.toySt = 'done'; e.dazeT = Math.max(e.dazeT || 0, T.daze);
+      addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.7, r: 7, t: 0, life: 0.45 });
+      s.events.push('toystop');
+      return;
+    }
+    const a = toyAim(s, e, T);
+    e.toyLeg++; e.toyT = T.leg; e.toyUx = Math.cos(a); e.toyUy = Math.sin(a); s.toyRuns++;
+    s.events.push('toyspin');
+  }
+  e.toyT -= dt;
+  const v = T.speed * (0.4 + 0.6 * Math.max(0, e.toyT) / T.leg), src = s.dmgSrc, k0 = s.kills, hit = [];
+  e.x += e.toyUx * v * dt; e.y += e.toyUy * v * dt;
+  forEnemiesNear(s, e.x, e.y, e.r + 14, o => {
+    if (o === e || !toyHits(o) || o.toyN === s.toyRuns) return;
+    if (Math.hypot(o.x - e.x, o.y - e.y) < e.r + o.r + 2) hit.push(o);
+  });
+  if (!hit.length) return;
+  s.dmgSrc = null;
+  for (const o of hit) {
+    const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy) || 1;
+    o.toyN = s.toyRuns; s.toyHits++;
+    damageEnemy(s, o, Math.max(T.dmg, o.maxHp * T.foe), dx / d, dy / d, T.kb);
+  }
+  s.dmgSrc = src; s.toyKills += s.kills - k0;
+  s.events.push('toybump');
 }
 // Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
 // scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
@@ -1834,6 +1927,7 @@ function enemySystem(s, dt) {
       if (e.stepCd > 0) e.stepCd -= dt;
       continue;
     }
+    if (e.toySt === 'spin') { toySpin(s, e, dt); continue; }   // Заводная элита with her spring broken: whirling through the crowd
     if (e.blink) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
@@ -1852,6 +1946,7 @@ function enemySystem(s, dt) {
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
       * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits.tabor.still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
+      * (e.trait === 'toy' ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
       * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
       * (s.yearSeason === 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
@@ -7106,12 +7201,15 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
     * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
     * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
+    * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
   if (e.net && s.seine) { seineStore(s, e, dmg); return; }   // Невод: the strands take the blow and keep it
   const armor = ENEMIES[e.type].armor;
   if (armor) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
+  const cased = e.toySt === 'run' || e.toySt === 'rest';   // Заводная элита: with the key in, her brass case takes half of it
+  if (cased) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * CONFIG.elite.traits.toy.cut)); }
   const charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
   if (charmed) {
     const kept = dmg - Math.max(1, Math.round(dmg * CONFIG.elite.traits.charm.cut));
@@ -7141,8 +7239,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
   const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
-  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
-  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor, jolt: pure, t: 0, life: crit ? 0.8 : 0.6 });
+  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
+  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased, jolt: pure, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   const rg = ENEMIES[e.type].ranged;
   if (rg && !rg.arrow && e.state === 'cast' && !tick) misfire(s, e, rg);   // Осечка: struck mid-spell, the caster loses it
@@ -12299,6 +12397,7 @@ function loadRun(json) {
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
   for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+  for (const k of ['toyBreaks', 'toyRuns', 'toyHits', 'toyKills']) s[k] = s[k] || 0;   // saves before Заводная элита (C304)
   s.swap = s.swap || null; s.swapAt = s.swapAt ?? -1e9; for (const k of ['swaps', 'swapSnaps', 'swapCrowd', 'swapHurts']) s[k] = s[k] || 0;   // saves before Элита-подменыш (C295)
   s.shackle = s.shackle || null; for (const k of ['shackles', 'shackMiss', 'shackSnaps', 'shackOpen', 'shackFall', 'shackDrag', 'shackTaut', 'shackHeld']) s[k] = s[k] || 0; s.charms = s.charms || []; for (const k of ['charmsUp', 'charmsTouched', 'charmsChipped', 'charmsFaded', 'charmGlances', 'charmCut']) s[k] = s[k] || 0;
   s.gyres = s.gyres || []; for (const k of ['gyreUp', 'gyreChips', 'gyreBroken', 'gyreRegrown', 'gyreHits']) s[k] = s[k] || 0;   // Элита в каменном вихре

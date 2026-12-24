@@ -759,6 +759,7 @@ namespace Twilight.Core
             if (!double.IsNaN(s.markId)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; } }
             foreach (var r in s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
             for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6); }   // Заговорённая элита: the stone's rune glows in the dark
+            foreach (var e in s.enemies) if (e.trait == "toy" && !e.dead && !e.under && e.blink == null && e.toySt != "done") light(X(e.x), Y(e.y), e.toySt == "spin" ? 46 : 34, e.toySt == "spin" ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "tabor" && !e.dead && !e.under && e.blink == null) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits["tabor"].hush ? 0.6 : 0.35); }   // Элита с бубном: the gleam of its jingles
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "leech" && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5); }   // Элита-пиявка: the light it drank glows in it
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "bind" && !e.dead && T(e.links) && T(e.links.Count)) for (var (l_k, i_k) = (e.links, 0); i_k < l_k.Count; i_k++) { var k = l_k[i_k];   // the chains glow in the dark
@@ -814,6 +815,7 @@ namespace Twilight.Core
               else if (f.type == "starehit") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // «Око сумрака»
               else if (f.type == "swapland") { light(X(f.x), Y(f.y), 36, 0.7 * (1 - f.t / f.life)); light(X(f.ex), Y(f.ey), 36, 0.7 * (1 - f.t / f.life)); }   // Элита-подменыш
               else if (f.type == "leechspill") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Элита-пиявка
+              else if (f.type == "toyburst") light(X(f.x), Y(f.y), 60, 0.9 * (1 - f.t / f.life));   // Заводная элита
               else if (f.type == "yokeheal") light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));   // Коромысло
               else if (f.type == "hat" || f.type == "hatoff") light(X(f.x), Y(f.y), 44, 0.8 * (1 - f.t / f.life));   // Шапка-невидимка
               else if (f.type == "cuckoo") light(X(f.x), Y(f.y) - 20, 60, 0.6 * (1 - f.t / f.life));

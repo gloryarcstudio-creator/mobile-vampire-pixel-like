@@ -225,6 +225,7 @@ namespace Twilight.Core
             return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !T(o.illusion) && !o.under && o.blink == null && !(o.riseT > 0) && o.thrall == null && o.hurl == null && o.lasso == null && o.bub == null && !o.net
                 && !T(d.thief) && !T(d.egg) && !T(d.song) && !T(d.chain) && !T(d.dive) && !T(d.elk) && !T(d.final);
         }
+        internal static bool toyable(EnemyDef d) => shackleable(d) && !(T(d.charge) || T(d.@float) || T(d.ranged) || T(d.rides) || T(d.jab) || T(d.elk) || T(d.gaze) || T(d.toss) || T(d.moth) || T(d.howl));   // Заводная элита: one that simply walks at the hero, so her pace is seen
         internal static bool leechable(EnemyDef d) => !(T(d.thief) || T(d.egg));   // Элита-пиявка: not a magpie or an egg
         internal static bool burrable(EnemyDef d) => !(T(d.burrow) || T(d.thief) || T(d.egg));   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
         internal static bool shackleable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.thief) || T(d.latch) || T(d.song) || T(d.chain) || T(d.egg));   // Кандальная элита: one that walks the ground and can be dragged

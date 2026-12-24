@@ -26,6 +26,7 @@ function loadSim() {
 // `toBall` (--to-ball): rolls the ball of snow (Снеговик) round in a ring
 // `toRug` (--to-rug): waits by a wild carpet shot down, then steps on it and flies in a curve
 // `toFoes` (--to-foes): goes at the nearest foe while he holds a hewing sword
+// `toToy` (--to-toy): round the nearest wind-up elite (Заводная элита) within 130, so her spring breaks
 // `toFork` (--to-fork): down a road of each stone of «Распутье»: the sword's, the coins', the heart's, then one stone left alone
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
 // drained bar and its spill when it falls show up in a trace
@@ -37,8 +38,13 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy) {
   const h = s.hero;
+  if (toToy && !h.fly) {
+    let e = null, bd = 130;
+    for (const q of s.enemies) { if (q.dead || q.trait !== 'toy' || (q.toySt !== 'run' && q.toySt !== 'rest')) continue; const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd) { bd = d; e = q; } }
+    if (e) { const b = Math.atan2(h.y - e.y, h.x - e.x), r = bd < 38 ? 0.7 : bd > 50 ? -0.7 : 0, x = -Math.sin(b) + Math.cos(b) * r, y = Math.cos(b) + Math.sin(b) * r, m = Math.hypot(x, y); return { x: x / m, y: y / m }; }
+  }
   if (s.stare && s.stare.st === 'look' && s.stares % 3) return { x: 0, y: 0 };   // «Око сумрака»: he stands still under two eyes of three
   if (toRug && !h.fly && s.rugs.length) {   // --to-rug: onto a wild carpet shot down (Шальной ковёр); in the air he turns with the clock
     const k = s.rugs[0], dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1; return k.t < 1.6 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d };

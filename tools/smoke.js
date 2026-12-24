@@ -136,7 +136,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 51' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 52' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 31,Дары элиты · 1 из 20' && evCodex.cards === 31 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 31,Дары элиты · 1 из 21' && evCodex.cards === 31 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -228,7 +228,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 20 && gifts.dark === 19 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 21 && gifts.dark === 20 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -967,6 +967,40 @@ const META = {
     taborCk.walk === 2 && taborCk.hush === '1.5,true,false,true,false,false,true' && taborCk.at === 1.62 && taborCk.beat === 'true,true,true,2.6,1.84,false,false,false,4' && taborCk.far >= 25 && taborCk.far <= 28
       && taborCk.again === 2 && taborCk.dz === '1,true,1.6,false,false' && taborCk.stood === 0 && taborCk.off === '0,true,false' && taborCk.scared === 'true,true'
       && /^0,0,\d+$/.test(taborCk.cnt) && +taborCk.cnt.split(',')[2] >= 6 && taborCk.ev === 'taborbeat taborfall taborhush' && taborCk.sign, JSON.stringify(taborCk));
+  // Заводная элита: stands 0.8 s, then 3 s of the spring (from twice her pace down to half), 1.1 s to wind up, and so on. The hero
+  // running three quarters round her within 85 (either way; back undoes it, staying off lets it down) breaks the spring; till then her
+  // case takes half of every blow. Then three runs of a
+  // whirl through the thickest of the crowd (half of a foe's health each, elites and he himself unharmed), 1.6 s dazed; from the
+  // break till then blows on her count double; after that she walks as any other
+  const toyCk = await game(() => {
+    const S = window.__sr, ev = [], T = S.CONFIG.elite.traits.toy;
+    const mk = () => { const g = createGame(5, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.hero.maxHp = g.hero.hp = 1e6; g.stats.crit = -1; g.view = { w: 260, h: 460 }; return g; };
+    const step = (g, n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); ev.push(...g.events.filter(v => /^toy/.test(v)).map(v => v + '@' + g.t.toFixed(1))); g.events.length = 0; } };
+    const rig = (dx = 45, dy = 0, type = 'skeleton') => { const g = mk(), h = g.hero, el = makeElite(g, S.spawnEnemy(g, type, h.x + dx, h.y + dy), 'toy'); el.hp = el.maxHp = 1e6; el.dmg = 0; return { g, h, el }; };
+    const put = (g, x, y, type = 'slime') => { const o = S.spawnEnemy(g, type, x, y); o.speed = 0; o.dmg = 0; o.hp = o.maxHp = 1000; return o; };
+    // the hero set down `da` further round her, `r` off
+    const round = ({ g, h, el }, da, r = 45, n = 1) => { for (let i = 0; i < n; i++) { const b = Math.atan2(h.y - el.y, h.x - el.x) + da; h.x = el.x + Math.cos(b) * r; h.y = el.y + Math.sin(b) * r; step(g, 1); } };
+    const out = {};
+    { const A = rig(110), v = [], sp = A.el.speed; ev.length = 0; for (let i = 0; i < 300; i++) { const x = A.el.x; step(A.g, 1); v.push(Math.abs(A.el.x - x) * 60 / sp); A.h.x = A.el.x - 110; }
+      out.pace = [v[20], v[50], v[220], v[250]].map(q => q.toFixed(1)).join(); out.beat = ev.join(' '); }
+    { const B = rig(); B.el.speed = 0; step(B.g, 1); ev.length = 0; round(B, 0.05, 45, 40); const a40 = B.el.toyA; round(B, -0.05, 45, 20); const back = B.el.toyA; round(B, 0.05, 90, 10); const off = B.el.toyA; round(B, 0.05, 11, 10); const close = B.el.toyA;
+      out.turn = [a40, back, off, close].map(q => q.toFixed(2)).join(); round(B, 0.05, 45, 1); while (B.el.toySt !== 'spin' && ev.length < 40) round(B, 0.05, 45, 1); out.clicks = ev.filter(q => !/go|wind/.test(q)).map(q => q.split('@')[0]).join(' '); out.end = B.el.toyA.toFixed(1); }
+    { const D = rig(), g = D.g; D.el.speed = 0; D.el.x = D.h.x + 45; step(g, 1); const foes = []; for (let i = 0; i < 6; i++) foes.push(put(g, D.el.x + 34 + i * 4, D.el.y - 9 + i % 3 * 9)); const lone = put(g, D.el.x - 14, D.el.y - 44), two = makeElite(g, put(g, D.el.x + 40, D.el.y + 4), 'ward'), hp2 = two.hp; two.speed = 0;
+      D.el.toyA = -6.2; D.el.toyOn = true; D.el.toyB = Math.PI; const hx = D.h.hp; ev.length = 0; round(D, -0.1, 45, 1); const x0 = D.el.x, t0 = g.t, spin = D.el.toySt; step(g, 32); const ran = D.el.x - x0 > 45 && Math.abs(D.el.y - D.h.y) < 25, hits1 = g.toyHits; const hp1 = Math.min(...foes.map(o => o.hp));
+      const h0 = D.el.hp; damageEnemy(g, D.el, 100, 0, 0, 0); const dbl = h0 - D.el.hp; step(g, 72); out.spin = [spin, ran, hits1 >= 6, hp1 >= 400 && hp1 <= 560, g.toyRuns, D.el.toySt, D.el.dazeT > 1.4, two.hp === hp2, D.h.hp === hx].join();
+      out.dbl = dbl >= 180 && dbl <= 220; step(g, 110); const h1 = D.el.hp; damageEnemy(g, D.el, 100, 0, 0, 0); const one = h1 - D.el.hp; out.one = one >= 90 && one <= 110; out.after = toyPace(D.el); out.kept = D.el.trait + D.el.toyLeg; }
+    { const E = rig(); E.el.speed = 0; for (let i = 0; i < 4; i++) put(E.g, E.el.x + 30, E.el.y + i * 6); step(E.g, 1); E.el.toyA = 6.25; E.el.toyOn = true; E.el.toyB = Math.PI; round(E, 0.1); step(E.g, 10); const L = loadRun(saveRun(E.g)); const e = L && L.enemies.find(o => o.trait === 'toy'); const st = e && e.toySt; if (L) { L.view = { w: 260, h: 460 }; step(L, 110); } out.save = [st, e && e.toySt, L && L.toyRuns].join(); }
+    { const F = rig(); F.el.speed = 0; step(F.g, 60); F.el.trapT = 5; const t = F.el.toyT; step(F.g, 30); out.held = F.el.toyT === t; F.el.trapT = 0; const h0 = F.el.hp; damageEnemy(F.g, F.el, 100, 0, 0, 0); const cut = h0 - F.el.hp; out.cased = cut >= 45 && cut <= 55 && F.g.events.includes('clank'); }
+    const cnt = {}; for (const ty of ['worm', 'boar', 'archer', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'toy') cnt[ty]++; e.dead = true; } }
+    out.cnt = Object.values(cnt).join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('toy', 2)); S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
+    return out;
+  });
+  check('Заводная элита: пружина гонит её вдвое быстрее, потом всё тише, и она встаёт завестись; корпус гасит половину удара; три четверти круга вокруг неё ломают пружину: три пролёта волчком сквозь самую гущу, враги теряют по половине здоровья, она оглушена и ранится вдвое',
+    toyCk.pace === '0.0,2.0,0.6,0.0' && toyCk.beat === 'toygo@0.8 toywind@3.8 toygo@4.9' && toyCk.turn === '2.00,1.00,0.92,0.83' && toyCk.clicks === 'toyk1 toyk1 toyk2 toyk3 toyburst toyspin' && toyCk.end === '4.7'
+      && toyCk.spin === 'spin,true,true,true,3,done,true,true,true' && toyCk.dbl && toyCk.one && toyCk.after === 1 && toyCk.cased && toyCk.kept === 'toy3' && toyCk.save === 'spin,done,3' && toyCk.held
+      && /^0,0,0,\d+$/.test(toyCk.cnt) && +toyCk.cnt.split(',')[3] >= 7 && toyCk.sign, JSON.stringify(toyCk));
   // Элита-подменыш: with the hero 34 to 125 off, on screen and free it stands still 0.9 s, two threads between them (the first
   // time 2.2 s after it comes, then every 7 s), and they fly to each other's places in 0.42 s: he is out of reach till 0.6 s after,
   // it lies dazed 0.8 s. A dash, or getting further than 150 off, breaks the threads and it is dazed 1.5 s

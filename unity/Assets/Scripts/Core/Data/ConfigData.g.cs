@@ -425,6 +425,29 @@ namespace Twilight.Core
                             daze = 0.8,
                             whiff = 1.5,
                         } },
+                        { "toy", new TraitDef
+                        {
+                            name = "Заводная элита",
+                            first = 0.8,
+                            run = 3.0,
+                            rest = 1.1,
+                            fast = 2.0,
+                            slow = 0.5,
+                            cap = 0.95,
+                            near = 85.0,
+                            touch = 4.0,
+                            back = 0.5,
+                            turns = 0.75,
+                            cut = 0.5,
+                            legs = 3.0,
+                            leg = 0.55,
+                            speed = 165.0,
+                            foe = 0.5,
+                            dmg = 20.0,
+                            kb = 210.0,
+                            daze = 1.6,
+                            frail = 1.0,
+                        } },
                     },
                 },
                 gold = new CfgGold { coinChance = 0.025, coinMin = 1.0, coinMax = 3.0, elite = 15.0, boss = 50.0, chest = new double[] { 10.0, 25.0 } },
@@ -6812,6 +6835,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она",
                 } },
+                { "toy", new TipDef
+                {
+                    run = true,
+                    text = "У элиты в спине медный ключ, и удары по ней звенят! Беги вокруг неё, пока дуга на земле не дойдёт до красной метки: пружина лопнет, и она волчком полетит по своей же толпе",
+                } },
                 { "leech", new TipDef
                 {
                     run = true,
@@ -7651,7 +7679,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 51.0,
+                    goal = 52.0,
                     gold = 200.0,
                 } },
             };

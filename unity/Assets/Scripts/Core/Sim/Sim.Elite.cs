@@ -16,7 +16,7 @@ namespace Twilight.Core
             var E = CONFIG.elite; var d = ENEMIES[e.type];
             var ids = new List<string>();
             foreach (var k in E.traits.Keys)
-                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d)) && (k != "leech" || leechable(d)) && (k != "tabor" || taborable(d)) && (k != "swap" || shackleable(d))) ids.Add(k);
+                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d)) && (k != "leech" || leechable(d)) && (k != "tabor" || taborable(d)) && (k != "swap" || shackleable(d)) && (k != "toy" || toyable(d))) ids.Add(k);
             string id = Or(force, null) ?? ids[(int)Floor(s.rng() * ids.Count)]; var Tr = E.traits[id];
             e.elite = true; e.trait = id;
             e.hp *= E.hpMul * Or(Tr.hp, 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -34,6 +34,7 @@ namespace Twilight.Core
             if (id == "rewind") { e.backCd = Tr.first; e.backT = 0; e.rwClock = 0; e.past = new List<RewindNote>(); }
             if (id == "burr") { e.burrCd = Tr.first; e.burrT = 0; }
             if (id == "tabor") { e.tabCd = Tr.first; e.tabW = -1; }
+            if (id == "toy") { e.toySt = "rest"; e.toyT = Tr.first; e.toyA = 0; e.toyB = 0; e.toyOn = false; e.toyKey = 0; e.toyLeg = 0; e.toyUx = 0; e.toyUy = 0; e.toyEnd = -1e9; }
             if (id == "swap") { e.swapCd = Tr.first; e.swapT = 0; e.swapFly = false; }
             if (id == "leech") { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
             if (id == "twins")
@@ -349,6 +350,7 @@ namespace Twilight.Core
             else if (e.trait == "leech") leechStep(s, e, Tr, dt);
             else if (e.trait == "tabor") taborStep(s, e, Tr, dt);
             else if (e.trait == "swap") swapStep(s, e, Tr, dt);
+            else if (e.trait == "toy") toyStep(s, e, Tr, dt);
             else if (e.trait == "frost")
             {   // the hero wades slow through the frost round it
                 var h = s.hero; double dx = h.x - e.x, dy = (h.y - e.y) / Tr.flat; bool inside = dx * dx + dy * dy < Tr.r * Tr.r;

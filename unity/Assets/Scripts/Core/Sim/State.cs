@@ -559,6 +559,7 @@ namespace Twilight.Core
         public double hurlKills = double.NaN;
         public double hurlDrops = double.NaN;
         public Swap swap;   // Элита-подменыш: the flight on, when he last landed, places traded, threads broken, foes round him as he landed, wounds in the second and a half after
+        public double toyBreaks = double.NaN, toyRuns = double.NaN, toyHits = double.NaN, toyKills = double.NaN;   // Заводная элита: springs broken, runs of the whirl, foes it struck and felled
         public double swapAt = double.NaN, swaps = double.NaN, swapSnaps = double.NaN, swapCrowd = double.NaN, swapHurts = double.NaN;
         public Shackle shackle;
         public double shackles = double.NaN;
@@ -1196,6 +1197,9 @@ namespace Twilight.Core
         public bool aimLock;
         public double aimX = double.NaN, aimY = double.NaN;   // Жница: the tip of her sickle's loop
         public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
+        public string toySt;   // Заводная элита: what she does: rest, run, spin, done
+        public double toyT = double.NaN, toyA = double.NaN, toyB = double.NaN, toyKey = double.NaN, toyLeg = double.NaN, toyUx = double.NaN, toyUy = double.NaN, toyEnd = double.NaN; public bool toyOn;   // …for how long yet, how far round her he has run, his bearing, the key's turn, runs of the whirl so far, which way this one goes, till when blows count double; he is near enough
+        public double toyN = double.NaN;   // …a foe: the run of a whirl that struck it last
         public double swapCd = double.NaN, swapT = double.NaN;   // Элита-подменыш: s to its next try, what is left of its winding up
         public double swordN = double.NaN;   // Меч-кладенец: the sweep that struck it last
         public double rideCd = double.NaN, pick = double.NaN, landX = double.NaN, landY = double.NaN;   // Шальной ковёр: s to its next go, whom it slides to, where it comes down
@@ -1858,6 +1862,7 @@ namespace Twilight.Core
         public double spot = double.NaN;   // Репейная элита: where on the hero the burr that fell off sat
         public double rx = double.NaN, ry = double.NaN;   // Тонкий лёд: the sheet that broke
         public double lv = double.NaN;
+        public double dir = double.NaN;   // toyburst: which way round she was wound
         public bool starve;
         public string icon;
         public string type;

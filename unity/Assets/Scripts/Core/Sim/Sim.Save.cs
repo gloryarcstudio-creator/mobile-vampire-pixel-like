@@ -96,6 +96,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.hatFace) || s.hatFace == 0) s.hatFace = 1;
             if (double.IsNaN(s.hatAt)) s.hatAt = -1e9;
             if (double.IsNaN(s.hatOff)) s.hatOff = -1e9;
+            if (double.IsNaN(s.toyBreaks)) { s.toyBreaks = 0; s.toyRuns = 0; s.toyHits = 0; s.toyKills = 0; }   // saves before Заводная элита (C304)
             if (double.IsNaN(s.swapAt)) { s.swapAt = -1e9; s.swaps = 0; s.swapSnaps = 0; s.swapCrowd = 0; s.swapHurts = 0; }   // saves before Элита-подменыш (C295)
             if (double.IsNaN(s.hatN)) { s.hatT = 0; s.hatX = 0; s.hatY = 0; s.hatN = 0; s.hatLost = 0; s.hatBest = 0; s.hatHid = 0; }
             if (double.IsNaN(s.cuckT)) s.cuckT = CONFIG.hero.cuckoo.first;   // and before the cuckoo clock (C285)

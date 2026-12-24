@@ -495,6 +495,8 @@ namespace Twilight.Core
           }
         }
 
+        foreach (var e in s.enemies) if (e.trait == "toy" && !e.dead && (e.toySt == "run" || e.toySt == "rest") && !e.under && e.blink == null && !(s.freezeT > 0)) toyDial(s, e, X, Y);   // Заводная элита
+
         // Элита-пиявка: its ring on the ground (the ellipse the sim checks): a faint crimson wash, a dashed rim creeping round;
         // while it drinks the wash throbs darker and specks of light run in from the rim to it
         if (!(s.freezeT > 0)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
