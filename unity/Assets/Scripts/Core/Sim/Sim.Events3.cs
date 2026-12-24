@@ -1098,7 +1098,7 @@ namespace Twilight.Core
         internal static void funnelSystem(Game s, double dt)
         {
           var C = CONFIG.funnel; var h = s.hero;
-          if (!T(s.funnel) && s.t >= s.funnelT) {
+          if (!T(s.funnel) && s.bkh == null && s.t >= s.funnelT) {   // (never while a barkhan stands)
             s.funnelT = s.t + C.every;
             if (s.finale && !s.endless) return;
             var a = h.moving ? Atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.2 : s.rng() * PI * 2;

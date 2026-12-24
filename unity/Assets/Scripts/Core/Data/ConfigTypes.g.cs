@@ -89,6 +89,7 @@ namespace Twilight.Core
         public CfgRick rick;
         public CfgSamovar samovar;
         public CfgSnowman snowman;
+        public CfgBarkhan barkhan;
         public CfgDrake drake;
         public CfgSundew sundew;
         public CfgDeadwood deadwood;
@@ -1659,6 +1660,36 @@ namespace Twilight.Core
         public double melt = double.NaN;
         public double thaw = double.NaN;
         public double[] gold;
+        public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgBarkhan
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double r = double.NaN;
+        public double span = double.NaN;
+        public double n = double.NaN;
+        public double near = double.NaN;
+        public double run = double.NaN;
+        public double back = double.NaN;
+        public double lane = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double carry = double.NaN;
+        public double bury = double.NaN;
+        public double slow = double.NaN;
+        public double need = double.NaN;
+        public double coin = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double sing = double.NaN;
+        public double boom = double.NaN;
+        public double awe = double.NaN;
+        public double show = double.NaN;
         public double fade = double.NaN;
     }
 
@@ -3917,6 +3948,7 @@ namespace Twilight.Core
         public bool funnel;
         public bool sail;
         public bool caravan;
+        public bool barkhan;
         public bool carrion;
         public bool plough;
         public bool longshade;

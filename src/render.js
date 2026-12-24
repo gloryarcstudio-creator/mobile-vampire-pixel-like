@@ -3767,6 +3767,103 @@ function createRenderer(canvas) {
     if (melt > 0) for (let i = 0; i < 6; i++) { const q = (s.t * 1.2 + i / 6) % 1; l.globalAlpha = 0.9 * (1 - q) * (gone ? Math.max(0, 1 - k.stT / C.fade) : melt); l.fillStyle = '#3a78c8'; l.fillRect(Math.round(sx + (hash(i, 3) - 0.5) * r * 2), Math.round(sy - G.up[2] * (1 - i / 7) + q * q * 22), 1, 3); }
     l.globalAlpha = 1;
   }
+  // Бархан: the dune with the sand still up on its crest, cut piece by piece from the picture of it whole and the one with
+  // all its sand slid down. Along the crest still standing glints run and grains blow off into the hollow; till he first sets
+  // foot on it, footprints walk along it to show the way
+  const BKH_PIC = [0, 2, 2, 4, 4];   // by which way it opens: the picture; the third and the fifth are turned over
+  function bkhCut(k, cx, cy, i0, i1, r0, r1) {   // the outline of pieces i0 to i1 between two distances from the middle (px); the horns' ends go with the first and the last
+    const C = CONFIG.barkhan, h = C.span / C.n / 2, a0 = bkhAng(k, i0) - h - (i0 === 0 ? 0.2 : 0), a1 = bkhAng(k, i1) + h + (i1 === C.n - 1 ? 0.2 : 0), m = (i1 - i0 + 1) * 4;
+    for (let j = 0; j <= m; j++) { const a = a0 + (a1 - a0) * j / m, x = cx + Math.cos(a) * r1, y = cy + Math.sin(a) * r1; if (j) l.lineTo(x, y); else l.moveTo(x, y); }
+    for (let j = m; j >= 0; j--) { const a = a0 + (a1 - a0) * j / m; l.lineTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); }
+    l.closePath();
+  }
+  const bkhShow = k => k.st === 'gone' ? Math.max(0, 1 - k.stT / CONFIG.barkhan.fade) : Math.min(1, k.t / CONFIG.barkhan.rise);
+  function bkhGround(s, X, Y) {
+    const k = s.bkh, C = CONFIG.barkhan, R = C.r * PPU, cx = Math.round(X(k.x)), cy = Math.round(Y(k.y)), sh = bkhShow(k), far = R + BARKHAN.out + 6, flip = k.o === 2 || k.o === 4;
+    if (cx < -far || cy < -far || cx > W + far || cy > H + far) return;
+    const lo = [];   // for each piece: how near the middle its sand has come; 0 all down, `far` still up
+    for (let i = 0; i < C.n; i++) lo.push(k.down.includes(i) ? 0 : far);
+    for (const z of k.pour) lo[z.i] = Math.max(0, R * (1 - z.t / C.run));
+    const pic = (n, up) => {   // the pieces that show it, neighbours as one
+      l.save(); l.beginPath();
+      for (let i = 0; i < C.n; i++) {
+        if (up ? lo[i] <= 0 : lo[i] >= far) continue;
+        let j = i; while (j + 1 < C.n && lo[j + 1] === lo[i]) j++;
+        bkhCut(k, cx, cy, i, j, up ? 6 : Math.max(6, lo[i]), up ? lo[i] : far);
+        i = j;
+      }
+      l.clip(); spr('barkhan', BKH_PIC[k.o] + n, cx, cy + Math.round((1 - Math.min(1, k.t / C.rise)) * 7), flip, false, sh * 0.96); l.restore();
+    };
+    if (k.down.length) pic(1, false);
+    if (k.down.length < C.n || k.pour.length) pic(0, true);
+    for (const z of k.pour) {   // the sand on its way: streaks running down behind the front, a pale roll at it
+      const q = Math.min(1, z.t / C.run), a = bkhAng(k, z.i), h = C.span / C.n / 2, end = z.t > C.run ? 1 - (z.t - C.run) / 0.25 : 1;
+      for (let j = 0; j < 34; j++) {
+        const b = a + (hash(j, 7) * 2 - 1) * h, u = R * (1 - q * ((j / 34 + s.t * 1.7) % 1)), L = 3 + hash(j, 3) * 5;
+        l.globalAlpha = 0.75 * end; l.fillStyle = j % 3 === 0 ? '#fdf0c8' : j % 3 === 1 ? '#8c6638' : '#ecd29c';
+        for (let m = 0; m < L; m += 2) l.fillRect(Math.round(cx + Math.cos(b) * (u + m)), Math.round(cy + Math.sin(b) * (u + m)), 1 + (j & 1), 1);
+      }
+      const r = R * (1 - q), wd = Math.max(C.lane * PPU, C.r * C.span / C.n / 2 * PPU * (1 - q)), fx = cx + Math.cos(a) * r, fy = cy + Math.sin(a) * r;
+      for (let j = -3; j <= 3; j++) { const x = fx - Math.sin(a) * wd * j / 3, y = fy + Math.cos(a) * wd * j / 3, b = 3.4 - Math.abs(j) * 0.5 + hash(j + 9, z.i) * 1.4; l.globalAlpha = 0.9 * end; pxEllipse(l, x, y + 1, b + 1, b * 0.8 + 1, '#a07844'); pxEllipse(l, x, y, b, b * 0.8, j & 1 ? '#fdf0c8' : '#ecd29c'); }
+    }
+    if (k.st === 'up' && k.got > 0) {   // what lies buried in the hollow begins to shine through, the brighter the more foes the sand has taken
+      const g = Math.min(1, k.got / C.need);
+      l.globalCompositeOperation = 'lighter'; glow(cx, cy, 10 + 16 * g, 'rgba(255,200,90,A)', (0.15 + 0.4 * g) * (0.85 + 0.15 * Math.sin(s.t * 5))); l.globalCompositeOperation = 'source-over';
+      for (let j = 0; j < Math.min(k.got, C.need); j++) {
+        const q = (s.t * 0.8 + hash(j, 11)) % 1, a = hash(j, 13) * 6.283, u = 3 + hash(j, 17) * 15 * g, x = Math.round(cx + Math.cos(a) * u), y = Math.round(cy + Math.sin(a) * u * 0.7 - q * 7);
+        l.globalAlpha = Math.sin(q * Math.PI); l.fillStyle = j % 3 ? '#ffd45a' : '#ffffff'; l.fillRect(x, y, 1, 1); if (q > 0.35 && q < 0.65) { l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3); }
+      }
+    }
+    if (k.prize === 'chest') {   // the song over, the chest comes up out of the sand in a shaft of light
+      const q = Math.min(1, k.stT / C.show), e = 1 - (1 - q) * (1 - q), py = cy - CONFIG.bog.foot * PPU, top = Math.round(54 * e);
+      l.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 3; j++) for (let m = 0; m < top; m += 3) { l.fillStyle = `rgba(255,206,110,${(0.2 * e * (1 - m / 54)).toFixed(3)})`; l.fillRect(cx - 4 - j * 4, Math.round(py) + 4 - m, 8 + j * 8, 3); }
+      glow(cx, py, 22, 'rgba(255,210,90,A)', 0.5 * e); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 0.8; pxEllipse(l, cx, py + 7, 13, 4, '#6e4a28'); l.globalAlpha = 1;
+      l.save(); l.beginPath(); l.rect(cx - 16, py - 30, 32, 38); l.clip(); spr('chest', 0, cx, py + (1 - e) * 15); l.restore();
+      for (let j = 0; j < 12; j++) { const v = hash(j, 21), p = Math.min(1, q * (1 + v)), x = (hash(j, 23) - 0.5) * 34 * p; l.globalAlpha = 1 - p; l.fillStyle = j % 2 ? '#fdf0c8' : '#d6b47a'; l.fillRect(Math.round(cx + x), Math.round(py + 5 - 26 * v * Math.sin(p * Math.PI)), 2, 2); }
+      l.globalAlpha = 1;
+    }
+    if (k.st === 'up' && k.down.length < C.n && sh >= 1) {
+      const late = k.t > C.rise + C.life - 6 && Math.floor(s.t * 6) % 2 === 0, a0 = bkhAng(k, 0), a1 = bkhAng(k, C.n - 1), at = p => a0 + (a1 - a0) * p, pc = p => Math.min(C.n - 1, Math.floor(p * C.n));
+      for (let j = 0; j < 66; j++) {   // the crest glints, a wave of light along it
+        const p = (j + 0.5) / 66; if (lo[pc(p)] < far) continue;
+        const g = Math.sin(p * 14 - s.t * 5) * 0.5 + 0.5, a = at(p);
+        l.globalAlpha = (0.25 + 0.75 * g * g) * (late ? 0.25 : 1); l.fillStyle = '#ffffff';
+        l.fillRect(Math.round(cx + Math.cos(a) * R) - (g > 0.75 ? 1 : 0), Math.round(cy + Math.sin(a) * R) - (g > 0.75 ? 1 : 0), g > 0.75 ? 2 : 1, g > 0.75 ? 2 : 1);
+      }
+      for (let j = 0; j < 30; j++) {   // grains blown off it
+        const q = (s.t * (0.5 + 0.4 * hash(j, 2)) + hash(j, 5)) % 1, p = hash(j, 9); if (lo[pc(p)] < far) continue;
+        const a = at(p) + q * 0.12, u = R - 2 - q * 22; l.globalAlpha = 0.8 * (1 - q); l.fillStyle = j % 3 ? '#ecd29c' : '#fdf0c8'; l.fillRect(Math.round(cx + Math.cos(a) * u), Math.round(cy + Math.sin(a) * u), 1, 1);
+      }
+      if (!k.down.length) for (let j = 0; j < 7; j++) {   // footprints on their way along it, from the horn nearest him
+        const h = s.hero, d0 = Math.hypot(k.x + Math.cos(a0) * C.r - h.x, k.y + Math.sin(a0) * C.r - h.y), d1 = Math.hypot(k.x + Math.cos(a1) * C.r - h.x, k.y + Math.sin(a1) * C.r - h.y);
+        const q = s.t * 0.35 % 1.25 - j * 0.045; if (q < 0 || q > 1) continue;
+        const st = Math.floor(q * 22) / 22, a = at(d0 < d1 ? st : 1 - st), sd = Math.floor(q * 22) % 2 ? 3 : -3, x = Math.round(cx + Math.cos(a) * (R + sd)), y = Math.round(cy + Math.sin(a) * (R + sd));
+        l.globalAlpha = 0.9 - j * 0.11; l.fillStyle = '#3a200c'; l.fillRect(x - 1, y - 1, 3, 3); l.fillStyle = '#fff8dc'; l.fillRect(x, y - 1, 1, 2);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // …over the foes: dust where the dune heaves up or blows away, and before each slide
+  function bkhOver(s, X, Y) {
+    const k = s.bkh, C = CONFIG.barkhan, R = C.r * PPU, cx = X(k.x), cy = Y(k.y), rise = k.t < C.rise ? Math.sin(k.t / C.rise * Math.PI) : k.st === 'gone' ? Math.sin(Math.min(1, k.stT / C.fade) * Math.PI) * 0.8 : 0;
+    if (cx < -R * 2 || cy < -R * 2 || cx > W + R * 2 || cy > H + R * 2) return;
+    if (rise > 0) for (let i = 0; i < 26; i++) {
+      const a = bkhAng(k, hash(i, 4) * C.n - 0.5), q = (s.t * 0.9 + hash(i, 6)) % 1, u = R + (hash(i, 8) - 0.4) * 26, b = 3 + 5 * q;
+      l.globalAlpha = 0.5 * rise * (1 - q); pxEllipse(l, cx + Math.cos(a) * u + q * 9, cy + Math.sin(a) * u - q * 14, b, b * 0.75, i % 3 ? '#e2c48c' : '#fbeabc');
+    }
+    for (const z of k.pour) {
+      const q = Math.min(1, z.t / C.run), a = bkhAng(k, z.i), r = R * (1 - q), end = z.t > C.run ? 1 - (z.t - C.run) / 0.25 : 1;
+      for (let i = 0; i < 9; i++) {
+        const w = (hash(i, z.i) - 0.5) * 24 * (0.5 + 0.5 * (1 - q)), v = hash(i, z.i + 20), b = 2 + 4 * v * (0.4 + q), x = cx + Math.cos(a) * (r + v * 10) - Math.sin(a) * w, y = cy + Math.sin(a) * (r + v * 10) + Math.cos(a) * w - 3 - 9 * v * Math.sin(q * Math.PI);
+        l.globalAlpha = 0.55 * end; pxEllipse(l, x, y, b, b * 0.8, i % 3 ? '#e2c48c' : '#fdf0c8');
+      }
+      for (let i = 0; i < 12; i++) { const v = hash(i, z.i + 40), p = (q * 1.6 + v) % 1, w = (hash(i, z.i + 60) - 0.5) * 26; l.globalAlpha = 0.95 * (1 - p) * end; l.fillStyle = i % 2 ? '#fdf0c8' : '#7a5430'; l.fillRect(Math.round(cx + Math.cos(a) * (r - p * 9) - Math.sin(a) * w), Math.round(cy + Math.sin(a) * (r - p * 9) + Math.cos(a) * w - 26 * p * (1 - p) * 2), 2, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+  const bkhSunk = (s, a) => a.bkhT > s.t && !a.dead ? Math.min(1, (a.bkhT - s.t) / 0.3) : 0;   // how deep a foe sits in the sand
   // …his snowballs on their way, each with flakes behind it
   function drawSmanBalls(s, X, Y) {
     const C = CONFIG.snowman;
@@ -6530,6 +6627,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.bkh) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
     if (s.sman) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
     if (s.drake) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
     if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
@@ -7366,7 +7464,8 @@ function createRenderer(canvas) {
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
-        - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0);   // Тонкий лёд: sunk to the chest
+        - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
+        - (a.bkhT > s.t && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -7767,6 +7866,15 @@ function createRenderer(canvas) {
         const rr = (s.t * 1.6 + a.phase) % 1;
         l.strokeStyle = `rgba(214,236,255,${(0.8 * (1 - rr)).toFixed(3)})`; l.lineWidth = 1;
         l.beginPath(); l.ellipse(sx, wl + 1, ww * (0.45 + rr * 0.4), 2 + rr * 2, 0, 0, Math.PI * 2); l.stroke();
+      }
+      if (a.bkhT > s.t && !ice) {   // Бархан: a heap of sand up to the waist
+        const hh = sz.h * (a.elite ? 1.7 : 1), ww = sz.w * (a.elite ? 1.7 : 1), S = Math.round(hh * 0.2 * bkhSunk(s, a)), wl = Math.round(sy + bob + hh / 2), rx = Math.round(ww * 0.5) + 1, up = Math.round(S * 0.9) + 2, dn = S + 1;
+        for (let y = -up; y <= dn; y++) {   // a low heap, lit from the left; its foot hides what is under the ground
+          const v = (y + up) / (up + dn), w = Math.round(rx * (0.35 + 0.65 * Math.sqrt(v))) - (y === dn ? 2 : 0);
+          l.fillStyle = y === dn ? '#6e4a28' : y < 1 - up ? '#fdf0c8' : v < 0.35 ? '#ecd29c' : v < 0.7 ? '#d6b47a' : '#c09a62'; l.fillRect(sx - w, wl + y, w * 2, 1);
+          const e = Math.round(w * 0.45); if (y > -up) { l.fillStyle = y === dn ? '#54361c' : v < 0.5 ? '#b48e58' : '#a07844'; l.fillRect(sx + e, wl + y, w - e, 1); }
+        }
+        for (let i = 0; i < 7; i++) { l.fillStyle = i % 2 ? '#fdf0c8' : '#8c6638'; l.fillRect(Math.round(sx + (hash(i, 3) - 0.5) * rx * 1.4), Math.round(wl + dn * 0.7 - hash(i, 8) * (up + dn) * 0.7), 1, 1); }
       }
       if (d.peck && a.state === 'peck' && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow
         const ux = a.cdx || 0, uy = a.cdy || 0, cx = sx, cy = sy + bob - lift;
@@ -8446,6 +8554,7 @@ function createRenderer(canvas) {
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
         if (s.drake) { const k = s.drake, C = CONFIG.drake, q = Math.min(1, k.heat / C.need); if (k.st === 'held') light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st === 'fly') { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Math.cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Math.sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st !== 'gone') light(X(k.x), Y(k.y) - 10, k.st === 'hatch' ? 50 : 26, (k.st === 'hatch' ? 0.85 : 0.6) * (k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
+        if (s.bkh) light(X(s.bkh.x), Y(s.bkh.y), CONFIG.barkhan.r * PPU * 1.25, 0.42 * bkhShow(s.bkh));   // Бархан: the pale sand shows in the dark
         if (s.sman && s.sman.st !== 'gone' && s.sman.st !== 'lost') { const k = s.sman, L = k.st === 'man' && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
@@ -8621,6 +8730,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
     if (s.smanBalls.length) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
+    if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
@@ -9965,6 +10075,17 @@ function createRenderer(canvas) {
         const k = f.t / f.life, r = f.r * PPU, K = s.sman, cx = K ? X(K.x) : X(f.x), cy = (K ? Y(K.y) : Y(f.y)) - r * 0.8;
         l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, r + 2 + 12 * k, r + 2 + 12 * k, 0, 0, Math.PI * 2); l.stroke();
         l.strokeStyle = '#6fb4f0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r + 4 + 14 * k, r + 4 + 14 * k, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'bkhsong') {   // Бархан: all its sand down, the dune sings: rings of sound go out, the grains dance on them
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU;
+        for (let j = 0; j < 4; j++) {
+          const q = k * 1.5 - j * 0.14; if (q <= 0 || q >= 1) continue;
+          const r = R * (1 - (1 - q) * (1 - q)), n = 90;
+          l.globalAlpha = 0.9 * (1 - q); l.strokeStyle = j % 2 ? '#fff2c0' : '#ffc860'; l.lineWidth = j ? 1 : 2; l.beginPath();
+          for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, w = r + Math.sin(a * 18 + f.t * 30) * 2.4 * (1 - q), x = cx + Math.cos(a) * w, y = cy + Math.sin(a) * w; if (i) l.lineTo(x, y); else l.moveTo(x, y); }
+          l.stroke();
+        }
+        for (let i = 0; i < 70; i++) { const a = i * 2.39996 + f.seed * 6, u = R * 0.9 * Math.sqrt((i + 1) / 70), late = k * 1.5 - u / R * 0.7; if (late <= 0 || late >= 0.8) continue; const j = Math.abs(Math.sin(late * 16)) * (1 - late / 0.8); l.globalAlpha = 1 - late / 0.8; l.fillStyle = i % 3 ? '#fdf0c8' : '#ffb84a'; l.fillRect(Math.round(cx + Math.cos(a) * u), Math.round(cy + Math.sin(a) * u - j * 9), 2, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'smanup') {   // …he stands: the whirl bursts outward
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = f.r * PPU, t = f.t;
@@ -11512,6 +11633,7 @@ function createRenderer(canvas) {
       for (const c of s.caravan.camels) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
       if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
     }
+    if (s.bkh && s.bkh.st === 'up' && !s.over) edgeArrow(s.bkh.x, s.bkh.y, '#ffe0a0', 24);   // Бархан off screen
     if (s.sman && s.sman.st === 'ball' && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, '#dff0ff', 24);   // the ball of snow off screen
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.pend && !s.over) edgeArrow(s.pend.x, s.pend.y - 10, '#c44a34', 24);   // the pendulum off screen

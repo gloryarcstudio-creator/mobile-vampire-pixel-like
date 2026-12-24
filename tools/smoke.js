@@ -132,11 +132,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 52' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 53' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -207,7 +207,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 31,Дары элиты · 1 из 21' && evCodex.cards === 31 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 32,Дары элиты · 1 из 21' && evCodex.cards === 32 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -5904,6 +5904,48 @@ const META = {
   });
   check('Снеговик: ком катится перед героем, растёт, гасит выстрелы и липнет к кому йети; оставленный встаёт снеговиком, и тот кидает снежки сперва в колдунов',
     JSON.stringify(smanCk) === '{"first":75,"up":"true:true:ball:0","roll":"true:true:true:true:true:true","turn":"true:true:true","off":"false:true","bank":true,"shove":"true:true:true:true:true","shot":"true:1:0:true:true","yeti":"true:true:true","full":"up:1:true","man":"man:true","small":"up:0:1","aim":"true:true:true:0:1:1","pace":5,"near":true,"boss":true,"bye":"gone:true:6","gone":true,"thaw":true,"tiny":"ball","lost":"lost:true:1","lost2":true,"finale":null,"forest":1000000000,"save":"man:1:1","pic":"34x38,44x52,58x68"}', JSON.stringify(smanCk));
+  // Бархан (Поющие пески, C306): from 1:15 a crescent dune heaves up, its middle 50–64 from the hero, never together with a
+  // funnel. The hero on its crest brings a piece down: the sand strikes the walker in its lane (and the one behind the crest),
+  // sweeps him to the middle and buries him for 1 s (an elite half as long, a guardian not at all and for 0.3 of it); not the
+  // one aside, nor a bat; a crystal rides along. In the hollow walkers wade at 0.35. The whole crest down, the dune sings:
+  // with six foes buried a chest, else a coin; whoever is within 80 stands for 1.8 s. In the air nothing gives way. After
+  // 36 s it is blown away. None in the finale nor in the forest; a saved run keeps it
+  const bkhCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.barkhan, foot = S.CONFIG.bog.foot, r = {}, near = (a, b, e) => Math.abs(a - b) < e;
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'bkhT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.stats.magnet = 0; g.xpNext = 1e9; g.props.length = 0; g.hero.hp = g.hero.maxHp = 1e4; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y, still = true) => { const e = S.spawnEnemy(g, t, x, y); e.riseT = 0; e.dmg = 0; if (still) e.speed = 0; e.hp = e.maxHp = 1e4; e.wob = 0; e.y = y - e.r * 0.6; return e; }, lost = e => Math.round(1e4 - e.hp);
+    const up = () => { const g = mk('dunes'); g.bkhT = g.t; step(g, 1); const k = g.bkh; k.o = 0; k.a = Math.PI / 2; k.x = 0; k.y = 0; g.hero.x = 0; g.hero.y = -90; step(g, Math.ceil(C.rise * 60) + 1); return g; };
+    const at = (g, i) => { const a = bkhAng(g.bkh, i); g.hero.x = g.bkh.x + Math.cos(a) * C.r; g.hero.y = g.bkh.y + Math.sin(a) * C.r - foot; };
+    const g0 = mk('dunes'), e0 = []; r.first = g0.bkhT; g0.bkhT = g0.t; g0.funnelT = g0.t + 0.5; step(g0, 1, e0); const d0 = Math.hypot(g0.bkh.x - g0.hero.x, g0.bkh.y - g0.hero.y - foot);
+    step(g0, 60); r.up = [e0.includes('bkhup'), d0 >= C.dist[0] - 0.1 && d0 <= C.dist[1] + 0.1, g0.bkh.st, g0.funnel === null].join(':');
+    const g1 = mk('dunes'); g1.funnelT = g1.t; step(g1, 1); g1.bkhT = g1.t; step(g1, 30); r.wait = [!!g1.funnel, g1.bkh === null].join(':');
+    const g = up(), h = g.hero, k = g.bkh, ev = [];
+    r.seg = [[0, -36], [0, -20], [0, 36], [-36, 0], [36, 0]].map(([x, y]) => bkhSeg(k, x, y)).join();
+    const a = foe(g, 'skeleton', 0, -20), side = foe(g, 'skeleton', 26, 4), bat = foe(g, 'bat', 0, -18), back = foe(g, 'skeleton', 3, -46), gem = { x: 0, y: -25, v: 1, t: 0 }; g.gems.push(gem);
+    h.x = 0; h.y = -36 - foot; step(g, 1, ev); r.slide = [k.down.length, ev.includes('bkhslide0'), k.pour.length].join(':');
+    h.y = -90; step(g, 30, ev); const M = enemyHpMul(g);
+    r.hit = [near(lost(a), C.dmg * M, 2), near(lost(back), C.dmg * M, 2), lost(side), lost(bat), Math.round(a.y + a.r * 0.6 + 20), a.dazeT > 0.5 && a.dazeT <= C.bury, a.bkhT > g.t, ev.includes('bkhhit'), k.got, g.bkhGot].join(':');
+    step(g, 20); r.gem = Math.round(Math.hypot(gem.x, gem.y)); r.done = k.pour.length;
+    for (const e of [a, side, bat, back]) e.dead = true; step(g, 1);
+    const w1 = foe(g, 'skeleton', 0, 10, false), w2 = foe(g, 'skeleton', 0, 60, false); w1.speed = w2.speed = 20; const y1 = w1.y, y2 = w2.y; step(g, 30); r.wade = near((w1.y - y1) / (w2.y - y2), C.slow, 0.06); w1.dead = w2.dead = true;
+    const el = foe(g, 'skeleton', -30, -10), bs = foe(g, 'skeleton', 28, -14); el.elite = true; bs.boss = true;
+    for (const e of [el, bs]) { const q = Math.atan2(e.y + e.r * 0.6, e.x); for (let i = 0; i < C.n; i++) { let d = Math.abs(bkhAng(k, i) - q) % (Math.PI * 2); d = Math.min(d, Math.PI * 2 - d); if (d < 0.19 && !k.down.includes(i)) { at(g, i); step(g, 1); h.x = 0; h.y = -90; } } }
+    step(g, 12); r.big = [el.dazeT > 0 && el.dazeT <= C.bury / 2, near(lost(bs), C.dmg * C.boss * M, 2), !(bs.dazeT > 0)].join(':'); el.dead = bs.dead = true;
+    const far1 = foe(g, 'skeleton', 0, 70), far2 = foe(g, 'skeleton', 0, 95), e2 = []; k.got = 0; for (let i = 0; i < C.n; i++) { at(g, i); step(g, 1, e2); } h.x = 0; h.y = -90; step(g, 60, e2); const dz = far1.dazeT; r.wait2 = g.pickups.length + ':' + g.bkh.prize; step(g, 48);
+    r.sing = [k.st, e2.includes('bkhsing'), e2.includes('bkhsong'), g.pickups.map(p => p.kind + p.v).join(), near(lost(far1), C.boom * M, 2), dz > 1, lost(far2), g.bkhWhole, g.bkhRich].join(':');
+    step(g, 60); r.gone = g.bkh === null;
+    const g2 = up(), e3 = []; g2.bkh.got = C.need; for (let i = 0; i < C.n; i++) { at(g2, i); step(g2, 1, e3); } g2.hero.x = 0; g2.hero.y = -90; step(g2, 110, e3); r.song = [e3.includes('bkhsong'), g2.pickups.map(p => p.kind).join(), g2.bkhRich, e3.filter(v => /^bkhslide/.test(v)).join('').replace(/bkhslide/g, '')].join(':');
+    const g3 = up(), e4 = []; g3.hero.fly = { v: 0, mortar: true, t: 0, end: g3.t + 9 }; const s3 = bkhSeg(g3.bkh, 0, -36); g3.hero.x = 0; g3.hero.y = -36 - foot; r.air = s3 >= 0; try { bkhSystem(g3, 1 / 60); } catch (e) { r.air = e.message; } r.air = [r.air, g3.bkh.down.length].join(':'); g3.hero.fly = null; g3.hero.y = -90;
+    g3.bkh.t = C.rise + C.life - 0.01; step(g3, 2, e4); r.blown = [g3.bkh.st, e4.includes('bkhgone'), g3.bkhLost, g3.pickups.length].join(':');
+    const g5 = mk('dunes'); g5.finale = true; g5.bkhT = g5.t; step(g5, 2); r.finale = g5.bkh; r.forest = mk('forest').bkhT;
+    const g6 = up(); at(g6, 3); step(g6, 5); const L = loadRun(saveRun(g6)); r.save = L ? [L.bkh.st, L.bkh.down.join(), L.bkh.pour.length, L.bkhCuts].join(':') : 'none';
+    const sz = (n, f) => S.renderer.sprite(n, f).width + 'x' + S.renderer.sprite(n, f).height; r.pic = [sz('barkhan', 0), sz('barkhan', 5), sz('barkhanIcon', 0)].join();
+    return r;
+  });
+  check('Бархан: герой бежит по гребню, песок сползает, бьёт и засыпает пеших врагов; весь гребень внизу — дюна поёт, за шестерых засыпанных сундук',
+    JSON.stringify(bkhCk) === '{"first":75,"up":"true:true:up:true","wait":"true:true","seg":"5,-1,-1,0,9","slide":"1:true:1","hit":"true:true:0:0:12:true:true:true:2:2","gem":6,"done":0,"wade":true,"big":"true:true:true","wait2":"0:coin","sing":"gone:true:false:coin4:true:true:0:1:0","gone":true,"song":"true:chest:1:0011223344","air":"true:0","blown":"gone:true:1:0","finale":null,"forest":1000000000,"save":"up:3:1:1","pic":"180x180,180x180,26x22"}', JSON.stringify(bkhCk));
   // Драконье яйцо (Пепельная пустошь, C288): from 0:45 an egg lies in its nest 42–60 from the hero. He steps on it and carries
   // it: it warms by 1 a second, by 5 with a fire near or an open pool of lava, by 9 with three (two count), and a burn at his feet is half as hard and
   // gives it 6. Each quarter it cracks; at 60 it leaps out and 0.9 s later bursts: a foe 30 off is thrown back, one 70 off is

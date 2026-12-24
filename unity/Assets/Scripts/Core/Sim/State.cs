@@ -377,6 +377,9 @@ namespace Twilight.Core
         public double ploughT = double.NaN;   // Обережная борозда (C246): the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
         public Plough plough;
         public double ploughN = double.NaN, ploughTaken = double.NaN, ploughGone = double.NaN, ploughRings = double.NaN, ploughHits = double.NaN, ploughKills = double.NaN, ploughBest = double.NaN;
+        public double bkhT = double.NaN;   // Бархан (C306): the next, the dune now, counters
+        public Bkh bkh;
+        public double bkhN = double.NaN, bkhCuts = double.NaN, bkhHits = double.NaN, bkhKills = double.NaN, bkhBest = double.NaN, bkhGot = double.NaN, bkhWhole = double.NaN, bkhRich = double.NaN, bkhLost = double.NaN;
         public double funnelT = double.NaN;
         public Funnel funnel;
         public double funnels = double.NaN;
@@ -1164,6 +1167,7 @@ namespace Twilight.Core
         public double tick = double.NaN, emberT = double.NaN, flung = double.NaN, @set = double.NaN;
         public List<Ember> embers;
         public double rickN = double.NaN;   // a foe the rick set alight: which rick
+        public double bkhN = double.NaN, bkhT = double.NaN;   // Бархан: the dune that has buried it; till when it is stuck
         public double smanAt = double.NaN;   // Снеговик: when the rolling ball may shove it again
         public double drakeN = double.NaN;   // Драконье яйцо: which one's fire has burnt it
         public double steamN = double.NaN;   // Самовар: which one's steam has scalded it
@@ -1510,6 +1514,19 @@ namespace Twilight.Core
         public double t = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, len = double.NaN, n = double.NaN;
         public bool hit;
     }
+    // s.bkh (Бархан): `st` up, gone; `o` which way its hollow opens, `a` the angle of it; `down` the pieces of crest fallen,
+    // `pour` the slides under way, `got` foes buried
+    public sealed partial class Bkh
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, o = double.NaN, a = double.NaN, t = double.NaN;
+        public string st;
+        public double stT = double.NaN;
+        public List<double> down;
+        public List<BkhPour> pour;
+        public double got = double.NaN, kills = double.NaN, seed = double.NaN;
+        public string prize;   // what is coming up out of the sand
+    }
+    public sealed partial class BkhPour { public double i = double.NaN, t = double.NaN; public List<double> hit; }
     // s.sman (Снеговик): `st` ball, up, man, gone, lost; `q` its size 0…1, `roll` how far it has turned, `ux, uy` the way it
     // last went, `idle` s since the hero touched it, `run` how far rolled, `tr` its furrow; the snowman's `cd` to the next
     // throw, `wind` his arm back, `at` whom he throws at

@@ -630,7 +630,8 @@ namespace Twilight.Core
             + (T(d.gaze) && a.state == "hop" && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
             + (T(d.plague) && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
             + (T(d.jab) && a.state == "fly" ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
-            - (a.swimT > 0 && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0);   // Тонкий лёд: sunk to the chest
+            - (a.swimT > 0 && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
+            - (a.bkhT > s.t && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
           if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
             var k = 1 - a.riseT / (Or(a.riseMax, CONFIG.bog.riseT)); var gy = sy + Round((double)sz.h / 2);
             l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -1033,6 +1034,7 @@ namespace Twilight.Core
             l.strokeStyle = "rgba(214,236,255," + (0.8 * (1 - rr)).toFixed(3) + ")"; l.lineWidth = 1;
             l.beginPath(); l.ellipse(sx, wl + 1, ww * (0.45 + rr * 0.4), 2 + rr * 2, 0, 0, PI * 2); l.stroke();
           }
+          if (a.bkhT > s.t && !ice) bkhHeap(s, a, sz, sx, sy, bob);   // Бархан: a heap of sand up to the waist
           if (T(d.peck) && a.state == "peck" && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow
             double ux = Or(a.cdx, 0), uy = Or(a.cdy, 0), cx = sx, cy = sy + bob - lift;
             for (int i = -1; i <= 1; i++) {

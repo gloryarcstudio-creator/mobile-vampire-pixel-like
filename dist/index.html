@@ -173,7 +173,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.barkhan{--ev:#ffd488}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1453,6 +1453,18 @@ const CONFIG = {
   snowman: { first: 75, every: 140, dist: [34, 50], rise: 0.5, life: 40, r: [4.5, 9], full: 420, bank: 2, gale: 1.5, yeti: 0.3, heavy: 0.18, steer: 12,
              nudge: 8, shove: 95, chill: 1.2, again: 0.6, leave: 2.5, least: 0.2, up: 0.9, dur: [12, 30], gap: [1.3, 0.6], reach: [90, 125], dmg: [14, 26],
              splash: [12, 18], fly: 0.42, windup: 0.22, kb: 55, elite: 0.6, boss: 0.3, melt: 0.15, thaw: 4, gold: [4, 12], fade: 0.9 },
+  // Поющие пески: Бархан. Every `every` s (from `first`) a crescent dune heaves up over `rise` s, its middle `dist` from
+  // the hero (ahead of him if he walks), its hollow open to one of five sides. Its crest is an arc `r` from the middle,
+  // `span` radians long, of `n` pieces. Where he runs along it (within `near`) a piece gives way: the sand slides to the
+  // middle in `run` s and strikes each walker in its lane (`lane` wide at the least, from `back` behind the crest on) for
+  // `dmg` (× the foes' health growth, elites `elite` of it, guardians `boss`), carries it along (`carry` of its own pace)
+  // and buries it to the waist: it can't step for `bury` s (elites half). Loose crystals ride down with it. In the hollow
+  // walkers wade at `slow`. The whole crest down, the dune sings: every foe within `sing` takes `boom` and stands
+  // listening for `awe` s, and if its sand has struck `need` foes or more (each counted once) a chest comes up out of it
+  // in `show` s, else a coin of `coin`. Not brought down in `life` s, it is blown away. It never stands together with a
+  // funnel. Placed by a hash of the run's seed. Not in the finale
+  barkhan: { first: 75, every: 150, dist: [50, 64], rise: 1.1, life: 36, r: 36, span: 3.6, n: 10, near: 8, run: 0.55, back: 14, lane: 6, dmg: 12, kb: 20, carry: 0.6, bury: 1,
+             slow: 0.35, need: 6, coin: 4, elite: 0.6, boss: 0.3, sing: 80, boom: 18, awe: 1.8, show: 0.9, fade: 1.6 },
   // Пепельная пустошь: Драконье яйцо. Every `every` s (from `first`) a dragon's egg lies in its nest `dist` from the hero
   // (ahead of him if he walks), up over `rise` s, for `life` s. Within `take` of it he picks it up and carries it: it warms by
   // `base` a second, and by `warm` more for each fire (an open pool of lava, `pool` across its glow, burning ground, the open rift, a geyser blowing) within `near` of him,
@@ -3018,7 +3030,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true,
@@ -3066,10 +3078,10 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба, если не нашли падали. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Порой мимо бредёт призрачный караван: тебя призраки пропускают, а толпу нет, и с верблюдов можно сбить тюки с добычей. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба, если не нашли падали. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Порой мимо бредёт призрачный караван: тебя призраки пропускают, а толпу нет, и с верблюдов можно сбить тюки с добычей. А если пробежать по гребню бархана, песок сползёт и засыплет врагов в его ложбине. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
     roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower', 'lensman', 'carpet'], from: { wraith: 160, troll: 250 },
-    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true, caravan: true, carrion: true,
+    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true, caravan: true, barkhan: true, carrion: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', prints: ['#86622f', '#d9b67e'], ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
             patch: 'duneShade', decor: [['ripple', 0], ['ripple', 1], ['sandRock', 0], ['sandRock', 1], ['statue', 0], ['ripple', 0], ['pillar', 0], ['hornSkull', 0],
@@ -3439,6 +3451,7 @@ const TIPS = {
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
   deadwood: { run: true, text: 'Сухостой! Ударь по мёртвому дереву трижды, и оно рухнет туда, где врагов гуще, придавив всех под стволом. Поваленный ствол ещё долго преграждает врагам путь, а ты через него перешагнёшь.' },
   sundew: { run: true, text: 'Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов' },
+  barkhan: { run: true, text: 'Бархан! Замани толпу в его ложбину и пробеги по гребню: песок под ногами сползёт и засыплет врагов. Засыпь шестерых и обрушь весь гребень: под песком откроется сундук' },
   snowman: { run: true, text: 'Снежный ком! Иди прямо на него и кати перед собой: он растёт и гасит выстрелы. Оставь его в покое, и он встанет снеговиком. Чем больше ком, тем сильнее снеговик' },
   drake: { run: true, text: 'Драконье яйцо! Подбери его и постой у лавы или горящей земли: там оно греется впятеро быстрее. Пока несёшь его, огонь на земле жжёт тебя вдвое слабее' },
   samovar: { run: true, text: 'Самовар косарей! Пробеги по пяти шишкам вокруг: каждая сама летит в трубу. Закипит и восемь секунд будет хлестать врагов паром и сбивать их выстрелы, а потом подойди и выпей чаю' },
@@ -3550,6 +3563,7 @@ const ACHIEVEMENTS = {
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150, maps: ['ruins'] },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150, maps: ['marsh'] },
+  duneSong:  { name: 'Голос песков',     text: 'Открой под барханами два сундука за один забег', stat: 'bkhRich', goal: 2, gold: 150, maps: ['dunes'] },
   avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150, maps: ['pass'] },
   windGems:  { name: 'По ветру',         text: 'Подбери 300 кристаллов опыта за одну метель', stat: 'windBest', goal: 300,  gold: 120, maps: ['pass'] },
   // the new foes' own lessons: shake the ticks off with a dash, step off a vulture's lane, keep out of the sentry's light
@@ -3773,7 +3787,8 @@ const PF = (() => {
     return c;
   }
 
-  return { create, get, set, px, line, ellipse, capsule, box, poly, fill, outline, toCanvas, mix, hex };
+  const dither = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];   // -0.47 … 0.47
+  return { create, get, set, px, line, ellipse, capsule, box, poly, fill, outline, toCanvas, mix, hex, dither };
 })();
 // ---- sprites.js ----
 // sprites.js — all art, built procedurally with pixelforge. Each entry: { n: frameCount, make(frame) }.
@@ -9911,6 +9926,52 @@ function mkDuneShade(v) {
   }
   return p;
 }
+// Поющие пески: Бархан, seen from above, its middle in the middle of the picture. A gentle slope rippled by the wind rises to
+// a sharp pale crest, behind it the steep side falls away in shadow, the horns run out to nothing. Three ways its hollow may
+// open (down, down right, right; the other two are these turned over), each whole (even frames) and with all its sand slid
+// down in tongues (odd): the renderer cuts the pieces out of the one or the other
+const BARKHAN = { w: 180, out: 27, in: 21, ramp: ['#54361c', '#6e4a28', '#8c6638', '#a88250', '#c09a62', '#d6b47a', '#ecd29c', '#fdf0c8'] };
+function mkBarkhan(f) {
+  const B = BARKHAN, C = CONFIG.barkhan, p = PF.create(B.w, B.w), c = B.w / 2, R = C.r * 1.7, back = [1.5, 1.25, 1][f >> 1] * Math.PI, slid = f % 2 === 1;
+  const n = (x, y) => Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, rnd = (x, y) => n(x, y) - Math.floor(n(x, y));
+  const put = (x, y, T) => { const v = Math.floor(T + 0.5 + PF.dither(x, y) * 0.7); PF.px(p, x, y, B.ramp[Math.max(0, Math.min(7, v))]); };
+  for (let y = 0; y < B.w; y++) for (let x = 0; x < B.w; x++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy);
+    let a = Math.atan2(dy, dx) - back; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;
+    const q = a / (C.span / 2 + 0.06); if (Math.abs(q) >= 1 || d < 12) continue;
+    const w = Math.pow(1 - Math.pow(Math.abs(q), 2.6), 0.75), wo = B.out * w * (1 + 0.06 * Math.sin(a * 5 + f)), wi = B.in * w, u = (d - R) / Math.max(1, wo), v = (R - d) / Math.max(1, wi), dit = PF.dither(x, y) + 0.5;
+    const seg = (a / C.span + 0.5) * C.n, streak = rnd(Math.floor(a * 26), f >> 1) - 0.5, top = 0.34 + 0.1 * Math.sin(a * 17) + 0.06 * Math.sin(a * 41);
+    if (u >= (slid ? top : 0) && u < 1) {   // the windward slope, ripples along it
+      const rip = (d + 2.2 * Math.sin(a * 9 + d * 0.05) + 1.2 * Math.sin(a * 23)) / 6.5, r = rip - Math.floor(rip);
+      if (u > 0.82 && dit > (1 - u) / 0.18) continue;   // it runs out into the plain
+      put(x, y, 5.9 - u * 2.3 + (r < 0.2 ? -1 : r < 0.42 ? 0.7 : 0) - (slid && u < top + 0.08 ? 2.2 : 0));   // (slid: a broken scarp at the top)
+    } else if (!slid && d >= R - wi * 1.35 && d <= R) {   // the steep side, darkest under the crest, streaks down it; its shadow on the floor
+      if (v > 1) { if (dit < 0.55 * (1.35 - v) / 0.35 + 0.1) put(x, y, 2.2); continue; }
+      put(x, y, 0.5 + v * 1.5 + streak * 1.1);
+    } else if (slid && u < top) {   // tongues of slid sand, each with a pale lip and a line of shadow under it
+      const lobe = 1.35 + 0.42 * Math.sqrt(Math.abs(Math.sin(seg * Math.PI))) + 0.1 * Math.sin(a * 7 + 1), e = (lobe - v) * wi, fine = rnd(Math.floor(x / 2), y) - 0.5;
+      if (e < -2 || w < 0.2) continue;
+      put(x, y, e < 0 ? 1.8 : e < 1.6 ? 6 : 4.9 - Math.max(0, Math.min(1, v / lobe)) * 1.1 + streak * 0.8 + fine * 0.9 + (e < 5 ? 0.6 : 0));
+    }
+    if (!slid && w > 0.12 && Math.abs(d - R) < 1.1) put(x, y, 7);   // the crest
+  }
+  return p;
+}
+// …its picture for the lists: the same dune, small
+function mkBarkhanIcon() {
+  const p = PF.create(26, 22), D = BARKHAN.ramp;
+  for (let y = 0; y < 22; y++) for (let x = 0; x < 26; x++) {
+    const dx = (x + 0.5 - 13) / 1.12, dy = y + 0.5 - 13, d = Math.hypot(dx, dy); let a = Math.atan2(dy, dx) + Math.PI / 2; if (a > Math.PI) a -= Math.PI * 2;
+    const q = Math.abs(a) / 1.95; if (q >= 1) continue;
+    const w = Math.pow(1 - Math.pow(q, 2.4), 0.7), R = 7.6;
+    if (Math.abs(d - R) < 0.65) PF.px(p, x, y, D[7]);
+    else if (d > R && d < R + 4.6 * w) PF.px(p, x, y, D[d > R + 3.2 * w ? 4 : (Math.floor(d) + (x & 1)) % 2 ? 5 : 6]);
+    else if (d < R && d > R - 4 * w) PF.px(p, x, y, D[d > R - 2 ? 0 : 1]);
+  }
+  PF.outline(p, { color: '#2e1c0c' });
+  for (const [x, y] of [[13, 13], [11, 15], [15, 16], [13, 18]]) PF.px(p, x, y, D[6]);   // sand on its way down
+  return p;
+}
 // Поющие пески: a brass censer on three legs, a flame in its bowl and a thread of incense curling up
 function mkCenser(f) {
   const p = PF.create(15, 24);
@@ -12494,6 +12555,8 @@ const SPRITES = {
   dryBush:   { n: 2, make: mkDryBush },
   urn:       { n: 1, make: mkUrn },
   duneShade: { n: 2, make: mkDuneShade },
+  barkhan:   { n: 6, make: mkBarkhan },
+  barkhanIcon: { n: 1, make: mkBarkhanIcon },
   altarDais:  { n: 2, make: mkAltarDais },
   altarStone: { n: 2, make: mkAltarStone },
   trader:   { n: 2, make: mkTrader },
@@ -12840,6 +12903,7 @@ function createGame(seed, opts = {}) {
     cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+    bkhT: 1e9, bkh: null, bkhN: 0, bkhCuts: 0, bkhHits: 0, bkhKills: 0, bkhBest: 0, bkhGot: 0, bkhWhole: 0, bkhRich: 0, bkhLost: 0,   // Бархан: the next, the one now, how many came, pieces of crest brought down, blows dealt, foes felled, most felled by one, foes struck, whole crests down, chests, blown away
     smanT: 1e9, sman: null, smanBalls: [], smanN: 0, smanRolled: 0, smanUp: 0, smanBig: 0, smanLost: 0, smanShots: 0, smanYeti: 0, smanNudge: 0, smanThrows: 0, smanHits: 0, smanKills: 0, smanSpoilt: 0, smanBest: 0,   // Снеговик: the next, the ball or the snowman, his snowballs in flight; how many lay, how far rolled, stood up, of them full size, left; shots buried, yetis' balls stuck on, foes shoved; thrown, struck, felled, casters put off, the most felled by one
     drakeT: 1e9, drake: null, drakeN: 0, drakeTaken: 0, drakeLost: 0, drakeHatched: 0, drakeWarm: 0, drakeGulps: 0, drakeBlows: 0, drakeHits: 0, drakeKills: 0, drakeBest: 0, drakeSips: 0,   // Драконье яйцо: the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
     samT: 1e9, samovar: null, samN: 0, samCones: 0, samBoils: 0, samCold: 0, samHits: 0, samKills: 0, samBest: 0, samShots: 0, samTeas: 0, briskT: 0,   // Самовар: the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
@@ -12919,6 +12983,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].samovar) s.samT = CONFIG.samovar.first;
   if (MAPS[s.mapId].drake) s.drakeT = CONFIG.drake.first;
   if (MAPS[s.mapId].snowman) s.smanT = CONFIG.snowman.first;
+  if (MAPS[s.mapId].barkhan) s.bkhT = CONFIG.barkhan.first;
   if (MAPS[s.mapId].sundew) s.sundewT = CONFIG.sundew.first;
   if (MAPS[s.mapId].deadwood) s.dwT = CONFIG.deadwood.first;
   if (MAPS[s.mapId].cavein) s.caveT = CONFIG.cavein.first;
@@ -13291,6 +13356,7 @@ function stepGame(s, dt, input) {
   if (s.samovar || s.t >= s.samT) samovarSystem(s, dt);   // Самовар
   if (s.drake || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
   if (s.sman || s.smanBalls.length || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
+  if (s.bkh || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан
   if (s.dw || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
   if (s.sundew || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
   if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
@@ -14683,6 +14749,7 @@ function enemySystem(s, dt) {
       * (e.trait === 'toy' ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
       * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
+      * (s.bkh && bkhSlows(s, e, def) ? CONFIG.barkhan.slow : 1)   // Бархан: wading through the loose sand of its hollow
       * (s.yearSeason === 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
     if (e.slowT > 0) e.slowT -= dt;
     if (e.trapT > 0) e.trapT -= dt;
@@ -17251,11 +17318,110 @@ function wispAlong(pts, d) {   // the point `d` along the path through pts
   return { x: pts[0].x, y: pts[0].y };
 }
 
+// Бархан (maps with `barkhan`): a crescent dune heaves up near the hero. Where he runs along its crest the sand gives way and
+// slides down the steep side into the hollow, burying the foes there; the whole crest down, the dune sings, and if it has
+// buried six a chest comes out of the sand. Placed by a hash of the run's seed
+const BKH_OPEN = [0.5, 0.25, 0.75, 0, 1];   // which way the hollow opens, in half turns: down, down right, down left, right, left
+function bkhAng(k, i) { const C = CONFIG.barkhan; return k.a + Math.PI + ((i + 0.5) / C.n - 0.5) * C.span; }   // where the middle of piece i lies, seen from the middle of the dune
+function bkhSeg(k, x, y) {   // the piece of crest under this point, or -1
+  const C = CONFIG.barkhan, dx = x - k.x, dy = y - k.y;
+  if (Math.abs(Math.hypot(dx, dy) - C.r) > C.near) return -1;
+  let a = Math.atan2(dy, dx) - k.a - Math.PI;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  const i = Math.floor((a / C.span + 0.5) * C.n);
+  return i >= 0 && i < C.n ? i : -1;
+}
+function bkhPrey(e) {   // sand takes whoever walks; fliers and spirits are over it
+  const def = ENEMIES[e.type];
+  return smanPrey(e) && !def.float && !def.ghost && !(def.wobble && !def.whirl);
+}
+function bkhSlows(s, e, def) {
+  const k = s.bkh;
+  return k.st === 'up' && k.t >= CONFIG.barkhan.rise && !e.boss && !def.float && !def.ghost && !(def.wobble && !def.whirl) && Math.hypot(e.x - k.x, e.y + e.r * 0.6 - k.y) < CONFIG.barkhan.r;
+}
+function bkhStrike(s, k, e, dmg, nx, ny, kb, still) {
+  const C = CONFIG.barkhan;
+  s.bkhHits++; if (k.st === 'up' && e.bkhN !== k.n && !e.illusion) { e.bkhN = k.n; k.got++; s.bkhGot++; }
+  damageEnemy(s, e, dmg * enemyHpMul(s) * (e.boss ? C.boss : e.elite ? C.elite : 1), nx, ny, e.boss ? 0 : kb);
+  if (e.dead) { if (!e.illusion) { s.bkhKills++; k.kills++; } return; }
+  if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, still * (e.elite ? 0.5 : 1));
+}
+function bkhPour(s, k, z, dt) {   // a slide on its way down: whoever stands in its lane as the front goes by
+  const C = CONFIG.barkhan, a = bkhAng(k, z.i), ux = Math.cos(a), uy = Math.sin(a), lane = C.r * C.span / C.n / 2, hit = [];
+  z.t += dt;
+  const lo = C.r * (1 - Math.min(1, z.t / C.run));
+  forEnemiesNear(s, k.x, k.y, C.r + C.back + 6, e => {
+    if (!bkhPrey(e)) return;
+    const dx = e.x - k.x, dy = e.y + e.r * 0.6 - k.y, u = dx * ux + dy * uy;
+    if (z.hit.includes(e.id)) {   // already in it: carried along
+      if (!e.boss && z.t < C.run && u > 6) { const m = C.r / C.run * C.carry * (e.elite ? 0.5 : 1) * dt; e.x -= ux * m; e.y -= uy * m; }
+      return;
+    }
+    if (u < lo - e.r * 0.5 || u > C.r + C.back || Math.abs(dy * ux - dx * uy) > Math.max(C.lane, lane * u / C.r) + e.r * 0.5) return;
+    hit.push(e);
+  });
+  for (const g of s.gems) {   // loose crystals ride before it
+    if (g.mag || g.gone) continue;
+    const dx = g.x - k.x, dy = g.y - k.y, u = dx * ux + dy * uy;
+    if (u <= Math.max(lo, 4) || u > C.r + 4 || Math.abs(dy * ux - dx * uy) > Math.max(C.lane, lane * u / C.r)) continue;
+    const m = u - Math.max(lo, 4); g.x -= ux * m; g.y -= uy * m;
+  }
+  const src = s.dmgSrc; s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const e of hit) {
+    if (e.dead) continue;
+    z.hit.push(e.id);
+    bkhStrike(s, k, e, C.dmg, -ux, -uy, C.kb, C.bury);
+    if (!e.dead && !e.boss) e.bkhT = s.t + C.bury * (e.elite ? 0.5 : 1);   // (drawn to the waist in sand)
+    s.events.push('bkhhit');
+  }
+  s.dmgSrc = src;
+}
+function bkhSystem(s, dt) {
+  const C = CONFIG.barkhan, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.bkh && !s.funnel && s.t >= s.bkhT) {
+    s.bkhT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.bkhN, u = j => bogHash(s.bogSeed, 5400 + n, j);
+    const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (u(1) - 0.5) * 1.2 : u(1) * Math.PI * 2, d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]), o = Math.floor(u(3) * BKH_OPEN.length);
+    s.bkh = { n, x: h.x + Math.cos(a) * d, y: h.y + foot + Math.sin(a) * d, o, a: BKH_OPEN[o] * Math.PI, t: 0, st: 'up', stT: 0, down: [], pour: [], got: 0, kills: 0, prize: null, seed: u(0) };
+    s.events.push('bkhup');
+  }
+  const k = s.bkh;
+  if (!k) return;
+  k.t += dt; k.stT += dt;
+  if (k.st === 'gone') {
+    if (k.prize && k.stT >= C.show) { s.pickups.push({ kind: k.prize, x: k.x, y: k.y - foot, v: C.coin }); k.prize = null; }   // up out of the sand
+    if (k.stT >= C.fade) s.bkh = null;
+    return;
+  }
+  if (k.t < C.rise) return;
+  const i = h.fly || inMortar(s) || h.hp <= 0 ? -1 : bkhSeg(k, h.x, h.y + foot);
+  if (i >= 0 && !k.down.includes(i)) {   // the crest gives way under him
+    k.down.push(i); k.pour.push({ i, t: 0, hit: [] }); s.bkhCuts++;
+    s.events.push('bkhslide' + Math.min(4, Math.floor((k.down.length - 1) * 5 / C.n)));
+  }
+  for (const z of k.pour) bkhPour(s, k, z, dt);
+  k.pour = k.pour.filter(z => z.t < C.run + 0.25);   // (a moment longer, for the sand to settle)
+  if (k.down.length >= C.n && !k.pour.length) {   // all of it down: the dune sings
+    const src = s.dmgSrc, near = [], rich = k.got >= C.need; s.dmgSrc = null; k.st = 'gone'; k.stT = 0;
+    forEnemiesNear(s, k.x, k.y, C.sing, e => { if (smanPrey(e) && Math.hypot(e.x - k.x, e.y - k.y) < C.sing) near.push(e); });
+    for (const e of near) if (!e.dead) { const dx = e.x - k.x, dy = e.y - k.y, d = Math.hypot(dx, dy) || 1; bkhStrike(s, k, e, C.boom, dx / d, dy / d, C.kb, C.awe); }
+    s.dmgSrc = src;
+    k.prize = rich ? 'chest' : 'coin';
+    addFx(s, { type: 'bkhsong', x: k.x, y: k.y, r: C.sing, seed: k.seed, t: 0, life: 1.4 });
+    s.bkhWhole++; if (rich) s.bkhRich++; s.bkhBest = Math.max(s.bkhBest, k.kills);
+    s.events.push(rich ? 'bkhsong' : 'bkhsing');
+  } else if (k.t >= C.rise + C.life && !k.pour.length) {   // the wind takes it
+    s.bkhLost++; s.bkhBest = Math.max(s.bkhBest, k.kills); k.st = 'gone'; k.stT = 0;
+    s.events.push('bkhgone');
+  }
+}
 // Воронка (maps with `funnel`): the sand sings, then a funnel opens near the hero and drags walkers to its middle,
 // where common foes go under whole, elites are bitten and the hero burns. Not during the Dusk Lord's finale.
 function funnelSystem(s, dt) {
   const C = CONFIG.funnel, h = s.hero;
-  if (!s.funnel && s.t >= s.funnelT) {
+  if (!s.funnel && !s.bkh && s.t >= s.funnelT) {   // (never while a barkhan stands)
     s.funnelT = s.t + C.every;
     if (s.finale && !s.endless) return;
     const a = h.moving ? Math.atan2(h.dirY, h.dirX) + (s.rng() - 0.5) * 1.2 : s.rng() * Math.PI * 2;
@@ -25287,6 +25453,7 @@ function loadRun(json) {
   s.smanT = s.smanT ?? (MAPS[s.mapId].snowman ? s.t + 30 : 1e9); s.sman = s.sman || null; s.smanBalls = s.smanBalls || []; for (const k of ['smanN', 'smanRolled', 'smanUp', 'smanBig', 'smanLost', 'smanShots', 'smanYeti', 'smanNudge', 'smanThrows', 'smanHits', 'smanKills', 'smanSpoilt', 'smanBest']) s[k] = s[k] || 0;   // and before the snowman (C297)
   s.drakeT = s.drakeT ?? (MAPS[s.mapId].drake ? s.t + 30 : 1e9); s.drake = s.drake || null; for (const k of ['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips']) s[k] = s[k] || 0;   // and before the dragon's egg (C288)
   s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
+  s.bkhT = s.bkhT ?? (MAPS[s.mapId].barkhan ? s.t + 30 : 1e9); s.bkh = s.bkh || null; for (const k of ['bkhN', 'bkhCuts', 'bkhHits', 'bkhKills', 'bkhBest', 'bkhGot', 'bkhWhole', 'bkhRich', 'bkhLost']) s[k] = s[k] || 0;   // and before the barkhan (C306)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
   for (const k of ['leafPool', 'leafCalm', 'leafIn', 'leafMended', 'leafMends']) s[k] = s[k] || 0; s.leafOn = !!s.leafOn;   // and before Подорожник (C263)
   for (const k of ['lshadeN', 'lshadeHeld', 'lshadeBest']) s[k] = s[k] || 0;
@@ -25325,7 +25492,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -29359,6 +29526,103 @@ function createRenderer(canvas) {
     if (melt > 0) for (let i = 0; i < 6; i++) { const q = (s.t * 1.2 + i / 6) % 1; l.globalAlpha = 0.9 * (1 - q) * (gone ? Math.max(0, 1 - k.stT / C.fade) : melt); l.fillStyle = '#3a78c8'; l.fillRect(Math.round(sx + (hash(i, 3) - 0.5) * r * 2), Math.round(sy - G.up[2] * (1 - i / 7) + q * q * 22), 1, 3); }
     l.globalAlpha = 1;
   }
+  // Бархан: the dune with the sand still up on its crest, cut piece by piece from the picture of it whole and the one with
+  // all its sand slid down. Along the crest still standing glints run and grains blow off into the hollow; till he first sets
+  // foot on it, footprints walk along it to show the way
+  const BKH_PIC = [0, 2, 2, 4, 4];   // by which way it opens: the picture; the third and the fifth are turned over
+  function bkhCut(k, cx, cy, i0, i1, r0, r1) {   // the outline of pieces i0 to i1 between two distances from the middle (px); the horns' ends go with the first and the last
+    const C = CONFIG.barkhan, h = C.span / C.n / 2, a0 = bkhAng(k, i0) - h - (i0 === 0 ? 0.2 : 0), a1 = bkhAng(k, i1) + h + (i1 === C.n - 1 ? 0.2 : 0), m = (i1 - i0 + 1) * 4;
+    for (let j = 0; j <= m; j++) { const a = a0 + (a1 - a0) * j / m, x = cx + Math.cos(a) * r1, y = cy + Math.sin(a) * r1; if (j) l.lineTo(x, y); else l.moveTo(x, y); }
+    for (let j = m; j >= 0; j--) { const a = a0 + (a1 - a0) * j / m; l.lineTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); }
+    l.closePath();
+  }
+  const bkhShow = k => k.st === 'gone' ? Math.max(0, 1 - k.stT / CONFIG.barkhan.fade) : Math.min(1, k.t / CONFIG.barkhan.rise);
+  function bkhGround(s, X, Y) {
+    const k = s.bkh, C = CONFIG.barkhan, R = C.r * PPU, cx = Math.round(X(k.x)), cy = Math.round(Y(k.y)), sh = bkhShow(k), far = R + BARKHAN.out + 6, flip = k.o === 2 || k.o === 4;
+    if (cx < -far || cy < -far || cx > W + far || cy > H + far) return;
+    const lo = [];   // for each piece: how near the middle its sand has come; 0 all down, `far` still up
+    for (let i = 0; i < C.n; i++) lo.push(k.down.includes(i) ? 0 : far);
+    for (const z of k.pour) lo[z.i] = Math.max(0, R * (1 - z.t / C.run));
+    const pic = (n, up) => {   // the pieces that show it, neighbours as one
+      l.save(); l.beginPath();
+      for (let i = 0; i < C.n; i++) {
+        if (up ? lo[i] <= 0 : lo[i] >= far) continue;
+        let j = i; while (j + 1 < C.n && lo[j + 1] === lo[i]) j++;
+        bkhCut(k, cx, cy, i, j, up ? 6 : Math.max(6, lo[i]), up ? lo[i] : far);
+        i = j;
+      }
+      l.clip(); spr('barkhan', BKH_PIC[k.o] + n, cx, cy + Math.round((1 - Math.min(1, k.t / C.rise)) * 7), flip, false, sh * 0.96); l.restore();
+    };
+    if (k.down.length) pic(1, false);
+    if (k.down.length < C.n || k.pour.length) pic(0, true);
+    for (const z of k.pour) {   // the sand on its way: streaks running down behind the front, a pale roll at it
+      const q = Math.min(1, z.t / C.run), a = bkhAng(k, z.i), h = C.span / C.n / 2, end = z.t > C.run ? 1 - (z.t - C.run) / 0.25 : 1;
+      for (let j = 0; j < 34; j++) {
+        const b = a + (hash(j, 7) * 2 - 1) * h, u = R * (1 - q * ((j / 34 + s.t * 1.7) % 1)), L = 3 + hash(j, 3) * 5;
+        l.globalAlpha = 0.75 * end; l.fillStyle = j % 3 === 0 ? '#fdf0c8' : j % 3 === 1 ? '#8c6638' : '#ecd29c';
+        for (let m = 0; m < L; m += 2) l.fillRect(Math.round(cx + Math.cos(b) * (u + m)), Math.round(cy + Math.sin(b) * (u + m)), 1 + (j & 1), 1);
+      }
+      const r = R * (1 - q), wd = Math.max(C.lane * PPU, C.r * C.span / C.n / 2 * PPU * (1 - q)), fx = cx + Math.cos(a) * r, fy = cy + Math.sin(a) * r;
+      for (let j = -3; j <= 3; j++) { const x = fx - Math.sin(a) * wd * j / 3, y = fy + Math.cos(a) * wd * j / 3, b = 3.4 - Math.abs(j) * 0.5 + hash(j + 9, z.i) * 1.4; l.globalAlpha = 0.9 * end; pxEllipse(l, x, y + 1, b + 1, b * 0.8 + 1, '#a07844'); pxEllipse(l, x, y, b, b * 0.8, j & 1 ? '#fdf0c8' : '#ecd29c'); }
+    }
+    if (k.st === 'up' && k.got > 0) {   // what lies buried in the hollow begins to shine through, the brighter the more foes the sand has taken
+      const g = Math.min(1, k.got / C.need);
+      l.globalCompositeOperation = 'lighter'; glow(cx, cy, 10 + 16 * g, 'rgba(255,200,90,A)', (0.15 + 0.4 * g) * (0.85 + 0.15 * Math.sin(s.t * 5))); l.globalCompositeOperation = 'source-over';
+      for (let j = 0; j < Math.min(k.got, C.need); j++) {
+        const q = (s.t * 0.8 + hash(j, 11)) % 1, a = hash(j, 13) * 6.283, u = 3 + hash(j, 17) * 15 * g, x = Math.round(cx + Math.cos(a) * u), y = Math.round(cy + Math.sin(a) * u * 0.7 - q * 7);
+        l.globalAlpha = Math.sin(q * Math.PI); l.fillStyle = j % 3 ? '#ffd45a' : '#ffffff'; l.fillRect(x, y, 1, 1); if (q > 0.35 && q < 0.65) { l.fillRect(x - 1, y, 3, 1); l.fillRect(x, y - 1, 1, 3); }
+      }
+    }
+    if (k.prize === 'chest') {   // the song over, the chest comes up out of the sand in a shaft of light
+      const q = Math.min(1, k.stT / C.show), e = 1 - (1 - q) * (1 - q), py = cy - CONFIG.bog.foot * PPU, top = Math.round(54 * e);
+      l.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 3; j++) for (let m = 0; m < top; m += 3) { l.fillStyle = `rgba(255,206,110,${(0.2 * e * (1 - m / 54)).toFixed(3)})`; l.fillRect(cx - 4 - j * 4, Math.round(py) + 4 - m, 8 + j * 8, 3); }
+      glow(cx, py, 22, 'rgba(255,210,90,A)', 0.5 * e); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 0.8; pxEllipse(l, cx, py + 7, 13, 4, '#6e4a28'); l.globalAlpha = 1;
+      l.save(); l.beginPath(); l.rect(cx - 16, py - 30, 32, 38); l.clip(); spr('chest', 0, cx, py + (1 - e) * 15); l.restore();
+      for (let j = 0; j < 12; j++) { const v = hash(j, 21), p = Math.min(1, q * (1 + v)), x = (hash(j, 23) - 0.5) * 34 * p; l.globalAlpha = 1 - p; l.fillStyle = j % 2 ? '#fdf0c8' : '#d6b47a'; l.fillRect(Math.round(cx + x), Math.round(py + 5 - 26 * v * Math.sin(p * Math.PI)), 2, 2); }
+      l.globalAlpha = 1;
+    }
+    if (k.st === 'up' && k.down.length < C.n && sh >= 1) {
+      const late = k.t > C.rise + C.life - 6 && Math.floor(s.t * 6) % 2 === 0, a0 = bkhAng(k, 0), a1 = bkhAng(k, C.n - 1), at = p => a0 + (a1 - a0) * p, pc = p => Math.min(C.n - 1, Math.floor(p * C.n));
+      for (let j = 0; j < 66; j++) {   // the crest glints, a wave of light along it
+        const p = (j + 0.5) / 66; if (lo[pc(p)] < far) continue;
+        const g = Math.sin(p * 14 - s.t * 5) * 0.5 + 0.5, a = at(p);
+        l.globalAlpha = (0.25 + 0.75 * g * g) * (late ? 0.25 : 1); l.fillStyle = '#ffffff';
+        l.fillRect(Math.round(cx + Math.cos(a) * R) - (g > 0.75 ? 1 : 0), Math.round(cy + Math.sin(a) * R) - (g > 0.75 ? 1 : 0), g > 0.75 ? 2 : 1, g > 0.75 ? 2 : 1);
+      }
+      for (let j = 0; j < 30; j++) {   // grains blown off it
+        const q = (s.t * (0.5 + 0.4 * hash(j, 2)) + hash(j, 5)) % 1, p = hash(j, 9); if (lo[pc(p)] < far) continue;
+        const a = at(p) + q * 0.12, u = R - 2 - q * 22; l.globalAlpha = 0.8 * (1 - q); l.fillStyle = j % 3 ? '#ecd29c' : '#fdf0c8'; l.fillRect(Math.round(cx + Math.cos(a) * u), Math.round(cy + Math.sin(a) * u), 1, 1);
+      }
+      if (!k.down.length) for (let j = 0; j < 7; j++) {   // footprints on their way along it, from the horn nearest him
+        const h = s.hero, d0 = Math.hypot(k.x + Math.cos(a0) * C.r - h.x, k.y + Math.sin(a0) * C.r - h.y), d1 = Math.hypot(k.x + Math.cos(a1) * C.r - h.x, k.y + Math.sin(a1) * C.r - h.y);
+        const q = s.t * 0.35 % 1.25 - j * 0.045; if (q < 0 || q > 1) continue;
+        const st = Math.floor(q * 22) / 22, a = at(d0 < d1 ? st : 1 - st), sd = Math.floor(q * 22) % 2 ? 3 : -3, x = Math.round(cx + Math.cos(a) * (R + sd)), y = Math.round(cy + Math.sin(a) * (R + sd));
+        l.globalAlpha = 0.9 - j * 0.11; l.fillStyle = '#3a200c'; l.fillRect(x - 1, y - 1, 3, 3); l.fillStyle = '#fff8dc'; l.fillRect(x, y - 1, 1, 2);
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  // …over the foes: dust where the dune heaves up or blows away, and before each slide
+  function bkhOver(s, X, Y) {
+    const k = s.bkh, C = CONFIG.barkhan, R = C.r * PPU, cx = X(k.x), cy = Y(k.y), rise = k.t < C.rise ? Math.sin(k.t / C.rise * Math.PI) : k.st === 'gone' ? Math.sin(Math.min(1, k.stT / C.fade) * Math.PI) * 0.8 : 0;
+    if (cx < -R * 2 || cy < -R * 2 || cx > W + R * 2 || cy > H + R * 2) return;
+    if (rise > 0) for (let i = 0; i < 26; i++) {
+      const a = bkhAng(k, hash(i, 4) * C.n - 0.5), q = (s.t * 0.9 + hash(i, 6)) % 1, u = R + (hash(i, 8) - 0.4) * 26, b = 3 + 5 * q;
+      l.globalAlpha = 0.5 * rise * (1 - q); pxEllipse(l, cx + Math.cos(a) * u + q * 9, cy + Math.sin(a) * u - q * 14, b, b * 0.75, i % 3 ? '#e2c48c' : '#fbeabc');
+    }
+    for (const z of k.pour) {
+      const q = Math.min(1, z.t / C.run), a = bkhAng(k, z.i), r = R * (1 - q), end = z.t > C.run ? 1 - (z.t - C.run) / 0.25 : 1;
+      for (let i = 0; i < 9; i++) {
+        const w = (hash(i, z.i) - 0.5) * 24 * (0.5 + 0.5 * (1 - q)), v = hash(i, z.i + 20), b = 2 + 4 * v * (0.4 + q), x = cx + Math.cos(a) * (r + v * 10) - Math.sin(a) * w, y = cy + Math.sin(a) * (r + v * 10) + Math.cos(a) * w - 3 - 9 * v * Math.sin(q * Math.PI);
+        l.globalAlpha = 0.55 * end; pxEllipse(l, x, y, b, b * 0.8, i % 3 ? '#e2c48c' : '#fdf0c8');
+      }
+      for (let i = 0; i < 12; i++) { const v = hash(i, z.i + 40), p = (q * 1.6 + v) % 1, w = (hash(i, z.i + 60) - 0.5) * 26; l.globalAlpha = 0.95 * (1 - p) * end; l.fillStyle = i % 2 ? '#fdf0c8' : '#7a5430'; l.fillRect(Math.round(cx + Math.cos(a) * (r - p * 9) - Math.sin(a) * w), Math.round(cy + Math.sin(a) * (r - p * 9) + Math.cos(a) * w - 26 * p * (1 - p) * 2), 2, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+  const bkhSunk = (s, a) => a.bkhT > s.t && !a.dead ? Math.min(1, (a.bkhT - s.t) / 0.3) : 0;   // how deep a foe sits in the sand
   // …his snowballs on their way, each with flakes behind it
   function drawSmanBalls(s, X, Y) {
     const C = CONFIG.snowman;
@@ -32122,6 +32386,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.bkh) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
     if (s.sman) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
     if (s.drake) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
     if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
@@ -32958,7 +33223,8 @@ function createRenderer(canvas) {
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
-        - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0);   // Тонкий лёд: sunk to the chest
+        - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
+        - (a.bkhT > s.t && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
         l.save(); l.beginPath(); l.rect(sx - 40, gy - 80, 80, 80); l.clip();
@@ -33359,6 +33625,15 @@ function createRenderer(canvas) {
         const rr = (s.t * 1.6 + a.phase) % 1;
         l.strokeStyle = `rgba(214,236,255,${(0.8 * (1 - rr)).toFixed(3)})`; l.lineWidth = 1;
         l.beginPath(); l.ellipse(sx, wl + 1, ww * (0.45 + rr * 0.4), 2 + rr * 2, 0, 0, Math.PI * 2); l.stroke();
+      }
+      if (a.bkhT > s.t && !ice) {   // Бархан: a heap of sand up to the waist
+        const hh = sz.h * (a.elite ? 1.7 : 1), ww = sz.w * (a.elite ? 1.7 : 1), S = Math.round(hh * 0.2 * bkhSunk(s, a)), wl = Math.round(sy + bob + hh / 2), rx = Math.round(ww * 0.5) + 1, up = Math.round(S * 0.9) + 2, dn = S + 1;
+        for (let y = -up; y <= dn; y++) {   // a low heap, lit from the left; its foot hides what is under the ground
+          const v = (y + up) / (up + dn), w = Math.round(rx * (0.35 + 0.65 * Math.sqrt(v))) - (y === dn ? 2 : 0);
+          l.fillStyle = y === dn ? '#6e4a28' : y < 1 - up ? '#fdf0c8' : v < 0.35 ? '#ecd29c' : v < 0.7 ? '#d6b47a' : '#c09a62'; l.fillRect(sx - w, wl + y, w * 2, 1);
+          const e = Math.round(w * 0.45); if (y > -up) { l.fillStyle = y === dn ? '#54361c' : v < 0.5 ? '#b48e58' : '#a07844'; l.fillRect(sx + e, wl + y, w - e, 1); }
+        }
+        for (let i = 0; i < 7; i++) { l.fillStyle = i % 2 ? '#fdf0c8' : '#8c6638'; l.fillRect(Math.round(sx + (hash(i, 3) - 0.5) * rx * 1.4), Math.round(wl + dn * 0.7 - hash(i, 8) * (up + dn) * 0.7), 1, 1); }
       }
       if (d.peck && a.state === 'peck' && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow
         const ux = a.cdx || 0, uy = a.cdy || 0, cx = sx, cy = sy + bob - lift;
@@ -34038,6 +34313,7 @@ function createRenderer(canvas) {
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
         if (s.drake) { const k = s.drake, C = CONFIG.drake, q = Math.min(1, k.heat / C.need); if (k.st === 'held') light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st === 'fly') { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Math.cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Math.sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st !== 'gone') light(X(k.x), Y(k.y) - 10, k.st === 'hatch' ? 50 : 26, (k.st === 'hatch' ? 0.85 : 0.6) * (k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
+        if (s.bkh) light(X(s.bkh.x), Y(s.bkh.y), CONFIG.barkhan.r * PPU * 1.25, 0.42 * bkhShow(s.bkh));   // Бархан: the pale sand shows in the dark
         if (s.sman && s.sman.st !== 'gone' && s.sman.st !== 'lost') { const k = s.sman, L = k.st === 'man' && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
@@ -34213,6 +34489,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
     if (s.smanBalls.length) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
+    if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
@@ -35557,6 +35834,17 @@ function createRenderer(canvas) {
         const k = f.t / f.life, r = f.r * PPU, K = s.sman, cx = K ? X(K.x) : X(f.x), cy = (K ? Y(K.y) : Y(f.y)) - r * 0.8;
         l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, r + 2 + 12 * k, r + 2 + 12 * k, 0, 0, Math.PI * 2); l.stroke();
         l.strokeStyle = '#6fb4f0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r + 4 + 14 * k, r + 4 + 14 * k, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'bkhsong') {   // Бархан: all its sand down, the dune sings: rings of sound go out, the grains dance on them
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU;
+        for (let j = 0; j < 4; j++) {
+          const q = k * 1.5 - j * 0.14; if (q <= 0 || q >= 1) continue;
+          const r = R * (1 - (1 - q) * (1 - q)), n = 90;
+          l.globalAlpha = 0.9 * (1 - q); l.strokeStyle = j % 2 ? '#fff2c0' : '#ffc860'; l.lineWidth = j ? 1 : 2; l.beginPath();
+          for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, w = r + Math.sin(a * 18 + f.t * 30) * 2.4 * (1 - q), x = cx + Math.cos(a) * w, y = cy + Math.sin(a) * w; if (i) l.lineTo(x, y); else l.moveTo(x, y); }
+          l.stroke();
+        }
+        for (let i = 0; i < 70; i++) { const a = i * 2.39996 + f.seed * 6, u = R * 0.9 * Math.sqrt((i + 1) / 70), late = k * 1.5 - u / R * 0.7; if (late <= 0 || late >= 0.8) continue; const j = Math.abs(Math.sin(late * 16)) * (1 - late / 0.8); l.globalAlpha = 1 - late / 0.8; l.fillStyle = i % 3 ? '#fdf0c8' : '#ffb84a'; l.fillRect(Math.round(cx + Math.cos(a) * u), Math.round(cy + Math.sin(a) * u - j * 9), 2, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'smanup') {   // …he stands: the whirl bursts outward
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), r = f.r * PPU, t = f.t;
@@ -37104,6 +37392,7 @@ function createRenderer(canvas) {
       for (const c of s.caravan.camels) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
       if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
     }
+    if (s.bkh && s.bkh.st === 'up' && !s.over) edgeArrow(s.bkh.x, s.bkh.y, '#ffe0a0', 24);   // Бархан off screen
     if (s.sman && s.sman.st === 'ball' && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, '#dff0ff', 24);   // the ball of snow off screen
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.pend && !s.over) edgeArrow(s.pend.x, s.pend.y - 10, '#c44a34', 24);   // the pendulum off screen
@@ -38360,6 +38649,16 @@ function createAudio() {
     dewfed:        [600, () => { tone(110, 240, 0.45, 'sine', 0.045); tone(330, 620, 0.42, 'triangle', 0.012); }],   // fed, it swells
     dewbloom:      [900, () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.018, i * 0.08)); puff(0.5, 0.025); }],   // and bursts into flower
     dewgone:       [600, () => { [494, 415, 330, 262].forEach((f, i) => tone(f, f * 0.94, 0.3, 'triangle', 0.009, i * 0.13)); scrape(0.5, 0.01); }],   // not fed, it withers
+    bkhup:         [900, () => { hiss(0, 1.1, 'bandpass', 700, 0.034, 0.7); tone(62, 98, 1.1, 'sine', 0.05); tone(124, 196, 1, 'triangle', 0.012, 0.1); [392, 440, 587].forEach((f, i) => tone(f, f * 1.003, 0.3, 'sine', 0.012, 0.6 + i * 0.12)); }],   // Бархан: a dune heaves up out of the plain: a hum rising out of the ground
+    bkhslide0:     [70, () => { hiss(0, 0.6, 'lowpass', 1500, 0.04, 0.6); tone(196, 196, 0.62, 'triangle', 0.024); tone(98, 98, 0.7, 'sine', 0.034); tone(392, 392, 0.3, 'sine', 0.007, 0.05); }],   // a piece of the crest slides: the sand hisses and hums, higher the more of it is down
+    bkhslide1:     [70, () => { hiss(0, 0.6, 'lowpass', 1500, 0.04, 0.6); tone(220, 220, 0.62, 'triangle', 0.024); tone(110, 110, 0.7, 'sine', 0.034); tone(440, 440, 0.3, 'sine', 0.007, 0.05); }],
+    bkhslide2:     [70, () => { hiss(0, 0.6, 'lowpass', 1500, 0.04, 0.6); tone(262, 262, 0.62, 'triangle', 0.024); tone(131, 131, 0.7, 'sine', 0.034); tone(524, 524, 0.3, 'sine', 0.007, 0.05); }],
+    bkhslide3:     [70, () => { hiss(0, 0.6, 'lowpass', 1500, 0.04, 0.6); tone(294, 294, 0.62, 'triangle', 0.024); tone(147, 147, 0.7, 'sine', 0.034); tone(588, 588, 0.3, 'sine', 0.007, 0.05); }],
+    bkhslide4:     [70, () => { hiss(0, 0.6, 'lowpass', 1500, 0.04, 0.6); tone(330, 330, 0.62, 'triangle', 0.024); tone(165, 165, 0.7, 'sine', 0.034); tone(660, 660, 0.3, 'sine', 0.007, 0.05); }],
+    bkhhit:        [70, () => { tone(150, 70, 0.1, 'sine', 0.036); puff(0.12, 0.022); }],   // it strikes a foe and buries it
+    bkhsong:       [1200, () => { [98, 147, 196, 294, 392, 494].forEach((f, i) => { tone(f, f * 1.002, 1.7 - i * 0.12, i < 2 ? 'sine' : 'triangle', i < 2 ? 0.05 : 0.02, i * 0.07); tone(f * 1.007, f * 1.004, 1.5 - i * 0.12, 'sine', 0.012, i * 0.07); }); hiss(0, 0.8, 'lowpass', 900, 0.03, 0.6); [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.35, 'sine', 0.01, 0.5 + i * 0.1)); }],   // all of it down: the dune sings, and the chest rings
+    bkhsing:       [1200, () => { [98, 147, 196, 262].forEach((f, i) => tone(f, f * 0.985, 1.3 - i * 0.12, i < 2 ? 'sine' : 'triangle', i < 2 ? 0.045 : 0.018, i * 0.08)); hiss(0, 0.8, 'lowpass', 900, 0.03, 0.6); }],   // …with too few foes under it: a shorter, sadder song
+    bkhgone:       [900, () => { hiss(0, 1.3, 'bandpass', 900, 0.026, 0.7); tone(110, 70, 1, 'sine', 0.026); }],   // the wind takes it away
     smanfound:     [800, () => { puff(0.35, 0.02); [1047, 1319, 1568].forEach((f, i) => tone(f, f * 1.002, 0.35, 'sine', 0.01, 0.08 + i * 0.1)); tone(140, 90, 0.16, 'sine', 0.04, 0.02); }],   // Снеговик: a ball of snow rolls up: a soft thump, three icy bells
     smanroll:      [200, () => { scrape(0.16, 0.016); puff(0.1, 0.01); tone(120, 90, 0.1, 'sine', 0.014); }],   // it goes crunching over the snow
     smanbump:      [140, () => { tone(210, 90, 0.09, 'sine', 0.035); puff(0.1, 0.024); }],   // a foe in its way is shoved off
@@ -38666,9 +38965,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -39538,7 +39837,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'samTea', 'drakes']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'daily3']],
 ];
@@ -39546,7 +39845,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
-  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', snowmen: 's:snowmanM', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -39898,6 +40197,9 @@ const MAP_EVENTS = {
   caravan:  { name: 'Призрачный караван', map: 'dunes', sprite: 'camel', ev: 'caravanup',
               text: 'Мимо тебя по дюнам бредёт призрачный караван: четыре верблюда, на каждом пять тюков. Иди сквозь верблюдов, и тюки посыплются: из тюка выпадает кристалл, монета или зелье. Оружие проходит сквозь призраков. Тебя они пропускают, а пешие враги упираются в караван и обходят его.',
               tip: 'Перейди караван, и толпа застрянет по ту сторону. Иди рядом, пока сыплются тюки' },
+  barkhan:  { name: 'Бархан', map: 'dunes', sprite: 'barkhanIcon', ev: 'bkhup',
+              text: 'Раз в две с половиной минуты рядом с тобой встаёт бархан: полумесяц с пологим склоном снаружи и крутым внутри. Пробеги по светлому гребню, и песок под ногами сползёт в ложбину. Пеших врагов он ранит, стаскивает к середине и засыпает по пояс: пока не выберутся, они не шагают. Кристаллы съезжают туда же. Обрушь весь гребень, и дюна запоёт: враги вокруг замрут, слушая. Если она засыпала шестерых или больше, в ложбине откроется сундук, иначе только монета. Через 36 секунд бархан развеет ветер.',
+              tip: 'Не спеши на гребень: сперва покружи вокруг бархана. Толпа пойдёт к тебе напрямик через ложбину и увязнет в рыхлом песке, вот тогда и беги по гребню от рога до рога' },
   plough:   { name: 'Обережная борозда', map: 'field', sprite: 'plough', ev: 'ploughup',
               text: 'В ржи встаёт призрачная соха и ждёт 20 секунд. Возьмись за неё, и 12 секунд она тащится за тобой, чуть замедляя шаг, а её лемех пашет светлую борозду. Где лемех пересечёт свою же борозду, замкнутое кольцо вспыхнет: все враги внутри него сгорят, элите и стражу достанется меньше. Чем дальше в ночь, тем жарче огонь.',
               tip: 'Обходи толпу по кругу: враги срезают путь внутрь, и кольцо накроет их всех. Маленькие петли не считаются' },
@@ -41447,6 +41749,7 @@ function updateHud() {
     : g.caravan && !g.caravan.end ? ['caravan', `Караван ${g.caravan.total - g.caravan.knocked}/${g.caravan.total}`, g.t - g.caravan.t + g.caravan.D / CONFIG.caravan.speed, g.caravan.D / CONFIG.caravan.speed]   // Призрачный караван: bundles still on, how long before it is gone
     : g.dw && g.dw.st !== 'gone' ? (g.dw.st === 'log' ? ['deadtree', 'Ствол лежит', g.t - g.dw.stT + CONFIG.deadwood.log, CONFIG.deadwood.log] : ['deadtree', g.dw.st === 'stand' ? `Сухостой ${g.dw.hits}/${CONFIG.deadwood.hits}` : 'Сухостой падает', g.t - g.dw.t + CONFIG.deadwood.life, CONFIG.deadwood.life])   // Сухостой: blows so far and how long before it sinks back; how long the trunk lies
     : g.sundew && !g.sundew.end ? ['sundew', `Росянка ${g.sundew.ate}/${CONFIG.sundew.need}`, g.t - g.sundew.t + CONFIG.sundew.life, CONFIG.sundew.life]   // Росянка: foes it has had, how long before it withers
+    : g.bkh && g.bkh.st === 'up' ? ['barkhan', `Бархан · ${Math.min(g.bkh.got, CONFIG.barkhan.need)}/${CONFIG.barkhan.need}`, g.t - g.bkh.t + CONFIG.barkhan.rise + CONFIG.barkhan.life, CONFIG.barkhan.life]   // Бархан: how many foes it has buried of those it needs, how long it stands
     : g.sman && (g.sman.st === 'man' || g.sman.st === 'up' || g.sman.st === 'ball' && g.sman.run > 0 && (g.sman.q >= CONFIG.snowman.least || g.sman.idle < CONFIG.snowman.leave)) ? (g.sman.st === 'man' ? ['snowman', `Снеговик · ${g.sman.hits}`, g.t - g.sman.stT + smanK(CONFIG.snowman.dur, g.sman.q), smanK(CONFIG.snowman.dur, g.sman.q)]
       : g.sman.st === 'up' || g.sman.q >= CONFIG.snowman.least && g.sman.idle > 0.4 ? ['snowman', 'Снеговик встаёт', g.t + (g.sman.st === 'up' ? CONFIG.snowman.up - g.sman.stT : CONFIG.snowman.leave + CONFIG.snowman.up - g.sman.idle), CONFIG.snowman.leave + CONFIG.snowman.up]
       : ['snowman', `Снежный ком · ${Math.floor(g.sman.q * 100)}%`, g.t + g.sman.q, 1])   // Снеговик: foes he has hit, how long he stays; how soon the ball left alone stands up; how big it is
@@ -41563,7 +41866,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -41638,6 +41941,9 @@ const BANNERS = {
   dewup: ['Раскрылась росянка: накорми её врагами, но не собой', 'good'],
   dewbloom: ['Росянка сыта и расцвела!', 'good'],
   dewgone: ['Росянка увяла', ''],
+  bkhup: ['Бархан! Пробеги по гребню: песок засыплет врагов', 'good'],
+  bkhsong: ['Дюна поёт! Под песком открылся сундук', 'good'],
+  bkhsing: ['Дюна поёт! Но засыпано меньше шести врагов: сундука нет', 'good'],
   smanfound: ['Снежный ком! Кати его перед собой: он растёт', 'good'],
   smanstand: ['Снеговик готов!', 'good'],
   drakeup: ['Драконье яйцо в пепле! Подбери и согрей его у лавы', 'good'],
@@ -41840,6 +42146,7 @@ function handleEvents() {
     else if (ev === 'ploughup') wantTip('plough', 0.6);
     else if (ev === 'dewup') wantTip('sundew', 0.6);
     else if (ev === 'samup') wantTip('samovar', 0.6);
+    else if (ev === 'bkhup') wantTip('barkhan', 1);
     else if (ev === 'smanfound') wantTip('snowman', 0.6);
     else if (ev === 'drakeup') wantTip('drake', 0.6);
     else if (ev === 'rickup') wantTip('rick', 0.6);

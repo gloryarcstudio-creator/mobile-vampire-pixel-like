@@ -6133,6 +6133,52 @@ function mkDuneShade(v) {
   }
   return p;
 }
+// Поющие пески: Бархан, seen from above, its middle in the middle of the picture. A gentle slope rippled by the wind rises to
+// a sharp pale crest, behind it the steep side falls away in shadow, the horns run out to nothing. Three ways its hollow may
+// open (down, down right, right; the other two are these turned over), each whole (even frames) and with all its sand slid
+// down in tongues (odd): the renderer cuts the pieces out of the one or the other
+const BARKHAN = { w: 180, out: 27, in: 21, ramp: ['#54361c', '#6e4a28', '#8c6638', '#a88250', '#c09a62', '#d6b47a', '#ecd29c', '#fdf0c8'] };
+function mkBarkhan(f) {
+  const B = BARKHAN, C = CONFIG.barkhan, p = PF.create(B.w, B.w), c = B.w / 2, R = C.r * 1.7, back = [1.5, 1.25, 1][f >> 1] * Math.PI, slid = f % 2 === 1;
+  const n = (x, y) => Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, rnd = (x, y) => n(x, y) - Math.floor(n(x, y));
+  const put = (x, y, T) => { const v = Math.floor(T + 0.5 + PF.dither(x, y) * 0.7); PF.px(p, x, y, B.ramp[Math.max(0, Math.min(7, v))]); };
+  for (let y = 0; y < B.w; y++) for (let x = 0; x < B.w; x++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy);
+    let a = Math.atan2(dy, dx) - back; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;
+    const q = a / (C.span / 2 + 0.06); if (Math.abs(q) >= 1 || d < 12) continue;
+    const w = Math.pow(1 - Math.pow(Math.abs(q), 2.6), 0.75), wo = B.out * w * (1 + 0.06 * Math.sin(a * 5 + f)), wi = B.in * w, u = (d - R) / Math.max(1, wo), v = (R - d) / Math.max(1, wi), dit = PF.dither(x, y) + 0.5;
+    const seg = (a / C.span + 0.5) * C.n, streak = rnd(Math.floor(a * 26), f >> 1) - 0.5, top = 0.34 + 0.1 * Math.sin(a * 17) + 0.06 * Math.sin(a * 41);
+    if (u >= (slid ? top : 0) && u < 1) {   // the windward slope, ripples along it
+      const rip = (d + 2.2 * Math.sin(a * 9 + d * 0.05) + 1.2 * Math.sin(a * 23)) / 6.5, r = rip - Math.floor(rip);
+      if (u > 0.82 && dit > (1 - u) / 0.18) continue;   // it runs out into the plain
+      put(x, y, 5.9 - u * 2.3 + (r < 0.2 ? -1 : r < 0.42 ? 0.7 : 0) - (slid && u < top + 0.08 ? 2.2 : 0));   // (slid: a broken scarp at the top)
+    } else if (!slid && d >= R - wi * 1.35 && d <= R) {   // the steep side, darkest under the crest, streaks down it; its shadow on the floor
+      if (v > 1) { if (dit < 0.55 * (1.35 - v) / 0.35 + 0.1) put(x, y, 2.2); continue; }
+      put(x, y, 0.5 + v * 1.5 + streak * 1.1);
+    } else if (slid && u < top) {   // tongues of slid sand, each with a pale lip and a line of shadow under it
+      const lobe = 1.35 + 0.42 * Math.sqrt(Math.abs(Math.sin(seg * Math.PI))) + 0.1 * Math.sin(a * 7 + 1), e = (lobe - v) * wi, fine = rnd(Math.floor(x / 2), y) - 0.5;
+      if (e < -2 || w < 0.2) continue;
+      put(x, y, e < 0 ? 1.8 : e < 1.6 ? 6 : 4.9 - Math.max(0, Math.min(1, v / lobe)) * 1.1 + streak * 0.8 + fine * 0.9 + (e < 5 ? 0.6 : 0));
+    }
+    if (!slid && w > 0.12 && Math.abs(d - R) < 1.1) put(x, y, 7);   // the crest
+  }
+  return p;
+}
+// …its picture for the lists: the same dune, small
+function mkBarkhanIcon() {
+  const p = PF.create(26, 22), D = BARKHAN.ramp;
+  for (let y = 0; y < 22; y++) for (let x = 0; x < 26; x++) {
+    const dx = (x + 0.5 - 13) / 1.12, dy = y + 0.5 - 13, d = Math.hypot(dx, dy); let a = Math.atan2(dy, dx) + Math.PI / 2; if (a > Math.PI) a -= Math.PI * 2;
+    const q = Math.abs(a) / 1.95; if (q >= 1) continue;
+    const w = Math.pow(1 - Math.pow(q, 2.4), 0.7), R = 7.6;
+    if (Math.abs(d - R) < 0.65) PF.px(p, x, y, D[7]);
+    else if (d > R && d < R + 4.6 * w) PF.px(p, x, y, D[d > R + 3.2 * w ? 4 : (Math.floor(d) + (x & 1)) % 2 ? 5 : 6]);
+    else if (d < R && d > R - 4 * w) PF.px(p, x, y, D[d > R - 2 ? 0 : 1]);
+  }
+  PF.outline(p, { color: '#2e1c0c' });
+  for (const [x, y] of [[13, 13], [11, 15], [15, 16], [13, 18]]) PF.px(p, x, y, D[6]);   // sand on its way down
+  return p;
+}
 // Поющие пески: a brass censer on three legs, a flame in its bowl and a thread of incense curling up
 function mkCenser(f) {
   const p = PF.create(15, 24);
@@ -8716,6 +8762,8 @@ const SPRITES = {
   dryBush:   { n: 2, make: mkDryBush },
   urn:       { n: 1, make: mkUrn },
   duneShade: { n: 2, make: mkDuneShade },
+  barkhan:   { n: 6, make: mkBarkhan },
+  barkhanIcon: { n: 1, make: mkBarkhanIcon },
   altarDais:  { n: 2, make: mkAltarDais },
   altarStone: { n: 2, make: mkAltarStone },
   trader:   { n: 2, make: mkTrader },

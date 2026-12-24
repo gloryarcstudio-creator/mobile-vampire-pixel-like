@@ -48,6 +48,13 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.belt && s.belt.st === 'lie' && s.belt.t > 1.2 && s.belts % 3 && !h.fly) {   // «Дырявый пояс»: he goes back for two fallen weapons of three
     const b = s.belt, dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
   }
+  if (s.bkh && s.bkh.st === 'up' && s.bkh.n % 3 && !h.fly && s.bkh.t < 30 && s.bkh.down.length < (s.bkh.n % 3 === 1 ? 10 : 5)) {   // Бархан: of three dunes one all down, one half, one left alone; he circles it first, then along its crest from the end that is nearer
+    const k = s.bkh, up = i => i >= 0 && i < 10 && !k.down.includes(i), cx = h.x - k.x, cy = h.y + 5 - k.y, cd = Math.hypot(cx, cy) || 1;
+    if (k.t < 9 && cd < 160) { const r = cd < 48 ? 0.8 : cd > 58 ? -0.8 : 0, x = -cy / cd + cx / cd * r, y = cx / cd + cy / cd * r, m = Math.hypot(x, y); return { x: x / m, y: y / m }; }
+    let b = null, bd = 220;
+    for (let i = 0; i < 10; i++) { if (!up(i) || (up(i - 1) && up(i + 1))) continue; const a = k.a + Math.PI + ((i + 0.5) / 10 - 0.5) * 3.6, x = k.x + Math.cos(a) * 36 - h.x, y = k.y + Math.sin(a) * 36 - 5 - h.y, d = Math.hypot(x, y) || 1; if (d < bd) { bd = d; b = { x: x / d, y: y / d }; } }
+    if (b) return b;
+  }
   if (s.stare && s.stare.st === 'look' && s.stares % 3) return { x: 0, y: 0 };   // «Око сумрака»: he stands still under two eyes of three
   if (toRug && !h.fly && s.rugs.length) {   // --to-rug: onto a wild carpet shot down (Шальной ковёр); in the air he turns with the clock
     const k = s.rugs[0], dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1; return k.t < 1.6 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d };

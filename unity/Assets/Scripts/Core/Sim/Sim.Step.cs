@@ -206,6 +206,7 @@ namespace Twilight.Core
             if (s.samovar != null || s.t >= s.samT) samovarSystem(s, dt);   // Самовар
             if (s.drake != null || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
             if (s.sman != null || s.smanBalls.Count > 0 || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
+            if (s.bkh != null || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан
             if (s.dw != null || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
             if (s.sundew != null || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
             if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд

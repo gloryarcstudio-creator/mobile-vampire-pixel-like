@@ -1423,6 +1423,7 @@ namespace Twilight.Core
         if (s.lshade != null) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
         if (s.sundew != null) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
         if (T(s.rick)) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+        if (s.bkh != null) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
         if (s.sman != null) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
         if (s.drake != null) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
         if (s.samovar != null) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
