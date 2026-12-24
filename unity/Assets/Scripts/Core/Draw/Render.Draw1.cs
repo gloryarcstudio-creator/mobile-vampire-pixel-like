@@ -387,6 +387,7 @@ namespace Twilight.Core
           if (p.kind == "drum") glow(px, py, 18, "rgba(255,150,70,A)", 0.3 + Pow(1 - (s.t % DRUM_BEAT) / DRUM_BEAT, 2) * 0.3);
           if (p.kind == "flies") glow(px, py, 18, "rgba(210,255,120,A)", 0.35 + Sin(s.t * 5) * 0.12);
           if (p.kind == "ward") glow(px, py, 18, "rgba(255,90,70,A)", 0.32 + Sin(s.t * 4) * 0.12);
+          if (p.kind == "sword") glow(px, py + 2, 21, "rgba(110,240,224,A)", 0.36 + Sin(s.t * 3) * 0.13);
           if (p.kind == "seine") glow(px, py + 1, 19, "rgba(255,214,130,A)", 0.34 + Sin(s.t * 3.5) * 0.12);
           if (p.kind == "mirage") glow(px, py, 18, "rgba(200,140,255,A)", 0.34 + Sin(s.t * 3) * 0.12);
           if (p.kind == "mortar") glow(px, py + 2, 20, "rgba(120,255,130,A)", 0.36 + Sin(s.t * 4) * 0.12);
@@ -404,7 +405,7 @@ namespace Twilight.Core
           }
           if (p.kind == "coin") { shadow(px, py + 5, 5); spr("coin", Floor(s.t * 8 + p.x), px, py); continue; }
           shadow(px, py + 8, p.big ? 15 : 12);
-          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" || p.kind == "mortar" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : p.kind == "seine" ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + Round(Sin(s.t * 3) * 1.5));
+          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" || p.kind == "mortar" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : p.kind == "seine" || p.kind == "sword" ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind == "sword" ? -3 : Round(Sin(s.t * 3) * 1.5)));
         }
 
         }
@@ -671,6 +672,7 @@ namespace Twilight.Core
         }
         // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
         if (s.plague != null && !(s.freezeT > 0)) plagueLane(s, X, Y);
+        if (s.sword != null && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
         // Шальной ковёр: where one is about to set its riders down
         foreach (var e in s.enemies) if (e.state == "land" && !e.dead && T(ENEMIES[e.type].rides)) rugMark(s, e, ENEMIES[e.type].rides, X, Y);
         // Седая волчица: once the pack crouches, paw prints run out from each wolf to the spot they have their eyes on, and a

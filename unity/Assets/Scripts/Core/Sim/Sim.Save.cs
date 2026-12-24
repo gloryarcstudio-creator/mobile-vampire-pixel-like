@@ -145,6 +145,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
+            if (double.IsNaN(s.swordSeq)) { s.swordSeq = 0; s.swordN = 0; s.swordSwings = 0; s.swordHits = 0; s.swordFelled = 0; s.swordShots = 0; s.swordBest = 0; s.swordLong = 0; s.swordThrown = 0; }   // C299
             if (double.IsNaN(s.seineN)) { s.seineN = 0; s.seineCaught = 0; s.seineFelled = 0; s.seineStored = 0; s.seineGems = 0; s.seineBest = 0; s.seineHauls = 0; }   // C290
             if (double.IsNaN(s.mortarN)) { s.mortarN = 0; s.mortarLands = 0; s.mortarHits = 0; s.mortarKills = 0; s.mortarBest = 0; }   // C280
             s.rugs = s.rugs ?? new List<Rug>();   // and before Шальной ковёр (C298)

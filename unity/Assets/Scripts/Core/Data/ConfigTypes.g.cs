@@ -690,6 +690,7 @@ namespace Twilight.Core
         public CfgPropsChalk chalk;
         public CfgPropsMortar mortar;
         public CfgPropsSeine seine;
+        public CfgPropsSword sword;
         public CfgPropsMimic mimic;
     }
 
@@ -800,6 +801,28 @@ namespace Twilight.Core
         public double wide = double.NaN;
         public double kb = double.NaN;
         public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgPropsSword
+    {
+        public double t = double.NaN;
+        public double up = double.NaN;
+        public double arc = double.NaN;
+        public double swing = double.NaN;
+        public double spin = double.NaN;
+        public double rest = double.NaN;
+        public double round = double.NaN;
+        public double len = double.NaN;
+        public double grow = double.NaN;
+        public double most = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double warn = double.NaN;
+        public double far = double.NaN;
+        public double fly = double.NaN;
+        public double wide = double.NaN;
+        public double thrown = double.NaN;
+        public double stuck = double.NaN;
     }
 
     public sealed partial class CfgPropsMimic

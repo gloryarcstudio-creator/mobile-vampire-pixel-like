@@ -451,6 +451,8 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(cy + Sin(a) * d * 0.45 - k * (14 + (i * 7) % 12)), i % 2 != 0 ? 2 : 1, 1);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "swordcut" || f.type == "swordstick" || f.type == "swordgone") {   // Меч-кладенец
+            swordFx(s, f, X, Y);
           } else if (f.type == "seineland") {   // Невод: it slaps down: a ring of dust, bits of grass jump up
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 6, Q = CONFIG.props.seine.squash, R = f.r * PPU * (0.9 + 0.25 * Sqrt(k));
             l.strokeStyle = $"rgba(255,236,190,{(0.7 * (1 - k)).toFixed(3)})"; l.lineWidth = 2;

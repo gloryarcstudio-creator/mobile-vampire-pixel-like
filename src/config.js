@@ -303,7 +303,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 5], ['seine', 6], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 16], ['gem', 7], ['chalk', 6], ['magnet', 8], ['scroll', 8], ['freeze', 8], ['key', 5], ['drum', 7], ['flies', 6]],
+           drops: [['coin', 5], ['sword', 6], ['seine', 6], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 15], ['gem', 6], ['chalk', 6], ['magnet', 7], ['scroll', 7], ['freeze', 7], ['key', 5], ['drum', 6], ['flies', 6]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -352,6 +352,15 @@ const CONFIG = {
            // A fresh net while one is out winds the time back. A first draft let the weapons fell them one by one in the net
            // (and passed a fifth of each blow to the rest): it never held more than a few
            seine: { t: 10, cast: 110, fly: 0.45, open: 40, rope: 30, reel: 90, drag: 5, big: 9, max: 40, r0: 29, grow: 1.4, squash: 0.66, share: 0.4, warn: 2, haul: 0.5, dmg: 20, each: 1, wide: 22, kb: 170, daze: 1.2 },
+           // Меч-кладенец: a sword out of the old tales, too big for anyone, that hews by itself. Drawn from the ground (`up` s), it
+           // stays in his hands `t` s and strikes where he goes: a sweep of `arc` to each side of his way in `swing` s, from side to
+           // side, `rest` s apart, and every third (`round`) goes right round him (`spin` s). The blade is `len` long; each foe it
+           // fells makes it longer by `grow`, up to `most`. A blow (`dmg` × the foes' health growth, might and crits count) throws
+           // back `kb`; a foe's shot met by the blade is cut out of the air. The last `warn` s a lane shows ahead of him: at the
+           // end the sword leaves his hands and flies, whirling, `far` along it at `fly`, hewing (× `thrown`) all within `wide` × its
+           // length, then stands in the ground `stuck` s and sinks. A fresh sword while he holds one winds the time back, the
+           // length stays. In the air or underground he does not swing, and its time waits
+           sword: { t: 10, up: 0.5, arc: 1.3, swing: 0.2, spin: 0.42, rest: 0.4, round: 3, len: 38, grow: 1.25, most: 84, dmg: 24, kb: 90, warn: 1.6, far: 120, fly: 240, wide: 0.4, thrown: 1.5, stuck: 1 },
            mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
   // seconds swears a vow: for `time` seconds enemies come `spawnMul` times as fast, and killing `need` × the
@@ -2486,6 +2495,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
+  sword: { run: true, text: 'Меч-кладенец рубит туда, куда ты идёшь, а каждый третий раз кругом. Срубленные враги удлиняют клинок, чужие выстрелы он рассекает. Под конец меч улетит по светлой полосе перед тобой' },
   seine: { run: true, text: 'Невод тянется за тобой: обойди толпу, чтобы сеть прошла сквозь неё. Удары по пойманным копятся в сети, а потом она лопается, и всё достаётся каждому, кто в ней и рядом' },
   mortar: { run: true, text: 'Летучая ступа: никто не достанет, метла сметает кристаллы, но оружие бьёт втрое реже. Собери толпу под собой: в зелёном круге ступа рухнет и оглушит всех' },
   mirage: { run: true, text: 'Морок: пока двойник стоит, враги рядом идут к нему, а не к тебе. Лопнув, он их замедлит' },
@@ -2676,6 +2686,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120, maps: ['forest'] },
+  bigSwing: { name: 'Богатырская сеча', text: 'Сруби 40 врагов одним мечом-кладенцом', stat: 'swordBest', goal: 40, gold: 120 },
   bigCatch: { name: 'Богатый улов', text: 'Удержи в неводе сразу 25 врагов', stat: 'seineBest', goal: 25, gold: 120 },
   mortarDrop: { name: 'Мягкой посадки',  text: 'Рухни в летучей ступе сразу на 25 врагов', stat: 'mortarBest', goal: 25, gold: 120 },
   helmBowl: { name: 'Кегли',            text: 'Сбей 10 врагов одним шлемом ржавого латника', stat: 'helmBest', goal: 10, gold: 120, maps: ['ruins'] },

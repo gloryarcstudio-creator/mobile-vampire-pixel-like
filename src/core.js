@@ -82,6 +82,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    sword: null, swordSeq: 0, swordN: 0, swordSwings: 0, swordHits: 0, swordFelled: 0, swordShots: 0, swordBest: 0, swordLong: 0, swordThrown: 0,   // Меч-кладенец: in his hands or flying, swords drawn, sweeps, blows, felled by it, shots cut, the most one felled, the longest blade, struck by the last flight
     seine: null, seineN: 0, seineCaught: 0, seineFelled: 0, seineStored: 0, seineGems: 0, seineBest: 0, seineHauls: 0,   // Невод: the net behind him, nets cast, foes tangled, felled in it, damage its strands have stored, crystals swept up, the most held at once, nets hauled in
     mortarN: 0, mortarLands: 0, mortarHits: 0, mortarKills: 0, mortarBest: 0,   // Летучая ступа: mortars climbed into, landings, foes struck by them, felled, the most at one landing
     helms: [], helmN: 0, helmKicks: 0, helmRises: 0, helmHits: 0, helmKills: 0, helmChains: 0, helmBest: 0,   // Шлем латника: helmets that rolled aside, kicked, knights that stood again, foes struck by a helmet, felled, helmets sent on by another, most foes one struck
@@ -573,6 +574,7 @@ function stepGame(s, dt, input) {
   if (s.pend || s.t >= s.pendT) pendSystem(s, dt);
   if (s.mirage) mirageSystem(s, dt);
   if (s.seine) seineSystem(s, dt);   // Невод
+  if (s.sword) swordSystem(s, dt);   // Меч-кладенец
   if (st.mark > 0 || s.markId != null) markSystem(s);
   const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
   weaponSystem(s, wdt);
@@ -10468,6 +10470,7 @@ function pickupSystem(s, dt) {
       }
       if (p.kind === 'mortar') mortarUp(s);   // Летучая ступа
       if (p.kind === 'seine') seineCast(s);   // Невод
+      if (p.kind === 'sword') swordDraw(s);   // Меч-кладенец
       if (p.kind === 'mirage') {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
         const M = CONFIG.props.mirage;
         if (s.mirage) mirageBurst(s);
@@ -10993,6 +10996,97 @@ function mortarLand(s) {
   s.mortarLands++; s.mortarHits += n; s.mortarKills += k; s.mortarBest = Math.max(s.mortarBest, n);
   addFx(s, { type: 'mortarland', x: h.x, y: h.y + foot, r: M.r, n, t: 0, life: 0.9 });
   s.events.push('mortarland');
+}
+
+// ---------- Меч-кладенец: a sword that hews by itself, longer with each foe it fells ----------
+// `s.sword`: st up → hold → fly → stuck and t how long in it; a the blade's angle, side the side it rests on (−1, 1), w how long
+// the sweep in hand has run (−1: none), a0 → a0 + da the sweep, dur, n its number (each foe is struck once a sweep: `e.swordN`),
+// next when the next starts, len the blade, want what it grows to, kills by this one, last when the last sweep ended (for the
+// trail); x, y, dx, dy where it flies
+function swordDraw(s) {
+  const h = s.hero, C = CONFIG.props.sword, W = s.sword;
+  s.swordN++;
+  if (W && (W.st === 'up' || W.st === 'hold')) { W.st = 'hold'; W.t = 0; W.told = false; s.events.push('swordmore'); return; }   // one is in his hands: its time winds back
+  const side = h.facing < 0 ? 1 : -1;
+  s.sword = { st: 'up', t: 0, a: -Math.PI / 2, side, w: -1, a0: 0, da: 0, dur: 1, n: ++s.swordSeq, k: 0, next: 0.05, len: C.len, want: C.len, kills: 0, last: -9, rune: 0, x: h.x, y: h.y, dx: h.dirX, dy: h.dirY, told: false, snd: -9 };
+  s.events.push('sword');
+}
+const swordAway = s => !!s.hero.fly || !!(s.shaft && s.shaft.ride);   // on a mortar, thrown by a geyser, down the shaft: the sword waits
+const swordRune = W => Math.floor((W.want - CONFIG.props.sword.len) / (CONFIG.props.sword.most - CONFIG.props.sword.len) * 8 + 1e-6);   // how many of its eight runes are lit
+function swordHit(s, W, e, dmg, nx, ny) {
+  const C = CONFIG.props.sword, src = s.dmgSrc;
+  e.swordN = W.n;
+  s.dmgSrc = null;   // not a weapon of his: stays out of the damage report
+  damageEnemy(s, e, dmg * enemyHpMul(s), nx, ny, e.boss || e.prop ? 0 : C.kb);
+  s.dmgSrc = src;
+  if (e.prop) return;
+  s.swordHits++; if (W.st === 'fly') s.swordThrown++;
+  if (s.t - W.snd >= 0.05) { W.snd = s.t; s.events.push('swordhit'); }
+  if (!e.dead) return;
+  W.kills++; s.swordFelled++; s.swordBest = Math.max(s.swordBest, W.kills);
+  if (W.st === 'fly') return;
+  W.want = Math.min(C.most, W.want + C.grow); s.swordLong = Math.max(s.swordLong, W.want);
+  const r = swordRune(W);
+  if (r > W.rune) { W.rune = r; s.events.push(r >= 8 ? 'swordfull' : 'swordgrow'); }
+}
+const swordFair = e => !(e.dead || e.under || e.blink || e.thrall || e.calm || e.sleep || e.riseT > 0);   // whom it hews: no ally, none asleep, none passing by
+// the blade went from angle `a` by `da`: whom and what it met
+function swordSweep(s, W, a, da) {
+  const h = s.hero, C = CONFIG.props.sword, dir = da < 0 ? -1 : 1, T = Math.PI * 2, R = W.len;
+  const met = (x, y, r) => {   // did the blade pass over a thing `r` big there?
+    const dx = x - h.x, dy = y - h.y, d = Math.hypot(dx, dy);
+    if (d > R + r) return false;
+    if (d < r + 4) return true;
+    const half = Math.asin(Math.min(1, (r + 1.5) / d)), q = (((Math.atan2(dy, dx) - a) * dir) % T + T) % T;
+    return q <= Math.abs(da) + half || q >= T - half;
+  };
+  forEnemiesNear(s, h.x, h.y, R, e => {
+    if (e.swordN === W.n || !swordFair(e) || !met(e.x, e.y, e.r * 0.7)) return;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, nx = dx / d - dy / d * dir * 0.5, ny = dy / d + dx / d * dir * 0.5, l = Math.hypot(nx, ny);   // out and along with the blade
+    swordHit(s, W, e, C.dmg, nx / l, ny / l);
+  });
+  for (const z of s.hazards) if (!z.dead && !z.kind && (z.vx || z.vy) && met(z.x, z.y, z.r)) {   // a shot is cut in two
+    z.dead = true; s.swordShots++;
+    addFx(s, { type: 'swordcut', x: z.x, y: z.y, a: Math.atan2(z.vy, z.vx), t: 0, life: 0.35 });
+    s.events.push('swordclang');
+  }
+}
+function swordSystem(s, dt) {
+  const W = s.sword, C = CONFIG.props.sword, h = s.hero;
+  if (W.st === 'fly') {
+    W.t += dt; W.a += dt * 17 * W.side;
+    W.x += W.dx * C.fly * dt; W.y += W.dy * C.fly * dt;
+    forEnemiesNear(s, W.x, W.y, W.len * C.wide, e => { if (e.swordN !== W.n && swordFair(e)) swordHit(s, W, e, C.dmg * C.thrown, W.dx, W.dy); });
+    if (W.t >= C.far / C.fly) { W.st = 'stuck'; W.t = 0; addFx(s, { type: 'swordstick', x: W.x, y: W.y, t: 0, life: 0.5 }); s.events.push('swordstick'); }
+    return;
+  }
+  if (W.st === 'stuck') { if ((W.t += dt) >= C.stuck) { s.sword = null; addFx(s, { type: 'swordgone', x: W.x, y: W.y, v: W.len, t: 0, life: 0.6 }); } return; }
+  if (swordAway(s)) { W.w = -1; return; }
+  W.t += dt; W.x = h.x; W.y = h.y;
+  if (W.st === 'up') { if (W.t >= C.up) { W.st = 'hold'; W.t = 0; } return; }
+  W.len = Math.min(W.want, W.len + dt * 14);
+  const way = Math.atan2(h.dirY, h.dirX);
+  if (W.w >= 0) {   // a sweep in hand: slow at first, then it flies
+    const q0 = Math.min(1, W.w / W.dur); W.w += dt; const q1 = Math.min(1, W.w / W.dur), f = q => q * q * (3 - 2 * q), a = W.a0 + W.da * f(q0), da = W.da * (f(q1) - f(q0));
+    W.a = a + da; swordSweep(s, W, a, da);
+    if (q1 >= 1) { W.w = -1; W.last = s.t; W.next = W.t + C.rest; }
+  } else {
+    W.a += angDiff(way + W.side * C.arc, W.a) * Math.min(1, dt * 14);   // it rests on his shoulder and turns with him
+    if (W.t >= C.t) {   // it leaves his hands
+      const l = Math.hypot(h.dirX, h.dirY) || 1;
+      W.st = 'fly'; W.t = 0; W.n = ++s.swordSeq; W.dx = h.dirX / l; W.dy = h.dirY / l; W.side = h.facing < 0 ? -1 : 1; s.events.push('swordfly'); return;
+    }
+    if (W.t >= W.next) {
+      const round = ++W.k % C.round === 0, dir = -W.side;
+      W.n = ++s.swordSeq; s.swordSwings++;
+      W.a0 = W.a; W.da = angDiff(way + dir * C.arc, W.a);
+      if (W.da * dir < C.arc) W.da += dir * Math.PI * 2;   // always across the front
+      if (round) W.da += dir * Math.PI * 2;
+      W.dur = round ? C.spin : C.swing; W.w = 0; W.side = dir;
+      s.events.push(round ? 'swordspin' : 'swordswing');
+    }
+  }
+  if (!W.told && C.t - W.t <= C.warn) { W.told = true; s.events.push('swordwarn'); }
 }
 
 // ---------- Невод: a fishing net dragged behind the hero ----------
@@ -11925,6 +12019,7 @@ function loadRun(json) {
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
+  s.sword = s.sword || null; for (const k of ['swordSeq', 'swordN', 'swordSwings', 'swordHits', 'swordFelled', 'swordShots', 'swordBest', 'swordLong', 'swordThrown']) s[k] = s[k] || 0;   // and before Меч-кладенец (C299)
   s.seine = s.seine || null; for (const k of ['seineN', 'seineCaught', 'seineFelled', 'seineStored', 'seineGems', 'seineBest', 'seineHauls']) s[k] = s[k] || 0;   // and before Невод (C290)
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
@@ -11980,7 +12075,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

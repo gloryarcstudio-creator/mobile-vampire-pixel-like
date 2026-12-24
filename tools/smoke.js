@@ -6461,13 +6461,49 @@ const META = {
     };
     const lg = S.game, keep = lg.cache; lg.cache = { x: lg.hero.x + 300, y: lg.hero.y, t: 12.2, at: lg.t }; updateHud();
     const hud = document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent; lg.cache = keep; updateHud();
-    const pg = createGame(3, {}); pg.rng = () => 0.83; propFind(pg, pg.hero.x + 90, pg.hero.y);
+    const pg = createGame(3, {}); pg.rng = () => 0.85; propFind(pg, pg.hero.x + 90, pg.hero.y);
     return { go: run(true), wait: run(false), again: run(false, true), hud, lantern: pg.pickups.map(p => p.kind).join(), sprites: [S.renderer.sprite('key', 0).width, S.renderer.sprite('cache', 0).width].join() };
   });
   check('Ржавый ключ из фонаря: тайник в 180–260 шагах; дошёл — сундук и монеты, не успел за 30 с — уходит в землю, второй ключ заводит время заново; полоса «Тайник · N с»',
     keyT.go.dist >= 180 && keyT.go.dist <= 260 && keyT.go.ev === 'key cacheopen' && keyT.go.chest && keyT.go.coins >= 4 && keyT.go.coins <= 7 && keyT.go.open === 1
       && keyT.wait.ev === 'key cachelost@30' && keyT.wait.lost === 1 && keyT.again.ev === 'key key cachelost@50' && keyT.again.keys === 2 && keyT.again.lost === 1
       && keyT.hud === 'Тайник · 13 с' && keyT.lantern === 'key' && keyT.sprites === '13,17', JSON.stringify(keyT));
+  // Меч-кладенец, a find in the lanterns (C299): drawn in 0.5 s it strikes where he goes. Walking right, the first sweep takes the
+  // two skeletons before him and not the one behind, throws them back and cuts a shot; the third goes right round and takes him
+  // too; a dozing Фонарь-обманка, an elk and an ally are let be. Each foe felled makes the blade longer, 84 at most, runes light up.
+  // In a mortar it waits. A saved run holds it still; a second one winds its time back and keeps the length. At the end it
+  // leaves his hands along his way, strikes who stands there, stands in the ground and is gone. The panel counts the felled
+  const swordT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.props.sword, r = { err: '' };
+    const mk = () => { const g = createGame(4, { map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.might = 1; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events); } };
+    const see = g => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const put = (g, type, x, y, hp = 500) => { const e = S.spawnEnemy(g, type, g.hero.x + x, g.hero.y + y); e.hp = e.maxHp = hp; e.speed = 0; e.riseT = 0; return e; };
+    const take = g => g.pickups.push({ kind: 'sword', x: g.hero.x, y: g.hero.y });
+    const g = mk(), h = g.hero, ev = [], lost = e => Math.round(e.maxHp - e.hp), dmg = Math.round(C.dmg * enemyHpMul(g));
+    take(g); step(g, 1, ev, 0.001); see(g); r.up = g.sword && g.sword.st; h.dirX = 1; h.dirY = 0; step(g, 31, ev); see(g);
+    const a = put(g, 'skeleton', 30, -8), b = put(g, 'skeleton', 26, 12), back = put(g, 'skeleton', -28, 0), pal = put(g, 'skeleton', 20, 0); pal.thrall = true;
+    g.hazards.push({ x: h.x + 24, y: h.y - 18, vx: -0.001, vy: 0, r: 3, dmg: 1, t: 0, life: 9 });
+    let k = 0; while (g.swordSwings < 1 && k++ < 60) step(g, 1, ev); for (let i = 0; i < 6; i++) { step(g, 2, ev); see(g); }
+    r.first = [a, b, back, pal].map(e => +(lost(e) > 0 && Math.abs(lost(e) - dmg) <= dmg * 0.15 + 1)).join('') + '/' + [a, b].every(e => e.kbx > 0 || e.x > h.x + 26) + '/' + g.swordShots;
+    k = 0; while (g.swordSwings < 3 && k++ < 200) step(g, 1, ev); step(g, 27, ev); r.round = +(lost(back) > 0) + '' + +(lost(pal) > 0); r.seq = ev.filter(e => /^sword(?!hit)/.test(e)).join(); see(g);
+    const load = loadRun(saveRun(g)); step(load, 10, null, 1); r.save = load.sword && [load.sword.st, load.swordSwings >= 3].join();
+    const len0 = g.sword.len; for (const e of g.enemies) e.dead = true;
+    for (let j = 0; j < 45; j++) put(g, 'slime', 18 + (j % 9) * 2, -16 + Math.floor(j / 9) * 8, 1); const t0 = g.sword.t; step(g, 60, ev); see(g);
+    r.grow = [len0, g.sword.want, g.sword.kills >= 37, ev.includes('swordgrow'), ev.includes('swordfull'), g.swordBest === g.sword.kills].join(); r.hud = (() => { const o = S.game; return !!o; })();
+    h.fly = { t0: g.t, end: g.t + 1, mortar: true }; const t1 = g.sword.t, sw = g.swordSwings; step(g, 40, ev); see(g); r.wait = +(g.sword.t === t1) + '' + (g.swordSwings - sw); h.fly = null;
+    take(g); step(g, 1, ev); r.more = [ev.includes('swordmore'), g.sword.t < 0.05, g.sword.want, g.swordN].join();
+    for (const e of g.enemies) e.dead = true; ev.length = 0; k = 0; let far = null, off = null;
+    while (g.sword && k++ < 900) { step(g, 1, ev, 0, -1); if (g.sword && g.sword.st === 'fly' && !far) { far = put(g, 'skeleton', 0, -90); off = put(g, 'skeleton', 90, 0); } if (k % 30 === 0 || (g.sword && g.sword.st !== 'hold' && k % 4 === 0)) see(g); }
+    step(g, 6, ev); see(g); r.end = ev.filter(e => /^sword(?!hit|swing|spin)/.test(e)).join() + '/' + +(lost(far) > dmg * 1.2) + +(lost(off) > 0) + '/' + g.swordThrown + '/' + (Math.abs(k / 60 - (C.t + C.far / C.fly + C.stuck)) < 0.5) + '/' + (g.sword === null);
+    const lg = createGame(3, {}); lg.rng = () => 0.09; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
+    r.pic = [S.renderer.sprite('sword', 1).height, S.renderer.sprite('kladenets', 0).width, S.renderer.sprite('kladenets', 8).width].join();
+    delete r.hud; return r;
+  });
+  check('Меч-кладенец: рубит туда, куда идёт герой, третий взмах кругом, рассекает выстрел, растёт с каждым врагом, ждёт в полёте и сам улетает вперёд',
+    swordT.up === 'up' && swordT.first === '1100/true/1' && swordT.round === '10' && swordT.seq === 'sword,swordswing,swordclang,swordswing,swordspin' && swordT.save === 'hold,true' && swordT.grow === '38,84,true,true,true,true'
+      && swordT.wait === '10' && swordT.more === 'true,true,84,2' && swordT.end === 'swordwarn,swordfly,swordstick/10/1/true/true' && swordT.lantern === 'sword' && swordT.sum === 100 && swordT.pic === '25,74,152' && !swordT.err, JSON.stringify(swordT));
   // Невод, a find in the lanterns (C290): he casts a net at the thickest knot of foes, 80 to the right: four skeletons, a
   // slime and a troll are tangled, a spirit and an elite slip through. The tangled neither step nor bite nor lose
   // health: a blow of 100 leaves 40 in the strands. He walks left 5 s: the net comes after him on its rope, catches a
@@ -6503,7 +6539,7 @@ const META = {
     const life = Math.round((N.fly + N.t + N.haul) * 60), [g3, e3] = at(life - 6), t3 = !!g3.seine; step(g3, 12, e3); r.time = t3 + '/' + (g3.seine === null);
     const [g4, e4] = at(400, true); step(g4, life - 60, e4); r.more = [e4.includes('seinemore'), !!g4.seine, g4.seineN].join();
     const g5 = mk(); for (let i = 0; i < 60; i++) put(g5, 'slime', 70 + (i % 8) * 4, -14 + Math.floor(i / 8) * 4); cast(g5); step(g5, 80); r.max = g5.seine.n; see(g5);
-    const lg = createGame(3, {}); lg.rng = () => 0.09; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
+    const lg = createGame(3, {}); lg.rng = () => 0.14; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
     r.pic = S.renderer.sprite('seine', 0).width + ',' + S.renderer.sprite('seine', 1).height;
     return r;
   });
@@ -6541,7 +6577,7 @@ const META = {
     const [g5] = at(100), g6 = loadRun(saveRun(g5)); r.save = inMortar(g6) + '/' + (g6.hero.fly.end === g5.hero.fly.end);
     const g7 = mk('dunes'); g7.sail = { ride: true, x: g7.hero.x, y: g7.hero.y }; r.sail = mortarFree(g7); g7.sail = null; r.free = mortarFree(g7);
     const g8 = mk(); S.applyUpgrade(g8, { kind: 'weapon', id: 'bolt' }); const w8 = g8.weapons[0]; w8.cd = 5; step(g8, 60); const slow = 5 - w8.cd; g8.pickups.push({ kind: 'mortar', x: g8.hero.x, y: g8.hero.y }); step(g8, 1); w8.cd = 5; step(g8, 60); r.arms = +((5 - w8.cd) / slow).toFixed(2);
-    const lg = createGame(3, {}); lg.rng = () => 0.13; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join();
+    const lg = createGame(3, {}); lg.rng = () => 0.2; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join();
     r.pic = ['mortar', 'mortarTub', 'mortarBroom'].map(n => S.renderer.sprite(n, 1).width).join();
     return r;
   });
@@ -6579,7 +6615,7 @@ const META = {
     g.pickups.push({ kind: 'mirage', x: h.x, y: h.y }); S.stepGame(g, 1 / 60, { x: 0, y: 0 });
     g.pickups.push({ kind: 'mirage', x: h.x, y: h.y }); g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
     const again = g.events.filter(e => e === 'mirage' || e === 'mirageburst').join();
-    const lg = createGame(3, {}); lg.rng = () => 0.2000001; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    const lg = createGame(3, {}); lg.rng = () => 0.2600001; propFind(lg, lg.hero.x + 90, lg.hero.y);
     return { got, burst, at, again, n: g.mirages, most: g.mirageMost, err, lantern: lg.pickups.map(p => p.kind).join(), sprite: S.renderer.sprite('mirage', 1).width };
   });
   check('Морок из фонаря: двойник 7 секунд манит врагов рядом к себе, дальний идёт к герою, лопнув, двойник замедляет',
@@ -6599,7 +6635,7 @@ const META = {
     g.pickups.push({ kind: 'ward', x: h.x, y: h.y }); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev();
     let end = 0; for (let i = 0; i < 60 * 46; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (!end && g.events.includes('wardend')) end = g.t; g.events.length = 0; }
     r.end = +(end - 0).toFixed(1); r.after = g.wardN; h.iframes = 0; const hp = h.hp; hurtHero(g, 10, 'skeleton'); r.late = Math.round(hp - h.hp);
-    const lg = createGame(3, {}); lg.rng = () => 0.26; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    const lg = createGame(3, {}); lg.rng = () => 0.32; propFind(lg, lg.hero.x + 90, lg.hero.y);
     r.lantern = lg.pickups.map(p => p.kind).join(); r.sprite = S.renderer.sprite('ward', 0).width;
     return r;
   });
@@ -6645,7 +6681,7 @@ const META = {
     r.again = [g.chalks, Math.round(g.chalk.x - h.x), +g.chalk.t.toFixed(2), g.fx.some(f => f.type === 'chalkgone'), g.events.filter(v => v === 'chalk').length];
     const lg = S.game, keep = lg.chalk; lg.chalk = { x: lg.hero.x, y: lg.hero.y + 5, t: 5.3, age: 2, n: 1, fxAt: 0 }; updateHud();
     r.hud = document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent; lg.chalk = keep; updateHud();
-    const pg = createGame(3, {}); pg.rng = () => 0.55; propFind(pg, pg.hero.x + 90, pg.hero.y);
+    const pg = createGame(3, {}); pg.rng = () => 0.59; propFind(pg, pg.hero.x + 90, pg.hero.y);
     r.lantern = pg.pickups.map(p => p.kind).join(); r.sprite = S.renderer.sprite('chalk', 0).width; r.err = err;
     return r;
   });

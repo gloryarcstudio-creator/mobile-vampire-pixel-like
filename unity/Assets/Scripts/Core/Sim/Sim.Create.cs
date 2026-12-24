@@ -461,6 +461,7 @@ namespace Twilight.Core
                 ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
                 mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
+                sword = null, swordSeq = 0, swordN = 0, swordSwings = 0, swordHits = 0, swordFelled = 0, swordShots = 0, swordBest = 0, swordLong = 0, swordThrown = 0,
                 seine = null, seineN = 0, seineCaught = 0, seineFelled = 0, seineStored = 0, seineGems = 0, seineBest = 0, seineHauls = 0,
                 mortarN = 0, mortarLands = 0, mortarHits = 0, mortarKills = 0, mortarBest = 0,
                 rugs = new List<Rug>(), rugN = 0, rugNext = 0, rugLoads = 0, rugFlights = 0, rugDrops = 0, rugBrought = 0, rugShot = 0, rugFell = 0, rugFellKills = 0, rugShed = 0, rugRides = 0, rugLandHits = 0,   // Шальной ковёр

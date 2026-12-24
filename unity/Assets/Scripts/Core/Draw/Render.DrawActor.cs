@@ -37,6 +37,10 @@ namespace Twilight.Core
         if (T(al)) actors.Add(new Foe { altarStone = true, x = al.x, y = al.y - 9 / PPU });
         if (T(s.trader)) actors.Add(new Foe { peddler = s.trader, x = s.trader.x, y = s.trader.y - 2 / PPU });
         if (T(s.captive)) actors.Add(new Foe { captive = s.captive, x = s.captive.x, y = s.captive.y });
+        if (s.sword != null && !s.over) {   // Меч-кладенец: behind him when it points up, else over those it reaches across
+          var W = s.sword; double sn = Sin(W.a); bool own = W.st == "up" || W.st == "hold";
+          if (!own || !(h.fly != null || (s.shaft != null && s.shaft.ride != null))) actors.Add(new Foe { swordS = W, x = W.x, y = own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Max(0, sn) * W.len) : W.st == "fly" ? W.y + W.len * 0.4 : W.y });
+        }
         if (s.seine != null) actors.Add(new Foe { seineS = s.seine, x = s.seine.x, y = s.seine.st == "cast" ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
         if (T(s.mirage)) actors.Add(new Foe { mirageD = s.mirage, x = s.mirage.x, y = s.mirage.y });
         if (T(s.watch)) actors.Add(new Foe { watchF = s.watch, x = s.watch.x, y = s.watch.y - 2 / PPU });
@@ -447,6 +451,7 @@ namespace Twilight.Core
           if (a.ploughP != null) { drawPlough(s, a.ploughP, X, Y); return; }
           if (T(a.pendB)) { drawPend(s, a.pendB, X, Y); return; }
           if (a.seineS != null) { drawSeine(s, a.seineS, X, Y); return; }
+          if (a.swordS != null) { drawSword(s, a.swordS, X, Y); return; }
           if (T(a.mirageD)) { drawMirage(s, a.mirageD, X, Y); return; }
           if (T(a.peddler)) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
             var tr = a.peddler; var sx = X(tr.x); var sy = Y(tr.y) - 14;

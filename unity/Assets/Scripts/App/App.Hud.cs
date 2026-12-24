@@ -204,7 +204,7 @@ namespace Twilight.App
         // the colours of the event bars (#evbar.tide … in the CSS: --ev)
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
-            ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
+            ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
@@ -216,6 +216,7 @@ namespace Twilight.App
             var C = CONFIG;
             EvRow ev = stareHud(g) is EvRow eye ? eye   // «Око сумрака»: first of all, it is short
                 : Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
+                : g.sword != null && (g.sword.st == "up" || g.sword.st == "hold") ? new EvRow("sword", $"Меч · {g.sword.kills}", g.t + C.props.sword.t - (g.sword.st == "hold" ? g.sword.t : 0), C.props.sword.t)   // Меч-кладенец: how many it has felled, how long he holds it yet
                 : g.seine != null ? new EvRow("seine", $"Невод · {g.seine.n}", g.seine.st == "drag" ? g.t - g.seine.t + C.props.seine.t : g.seine.st == "cast" ? g.t + C.props.seine.t : g.t, C.props.seine.t)   // Невод: how many it holds, how long before it bursts
                 : g.tideOn ? new EvRow("tide", "Прилив", g.tideEnd, C.tide.dur)
                 : g.windOn ? new EvRow("blizzard", "Метель", g.windEnd, C.blizzard.dur)

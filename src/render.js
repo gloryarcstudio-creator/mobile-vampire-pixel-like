@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -996,6 +996,70 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
     seineRim(cx, cy, R, Q, Math.PI, Math.PI * 2, k, s.t);
+  }
+  // Меч-кладенец: the blade lies along its angle, the hand by his chest; behind him when it points up the screen, else over
+  // him and those before him. `W.len` picks the frame (its lit runes go with it)
+  const swordFrame = W => Math.max(0, Math.min(8, Math.round((W.len - 38) / 5.75)));
+  function swordAt(img, px, py, a) { l.save(); l.translate(Math.round(px), Math.round(py)); l.rotate(Math.round(a / (Math.PI / 48)) * (Math.PI / 48)); l.drawImage(img.n, -8, -Math.floor(img.h / 2)); l.restore(); }
+  const swordSweeping = (s, W) => W.st === 'hold' && (W.w >= 0 || s.t - W.last < 0.14);
+  // the bright wake of a sweep: wedges of a ring, paler the older they are
+  function swordWake(s, W, px, py) {
+    const dir = W.da < 0 ? -1 : 1, gone = W.w >= 0 ? 0 : (s.t - W.last) / 0.14, run = W.w >= 0 ? Math.abs(W.a - W.a0) : Math.abs(W.da), span = Math.min(run, Math.abs(W.da) > 4 ? 2.4 : 1.5) * (1 - gone), R = W.len * PPU, r = R * 0.34, end = W.w >= 0 ? W.a : W.a0 + W.da, N = 6;
+    for (let k = 0; k < N; k++) {
+      const b0 = end - dir * span * k / N, b1 = end - dir * span * (k + 1) / N, al = (1 - (k + 0.5) / N) * (1 - gone);
+      for (const [q0, q1, col, m] of [[0, 1, '120,240,226', 0.34], [0.8, 1, '236,255,252', 0.5]]) {
+        const a0 = r + (R - r) * Math.max(q0, k / N * 0.6), a1 = r + (R - r) * q1;
+        l.fillStyle = `rgba(${col},${(al * m).toFixed(3)})`; l.beginPath();
+        for (let i = 0; i <= 4; i++) { const b = b0 + (b1 - b0) * i / 4; l[i ? 'lineTo' : 'moveTo'](px + Math.cos(b) * a1, py + Math.sin(b) * a1); }
+        for (let i = 4; i >= 0; i--) { const b = b0 + (b1 - b0) * i / 4; l.lineTo(px + Math.cos(b) * a0, py + Math.sin(b) * a0); }
+        l.closePath(); l.fill();
+      }
+    }
+  }
+  function drawSword(s, W, X, Y) {
+    const C = CONFIG.props.sword, h = s.hero, img = SP.kladenets[swordFrame(W)];
+    if (W.st === 'fly') {
+      const cx = X(W.x), cy = Y(W.y) - 4, half = img.w / 2, dir = W.side;
+      for (let k = 3; k >= 0; k--) {   // whirling, its ghosts behind it
+        l.globalAlpha = k ? 0.34 - k * 0.09 : 1;
+        l.save(); l.translate(Math.round(cx - W.dx * k * 5), Math.round(cy - W.dy * k * 5)); l.rotate(W.a - dir * k * 0.5); l.drawImage(img.n, -Math.floor(half), -Math.floor(img.h / 2)); l.restore();
+      }
+      l.globalAlpha = 1;
+      return;
+    }
+    if (W.st === 'stuck') {   // it stands in the ground, quivers, and sinks into it
+      const cx = Math.round(X(W.x)), gy = Math.round(Y(W.y)) + 8, q = Math.max(0, W.t / C.stuck - 0.35) / 0.65, dn = 14 + Math.round(q * q * (img.w - 6)), sway = Math.sin(W.t * 34) * 0.12 * Math.max(0, 1 - W.t / 0.4);
+      shadow(cx, gy, 14);
+      l.save(); l.beginPath(); l.rect(cx - 60, gy - img.w - 20, 120, img.w + 20); l.clip();
+      l.translate(cx, gy + dn); l.rotate(-Math.PI / 2 + sway); l.scale(-1, 1); l.drawImage(img.n, -img.w, -Math.floor(img.h / 2)); l.restore();
+      l.fillStyle = 'rgba(20,14,10,0.55)'; l.fillRect(cx - 6, gy - 1, 12, 2); l.fillStyle = 'rgba(255,255,255,0.18)'; l.fillRect(cx - 7, gy - 2, 4, 1); l.fillRect(cx + 3, gy - 2, 4, 1);
+      return;
+    }
+    const px = X(h.x) + Math.cos(W.a) * 4, py = Y(h.y) + 1 + Math.sin(W.a) * 3;
+    if (W.st === 'up') {   // drawn over his head, the blade runs out of the hilt
+      const q = Math.min(1, W.t / C.up), e = 1 - (1 - q) * (1 - q), hy = Y(h.y) - 4 - 6 * e;
+      l.globalCompositeOperation = 'lighter'; glow(px, hy - 20 * e, 26, 'rgba(120,240,226,A)', 0.7 * (1 - q * 0.6)); l.globalCompositeOperation = 'source-over';
+      l.save(); l.translate(Math.round(px), Math.round(hy)); l.rotate(-Math.PI / 2); l.scale(0.25 + 0.75 * e, 1); l.drawImage(img.n, -8, -Math.floor(img.h / 2)); l.restore();
+      return;
+    }
+    if (swordSweeping(s, W)) swordWake(s, W, px, py);
+    swordAt(img, px, py, W.a);
+    if (s.t - W.last > 0.2 && s.t % 1.3 < 0.12) {   // a glint runs along it as it rests
+      const q = (s.t % 1.3) / 0.12, d = 12 + (img.w - 20) * q; l.fillStyle = '#ffffff'; l.fillRect(Math.round(px + Math.cos(W.a) * d) - 1, Math.round(py + Math.sin(W.a) * d) - 1, 3, 2);
+    }
+  }
+  // the way it will fly at the end: a pale lane ahead of him, chevrons running along it
+  function swordLane(s, W, X, Y) {
+    const C = CONFIG.props.sword, h = s.hero, left = C.t - W.t;
+    if (W.st !== 'hold' || left > C.warn || h.fly) return;
+    const k = Math.min(1, (C.warn - left) / 0.25), ln = Math.hypot(h.dirX, h.dirY) || 1, ux = h.dirX / ln, uy = h.dirY / ln, x0 = X(h.x), y0 = Y(h.y) + 6, D = C.far * PPU, w = W.len * C.wide * PPU;
+    const at = (d, o) => [x0 + ux * d - uy * o, y0 + uy * d + ux * o];
+    l.fillStyle = `rgba(120,240,226,${(0.1 * k).toFixed(3)})`; l.beginPath(); [[14, -w], [D, -w], [D, w], [14, w]].forEach(([d, o], i) => { const [x, y] = at(d, o); l[i ? 'lineTo' : 'moveTo'](x, y); }); l.closePath(); l.fill();
+    for (const [o, col] of [[1, `rgba(12,44,52,${(0.4 * k).toFixed(3)})`], [0, `rgba(190,255,246,${(0.75 * k).toFixed(3)})`]]) {
+      l.fillStyle = col;
+      for (let d = 14; d <= D; d += 2) for (const sd of [-w, w]) { if (Math.floor(d / 8) % 2) continue; const [x, y] = at(d, sd); l.fillRect(Math.round(x), Math.round(y) + o, 2, 1); }
+      for (let i = 0; i < 6; i++) { const d = 20 + ((i * 48 + s.t * 120) % 288) / 288 * (D - 30); for (let j = 0; j <= 7; j++) for (const sd of [-1, 1]) { const [x, y] = at(d - j, sd * j); l.fillRect(Math.round(x), Math.round(y) + o, 2, 1); } }
+    }
   }
   function drawSeine(s, S, X, Y) {
     const N = CONFIG.props.seine, h = s.hero, Q = N.squash, R = S.r * PPU, k = seineHeat(s, S), hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 2 - heroUp(s);
@@ -5024,6 +5088,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'sword') glow(px, py + 2, 21, 'rgba(110,240,224,A)', 0.36 + Math.sin(s.t * 3) * 0.13);
       if (p.kind === 'seine') glow(px, py + 1, 19, 'rgba(255,214,130,A)', 0.34 + Math.sin(s.t * 3.5) * 0.12);
       if (p.kind === 'mortar') glow(px, py + 2, 20, 'rgba(120,255,130,A)', 0.36 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'chalk') glow(px, py, 18, 'rgba(255,246,220,A)', 0.3 + Math.sin(s.t * 3.5) * 0.12);
@@ -5040,7 +5105,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + Math.round(Math.sin(s.t * 3) * 1.5));
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -5303,6 +5368,7 @@ function createRenderer(canvas) {
     }
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
+    if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
     // Шальной ковёр: where one is about to set its riders down
     for (const e of s.enemies) if (e.state === 'land' && !e.dead && ENEMIES[e.type].rides) rugMark(s, e, ENEMIES[e.type].rides, X, Y);
     // Седая волчица: once the pack crouches, paw prints run out from each wolf to the spot they have their eyes on, and a
@@ -6231,6 +6297,10 @@ function createRenderer(canvas) {
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
+    if (s.sword && !s.over) {   // Меч-кладенец: behind him when it points up, else over those it reaches across
+      const W = s.sword, sn = Math.sin(W.a), own = W.st === 'up' || W.st === 'hold';
+      if (!own || !(h.fly || (s.shaft && s.shaft.ride))) actors.push({ swordS: W, x: W.x, y: own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Math.max(0, sn) * W.len) : W.st === 'fly' ? W.y + W.len * 0.4 : W.y });
+    }
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
     if (s.watch) actors.push({ watchF: s.watch, x: s.watch.x, y: s.watch.y - 2 / PPU });
@@ -6670,6 +6740,7 @@ function createRenderer(canvas) {
       if (a.ploughP) { drawPlough(s, a.ploughP, X, Y); continue; }
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
+      if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.peddler) {   // the merchant on his rug, lantern flickering, a coin bobbing over his hat
         const tr = a.peddler, sx = X(tr.x), sy = Y(tr.y) - 14;
@@ -7956,6 +8027,7 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
+        if (s.sword) { const W = s.sword, c = W.st === 'up' || W.st === 'hold' ? W.len * 0.55 : 0; light(X(W.x + Math.cos(W.a) * c), Y(W.y + Math.sin(W.a) * c), 18 + W.len * 0.7, 0.75); }   // Меч-кладенец: the runes light his way
         if (s.seine) light(X(s.seine.x), Y(s.seine.y), 14 + s.seine.r * PPU * 0.8, 0.45 + 0.35 * seineHeat(s, s.seine));   // Невод: the strands glimmer
         if (s.mirage) light(X(s.mirage.x), Y(s.mirage.y), 30, 0.6);   // the double glimmers in the dark
         for (const c of s.gas) light(X(c.x), Y(c.y), c.r * PPU * (c.lit ? 1.4 : 0.8), c.lit ? 0.8 : 0.16 * Math.min(1, c.t / CONFIG.gas.rise));   // Гремучий газ glows faintly; a lit one burns bright
@@ -8460,6 +8532,18 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.45 - k * (14 + (i * 7) % 12)), i % 2 ? 2 : 1, 1);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'swordcut') {   // Меч-кладенец: a shot cut in two: the halves part, sparks
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), nx = -Math.sin(f.a), ny = Math.cos(f.a), d = 2 + 10 * Math.sqrt(k), al = 1 - k;
+        for (const sd of [-1, 1]) { const x = Math.round(cx + nx * d * sd), y = Math.round(cy + ny * d * sd); l.fillStyle = `rgba(255,120,150,${al.toFixed(3)})`; l.fillRect(x - 2, y - 1, 4, 3); l.fillStyle = `rgba(255,240,244,${al.toFixed(3)})`; l.fillRect(x - 1, y - 1, 2, 1); }
+        l.fillStyle = `rgba(230,255,252,${al.toFixed(3)})`;
+        for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + hash(i, 5), r = 3 + (10 + 8 * hash(i, 8)) * Math.sqrt(k); l.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), i % 2 ? 1 : 2, 1); }
+      } else if (f.type === 'swordstick') {   // …it drives into the ground: clods, a low ring of dust
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 8, R = 6 + 24 * Math.sqrt(k), al = 1 - k;
+        l.strokeStyle = `rgba(214,240,232,${(0.6 * al).toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, v = 30 + 40 * hash(i, 3), z = Math.max(0, (46 + 50 * hash(i, 6)) * f.t - 230 * f.t * f.t); l.fillStyle = i % 3 ? `rgba(70,52,38,${al.toFixed(3)})` : `rgba(150,240,228,${al.toFixed(3)})`; l.fillRect(Math.round(cx + Math.cos(a) * v * f.t), Math.round(cy + Math.sin(a) * v * f.t * 0.45 - z), 2, 2); }
+      } else if (f.type === 'swordgone') {   // …and is gone: motes of its light rise from the place
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 6;
+        for (let i = 0; i < 14; i++) { const z = (10 + 34 * hash(i, 2)) * k, al = Math.max(0, 1 - k * (1 + 0.5 * hash(i, 7))); l.fillStyle = i % 2 ? `rgba(120,240,226,${al.toFixed(3)})` : `rgba(236,255,252,${al.toFixed(3)})`; l.fillRect(Math.round(cx + (hash(i, 4) - 0.5) * 16 + Math.sin(k * 7 + i) * 2), Math.round(cy - z), i % 3 ? 1 : 2, i % 3 ? 2 : 1); }
       } else if (f.type === 'seineland') {   // Невод: it slaps down: a ring of dust, bits of grass jump up
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 6, Q = CONFIG.props.seine.squash, R = f.r * PPU * (0.9 + 0.25 * Math.sqrt(k));
         l.strokeStyle = `rgba(255,236,190,${(0.7 * (1 - k)).toFixed(3)})`; l.lineWidth = 2;

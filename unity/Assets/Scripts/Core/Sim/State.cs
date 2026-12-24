@@ -130,6 +130,7 @@ namespace Twilight.Core
         public double chalkKills = double.NaN;
         public double chalkFlung = double.NaN;
         public Mirage mirage;
+        public Sword sword;                                // Меч-кладенец: in his hands, or flying
         public Seine seine;                                // Невод: the net behind him
         public double mirages = double.NaN;
         public double mirageMost = double.NaN;
@@ -502,6 +503,7 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double swordSeq = double.NaN, swordN = double.NaN, swordSwings = double.NaN, swordHits = double.NaN, swordFelled = double.NaN, swordShots = double.NaN, swordBest = double.NaN, swordLong = double.NaN, swordThrown = double.NaN;   // Меч-кладенец
         public double seineN = double.NaN, seineCaught = double.NaN, seineFelled = double.NaN, seineStored = double.NaN, seineGems = double.NaN, seineBest = double.NaN, seineHauls = double.NaN;   // Невод
         public double mortarN = double.NaN, mortarLands = double.NaN, mortarHits = double.NaN, mortarKills = double.NaN, mortarBest = double.NaN;   // Летучая ступа
         public double packNext = double.NaN, packHowls = double.NaN, packRushes = double.NaN, packSprung = double.NaN, packBites = double.NaN, packCrashes = double.NaN, packDowned = double.NaN, packBest = double.NaN, packFelled = double.NaN, packScared = double.NaN;   // Седая волчица: when another may come, howls, springs, wolves that sprang, bites landed, times they ran into each other, wolves stunned, the most at once, leaders felled, wolves scared off
@@ -935,6 +937,16 @@ namespace Twilight.Core
         public double most = double.NaN;
     }
 
+    // s.sword: Меч-кладенец, the sword that hews by itself
+    public sealed partial class Sword
+    {
+        public string st;   // up → hold → fly → stuck
+        public double t = double.NaN, a = double.NaN, side = double.NaN, w = double.NaN, a0 = double.NaN, da = double.NaN, dur = double.NaN, n = double.NaN, k = double.NaN, next = double.NaN;
+        public double len = double.NaN, want = double.NaN, kills = double.NaN, last = double.NaN, rune = double.NaN;
+        public double x = double.NaN, y = double.NaN, dx = double.NaN, dy = double.NaN, snd = double.NaN;
+        public bool told;
+    }
+
     // s.seine: Невод, the net dragged behind the hero
     public sealed partial class Seine
     {
@@ -1176,6 +1188,7 @@ namespace Twilight.Core
         public double aimX = double.NaN, aimY = double.NaN;   // Жница: the tip of her sickle's loop
         public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
         public double swapCd = double.NaN, swapT = double.NaN;   // Элита-подменыш: s to its next try, what is left of its winding up
+        public double swordN = double.NaN;   // Меч-кладенец: the sweep that struck it last
         public double rideCd = double.NaN, pick = double.NaN, landX = double.NaN, landY = double.NaN;   // Шальной ковёр: s to its next go, whom it slides to, where it comes down
         public double ride = double.NaN, rideI = double.NaN, rideN = double.NaN, rideT = double.NaN, rideX = double.NaN, rideY = double.NaN; public string rideP;   // …and one aboard it: the carpet's id, its seat, of how many, s left of the hop, where to, which (up, on, off, fall)
         public bool swapFly;   // …it is in the air

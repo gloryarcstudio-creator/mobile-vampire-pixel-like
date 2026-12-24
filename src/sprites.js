@@ -7608,6 +7608,40 @@ function mkSeine(f) {
   if (f) for (const [x, y] of [[6, 8], [5, 9], [4, 10], [11, 7]]) PF.px(p, x, y, '#ffffff');
   return PF.outline(p);
 }
+// Меч-кладенец. As a find: stuck in a mossy stone, the hilt up, runes glimmering (f 1: a glint runs up the blade). In his
+// hands: lying along x, the hand at x 8, frame f the blade 38 + 5.75 f long with f of its eight runes alight
+const KLAD_STEEL = ['#161c2e', '#4a5a78', '#8496b4', '#c6d4e6', '#ffffff'], KLAD_GOLD = ['#3a220c', '#8a5a20', '#d8a040', '#ffe08a'], KLAD_RUNE = ['#5a6a88', '#2fd8c4', '#c8fff4'], KLAD_STONE = ['#22242c', '#3e424e', '#626878', '#8a92a2'];
+const KLAD_GLYPH = [[[0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [1, -1], [2, -2]], [[0, -2], [1, -1], [2, 0], [1, 1], [0, 2], [0, 0]], [[0, -1], [0, 0], [0, 1], [1, -2], [1, 2], [2, -1], [2, 1]], [[0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [2, -2], [2, -1], [1, 0]]];
+function mkKladenets(f) {
+  const L = Math.round((38 + 5.75 * f) * 1.7), w = 9 + L, p = PF.create(w, 15), cy = 7, x0 = 14, x1 = w - 2;
+  for (let x = x0; x <= x1; x++) {
+    const left = x1 - x, half = left < 9 ? Math.max(0, Math.round(left * 0.42)) : x < x0 + 4 ? 4 : 3 + (left > L * 0.5 ? 1 : 0) * ((x - x0) % 2 < 2 ? 1 : 0);
+    for (let y = -half; y <= half; y++) PF.px(p, x, cy + y, y === -half ? KLAD_STEEL[4] : y < 0 ? KLAD_STEEL[3] : y === 0 ? KLAD_STEEL[2] : y === half ? KLAD_STEEL[1] : KLAD_STEEL[2]);
+    if (left > 12 && x > x0 + 2) PF.px(p, x, cy, KLAD_STEEL[1]);   // the fuller
+  }
+  const step = (x1 - 14 - (x0 + 5)) / 8, gx = i => Math.round(x0 + 5 + step * (i + 0.25));
+  if (f) for (let x = x0 + 3; x < gx(f - 1); x++) PF.px(p, x, cy, KLAD_RUNE[1]);   // the light runs down the fuller to the last rune lit
+  for (let i = 0; i < 8; i++) for (const [dx, dy] of KLAD_GLYPH[i % 4]) PF.px(p, gx(i) + dx, cy + dy, i < f ? KLAD_RUNE[dy < 0 ? 2 : 1] : KLAD_RUNE[0]);
+  for (let y = -6; y <= 6; y++) { const e = Math.abs(y) > 4 ? 1 : 0; PF.px(p, 12 - e, cy + y, KLAD_GOLD[y < 0 ? 3 : 2]); PF.px(p, 13 - e, cy + y, KLAD_GOLD[y < 0 ? 2 : 1]); }   // the guard, its ends bent back
+  PF.px(p, 12, cy, '#46e0cc'); PF.px(p, 13, cy, '#1f8f86');
+  for (let x = 4; x <= 11; x++) for (let y = -1; y <= 1; y++) PF.px(p, x, cy + y, x % 3 === 0 ? '#2a1512' : y < 0 ? '#8a3a30' : y ? '#4a1c18' : '#6a2a24');   // the grip, bound in red leather
+  for (const [x, y, c] of [[1, -1, 2], [1, 0, 2], [1, 1, 1], [2, -2, 3], [2, -1, 3], [2, 0, 2], [2, 1, 1], [2, 2, 0], [3, -1, 2], [3, 0, 2], [3, 1, 1]]) PF.px(p, x, cy + y, KLAD_GOLD[c]);
+  return PF.outline(p);
+}
+function mkSword(f) {
+  const p = PF.create(17, 25), cx = 8;
+  for (let y = 8; y <= 19; y++) for (let x = -2; x <= 2; x++) PF.px(p, cx + x, y, x === 0 ? KLAD_STEEL[y < 17 ? 1 : 2] : KLAD_STEEL[x === -2 ? 4 : x === -1 ? 3 : x === 1 ? 2 : 1]);
+  for (const [y, c] of [[10, 1], [11, 2], [13, 2], [14, 1], [16, 1]]) PF.px(p, cx, y, KLAD_RUNE[c]);
+  for (let x = -5; x <= 5; x++) { const e = Math.abs(x) > 3 ? 1 : 0; PF.px(p, cx + x, 6 - e, KLAD_GOLD[x < 1 ? 3 : 2]); PF.px(p, cx + x, 7 - e, KLAD_GOLD[x < 1 ? 2 : 1]); }
+  PF.px(p, cx, 6, '#46e0cc'); PF.px(p, cx, 7, '#1f8f86');
+  for (let y = 2; y <= 5; y++) for (let x = -1; x <= 1; x++) PF.px(p, cx + x, y, y === 3 ? '#2a1512' : x < 0 ? '#8a3a30' : x ? '#4a1c18' : '#6a2a24');
+  for (const [x, y, c] of [[-1, 0, 2], [0, 0, 3], [1, 0, 2], [-1, 1, 3], [0, 1, 2], [1, 1, 1]]) PF.px(p, cx + x, y, KLAD_GOLD[c]);
+  PF.ellipse(p, cx + 0.5, 21, 7.2, 3.6, KLAD_STONE, { bias: 0.5 });   // the stone it stands in
+  for (const [x, y] of [[3, 19], [4, 18], [5, 18], [11, 18], [12, 19], [2, 20]]) PF.px(p, x, y, x < 8 ? '#6f9a4a' : '#4c7436');
+  for (const [x, y] of [[8, 18], [7, 18], [9, 18], [6, 19], [10, 19]]) PF.px(p, x, y, KLAD_STONE[0]);
+  if (f) for (const [x, y] of [[6, 15], [6, 14], [7, 13], [7, 12], [8, 11], [9, 10]]) PF.px(p, x, y, '#ffffff');
+  return PF.outline(p);
+}
 const MORTAR_WOOD = ['#1c110c', '#3a2417', '#5c3a22', '#815433', '#a8754a'], WITCH_FIRE = ['#0f3a24', '#1f7a44', '#4fc96a', '#9ff58c', '#ecffd0'];
 function mortarBody(p, cx, y0, H, R0, front) {
   const half = q => R0 * (q < 0.72 ? 1 - 0.34 * Math.sin(q / 0.72 * Math.PI / 2) : 0.66 + 0.22 * (q - 0.72) / 0.28), rim = R0 * 0.3;
@@ -8398,6 +8432,8 @@ const SPRITES = {
   chalk:    { n: 1, make: () => mkChalk() },
   zodStar:  { n: 4, make: mkZodStar },
   debtBill: { n: 5, make: mkBill },
+  sword:    { n: 2, make: mkSword },
+  kladenets: { n: 9, make: mkKladenets },
   seine:    { n: 2, make: mkSeine },
   mortar:   { n: 2, make: mkMortar },
   mortarTub: { n: 2, make: mkMortarTub },
