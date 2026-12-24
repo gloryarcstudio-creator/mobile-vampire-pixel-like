@@ -7768,6 +7768,68 @@ function mkSeine(f) {
   if (f) for (const [x, y] of [[6, 8], [5, 9], [4, 10], [11, 7]]) PF.px(p, x, y, '#ffffff');
   return PF.outline(p);
 }
+// Потешные огни. `salute`: the bundle as it lies by a broken lantern, three rockets tied with a ribbon (f 1: a spark on a fuse).
+// `rocket`: one stuck in the ground on its stick, f its colour. `firebird`: Жар-птица in flight, facing right, f the beat of her wings
+const SAL_PAINT = [['#6a161c', '#c42c34', '#ff6a55', '#ffd0a0'], ['#1a2c74', '#345fd2', '#74b8ff', '#e2f4ff'], ['#74460e', '#cc8a1c', '#ffcf46', '#fff4b8'], ['#12523a', '#269a58', '#84ea86', '#ecffd0'], ['#46197a', '#8640cc', '#cc92ff', '#f6e4ff'], ['#74124c', '#d03a84', '#ff92c0', '#ffe4f0'], ['#742008', '#e25a16', '#ffa836', '#fff2b8']];
+function salRocket(p, cx, y0, k, H = 8) {   // a paper tube with a cone on it, two pale bands
+  const c = SAL_PAINT[k];
+  for (let i = 0; i < 3; i++) for (let x = -i; x <= i; x++) PF.px(p, cx + x, y0 + i, x < 0 ? c[3] : x ? c[1] : c[2]);
+  for (let y = 0; y < H; y++) for (let x = -1; x <= 1; x++) PF.px(p, cx + x, y0 + 3 + y, y === 2 || y === H - 2 ? ['#fff6de', '#e8d8b0', '#b09a70'][x + 1] : [c[2], c[1], c[0]][x + 1]);
+}
+function mkRocket(k) {
+  const p = PF.create(9, 22), cx = 4;
+  for (let y = 11; y < 21; y++) { PF.px(p, cx, y, y % 4 ? '#a87c48' : '#7c5830'); }
+  salRocket(p, cx, 1, k);
+  PF.px(p, cx + 2, 12, '#e8d8b0'); PF.px(p, cx + 2, 13, '#b89a6a');   // its fuse
+  return PF.outline(p);
+}
+function mkSalute(f) {
+  const p = PF.create(19, 20);
+  for (const [x, y0, k] of [[4, 3, 1], [14, 3, 2]]) { salRocket(p, x, y0, k, 9); for (let y = 15; y < 18; y++) PF.px(p, x, y, '#a87c48'); }
+  salRocket(p, 9, 1, 0, 11); for (let y = 15; y < 19; y++) PF.px(p, 9, y, '#c0925a');
+  for (let x = 2; x <= 16; x++) { PF.px(p, x, 10, '#ffe08a'); PF.px(p, x, 11, x % 3 ? '#e0a838' : '#b87c1e'); }   // the ribbon round them, and its bow
+  for (const [x, y] of [[6, 9], [7, 9], [11, 9], [12, 9], [6, 12], [12, 12], [5, 8], [13, 8], [7, 13], [11, 13]]) PF.px(p, x, y, '#ffe9a8');
+  PF.px(p, 9, 10, '#fffbe0'); PF.px(p, 9, 11, '#ffe08a');
+  PF.outline(p);
+  if (f) for (const [x, y, c] of [[16, 1, '#ffffff'], [15, 1, '#ffe08a'], [17, 1, '#ffe08a'], [16, 0, '#ffe08a'], [16, 2, '#ffe08a'], [18, 3, '#ff9a4a'], [14, 0, '#ff9a4a']]) PF.px(p, x, y, c);
+  return p;
+}
+const BIRD_FIRE = ['#8a1c10', '#d8381a', '#ff7a24', '#ffb83a', '#ffe88a', '#fffbe0'];
+function mkFirebird(f) {
+  const W = 74, H = 60, p = PF.create(W, H), bx = 46, by = 32, up = [-1, -0.35, 0.55, -0.1][f];
+  const put = (x, y, c) => PF.px(p, Math.round(x), Math.round(y), c);
+  // the tail: five long plumes streaming behind, each ending in an eye of turquoise set in gold
+  for (let i = 0; i < 5; i++) {
+    const a = (i - 2) * 0.2 + up * 0.06, L = 34 - Math.abs(i - 2) * 4;
+    for (let q = 0; q <= L; q++) {
+      const u = q / L, bend = Math.sin(u * 2.6 + i * 0.5 + f * 0.7) * 2.2 * u, x = bx - 9 - Math.cos(a) * q, y = by + 2 + Math.sin(a) * q * 1.1 + bend, w = u < 0.72 ? 1 : 0;
+      put(x, y, BIRD_FIRE[u < 0.35 ? 3 : 2]); if (w && q % 2) { put(x, y - 1, BIRD_FIRE[3]); put(x - 1, y + 1, BIRD_FIRE[1]); }
+      if (q === L) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const d = Math.hypot(dx, dy * 1.15); if (d <= 3.2) put(x + dx, y + dy, d < 1 ? '#0f3a5a' : d < 1.9 ? '#3fe0d0' : d < 2.7 ? BIRD_FIRE[4] : BIRD_FIRE[2]); }
+    }
+  }
+  const wing = (dir, dark) => {   // a fan of seven feathers from the shoulder, long ones at the tip
+    const sx = bx + 1 + (dir > 0 ? 0 : 3), sy = by - 2;
+    for (let i = 0; i < 8; i++) {
+      const q = i / 7, a = -Math.PI / 2 + (dir > 0 ? -0.15 : 0.5) - q * 1.25 + (dir > 0 ? -1 : 1) * 0.1, L = 25 - q * 11, k = up < 0 ? -up : -up * 0.95;
+      const ux = Math.cos(a) * (0.75 + 0.25 * Math.abs(up)) - (1 - Math.abs(k)) * 0.35, uy = Math.sin(a) * k;
+      const n = Math.hypot(ux, uy) || 1;
+      for (let r = 2; r <= L; r += 0.5) {
+        const u = r / L, x = sx + ux / Math.max(0.6, n) * r - q * 5, y = sy + uy / Math.max(0.6, n) * r + (1 - Math.abs(k)) * u * u * -3;
+        const c = BIRD_FIRE[Math.max(0, Math.min(5, (u < 0.3 ? 1 : u < 0.6 ? 2 : u < 0.85 ? 3 : 4) - (dark ? 1 : 0)))];
+        put(x, y, c); put(x + 1, y, c); if (u < 0.8) put(x, y + 1, BIRD_FIRE[Math.max(0, (u < 0.3 ? 0 : u < 0.6 ? 1 : 2) - (dark ? 1 : 0))]);
+      }
+    }
+  };
+  wing(-1, true);
+  PF.ellipse(p, bx, by, 11, 5.6, BIRD_FIRE.slice(1), { bias: 0.35, rim: false });   // the body
+  for (let q = 0; q <= 10; q++) { const u = q / 10, x = bx + 8 + u * 7, y = by - 2 - Math.sin(u * 1.5) * 9; for (let d = -2; d <= 1; d++) put(x + d, y, BIRD_FIRE[d < -1 ? 2 : d < 1 ? 3 : 4]); put(x, y + 1, BIRD_FIRE[2]); }   // the neck
+  PF.ellipse(p, bx + 16.5, by - 12, 3.6, 3.2, BIRD_FIRE.slice(2), { bias: 0.4, rim: false });   // the head
+  for (const [x, y, c] of [[20, -12, '#fff0b0'], [21, -12, '#ffd060'], [22, -11, '#d88a20'], [20, -11, '#ffb030'], [21, -11, '#c07018'], [17, -13, '#2a0c10'], [18, -13, '#ffffff']]) put(bx + x, by + y, c);
+  for (const [x, y] of [[13, -18], [16, -20], [19, -19]]) { PF.line(p, bx + 16, by - 14, bx + x, by + y, BIRD_FIRE[3]); put(bx + x, by + y, '#3fe0d0'); put(bx + x, by + y - 1, '#e6fffa'); }   // three plumes on her crown
+  wing(1, false);
+  for (const [x, y] of [[-6, 0], [-3, 2], [0, 1], [3, 3], [-1, 4], [5, 1]]) put(bx + x, by + y, BIRD_FIRE[5]);
+  return PF.outline(p, { c: '#5a1008' });
+}
 // Меч-кладенец. As a find: stuck in a mossy stone, the hilt up, runes glimmering (f 1: a glint runs up the blade). In his
 // hands: lying along x, the hand at x 8, frame f the blade 38 + 5.75 f long with f of its eight runes alight
 const KLAD_STEEL = ['#161c2e', '#4a5a78', '#8496b4', '#c6d4e6', '#ffffff'], KLAD_GOLD = ['#3a220c', '#8a5a20', '#d8a040', '#ffe08a'], KLAD_RUNE = ['#5a6a88', '#2fd8c4', '#c8fff4'], KLAD_STONE = ['#22242c', '#3e424e', '#626878', '#8a92a2'];
@@ -8688,6 +8750,9 @@ const SPRITES = {
   zodStar:  { n: 4, make: mkZodStar },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
+  salute:    { n: 2, make: mkSalute },
+  rocket:    { n: 7, make: mkRocket },
+  firebird:  { n: 4, make: mkFirebird },
   kladenets: { n: 9, make: mkKladenets },
   seine:    { n: 2, make: mkSeine },
   mortar:   { n: 2, make: mkMortar },

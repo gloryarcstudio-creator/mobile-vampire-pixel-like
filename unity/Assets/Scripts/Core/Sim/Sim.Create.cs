@@ -462,6 +462,7 @@ namespace Twilight.Core
                 ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
                 mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
+                salute = null, salRows = new List<SalRow>(), salSeq = 0, salN = 0, salSet = 0, salSeen = 0, salHits = 0, salKills = 0, salBirds = 0, salBirdHits = 0, salBest = 0, salOoh = -9,   // Потешные огни
                 sword = null, swordSeq = 0, swordN = 0, swordSwings = 0, swordHits = 0, swordFelled = 0, swordShots = 0, swordBest = 0, swordLong = 0, swordThrown = 0,
                 seine = null, seineN = 0, seineCaught = 0, seineFelled = 0, seineStored = 0, seineGems = 0, seineBest = 0, seineHauls = 0,
                 mortarN = 0, mortarLands = 0, mortarHits = 0, mortarKills = 0, mortarBest = 0,

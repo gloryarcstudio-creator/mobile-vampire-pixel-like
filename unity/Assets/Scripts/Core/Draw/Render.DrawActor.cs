@@ -38,6 +38,7 @@ namespace Twilight.Core
         if (T(al)) actors.Add(new Foe { altarStone = true, x = al.x, y = al.y - 9 / PPU });
         if (T(s.trader)) actors.Add(new Foe { peddler = s.trader, x = s.trader.x, y = s.trader.y - 2 / PPU });
         if (T(s.captive)) actors.Add(new Foe { captive = s.captive, x = s.captive.x, y = s.captive.y });
+        foreach (var row in s.salRows) foreach (var p in row.pts) if (p.t < 0) actors.Add(new Foe { salS = p, x = p.x, y = p.y });   // Потешные огни: those that stand yet
         if (s.sword != null && !s.over) {   // Меч-кладенец: behind him when it points up, else over those it reaches across
           var W = s.sword; double sn = Sin(W.a); bool own = W.st == "up" || W.st == "hold";
           if (!own || !(h.fly != null || (s.shaft != null && s.shaft.ride != null))) actors.Add(new Foe { swordS = W, x = W.x, y = own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Max(0, sn) * W.len) : W.st == "fly" ? W.y + W.len * 0.4 : W.y });
@@ -132,6 +133,7 @@ namespace Twilight.Core
             if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr("quiltPile", quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Sin(s.t * 12) > 0.6);   // Лоскутница's scraps
             if (aloft) mortarTub(s, sx, sy, true);
             if (veil < 0.5) heroCrown(s, sx, sy);
+            if (s.salute != null && veil < 0.5 && !blink && h.fly == null) saluteBack(s, sx, sy);   // Потешные огни
             if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
             poiseRing(s, sx, sy, false);
             wardBerries(s, X, Y, false);
@@ -463,6 +465,7 @@ namespace Twilight.Core
           if (a.ploughP != null) { drawPlough(s, a.ploughP, X, Y); return; }
           if (T(a.pendB)) { drawPend(s, a.pendB, X, Y); return; }
           if (a.seineS != null) { drawSeine(s, a.seineS, X, Y); return; }
+          if (a.salS != null) { drawRocket(s, a.salS, X, Y); return; }
           if (a.swordS != null) { drawSword(s, a.swordS, X, Y); return; }
           if (T(a.mirageD)) { drawMirage(s, a.mirageD, X, Y); return; }
           if (a.beltS != null) { drawBelt(s, a.beltS, X, Y); return; }
@@ -569,7 +572,8 @@ namespace Twilight.Core
           var slowed = a.slowT > 0 && !ice && !a.boss; var aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
           var fr = ice || held || a.rideP == "on" ? Floor(a.phase) : Floor(aT * (T(d.moth) ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
           double bob = ice || T(d.plague) ? 0 : d.ghost || d.@float ? Round(Sin(s.t * 3 + a.phase) * 2)
-            : a.leapT > 0 ? -Round(Sin(PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
+            : a.leapT > 0 ? -Round(Sin(PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
+            : a.gazeT > 0 ? -Round(Abs(Sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
           if (T(d.latch) && a.state == "hide") {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
             var tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35; var j = tw ? (T(Floor(s.t * 26) % 2) ? 1 : -1) : 0;
             pxEllipse(l, sx, sy + 3, 4, 1.5, "#24432e");   // the grass grows thicker where they sit
@@ -774,7 +778,7 @@ namespace Twilight.Core
             return;
           }
           var charging = a.state == "windup" || a.state == "dash" || a.state == "rest" || a.state == "aim" || a.state == "rush";
-          var flip = a.rideP == "fall" ? Floor(s.t * 14 + a.rideI) % 2 == 0 : a.net ? Floor(s.t * 2.2 + a.phase * 3) % 2 == 0 : a.hurl != null && a.hurl.ph == "air" ? Floor(a.hurl.t * 10) % 2 == 0 : a.lasso != null && a.lasso.ph != "pull" ? Floor(a.lasso.t * 12) % 2 == 0 : charging || d.thief || T(d.watch) || T(d.chain) || (T(d.dive) && a.state != "sky") || (T(d.hook) && T(a.state)) || (T(d.sting) && T(a.state)) || (T(d.blast) && T(a.state)) || (T(d.blow) && T(a.state)) || (T(d.eat) && T(a.gem)) || (T(d.sap) && T(a.state)) || (T(d.siege) && T(a.state)) || (T(d.lens) && T(a.state)) || (T(d.jet) && T(a.state)) || (T(d.prowl) && T(a.state)) || (T(d.howl) && T(a.state)) || a.den > 0 || (T(d.hear) && T(a.state)) || T(d.plague) || a.gan > 0 || (T(d.jab) && T(a.state) && a.state != "stand" && a.state != "rest") || T(d.elk) || T(d.skate) || a.fearT > 0 || T(a.lost) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+          var flip = a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP == "fall" ? Floor(s.t * 14 + a.rideI) % 2 == 0 : a.net ? Floor(s.t * 2.2 + a.phase * 3) % 2 == 0 : a.hurl != null && a.hurl.ph == "air" ? Floor(a.hurl.t * 10) % 2 == 0 : a.lasso != null && a.lasso.ph != "pull" ? Floor(a.lasso.t * 12) % 2 == 0 : charging || d.thief || T(d.watch) || T(d.chain) || (T(d.dive) && a.state != "sky") || (T(d.hook) && T(a.state)) || (T(d.sting) && T(a.state)) || (T(d.blast) && T(a.state)) || (T(d.blow) && T(a.state)) || (T(d.eat) && T(a.gem)) || (T(d.sap) && T(a.state)) || (T(d.siege) && T(a.state)) || (T(d.lens) && T(a.state)) || (T(d.jet) && T(a.state)) || (T(d.prowl) && T(a.state)) || (T(d.howl) && T(a.state)) || a.den > 0 || (T(d.hear) && T(a.state)) || T(d.plague) || a.gan > 0 || (T(d.jab) && T(a.state) && a.state != "stand" && a.state != "rest") || T(d.elk) || T(d.skate) || a.fearT > 0 || T(a.lost) ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
           var jit = (a.fearT > 0 && !ice && Floor(s.t * 20 + a.id) % 3 == 0) || (a.state == "windup" && !ice && !hop) || (T(d.elk) && a.state == "tell" && !ice) || (T(d.blast) && a.state == "swell" && !ice && a.stateT < d.blast.fuse * 0.65) || (T(d.song) && a.state == "wake" && !ice) || (T(d.egg) && a.hatchT < d.egg.crack && !ice && Floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 == 0) || a.state == "slam" || a.state == "aim" || a.state == "roar" || a.state == "root" || (a.state == "heft" && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (T(Floor(s.t * 30) % 2) ? 1 : -1) : 0;
           var raise = a.state == "slam" ? Round((1 - a.stateT / d.slam.windup) * 5) : a.state == "heft" ? Round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
           double afr = T(d.egg) ? Min(2, Floor(Max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : T(d.song) ? (a.state == "sing" ? 1 + Floor(s.t * 8) % 2 : a.state == "wake" ? 1 : 0) : hop ? hfr : T(d.prowl) ? (ice || a.state == "rest" ? 0 : a.state == "crouch" ? 2 : a.state == "leap" ? 3 : fr % 2) : T(d.howl) || a.den > 0 ? packFrame(a, d, ice, s.t, fr) : T(d.gaggle) ? gooseFrame(a, ice, s.t, fr) : T(d.plague) ? locustFrame(a, d.plague, s.plague, s.t, ice) : T(d.gaze) ? crowFrame(a, d.gaze, ice) : T(d.toss) ? harvFrame(a, fr) : T(d.jab) ? heronFrame(a, ice, s.t) : T(d.elk) ? elkFrame(a, ice, s.t, fr) : T(d.hear) ? (ice ? 0 : a.state == "listen" ? 2 : a.state == "sniff" ? 3 + Floor(s.t * 5 + a.phase) % 2 : a.state == "run" ? Floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state == "perch" || ice ? 0 : 1 + Floor(s.t * 12 + a.phase) % 3)

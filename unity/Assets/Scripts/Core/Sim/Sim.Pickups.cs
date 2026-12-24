@@ -267,6 +267,7 @@ namespace Twilight.Core
               if (p.kind == "mortar") mortarUp(s);   // Летучая ступа
               if (p.kind == "seine") seineCast(s);   // Невод
               if (p.kind == "sword") swordDraw(s);   // Меч-кладенец
+              if (p.kind == "salute") saluteTake(s);   // Потешные огни
               if (p.kind == "mirage") {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
                 var M = CONFIG.props.mirage;
                 if (T(s.mirage)) mirageBurst(s);

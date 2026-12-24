@@ -736,6 +736,13 @@ namespace Twilight.Core
             if (T(s.trader)) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
             if (T(s.captive)) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
             if (Sim.inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
+            foreach (var row in s.salRows) foreach (var p in row.pts) {   // Потешные огни light up the night
+              var C = CONFIG.props.salute; double z = C.high * PPU;
+              if (p.t < 0) light(X(p.x), Y(p.y) - 8, 14, 0.35);
+              else if (p.t < C.rise) { double w = p.t / C.rise; light(X(p.x + (p.bx - p.x) * w), Y(p.y + (p.by - p.y) * w) - z * w, 26, 0.8); }
+              else if (p.t < C.rise + C.fall * 1.6) { double u = (p.t - C.rise) / C.fall, a = u < 1 ? 1 : 1 - (u - 1) / 0.6; light(X(p.bx), Y(p.by) - z * (1 - Min(1, u)), 84, a); light(X(p.bx), Y(p.by), 74, 0.9 * a); }
+            }
+            foreach (var row in s.salRows) if (row.bird != null) { var B = row.bird; var F = CONFIG.props.salute.bird; double a = B.end > 0 ? B.end / F.away : 1; light(X(B.x), Y(B.y) - F.high * PPU, 64, a); light(X(B.x), Y(B.y), 60, 0.8 * a); }
             if (s.sword != null) { var W = s.sword; double c = W.st == "up" || W.st == "hold" ? W.len * 0.55 : 0; light(X(W.x + Cos(W.a) * c), Y(W.y + Sin(W.a) * c), 18 + W.len * 0.7, 0.75); }   // Меч-кладенец: the runes light his way
             if (s.seine != null) light(X(s.seine.x), Y(s.seine.y), 14 + s.seine.r * PPU * 0.8, 0.45 + 0.35 * seineHeat(s, s.seine));   // Невод: the strands glimmer
             if (T(s.mirage)) light(X(s.mirage.x), Y(s.mirage.y), 30, 0.6);   // the double glimmers in the dark
@@ -878,6 +885,7 @@ namespace Twilight.Core
         if (T(s.hatN)) drawHat(s, X, Y);   // Шапка-невидимка
         drawRings(s, X, Y);
         drawBlasts(s, X, Y);
+        if (s.salRows.Count > 0 || s.salute != null) saluteSky(s, X, Y);   // Потешные огни
 
         // Знак ловчего: the marked foe, over the night and the crowd
         if (!double.IsNaN(s.markId)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; } }

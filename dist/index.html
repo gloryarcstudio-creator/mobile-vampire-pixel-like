@@ -173,7 +173,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.barkhan{--ev:#ffd488}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.salute{--ev:#ffb0d8}#evbar.salute.bird{--ev:#ffb03a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.barkhan{--ev:#ffd488}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1092,7 +1092,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 5], ['sword', 6], ['seine', 6], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 15], ['gem', 6], ['chalk', 6], ['magnet', 7], ['scroll', 7], ['freeze', 7], ['key', 5], ['drum', 6], ['flies', 6]],
+           drops: [['coin', 5], ['salute', 6], ['sword', 6], ['seine', 6], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 14], ['gem', 5], ['chalk', 5], ['magnet', 6], ['scroll', 6], ['freeze', 6], ['key', 5], ['drum', 6], ['flies', 6]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -1149,6 +1149,18 @@ const CONFIG = {
            // end the sword leaves his hands and flies, whirling, `far` along it at `fly`, hewing (× `thrown`) all within `wide` × its
            // length, then stands in the ground `stuck` s and sinks. A fresh sword while he holds one winds the time back, the
            // length stays. In the air or underground he does not swing, and its time waits
+           // Потешные огни: a bundle of `n` rockets. He sets the first at his feet and another every `gap` he walks, a cord running
+           // from each to the next; with the last one in the ground (or `t` s gone) the cord is lit at its far end, the fire runs
+           // along it at `cord`, and each rocket it reaches goes up (`rise` s, `high` over the ground), leaning over to where the most
+           // foes stand within `lean` of it, and bursts there. Every foe within
+           // `gaze` of a rocket stops where it is and stares at the sky till `awe` s after the burst (an elite half as long, `elite`;
+           // guardians don't care): no steps, no bites, no spells. `fall` s after the burst the sparks are down: each foe within
+           // `r` of the spot below it (flattened by `squash`) takes `dmg` (× the foes' health growth, might and crits count), is set
+           // alight `burn` s and thrown aside (`kb`). If `need` foes or more have stared at the row, the Firebird rises from the
+           // last burst and flies back past the others at `speed`: all within her `r` are struck for her `dmg` and set alight,
+           // all within her `gaze` stare. A fresh bundle while he holds one adds its rockets and winds the time back
+           salute: { t: 12, n: 7, gap: 24, cord: 80, rise: 0.5, high: 46, fall: 0.7, r: 30, squash: 0.7, dmg: 24, burn: 2, kb: 60, gaze: 75, run: 50, lean: 50, awe: 0.9, elite: 0.5, need: 12,
+                     bird: { speed: 105, high: 34, r: 26, dmg: 40, gaze: 75, away: 1 } },
            sword: { t: 10, up: 0.5, arc: 1.3, swing: 0.2, spin: 0.42, rest: 0.4, round: 3, len: 38, grow: 1.25, most: 84, dmg: 24, kb: 90, warn: 1.6, far: 120, fly: 240, wide: 0.4, thrown: 1.5, stuck: 1 },
            mimic: { from: 120, chance: 0.18 } },   // from 2:00 this share of new lanterns are Фонари-обманки (ENEMIES.mimic)
   // Алтарь обета: now and then a stone altar rises just past the edge of the view. Standing on it for `hold`
@@ -3356,6 +3368,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
+  salute: { run: true, text: 'Потешные огни! Беги вокруг толпы: за тобой встанут семь ракет, а потом шнур догорит сам. Враги сбегутся поглазеть, и на них посыплются искры. Соберёшь двенадцать зрителей, и прилетит Жар-птица' },
   sword: { run: true, text: 'Меч-кладенец рубит туда, куда ты идёшь, а каждый третий раз кругом. Срубленные враги удлиняют клинок, чужие выстрелы он рассекает. Под конец меч улетит по светлой полосе перед тобой' },
   seine: { run: true, text: 'Невод тянется за тобой: обойди толпу, чтобы сеть прошла сквозь неё. Удары по пойманным копятся в сети, а потом она лопается, и всё достаётся каждому, кто в ней и рядом' },
   mortar: { run: true, text: 'Летучая ступа: никто не достанет, метла сметает кристаллы, но оружие бьёт втрое реже. Собери толпу под собой: в зелёном круге ступа рухнет и оглушит всех' },
@@ -3552,6 +3565,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120, maps: ['forest'] },
+  firebird: { name: 'Жар-птица', text: 'Собери 40 зрителей на одни потешные огни', stat: 'salBest', goal: 40, gold: 120 },
   bigSwing: { name: 'Богатырская сеча', text: 'Сруби 40 врагов одним мечом-кладенцом', stat: 'swordBest', goal: 40, gold: 120 },
   bigCatch: { name: 'Богатый улов', text: 'Удержи в неводе сразу 25 врагов', stat: 'seineBest', goal: 25, gold: 120 },
   mortarDrop: { name: 'Мягкой посадки',  text: 'Рухни в летучей ступе сразу на 25 врагов', stat: 'mortarBest', goal: 25, gold: 120 },
@@ -11575,6 +11589,68 @@ function mkSeine(f) {
   if (f) for (const [x, y] of [[6, 8], [5, 9], [4, 10], [11, 7]]) PF.px(p, x, y, '#ffffff');
   return PF.outline(p);
 }
+// Потешные огни. `salute`: the bundle as it lies by a broken lantern, three rockets tied with a ribbon (f 1: a spark on a fuse).
+// `rocket`: one stuck in the ground on its stick, f its colour. `firebird`: Жар-птица in flight, facing right, f the beat of her wings
+const SAL_PAINT = [['#6a161c', '#c42c34', '#ff6a55', '#ffd0a0'], ['#1a2c74', '#345fd2', '#74b8ff', '#e2f4ff'], ['#74460e', '#cc8a1c', '#ffcf46', '#fff4b8'], ['#12523a', '#269a58', '#84ea86', '#ecffd0'], ['#46197a', '#8640cc', '#cc92ff', '#f6e4ff'], ['#74124c', '#d03a84', '#ff92c0', '#ffe4f0'], ['#742008', '#e25a16', '#ffa836', '#fff2b8']];
+function salRocket(p, cx, y0, k, H = 8) {   // a paper tube with a cone on it, two pale bands
+  const c = SAL_PAINT[k];
+  for (let i = 0; i < 3; i++) for (let x = -i; x <= i; x++) PF.px(p, cx + x, y0 + i, x < 0 ? c[3] : x ? c[1] : c[2]);
+  for (let y = 0; y < H; y++) for (let x = -1; x <= 1; x++) PF.px(p, cx + x, y0 + 3 + y, y === 2 || y === H - 2 ? ['#fff6de', '#e8d8b0', '#b09a70'][x + 1] : [c[2], c[1], c[0]][x + 1]);
+}
+function mkRocket(k) {
+  const p = PF.create(9, 22), cx = 4;
+  for (let y = 11; y < 21; y++) { PF.px(p, cx, y, y % 4 ? '#a87c48' : '#7c5830'); }
+  salRocket(p, cx, 1, k);
+  PF.px(p, cx + 2, 12, '#e8d8b0'); PF.px(p, cx + 2, 13, '#b89a6a');   // its fuse
+  return PF.outline(p);
+}
+function mkSalute(f) {
+  const p = PF.create(19, 20);
+  for (const [x, y0, k] of [[4, 3, 1], [14, 3, 2]]) { salRocket(p, x, y0, k, 9); for (let y = 15; y < 18; y++) PF.px(p, x, y, '#a87c48'); }
+  salRocket(p, 9, 1, 0, 11); for (let y = 15; y < 19; y++) PF.px(p, 9, y, '#c0925a');
+  for (let x = 2; x <= 16; x++) { PF.px(p, x, 10, '#ffe08a'); PF.px(p, x, 11, x % 3 ? '#e0a838' : '#b87c1e'); }   // the ribbon round them, and its bow
+  for (const [x, y] of [[6, 9], [7, 9], [11, 9], [12, 9], [6, 12], [12, 12], [5, 8], [13, 8], [7, 13], [11, 13]]) PF.px(p, x, y, '#ffe9a8');
+  PF.px(p, 9, 10, '#fffbe0'); PF.px(p, 9, 11, '#ffe08a');
+  PF.outline(p);
+  if (f) for (const [x, y, c] of [[16, 1, '#ffffff'], [15, 1, '#ffe08a'], [17, 1, '#ffe08a'], [16, 0, '#ffe08a'], [16, 2, '#ffe08a'], [18, 3, '#ff9a4a'], [14, 0, '#ff9a4a']]) PF.px(p, x, y, c);
+  return p;
+}
+const BIRD_FIRE = ['#8a1c10', '#d8381a', '#ff7a24', '#ffb83a', '#ffe88a', '#fffbe0'];
+function mkFirebird(f) {
+  const W = 74, H = 60, p = PF.create(W, H), bx = 46, by = 32, up = [-1, -0.35, 0.55, -0.1][f];
+  const put = (x, y, c) => PF.px(p, Math.round(x), Math.round(y), c);
+  // the tail: five long plumes streaming behind, each ending in an eye of turquoise set in gold
+  for (let i = 0; i < 5; i++) {
+    const a = (i - 2) * 0.2 + up * 0.06, L = 34 - Math.abs(i - 2) * 4;
+    for (let q = 0; q <= L; q++) {
+      const u = q / L, bend = Math.sin(u * 2.6 + i * 0.5 + f * 0.7) * 2.2 * u, x = bx - 9 - Math.cos(a) * q, y = by + 2 + Math.sin(a) * q * 1.1 + bend, w = u < 0.72 ? 1 : 0;
+      put(x, y, BIRD_FIRE[u < 0.35 ? 3 : 2]); if (w && q % 2) { put(x, y - 1, BIRD_FIRE[3]); put(x - 1, y + 1, BIRD_FIRE[1]); }
+      if (q === L) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const d = Math.hypot(dx, dy * 1.15); if (d <= 3.2) put(x + dx, y + dy, d < 1 ? '#0f3a5a' : d < 1.9 ? '#3fe0d0' : d < 2.7 ? BIRD_FIRE[4] : BIRD_FIRE[2]); }
+    }
+  }
+  const wing = (dir, dark) => {   // a fan of seven feathers from the shoulder, long ones at the tip
+    const sx = bx + 1 + (dir > 0 ? 0 : 3), sy = by - 2;
+    for (let i = 0; i < 8; i++) {
+      const q = i / 7, a = -Math.PI / 2 + (dir > 0 ? -0.15 : 0.5) - q * 1.25 + (dir > 0 ? -1 : 1) * 0.1, L = 25 - q * 11, k = up < 0 ? -up : -up * 0.95;
+      const ux = Math.cos(a) * (0.75 + 0.25 * Math.abs(up)) - (1 - Math.abs(k)) * 0.35, uy = Math.sin(a) * k;
+      const n = Math.hypot(ux, uy) || 1;
+      for (let r = 2; r <= L; r += 0.5) {
+        const u = r / L, x = sx + ux / Math.max(0.6, n) * r - q * 5, y = sy + uy / Math.max(0.6, n) * r + (1 - Math.abs(k)) * u * u * -3;
+        const c = BIRD_FIRE[Math.max(0, Math.min(5, (u < 0.3 ? 1 : u < 0.6 ? 2 : u < 0.85 ? 3 : 4) - (dark ? 1 : 0)))];
+        put(x, y, c); put(x + 1, y, c); if (u < 0.8) put(x, y + 1, BIRD_FIRE[Math.max(0, (u < 0.3 ? 0 : u < 0.6 ? 1 : 2) - (dark ? 1 : 0))]);
+      }
+    }
+  };
+  wing(-1, true);
+  PF.ellipse(p, bx, by, 11, 5.6, BIRD_FIRE.slice(1), { bias: 0.35, rim: false });   // the body
+  for (let q = 0; q <= 10; q++) { const u = q / 10, x = bx + 8 + u * 7, y = by - 2 - Math.sin(u * 1.5) * 9; for (let d = -2; d <= 1; d++) put(x + d, y, BIRD_FIRE[d < -1 ? 2 : d < 1 ? 3 : 4]); put(x, y + 1, BIRD_FIRE[2]); }   // the neck
+  PF.ellipse(p, bx + 16.5, by - 12, 3.6, 3.2, BIRD_FIRE.slice(2), { bias: 0.4, rim: false });   // the head
+  for (const [x, y, c] of [[20, -12, '#fff0b0'], [21, -12, '#ffd060'], [22, -11, '#d88a20'], [20, -11, '#ffb030'], [21, -11, '#c07018'], [17, -13, '#2a0c10'], [18, -13, '#ffffff']]) put(bx + x, by + y, c);
+  for (const [x, y] of [[13, -18], [16, -20], [19, -19]]) { PF.line(p, bx + 16, by - 14, bx + x, by + y, BIRD_FIRE[3]); put(bx + x, by + y, '#3fe0d0'); put(bx + x, by + y - 1, '#e6fffa'); }   // three plumes on her crown
+  wing(1, false);
+  for (const [x, y] of [[-6, 0], [-3, 2], [0, 1], [3, 3], [-1, 4], [5, 1]]) put(bx + x, by + y, BIRD_FIRE[5]);
+  return PF.outline(p, { c: '#5a1008' });
+}
 // Меч-кладенец. As a find: stuck in a mossy stone, the hilt up, runes glimmering (f 1: a glint runs up the blade). In his
 // hands: lying along x, the hand at x 8, frame f the blade 38 + 5.75 f long with f of its eight runes alight
 const KLAD_STEEL = ['#161c2e', '#4a5a78', '#8496b4', '#c6d4e6', '#ffffff'], KLAD_GOLD = ['#3a220c', '#8a5a20', '#d8a040', '#ffe08a'], KLAD_RUNE = ['#5a6a88', '#2fd8c4', '#c8fff4'], KLAD_STONE = ['#22242c', '#3e424e', '#626878', '#8a92a2'];
@@ -12495,6 +12571,9 @@ const SPRITES = {
   zodStar:  { n: 4, make: mkZodStar },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
+  salute:    { n: 2, make: mkSalute },
+  rocket:    { n: 7, make: mkRocket },
+  firebird:  { n: 4, make: mkFirebird },
   kladenets: { n: 9, make: mkKladenets },
   seine:    { n: 2, make: mkSeine },
   mortar:   { n: 2, make: mkMortar },
@@ -12959,6 +13038,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    salute: null, salRows: [], salSeq: 0, salN: 0, salSet: 0, salSeen: 0, salHits: 0, salKills: 0, salBirds: 0, salBirdHits: 0, salBest: 0, salOoh: -9,   // Потешные огни: the rockets in his hands, the rows of them on the ground, rows so far, bundles picked, rockets set, foes that stared, struck by sparks, felled, Firebirds called, struck by her, the most that stared at one row, when they last gasped
     sword: null, swordSeq: 0, swordN: 0, swordSwings: 0, swordHits: 0, swordFelled: 0, swordShots: 0, swordBest: 0, swordLong: 0, swordThrown: 0,   // Меч-кладенец: in his hands or flying, swords drawn, sweeps, blows, felled by it, shots cut, the most one felled, the longest blade, struck by the last flight
     seine: null, seineN: 0, seineCaught: 0, seineFelled: 0, seineStored: 0, seineGems: 0, seineBest: 0, seineHauls: 0,   // Невод: the net behind him, nets cast, foes tangled, felled in it, damage its strands have stored, crystals swept up, the most held at once, nets hauled in
     mortarN: 0, mortarLands: 0, mortarHits: 0, mortarKills: 0, mortarBest: 0,   // Летучая ступа: mortars climbed into, landings, foes struck by them, felled, the most at one landing
@@ -13465,6 +13545,7 @@ function stepGame(s, dt, input) {
   if (s.mirage) mirageSystem(s, dt);
   if (s.seine) seineSystem(s, dt);   // Невод
   if (s.sword) swordSystem(s, dt);   // Меч-кладенец
+  if (s.salute || s.salRows.length) saluteSystem(s, dt);   // Потешные огни
   if (st.mark > 0 || s.markId != null) markSystem(s);
   const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
   weaponSystem(s, wdt);
@@ -14792,6 +14873,7 @@ function enemySystem(s, dt) {
     if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
+    if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -24007,6 +24089,7 @@ function pickupSystem(s, dt) {
       if (p.kind === 'mortar') mortarUp(s);   // Летучая ступа
       if (p.kind === 'seine') seineCast(s);   // Невод
       if (p.kind === 'sword') swordDraw(s);   // Меч-кладенец
+      if (p.kind === 'salute') saluteTake(s);   // Потешные огни
       if (p.kind === 'mirage') {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
         const M = CONFIG.props.mirage;
         if (s.mirage) mirageBurst(s);
@@ -24533,6 +24616,152 @@ function mortarLand(s) {
   addFx(s, { type: 'mortarland', x: h.x, y: h.y + foot, r: M.r, n, t: 0, life: 0.9 });
   s.events.push('mortarland');
 }
+
+// ---------- Потешные огни: rockets set in a row as he walks, a fuse, and a crowd that stares ----------
+// `s.salute`: what he still holds: left (rockets), t how long, way (walked since the last was set), x, y where he was a step ago.
+// `s.salRows`: the rows, each {id, pts, lit, at, seen, bird}: pts the rockets {x, y, d how far along the cord, k its number, t since
+// it went up (−1: it stands), bx, by the spot it bursts over, at when it was set}, at how far the fire has run, seen how many foes have stared at it (each once: `e.gazeN`), bird the
+// Firebird {t, i the burst she flies to next, x, y, dx, dy, flip, end}
+const saluteAway = s => !!s.hero.fly || !!(s.shaft && s.shaft.ride);   // in the air or down the shaft: nowhere to set one
+function saluteTake(s) {
+  const h = s.hero, C = CONFIG.props.salute, S = s.salute;
+  s.salN++;
+  if (S) { S.left += C.n; S.t = 0; s.events.push('salmore'); return; }
+  s.salute = { left: C.n, t: 0, way: C.gap, x: h.x, y: h.y };
+  s.events.push('salute');
+}
+function saluteSet(s) {   // one more in the ground, tied to the last
+  const h = s.hero, C = CONFIG.props.salute, S = s.salute;
+  let row = s.salRows.find(r => !r.lit);
+  if (!row) s.salRows.push(row = { id: ++s.salSeq, pts: [], lit: false, at: 0, seen: 0, bird: null });
+  const x = h.x, y = h.y + CONFIG.bog.foot, last = row.pts[row.pts.length - 1];
+  row.pts.push({ x, y, d: last ? last.d + Math.hypot(x - last.x, y - last.y) : 0, k: row.pts.length, t: -1, bx: x, by: y, at: s.t });
+  S.way = 0; S.left--; s.salSet++;
+  s.events.push('salset');
+  if (row.pts.length >= C.n) saluteLight(s, row);
+  if (S.left <= 0) s.salute = null;
+}
+function saluteLight(s, row) { row.lit = true; s.events.push('salfuse'); }
+const gazeFit = o => quiltFit(o) && !ENEMIES[o.type].egg && !(o.toySt === 'spin') && !(o.swapT > 0);   // who can stop and stare
+// everyone within R looks up for `t` s and runs to see it burst at gx, gy (sparks come down there in `till` s; until then no other rocket calls it away)
+function saluteGaze(s, row, x, y, R, t, gx, gy, till) {
+  const C = CONFIG.props.salute;
+  let n = 0;
+  forEnemiesNear(s, x, y, R, e => {
+    if (!gazeFit(e)) return;
+    if (e.gazeN !== row.id) { e.gazeN = row.id; row.seen++; s.salSeen++; }
+    if (till && !(s.t < e.gazeE)) { e.gazeX = gx; e.gazeY = gy; e.gazeE = s.t + till; }
+    e.gazeT = Math.max(e.gazeT || 0, t * (e.elite ? C.elite : 1)); e.state = null; n++;
+  });
+  s.salBest = Math.max(s.salBest, row.seen);
+  if (n >= 4 && s.t - s.salOoh > 1.1) { s.salOoh = s.t; s.events.push('salgasp'); }
+}
+// a rocket leans over to where its sparks will meet the most foes, no further than `lean`
+function saluteAim(s, p) {
+  const C = CONFIG.props.salute;
+  let top = 0;
+  const count = (x, y) => { let n = 0, sx = 0, sy = 0; forEnemiesNear(s, x, y, C.r, o => { if (o.prop || !swordFair(o) || Math.hypot(o.x - x, (o.y + o.r * 0.5 - y) / C.squash) >= C.r) return; n++; sx += o.x; sy += o.y + o.r * 0.5; }); return { n, x: sx, y: sy }; };
+  forEnemiesNear(s, p.x, p.y, C.lean, e => {
+    if (e.prop || !swordFair(e)) return;
+    const c = count(e.x, e.y + e.r * 0.5);
+    if (c.n > top) { top = c.n; p.bx = c.x / c.n; p.by = c.y / c.n; }
+  });
+}
+function gazeHold(e, dt) {   // it runs up to stand under the burst: no bites, no spells, though a blow still shoves it
+  const C = CONFIG.props.salute, dx = e.gazeX - e.x, dy = e.gazeY - e.y - e.r * 0.5;
+  e.gazeT -= dt;
+  if (Math.hypot(dx, dy / C.squash) > 5 + (e.phase * 7 % 1) * 15) { const l = Math.hypot(dx, dy), m = C.run * dt; e.x += dx / l * m; e.y += dy / l * m; }   // (each stops at its own place in the crowd)
+  e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+}
+// sparks on a foe: a blow, and it is alight. True if it was struck
+function saluteSear(s, e, dmg, nx, ny) {
+  const C = CONFIG.props.salute, src = s.dmgSrc, d = dmg * enemyHpMul(s);
+  s.dmgSrc = null;   // not a weapon of his: stays out of the damage report
+  damageEnemy(s, e, d, nx, ny, e.boss || e.prop ? 0 : C.kb);
+  s.dmgSrc = src;
+  if (e.prop) return false;
+  if (e.dead) s.salKills++;
+  else if (!(e.burnT > 0)) { e.burnT = C.burn; e.burnDmg = d * 0.2; e.burnSrc = null; e.burnAcc = 0; }
+  return true;
+}
+function saluteRain(s, p) {   // its sparks are down
+  const C = CONFIG.props.salute;
+  let n = 0;
+  forEnemiesNear(s, p.bx, p.by, C.r + 12, e => {
+    if (!swordFair(e)) return;
+    const ex = e.x - p.bx, ey = e.y + e.r * 0.5 - p.by;
+    if (Math.hypot(ex, ey / C.squash) >= C.r + e.r * 0.5) return;
+    const l = Math.hypot(ex, ey);
+    if (saluteSear(s, e, C.dmg, l > 0.5 ? ex / l : 1, l > 0.5 ? ey / l : 0)) n++;
+  });
+  s.salHits += n;
+  if (n) s.events.push('salhit');
+}
+function saluteBird(s, row, dt) {   // the Firebird flies back the way the row went, from the last burst to the first, and away
+  const C = CONFIG.props.salute, F = C.bird, B = row.bird, P = row.pts;
+  B.t += dt;
+  if (B.end > 0) { B.end -= dt; B.x += B.dx * F.speed * dt; B.y += B.dy * F.speed * dt; return; }
+  let go = F.speed * dt;
+  while (go > 0 && B.i >= 0) {
+    const p = P[B.i], dx = p.bx - B.x, dy = p.by - B.y, d = Math.hypot(dx, dy);
+    if (d > 0.001) { B.dx = dx / d; B.dy = dy / d; }
+    const m = Math.min(go, d);
+    B.x += B.dx * m; B.y += B.dy * m; go -= m;
+    if (Math.abs(B.dx) > 0.25) B.flip = B.dx < 0;
+    if (m >= d) B.i--;
+  }
+  saluteGaze(s, row, B.x, B.y, F.gaze, 0.6);
+  forEnemiesNear(s, B.x, B.y, F.r + 12, e => {
+    if (e.birdN === row.id || !swordFair(e) || Math.hypot(e.x - B.x, (e.y + e.r * 0.5 - B.y) / C.squash) >= F.r + e.r * 0.5) return;
+    e.birdN = row.id;
+    if (saluteSear(s, e, F.dmg, B.dx, B.dy)) s.salBirdHits++;
+  });
+  if (B.i < 0) { B.end = F.away; s.events.push('salaway'); }
+}
+function saluteSystem(s, dt) {
+  const C = CONFIG.props.salute, S = s.salute, h = s.hero;
+  if (S) {
+    if (!saluteAway(s)) {
+      S.t += dt; S.way += Math.min(12, Math.hypot(h.x - S.x, h.y - S.y));   // (a leap across the field counts as a step)
+      if (S.way >= C.gap) saluteSet(s);
+      else if (S.t >= C.t) {   // his time is out: what stands goes up, the rest was damp
+        const row = s.salRows.find(r => !r.lit);
+        if (row) saluteLight(s, row);
+        s.salute = null;
+      }
+    }
+    S.x = h.x; S.y = h.y;
+  }
+  for (const row of s.salRows) {
+    if (!row.lit) continue;
+    row.at += C.cord * dt;
+    for (const p of row.pts) {
+      if (p.t < 0) {
+        if (row.at < p.d) break;
+        p.t = 0; s.events.push('salup');
+        saluteAim(s, p);
+        saluteGaze(s, row, p.x, p.y, C.gaze, C.rise + C.awe, p.bx, p.by, C.rise + C.fall);
+        continue;
+      }
+      const t0 = p.t; p.t += dt;
+      if (t0 < C.rise && p.t >= C.rise) {
+        s.events.push(p.k % 3 === 1 ? 'salburst1' : p.k % 3 === 2 ? 'salburst2' : 'salburst0');
+        saluteGaze(s, row, p.bx, p.by, C.gaze, C.awe, p.bx, p.by, C.fall);
+        if (p.k === C.n - 1 && row.seen >= C.need) {
+          row.bird = { t: 0, i: p.k - 1, x: p.bx, y: p.by, dx: h.facing < 0 ? -1 : 1, dy: 0, flip: h.facing < 0, end: 0 };
+          s.salBirds++; s.events.push('salbird');
+        }
+      }
+      if (t0 < C.rise + C.fall && p.t >= C.rise + C.fall) saluteRain(s, p);
+    }
+    if (row.bird) saluteBird(s, row, dt);
+  }
+  if (s.salRows.some(r => saluteOver(r))) s.salRows = s.salRows.filter(r => !saluteOver(r));
+}
+const saluteOver = r => { const C = CONFIG.props.salute; return r.lit && r.pts[r.pts.length - 1].t > C.rise + C.fall + 0.9 && (!r.bird || (r.bird.i < 0 && r.bird.end <= 0)); };
 
 // ---------- Меч-кладенец: a sword that hews by itself, longer with each foe it fells ----------
 // `s.sword`: st up → hold → fly → stuck and t how long in it; a the blade's angle, side the side it rests on (−1, 1), w how long
@@ -25632,6 +25861,7 @@ function loadRun(json) {
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
+  s.salute = s.salute || null; s.salRows = s.salRows || []; s.salOoh = s.salOoh ?? -9; for (const k of ['salSeq', 'salN', 'salSet', 'salSeen', 'salHits', 'salKills', 'salBirds', 'salBirdHits', 'salBest']) s[k] = s[k] || 0;   // and before Потешные огни (C308)
   s.sword = s.sword || null; for (const k of ['swordSeq', 'swordN', 'swordSwings', 'swordHits', 'swordFelled', 'swordShots', 'swordBest', 'swordLong', 'swordThrown']) s[k] = s[k] || 0;   // and before Меч-кладенец (C299)
   s.seine = s.seine || null; for (const k of ['seineN', 'seineCaught', 'seineFelled', 'seineStored', 'seineGems', 'seineBest', 'seineHauls']) s[k] = s[k] || 0;   // and before Невод (C290)
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
@@ -25690,7 +25920,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -25971,7 +26201,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -26953,6 +27183,152 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
     seineRim(cx, cy, R, Q, Math.PI, Math.PI * 2, k, s.t);
+  }
+  // Потешные огни. A rocket's colours: main, pale, deep; its burst's shape goes by its number too
+  const SAL_COL = [['255,96,76', '255,214,170', '196,44,52'], ['96,168,255', '226,244,255', '52,95,210'], ['255,200,60', '255,246,196', '204,138,28'], ['120,236,130', '240,255,214', '38,154,88'], ['196,132,255', '248,232,255', '134,64,204'], ['255,130,184', '255,232,242', '208,58,132'], ['255,150,44', '255,242,190', '226,90,22']];
+  const SAL_N = [30, 28, 24, 35, 36, 34, 40];
+  const salVec = [0, 0];
+  // where spark i of burst k flies: inside the unit circle
+  function salDir(k, i) {
+    const n = SAL_N[k];
+    let x, y;
+    if (k === 1) { const a = i / 20 * Math.PI * 2, r = i < 20 ? 1 : 0.38; x = Math.cos(i < 20 ? a : i * 0.7854) * r; y = Math.sin(i < 20 ? a : i * 0.7854) * r; }   // a ring and a heart in it
+    else if (k === 2) { const a = i / n * Math.PI * 2 + hash(i, 3) * 0.3, r = 0.55 + 0.45 * hash(i, 9); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a willow
+    else if (k === 3) {   // a five-pointed star
+      const q = i / n * 10, j = Math.floor(q), f = q - j, a0 = j * Math.PI / 5 - Math.PI / 2, a1 = a0 + Math.PI / 5, r0 = j % 2 ? 0.42 : 1, r1 = j % 2 ? 1 : 0.42;
+      x = Math.cos(a0) * r0 * (1 - f) + Math.cos(a1) * r1 * f; y = Math.sin(a0) * r0 * (1 - f) + Math.sin(a1) * r1 * f;
+    } else if (k === 4) { const out = i < 22, a = i / (out ? 22 : 14) * Math.PI * 2, r = out ? 1 : 0.5; x = Math.cos(a) * r; y = Math.sin(a) * r; }   // two rings
+    else if (k === 5) { const a = i / n * Math.PI * 2, sn = Math.sin(a); x = sn * sn * sn; y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17; }   // a heart
+    else if (k === 6) { const a = i / 10 * Math.PI * 2, r = 0.34 + 0.22 * Math.floor(i / 10); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a crown of ten rays
+    else { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / n); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a full ball
+    salVec[0] = x; salVec[1] = y;
+  }
+  // on the ground: the cord from rocket to rocket (the last one's runs to his hands), what has burnt of it, the scorched holes, the
+  // rings where sparks will come down
+  function saluteGround(s, X, Y) {
+    const C = CONFIG.props.salute, h = s.hero;
+    const cord = (x0, y0, x1, y1, d0, at, odd) => {
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), n = Math.max(1, Math.floor(L / 2));
+      for (let j = 0; j < n; j++) {
+        const q = j / n, w = Math.sin(q * Math.PI) * (odd ? 3 : -3), x = Math.round(x0 + dx * q - dy / (L || 1) * w), y = Math.round(y0 + dy * q + dx / (L || 1) * w);
+        if (d0 + L / PPU * q < at) { if (j % 2 === 0) { l.fillStyle = 'rgba(26,20,20,0.5)'; l.fillRect(x, y, 2, 1); } continue; }
+        l.fillStyle = 'rgba(10,6,16,0.4)'; l.fillRect(x, y + 1, 2, 1);
+        l.fillStyle = j % 3 === 0 ? '#8a6236' : '#e2c48a'; l.fillRect(x, y, 2, 1);
+      }
+    };
+    for (const row of s.salRows) {
+      const P = row.pts, at = row.lit ? row.at : -1;
+      for (let i = 1; i < P.length; i++) cord(X(P[i - 1].x) + 2, Y(P[i - 1].y), X(P[i].x) - 2, Y(P[i].y), P[i - 1].d, at, i % 2);
+      if (!row.lit && s.salute && !h.fly) { const p = P[P.length - 1]; cord(X(p.x) + 2, Y(p.y), X(h.x), Y(h.y) + 4, 0, -1, P.length % 2); }
+      for (const p of P) {
+        if (p.t < 0) continue;
+        const x = Math.round(X(p.x)), y = Math.round(Y(p.y));
+        l.fillStyle = 'rgba(20,14,16,0.55)'; l.fillRect(x - 3, y - 1, 6, 3); l.fillRect(x - 2, y - 2, 4, 5);
+        const c = SAL_COL[p.k % 7], w = Math.min(1, p.t / C.rise), R = C.r * PPU, cx = X(p.bx), cy = Y(p.by), e = p.t < C.rise + C.fall ? 1 : Math.max(0, 1 - (p.t - C.rise - C.fall) / 0.4);
+        if (cx < -R || cy < -R || cx > W + R || cy > H + R || e <= 0) continue;
+        l.fillStyle = `rgba(${c[0]},${(0.5 * w * e).toFixed(3)})`;
+        for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + s.t * 0.8; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * C.squash), i % 2 ? 1 : 2, 1); }
+        if (p.t >= C.rise) {   // its light on the ground
+          const u = (p.t - C.rise) / C.fall;
+          l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 1.25, `rgba(${c[0]},A)`, 0.34 * Math.max(0, 1 - u * 0.75) * e); l.globalCompositeOperation = 'source-over';
+        }
+      }
+    }
+  }
+  // one that stands yet: it drops into the ground as he sets it
+  function drawRocket(s, p, X, Y) {
+    const x = X(p.x), y = Y(p.y), q = Math.min(1, (s.t - p.at) / 0.16), img = SP.rocket[p.k % 7];
+    if (x < -20 || y < -10 || x > W + 20 || y > H + 40) return;
+    shadow(x, y + 1, 7);
+    l.drawImage(img.n, Math.round(x - img.w / 2), Math.round(y - img.h + 2 - (1 - q) * 9));
+  }
+  // the rockets he still holds stick out over his back
+  function saluteBack(s, sx, sy) {
+    const S = s.salute, h = s.hero, n = Math.min(3, S.left), k0 = CONFIG.props.salute.n - S.left % CONFIG.props.salute.n;
+    for (let i = 0; i < n; i++) {
+      const c = SAL_COL[(k0 + i) % 7], x = Math.round(sx - (h.facing || 1) * (5 + i * 3)), y = Math.round(sy - 14 + i * 2 + (i % 2));
+      l.fillStyle = '#1a0e18'; l.fillRect(x - 2, y - 3, 5, 12);
+      l.fillStyle = `rgb(${c[0]})`; l.fillRect(x - 1, y - 1, 3, 9); l.fillRect(x, y - 2, 1, 1);
+      l.fillStyle = `rgb(${c[1]})`; l.fillRect(x - 1, y + 1, 3, 1); l.fillRect(x - 1, y - 1, 1, 2);
+    }
+  }
+  // over the night and the crowd: the fire on the cord, rockets on their way up, the bursts, those who stare, the Firebird
+  function saluteSky(s, X, Y) {
+    const C = CONFIG.props.salute;
+    for (const e of s.enemies) {   // little coloured stars over each head turned up
+      if (!(e.gazeT > 0) || e.dead || e.under) continue;
+      const x = X(e.x), y = Y(e.y);
+      if (x < -10 || y < -10 || x > W + 10 || y > H + 30) continue;
+      const hgt = SP[ENEMIES[e.type].sprite] ? SP[ENEMIES[e.type].sprite][0].h : 20, c = SAL_COL[Math.floor(s.t * 3 + e.phase * 3) % 7], tw = Math.floor(s.t * 8 + e.phase * 5) % 4, px = Math.round(x + (tw % 2 ? 3 : -3)), py = Math.round(y - hgt / 2 - 4);
+      l.fillStyle = `rgba(${c[0]},0.9)`; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+      if (tw < 2) { l.fillStyle = `rgb(${c[1]})`; l.fillRect(px, py, 1, 1); }
+    }
+    l.globalCompositeOperation = 'lighter';
+    for (const row of s.salRows) {
+      const P = row.pts;
+      if (row.lit && row.at < P[P.length - 1].d) {   // the fire runs along the cord
+        let i = 1; while (i < P.length - 1 && P[i].d < row.at) i++;
+        const a = P[i - 1], b = P[i], q = Math.max(0, Math.min(1, (row.at - a.d) / Math.max(0.001, b.d - a.d))), x = X(a.x + (b.x - a.x) * q), y = Y(a.y + (b.y - a.y) * q);
+        glow(x, y, 12, 'rgba(255,190,90,A)', 0.8);
+        for (let j = 0; j < 9; j++) { const g = (s.t * 5 + j / 9) % 1, an = hash(j, Math.floor(s.t * 5 + j / 9)) * 6.28; l.fillStyle = j % 2 ? `rgba(255,226,150,${(1 - g).toFixed(3)})` : `rgba(255,140,50,${(1 - g).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(an) * g * 9), Math.round(y + Math.sin(an) * g * 6 - g * 5), j % 3 ? 1 : 2, 1); }
+      }
+      for (const p of P) if (p.t >= 0) saluteShot(s, p, X, Y);
+    }
+    l.globalCompositeOperation = 'source-over';
+    for (const row of s.salRows) if (row.bird) drawFirebird(s, row.bird, X, Y);
+  }
+  function saluteShot(s, p, X, Y) {
+    const C = CONFIG.props.salute, k = p.k % 7, c = SAL_COL[k], x0 = X(p.x), y0 = Y(p.y) - 8, cx = X(p.bx), gy = Y(p.by), cy = gy - C.high * PPU, R = C.r * PPU;
+    if (cx < -R - 30 || cx > W + R + 30 || gy < -R || cy > H + R) return;
+    if (p.t < C.rise) {
+      const w = p.t / C.rise, on = q => { const e = 1 - (1 - q) * (1 - q); salVec[0] = x0 + (cx - x0) * q + Math.sin(q * 9 + k) * 1.5; salVec[1] = y0 + (cy - y0) * e; };
+      for (let j = 14; j >= 1; j--) { const q = w - j * 0.035; if (q < 0) continue; on(q); const al = (1 - j / 15) * 0.9; l.fillStyle = j < 4 ? `rgba(255,240,190,${al.toFixed(3)})` : j % 2 ? `rgba(255,170,70,${al.toFixed(3)})` : `rgba(${c[0]},${al.toFixed(3)})`; l.fillRect(Math.round(salVec[0] + (hash(j, k) - 0.5) * j * 0.5), Math.round(salVec[1] + j * 0.4), j < 6 ? 2 : 1, 2); }
+      on(w); const x = Math.round(salVec[0]), y = Math.round(salVec[1]);
+      glow(x, y + 5, 11, 'rgba(255,200,110,A)', 0.8);
+      l.globalCompositeOperation = 'source-over';
+      const img = SP.rocket[k], lean = Math.round(Math.max(-0.6, Math.min(0.6, (cx - x0) / 90)) / (Math.PI / 32)) * (Math.PI / 32);
+      l.save(); l.translate(x, y); l.rotate(lean); l.drawImage(img.n, -Math.floor(img.w / 2), -7); l.restore();
+      l.globalCompositeOperation = 'lighter';
+      return;
+    }
+    const q = p.t - C.rise, u = q / C.fall, n = SAL_N[k], long = k === 2 || k === 6 ? 6 : 4;
+    if (u < 0.45) glow(cx, cy, R * (0.4 + 0.7 * u), `rgba(${c[u < 0.12 ? 1 : 0]},A)`, 0.75 * (1 - u / 0.45));
+    if (u > 1.7) return;
+    l.globalCompositeOperation = 'source-over';   // (added up they would all turn white)
+    for (let i = 0; i < n; i++) {
+      salDir(k, i);
+      const ux = salVec[0], uy = salVec[1];
+      if (u >= 1) {   // it lies where it fell, twinkling, and goes out
+        const g = (u - 1) / 0.7 * (0.7 + 0.6 * hash(i, 5)); if (g >= 1 || Math.floor(s.t * 14 + i) % 3 === 0) continue;
+        l.fillStyle = `rgba(${c[i % 3 ? 0 : 1]},${(1 - g).toFixed(3)})`; l.fillRect(Math.round(cx + ux * R), Math.round(gy + uy * R * C.squash), 1 + (i % 2), 1); continue;
+      }
+      for (let j = long; j >= 0; j--) {
+        const v = u - j * 0.045; if (v < 0) continue;
+        const o = 1 - v, e = 1 - o * o * o * o, sq = 0.95 + (C.squash - 0.95) * v, x = cx + ux * R * e, y = cy + uy * R * sq * e + C.high * PPU * Math.pow(v, 2.6), al = (1 - j / (long + 1)) * (u > 0.8 ? 0.85 : 1);
+        l.fillStyle = `rgba(${c[u < 0.16 ? 1 : j === 0 ? (Math.floor(s.t * 18 + i * 3) % 4 === 0 ? 1 : 0) : j < 3 ? 0 : 2]},${al.toFixed(3)})`;
+        l.fillRect(Math.round(x), Math.round(y), j < 2 && u < 0.75 ? 2 : 1, j < 2 ? 2 : 1);
+      }
+    }
+    l.globalCompositeOperation = 'lighter';
+  }
+  function drawFirebird(s, B, X, Y) {
+    const F = CONFIG.props.salute.bird, out = B.end > 0 ? 1 - B.end / F.away : B.i < 0 ? 1 : 0, x = X(B.x), gy = Y(B.y), y = gy - F.high * PPU - out * out * 70 - Math.sin(B.t * 5) * 2, al = Math.min(1, B.t / 0.25) * (1 - Math.max(0, out - 0.4) / 0.6);
+    if (x < -70 || x > W + 70 || y < -70 || gy > H + 130 || al <= 0) return;
+    const img = SP.firebird[Math.floor(B.t * 9) % 4], tilt = Math.round(Math.max(-0.6, Math.min(0.6, B.dy * 0.5)) * (B.flip ? -1 : 1) / (Math.PI / 32)) * (Math.PI / 32);
+    if (!out) shadow(x, gy + 4, 26);
+    l.globalCompositeOperation = 'lighter';
+    glow(x, gy, F.r * PPU * 1.3, 'rgba(255,150,50,A)', 0.4 * al * (1 - out));
+    glow(x, y, 46, 'rgba(255,190,80,A)', 0.55 * al);
+    for (let i = 0; i < 34; i++) {   // her feathers shed sparks that rain on the row
+      const g = (B.t * 1.5 + i / 34) % 1, a = g * 0.66; if (a > B.t) continue;
+      const bx = x - B.dx * F.speed * PPU * a * (out ? 0.3 : 1) + (hash(i, 2) - 0.5) * 40, by = y - B.dy * F.speed * PPU * a * (out ? 0.3 : 1) + (hash(i, 7) - 0.5) * 18 + g * g * F.high * PPU;
+      l.fillStyle = i % 3 === 0 ? `rgba(255,246,200,${(al * (1 - g)).toFixed(3)})` : i % 3 === 1 ? `rgba(255,176,60,${(al * (1 - g)).toFixed(3)})` : `rgba(255,96,40,${(al * (1 - g)).toFixed(3)})`;
+      l.fillRect(Math.round(bx), Math.round(by), i % 2 ? 2 : 1, 2);
+    }
+    l.globalCompositeOperation = 'source-over';
+    l.globalAlpha = al;
+    l.save(); l.translate(Math.round(x), Math.round(y)); l.rotate(tilt); l.drawImage(B.flip ? img.f : img.n, -Math.floor(img.w / 2), -Math.floor(img.h / 2)); l.restore();
+    l.globalAlpha = 1;
   }
   // Меч-кладенец: the blade lies along its angle, the hand by his chest; behind him when it points up the screen, else over
   // him and those before him. `W.len` picks the frame (its lit runes go with it)
@@ -31600,6 +31976,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'salute') glow(px, py + 1, 20, ['rgba(255,120,100,A)', 'rgba(120,190,255,A)', 'rgba(255,214,90,A)'][Math.floor(s.t * 1.5) % 3], 0.4 + Math.sin(s.t * 9.42) * 0.12);
       if (p.kind === 'sword') glow(px, py + 2, 21, 'rgba(110,240,224,A)', 0.36 + Math.sin(s.t * 3) * 0.13);
       if (p.kind === 'seine') glow(px, py + 1, 19, 'rgba(255,214,130,A)', 0.34 + Math.sin(s.t * 3.5) * 0.12);
       if (p.kind === 'mortar') glow(px, py + 2, 20, 'rgba(120,255,130,A)', 0.36 + Math.sin(s.t * 4) * 0.12);
@@ -31617,7 +31994,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -31882,6 +32259,7 @@ function createRenderer(canvas) {
     }
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
+    if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
     // Шальной ковёр: where one is about to set its riders down
     for (const e of s.enemies) if (e.state === 'land' && !e.dead && ENEMIES[e.type].rides) rugMark(s, e, ENEMIES[e.type].rides, X, Y);
@@ -32816,6 +33194,7 @@ function createRenderer(canvas) {
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
+    for (const row of s.salRows) for (const p of row.pts) if (p.t < 0) actors.push({ salS: p, x: p.x, y: p.y });   // Потешные огни: those that stand yet
     if (s.sword && !s.over) {   // Меч-кладенец: behind him when it points up, else over those it reaches across
       const W = s.sword, sn = Math.sin(W.a), own = W.st === 'up' || W.st === 'hold';
       if (!own || !(h.fly || (s.shaft && s.shaft.ride))) actors.push({ swordS: W, x: W.x, y: own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Math.max(0, sn) * W.len) : W.st === 'fly' ? W.y + W.len * 0.4 : W.y });
@@ -32904,6 +33283,7 @@ function createRenderer(canvas) {
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
+        if (s.salute && veil < 0.5 && !blink && !h.fly) saluteBack(s, sx, sy);   // Потешные огни
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
@@ -33291,6 +33671,7 @@ function createRenderer(canvas) {
       if (a.ploughP) { drawPlough(s, a.ploughP, X, Y); continue; }
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
+      if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
       if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.beltS) { drawBelt(s, a.beltS, X, Y); continue; }
@@ -33397,7 +33778,8 @@ function createRenderer(canvas) {
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
       const fr = ice || held || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
-        : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
+        : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
+        : a.gazeT > 0 ? -Math.round(Math.abs(Math.sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
         const tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35, j = tw ? (Math.floor(s.t * 26) % 2 ? 1 : -1) : 0;
         pxEllipse(l, sx, sy + 3, 4, 1.5, '#24432e');   // the grass grows thicker where they sit
@@ -33602,7 +33984,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -34599,6 +34981,13 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
+        for (const row of s.salRows) for (const p of row.pts) {   // Потешные огни light up the night
+          const C = CONFIG.props.salute, z = C.high * PPU;
+          if (p.t < 0) light(X(p.x), Y(p.y) - 8, 14, 0.35);
+          else if (p.t < C.rise) { const w = p.t / C.rise; light(X(p.x + (p.bx - p.x) * w), Y(p.y + (p.by - p.y) * w) - z * w, 26, 0.8); }
+          else if (p.t < C.rise + C.fall * 1.6) { const u = (p.t - C.rise) / C.fall, a = u < 1 ? 1 : 1 - (u - 1) / 0.6; light(X(p.bx), Y(p.by) - z * (1 - Math.min(1, u)), 84, a); light(X(p.bx), Y(p.by), 74, 0.9 * a); }
+        }
+        for (const row of s.salRows) if (row.bird) { const B = row.bird, F = CONFIG.props.salute.bird, a = B.end > 0 ? B.end / F.away : 1; light(X(B.x), Y(B.y) - F.high * PPU, 64, a); light(X(B.x), Y(B.y), 60, 0.8 * a); }
         if (s.sword) { const W = s.sword, c = W.st === 'up' || W.st === 'hold' ? W.len * 0.55 : 0; light(X(W.x + Math.cos(W.a) * c), Y(W.y + Math.sin(W.a) * c), 18 + W.len * 0.7, 0.75); }   // Меч-кладенец: the runes light his way
         if (s.seine) light(X(s.seine.x), Y(s.seine.y), 14 + s.seine.r * PPU * 0.8, 0.45 + 0.35 * seineHeat(s, s.seine));   // Невод: the strands glimmer
         if (s.mirage) light(X(s.mirage.x), Y(s.mirage.y), 30, 0.6);   // the double glimmers in the dark
@@ -34738,6 +35127,7 @@ function createRenderer(canvas) {
     if (s.hatN) drawHat(s, X, Y);   // Шапка-невидимка
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
+    if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
@@ -38708,6 +39098,21 @@ function createAudio() {
     mortarmore: [300, () => { [587, 740, 932].forEach((f, i) => tone(f, f * 1.03, 0.12, 'triangle', 0.018, i * 0.07)); roar(0.3, 0.03, 0.5); }],
     mortarwarn: [600, () => { tone(240, 170, 0.07, 'square', 0.022); tone(240, 170, 0.07, 'square', 0.022, 0.16); tone(1480, 620, 1.5, 'sine', 0.012, 0.3); tone(1492, 612, 1.5, 'triangle', 0.005, 0.3); }],
     mortarland: [400, () => { tone(120, 30, 0.5, 'sine', 0.11); tone(260, 55, 0.18, 'square', 0.035); roar(0.45, 0.07, 0.05); [0.05, 0.11, 0.16, 0.24, 0.33].forEach((d, i) => tone(520 - i * 60, 240 - i * 20, 0.05, 'square', 0.018 - i * 0.002, d)); [932, 740, 988].forEach((f, i) => tone(f, f * 0.94, 0.12, 'triangle', 0.012, 0.2 + i * 0.08)); }],
+    // Потешные огни: the bundle in his hands (three bright notes and a rustle); more of them; one stuck in the ground; the cord
+    // catches and spits; a rocket whistles up; the bursts, a dull one, one that crackles, one that rings; the crowd's «о-о-о»;
+    // sparks on the heads; the Firebird comes with a chord like bells and goes with it falling away
+    salute: [500, () => { [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.3, 'triangle', 0.022, i * 0.08)); [0, 0.1, 0.2].forEach(d => hiss(d, 0.08, 'highpass', 3200, 0.018, 0.8)); tone(1568, 1580, 0.3, 'sine', 0.01, 0.24); }],
+    salmore: [300, () => { [659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.2, 'triangle', 0.018, i * 0.06)); }],
+    salset: [80, () => { tone(260, 130, 0.07, 'triangle', 0.035); hiss(0, 0.06, 'bandpass', 1400, 0.022, 1.2); tone(784, 790, 0.1, 'sine', 0.01, 0.04); }],
+    salfuse: [400, () => { [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7].forEach((d, i) => hiss(d, 0.1, 'highpass', 3600 + (i % 3) * 700, 0.022 - i * 0.001, 0.8)); tone(1300, 2100, 0.08, 'square', 0.006); }],
+    salup: [90, () => { tone(620, 2100, 0.46, 'sine', 0.017); tone(630, 2060, 0.46, 'triangle', 0.006, 0.02); hiss(0, 0.4, 'bandpass', 2600, 0.014, 1.6); }],
+    salburst0: [90, () => { puff(0.3, 0.07); tone(150, 48, 0.3, 'sine', 0.085); [0.24, 0.32, 0.4, 0.48].forEach((d, i) => hiss(d, 0.06, 'highpass', 4200, 0.016 - i * 0.003, 0.8)); }],
+    salburst1: [90, () => { puff(0.26, 0.06); tone(180, 60, 0.26, 'sine', 0.07); [0.16, 0.2, 0.26, 0.3, 0.38, 0.42, 0.5, 0.56, 0.64].forEach((d, i) => hiss(d, 0.04, 'highpass', 3400 + (i % 4) * 600, 0.026 - i * 0.002, 0.8)); }],
+    salburst2: [90, () => { puff(0.28, 0.06); tone(132, 44, 0.32, 'sine', 0.08); [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 0.99, 0.36, 'sine', 0.009, 0.1 + i * 0.05)); }],
+    salgasp: [900, () => { [196, 247, 294, 330].forEach((f, i) => { tone(f, f * 1.18, 0.34, 'triangle', 0.017 - i * 0.002, i * 0.02); tone(f * 1.18, f * 0.94, 0.5, 'triangle', 0.015 - i * 0.002, 0.34 + i * 0.02); }); hiss(0.02, 0.6, 'bandpass', 800, 0.014, 1.4, 0.2); }],
+    salhit: [70, () => { [0, 0.04, 0.1].forEach(d => hiss(d, 0.05, 'highpass', 2800, 0.02, 0.8)); tone(240, 120, 0.08, 'triangle', 0.022); }],
+    salbird: [900, () => { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, f * 1.005, 0.9 - i * 0.08, 'triangle', 0.024 - i * 0.002, i * 0.07); tone(f * 2, f * 2.01, 0.5, 'sine', 0.006, i * 0.07 + 0.04); }); hiss(0, 0.9, 'bandpass', 1900, 0.026, 1.2, 0.3); tone(98, 196, 0.7, 'sine', 0.04); }],
+    salaway: [600, () => { [1319, 1047, 784, 659, 523].forEach((f, i) => tone(f, f * 0.995, 0.5, 'triangle', 0.016 - i * 0.002, i * 0.08)); hiss(0, 0.8, 'bandpass', 1500, 0.018, 1.2, 0.2); }],
     // Меч-кладенец: steel drawn from the stone and a chord that rings on; a fresh one (the chord again, short); a sweep, a turn
     // right round (longer, rising); it bites; a shot is cut; a rune lights up, all eight; three notes before it goes; it whirls
     // away; drives into the ground and hums
@@ -39214,11 +39619,11 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
-    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
+    boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
   let mixVol = 1, mixPitch = 1, busy = 0, busyAt = 0, hushTo = 0;
@@ -40087,7 +40492,7 @@ const ACH_SO_FAR = {
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'gooseRun', 'drakes']],
-  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
+  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'firebird', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'daily3']],
 ];
 const ACH_PIC = {
@@ -40095,7 +40500,7 @@ const ACH_PIC = {
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
   rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', gooseRun: 's:goose', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
-  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
+  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', firebird: 's:salute', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
@@ -41275,6 +41680,12 @@ function moonHud(g) {
   const P = moonPhase(g.t), M = CONFIG.moon;
   return P.up ? ['moon', 'Кровавая луна', P.start + M.dur, M.dur] : P.left <= M.warn ? ['moon', 'Луна восходит', P.start, M.warn] : null;
 }
+// Потешные огни: the row under the HUD: how many stare, of the dozen it takes for the Firebird; how long she flies
+function saluteBar(g) {
+  const C = CONFIG.props.salute, row = g.salRows.find(r => r.lit) || g.salRows[0], last = row.pts[row.pts.length - 1], all = last.d / C.cord + C.rise + C.fall;
+  if (row.bird) return ['salute bird', 'Жар-птица', g.t + (row.bird.end > 0 ? row.bird.end : C.bird.away + Math.max(0, row.bird.i + 1) * C.gap / C.bird.speed), C.bird.away + C.n * C.gap / C.bird.speed];
+  return ['salute', row.seen < C.need && row.pts.length >= C.n ? `Зрители ${row.seen}/${C.need}` : `Зрители · ${row.seen}`, g.t + Math.max(0, last.t < 0 ? (last.d - row.at) / C.cord + C.rise + C.fall : C.rise + C.fall - last.t), all];
+}
 // Распутье: the row under the HUD: how long the sword's strength or the heart's weakness lasts, or the stone stands yet
 function forkHud(g) {
   const F = CONFIG.omen.fork, k = g.fork;
@@ -41988,6 +42399,8 @@ function updateHud() {
   // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
   const eye = stareHud(g) || beltHud(g, false), ev = eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
     : inMortar(g) ? ['mortar', 'Ступа', g.hero.fly.end, CONFIG.props.mortar.t]   // Летучая ступа: how long he is up yet
+    : g.salute ? ['salute', `Ракеты · ${g.salute.left}`, g.t + CONFIG.props.salute.t - g.salute.t, CONFIG.props.salute.t]   // Потешные огни: how many he has yet to set
+    : g.salRows.length ? saluteBar(g)
     : g.sword && (g.sword.st === 'up' || g.sword.st === 'hold') ? ['sword', `Меч · ${g.sword.kills}`, g.t + CONFIG.props.sword.t - (g.sword.st === 'hold' ? g.sword.t : 0), CONFIG.props.sword.t]   // Меч-кладенец: how many it has felled, how long he holds it yet
     : g.seine ? ['seine', `Невод · ${g.seine.n}`, g.seine.st === 'drag' ? g.t - g.seine.t + CONFIG.props.seine.t : g.seine.st === 'cast' ? g.t + CONFIG.props.seine.t : g.t, CONFIG.props.seine.t]   // Невод: how many it holds, how long before it bursts
     : g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
@@ -42119,7 +42532,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -42147,6 +42560,7 @@ const BANNERS = {
   cacheopen: ['Тайник открыт: сундук и монеты', 'good'],
   cachelost: ['Тайник ушёл в землю', ''],
   charmbreak: ['Камень разбит: заговор с элиты снят', 'good'],
+  salute: ['Потешные огни! Обойди толпу', 'good'], salbird: ['Жар-птица!', 'good'],
   sword: ['Меч-кладенец! Иди на врагов', 'good'],
   seinecast: ['Невод! Тащи его через толпу', 'good'],
   mortarup: ['Летучая ступа: никто не достанет!', 'good'],
@@ -42375,6 +42789,7 @@ function handleEvents() {
     else if (ev === 'wispup') wantTip('wisps', 0.4);
     else if (ev === 'murkup') wantTip('murk', 1.5);
     else if (ev === 'seineland') wantTip('seine', 0.4);
+    else if (ev === 'salute') wantTip('salute', 0.6);   // Потешные огни
     else if (ev === 'sword') wantTip('sword', 0.6);
     else if (ev === 'mortarup') wantTip('mortar', 0.8);
     else if (ev === 'mirage') wantTip('mirage', 1.2);

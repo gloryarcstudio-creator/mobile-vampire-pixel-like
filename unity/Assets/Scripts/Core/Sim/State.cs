@@ -130,6 +130,7 @@ namespace Twilight.Core
         public double chalkKills = double.NaN;
         public double chalkFlung = double.NaN;
         public Mirage mirage;
+        public Salute salute; public System.Collections.Generic.List<SalRow> salRows;   // Потешные огни: the rockets in his hands, the rows of them on the ground
         public Sword sword;                                // Меч-кладенец: in his hands, or flying
         public Seine seine;                                // Невод: the net behind him
         public double mirages = double.NaN;
@@ -508,6 +509,7 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double salSeq = double.NaN, salN = double.NaN, salSet = double.NaN, salSeen = double.NaN, salHits = double.NaN, salKills = double.NaN, salBirds = double.NaN, salBirdHits = double.NaN, salBest = double.NaN, salOoh = double.NaN;   // Потешные огни
         public double swordSeq = double.NaN, swordN = double.NaN, swordSwings = double.NaN, swordHits = double.NaN, swordFelled = double.NaN, swordShots = double.NaN, swordBest = double.NaN, swordLong = double.NaN, swordThrown = double.NaN;   // Меч-кладенец
         public double seineN = double.NaN, seineCaught = double.NaN, seineFelled = double.NaN, seineStored = double.NaN, seineGems = double.NaN, seineBest = double.NaN, seineHauls = double.NaN;   // Невод
         public double mortarN = double.NaN, mortarLands = double.NaN, mortarHits = double.NaN, mortarKills = double.NaN, mortarBest = double.NaN;   // Летучая ступа
@@ -955,6 +957,15 @@ namespace Twilight.Core
         public double most = double.NaN;
     }
 
+    // s.salute: Потешные огни, the rockets he still holds: how many, how long, walked since the last was set, where he was a step ago
+    public sealed partial class Salute { public double left = double.NaN, t = double.NaN, way = double.NaN, x = double.NaN, y = double.NaN; }
+    // s.salRows: a row of them on the ground: how far the fire has run, how many foes have stared at it, the Firebird over it
+    public sealed partial class SalRow { public double id = double.NaN, at = double.NaN, seen = double.NaN; public bool lit; public System.Collections.Generic.List<SalRocket> pts; public SalBird bird; }
+    // …one of its rockets: where it stands, how far along the cord, its number, s since it went up (−1: it stands), the spot it bursts over, when it was set
+    public sealed partial class SalRocket { public double x = double.NaN, y = double.NaN, d = double.NaN, k = double.NaN, t = double.NaN, bx = double.NaN, by = double.NaN, at = double.NaN; }
+    // …the Firebird: the burst she flies to next, her way, s till she is gone
+    public sealed partial class SalBird { public double t = double.NaN, i = double.NaN, x = double.NaN, y = double.NaN, dx = double.NaN, dy = double.NaN, end = double.NaN; public bool flip; }
+
     // s.sword: Меч-кладенец, the sword that hews by itself
     public sealed partial class Sword
     {
@@ -1212,6 +1223,7 @@ namespace Twilight.Core
         public double toyN = double.NaN;   // …a foe: the run of a whirl that struck it last
         public double swapCd = double.NaN, swapT = double.NaN;   // Элита-подменыш: s to its next try, what is left of its winding up
         public double swordN = double.NaN;   // Меч-кладенец: the sweep that struck it last
+        public double gazeT = double.NaN, gazeN = double.NaN, gazeX = double.NaN, gazeY = double.NaN, gazeE = double.NaN, birdN = double.NaN;   // Потешные огни: s it stares yet, the row it stared at last, the burst it runs to and till when no other calls it away, the row whose Firebird struck it
         public double rideCd = double.NaN, pick = double.NaN, landX = double.NaN, landY = double.NaN;   // Шальной ковёр: s to its next go, whom it slides to, where it comes down
         public double ride = double.NaN, rideI = double.NaN, rideN = double.NaN, rideT = double.NaN, rideX = double.NaN, rideY = double.NaN; public string rideP;   // …and one aboard it: the carpet's id, its seat, of how many, s left of the hop, where to, which (up, on, off, fall)
         public bool swapFly;   // …it is in the air

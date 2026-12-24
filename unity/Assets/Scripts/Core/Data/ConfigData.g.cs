@@ -463,17 +463,18 @@ namespace Twilight.Core
                     drops = new CfgPropsDrop[]
                     {
                         new CfgPropsDrop { _0 = "coin", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "salute", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "sword", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "seine", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "mortar", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "mirage", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "ward", _1 = 6.0 },
-                        new CfgPropsDrop { _0 = "potion", _1 = 15.0 },
-                        new CfgPropsDrop { _0 = "gem", _1 = 6.0 },
-                        new CfgPropsDrop { _0 = "chalk", _1 = 6.0 },
-                        new CfgPropsDrop { _0 = "magnet", _1 = 7.0 },
-                        new CfgPropsDrop { _0 = "scroll", _1 = 7.0 },
-                        new CfgPropsDrop { _0 = "freeze", _1 = 7.0 },
+                        new CfgPropsDrop { _0 = "potion", _1 = 14.0 },
+                        new CfgPropsDrop { _0 = "gem", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "chalk", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "magnet", _1 = 6.0 },
+                        new CfgPropsDrop { _0 = "scroll", _1 = 6.0 },
+                        new CfgPropsDrop { _0 = "freeze", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "key", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "drum", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "flies", _1 = 6.0 },
@@ -545,6 +546,28 @@ namespace Twilight.Core
                         wide = 22.0,
                         kb = 170.0,
                         daze = 1.2,
+                    },
+                    salute = new CfgPropsSalute
+                    {
+                        t = 12.0,
+                        n = 7.0,
+                        gap = 24.0,
+                        cord = 80.0,
+                        rise = 0.5,
+                        high = 46.0,
+                        fall = 0.7,
+                        r = 30.0,
+                        squash = 0.7,
+                        dmg = 24.0,
+                        burn = 2.0,
+                        kb = 60.0,
+                        gaze = 75.0,
+                        run = 50.0,
+                        lean = 50.0,
+                        awe = 0.9,
+                        elite = 0.5,
+                        need = 12.0,
+                        bird = new CfgPropsSaluteBird { speed = 105.0, high = 34.0, r = 26.0, dmg = 40.0, gaze = 75.0, away = 1.0 },
                     },
                     sword = new CfgPropsSword
                     {
@@ -6559,6 +6582,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха",
                 } },
+                { "salute", new TipDef
+                {
+                    run = true,
+                    text = "Потешные огни! Беги вокруг толпы: за тобой встанут семь ракет, а потом шнур догорит сам. Враги сбегутся поглазеть, и на них посыплются искры. Соберёшь двенадцать зрителей, и прилетит Жар-птица",
+                } },
                 { "sword", new TipDef
                 {
                     run = true,
@@ -7516,6 +7544,7 @@ namespace Twilight.Core
                     gold = 120.0,
                     maps = new string[] { "forest" },
                 } },
+                { "firebird", new AchDef { name = "Жар-птица", text = "Собери 40 зрителей на одни потешные огни", stat = "salBest", goal = 40.0, gold = 120.0 } },
                 { "bigSwing", new AchDef
                 {
                     name = "Богатырская сеча",

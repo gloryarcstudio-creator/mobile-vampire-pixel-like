@@ -83,6 +83,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    salute: null, salRows: [], salSeq: 0, salN: 0, salSet: 0, salSeen: 0, salHits: 0, salKills: 0, salBirds: 0, salBirdHits: 0, salBest: 0, salOoh: -9,   // Потешные огни: the rockets in his hands, the rows of them on the ground, rows so far, bundles picked, rockets set, foes that stared, struck by sparks, felled, Firebirds called, struck by her, the most that stared at one row, when they last gasped
     sword: null, swordSeq: 0, swordN: 0, swordSwings: 0, swordHits: 0, swordFelled: 0, swordShots: 0, swordBest: 0, swordLong: 0, swordThrown: 0,   // Меч-кладенец: in his hands or flying, swords drawn, sweeps, blows, felled by it, shots cut, the most one felled, the longest blade, struck by the last flight
     seine: null, seineN: 0, seineCaught: 0, seineFelled: 0, seineStored: 0, seineGems: 0, seineBest: 0, seineHauls: 0,   // Невод: the net behind him, nets cast, foes tangled, felled in it, damage its strands have stored, crystals swept up, the most held at once, nets hauled in
     mortarN: 0, mortarLands: 0, mortarHits: 0, mortarKills: 0, mortarBest: 0,   // Летучая ступа: mortars climbed into, landings, foes struck by them, felled, the most at one landing
@@ -589,6 +590,7 @@ function stepGame(s, dt, input) {
   if (s.mirage) mirageSystem(s, dt);
   if (s.seine) seineSystem(s, dt);   // Невод
   if (s.sword) swordSystem(s, dt);   // Меч-кладенец
+  if (s.salute || s.salRows.length) saluteSystem(s, dt);   // Потешные огни
   if (st.mark > 0 || s.markId != null) markSystem(s);
   const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
   weaponSystem(s, wdt);
@@ -1916,6 +1918,7 @@ function enemySystem(s, dt) {
     if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
+    if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
       if (e.state === 'latch') e.state = null;   // a frozen tick lets go
       e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
@@ -11131,6 +11134,7 @@ function pickupSystem(s, dt) {
       if (p.kind === 'mortar') mortarUp(s);   // Летучая ступа
       if (p.kind === 'seine') seineCast(s);   // Невод
       if (p.kind === 'sword') swordDraw(s);   // Меч-кладенец
+      if (p.kind === 'salute') saluteTake(s);   // Потешные огни
       if (p.kind === 'mirage') {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
         const M = CONFIG.props.mirage;
         if (s.mirage) mirageBurst(s);
@@ -11657,6 +11661,152 @@ function mortarLand(s) {
   addFx(s, { type: 'mortarland', x: h.x, y: h.y + foot, r: M.r, n, t: 0, life: 0.9 });
   s.events.push('mortarland');
 }
+
+// ---------- Потешные огни: rockets set in a row as he walks, a fuse, and a crowd that stares ----------
+// `s.salute`: what he still holds: left (rockets), t how long, way (walked since the last was set), x, y where he was a step ago.
+// `s.salRows`: the rows, each {id, pts, lit, at, seen, bird}: pts the rockets {x, y, d how far along the cord, k its number, t since
+// it went up (−1: it stands), bx, by the spot it bursts over, at when it was set}, at how far the fire has run, seen how many foes have stared at it (each once: `e.gazeN`), bird the
+// Firebird {t, i the burst she flies to next, x, y, dx, dy, flip, end}
+const saluteAway = s => !!s.hero.fly || !!(s.shaft && s.shaft.ride);   // in the air or down the shaft: nowhere to set one
+function saluteTake(s) {
+  const h = s.hero, C = CONFIG.props.salute, S = s.salute;
+  s.salN++;
+  if (S) { S.left += C.n; S.t = 0; s.events.push('salmore'); return; }
+  s.salute = { left: C.n, t: 0, way: C.gap, x: h.x, y: h.y };
+  s.events.push('salute');
+}
+function saluteSet(s) {   // one more in the ground, tied to the last
+  const h = s.hero, C = CONFIG.props.salute, S = s.salute;
+  let row = s.salRows.find(r => !r.lit);
+  if (!row) s.salRows.push(row = { id: ++s.salSeq, pts: [], lit: false, at: 0, seen: 0, bird: null });
+  const x = h.x, y = h.y + CONFIG.bog.foot, last = row.pts[row.pts.length - 1];
+  row.pts.push({ x, y, d: last ? last.d + Math.hypot(x - last.x, y - last.y) : 0, k: row.pts.length, t: -1, bx: x, by: y, at: s.t });
+  S.way = 0; S.left--; s.salSet++;
+  s.events.push('salset');
+  if (row.pts.length >= C.n) saluteLight(s, row);
+  if (S.left <= 0) s.salute = null;
+}
+function saluteLight(s, row) { row.lit = true; s.events.push('salfuse'); }
+const gazeFit = o => quiltFit(o) && !ENEMIES[o.type].egg && !(o.toySt === 'spin') && !(o.swapT > 0);   // who can stop and stare
+// everyone within R looks up for `t` s and runs to see it burst at gx, gy (sparks come down there in `till` s; until then no other rocket calls it away)
+function saluteGaze(s, row, x, y, R, t, gx, gy, till) {
+  const C = CONFIG.props.salute;
+  let n = 0;
+  forEnemiesNear(s, x, y, R, e => {
+    if (!gazeFit(e)) return;
+    if (e.gazeN !== row.id) { e.gazeN = row.id; row.seen++; s.salSeen++; }
+    if (till && !(s.t < e.gazeE)) { e.gazeX = gx; e.gazeY = gy; e.gazeE = s.t + till; }
+    e.gazeT = Math.max(e.gazeT || 0, t * (e.elite ? C.elite : 1)); e.state = null; n++;
+  });
+  s.salBest = Math.max(s.salBest, row.seen);
+  if (n >= 4 && s.t - s.salOoh > 1.1) { s.salOoh = s.t; s.events.push('salgasp'); }
+}
+// a rocket leans over to where its sparks will meet the most foes, no further than `lean`
+function saluteAim(s, p) {
+  const C = CONFIG.props.salute;
+  let top = 0;
+  const count = (x, y) => { let n = 0, sx = 0, sy = 0; forEnemiesNear(s, x, y, C.r, o => { if (o.prop || !swordFair(o) || Math.hypot(o.x - x, (o.y + o.r * 0.5 - y) / C.squash) >= C.r) return; n++; sx += o.x; sy += o.y + o.r * 0.5; }); return { n, x: sx, y: sy }; };
+  forEnemiesNear(s, p.x, p.y, C.lean, e => {
+    if (e.prop || !swordFair(e)) return;
+    const c = count(e.x, e.y + e.r * 0.5);
+    if (c.n > top) { top = c.n; p.bx = c.x / c.n; p.by = c.y / c.n; }
+  });
+}
+function gazeHold(e, dt) {   // it runs up to stand under the burst: no bites, no spells, though a blow still shoves it
+  const C = CONFIG.props.salute, dx = e.gazeX - e.x, dy = e.gazeY - e.y - e.r * 0.5;
+  e.gazeT -= dt;
+  if (Math.hypot(dx, dy / C.squash) > 5 + (e.phase * 7 % 1) * 15) { const l = Math.hypot(dx, dy), m = C.run * dt; e.x += dx / l * m; e.y += dy / l * m; }   // (each stops at its own place in the crowd)
+  e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+}
+// sparks on a foe: a blow, and it is alight. True if it was struck
+function saluteSear(s, e, dmg, nx, ny) {
+  const C = CONFIG.props.salute, src = s.dmgSrc, d = dmg * enemyHpMul(s);
+  s.dmgSrc = null;   // not a weapon of his: stays out of the damage report
+  damageEnemy(s, e, d, nx, ny, e.boss || e.prop ? 0 : C.kb);
+  s.dmgSrc = src;
+  if (e.prop) return false;
+  if (e.dead) s.salKills++;
+  else if (!(e.burnT > 0)) { e.burnT = C.burn; e.burnDmg = d * 0.2; e.burnSrc = null; e.burnAcc = 0; }
+  return true;
+}
+function saluteRain(s, p) {   // its sparks are down
+  const C = CONFIG.props.salute;
+  let n = 0;
+  forEnemiesNear(s, p.bx, p.by, C.r + 12, e => {
+    if (!swordFair(e)) return;
+    const ex = e.x - p.bx, ey = e.y + e.r * 0.5 - p.by;
+    if (Math.hypot(ex, ey / C.squash) >= C.r + e.r * 0.5) return;
+    const l = Math.hypot(ex, ey);
+    if (saluteSear(s, e, C.dmg, l > 0.5 ? ex / l : 1, l > 0.5 ? ey / l : 0)) n++;
+  });
+  s.salHits += n;
+  if (n) s.events.push('salhit');
+}
+function saluteBird(s, row, dt) {   // the Firebird flies back the way the row went, from the last burst to the first, and away
+  const C = CONFIG.props.salute, F = C.bird, B = row.bird, P = row.pts;
+  B.t += dt;
+  if (B.end > 0) { B.end -= dt; B.x += B.dx * F.speed * dt; B.y += B.dy * F.speed * dt; return; }
+  let go = F.speed * dt;
+  while (go > 0 && B.i >= 0) {
+    const p = P[B.i], dx = p.bx - B.x, dy = p.by - B.y, d = Math.hypot(dx, dy);
+    if (d > 0.001) { B.dx = dx / d; B.dy = dy / d; }
+    const m = Math.min(go, d);
+    B.x += B.dx * m; B.y += B.dy * m; go -= m;
+    if (Math.abs(B.dx) > 0.25) B.flip = B.dx < 0;
+    if (m >= d) B.i--;
+  }
+  saluteGaze(s, row, B.x, B.y, F.gaze, 0.6);
+  forEnemiesNear(s, B.x, B.y, F.r + 12, e => {
+    if (e.birdN === row.id || !swordFair(e) || Math.hypot(e.x - B.x, (e.y + e.r * 0.5 - B.y) / C.squash) >= F.r + e.r * 0.5) return;
+    e.birdN = row.id;
+    if (saluteSear(s, e, F.dmg, B.dx, B.dy)) s.salBirdHits++;
+  });
+  if (B.i < 0) { B.end = F.away; s.events.push('salaway'); }
+}
+function saluteSystem(s, dt) {
+  const C = CONFIG.props.salute, S = s.salute, h = s.hero;
+  if (S) {
+    if (!saluteAway(s)) {
+      S.t += dt; S.way += Math.min(12, Math.hypot(h.x - S.x, h.y - S.y));   // (a leap across the field counts as a step)
+      if (S.way >= C.gap) saluteSet(s);
+      else if (S.t >= C.t) {   // his time is out: what stands goes up, the rest was damp
+        const row = s.salRows.find(r => !r.lit);
+        if (row) saluteLight(s, row);
+        s.salute = null;
+      }
+    }
+    S.x = h.x; S.y = h.y;
+  }
+  for (const row of s.salRows) {
+    if (!row.lit) continue;
+    row.at += C.cord * dt;
+    for (const p of row.pts) {
+      if (p.t < 0) {
+        if (row.at < p.d) break;
+        p.t = 0; s.events.push('salup');
+        saluteAim(s, p);
+        saluteGaze(s, row, p.x, p.y, C.gaze, C.rise + C.awe, p.bx, p.by, C.rise + C.fall);
+        continue;
+      }
+      const t0 = p.t; p.t += dt;
+      if (t0 < C.rise && p.t >= C.rise) {
+        s.events.push(p.k % 3 === 1 ? 'salburst1' : p.k % 3 === 2 ? 'salburst2' : 'salburst0');
+        saluteGaze(s, row, p.bx, p.by, C.gaze, C.awe, p.bx, p.by, C.fall);
+        if (p.k === C.n - 1 && row.seen >= C.need) {
+          row.bird = { t: 0, i: p.k - 1, x: p.bx, y: p.by, dx: h.facing < 0 ? -1 : 1, dy: 0, flip: h.facing < 0, end: 0 };
+          s.salBirds++; s.events.push('salbird');
+        }
+      }
+      if (t0 < C.rise + C.fall && p.t >= C.rise + C.fall) saluteRain(s, p);
+    }
+    if (row.bird) saluteBird(s, row, dt);
+  }
+  if (s.salRows.some(r => saluteOver(r))) s.salRows = s.salRows.filter(r => !saluteOver(r));
+}
+const saluteOver = r => { const C = CONFIG.props.salute; return r.lit && r.pts[r.pts.length - 1].t > C.rise + C.fall + 0.9 && (!r.bird || (r.bird.i < 0 && r.bird.end <= 0)); };
 
 // ---------- Меч-кладенец: a sword that hews by itself, longer with each foe it fells ----------
 // `s.sword`: st up → hold → fly → stuck and t how long in it; a the blade's angle, side the side it rests on (−1, 1), w how long
@@ -12756,6 +12906,7 @@ function loadRun(json) {
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
+  s.salute = s.salute || null; s.salRows = s.salRows || []; s.salOoh = s.salOoh ?? -9; for (const k of ['salSeq', 'salN', 'salSet', 'salSeen', 'salHits', 'salKills', 'salBirds', 'salBirdHits', 'salBest']) s[k] = s[k] || 0;   // and before Потешные огни (C308)
   s.sword = s.sword || null; for (const k of ['swordSeq', 'swordN', 'swordSwings', 'swordHits', 'swordFelled', 'swordShots', 'swordBest', 'swordLong', 'swordThrown']) s[k] = s[k] || 0;   // and before Меч-кладенец (C299)
   s.seine = s.seine || null; for (const k of ['seineN', 'seineCaught', 'seineFelled', 'seineStored', 'seineGems', 'seineBest', 'seineHauls']) s[k] = s[k] || 0;   // and before Невод (C290)
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
@@ -12814,7 +12965,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -996,6 +996,152 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
     seineRim(cx, cy, R, Q, Math.PI, Math.PI * 2, k, s.t);
+  }
+  // Потешные огни. A rocket's colours: main, pale, deep; its burst's shape goes by its number too
+  const SAL_COL = [['255,96,76', '255,214,170', '196,44,52'], ['96,168,255', '226,244,255', '52,95,210'], ['255,200,60', '255,246,196', '204,138,28'], ['120,236,130', '240,255,214', '38,154,88'], ['196,132,255', '248,232,255', '134,64,204'], ['255,130,184', '255,232,242', '208,58,132'], ['255,150,44', '255,242,190', '226,90,22']];
+  const SAL_N = [30, 28, 24, 35, 36, 34, 40];
+  const salVec = [0, 0];
+  // where spark i of burst k flies: inside the unit circle
+  function salDir(k, i) {
+    const n = SAL_N[k];
+    let x, y;
+    if (k === 1) { const a = i / 20 * Math.PI * 2, r = i < 20 ? 1 : 0.38; x = Math.cos(i < 20 ? a : i * 0.7854) * r; y = Math.sin(i < 20 ? a : i * 0.7854) * r; }   // a ring and a heart in it
+    else if (k === 2) { const a = i / n * Math.PI * 2 + hash(i, 3) * 0.3, r = 0.55 + 0.45 * hash(i, 9); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a willow
+    else if (k === 3) {   // a five-pointed star
+      const q = i / n * 10, j = Math.floor(q), f = q - j, a0 = j * Math.PI / 5 - Math.PI / 2, a1 = a0 + Math.PI / 5, r0 = j % 2 ? 0.42 : 1, r1 = j % 2 ? 1 : 0.42;
+      x = Math.cos(a0) * r0 * (1 - f) + Math.cos(a1) * r1 * f; y = Math.sin(a0) * r0 * (1 - f) + Math.sin(a1) * r1 * f;
+    } else if (k === 4) { const out = i < 22, a = i / (out ? 22 : 14) * Math.PI * 2, r = out ? 1 : 0.5; x = Math.cos(a) * r; y = Math.sin(a) * r; }   // two rings
+    else if (k === 5) { const a = i / n * Math.PI * 2, sn = Math.sin(a); x = sn * sn * sn; y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17; }   // a heart
+    else if (k === 6) { const a = i / 10 * Math.PI * 2, r = 0.34 + 0.22 * Math.floor(i / 10); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a crown of ten rays
+    else { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / n); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a full ball
+    salVec[0] = x; salVec[1] = y;
+  }
+  // on the ground: the cord from rocket to rocket (the last one's runs to his hands), what has burnt of it, the scorched holes, the
+  // rings where sparks will come down
+  function saluteGround(s, X, Y) {
+    const C = CONFIG.props.salute, h = s.hero;
+    const cord = (x0, y0, x1, y1, d0, at, odd) => {
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), n = Math.max(1, Math.floor(L / 2));
+      for (let j = 0; j < n; j++) {
+        const q = j / n, w = Math.sin(q * Math.PI) * (odd ? 3 : -3), x = Math.round(x0 + dx * q - dy / (L || 1) * w), y = Math.round(y0 + dy * q + dx / (L || 1) * w);
+        if (d0 + L / PPU * q < at) { if (j % 2 === 0) { l.fillStyle = 'rgba(26,20,20,0.5)'; l.fillRect(x, y, 2, 1); } continue; }
+        l.fillStyle = 'rgba(10,6,16,0.4)'; l.fillRect(x, y + 1, 2, 1);
+        l.fillStyle = j % 3 === 0 ? '#8a6236' : '#e2c48a'; l.fillRect(x, y, 2, 1);
+      }
+    };
+    for (const row of s.salRows) {
+      const P = row.pts, at = row.lit ? row.at : -1;
+      for (let i = 1; i < P.length; i++) cord(X(P[i - 1].x) + 2, Y(P[i - 1].y), X(P[i].x) - 2, Y(P[i].y), P[i - 1].d, at, i % 2);
+      if (!row.lit && s.salute && !h.fly) { const p = P[P.length - 1]; cord(X(p.x) + 2, Y(p.y), X(h.x), Y(h.y) + 4, 0, -1, P.length % 2); }
+      for (const p of P) {
+        if (p.t < 0) continue;
+        const x = Math.round(X(p.x)), y = Math.round(Y(p.y));
+        l.fillStyle = 'rgba(20,14,16,0.55)'; l.fillRect(x - 3, y - 1, 6, 3); l.fillRect(x - 2, y - 2, 4, 5);
+        const c = SAL_COL[p.k % 7], w = Math.min(1, p.t / C.rise), R = C.r * PPU, cx = X(p.bx), cy = Y(p.by), e = p.t < C.rise + C.fall ? 1 : Math.max(0, 1 - (p.t - C.rise - C.fall) / 0.4);
+        if (cx < -R || cy < -R || cx > W + R || cy > H + R || e <= 0) continue;
+        l.fillStyle = `rgba(${c[0]},${(0.5 * w * e).toFixed(3)})`;
+        for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + s.t * 0.8; l.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * C.squash), i % 2 ? 1 : 2, 1); }
+        if (p.t >= C.rise) {   // its light on the ground
+          const u = (p.t - C.rise) / C.fall;
+          l.globalCompositeOperation = 'lighter'; glow(cx, cy, R * 1.25, `rgba(${c[0]},A)`, 0.34 * Math.max(0, 1 - u * 0.75) * e); l.globalCompositeOperation = 'source-over';
+        }
+      }
+    }
+  }
+  // one that stands yet: it drops into the ground as he sets it
+  function drawRocket(s, p, X, Y) {
+    const x = X(p.x), y = Y(p.y), q = Math.min(1, (s.t - p.at) / 0.16), img = SP.rocket[p.k % 7];
+    if (x < -20 || y < -10 || x > W + 20 || y > H + 40) return;
+    shadow(x, y + 1, 7);
+    l.drawImage(img.n, Math.round(x - img.w / 2), Math.round(y - img.h + 2 - (1 - q) * 9));
+  }
+  // the rockets he still holds stick out over his back
+  function saluteBack(s, sx, sy) {
+    const S = s.salute, h = s.hero, n = Math.min(3, S.left), k0 = CONFIG.props.salute.n - S.left % CONFIG.props.salute.n;
+    for (let i = 0; i < n; i++) {
+      const c = SAL_COL[(k0 + i) % 7], x = Math.round(sx - (h.facing || 1) * (5 + i * 3)), y = Math.round(sy - 14 + i * 2 + (i % 2));
+      l.fillStyle = '#1a0e18'; l.fillRect(x - 2, y - 3, 5, 12);
+      l.fillStyle = `rgb(${c[0]})`; l.fillRect(x - 1, y - 1, 3, 9); l.fillRect(x, y - 2, 1, 1);
+      l.fillStyle = `rgb(${c[1]})`; l.fillRect(x - 1, y + 1, 3, 1); l.fillRect(x - 1, y - 1, 1, 2);
+    }
+  }
+  // over the night and the crowd: the fire on the cord, rockets on their way up, the bursts, those who stare, the Firebird
+  function saluteSky(s, X, Y) {
+    const C = CONFIG.props.salute;
+    for (const e of s.enemies) {   // little coloured stars over each head turned up
+      if (!(e.gazeT > 0) || e.dead || e.under) continue;
+      const x = X(e.x), y = Y(e.y);
+      if (x < -10 || y < -10 || x > W + 10 || y > H + 30) continue;
+      const hgt = SP[ENEMIES[e.type].sprite] ? SP[ENEMIES[e.type].sprite][0].h : 20, c = SAL_COL[Math.floor(s.t * 3 + e.phase * 3) % 7], tw = Math.floor(s.t * 8 + e.phase * 5) % 4, px = Math.round(x + (tw % 2 ? 3 : -3)), py = Math.round(y - hgt / 2 - 4);
+      l.fillStyle = `rgba(${c[0]},0.9)`; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3);
+      if (tw < 2) { l.fillStyle = `rgb(${c[1]})`; l.fillRect(px, py, 1, 1); }
+    }
+    l.globalCompositeOperation = 'lighter';
+    for (const row of s.salRows) {
+      const P = row.pts;
+      if (row.lit && row.at < P[P.length - 1].d) {   // the fire runs along the cord
+        let i = 1; while (i < P.length - 1 && P[i].d < row.at) i++;
+        const a = P[i - 1], b = P[i], q = Math.max(0, Math.min(1, (row.at - a.d) / Math.max(0.001, b.d - a.d))), x = X(a.x + (b.x - a.x) * q), y = Y(a.y + (b.y - a.y) * q);
+        glow(x, y, 12, 'rgba(255,190,90,A)', 0.8);
+        for (let j = 0; j < 9; j++) { const g = (s.t * 5 + j / 9) % 1, an = hash(j, Math.floor(s.t * 5 + j / 9)) * 6.28; l.fillStyle = j % 2 ? `rgba(255,226,150,${(1 - g).toFixed(3)})` : `rgba(255,140,50,${(1 - g).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(an) * g * 9), Math.round(y + Math.sin(an) * g * 6 - g * 5), j % 3 ? 1 : 2, 1); }
+      }
+      for (const p of P) if (p.t >= 0) saluteShot(s, p, X, Y);
+    }
+    l.globalCompositeOperation = 'source-over';
+    for (const row of s.salRows) if (row.bird) drawFirebird(s, row.bird, X, Y);
+  }
+  function saluteShot(s, p, X, Y) {
+    const C = CONFIG.props.salute, k = p.k % 7, c = SAL_COL[k], x0 = X(p.x), y0 = Y(p.y) - 8, cx = X(p.bx), gy = Y(p.by), cy = gy - C.high * PPU, R = C.r * PPU;
+    if (cx < -R - 30 || cx > W + R + 30 || gy < -R || cy > H + R) return;
+    if (p.t < C.rise) {
+      const w = p.t / C.rise, on = q => { const e = 1 - (1 - q) * (1 - q); salVec[0] = x0 + (cx - x0) * q + Math.sin(q * 9 + k) * 1.5; salVec[1] = y0 + (cy - y0) * e; };
+      for (let j = 14; j >= 1; j--) { const q = w - j * 0.035; if (q < 0) continue; on(q); const al = (1 - j / 15) * 0.9; l.fillStyle = j < 4 ? `rgba(255,240,190,${al.toFixed(3)})` : j % 2 ? `rgba(255,170,70,${al.toFixed(3)})` : `rgba(${c[0]},${al.toFixed(3)})`; l.fillRect(Math.round(salVec[0] + (hash(j, k) - 0.5) * j * 0.5), Math.round(salVec[1] + j * 0.4), j < 6 ? 2 : 1, 2); }
+      on(w); const x = Math.round(salVec[0]), y = Math.round(salVec[1]);
+      glow(x, y + 5, 11, 'rgba(255,200,110,A)', 0.8);
+      l.globalCompositeOperation = 'source-over';
+      const img = SP.rocket[k], lean = Math.round(Math.max(-0.6, Math.min(0.6, (cx - x0) / 90)) / (Math.PI / 32)) * (Math.PI / 32);
+      l.save(); l.translate(x, y); l.rotate(lean); l.drawImage(img.n, -Math.floor(img.w / 2), -7); l.restore();
+      l.globalCompositeOperation = 'lighter';
+      return;
+    }
+    const q = p.t - C.rise, u = q / C.fall, n = SAL_N[k], long = k === 2 || k === 6 ? 6 : 4;
+    if (u < 0.45) glow(cx, cy, R * (0.4 + 0.7 * u), `rgba(${c[u < 0.12 ? 1 : 0]},A)`, 0.75 * (1 - u / 0.45));
+    if (u > 1.7) return;
+    l.globalCompositeOperation = 'source-over';   // (added up they would all turn white)
+    for (let i = 0; i < n; i++) {
+      salDir(k, i);
+      const ux = salVec[0], uy = salVec[1];
+      if (u >= 1) {   // it lies where it fell, twinkling, and goes out
+        const g = (u - 1) / 0.7 * (0.7 + 0.6 * hash(i, 5)); if (g >= 1 || Math.floor(s.t * 14 + i) % 3 === 0) continue;
+        l.fillStyle = `rgba(${c[i % 3 ? 0 : 1]},${(1 - g).toFixed(3)})`; l.fillRect(Math.round(cx + ux * R), Math.round(gy + uy * R * C.squash), 1 + (i % 2), 1); continue;
+      }
+      for (let j = long; j >= 0; j--) {
+        const v = u - j * 0.045; if (v < 0) continue;
+        const o = 1 - v, e = 1 - o * o * o * o, sq = 0.95 + (C.squash - 0.95) * v, x = cx + ux * R * e, y = cy + uy * R * sq * e + C.high * PPU * Math.pow(v, 2.6), al = (1 - j / (long + 1)) * (u > 0.8 ? 0.85 : 1);
+        l.fillStyle = `rgba(${c[u < 0.16 ? 1 : j === 0 ? (Math.floor(s.t * 18 + i * 3) % 4 === 0 ? 1 : 0) : j < 3 ? 0 : 2]},${al.toFixed(3)})`;
+        l.fillRect(Math.round(x), Math.round(y), j < 2 && u < 0.75 ? 2 : 1, j < 2 ? 2 : 1);
+      }
+    }
+    l.globalCompositeOperation = 'lighter';
+  }
+  function drawFirebird(s, B, X, Y) {
+    const F = CONFIG.props.salute.bird, out = B.end > 0 ? 1 - B.end / F.away : B.i < 0 ? 1 : 0, x = X(B.x), gy = Y(B.y), y = gy - F.high * PPU - out * out * 70 - Math.sin(B.t * 5) * 2, al = Math.min(1, B.t / 0.25) * (1 - Math.max(0, out - 0.4) / 0.6);
+    if (x < -70 || x > W + 70 || y < -70 || gy > H + 130 || al <= 0) return;
+    const img = SP.firebird[Math.floor(B.t * 9) % 4], tilt = Math.round(Math.max(-0.6, Math.min(0.6, B.dy * 0.5)) * (B.flip ? -1 : 1) / (Math.PI / 32)) * (Math.PI / 32);
+    if (!out) shadow(x, gy + 4, 26);
+    l.globalCompositeOperation = 'lighter';
+    glow(x, gy, F.r * PPU * 1.3, 'rgba(255,150,50,A)', 0.4 * al * (1 - out));
+    glow(x, y, 46, 'rgba(255,190,80,A)', 0.55 * al);
+    for (let i = 0; i < 34; i++) {   // her feathers shed sparks that rain on the row
+      const g = (B.t * 1.5 + i / 34) % 1, a = g * 0.66; if (a > B.t) continue;
+      const bx = x - B.dx * F.speed * PPU * a * (out ? 0.3 : 1) + (hash(i, 2) - 0.5) * 40, by = y - B.dy * F.speed * PPU * a * (out ? 0.3 : 1) + (hash(i, 7) - 0.5) * 18 + g * g * F.high * PPU;
+      l.fillStyle = i % 3 === 0 ? `rgba(255,246,200,${(al * (1 - g)).toFixed(3)})` : i % 3 === 1 ? `rgba(255,176,60,${(al * (1 - g)).toFixed(3)})` : `rgba(255,96,40,${(al * (1 - g)).toFixed(3)})`;
+      l.fillRect(Math.round(bx), Math.round(by), i % 2 ? 2 : 1, 2);
+    }
+    l.globalCompositeOperation = 'source-over';
+    l.globalAlpha = al;
+    l.save(); l.translate(Math.round(x), Math.round(y)); l.rotate(tilt); l.drawImage(B.flip ? img.f : img.n, -Math.floor(img.w / 2), -Math.floor(img.h / 2)); l.restore();
+    l.globalAlpha = 1;
   }
   // Меч-кладенец: the blade lies along its angle, the hand by his chest; behind him when it points up the screen, else over
   // him and those before him. `W.len` picks the frame (its lit runes go with it)
@@ -5643,6 +5789,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'salute') glow(px, py + 1, 20, ['rgba(255,120,100,A)', 'rgba(120,190,255,A)', 'rgba(255,214,90,A)'][Math.floor(s.t * 1.5) % 3], 0.4 + Math.sin(s.t * 9.42) * 0.12);
       if (p.kind === 'sword') glow(px, py + 2, 21, 'rgba(110,240,224,A)', 0.36 + Math.sin(s.t * 3) * 0.13);
       if (p.kind === 'seine') glow(px, py + 1, 19, 'rgba(255,214,130,A)', 0.34 + Math.sin(s.t * 3.5) * 0.12);
       if (p.kind === 'mortar') glow(px, py + 2, 20, 'rgba(120,255,130,A)', 0.36 + Math.sin(s.t * 4) * 0.12);
@@ -5660,7 +5807,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -5925,6 +6072,7 @@ function createRenderer(canvas) {
     }
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
+    if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
     // Шальной ковёр: where one is about to set its riders down
     for (const e of s.enemies) if (e.state === 'land' && !e.dead && ENEMIES[e.type].rides) rugMark(s, e, ENEMIES[e.type].rides, X, Y);
@@ -6859,6 +7007,7 @@ function createRenderer(canvas) {
     if (al) actors.push({ altarStone: true, x: al.x, y: al.y - 9 / PPU });
     if (s.trader) actors.push({ peddler: s.trader, x: s.trader.x, y: s.trader.y - 2 / PPU });
     if (s.captive) actors.push({ captive: s.captive, x: s.captive.x, y: s.captive.y });
+    for (const row of s.salRows) for (const p of row.pts) if (p.t < 0) actors.push({ salS: p, x: p.x, y: p.y });   // Потешные огни: those that stand yet
     if (s.sword && !s.over) {   // Меч-кладенец: behind him when it points up, else over those it reaches across
       const W = s.sword, sn = Math.sin(W.a), own = W.st === 'up' || W.st === 'hold';
       if (!own || !(h.fly || (s.shaft && s.shaft.ride))) actors.push({ swordS: W, x: W.x, y: own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Math.max(0, sn) * W.len) : W.st === 'fly' ? W.y + W.len * 0.4 : W.y });
@@ -6947,6 +7096,7 @@ function createRenderer(canvas) {
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
+        if (s.salute && veil < 0.5 && !blink && !h.fly) saluteBack(s, sx, sy);   // Потешные огни
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
@@ -7334,6 +7484,7 @@ function createRenderer(canvas) {
       if (a.ploughP) { drawPlough(s, a.ploughP, X, Y); continue; }
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
+      if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
       if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.beltS) { drawBelt(s, a.beltS, X, Y); continue; }
@@ -7440,7 +7591,8 @@ function createRenderer(canvas) {
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
       const fr = ice || held || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
-        : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6) : 0;   // Лесной клещ: up in its leap
+        : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
+        : a.gazeT > 0 ? -Math.round(Math.abs(Math.sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
         const tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35, j = tw ? (Math.floor(s.t * 26) % 2 ? 1 : -1) : 0;
         pxEllipse(l, sx, sy + 3, 4, 1.5, '#24432e');   // the grass grows thicker where they sit
@@ -7645,7 +7797,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -8642,6 +8794,13 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
+        for (const row of s.salRows) for (const p of row.pts) {   // Потешные огни light up the night
+          const C = CONFIG.props.salute, z = C.high * PPU;
+          if (p.t < 0) light(X(p.x), Y(p.y) - 8, 14, 0.35);
+          else if (p.t < C.rise) { const w = p.t / C.rise; light(X(p.x + (p.bx - p.x) * w), Y(p.y + (p.by - p.y) * w) - z * w, 26, 0.8); }
+          else if (p.t < C.rise + C.fall * 1.6) { const u = (p.t - C.rise) / C.fall, a = u < 1 ? 1 : 1 - (u - 1) / 0.6; light(X(p.bx), Y(p.by) - z * (1 - Math.min(1, u)), 84, a); light(X(p.bx), Y(p.by), 74, 0.9 * a); }
+        }
+        for (const row of s.salRows) if (row.bird) { const B = row.bird, F = CONFIG.props.salute.bird, a = B.end > 0 ? B.end / F.away : 1; light(X(B.x), Y(B.y) - F.high * PPU, 64, a); light(X(B.x), Y(B.y), 60, 0.8 * a); }
         if (s.sword) { const W = s.sword, c = W.st === 'up' || W.st === 'hold' ? W.len * 0.55 : 0; light(X(W.x + Math.cos(W.a) * c), Y(W.y + Math.sin(W.a) * c), 18 + W.len * 0.7, 0.75); }   // Меч-кладенец: the runes light his way
         if (s.seine) light(X(s.seine.x), Y(s.seine.y), 14 + s.seine.r * PPU * 0.8, 0.45 + 0.35 * seineHeat(s, s.seine));   // Невод: the strands glimmer
         if (s.mirage) light(X(s.mirage.x), Y(s.mirage.y), 30, 0.6);   // the double glimmers in the dark
@@ -8781,6 +8940,7 @@ function createRenderer(canvas) {
     if (s.hatN) drawHat(s, X, Y);   // Шапка-невидимка
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
+    if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }

@@ -205,7 +205,7 @@ namespace Twilight.App
         // the colours of the event bars (#evbar.tide … in the CSS: --ev)
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
-            ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
+            ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
@@ -217,6 +217,8 @@ namespace Twilight.App
             var C = CONFIG;
             EvRow ev = (stareHud(g) ?? beltHud(g, false)) is EvRow eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
                 : Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
+                : g.salute != null ? new EvRow("salute", $"Ракеты · {g.salute.left}", g.t + C.props.salute.t - g.salute.t, C.props.salute.t)   // Потешные огни: how many he has yet to set
+                : g.salRows.Count > 0 ? saluteBar(g)
                 : g.sword != null && (g.sword.st == "up" || g.sword.st == "hold") ? new EvRow("sword", $"Меч · {g.sword.kills}", g.t + C.props.sword.t - (g.sword.st == "hold" ? g.sword.t : 0), C.props.sword.t)   // Меч-кладенец: how many it has felled, how long he holds it yet
                 : g.seine != null ? new EvRow("seine", $"Невод · {g.seine.n}", g.seine.st == "drag" ? g.t - g.seine.t + C.props.seine.t : g.seine.st == "cast" ? g.t + C.props.seine.t : g.t, C.props.seine.t)   // Невод: how many it holds, how long before it bursts
                 : g.tideOn ? new EvRow("tide", "Прилив", g.tideEnd, C.tide.dur)
@@ -282,6 +284,13 @@ namespace Twilight.App
         }
         // Испытание «Дырявый пояс»: while a weapon works loose, lies on the ground (seconds till it comes home by itself) and,
         // last of all the rows (`rest`), how long the rested one strikes faster
+        // Потешные огни: how many stare, of the dozen it takes for the Firebird; how long she flies
+        static EvRow saluteBar(Game g)
+        {
+            var C = CONFIG.props.salute; var row = g.salRows.Find(r => r.lit) ?? g.salRows[0]; var last = row.pts[row.pts.Count - 1]; double all = last.d / C.cord + C.rise + C.fall;
+            if (row.bird != null) return new EvRow("salute bird", "Жар-птица", g.t + (row.bird.end > 0 ? row.bird.end : C.bird.away + Math.Max(0, row.bird.i + 1) * C.gap / C.bird.speed), C.bird.away + C.n * C.gap / C.bird.speed);
+            return new EvRow("salute", row.seen < C.need && row.pts.Count >= C.n ? $"Зрители {row.seen}/{C.need}" : $"Зрители · {row.seen}", g.t + Math.Max(0, last.t < 0 ? (last.d - row.at) / C.cord + C.rise + C.fall : C.rise + C.fall - last.t), all);
+        }
         static EvRow beltHud(Game g, bool rest)
         {
             var C = CONFIG.belt; var b = g.belt;

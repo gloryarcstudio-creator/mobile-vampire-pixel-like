@@ -6688,6 +6688,40 @@ const META = {
     keyT.go.dist >= 180 && keyT.go.dist <= 260 && keyT.go.ev === 'key cacheopen' && keyT.go.chest && keyT.go.coins >= 4 && keyT.go.coins <= 7 && keyT.go.open === 1
       && keyT.wait.ev === 'key cachelost@30' && keyT.wait.lost === 1 && keyT.again.ev === 'key key cachelost@50' && keyT.again.keys === 2 && keyT.again.lost === 1
       && keyT.hud === 'Тайник · 13 с' && keyT.lantern === 'key' && keyT.sprites === '13,17', JSON.stringify(keyT));
+  // Потешные огни, a find in the lanterns (C308): the first rocket stands at his feet at once, another every 24 steps he walks; the
+  // seventh lights the cord. A crowd of fourteen by the row runs up under the bursts, stares and is struck where the rockets lean to (an elite stares
+  // half as long, a guardian not at all), and as a dozen watch, the Firebird flies back over them. Three foes are too few for her.
+  // Standing still, his time runs out: the one rocket goes up, the rest are gone. In a mortar he sets none and his time waits. A
+  // second bundle adds its rockets. A saved run goes on as it was
+  const saluteT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.props.salute, r = { err: '' };
+    const mk = () => { const g = createGame(4, { map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.might = 1; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); g.hero.hp = g.hero.maxHp; if (ev) ev.push(...g.events.filter(e => /^sal/.test(e))); } };
+    const see = g => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const put = (g, type, x, y, hp = 5000) => { const e = S.spawnEnemy(g, type, g.hero.x + x, g.hero.y + y); e.hp = e.maxHp = hp; e.riseT = 0; return e; };
+    const take = g => g.pickups.push({ kind: 'salute', x: g.hero.x, y: g.hero.y });
+    const g = mk(), ev = [], dmg = Math.round(C.dmg * enemyHpMul(g)), x0 = g.hero.x;
+    const mob = []; for (let i = 0; i < 14; i++) mob.push(put(g, 'skeleton', 60 + (i % 5) * 9, 44 + Math.floor(i / 5) * 9));
+    const boss = put(g, 'golem', 80, 74), elite = put(g, 'skeleton', 86, 40); elite.elite = true;
+    take(g); step(g, 2, ev, 1); r.first = [g.salute.left, g.salRows[0].pts.length, Math.round(g.salRows[0].pts[0].x - x0)].join(); see(g);
+    step(g, 60, ev, 1); const load = loadRun(saveRun(g)); step(load, 200, null, 1); r.save = [load.salSet, load.salRows.length > 0 || load.salHits > 0, load.salute === null].join();
+    let k = 0; while (g.salute && k++ < 400) step(g, 1, ev, 1); see(g);
+    r.row = [g.salRows[0].pts.length, g.salRows[0].lit, Math.round(g.salRows[0].pts[6].d / C.gap)].join(); r.set = ev.join().replace(/(salset,?)+/g, m => 'salset*' + m.match(/salset/g).length + ',');
+    while (g.salRows[0].pts[2].t < C.rise * 0.9 && k++ < 600) { step(g, 1, ev); if (k % 6 === 0) see(g); }
+    const at = mob.map(e => e.x + e.y), b0 = boss.x + boss.y, p = g.salRows[0].pts[2], far = () => mob.reduce((n, e) => n + Math.hypot(e.x - e.gazeX, e.y - e.gazeY), 0) / mob.length; r.still = [mob.every(e => e.gazeT > 0), elite.gazeT > 0, boss.gazeT > 0, far() < 20].join(); step(g, 20, ev); r.still += ',' + (Math.abs(boss.x + boss.y - b0) > 0.5); r.lean = Math.hypot(p.bx - p.x, p.by - p.y) > 6;
+    ev.length = 0; while (g.salRows.length && k++ < 1600) { step(g, 1, ev); if (k % 5 === 0) see(g); if (g.salRows[0] && g.salRows[0].bird && !r.flip) r.flip = typeof g.salRows[0].bird.flip; }
+    r.seen = [g.salBest, g.salBirds, g.salBirdHits >= 6, mob.filter(e => e.maxHp - e.hp >= dmg * 0.9).length, elite.hp < elite.maxHp, boss.hp < boss.maxHp, g.salRows.length].join(); r.end = ev.filter(e => /bird|away/.test(e)).join();
+    step(g, 90); r.free = mob.some((e, i) => Math.abs(e.x + e.y - at[i]) > 2);
+    const f = mk(); for (let i = 0; i < 3; i++) put(f, 'skeleton', 60 + i * 9, 40); const fe = []; take(f); step(f, 200, fe, 1); step(f, 300, fe); r.few = [f.salBest, f.salBirds, f.salSet, f.salRows.length, fe.includes('salbird')].join();
+    const w = mk(), we = []; take(w); step(w, 60, we); const t0 = w.salute.t; w.hero.fly = { t0: w.t, end: w.t + 1, mortar: true }; step(w, 40, we, 1); r.wait = [w.salute.t === t0, w.salSet].join(); w.hero.fly = null;
+    take(w); step(w, 2, we); r.more = [w.salute.left, w.salute.t < 0.05, we.includes('salmore'), w.salN].join(); step(w, Math.ceil(C.t * 60) + 200, we); r.still2 = [w.salute, w.salSet, w.salRows.length].join();
+    const lg = createGame(3, {}); lg.rng = () => 0.08; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
+    r.pic = ['salute', 'rocket', 'firebird'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
+    return r;
+  });
+  check('Потешные огни: семь ракет встают за героем через каждые 24 шага, шнур догорает, толпа сбегается под вспышки, искры падают на неё, дюжина зрителей зовёт Жар-птицу, трёх мало; стоит на месте — уходит одна; в ступе ждут; вторая связка добавляет ракет',
+    JSON.stringify(saluteT) === '{"err":"","first":"6,1,2","save":"7,true,true","row":"7,true,6","set":"salute,salset*7,salfuse,salup,salgasp","still":"true,true,false,true,true","lean":true,"flip":"boolean","seen":"15,1,true,14,true,true,0","end":"salbird,salaway","free":true,"few":"3,0,7,0,false","wait":"true,1","more":"13,true,true,2","still2":",1,0","lantern":"salute","pic":"19x20,9x22,74x60"}', JSON.stringify(saluteT));
   // Меч-кладенец, a find in the lanterns (C299): drawn in 0.5 s it strikes where he goes. Walking right, the first sweep takes the
   // two skeletons before him and not the one behind, throws them back and cuts a shot; the third goes right round and takes him
   // too; a dozing Фонарь-обманка, an elk and an ally are let be. Each foe felled makes the blade longer, 84 at most, runes light up.
@@ -6717,7 +6751,7 @@ const META = {
     for (const e of g.enemies) e.dead = true; ev.length = 0; k = 0; let far = null, off = null;
     while (g.sword && k++ < 900) { step(g, 1, ev, 0, -1); if (g.sword && g.sword.st === 'fly' && !far) { far = put(g, 'skeleton', 0, -90); off = put(g, 'skeleton', 90, 0); } if (k % 30 === 0 || (g.sword && g.sword.st !== 'hold' && k % 4 === 0)) see(g); }
     step(g, 6, ev); see(g); r.end = ev.filter(e => /^sword(?!hit|swing|spin)/.test(e)).join() + '/' + +(lost(far) > dmg * 1.2) + +(lost(off) > 0) + '/' + g.swordThrown + '/' + (Math.abs(k / 60 - (C.t + C.far / C.fly + C.stuck)) < 0.5) + '/' + (g.sword === null);
-    const lg = createGame(3, {}); lg.rng = () => 0.09; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
+    const lg = createGame(3, {}); lg.rng = () => 0.14; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
     r.pic = [S.renderer.sprite('sword', 1).height, S.renderer.sprite('kladenets', 0).width, S.renderer.sprite('kladenets', 8).width].join();
     delete r.hud; return r;
   });
@@ -6759,7 +6793,7 @@ const META = {
     const life = Math.round((N.fly + N.t + N.haul) * 60), [g3, e3] = at(life - 6), t3 = !!g3.seine; step(g3, 12, e3); r.time = t3 + '/' + (g3.seine === null);
     const [g4, e4] = at(400, true); step(g4, life - 60, e4); r.more = [e4.includes('seinemore'), !!g4.seine, g4.seineN].join();
     const g5 = mk(); for (let i = 0; i < 60; i++) put(g5, 'slime', 70 + (i % 8) * 4, -14 + Math.floor(i / 8) * 4); cast(g5); step(g5, 80); r.max = g5.seine.n; see(g5);
-    const lg = createGame(3, {}); lg.rng = () => 0.14; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
+    const lg = createGame(3, {}); lg.rng = () => 0.2; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
     r.pic = S.renderer.sprite('seine', 0).width + ',' + S.renderer.sprite('seine', 1).height;
     return r;
   });
@@ -6797,7 +6831,7 @@ const META = {
     const [g5] = at(100), g6 = loadRun(saveRun(g5)); r.save = inMortar(g6) + '/' + (g6.hero.fly.end === g5.hero.fly.end);
     const g7 = mk('dunes'); g7.sail = { ride: true, x: g7.hero.x, y: g7.hero.y }; r.sail = mortarFree(g7); g7.sail = null; r.free = mortarFree(g7);
     const g8 = mk(); S.applyUpgrade(g8, { kind: 'weapon', id: 'bolt' }); const w8 = g8.weapons[0]; w8.cd = 5; step(g8, 60); const slow = 5 - w8.cd; g8.pickups.push({ kind: 'mortar', x: g8.hero.x, y: g8.hero.y }); step(g8, 1); w8.cd = 5; step(g8, 60); r.arms = +((5 - w8.cd) / slow).toFixed(2);
-    const lg = createGame(3, {}); lg.rng = () => 0.2; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join();
+    const lg = createGame(3, {}); lg.rng = () => 0.26; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join();
     r.pic = ['mortar', 'mortarTub', 'mortarBroom'].map(n => S.renderer.sprite(n, 1).width).join();
     return r;
   });
@@ -6835,7 +6869,7 @@ const META = {
     g.pickups.push({ kind: 'mirage', x: h.x, y: h.y }); S.stepGame(g, 1 / 60, { x: 0, y: 0 });
     g.pickups.push({ kind: 'mirage', x: h.x, y: h.y }); g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
     const again = g.events.filter(e => e === 'mirage' || e === 'mirageburst').join();
-    const lg = createGame(3, {}); lg.rng = () => 0.2600001; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    const lg = createGame(3, {}); lg.rng = () => 0.3200001; propFind(lg, lg.hero.x + 90, lg.hero.y);
     return { got, burst, at, again, n: g.mirages, most: g.mirageMost, err, lantern: lg.pickups.map(p => p.kind).join(), sprite: S.renderer.sprite('mirage', 1).width };
   });
   check('Морок из фонаря: двойник 7 секунд манит врагов рядом к себе, дальний идёт к герою, лопнув, двойник замедляет',
@@ -6855,7 +6889,7 @@ const META = {
     g.pickups.push({ kind: 'ward', x: h.x, y: h.y }); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev();
     let end = 0; for (let i = 0; i < 60 * 46; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (!end && g.events.includes('wardend')) end = g.t; g.events.length = 0; }
     r.end = +(end - 0).toFixed(1); r.after = g.wardN; h.iframes = 0; const hp = h.hp; hurtHero(g, 10, 'skeleton'); r.late = Math.round(hp - h.hp);
-    const lg = createGame(3, {}); lg.rng = () => 0.32; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    const lg = createGame(3, {}); lg.rng = () => 0.38; propFind(lg, lg.hero.x + 90, lg.hero.y);
     r.lantern = lg.pickups.map(p => p.kind).join(); r.sprite = S.renderer.sprite('ward', 0).width;
     return r;
   });
@@ -6901,7 +6935,7 @@ const META = {
     r.again = [g.chalks, Math.round(g.chalk.x - h.x), +g.chalk.t.toFixed(2), g.fx.some(f => f.type === 'chalkgone'), g.events.filter(v => v === 'chalk').length];
     const lg = S.game, keep = lg.chalk; lg.chalk = { x: lg.hero.x, y: lg.hero.y + 5, t: 5.3, age: 2, n: 1, fxAt: 0 }; updateHud();
     r.hud = document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent; lg.chalk = keep; updateHud();
-    const pg = createGame(3, {}); pg.rng = () => 0.59; propFind(pg, pg.hero.x + 90, pg.hero.y);
+    const pg = createGame(3, {}); pg.rng = () => 0.62; propFind(pg, pg.hero.x + 90, pg.hero.y);
     r.lantern = pg.pickups.map(p => p.kind).join(); r.sprite = S.renderer.sprite('chalk', 0).width; r.err = err;
     return r;
   });
