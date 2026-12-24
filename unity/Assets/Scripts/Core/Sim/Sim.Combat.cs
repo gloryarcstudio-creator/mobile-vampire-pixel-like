@@ -273,6 +273,7 @@ namespace Twilight.Core
             * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
             * (s.comet != null ? cometMight(s, e) : 1)   // Хвостатая звезда: in the light of her tail
             * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
+            * (e.rollV > 0 ? CONFIG.giant.glance : 1)   // «Спящий великан»: hard to hit as it bowls along
             * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
             * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
             * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits["toy"].frail : 1)   // Заводная элита: her spring broken, she's helpless
@@ -482,6 +483,7 @@ namespace Twilight.Core
           if (e.net) { e.net = false; s.seineFelled++; }   // Невод: felled in the net
           if (e.bub != null) { var B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
           if (T(e.illusion)) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
+          if (s.giant != null && (e.rollV > 0 || (s.giant.st == "doze" && e.dazeT > 0))) { s.giantDown++; e.rollV = 0; }   // «Спящий великан»: rolling, or laid out after it
           if (e.trait == "matry" && e.matN > 0) { matryOpen(s, e); return; }   // Элита-матрёшка: only a shell of hers
           var rise = ENEMIES[e.type].rise;
           if (T(rise) && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker

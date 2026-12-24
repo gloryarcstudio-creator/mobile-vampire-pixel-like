@@ -263,6 +263,7 @@ namespace Twilight.App
         // how hard the screen shakes at an event (Настройки: Тряска экрана)
         static readonly Dictionary<string, double> SHAKE = new Dictionary<string, double>
         {
+            ["giantup"] = 0.8, ["giantset"] = 0.6, ["giantlean"] = 1.6, ["giantbump"] = 1, ["giantthud"] = 2.6,
             ["matopen0"] = 0.5, ["matopen1"] = 0.4, ["matopen2"] = 0.35, ["mattread"] = 0.6, ["matburst"] = 0.35,
             ["zodflare"] = 0.5, ["zodflarebig"] = 1.2, ["swordspin"] = 0.4, ["swordfull"] = 0.8, ["swordstick"] = 1.4, ["seineland"] = 0.6, ["seineburst"] = 1.2, ["seineburstbig"] = 2.8, ["taborfall"] = 1, ["mortarland"] = 3.5, ["dewbite"] = 1.5, ["dewbloom"] = 1, ["samboil"] = 1.2, ["drakehatch"] = 2, ["helmkick"] = 0.6, ["dwfall"] = 2.5, ["ploughringbig"] = 1, ["molebite"] = 1.2, ["leopardhit"] = 1.5, ["lochit"] = 1.8, ["packbite"] = 1.5, ["packcrash"] = 1, ["shaftout"] = 1.2, ["shaftfall"] = 0.8,
             ["rugland"] = 0.8, ["rugthud"] = 0.6, ["rugend"] = 1.4, ["cometwhip"] = 0.8, ["salburst0"] = 0.5, ["salburst1"] = 0.5, ["salburst2"] = 0.5, ["salbird"] = 0.9, ["goosescare"] = 0.8, ["goosehit"] = 0.3, ["goosebite"] = 0.8, ["bkhslide0"] = 0.5, ["bkhslide1"] = 0.5, ["bkhslide2"] = 0.6, ["bkhslide3"] = 0.6, ["bkhslide4"] = 0.7, ["bkhsong"] = 2, ["bkhsing"] = 1.4, ["bkhup"] = 0.8, ["smanstick"] = 1.2, ["smanstand"] = 1.4, ["starehit"] = 2, ["stareturn"] = 1.6, ["swapland"] = 1.4, ["hurlland"] = 1, ["shackle"] = 1, ["shacksnap"] = 0.8, ["saphit"] = 1.5, ["saptrip"] = 0.5, ["gyrehit"] = 1.2, ["conehit"] = 1.2,

@@ -761,6 +761,7 @@ namespace Twilight.Core
         }
 
         if (s.stare != null) drawStare(s, X, Y, false);   // «Око сумрака»
+        if (s.giant != null) giantGround(s, X, Y);   // «Спящий великан»
         if (s.belt != null) beltGround(s, X, Y);   // «Дырявый пояс»
         // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
         // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it

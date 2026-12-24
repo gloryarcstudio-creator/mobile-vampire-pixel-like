@@ -529,6 +529,18 @@ const CONFIG = {
   // health) and a daze to all within `r`, and the rested weapon works `rate` as fast for `eager` s. Left for `wait` s
   // (`alone`, when it is his only one) it flies home by itself (`home` s)
   belt: { first: 40, every: 14, slip: 1.6, fall: 0.7, drop: 85, wait: 15, alone: 7, home: 0.6, reach: 17, lure: 45, stop: 17, gape: 0.6, r: 46, dmg: 12, kb: 170, daze: 0.9, rate: 1.3, eager: 5 },
+  // Испытание «Спящий великан»: the field is the back of a sleeping giant. Every `every` s (from the end of the last time) he
+  // stirs: `warn` s of groaning while arrows show which way the ground will lean, a gully sagging under the hero's feet and following
+  // him till `set` s before the end. Then for `lean` s the ground slopes that way (`ramp` s to tip and to come back). Plain walkers
+  // up the slope from him (up to `big` across) lose their feet and roll down it at `roll` (each its own way within `spread`,
+  // `gather`: how soon it picks up speed, `trip`: the last to fall falls that much later), drawn into the gully (`half` its
+  // half-width) at `draw` × how far they are from it a second, `drawMax` at most, and fetch up in a heap by him, `past` beyond him
+  // at most; those below climb on. Blows on a rolling foe only `glance`. One that rolls into the hero bites `bite` as hard and
+  // knocks him off his feet: he rolls along for `tumble` s at `knock`, safe for `grace` s. Crystals roll at `gem`, loose finds at
+  // `loot` (as far as `edge` short of the screen's rim), the hero slides at `hero`, elites and big foes at `heavy`; guardians stand
+  // fast. Then the giant settles with a thump: the rollers lie dazed for `daze` s, then get up angry, run `mad` as fast and bite
+  // `madBite` as hard for `madT` s; `doze` s later all is still
+  giant: { first: 24, every: 12, warn: 2.4, set: 0.9, lean: 4.2, ramp: 0.5, roll: 82, spread: 0.3, gather: 4, trip: 0.5, big: 9, half: 14, draw: 1.6, drawMax: 55, bite: 2, glance: 0.4, tumble: 0.55, knock: 85, grace: 0.9, gem: 46, loot: 30, hero: 15, heavy: 12, edge: 14, past: 40, daze: 0.7, mad: 1.6, madBite: 1.9, madT: 8, doze: 2 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -2715,6 +2727,7 @@ const TIPS = {
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
+  giant:  { run: true, text: 'Ты идёшь по спине спящего великана, и он ворочается! Под тобой проседает лощина, и стрелки показывают, куда всё покатится. Отойди с неё вбок, а то собьют с ног: враги скатятся кубарем и лягут кучей рядом, а встанут злыми' },
   shy:    { run: true, text: 'Кристаллы отрастили ножки и бегут от тебя! Ты быстрее: догони, пока они не выдохлись, или гони их туда, где нет врагов' },
   scars:  { run: true, text: 'Каждая рана оставляет шрам: тёмный хвост полоски здоровья не лечится ничем. Новый уровень сводит все шрамы разом, так что набирай опыт и не подставляйся' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
@@ -2868,6 +2881,7 @@ const ACHIEVEMENTS = {
   wonShy:    { name: 'Догонялки',     text: 'Победи Владыку в испытании «Пугливые кристаллы»', stat: 'wonShy', goal: 1, gold: 200 },
   wonStare:  { name: 'Морская фигура', text: 'Победи Владыку в испытании «Око сумрака»', stat: 'wonStare', goal: 1, gold: 200, chal: 'stare' },
   wonBelt:   { name: 'Затяни пояс', text: 'Победи Владыку в испытании «Дырявый пояс»', stat: 'wonBelt', goal: 1, gold: 200, chal: 'belt' },
+  wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
@@ -2970,5 +2984,7 @@ const CHALLENGES = {
   stare:  { name: 'Око сумрака',      text: 'Открылось Око: замри, пока оно тебя ищет', gold: 0.3, mods: { stare: 1 } },
   // `belt`: now and then one of his weapons falls from the hero's belt and lies on the ground till he picks it up (CONFIG.belt)
   belt:   { name: 'Дырявый пояс',     text: 'Оружие выпадает из-за пояса: вернись и подбери', gold: 0.3, mods: { belt: 1 } },
+  // `giant`: a giant sleeps under the field and stirs now and then: the ground leans and all roll down it (CONFIG.giant)
+  giant:  { name: 'Спящий великан',   text: 'Великан ворочается, и враги катятся по лощине: уйди с дороги', gold: 0.2, mods: { giant: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

@@ -54,17 +54,17 @@ namespace Twilight.Core.Sound
         };
         static readonly Dictionary<string, double> CUE = new Dictionary<string, double>
         {
-            ["matopen0"] = 350, ["matopen1"] = 350, ["matopen2"] = 350, ["beltland"] = 400, ["beltgrab"] = 500, ["toyburst"] = 500,
-            ["yokeheal"] = 300, ["quilt"] = 300, ["stareopen"] = 500, ["starebeat"] = 300, ["starelook"] = 500, ["stareturn"] = 500,
-            ["hurt"] = 250, ["heal"] = 200, ["levelup"] = 450, ["pick"] = 250, ["chest"] = 350, ["chestopen"] = 700,
-            ["evoopen"] = 900, ["evolve"] = 700, ["elite"] = 450, ["elitedown"] = 600, ["boss"] = 700, ["bossin"] = 600,
-            ["bossdown"] = 900, ["starshard"] = 500, ["magnet"] = 400, ["freeze"] = 450, ["drum"] = 450, ["flies"] = 400,
-            ["ward"] = 400, ["salute"] = 500, ["salbird"] = 900, ["sword"] = 500, ["seinecast"] = 400, ["seineburstbig"] = 450,
-            ["mortarup"] = 500, ["mortarland"] = 500, ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450, ["revive"] = 600,
-            ["omen"] = 600, ["vowkept"] = 600, ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300, ["lorddown"] = 900,
-            ["enrage"] = 600, ["guardrage"] = 600, ["dewbloom"] = 500, ["samboil"] = 450, ["drakehatch"] = 500, ["finale"] = 900,
-            ["cavein"] = 500, ["gasboom"] = 350, ["avalhit"] = 450, ["siegelock"] = 250, ["shackle"] = 300, ["gameover"] = 900,
-            ["victory"] = 1000
+            ["giantup"] = 700, ["giantset"] = 400, ["giantlean"] = 700, ["giantbump"] = 400, ["giantthud"] = 700, ["matopen0"] = 350,
+            ["matopen1"] = 350, ["matopen2"] = 350, ["beltland"] = 400, ["beltgrab"] = 500, ["toyburst"] = 500, ["yokeheal"] = 300,
+            ["quilt"] = 300, ["stareopen"] = 500, ["starebeat"] = 300, ["starelook"] = 500, ["stareturn"] = 500, ["hurt"] = 250,
+            ["heal"] = 200, ["levelup"] = 450, ["pick"] = 250, ["chest"] = 350, ["chestopen"] = 700, ["evoopen"] = 900,
+            ["evolve"] = 700, ["elite"] = 450, ["elitedown"] = 600, ["boss"] = 700, ["bossin"] = 600, ["bossdown"] = 900,
+            ["starshard"] = 500, ["magnet"] = 400, ["freeze"] = 450, ["drum"] = 450, ["flies"] = 400, ["ward"] = 400,
+            ["salute"] = 500, ["salbird"] = 900, ["sword"] = 500, ["seinecast"] = 400, ["seineburstbig"] = 450, ["mortarup"] = 500,
+            ["mortarland"] = 500, ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450, ["revive"] = 600, ["omen"] = 600,
+            ["vowkept"] = 600, ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300, ["lorddown"] = 900, ["enrage"] = 600,
+            ["guardrage"] = 600, ["dewbloom"] = 500, ["samboil"] = 450, ["drakehatch"] = 500, ["finale"] = 900, ["cavein"] = 500,
+            ["gasboom"] = 350, ["avalhit"] = 450, ["siegelock"] = 250, ["shackle"] = 300, ["gameover"] = 900, ["victory"] = 1000
         };
 
         Dictionary<string, (double ms, Action fn)> SFX;
@@ -886,6 +886,13 @@ namespace Twilight.Core.Sound
                 ["taborhush"] = (400, () => { for (int i = 0; i < 7; i++) hiss(i * 0.12, 0.05, "highpass", 6800, 0.004 + i * 0.0011, 0.8); tone(210, 236, 0.8, "triangle", 0.007); }),   // Элита с бубном: the jingles shiver, louder and louder, before the beat
                 ["taborbeat"] = (150, () => { tone(168, 58, 0.2, "sine", 0.05); tone(330, 150, 0.07, "triangle", 0.02); hiss(0, 0.05, "bandpass", 1500, 0.02, 0.9); hiss(0.01, 0.16, "highpass", 6500, 0.012, 0.7); }),   // the beat: a slap on the skin, a splash of jingles
                 ["taborfall"] = (400, () => { tone(240, 70, 0.16, "sawtooth", 0.016); hiss(0, 0.12, "bandpass", 900, 0.022, 0.8); Each(new double[] { 2637, 3136, 2349, 2794, 2093 }, (f, i) => tone(f, f * 0.97, 0.07, "square", 0.004, 0.08 + i * 0.07)); }),   // it falls: the skin tears, the jingles scatter over the ground
+                ["giantup"] = (2500, () => { tone(62, 88, 0.7, "sawtooth", 0.05); tone(88, 52, 0.9, "sawtooth", 0.045, 0.65); tone(124, 176, 0.7, "triangle", 0.022); tone(176, 104, 0.9, "triangle", 0.02, 0.65); hiss(0.1, 1.3, "lowpass", 260, 0.05, 0.5); Each(new double[] { 0.3, 0.75, 1.1 }, t => tone(210, 120, 0.05, "square", 0.01, t)); }),   // a groan deep under the ground as he stirs
+                ["giantset"] = (900, () => { hiss(0, 0.32, "lowpass", 520, 0.07, 0.6); Each(new double[] { 0, 0.06, 0.13 }, (t, i) => tone(150 - i * 24, 60, 0.1, "square", 0.016, t)); tone(70, 38, 0.36, "sine", 0.07); }),   // the gully drops
+                ["giantlean"] = (2500, () => { hiss(0, 1.6, "lowpass", 340, 0.075, 0.5); tone(46, 70, 1.1, "sawtooth", 0.035); tone(92, 140, 0.7, "triangle", 0.02); Each(new double[] { 0.1, 0.26, 0.38, 0.55, 0.64, 0.82, 0.96 }, (t, i) => tone(320 - i * 22, 150, 0.05, "square", 0.009, t)); }),   // it all tips over
+                ["giantroll"] = (450, () => { Each(new double[] { 0, 0.09, 0.17, 0.28, 0.36 }, (t, i) => { tone(170 + (i * 37) % 90, 80, 0.07, "triangle", 0.022, t); hiss(t, 0.05, "bandpass", 700 + (i * 230) % 600, 0.012, 1.4); }); }),   // bodies tumbling
+                ["giantbump"] = (400, () => { tone(150, 48, 0.2, "sine", 0.08); hiss(0, 0.12, "lowpass", 900, 0.05, 0.7); tone(520, 170, 0.3, "triangle", 0.018, 0.05); }),   // he is bowled over
+                ["giantthud"] = (2000, () => { tone(74, 26, 0.6, "sine", 0.14); hiss(0, 0.5, "lowpass", 300, 0.09, 0.5); tone(110, 40, 0.24, "square", 0.02); Each(new double[] { 0.16, 0.24, 0.31, 0.42 }, (t, i) => tone(230 - i * 30, 110, 0.05, "triangle", 0.013, t)); }),   // he lies still again
+                ["giantsnore"] = (2500, () => { hiss(0, 0.8, "bandpass", 210, 0.05, 2.2); Each(new double[] { 0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.49, 0.56 }, (t, i) => tone(66 + i * 3, 58, 0.05, "sawtooth", 0.02, t)); tone(420, 700, 0.6, "sine", 0.007, 0.95); hiss(0.95, 0.6, "bandpass", 900, 0.012, 1.4); }),   // a snore, and a whistle on the way out
                 ["beltslip"] = (1000, () => { Each(new double[] { 0, 0.34, 0.68, 1.02, 1.3 }, (t, i) => { tone(190 + i * 14, 150, 0.07, "sawtooth", 0.01, t); tone(2093 + i * 90, 1980, 0.05, "square", 0.005, t + 0.04); tone(3136, 3040, 0.05, "triangle", 0.006, t + 0.08); }); hiss(1.3, 0.24, "highpass", 2600, 0.016, 0.8); }),   // «Дырявый пояс»: the leather creaks, the buckle clinks, the strap tears
                 ["beltfall"] = (600, () => { tone(320, 780, 0.1, "triangle", 0.018); tone(760, 300, 0.34, "sine", 0.014, 0.1); Each(new double[] { 0.1, 0.2, 0.3, 0.4 }, t => hiss(t, 0.06, "bandpass", 1500, 0.014, 1.2)); }),   // it slips out and turns over in the air
                 ["beltland"] = (500, () => { tone(120, 52, 0.18, "sine", 0.06); puff(0.12, 0.024); Each(new double[] { 880, 1318, 1976, 2637 }, (f, i) => tone(f, f * 0.985, 0.5 - i * 0.08, "triangle", 0.013 - i * 0.002, 0.02)); Each(new double[] { 0.08, 0.16, 0.24 }, t => tone(1318, 1290, 0.05, "square", 0.005, t)); }),   // sticks in the ground and quivers

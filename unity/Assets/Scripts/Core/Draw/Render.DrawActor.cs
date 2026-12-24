@@ -106,6 +106,12 @@ namespace Twilight.Core
               if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
               return;
             }
+            if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
+              var im = SP[heroSprite(s)][4];
+              l.save(); l.translate(sx, sy + 3 - Round(Abs(Sin(h.tumA)) * 4)); l.rotate(Round(h.tumA / PI * 4) * PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Floor(im.w / 2.0), -Floor(im.h / 2.0)); l.restore();
+              rollDust(s, sx, sy + 12, 0);
+              return;
+            }
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
@@ -788,6 +794,10 @@ namespace Twilight.Core
             l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
             if (T(tr)) eliteSign(tr, sx + 7, cy0 - 2);
             if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
+            return;
+          }
+          if (a.rollV > 0 || (T(a.rollA) && s.giant != null && s.giant.st == "doze" && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
+            rollFoe(s, a, d, sx, sy, sz.h, fr, ice, h.x < a.x);
             return;
           }
           if (a.huskHp > 0) {   // Элита-матрёшка: a foe in one of her shells

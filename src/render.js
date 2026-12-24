@@ -3139,6 +3139,124 @@ function createRenderer(canvas) {
     l.strokeStyle = last ? '#ffffff' : strain > 0.6 ? '#ff8a6a' : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
     l.fillStyle = CHAIN_IRON[2]; l.fillRect(Math.round(hx) - 3, Math.round(hy) - 2, 2, 1);
   }
+  // Испытание «Спящий великан»: the ground over him leans. `gullyBand`: a stripe of the ground along the slope, `a`..`b` px to
+  // the side of the gully's middle line, by rows of two pixels. `giantGround`: the slope's light and shade over the whole
+  // field, the gully with its turf rims, arrowheads streaming down it, pebbles rolling on both sides. `giantOver`: which way
+  // to step out of it. `rollFoe`: a foe head over heels, turned by eighths; `rollDust`: the dust it kicks up
+  const gullyWind = q => Math.round(Math.sin(q * 0.031) * 4 + Math.sin(q * 0.083 + 1.3) * 2);   // it winds a little, px aside at `q` px along
+  function gullyBand(cx, cy, ux, uy, a, b, col) {
+    l.fillStyle = col;
+    if (Math.abs(uy) < 0.01) { const y0 = ux > 0 ? a : -b, h = Math.round(b - a); for (let x = 0; x < W; x += 2) l.fillRect(x, Math.round(cy + y0) + (ux > 0 ? 1 : -1) * gullyWind((x - Math.round(cx)) * ux), 2, h); return; }
+    const w = Math.round((b - a) / Math.abs(uy)), o = (uy > 0 ? -b : a) / Math.abs(uy);
+    for (let y = 0; y < H; y += 2) { const x = Math.round(cx + (y - cy) * ux / uy + o) - Math.sign(uy) * gullyWind((y - Math.round(cy)) / uy); if (x < W && x + w > 0) l.fillRect(x, y, w, 2); }
+  }
+  let leanGrad = null;
+  function giantDepth(s) {   // how deep the gully has sunk, 0..1
+    const G = s.giant, C = CONFIG.giant;
+    return G.st === 'warn' ? G.set ? 0.45 + 0.55 * Math.min(1, (G.t - C.warn + C.set) / 0.25) : 0.45 * Math.min(1, G.t / 0.6) : G.st === 'lean' ? 1 : Math.max(0, 1 - Math.max(0, G.t - 0.5) / 1.3);
+  }
+  function giantRow(s, G) { const C = CONFIG.giant; return G.st === 'warn' ? G.t * 26 : G.st === 'lean' ? C.warn * 26 + G.t * 130 : C.warn * 26 + C.lean * 130; }   // how far the arrowheads have run
+  function giantGround(s, X, Y) {
+    const G = s.giant, C = CONFIG.giant, ux = Math.cos(G.a), uy = Math.sin(G.a), dir = Math.round(G.a / (Math.PI / 4)) % 8, dp = giantDepth(s), HW = C.half * PPU, L = Math.abs(ux) * W / 2 + Math.abs(uy) * H / 2;
+    if (dp <= 0) return;
+    const shake = G.st === 'warn' && !s.over ? Math.round(Math.sin(s.t * 40) * 1) : 0, cx = X(G.x) + shake, cy = Y(G.y) + 8;
+    const k = G.st === 'lean' ? G.k : G.st === 'warn' ? 0.35 * dp : 0;
+    if (k > 0) {   // the high side catches the light, the low side falls into shade
+      if (!leanGrad || leanGrad.d !== dir || leanGrad.w !== W || leanGrad.h !== H) {
+        leanGrad = l.createLinearGradient(W / 2 - ux * L, H / 2 - uy * L, W / 2 + ux * L, H / 2 + uy * L); leanGrad.d = dir; leanGrad.w = W; leanGrad.h = H;
+        leanGrad.addColorStop(0, 'rgba(255,240,196,0.26)'); leanGrad.addColorStop(0.45, 'rgba(255,240,196,0)'); leanGrad.addColorStop(0.55, 'rgba(14,6,30,0)'); leanGrad.addColorStop(1, 'rgba(14,6,30,0.5)');
+      }
+      l.globalAlpha = k; l.fillStyle = leanGrad; l.fillRect(0, 0, W, H); l.globalAlpha = 1;
+    }
+    // the gully: worn earth, darkest down the middle, a lit rim of turf on one side, a shaded one on the other
+    gullyBand(cx, cy, ux, uy, -HW - 3, HW + 3, `rgba(20,10,16,${(0.2 * dp).toFixed(3)})`);
+    gullyBand(cx, cy, ux, uy, -HW, HW, `rgba(58,34,20,${(0.42 * dp).toFixed(3)})`);
+    gullyBand(cx, cy, ux, uy, -HW * 0.55, HW * 0.55, `rgba(24,12,14,${(0.3 * dp).toFixed(3)})`);
+    const up = -uy + ux * 0.4 > 0 ? 1 : -1;   // which side of it faces the light
+    gullyBand(cx, cy, ux, uy, up > 0 ? HW - 2 : -HW, up > 0 ? HW : -HW + 2, `rgba(255,232,180,${(0.4 * dp).toFixed(3)})`);
+    gullyBand(cx, cy, ux, uy, up > 0 ? -HW : HW - 3, up > 0 ? -HW + 3 : HW, `rgba(10,4,12,${(0.5 * dp).toFixed(3)})`);
+    for (let i = -18; i < 18; i++) for (const sd of [-1, 1]) {   // clods and tufts along the rims
+      const q = i * 22 + hash(i, sd + G.a) * 16, r = (HW + 1 + hash(i + 40, sd) * 4) * sd + gullyWind(q), x = Math.round(cx + ux * q - uy * r), y = Math.round(cy + uy * q + ux * r), z = 2 + Math.floor(hash(i, sd + 9) * 3);
+      if (x < -6 || y < -6 || x > W + 6 || y > H + 6) continue;
+      l.fillStyle = `rgba(30,16,12,${(0.8 * dp).toFixed(3)})`; l.fillRect(x - 1, y, z + 2, 3); l.fillStyle = `rgba(${i % 3 ? '122,86,52' : '150,132,74'},${dp.toFixed(3)})`; l.fillRect(x, y - 1, z, 2);
+    }
+    const late = G.st === 'warn' && G.set && Math.floor(s.t * 10) % 2 === 0, hot = G.st === 'lean' || late ? 8 : 0, step = 34, run = giantRow(s, G) % step;
+    l.globalAlpha = (G.st === 'doze' ? 0.5 : G.st === 'warn' && !G.set ? 0.55 + 0.25 * Math.sin(s.t * 9) : 0.9) * Math.min(1, dp * 2);
+    for (let i = -11; i <= 11; i++) {
+      const q = i * step + run, r = gullyWind(q), x = Math.round(cx + ux * q - uy * r), y = Math.round(cy + uy * q + ux * r);
+      if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
+      l.drawImage(SP.giantChev[dir + hot].n, x - 8, y - 8);
+    }
+    l.globalAlpha = 1;
+    if (G.st !== 'lean') return;
+    for (let i = 0; i < 26; i++) {   // loose stones bounding down the slope
+      const v = 0.8 + 0.7 * hash(i, 3), q = G.t * C.roll * PPU * v, w = W + 40, m = H + 40, x = (((hash(i, 1) * w + ux * q + X(0)) % w) + w) % w - 20, y = (((hash(i, 2) * m + uy * q + Y(0)) % m) + m) % m - 20, hop = Math.round(Math.abs(Math.sin(G.t * 9 * v + i)) * 4), z = i % 4 ? 2 : 3;
+      l.globalAlpha = Math.min(1, G.k * 1.4) * 0.9; l.fillStyle = 'rgba(12,6,16,0.5)'; l.fillRect(Math.round(x), Math.round(y) + 2, z + 1, 1);
+      l.fillStyle = '#4a3a34'; l.fillRect(Math.round(x), Math.round(y) - hop, z, z); l.fillStyle = '#b8a88e'; l.fillRect(Math.round(x), Math.round(y) - hop, z - 1, 1);
+    }
+    l.globalAlpha = 1;
+  }
+  function giantLights(s, X, Y, light) {   // the arrowheads are seen in the dark
+    const G = s.giant, ux = Math.cos(G.a), uy = Math.sin(G.a), run = giantRow(s, G) % 34, dp = giantDepth(s);
+    for (let i = -11; i <= 11; i += 1) { const q = i * 34 + run, x = X(G.x) + ux * q, y = Y(G.y) + 8 + uy * q; if (x > -20 && y > -20 && x < W + 20 && y < H + 20) light(x, y, 22, 0.55 * dp); }
+  }
+  function giantOver(s, X, Y) {
+    const G = s.giant, C = CONFIG.giant, h = s.hero;
+    if (G.st !== 'warn' || !G.set) return;
+    const ux = Math.cos(G.a), uy = Math.sin(G.a), la = (h.x - G.x) * -uy + (h.y - G.y) * ux;
+    if (Math.abs(la) > C.half + h.r) return;
+    const dir = Math.round(G.a / (Math.PI / 4)), out = Math.round(2 + 4 * ((s.t * 3) % 1));
+    for (const sd of [-1, 1]) {   // out of it, this way or that
+      const r = C.half * PPU + 12 + out - la * PPU * sd, x = Math.round(X(h.x) - uy * sd * r), y = Math.round(Y(h.y) + 4 + ux * sd * r);
+      l.drawImage(SP.giantChev[(dir + sd * 2 + 8) % 8].n, x - 8, y - 8);
+    }
+  }
+  function rollDust(s, x, y, ph) {
+    const G = s.giant; if (!G) return;
+    const ux = Math.cos(G.a), uy = Math.sin(G.a);
+    for (let i = 0; i < 3; i++) { const q = (s.t * 3 + i / 3 + ph) % 1; l.fillStyle = `rgba(214,190,150,${(0.6 * (1 - q)).toFixed(3)})`; const z = 2 + Math.round(q * 2); l.fillRect(Math.round(x - ux * (6 + q * 12) + (i - 1) * 3), Math.round(y - uy * (5 + q * 9) - q * 5), z, z); }
+  }
+  function rollFoe(s, a, d, sx, sy, sz, fr, ice, flip) {
+    const list = SP[d.sprite], fs = list[((fr % list.length) + list.length) % list.length], wt = a.flash > 0, down = !(a.rollV > 0), img = wt ? (flip ? fs.wf : fs.wn) : ice ? icy(flip ? fs.f : fs.n) : flip ? fs.f : fs.n;
+    const ang = down ? (a.rollA < 0 ? -1 : 1) * Math.PI / 2 : Math.round(a.rollA / Math.PI * 4) * Math.PI / 4, hop = down ? 0 : Math.round(Math.abs(Math.sin(a.rollA)) * 4 * Math.min(1, a.rollV / 30)), foot = Math.round(sy + sz.h / 2 - 1);
+    pxEllipse(l, sx, foot, Math.round(Math.max(fs.w, fs.h) * 0.4), 2, 'rgba(10,6,20,0.45)');
+    if (!down && a.rollV > 20 && !ice) rollDust(s, sx, foot, a.phase);
+    l.save(); l.translate(Math.round(sx), Math.round(sy - hop + (down ? sz.h / 2 - fs.w / 2 : 0))); l.rotate(ang); l.drawImage(img, -Math.floor(fs.w / 2), -Math.floor(fs.h / 2)); l.restore();
+    if (down && !ice) dazeStars(sx, Math.round(sy) - 5, s.t * 5 + a.phase, 1);
+  }
+  function drawRiled(s, X, Y) {   // up again, and angry: a red cross vein pops over the head, steam puffs off it
+    for (const e of s.enemies) {
+      if (!(e.rileT > 0) || e.dazeT > 0.1 || e.dead || e.under || e.rollV > 0) continue;
+      const sx = Math.round(X(e.x)), sy = Y(e.y); if (sx < -10 || sy < -20 || sx > W + 10 || sy > H + 30) continue;
+      const sp = SP[e.spr || ENEMIES[e.type].sprite], y = Math.round(sy - (sp ? sp[0].h : 12) / 2) - 5, big = Math.floor(s.t * 6 + e.id) % 3 === 0 ? 1 : 0, q = (s.t * 1.8 + e.id * 0.37) % 1;
+      l.globalAlpha = Math.min(1, e.rileT * 2);
+      const V = [[0, 1], [1, 1], [1, 0], [3, 0], [3, 1], [4, 1], [0, 3], [1, 3], [1, 4], [3, 4], [3, 3], [4, 3]];
+      l.fillStyle = '#4a0a14'; for (const [i, j] of V) l.fillRect(sx + 1 + i, y - big + j, 3, 2);
+      l.fillStyle = big ? '#ff9a5a' : '#ff4a3a'; for (const [i, j] of V) l.fillRect(sx + 2 + i, y - big + j, 1, 1);
+      l.globalAlpha *= 0.7 * (1 - q); l.fillStyle = '#f4ece0'; l.fillRect(sx - 4 - Math.round(q * 4), y + 3 - Math.round(q * 6), 2 + Math.round(q * 2), 2);
+    }
+    l.globalAlpha = 1;
+  }
+  function giantThudFx(f, X, Y) {   // he settles: the ground jumps, dust all along the gully and a ring of it far out
+    const t = f.t / f.life, q = 1 - (1 - t) * (1 - t), x = X(f.x), y = Y(f.y) + 8;
+    for (let j = 0; j < 2; j++) {
+      const r = (30 + 150 * q) * (1 - j * 0.3), n = 44 - j * 12;
+      l.fillStyle = `rgba(${j ? '255,240,205' : '196,170,130'},${(0.75 * (1 - t)).toFixed(3)})`;
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + j * 0.07; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.62 - Math.sin(Math.PI * t) * 3), 3, 2); }
+    }
+    for (let i = 0; i < 30; i++) {
+      const px = hash(i, 5) * W, py = hash(i, 6) * H, z = 3 + Math.round(3 * q), u = Math.round(Math.sin(Math.PI * Math.min(1, t * 1.3)) * (4 + 6 * hash(i, 7)));
+      l.fillStyle = `rgba(206,184,146,${(0.5 * (1 - t)).toFixed(3)})`; l.fillRect(Math.round(px), Math.round(py) - u, z, z - 1); l.fillStyle = `rgba(70,50,36,${(0.7 * (1 - t)).toFixed(3)})`; l.fillRect(Math.round(px) + 3, Math.round(py) - u * 2, 2, 2);
+    }
+  }
+  function giantZzFx(f, X, Y) {   // fast asleep again: three Zs rise out of the ground
+    for (let i = 0; i < 3; i++) {
+      const q = (f.t - i * 0.4) / 1.4; if (q <= 0 || q >= 1) continue;
+      const z = 2 + (i > 0 ? 1 : 0), x = Math.round(X(f.x) + 16 + i * 14 + Math.sin(q * 5 + i) * 3), y = Math.round(Y(f.y) - 6 - i * 10 - q * 26);
+      for (const [ox, c] of [[1, '#1a1026'], [0, '#dff0ff']]) { l.globalAlpha = Math.min(1, q * 5, (1 - q) * 3); l.fillStyle = c; for (const [a, b] of [[0, 0], [1, 0], [2, 0], [3, 0], [2, 1], [1, 2], [0, 3], [1, 3], [2, 3], [3, 3]]) l.fillRect(x + a * z + ox, y + b * z + ox, z, z); }
+    }
+    l.globalAlpha = 1;
+  }
   // Испытание «Дырявый пояс»: the weapon that fell, drawn by its own icon. `beltPic`: the icon at a tilt, a pale line round
   // it if `line`; `beltGround`: the mark under it: a dent, clods, a ring at arm's reach that runs out with the time left,
   // ripples out to where it draws the foes from; `drawBelt`: it stands in the ground, quivering at first, a glint on it,
@@ -6494,6 +6612,7 @@ function createRenderer(canvas) {
     }
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
+    if (s.giant) giantGround(s, X, Y);   // «Спящий великан»
     if (s.belt) beltGround(s, X, Y);   // «Дырявый пояс»
     // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
     // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it
@@ -7411,6 +7530,12 @@ function createRenderer(canvas) {
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
         }
+        if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
+          const im = SP[heroSprite(s)][4];
+          l.save(); l.translate(sx, sy + 3 - Math.round(Math.abs(Math.sin(h.tumA)) * 4)); l.rotate(Math.round(h.tumA / Math.PI * 4) * Math.PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Math.floor(im.w / 2), -Math.floor(im.h / 2)); l.restore();
+          rollDust(s, sx, sy + 12, 0);
+          continue;
+        }
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
@@ -8149,6 +8274,10 @@ function createRenderer(canvas) {
         l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
         if (tr) eliteSign(tr, sx + 7, cy0 - 2);
         if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
+        continue;
+      }
+      if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
+        rollFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x);
         continue;
       }
       if (a.huskHp > 0) {   // Элита-матрёшка: a foe in one of her shells
@@ -9143,6 +9272,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.giant) giantLights(s, X, Y, light);   // «Спящий великан»
         if (s.belt && s.belt.st === 'lie') light(X(s.belt.x), Y(s.belt.y), 46, 0.8);   // «Дырявый пояс»: the weapon gleams in the dark
         if (s.stare) { const o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (const i of [-1, 0, 1]) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st === 'look' ? 0.75 : 0.5) * Math.min(1, o * 2)); }   // «Око сумрака» glows
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
@@ -9292,6 +9422,8 @@ function createRenderer(canvas) {
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
+    if (s.giant && !s.over) giantOver(s, X, Y);   // «Спящий великан»
+    if (s.giantN) drawRiled(s, X, Y);
     if (s.belt && !s.over) beltOver(s, X, Y);   // «Дырявый пояс»
     if (s.beltGrabs) beltEager(s, X, Y);
     drawCharms(s, X, Y);
@@ -10138,6 +10270,10 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'giantthud') {   // «Спящий великан»
+        giantThudFx(f, X, Y);
+      } else if (f.type === 'giantzz') {
+        giantZzFx(f, X, Y);
       } else if (f.type === 'beltland') {   // «Дырявый пояс»: it sticks in the ground: a ring of dust, clods thrown up
         const k = f.t / f.life, x = X(f.x), y = Y(f.y) + 9, r = 6 + 20 * Math.sqrt(k);
         l.globalAlpha = 0.7 * (1 - k); l.fillStyle = '#c8a878';

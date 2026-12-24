@@ -173,7 +173,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.salute{--ev:#ffb0d8}#evbar.salute.bird{--ev:#ffb03a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.barkhan{--ev:#ffd488}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.salute{--ev:#ffb0d8}#evbar.salute.bird{--ev:#ffb03a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.giant{--ev:#b8e07a}#evbar.giant.set{--ev:#ffd54a}#evbar.giant.lean{--ev:#ff8a4a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.barkhan{--ev:#ffd488}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1294,6 +1294,18 @@ const CONFIG = {
   // health) and a daze to all within `r`, and the rested weapon works `rate` as fast for `eager` s. Left for `wait` s
   // (`alone`, when it is his only one) it flies home by itself (`home` s)
   belt: { first: 40, every: 14, slip: 1.6, fall: 0.7, drop: 85, wait: 15, alone: 7, home: 0.6, reach: 17, lure: 45, stop: 17, gape: 0.6, r: 46, dmg: 12, kb: 170, daze: 0.9, rate: 1.3, eager: 5 },
+  // Испытание «Спящий великан»: the field is the back of a sleeping giant. Every `every` s (from the end of the last time) he
+  // stirs: `warn` s of groaning while arrows show which way the ground will lean, a gully sagging under the hero's feet and following
+  // him till `set` s before the end. Then for `lean` s the ground slopes that way (`ramp` s to tip and to come back). Plain walkers
+  // up the slope from him (up to `big` across) lose their feet and roll down it at `roll` (each its own way within `spread`,
+  // `gather`: how soon it picks up speed, `trip`: the last to fall falls that much later), drawn into the gully (`half` its
+  // half-width) at `draw` × how far they are from it a second, `drawMax` at most, and fetch up in a heap by him, `past` beyond him
+  // at most; those below climb on. Blows on a rolling foe only `glance`. One that rolls into the hero bites `bite` as hard and
+  // knocks him off his feet: he rolls along for `tumble` s at `knock`, safe for `grace` s. Crystals roll at `gem`, loose finds at
+  // `loot` (as far as `edge` short of the screen's rim), the hero slides at `hero`, elites and big foes at `heavy`; guardians stand
+  // fast. Then the giant settles with a thump: the rollers lie dazed for `daze` s, then get up angry, run `mad` as fast and bite
+  // `madBite` as hard for `madT` s; `doze` s later all is still
+  giant: { first: 24, every: 12, warn: 2.4, set: 0.9, lean: 4.2, ramp: 0.5, roll: 82, spread: 0.3, gather: 4, trip: 0.5, big: 9, half: 14, draw: 1.6, drawMax: 55, bite: 2, glance: 0.4, tumble: 0.55, knock: 85, grace: 0.9, gem: 46, loot: 30, hero: 15, heavy: 12, edge: 14, past: 40, daze: 0.7, mad: 1.6, madBite: 1.9, madT: 8, doze: 2 },
   // Пепельная пустошь: Огненный дождь. Every `every` s for `dur` s burning stones fall: each marks its spot `fall` s ahead,
   // `aim` of them where the hero is heading (`lead` s ahead), the rest scattered within `spread`; the blow hurts the hero
   // (`hurt`) and every enemy (`foe`) inside `r`, and leaves a smouldering patch
@@ -3480,6 +3492,7 @@ const TIPS = {
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
+  giant:  { run: true, text: 'Ты идёшь по спине спящего великана, и он ворочается! Под тобой проседает лощина, и стрелки показывают, куда всё покатится. Отойди с неё вбок, а то собьют с ног: враги скатятся кубарем и лягут кучей рядом, а встанут злыми' },
   shy:    { run: true, text: 'Кристаллы отрастили ножки и бегут от тебя! Ты быстрее: догони, пока они не выдохлись, или гони их туда, где нет врагов' },
   scars:  { run: true, text: 'Каждая рана оставляет шрам: тёмный хвост полоски здоровья не лечится ничем. Новый уровень сводит все шрамы разом, так что набирай опыт и не подставляйся' },
   hunger: { run: true, text: 'Голодный край: жёлтая полоска под здоровьем тает сама. Побеждай врагов, чтобы её пополнить, элита и стражи кормят сытнее. Пустая полоска отнимает здоровье' },
@@ -3633,6 +3646,7 @@ const ACHIEVEMENTS = {
   wonShy:    { name: 'Догонялки',     text: 'Победи Владыку в испытании «Пугливые кристаллы»', stat: 'wonShy', goal: 1, gold: 200 },
   wonStare:  { name: 'Морская фигура', text: 'Победи Владыку в испытании «Око сумрака»', stat: 'wonStare', goal: 1, gold: 200, chal: 'stare' },
   wonBelt:   { name: 'Затяни пояс', text: 'Победи Владыку в испытании «Дырявый пояс»', stat: 'wonBelt', goal: 1, gold: 200, chal: 'belt' },
+  wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
@@ -3735,6 +3749,8 @@ const CHALLENGES = {
   stare:  { name: 'Око сумрака',      text: 'Открылось Око: замри, пока оно тебя ищет', gold: 0.3, mods: { stare: 1 } },
   // `belt`: now and then one of his weapons falls from the hero's belt and lies on the ground till he picks it up (CONFIG.belt)
   belt:   { name: 'Дырявый пояс',     text: 'Оружие выпадает из-за пояса: вернись и подбери', gold: 0.3, mods: { belt: 1 } },
+  // `giant`: a giant sleeps under the field and stirs now and then: the ground leans and all roll down it (CONFIG.giant)
+  giant:  { name: 'Спящий великан',   text: 'Великан ворочается, и враги катятся по лощине: уйди с дороги', gold: 0.2, mods: { giant: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;
 // ---- pixelforge.js ----
@@ -8050,6 +8066,13 @@ const ICON_MAKERS = {
     PF.line(p, 10, 6, 10, 13, R.ice[4]); PF.line(p, 11, 6, 11, 13, R.ice[2]); PF.px(p, 10, 14, '#ffffff'); PF.px(p, 9, 13, '#120a1c'); PF.px(p, 12, 13, '#120a1c');
     for (const y of [7, 9, 11]) { PF.px(p, 9, y, '#120a1c'); PF.px(p, 12, y, '#120a1c'); }
     PF.line(p, 8, 2, 13, 2, R.gold[2]); PF.line(p, 10, 0, 10, 1, R.wood[2]); PF.line(p, 11, 0, 11, 1, R.wood[1]); },
+  iGiant: p => {   // Испытание «Спящий великан»: a green hill with a sleeping face, a little fir on its crown, a Z over it
+    PF.ellipse(p, 7.5, 12, 7.4, 7.6, R.green, { bias: 0.35 });
+    for (let x = 0; x < 16; x++) for (const y of [14, 15]) PF.px(p, x, y, y === 14 && x % 3 === 0 ? R.leaf[3] : R.leaf[1]);
+    PF.poly(p, [[5, 0.5], [8.4, 4.8], [1.6, 4.8]], R.leaf, { bias: 0.5 }); PF.px(p, 5, 5, R.wood[1]);
+    PF.line(p, 2, 9, 5, 9, '#12280e'); PF.px(p, 2, 8, '#12280e'); PF.px(p, 5, 8, '#12280e'); PF.line(p, 9, 9, 12, 9, '#12280e'); PF.px(p, 9, 8, '#12280e'); PF.px(p, 12, 8, '#12280e');
+    PF.ellipse(p, 7.2, 10.8, 1.7, 1.6, R.green, { bias: 0.75 }); PF.px(p, 6, 13, '#12280e'); PF.px(p, 7, 13, '#12280e'); PF.px(p, 8, 13, '#12280e');
+    for (const [x, y] of [[11, 0], [12, 0], [13, 0], [14, 0], [13, 1], [12, 2], [11, 3], [12, 3], [13, 3], [14, 3]]) PF.px(p, x, y, '#dff0ff'); },
   iStare: p => {   // Испытание «Око сумрака»: a wide violet eye, lashes above and below, a gold iris with a slit
     for (const [x, y, x1, y1] of [[2, 4, 1, 2], [5, 2, 4, 0], [8, 2, 8, 0], [10, 2, 11, 0], [13, 4, 14, 2], [4, 13, 3, 14], [8, 14, 8, 15], [11, 13, 12, 14]]) PF.line(p, x, y, x1, y1, '#9a5ae0');
     for (let x = 0; x < 16; x++) { const q = (x - 7.5) / 8, h = Math.round(6 * (1 - q * q)); for (let y = -h; y <= h; y++) PF.px(p, x, 8 + y, Math.abs(y) >= h ? '#c99cff' : Math.abs(y) >= h - 1 ? '#4a2478' : '#1c0c34'); }
@@ -12631,7 +12654,22 @@ function mkFurrow(v) {
   return p;
 }
 
+// Испытание «Спящий великан»: an arrowhead on the ground, eight ways round (`f` % 8 eighths of a turn from the right), gold, then hot
+function mkGiantChev(f) {
+  const p = PF.create(17, 17), a = f % 8 * Math.PI / 4, ux = Math.cos(a), uy = Math.sin(a), C = f < 8 ? ['#ffe08a', '#d89a2e'] : ['#ffb45a', '#e0522a'];
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) {
+    const dx = x - 8, dy = y - 8, al = dx * ux + dy * uy, la = Math.abs(dx * -uy + dy * ux), q = al + la;   // two arms, back from the tip
+    if (la > 6.4 || q > 5.2 || q < 0.4) continue;
+    PF.px(p, x, y, q > 2.8 ? C[0] : C[1]);
+  }
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) {   // rimmed in the dark, to be seen on any ground
+    if (p.px[y * 17 + x]) continue;
+    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = x + i >= 0 && x + i < 17 && y + j >= 0 && y + j < 17 ? p.px[(y + j) * 17 + x + i] : null; if (c && c !== '#1c0c10') { PF.px(p, x, y, '#1c0c10'); break; } }
+  }
+  return p;
+}
 const SPRITES = {
+  giantChev: { n: 16, make: mkGiantChev },
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
   priestess:{ n: 6, make: mkPriestess },
@@ -13273,7 +13311,7 @@ function createGame(seed, opts = {}) {
     daily: opts.daily || null, dailyBonus: !!opts.dailyBonus,   // date key of a Вызов дня run, first run of that day
     view: { w: 220, h: 400 },          // set by the renderer, in world units
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
-            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0 },
+            facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0, tumT: 0, tumA: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
     weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, comet: null, cometN: 0, cometFelled: 0, cometHits: 0, cometKills: 0, cometBest: 0, cometLit: 0, cometBlows: 0, fork: null, forkAt: 0, forkMight: 0, forkWeak: 0, forkN: 0, forkTook: 0, forkM: 0, forkG: 0, forkH: 0, forkToll: 0, forkHeal: 0, forkCoins: 0, forkHot: 0, zodiac: null, zodN: 0, zodStars: 0, zodHits: 0, zodKills: 0, zodDmg: 0, zodBest: 0, zodGems: 0, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
@@ -13285,6 +13323,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    giant: null, giantT: CONFIG.giant.first, leanX: 0, leanY: 0, giantN: 0, giantRolled: 0, giantBumps: 0, giantBest: 0, giantDown: 0, giantSnd: 0,   // «Спящий великан»: how he lies now, when he stirs next, how the ground leans; times he stirred, foes set rolling, the hero run over, the most in one heap, foes felled as they rolled or lay
     belt: null, beltT: CONFIG.belt.first, beltLast: '', belts: 0, beltGrabs: 0, beltHits: 0, beltKills: 0, beltHome: 0, beltOff: 0, beltMost: 0,   // «Дырявый пояс»: the weapon on the ground, when the next one falls, which fell last; falls, snatched up, foes struck and felled doing so, flown home by themselves, seconds without them, the most gapers
     stare: null, stareT: CONFIG.stare.first, stares: 0, stareSeen: 0, stareHits: 0, stareTurns: 0, stareFoes: 0, stareKills: 0,   // «Око сумрака»: the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
     shyRuns: 0, shyTired: 0, shyCaught: 0, shySndAt: -1e9,   // «Пугливые кристаллы»: times a crystal took to its heels, ran out of breath, was caught after it; the last patter
@@ -13712,6 +13751,7 @@ function stepGame(s, dt, input) {
   const riding = !!(s.sail && s.sail.ride && !s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
   const under = !!(s.shaft && s.shaft.ride);   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
   if (input.dash && !riding && !under && !s.swap) dashHero(s, ix, iy);
+  if (h.dashT > 0) h.tumT = 0;
   if (h.dashT > 0 && s.latchN) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
   if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
     if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
@@ -13727,6 +13767,10 @@ function stepGame(s, dt, input) {
     if (pd - step <= P.to + 0.5) h.pullT = 0;
     if (Math.floor(h.pullT / 0.06) !== Math.floor((h.pullT + dt) / 0.06)) addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 3, t: 0, life: 0.35 });
     if (grip) h.vx = h.vy = h.slip = 0;
+  } else if (h.tumT > 0 && !(h.dashT > 0)) {   // «Спящий великан»: knocked off his feet, he rolls down the slope (a dash gets him up)
+    const G = s.giant, v = CONFIG.giant.knock * Math.min(1, h.tumT / 0.2);
+    if (G) { h.x += Math.cos(G.a) * v * dt; h.y += Math.sin(G.a) * v * dt; h.tumA += v * dt / 7 * (Math.cos(G.a) < -0.1 ? -1 : 1); }
+    h.tumT = G ? Math.max(0, h.tumT - dt) : 0;
   } else if (h.dashT > 0) {   // mid-dash the stick, the mire and the wind do not count
     const D = CONFIG.dash, k = Math.min(dt, h.dashT), v = h.fly && !air ? h.fly.v : D.dist / D.dur;   // Гейзеры: thrown by the steam, slower and longer
     h.x += h.dashX * v * k; h.y += h.dashY * v * k; h.dashT -= dt;
@@ -13743,7 +13787,7 @@ function stepGame(s, dt, input) {
       if (h.slip > 0.5 && !(s.t - (s.skidAt ?? -9) < 1)) { s.skidAt = s.t; s.events.push('skid'); }
       vx = h.vx; vy = h.vy;
     }
-    h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
+    h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt + s.leanX * CONFIG.giant.hero * dt; h.y += vy * dt + s.leanY * CONFIG.giant.hero * dt;   // Метель blows the hero along
   } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
   if (s.mounds.length && !under && !air && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
   if (s.vein && !under && !air) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
@@ -13776,6 +13820,7 @@ function stepGame(s, dt, input) {
   moonSystem(s);
   if (stareOn(s)) stareSystem(s, dt);   // «Око сумрака»
   if (beltOn(s)) beltSystem(s, dt);   // «Дырявый пояс»
+  if (giantOn(s)) giantSystem(s, dt);   // «Спящий великан»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
   hungerSystem(s, dt);
   if (s.kitLeft > 0) kitSystem(s);
@@ -15328,6 +15373,7 @@ function enemySystem(s, dt) {
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
       * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits.tabor.still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
+      * (e.rileT > 0 ? CONFIG.giant.mad : 1)   // «Спящий великан»: up again after the tumble, and angry
       * (e.huskHp > 0 ? CONFIG.elite.traits.matry.trot : 1)   // Элита-матрёшка: a foe in one of her shells
       * (e.trait === 'toy' ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
@@ -15341,6 +15387,7 @@ function enemySystem(s, dt) {
     if (e.rallyT > 0) e.rallyT -= dt;
     if (e.hushT > 0) e.hushT -= dt;
     if (e.surgeT > 0) e.surgeT -= dt;
+    if (e.rileT > 0) e.rileT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
     if (lure) {   // turned aside towards the glowing rune
@@ -15376,7 +15423,9 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost || e.thrall) && def.rides && e.state) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
     if (e.den && !leads.some(o => o.id === e.den)) packLeave(e);   // its leader is gone
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
-    if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
+    if (e.rollV > 0) {   // «Спящий великан»: head over heels down the slope
+      [vx, vy] = giantRoll(s, e, dt);
+    } else if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
     } else if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
@@ -15609,9 +15658,10 @@ function enemySystem(s, dt) {
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
-      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES.shewolf.howl.bite : e.dmg, spring ? 'shewolf' : e.type) !== false) {
+      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES.shewolf.howl.bite : e.rollV > 0 ? e.dmg * CONFIG.giant.bite : e.rileT > 0 ? e.dmg * CONFIG.giant.madBite : e.dmg, spring ? 'shewolf' : e.type) !== false) {
         if (spring) { s.packBites++; s.events.push('packbite'); }
         if (run) { s.moleBites++; s.events.push('molebite'); }
+        if (e.rollV > 0) giantKnock(s, e);   // «Спящий великан»
         if (e.surgeT > 0) s.tabBites++;
         if (def.gaggle) { s.gooseBites++; s.events.push('goosebite'); }
         if (def.gaze) s.crowBites++;
@@ -16157,6 +16207,86 @@ function beltGrab(s, b) {
   addFx(s, { type: 'beltgrab', x: b.x, y: b.y, n, id: b.w.id, t: 0, life: 0.6 });
   beltIn(s, b);
   s.events.push('beltgrab');
+}
+
+// Испытание «Спящий великан»: `s.giant` {st, t, a, k, x, y, set, n}: st 'warn' (he groans; `a` is the way the ground will lean, x, y
+// a point of the gully's middle line, `set` once it follows the hero no more), 'lean', 'doze' (he has settled, the rollers lie dazed).
+// `s.leanX/Y`: the slope just now, 0..1 along `a`; the hero's step adds it. A foe that has lost its feet has `rollV` > 0, its speed,
+// and `rollA`, how far it has turned over; the hero, `h.tumT` s left to roll and `h.tumA`
+const giantOn = s => chMod(s, 'giant', 0, Math.max) > 0;
+const rollable = d => !(d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.elk || d.thief || d.egg || d.final || d.latch || d.rides || d.moth || d.gaggle || d.plague || d.jab);
+const rollFit = o => quiltFit(o) && !o.elite && !o.state && !(o.huskTo > 0) && !(o.trapT > 0) && !(o.swimT > 0) && !(o.jigT > 0) && !(o.gazeT > 0) && rollable(ENEMIES[o.type]);
+// how far down the slope from the hero the screen reaches
+function leanReach(s, ux, uy) { return Math.min(s.view.w / 2 / Math.max(0.001, Math.abs(ux)), s.view.h / 2 / Math.max(0.001, Math.abs(uy))); }
+function giantSystem(s, dt) {
+  const C = CONFIG.giant, h = s.hero, G = s.giant;
+  if (!G) {
+    if (s.t < s.giantT || !swapFree(s) || h.hp <= 0) return;
+    s.giant = { st: 'warn', t: 0, a: Math.floor(s.rng() * 8) * Math.PI / 4, k: 0, x: h.x, y: h.y, set: false, n: 0 };
+    s.giantN++; s.events.push('giantup');
+    return;
+  }
+  G.t += dt;
+  if (G.st === 'warn') {
+    if (!G.set) {
+      G.x = h.x; G.y = h.y;
+      if (G.t >= C.warn - C.set) { G.set = true; s.events.push('giantset'); }
+    }
+    if (G.t >= C.warn) { G.st = 'lean'; G.t = 0; s.events.push('giantlean'); }
+    return;
+  }
+  if (G.st === 'doze') {
+    if (G.t >= C.doze) { s.giant = null; s.giantT = s.t + C.every; addFx(s, { type: 'giantzz', x: h.x, y: h.y, t: 0, life: 2.2 }); s.events.push('giantsnore'); }
+    return;
+  }
+  const ux = Math.cos(G.a), uy = Math.sin(G.a), end = G.t >= C.lean, k = end ? 0 : Math.min(1, G.t / C.ramp, (C.lean - G.t) / C.ramp + 0.25);
+  G.k = k; s.leanX = ux * k; s.leanY = uy * k;
+  if (end) {   // he lies still again: the thump lays out all who rolled
+    let n = 0;
+    for (const e of s.enemies) if (e.rollV > 0) { e.rollV = 0; if (e.dead) continue; n++; e.dazeT = Math.max(e.dazeT || 0, C.daze); e.rileT = C.daze + C.madT; e.kbx = e.kby = 0; }
+    G.st = 'doze'; G.t = 0; s.giantBest = Math.max(s.giantBest, n);
+    addFx(s, { type: 'giantthud', x: h.x, y: h.y, a: G.a, t: 0, life: 0.9 });
+    s.events.push('giantthud');
+    return;
+  }
+  const E = leanReach(s, ux, uy) - C.edge;
+  const slide = (o, v) => {   // a loose thing rolls down and into the gully, no further than the rim of the screen
+    if ((o.x - h.x) * ux + (o.y - h.y) * uy >= E) return;
+    const la = (o.x - G.x) * -uy + (o.y - G.y) * ux, m = Math.abs(la) > C.half * 0.6 ? -Math.sign(la) * Math.min(C.drawMax, Math.abs(la) * C.draw) * 0.6 : 0;
+    o.x += (ux * v - uy * m) * k * dt; o.y += (uy * v + ux * m) * k * dt;
+  };
+  for (const g of s.gems) if (!g.mag) slide(g, C.gem);
+  for (const p of s.pickups) if (!p.mag && p.kind !== 'chest') slide(p, C.loot);
+  if (s.freezeT > 0) return;
+  let n = 0;
+  for (const e of s.enemies) {
+    if (e.dead) continue;
+    if (e.rollV > 0) { n++; continue; }
+    const d = ENEMIES[e.type];
+    if (e.r <= C.big && rollFit(e) && (e.x - h.x) * ux + (e.y - h.y) * uy < 0) {   // those above him lose their feet, those below climb on
+      if (G.t < C.trip * (e.phase * 7 % 1)) continue;
+      e.rollV = 1; e.rollA = 0; G.n++; s.giantRolled++; n++;
+    } else if (!e.boss && !e.prop && !e.sleep && !e.under && !e.blink && !e.ride && !(e.riseT > 0) && !e.hurl && !e.lasso && !e.bub && !(d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.egg || d.thief)) { e.x += s.leanX * C.heavy * dt; e.y += s.leanY * C.heavy * dt; }
+  }
+  if (n >= 3 && s.t - s.giantSnd >= 0.5) { s.giantSnd = s.t; s.events.push('giantroll'); }
+}
+// a foe head over heels: down the slope and into its own place in the gully's width
+function giantRoll(s, e, dt) {
+  const C = CONFIG.giant, h = s.hero, G = s.giant;
+  if (!G || G.st !== 'lean' || e.trapT > 0 || e.swimT > 0) { e.rollV = 0; return [0, 0]; }
+  const ux = Math.cos(G.a), uy = Math.sin(G.a), far = (e.x - h.x) * ux + (e.y - h.y) * uy > C.past * (e.phase * 11 % 1);
+  const v = far ? 1 : C.roll * G.k * (1 - C.spread / 2 + C.spread * (e.phase * 3 % 1));
+  e.rollV = Math.max(1, e.rollV + (v - e.rollV) * Math.min(1, dt * (far ? 12 : C.gather)));
+  if (e.rollV > 4) e.rollA += e.rollV * dt / (e.r * 1.2) * (ux < -0.1 ? -1 : 1);
+  const la = (e.x - G.x) * -uy + (e.y - G.y) * ux - (e.phase * 5 % 1 * 2 - 1) * C.half * 0.8, m = far ? 0 : -Math.sign(la) * Math.min(C.drawMax, Math.abs(la) * C.draw) * Math.min(1, e.rollV / 30);
+  return [ux * e.rollV - uy * m, uy * e.rollV + ux * m];
+}
+// a roller has run into the hero: off his feet, down the gully with it
+function giantKnock(s, e) {
+  const C = CONFIG.giant, h = s.hero;
+  s.giantBumps++; s.events.push('giantbump');
+  if (h.hp <= 0 || !swapFree(s) || h.dashT > 0) return;
+  h.tumT = C.tumble; h.tumA = 0; h.iframes = Math.max(h.iframes, C.grace); h.snareT = 0; h.vx = h.vy = 0;
 }
 
 // Испытание «Тесный круг»: the dusk closes round the spot where the run began. The next ring shows `warn` s ahead
@@ -20871,6 +21001,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (s.beastOn ? 1 + CONFIG.omen.beast.might : 1)   // Загнанный зверь
     * (s.comet ? cometMight(s, e) : 1)   // Хвостатая звезда: in the light of her tail
     * (e.marked ? 1 + markMight(s) : 1)   // Знак ловчего
+    * (e.rollV > 0 ? CONFIG.giant.glance : 1)   // «Спящий великан»: hard to hit as it bowls along
     * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
     * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
@@ -21147,6 +21278,7 @@ function killEnemy(s, e) {
   if (e.net) { e.net = false; s.seineFelled++; }   // Невод: felled in the net
   if (e.bub) { const B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
+  if (s.giant && (e.rollV > 0 || (s.giant.st === 'doze' && e.dazeT > 0))) { s.giantDown++; e.rollV = 0; }   // «Спящий великан»: rolling, or laid out after it
   if (e.trait === 'matry' && e.matN > 0) { matryOpen(s, e); return; }   // Элита-матрёшка: only a shell of hers
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
@@ -26492,6 +26624,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  s.giant = s.giant || null; s.giantT = s.giantT ?? s.t + CONFIG.giant.first; s.leanX = s.leanX || 0; s.leanY = s.leanY || 0; s.hero.tumT = s.hero.tumT || 0; s.hero.tumA = s.hero.tumA || 0; for (const k of ['giantN', 'giantRolled', 'giantBumps', 'giantBest', 'giantDown', 'giantSnd']) s[k] = s[k] || 0;   // «Спящий великан»
   s.belt = s.belt && (!s.belt.w || WEAPONS[s.belt.w.id]) ? s.belt : null; s.beltT = s.beltT ?? s.t + CONFIG.belt.first; s.beltLast = s.beltLast || ''; for (const k of ['belts', 'beltGrabs', 'beltHits', 'beltKills', 'beltHome', 'beltOff', 'beltMost']) s[k] = s[k] || 0;   // «Дырявый пояс»
   if (s.belt) { s.belt.i = Math.min(s.belt.i, s.belt.w ? s.weapons.length : s.weapons.length - 1); if (s.belt.w) restWeapon(s, s.belt.w); }
   for (const w of s.weapons) restWeapon(s, w);
@@ -26658,7 +26791,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
@@ -30065,6 +30198,124 @@ function createRenderer(canvas) {
     l.strokeStyle = last ? '#ffffff' : strain > 0.6 ? '#ff8a6a' : CHAIN_IRON[1]; l.lineWidth = 1; l.beginPath(); l.ellipse(hx, hy, 4, 2, 0, 0, Math.PI * 2); l.stroke();
     l.fillStyle = CHAIN_IRON[2]; l.fillRect(Math.round(hx) - 3, Math.round(hy) - 2, 2, 1);
   }
+  // Испытание «Спящий великан»: the ground over him leans. `gullyBand`: a stripe of the ground along the slope, `a`..`b` px to
+  // the side of the gully's middle line, by rows of two pixels. `giantGround`: the slope's light and shade over the whole
+  // field, the gully with its turf rims, arrowheads streaming down it, pebbles rolling on both sides. `giantOver`: which way
+  // to step out of it. `rollFoe`: a foe head over heels, turned by eighths; `rollDust`: the dust it kicks up
+  const gullyWind = q => Math.round(Math.sin(q * 0.031) * 4 + Math.sin(q * 0.083 + 1.3) * 2);   // it winds a little, px aside at `q` px along
+  function gullyBand(cx, cy, ux, uy, a, b, col) {
+    l.fillStyle = col;
+    if (Math.abs(uy) < 0.01) { const y0 = ux > 0 ? a : -b, h = Math.round(b - a); for (let x = 0; x < W; x += 2) l.fillRect(x, Math.round(cy + y0) + (ux > 0 ? 1 : -1) * gullyWind((x - Math.round(cx)) * ux), 2, h); return; }
+    const w = Math.round((b - a) / Math.abs(uy)), o = (uy > 0 ? -b : a) / Math.abs(uy);
+    for (let y = 0; y < H; y += 2) { const x = Math.round(cx + (y - cy) * ux / uy + o) - Math.sign(uy) * gullyWind((y - Math.round(cy)) / uy); if (x < W && x + w > 0) l.fillRect(x, y, w, 2); }
+  }
+  let leanGrad = null;
+  function giantDepth(s) {   // how deep the gully has sunk, 0..1
+    const G = s.giant, C = CONFIG.giant;
+    return G.st === 'warn' ? G.set ? 0.45 + 0.55 * Math.min(1, (G.t - C.warn + C.set) / 0.25) : 0.45 * Math.min(1, G.t / 0.6) : G.st === 'lean' ? 1 : Math.max(0, 1 - Math.max(0, G.t - 0.5) / 1.3);
+  }
+  function giantRow(s, G) { const C = CONFIG.giant; return G.st === 'warn' ? G.t * 26 : G.st === 'lean' ? C.warn * 26 + G.t * 130 : C.warn * 26 + C.lean * 130; }   // how far the arrowheads have run
+  function giantGround(s, X, Y) {
+    const G = s.giant, C = CONFIG.giant, ux = Math.cos(G.a), uy = Math.sin(G.a), dir = Math.round(G.a / (Math.PI / 4)) % 8, dp = giantDepth(s), HW = C.half * PPU, L = Math.abs(ux) * W / 2 + Math.abs(uy) * H / 2;
+    if (dp <= 0) return;
+    const shake = G.st === 'warn' && !s.over ? Math.round(Math.sin(s.t * 40) * 1) : 0, cx = X(G.x) + shake, cy = Y(G.y) + 8;
+    const k = G.st === 'lean' ? G.k : G.st === 'warn' ? 0.35 * dp : 0;
+    if (k > 0) {   // the high side catches the light, the low side falls into shade
+      if (!leanGrad || leanGrad.d !== dir || leanGrad.w !== W || leanGrad.h !== H) {
+        leanGrad = l.createLinearGradient(W / 2 - ux * L, H / 2 - uy * L, W / 2 + ux * L, H / 2 + uy * L); leanGrad.d = dir; leanGrad.w = W; leanGrad.h = H;
+        leanGrad.addColorStop(0, 'rgba(255,240,196,0.26)'); leanGrad.addColorStop(0.45, 'rgba(255,240,196,0)'); leanGrad.addColorStop(0.55, 'rgba(14,6,30,0)'); leanGrad.addColorStop(1, 'rgba(14,6,30,0.5)');
+      }
+      l.globalAlpha = k; l.fillStyle = leanGrad; l.fillRect(0, 0, W, H); l.globalAlpha = 1;
+    }
+    // the gully: worn earth, darkest down the middle, a lit rim of turf on one side, a shaded one on the other
+    gullyBand(cx, cy, ux, uy, -HW - 3, HW + 3, `rgba(20,10,16,${(0.2 * dp).toFixed(3)})`);
+    gullyBand(cx, cy, ux, uy, -HW, HW, `rgba(58,34,20,${(0.42 * dp).toFixed(3)})`);
+    gullyBand(cx, cy, ux, uy, -HW * 0.55, HW * 0.55, `rgba(24,12,14,${(0.3 * dp).toFixed(3)})`);
+    const up = -uy + ux * 0.4 > 0 ? 1 : -1;   // which side of it faces the light
+    gullyBand(cx, cy, ux, uy, up > 0 ? HW - 2 : -HW, up > 0 ? HW : -HW + 2, `rgba(255,232,180,${(0.4 * dp).toFixed(3)})`);
+    gullyBand(cx, cy, ux, uy, up > 0 ? -HW : HW - 3, up > 0 ? -HW + 3 : HW, `rgba(10,4,12,${(0.5 * dp).toFixed(3)})`);
+    for (let i = -18; i < 18; i++) for (const sd of [-1, 1]) {   // clods and tufts along the rims
+      const q = i * 22 + hash(i, sd + G.a) * 16, r = (HW + 1 + hash(i + 40, sd) * 4) * sd + gullyWind(q), x = Math.round(cx + ux * q - uy * r), y = Math.round(cy + uy * q + ux * r), z = 2 + Math.floor(hash(i, sd + 9) * 3);
+      if (x < -6 || y < -6 || x > W + 6 || y > H + 6) continue;
+      l.fillStyle = `rgba(30,16,12,${(0.8 * dp).toFixed(3)})`; l.fillRect(x - 1, y, z + 2, 3); l.fillStyle = `rgba(${i % 3 ? '122,86,52' : '150,132,74'},${dp.toFixed(3)})`; l.fillRect(x, y - 1, z, 2);
+    }
+    const late = G.st === 'warn' && G.set && Math.floor(s.t * 10) % 2 === 0, hot = G.st === 'lean' || late ? 8 : 0, step = 34, run = giantRow(s, G) % step;
+    l.globalAlpha = (G.st === 'doze' ? 0.5 : G.st === 'warn' && !G.set ? 0.55 + 0.25 * Math.sin(s.t * 9) : 0.9) * Math.min(1, dp * 2);
+    for (let i = -11; i <= 11; i++) {
+      const q = i * step + run, r = gullyWind(q), x = Math.round(cx + ux * q - uy * r), y = Math.round(cy + uy * q + ux * r);
+      if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
+      l.drawImage(SP.giantChev[dir + hot].n, x - 8, y - 8);
+    }
+    l.globalAlpha = 1;
+    if (G.st !== 'lean') return;
+    for (let i = 0; i < 26; i++) {   // loose stones bounding down the slope
+      const v = 0.8 + 0.7 * hash(i, 3), q = G.t * C.roll * PPU * v, w = W + 40, m = H + 40, x = (((hash(i, 1) * w + ux * q + X(0)) % w) + w) % w - 20, y = (((hash(i, 2) * m + uy * q + Y(0)) % m) + m) % m - 20, hop = Math.round(Math.abs(Math.sin(G.t * 9 * v + i)) * 4), z = i % 4 ? 2 : 3;
+      l.globalAlpha = Math.min(1, G.k * 1.4) * 0.9; l.fillStyle = 'rgba(12,6,16,0.5)'; l.fillRect(Math.round(x), Math.round(y) + 2, z + 1, 1);
+      l.fillStyle = '#4a3a34'; l.fillRect(Math.round(x), Math.round(y) - hop, z, z); l.fillStyle = '#b8a88e'; l.fillRect(Math.round(x), Math.round(y) - hop, z - 1, 1);
+    }
+    l.globalAlpha = 1;
+  }
+  function giantLights(s, X, Y, light) {   // the arrowheads are seen in the dark
+    const G = s.giant, ux = Math.cos(G.a), uy = Math.sin(G.a), run = giantRow(s, G) % 34, dp = giantDepth(s);
+    for (let i = -11; i <= 11; i += 1) { const q = i * 34 + run, x = X(G.x) + ux * q, y = Y(G.y) + 8 + uy * q; if (x > -20 && y > -20 && x < W + 20 && y < H + 20) light(x, y, 22, 0.55 * dp); }
+  }
+  function giantOver(s, X, Y) {
+    const G = s.giant, C = CONFIG.giant, h = s.hero;
+    if (G.st !== 'warn' || !G.set) return;
+    const ux = Math.cos(G.a), uy = Math.sin(G.a), la = (h.x - G.x) * -uy + (h.y - G.y) * ux;
+    if (Math.abs(la) > C.half + h.r) return;
+    const dir = Math.round(G.a / (Math.PI / 4)), out = Math.round(2 + 4 * ((s.t * 3) % 1));
+    for (const sd of [-1, 1]) {   // out of it, this way or that
+      const r = C.half * PPU + 12 + out - la * PPU * sd, x = Math.round(X(h.x) - uy * sd * r), y = Math.round(Y(h.y) + 4 + ux * sd * r);
+      l.drawImage(SP.giantChev[(dir + sd * 2 + 8) % 8].n, x - 8, y - 8);
+    }
+  }
+  function rollDust(s, x, y, ph) {
+    const G = s.giant; if (!G) return;
+    const ux = Math.cos(G.a), uy = Math.sin(G.a);
+    for (let i = 0; i < 3; i++) { const q = (s.t * 3 + i / 3 + ph) % 1; l.fillStyle = `rgba(214,190,150,${(0.6 * (1 - q)).toFixed(3)})`; const z = 2 + Math.round(q * 2); l.fillRect(Math.round(x - ux * (6 + q * 12) + (i - 1) * 3), Math.round(y - uy * (5 + q * 9) - q * 5), z, z); }
+  }
+  function rollFoe(s, a, d, sx, sy, sz, fr, ice, flip) {
+    const list = SP[d.sprite], fs = list[((fr % list.length) + list.length) % list.length], wt = a.flash > 0, down = !(a.rollV > 0), img = wt ? (flip ? fs.wf : fs.wn) : ice ? icy(flip ? fs.f : fs.n) : flip ? fs.f : fs.n;
+    const ang = down ? (a.rollA < 0 ? -1 : 1) * Math.PI / 2 : Math.round(a.rollA / Math.PI * 4) * Math.PI / 4, hop = down ? 0 : Math.round(Math.abs(Math.sin(a.rollA)) * 4 * Math.min(1, a.rollV / 30)), foot = Math.round(sy + sz.h / 2 - 1);
+    pxEllipse(l, sx, foot, Math.round(Math.max(fs.w, fs.h) * 0.4), 2, 'rgba(10,6,20,0.45)');
+    if (!down && a.rollV > 20 && !ice) rollDust(s, sx, foot, a.phase);
+    l.save(); l.translate(Math.round(sx), Math.round(sy - hop + (down ? sz.h / 2 - fs.w / 2 : 0))); l.rotate(ang); l.drawImage(img, -Math.floor(fs.w / 2), -Math.floor(fs.h / 2)); l.restore();
+    if (down && !ice) dazeStars(sx, Math.round(sy) - 5, s.t * 5 + a.phase, 1);
+  }
+  function drawRiled(s, X, Y) {   // up again, and angry: a red cross vein pops over the head, steam puffs off it
+    for (const e of s.enemies) {
+      if (!(e.rileT > 0) || e.dazeT > 0.1 || e.dead || e.under || e.rollV > 0) continue;
+      const sx = Math.round(X(e.x)), sy = Y(e.y); if (sx < -10 || sy < -20 || sx > W + 10 || sy > H + 30) continue;
+      const sp = SP[e.spr || ENEMIES[e.type].sprite], y = Math.round(sy - (sp ? sp[0].h : 12) / 2) - 5, big = Math.floor(s.t * 6 + e.id) % 3 === 0 ? 1 : 0, q = (s.t * 1.8 + e.id * 0.37) % 1;
+      l.globalAlpha = Math.min(1, e.rileT * 2);
+      const V = [[0, 1], [1, 1], [1, 0], [3, 0], [3, 1], [4, 1], [0, 3], [1, 3], [1, 4], [3, 4], [3, 3], [4, 3]];
+      l.fillStyle = '#4a0a14'; for (const [i, j] of V) l.fillRect(sx + 1 + i, y - big + j, 3, 2);
+      l.fillStyle = big ? '#ff9a5a' : '#ff4a3a'; for (const [i, j] of V) l.fillRect(sx + 2 + i, y - big + j, 1, 1);
+      l.globalAlpha *= 0.7 * (1 - q); l.fillStyle = '#f4ece0'; l.fillRect(sx - 4 - Math.round(q * 4), y + 3 - Math.round(q * 6), 2 + Math.round(q * 2), 2);
+    }
+    l.globalAlpha = 1;
+  }
+  function giantThudFx(f, X, Y) {   // he settles: the ground jumps, dust all along the gully and a ring of it far out
+    const t = f.t / f.life, q = 1 - (1 - t) * (1 - t), x = X(f.x), y = Y(f.y) + 8;
+    for (let j = 0; j < 2; j++) {
+      const r = (30 + 150 * q) * (1 - j * 0.3), n = 44 - j * 12;
+      l.fillStyle = `rgba(${j ? '255,240,205' : '196,170,130'},${(0.75 * (1 - t)).toFixed(3)})`;
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + j * 0.07; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.62 - Math.sin(Math.PI * t) * 3), 3, 2); }
+    }
+    for (let i = 0; i < 30; i++) {
+      const px = hash(i, 5) * W, py = hash(i, 6) * H, z = 3 + Math.round(3 * q), u = Math.round(Math.sin(Math.PI * Math.min(1, t * 1.3)) * (4 + 6 * hash(i, 7)));
+      l.fillStyle = `rgba(206,184,146,${(0.5 * (1 - t)).toFixed(3)})`; l.fillRect(Math.round(px), Math.round(py) - u, z, z - 1); l.fillStyle = `rgba(70,50,36,${(0.7 * (1 - t)).toFixed(3)})`; l.fillRect(Math.round(px) + 3, Math.round(py) - u * 2, 2, 2);
+    }
+  }
+  function giantZzFx(f, X, Y) {   // fast asleep again: three Zs rise out of the ground
+    for (let i = 0; i < 3; i++) {
+      const q = (f.t - i * 0.4) / 1.4; if (q <= 0 || q >= 1) continue;
+      const z = 2 + (i > 0 ? 1 : 0), x = Math.round(X(f.x) + 16 + i * 14 + Math.sin(q * 5 + i) * 3), y = Math.round(Y(f.y) - 6 - i * 10 - q * 26);
+      for (const [ox, c] of [[1, '#1a1026'], [0, '#dff0ff']]) { l.globalAlpha = Math.min(1, q * 5, (1 - q) * 3); l.fillStyle = c; for (const [a, b] of [[0, 0], [1, 0], [2, 0], [3, 0], [2, 1], [1, 2], [0, 3], [1, 3], [2, 3], [3, 3]]) l.fillRect(x + a * z + ox, y + b * z + ox, z, z); }
+    }
+    l.globalAlpha = 1;
+  }
   // Испытание «Дырявый пояс»: the weapon that fell, drawn by its own icon. `beltPic`: the icon at a tilt, a pale line round
   // it if `line`; `beltGround`: the mark under it: a dent, clods, a ring at arm's reach that runs out with the time left,
   // ripples out to where it draws the foes from; `drawBelt`: it stands in the ground, quivering at first, a glint on it,
@@ -33420,6 +33671,7 @@ function createRenderer(canvas) {
     }
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
+    if (s.giant) giantGround(s, X, Y);   // «Спящий великан»
     if (s.belt) beltGround(s, X, Y);   // «Дырявый пояс»
     // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
     // inside; it comes down as a shaft of light, blinks the last `warn` s and fades; brighter while the hero stands in it
@@ -34337,6 +34589,12 @@ function createRenderer(canvas) {
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
         }
+        if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
+          const im = SP[heroSprite(s)][4];
+          l.save(); l.translate(sx, sy + 3 - Math.round(Math.abs(Math.sin(h.tumA)) * 4)); l.rotate(Math.round(h.tumA / Math.PI * 4) * Math.PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Math.floor(im.w / 2), -Math.floor(im.h / 2)); l.restore();
+          rollDust(s, sx, sy + 12, 0);
+          continue;
+        }
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
@@ -35075,6 +35333,10 @@ function createRenderer(canvas) {
         l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
         if (tr) eliteSign(tr, sx + 7, cy0 - 2);
         if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
+        continue;
+      }
+      if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
+        rollFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x);
         continue;
       }
       if (a.huskHp > 0) {   // Элита-матрёшка: a foe in one of her shells
@@ -36069,6 +36331,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.giant) giantLights(s, X, Y, light);   // «Спящий великан»
         if (s.belt && s.belt.st === 'lie') light(X(s.belt.x), Y(s.belt.y), 46, 0.8);   // «Дырявый пояс»: the weapon gleams in the dark
         if (s.stare) { const o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (const i of [-1, 0, 1]) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st === 'look' ? 0.75 : 0.5) * Math.min(1, o * 2)); }   // «Око сумрака» glows
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
@@ -36218,6 +36481,8 @@ function createRenderer(canvas) {
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
+    if (s.giant && !s.over) giantOver(s, X, Y);   // «Спящий великан»
+    if (s.giantN) drawRiled(s, X, Y);
     if (s.belt && !s.over) beltOver(s, X, Y);   // «Дырявый пояс»
     if (s.beltGrabs) beltEager(s, X, Y);
     drawCharms(s, X, Y);
@@ -37064,6 +37329,10 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'giantthud') {   // «Спящий великан»
+        giantThudFx(f, X, Y);
+      } else if (f.type === 'giantzz') {
+        giantZzFx(f, X, Y);
       } else if (f.type === 'beltland') {   // «Дырявый пояс»: it sticks in the ground: a ring of dust, clods thrown up
         const k = f.t / f.life, x = X(f.x), y = Y(f.y) + 9, r = 6 + 20 * Math.sqrt(k);
         l.globalAlpha = 0.7 * (1 - k); l.fillStyle = '#c8a878';
@@ -40675,6 +40944,13 @@ function createAudio() {
     taborhush: [400, () => { for (let i = 0; i < 7; i++) hiss(i * 0.12, 0.05, 'highpass', 6800, 0.004 + i * 0.0011, 0.8); tone(210, 236, 0.8, 'triangle', 0.007); }],   // Элита с бубном: the jingles shiver, louder and louder, before the beat
     taborbeat: [150, () => { tone(168, 58, 0.2, 'sine', 0.05); tone(330, 150, 0.07, 'triangle', 0.02); hiss(0, 0.05, 'bandpass', 1500, 0.02, 0.9); hiss(0.01, 0.16, 'highpass', 6500, 0.012, 0.7); }],   // the beat: a slap on the skin, a splash of jingles
     taborfall: [400, () => { tone(240, 70, 0.16, 'sawtooth', 0.016); hiss(0, 0.12, 'bandpass', 900, 0.022, 0.8); [2637, 3136, 2349, 2794, 2093].forEach((f, i) => tone(f, f * 0.97, 0.07, 'square', 0.004, 0.08 + i * 0.07)); }],   // it falls: the skin tears, the jingles scatter over the ground
+    giantup: [2500, () => { tone(62, 88, 0.7, 'sawtooth', 0.05); tone(88, 52, 0.9, 'sawtooth', 0.045, 0.65); tone(124, 176, 0.7, 'triangle', 0.022); tone(176, 104, 0.9, 'triangle', 0.02, 0.65); hiss(0.1, 1.3, 'lowpass', 260, 0.05, 0.5); [0.3, 0.75, 1.1].forEach(t => tone(210, 120, 0.05, 'square', 0.01, t)); }],   // a groan deep under the ground as he stirs
+    giantset: [900, () => { hiss(0, 0.32, 'lowpass', 520, 0.07, 0.6); [0, 0.06, 0.13].forEach((t, i) => tone(150 - i * 24, 60, 0.1, 'square', 0.016, t)); tone(70, 38, 0.36, 'sine', 0.07); }],   // the gully drops
+    giantlean: [2500, () => { hiss(0, 1.6, 'lowpass', 340, 0.075, 0.5); tone(46, 70, 1.1, 'sawtooth', 0.035); tone(92, 140, 0.7, 'triangle', 0.02); [0.1, 0.26, 0.38, 0.55, 0.64, 0.82, 0.96].forEach((t, i) => tone(320 - i * 22, 150, 0.05, 'square', 0.009, t)); }],   // it all tips over
+    giantroll: [450, () => { [0, 0.09, 0.17, 0.28, 0.36].forEach((t, i) => { tone(170 + (i * 37) % 90, 80, 0.07, 'triangle', 0.022, t); hiss(t, 0.05, 'bandpass', 700 + (i * 230) % 600, 0.012, 1.4); }); }],   // bodies tumbling
+    giantbump: [400, () => { tone(150, 48, 0.2, 'sine', 0.08); hiss(0, 0.12, 'lowpass', 900, 0.05, 0.7); tone(520, 170, 0.3, 'triangle', 0.018, 0.05); }],   // he is bowled over
+    giantthud: [2000, () => { tone(74, 26, 0.6, 'sine', 0.14); hiss(0, 0.5, 'lowpass', 300, 0.09, 0.5); tone(110, 40, 0.24, 'square', 0.02); [0.16, 0.24, 0.31, 0.42].forEach((t, i) => tone(230 - i * 30, 110, 0.05, 'triangle', 0.013, t)); }],   // he lies still again
+    giantsnore: [2500, () => { hiss(0, 0.8, 'bandpass', 210, 0.05, 2.2); [0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.49, 0.56].forEach((t, i) => tone(66 + i * 3, 58, 0.05, 'sawtooth', 0.02, t)); tone(420, 700, 0.6, 'sine', 0.007, 0.95); hiss(0.95, 0.6, 'bandpass', 900, 0.012, 1.4); }],   // a snore, and a whistle on the way out
     beltslip: [1000, () => { [0, 0.34, 0.68, 1.02, 1.3].forEach((t, i) => { tone(190 + i * 14, 150, 0.07, 'sawtooth', 0.01, t); tone(2093 + i * 90, 1980, 0.05, 'square', 0.005, t + 0.04); tone(3136, 3040, 0.05, 'triangle', 0.006, t + 0.08); }); hiss(1.3, 0.24, 'highpass', 2600, 0.016, 0.8); }],   // «Дырявый пояс»: the leather creaks, the buckle clinks, the strap tears
     beltfall: [600, () => { tone(320, 780, 0.1, 'triangle', 0.018); tone(760, 300, 0.34, 'sine', 0.014, 0.1); [0.1, 0.2, 0.3, 0.4].forEach(t => hiss(t, 0.06, 'bandpass', 1500, 0.014, 1.2)); }],   // it slips out and turns over in the air
     beltland: [500, () => { tone(120, 52, 0.18, 'sine', 0.06); puff(0.12, 0.024); [880, 1318, 1976, 2637].forEach((f, i) => tone(f, f * 0.985, 0.5 - i * 0.08, 'triangle', 0.013 - i * 0.002, 0.02)); [0.08, 0.16, 0.24].forEach(t => tone(1318, 1290, 0.05, 'square', 0.005, t)); }],   // sticks in the ground and quivers
@@ -40785,7 +41061,7 @@ function createAudio() {
   const BUSY = new Set(['matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const CUE = { giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -41656,7 +41932,7 @@ const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'gooseRun', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'firebird', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
-  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'daily3']],
+  ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'wonGiant', 'daily3']],
 ];
 const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
@@ -41665,7 +41941,7 @@ const ACH_PIC = {
   rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', gooseRun: 's:goose', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', firebird: 's:salute', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
-  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
+  allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonGiant: 'iGiant', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
 // a sprite at a whole-number scale that fits `box` px (most foes twice their size); a map chip 18 by 18 round the postcard's middle local, twice as big
 function spritePic(sp, box = 44) {   // trimmed to its drawn pixels first, so a small foe on a big canvas still fills the box
@@ -42866,6 +43142,12 @@ function beltHud(g, rest) {
   const wait = g.weapons.length ? C.wait : C.alone;
   return b.st === 'slip' ? ['belt', 'Пояс расползается', g.t + Math.max(0, C.slip - b.t), C.slip] : ['belt lost', 'Подбери оружие', g.t + wait - (b.st === 'lie' ? b.t : 0), wait];
 }
+// Испытание «Спящий великан»: the row while he stirs (seconds till the ground leans) and while all roll
+function giantHud(g) {
+  const G = g.giant, C = CONFIG.giant;
+  if (!G || G.st === 'doze') return null;
+  return G.st === 'warn' ? [G.set ? 'giant set' : 'giant', G.set ? 'Отойди с лощины!' : 'Великан ворочается', g.t - G.t + C.warn, C.warn] : ['giant lean', 'Все катятся!', g.t - G.t + C.lean, C.lean];
+}
 // Испытание «Око сумрака»: the row under the HUD while the eye opens (seconds till it looks) and while it looks
 function stareHud(g) {
   const w = g.stare, C = CONFIG.stare;
@@ -43568,7 +43850,7 @@ function updateHud() {
   }
   // a map event that runs for a while: its name and the seconds left, the line drains to its end. The banner names it
   // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
-  const eye = stareHud(g) || beltHud(g, false), ev = eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
+  const eye = stareHud(g) || giantHud(g) || beltHud(g, false), ev = eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
     : inMortar(g) ? ['mortar', 'Ступа', g.hero.fly.end, CONFIG.props.mortar.t]   // Летучая ступа: how long he is up yet
     : g.salute ? ['salute', `Ракеты · ${g.salute.left}`, g.t + CONFIG.props.salute.t - g.salute.t, CONFIG.props.salute.t]   // Потешные огни: how many he has yet to set
     : g.salRows.length ? saluteBar(g)
@@ -43703,7 +43985,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -44021,6 +44303,7 @@ function handleEvents() {
     else if (ev === 'scar') wantTip('scars', 0.6);
     else if (ev === 'stareopen') wantTip('stare', 0.2);
     else if (ev === 'beltland') wantTip('belt', 0.1);
+    else if (ev === 'giantup') wantTip('giant', 0.1);
     else if (ev === 'shyrun') wantTip('shy', 0.1);
     else if (ev === 'heave') wantTip('yeti', 0.2);
     else if (ev === 'block') wantTip('shieldman', 0.2);

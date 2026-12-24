@@ -871,6 +871,10 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(top + Sin(a) * d * 0.7 - up + k * 16), 2, 2);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "giantthud") {   // «Спящий великан»
+            giantThudFx(f, X, Y);
+          } else if (f.type == "giantzz") {
+            giantZzFx(f, X, Y);
           } else if (f.type == "beltland" || f.type == "beltgrab") {   // «Дырявый пояс»
             beltFx(s, f, X, Y);
           } else if (f.type == "starehit") {   // «Око сумрака»: the gaze strikes him: a red bolt out of the dark above, a ring at his feet

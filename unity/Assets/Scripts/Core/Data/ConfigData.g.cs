@@ -813,6 +813,39 @@ namespace Twilight.Core
                     rate = 1.3,
                     eager = 5.0,
                 },
+                giant = new CfgGiant
+                {
+                    first = 24.0,
+                    every = 12.0,
+                    warn = 2.4,
+                    set = 0.9,
+                    lean = 4.2,
+                    ramp = 0.5,
+                    roll = 82.0,
+                    spread = 0.3,
+                    gather = 4.0,
+                    trip = 0.5,
+                    big = 9.0,
+                    half = 14.0,
+                    draw = 1.6,
+                    drawMax = 55.0,
+                    bite = 2.0,
+                    glance = 0.4,
+                    tumble = 0.55,
+                    knock = 85.0,
+                    grace = 0.9,
+                    gem = 46.0,
+                    loot = 30.0,
+                    hero = 15.0,
+                    heavy = 12.0,
+                    edge = 14.0,
+                    past = 40.0,
+                    daze = 0.7,
+                    mad = 1.6,
+                    madBite = 1.9,
+                    madT = 8.0,
+                    doze = 2.0,
+                },
                 rift = new CfgRift
                 {
                     first = 285.0,
@@ -6934,6 +6967,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще",
                 } },
+                { "giant", new TipDef
+                {
+                    run = true,
+                    text = "Ты идёшь по спине спящего великана, и он ворочается! Под тобой проседает лощина, и стрелки показывают, куда всё покатится. Отойди с неё вбок, а то собьют с ног: враги скатятся кубарем и лягут кучей рядом, а встанут злыми",
+                } },
                 { "shy", new TipDef
                 {
                     run = true,
@@ -7712,6 +7750,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "belt",
                 } },
+                { "wonGiant", new AchDef
+                {
+                    name = "Колыбельная",
+                    text = "Победи Владыку в испытании «Спящий великан»",
+                    stat = "wonGiant",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "giant",
+                } },
                 { "wonScars", new AchDef
                 {
                     name = "Меченый",
@@ -8175,6 +8222,13 @@ namespace Twilight.Core
                     text = "Оружие выпадает из-за пояса: вернись и подбери",
                     gold = 0.3,
                     mods = new ChalDefMods { belt = 1.0 },
+                } },
+                { "giant", new ChalDef
+                {
+                    name = "Спящий великан",
+                    text = "Великан ворочается, и враги катятся по лощине: уйди с дороги",
+                    gold = 0.2,
+                    mods = new ChalDefMods { giant = 1.0 },
                 } },
             };
         }

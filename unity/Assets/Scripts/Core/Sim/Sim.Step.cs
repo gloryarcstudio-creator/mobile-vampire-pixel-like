@@ -95,6 +95,7 @@ namespace Twilight.Core
             bool riding = s.sail != null && s.sail.ride && !T(s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
             bool under = s.shaft != null && s.shaft.ride != null;   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
             if (input.dash && !riding && !under && s.swap == null) dashHero(s, ix, iy);
+            if (h.dashT > 0) h.tumT = 0;
             if (h.dashT > 0 && T(s.latchN)) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
             if (h.snareT > 0)
             {   // held by a Корнехват's roots: a dash tears free
@@ -112,6 +113,12 @@ namespace Twilight.Core
                 if (pd - step <= P.to + 0.5) h.pullT = 0;
                 if (Floor(h.pullT / 0.06) != Floor((h.pullT + dt) / 0.06)) addFx(s, new Fx { type = "puff", x = h.x, y = h.y + 8, r = 3, t = 0, life = 0.35 });
                 if (T(grip)) h.vx = h.vy = h.slip = 0;
+            }
+            else if (h.tumT > 0 && !(h.dashT > 0))
+            {   // «Спящий великан»: knocked off his feet, he rolls down the slope (a dash gets him up)
+                var G = s.giant; double v = CONFIG.giant.knock * Min(1, h.tumT / 0.2);
+                if (G != null) { h.x += Cos(G.a) * v * dt; h.y += Sin(G.a) * v * dt; h.tumA += v * dt / 7 * (Cos(G.a) < -0.1 ? -1 : 1); }
+                h.tumT = G != null ? Max(0, h.tumT - dt) : 0;
             }
             else if (h.dashT > 0)
             {   // mid-dash the stick, the mire and the wind do not count
@@ -133,7 +140,7 @@ namespace Twilight.Core
                     if (h.slip > 0.5 && !(s.t - Nz(s.skidAt, -9) < 1)) { s.skidAt = s.t; s.events.Add("skid"); }
                     vx = h.vx; vy = h.vy;
                 }
-                h.x += vx * dt + Or(s.wind, 0) * CONFIG.blizzard.push * dt; h.y += vy * dt;   // Метель blows the hero along
+                h.x += vx * dt + Or(s.wind, 0) * CONFIG.blizzard.push * dt + s.leanX * CONFIG.giant.hero * dt; h.y += vy * dt + s.leanY * CONFIG.giant.hero * dt;   // Метель blows the hero along
             }
             else if (T(grip)) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
             if (s.mounds.Count > 0 && !under && !air && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
@@ -168,6 +175,7 @@ namespace Twilight.Core
             moonSystem(s);
             if (stareOn(s)) stareSystem(s, dt);   // «Око сумрака»
             if (beltOn(s)) beltSystem(s, dt);   // «Дырявый пояс»
+            if (giantOn(s)) giantSystem(s, dt);   // «Спящий великан»
             if (s.challenges.Count > 0 && seasonedOn(s)) seasonSystem(s, dt);
             hungerSystem(s, dt);
             if (s.kitLeft > 0) kitSystem(s);

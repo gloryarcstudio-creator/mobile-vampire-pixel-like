@@ -8105,6 +8105,38 @@ const META = {
       && beltCk.gape === 'beltgape' && beltCk.stop === '17,17,4,4,true' && beltCk.axes === 0 && beltCk.grab === 'beltgrab,true,true,axe+bolt,1,true,true,true' && beltCk.hit.split(',').every(v => Math.abs(v - beltCk.dmg) < beltCk.dmg * 0.13 + 1)
       && beltCk.eager === '5,0,14' && beltCk.rate === 1.3 && beltCk.end === 'beltend' && beltCk.slow === 1 && beltCk.home === ',lie,beltback,beltin,true,axe+bolt,0,1,0' && Math.abs(beltCk.off - 16.3) < 0.11
       && beltCk.alone === '0,,beltback,beltin,1' && beltCk.save === 'lie,axe,true,1,2' && beltCk.none === ',0' && beltCk.won && beltCk.icon, JSON.stringify(beltCk));
+  // «Спящий великан»: at 24 s he stirs; a gully sags under the hero and follows him for a second and a half, then stays. At 2.4 s
+  // the ground leans for 4.2 s: plain walkers lose their feet and roll down at about 82, drawn into the gully; an elite only slides,
+  // a bat flies on, a guardian stands fast, a foe below him climbs on; crystals roll at 46 (chests stay), the hero slides at 15. They
+  // fetch up by him, 40 beyond at most. With the thump they lie dazed for 0.7 s and get up angry, 1.6 as fast for 8 s. A
+  // roller that runs into the hero bites twice as hard and knocks him over: he rolls along for 0.55 s, unless he dashes
+  const giantCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.giant, r = {}, near = (v, a, d) => Math.abs(v - a) <= d;
+    const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'giantT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.events.length = 0; g.hero.hp = g.hero.maxHp = 500; g.view = { w: 172, h: 372 }; return g; };
+    const step = (g, n, x = 0, y = 0, dash = false) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y, dash }); for (const v of g.events) if (/^giant/.test(v) && v !== 'giantroll') ev.push(v); g.events.length = 0; } return ev.join(); };
+    const foe = (g, type, dx, dy) => { const e = S.spawnEnemy(g, type, g.hero.x + dx, g.hero.y + dy); e.hp = e.maxHp = 5000; e.riseT = 0; return e; };
+    const stir = g => { g.t = g.giantT; const ev = step(g, 1); g.giant.a = Math.PI / 2; return ev; };   // straight down the screen
+    const g = mk(['giant']), h = g.hero; r.early = [step(g, 1435), g.giant === null].join(); let ev = ''; while (!g.giant) ev += step(g, 1); r.first = [Math.round(g.t), ev, g.giant.st].join(); g.giant.a = Math.PI / 2;
+    step(g, 62, 1); r.follow = near(g.giant.x, h.x, 0.01); r.set = [step(g, 30, 1), g.giant.set].join(); const gx = g.giant.x; step(g, 48, 1); r.stays = [g.giant.x === gx, h.x - gx > 40].join();
+    const w = foe(g, 'skeleton', gx - h.x - 40, -110), tr = foe(g, 'troll', gx - h.x + 30, -130), low = foe(g, 'slime', gx - h.x, 175), el = makeElite(g, foe(g, 'skeleton', 60, -60), 'ward') || g.enemies[g.enemies.length - 1], bat = foe(g, 'bat', -60, -150), gol = foe(g, 'golem', -70, 60); el.speed = gol.speed = bat.speed = 0; gol.boss = true;
+    dropGem(g, h.x - 80, h.y - 60, 1); const gem = g.gems[g.gems.length - 1], gy = gem.y; g.pickups.push({ kind: 'chest', x: h.x + 60, y: h.y + 80 }); const chest = g.pickups[g.pickups.length - 1], cy = chest.y;
+    r.lean = step(g, 6); const y0 = w.y, ey = el.y, hy = h.y, gly = gol.y; step(g, 90);
+    r.roll = [w.rollV > 60 && w.rollV < 96, tr.rollV > 60, !(bat.rollV > 0), !(el.rollV > 0), !(gol.rollV > 0)].join(); r.far = [w.y - y0 > 80, near(el.y - ey, 15.5, 4), near(gol.y, gly, 0.5), near(h.y - hy, 19.8, 3)].join(); r.gully = Math.abs(w.x - gx) < 16; r.gem = near(gem.y - gy, 61, 8) && gem.x > h.x - 78; r.chest = chest.y === cy;
+    r.thud = step(g, 163); r.heap = [w.y - h.y > -10 && w.y - h.y < C.past + 14, !low.rollA && low.y - h.y < 140, near(w.dazeT, 0.7, 0.09), !(w.rollV > 0), g.giantBest === 2].join(); w.x = h.x + 60; w.y = h.y; tr.x = h.x - 300; step(g, 50); const x1 = w.x; step(g, 30); r.mad = +((x1 - w.x) / 0.5 / w.speed).toFixed(2); const x2 = w.x; w.rileT = 0; step(g, 30); r.calm = +((x2 - w.x) / 0.5 / w.speed).toFixed(2);
+    r.sleep = [step(g, 60), g.giant === null, near(g.giantT - g.t, C.every, 1)].join();
+    const run = dash => { const q = mk(['giant']), H = q.hero; q.stats.armor = 0; stir(q); step(q, 143); const f = foe(q, 'skeleton', 0, -60); let n = 0, e2 = ''; while (!/bump/.test(e2) && n++ < 200) e2 += step(q, 1); const a = [+(500 - H.hp).toFixed(2), +(f.dmg * C.bite).toFixed(2)], y = H.y, t0 = H.tumT; if (dash) step(q, 1, 1, 0, true); else step(q, 34); return [near(a[0], a[1], 0.05), +t0.toFixed(2), H.tumT, dash ? H.dashT > 0 : near(H.y - y, 38, 6), q.giantBumps].join(); };
+    r.knock = run(false); r.dash = run(true);
+    const g3 = mk(['giant']); stir(g3); step(g3, 144); foe(g3, 'skeleton', 30, -90); step(g3, 60); const L = loadRun(saveRun(g3)); r.save = L ? [L.giant.st, L.giant.set, L.leanY, L.enemies[0].rollV > 40].join() : 'no'; for (const q of [g3, L]) step(q, 60); r.same = Math.abs(L.enemies[0].y - g3.enemies[0].y) < 1e-6;
+    const g4 = mk([]); step(g4, 1700); r.none = [g4.giant, g4.giantN, g4.leanX].join();
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['giant'] }), { won: true }), { ach: [], gold: 0 }).includes('wonGiant');
+    r.icon = /^data:image/.test(S.renderer.iconURL('iGiant', 3));
+    return r;
+  });
+  check('Спящий великан: на 24-й секунде под героем проседает лощина и через полторы секунды перестаёт идти за ним; враги катятся по ней кубарем, элита и герой только сползают, страж стоит, нижние лезут вверх; рядом с героем они лежат оглушённые и встают злыми; кто не отошёл, того сбили с ног, рывок поднимает',
+    giantCk.early === ',true' && giantCk.first === '24,giantup,warn' && giantCk.follow && giantCk.set === 'giantset,true' && giantCk.stays === 'true,true' && giantCk.lean === 'giantlean' && giantCk.roll === 'true,true,true,true,true' && giantCk.far === 'true,true,true,true'
+      && giantCk.gully && giantCk.gem && giantCk.chest && giantCk.thud === 'giantthud' && giantCk.heap === 'true,true,true,true,true' && Math.abs(giantCk.mad - 1.6) < 0.05 && Math.abs(giantCk.calm - 1) < 0.05 && giantCk.sleep === 'giantsnore,true,true'
+      && giantCk.knock === 'true,0.55,0,true,1' && giantCk.dash === 'true,0.55,0,true,1' && giantCk.save === 'lean,true,1,true' && giantCk.same && giantCk.none === ',0,0' && giantCk.won && giantCk.icon, JSON.stringify(giantCk));
   // «Пугливые кристаллы»: a second after it falls a crystal grows legs; with the hero closer than his magnet's reach + 30 it
   // runs from him at 36 ± 15% a second (slower than he walks), and goes on till he is 14 further off; after 2.4 s it sits
   // panting for 2.5 s; his magnet takes it as any other; without the trial it lies still

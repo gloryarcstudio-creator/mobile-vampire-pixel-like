@@ -65,6 +65,7 @@ namespace Twilight.Core
         public CfgShy shy;
         public CfgStare stare;
         public CfgBelt belt;
+        public CfgGiant giant;
         public CfgRift rift;
         public CfgMeteor meteor;
         public CfgCavein cavein;
@@ -1233,6 +1234,40 @@ namespace Twilight.Core
         public double daze = double.NaN;
         public double rate = double.NaN;
         public double eager = double.NaN;
+    }
+
+    public sealed partial class CfgGiant
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double warn = double.NaN;
+        public double set = double.NaN;
+        public double lean = double.NaN;
+        public double ramp = double.NaN;
+        public double roll = double.NaN;
+        public double spread = double.NaN;
+        public double gather = double.NaN;
+        public double trip = double.NaN;
+        public double big = double.NaN;
+        public double half = double.NaN;
+        public double draw = double.NaN;
+        public double drawMax = double.NaN;
+        public double bite = double.NaN;
+        public double glance = double.NaN;
+        public double tumble = double.NaN;
+        public double knock = double.NaN;
+        public double grace = double.NaN;
+        public double gem = double.NaN;
+        public double loot = double.NaN;
+        public double hero = double.NaN;
+        public double heavy = double.NaN;
+        public double edge = double.NaN;
+        public double past = double.NaN;
+        public double daze = double.NaN;
+        public double mad = double.NaN;
+        public double madBite = double.NaN;
+        public double madT = double.NaN;
+        public double doze = double.NaN;
     }
 
     public sealed partial class CfgRift
@@ -4313,9 +4348,10 @@ namespace Twilight.Core
         public double shy = double.NaN;
         public double stare = double.NaN;
         public double belt = double.NaN;
+        public double giant = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -4349,6 +4385,7 @@ namespace Twilight.Core
                     case "shy": return shy;
                     case "stare": return stare;
                     case "belt": return belt;
+                    case "giant": return giant;
                     default: return double.NaN;
                 }
             }
@@ -4381,6 +4418,7 @@ namespace Twilight.Core
                     case "shy": shy = value; return;
                     case "stare": stare = value; return;
                     case "belt": belt = value; return;
+                    case "giant": giant = value; return;
                     default: throw new System.ArgumentException("ChalDefMods has no field " + key);
                 }
             }

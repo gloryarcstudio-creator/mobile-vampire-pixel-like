@@ -655,6 +655,8 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public Giant giant;   // «Спящий великан» (C314): how he lies now, when he stirs next, how the ground leans; times he stirred, foes set rolling, the hero run over, the most in one heap, foes felled as they rolled or lay
+        public double giantT = double.NaN, leanX = double.NaN, leanY = double.NaN, giantN = double.NaN, giantRolled = double.NaN, giantBumps = double.NaN, giantBest = double.NaN, giantDown = double.NaN, giantSnd = double.NaN;
         public Belt belt;   // «Дырявый пояс» (C305): the weapon that fell, when the next one does, which fell last; falls, snatched up, foes struck and felled so, flown home, seconds without, the most gapers
         public double beltT = double.NaN, belts = double.NaN, beltGrabs = double.NaN, beltHits = double.NaN, beltKills = double.NaN, beltHome = double.NaN, beltOff = double.NaN, beltMost = double.NaN; public string beltLast;
         public Stare stare;   // «Око сумрака» (C296): the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
@@ -824,6 +826,7 @@ namespace Twilight.Core
     {
         public double hp = double.NaN;
         public double maxHp = double.NaN;
+        public double tumT = double.NaN, tumA = double.NaN;   // «Спящий великан»: s he rolls yet, knocked off his feet; how far he has turned over
         public double facing = double.NaN;
         public double dirX = double.NaN;
         public double dirY = double.NaN;
@@ -1229,6 +1232,7 @@ namespace Twilight.Core
         public double aimX = double.NaN, aimY = double.NaN;   // Жница: the tip of her sickle's loop
         public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
         public double matN = double.NaN, matHp = double.NaN, matR = double.NaN, matSp = double.NaN, matDmg = double.NaN, matT = double.NaN, matX = double.NaN, matY = double.NaN, matTx = double.NaN, matTy = double.NaN;   // Элита-матрёшка: shells she still has on, what she came with, s of her leap left, from where to where
+        public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
         public double huskTo = double.NaN, huskHp = double.NaN, huskMax = double.NaN, huskL = double.NaN, huskOf = double.NaN, huskR = double.NaN, huskAt = double.NaN;   // …a foe: the empty shell it makes for; in one: what the shell can take yet, which it is, whose, the foe's own size, when it climbed in
         public string toySt;   // Заводная элита: what she does: rest, run, spin, done
         public double toyT = double.NaN, toyA = double.NaN, toyB = double.NaN, toyKey = double.NaN, toyLeg = double.NaN, toyUx = double.NaN, toyUy = double.NaN, toyEnd = double.NaN; public bool toyOn;   // …for how long yet, how far round her he has run, his bearing, the key's turn, runs of the whirl so far, which way this one goes, till when blows count double; he is near enough
@@ -1738,6 +1742,14 @@ namespace Twilight.Core
         public string st;
         public double id = double.NaN, t = double.NaN, x0 = double.NaN, y0 = double.NaN, ux = double.NaN, uy = double.NaN, a = double.NaN, ph = double.NaN, n = double.NaN, felled = double.NaN, spin = double.NaN, rest = double.NaN;
         public bool hit, gone;
+    }
+
+    // s.giant: «Спящий великан»: st warn → lean → doze; which way the ground leans, how hard, a point of the gully's middle line
+    public sealed partial class Giant
+    {
+        public string st;
+        public double t = double.NaN, a = double.NaN, k = double.NaN, x = double.NaN, y = double.NaN, n = double.NaN;
+        public bool set;
     }
 
     // s.belt: «Дырявый пояс»: st slip → fall → lie → home; the weapon, its slot

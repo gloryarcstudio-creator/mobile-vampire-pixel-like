@@ -59,6 +59,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.vanka && s.vanka.st === 'sway' && s.vanka.id % 3 && s.vanka.t > 1 && s.vankaShoves < s.vanka.id && !h.fly) {   // Ванька-встанька: he goes back to give him a shove at two outings of three, at every second of those at a dash
     const v = s.vanka, dx = v.x - h.x, dy = v.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d, ...(v.id % 3 === 1 && d < 45 && s.dashCd <= 0 && h.dashT <= 0 ? { dash: true } : {}) };
   }
+  if (s.giant && s.giant.st !== 'doze' && s.giant.set && s.giantN % 3 === 1 && !h.fly) {   // «Спящий великан»: he steps out of one gully of three, sideways
+    const G = s.giant, nx = -Math.sin(G.a), ny = Math.cos(G.a), la = (h.x - G.x) * nx + (h.y - G.y) * ny, sg = la < 0 ? -1 : 1;
+    if (Math.abs(la) < 40) return { x: nx * sg, y: ny * sg };
+  }
+  if (s.giant && s.giant.st === 'lean' && s.giantN % 3 === 2 && !h.fly) {   // …in the second he stays in the middle, so they run him over
+    const G = s.giant, nx = -Math.sin(G.a), ny = Math.cos(G.a), la = (h.x - G.x) * nx + (h.y - G.y) * ny;
+    return Math.abs(la) > 4 ? { x: -nx * Math.sign(la), y: -ny * Math.sign(la) } : { x: 0, y: 0 };
+  }
   if (s.belt && s.belt.st === 'lie' && s.belt.t > 1.2 && s.belts % 3 && !h.fly) {   // «Дырявый пояс»: he goes back for two fallen weapons of three
     const b = s.belt, dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
   }

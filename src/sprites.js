@@ -4156,6 +4156,13 @@ const ICON_MAKERS = {
     PF.line(p, 10, 6, 10, 13, R.ice[4]); PF.line(p, 11, 6, 11, 13, R.ice[2]); PF.px(p, 10, 14, '#ffffff'); PF.px(p, 9, 13, '#120a1c'); PF.px(p, 12, 13, '#120a1c');
     for (const y of [7, 9, 11]) { PF.px(p, 9, y, '#120a1c'); PF.px(p, 12, y, '#120a1c'); }
     PF.line(p, 8, 2, 13, 2, R.gold[2]); PF.line(p, 10, 0, 10, 1, R.wood[2]); PF.line(p, 11, 0, 11, 1, R.wood[1]); },
+  iGiant: p => {   // Испытание «Спящий великан»: a green hill with a sleeping face, a little fir on its crown, a Z over it
+    PF.ellipse(p, 7.5, 12, 7.4, 7.6, R.green, { bias: 0.35 });
+    for (let x = 0; x < 16; x++) for (const y of [14, 15]) PF.px(p, x, y, y === 14 && x % 3 === 0 ? R.leaf[3] : R.leaf[1]);
+    PF.poly(p, [[5, 0.5], [8.4, 4.8], [1.6, 4.8]], R.leaf, { bias: 0.5 }); PF.px(p, 5, 5, R.wood[1]);
+    PF.line(p, 2, 9, 5, 9, '#12280e'); PF.px(p, 2, 8, '#12280e'); PF.px(p, 5, 8, '#12280e'); PF.line(p, 9, 9, 12, 9, '#12280e'); PF.px(p, 9, 8, '#12280e'); PF.px(p, 12, 8, '#12280e');
+    PF.ellipse(p, 7.2, 10.8, 1.7, 1.6, R.green, { bias: 0.75 }); PF.px(p, 6, 13, '#12280e'); PF.px(p, 7, 13, '#12280e'); PF.px(p, 8, 13, '#12280e');
+    for (const [x, y] of [[11, 0], [12, 0], [13, 0], [14, 0], [13, 1], [12, 2], [11, 3], [12, 3], [13, 3], [14, 3]]) PF.px(p, x, y, '#dff0ff'); },
   iStare: p => {   // Испытание «Око сумрака»: a wide violet eye, lashes above and below, a gold iris with a slit
     for (const [x, y, x1, y1] of [[2, 4, 1, 2], [5, 2, 4, 0], [8, 2, 8, 0], [10, 2, 11, 0], [13, 4, 14, 2], [4, 13, 3, 14], [8, 14, 8, 15], [11, 13, 12, 14]]) PF.line(p, x, y, x1, y1, '#9a5ae0');
     for (let x = 0; x < 16; x++) { const q = (x - 7.5) / 8, h = Math.round(6 * (1 - q * q)); for (let y = -h; y <= h; y++) PF.px(p, x, 8 + y, Math.abs(y) >= h ? '#c99cff' : Math.abs(y) >= h - 1 ? '#4a2478' : '#1c0c34'); }
@@ -8737,7 +8744,22 @@ function mkFurrow(v) {
   return p;
 }
 
+// Испытание «Спящий великан»: an arrowhead on the ground, eight ways round (`f` % 8 eighths of a turn from the right), gold, then hot
+function mkGiantChev(f) {
+  const p = PF.create(17, 17), a = f % 8 * Math.PI / 4, ux = Math.cos(a), uy = Math.sin(a), C = f < 8 ? ['#ffe08a', '#d89a2e'] : ['#ffb45a', '#e0522a'];
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) {
+    const dx = x - 8, dy = y - 8, al = dx * ux + dy * uy, la = Math.abs(dx * -uy + dy * ux), q = al + la;   // two arms, back from the tip
+    if (la > 6.4 || q > 5.2 || q < 0.4) continue;
+    PF.px(p, x, y, q > 2.8 ? C[0] : C[1]);
+  }
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) {   // rimmed in the dark, to be seen on any ground
+    if (p.px[y * 17 + x]) continue;
+    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = x + i >= 0 && x + i < 17 && y + j >= 0 && y + j < 17 ? p.px[(y + j) * 17 + x + i] : null; if (c && c !== '#1c0c10') { PF.px(p, x, y, '#1c0c10'); break; } }
+  }
+  return p;
+}
 const SPRITES = {
+  giantChev: { n: 16, make: mkGiantChev },
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
   priestess:{ n: 6, make: mkPriestess },

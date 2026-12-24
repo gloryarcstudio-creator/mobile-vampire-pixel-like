@@ -85,6 +85,7 @@ namespace Twilight.Core
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
                     * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits["tabor"].still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
+                    * (e.rileT > 0 ? CONFIG.giant.mad : 1)   // «Спящий великан»: up again after the tumble, and angry
                     * (e.huskHp > 0 ? CONFIG.elite.traits["matry"].trot : 1)   // Элита-матрёшка: a foe in one of her shells
                     * (e.trait == "toy" ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
@@ -98,6 +99,7 @@ namespace Twilight.Core
                 if (e.rallyT > 0) e.rallyT -= dt;
                 if (e.hushT > 0) e.hushT -= dt;
                 if (e.surgeT > 0) e.surgeT -= dt;
+                if (e.rileT > 0) e.rileT -= dt;
                 double vx = dx / d * spd, vy = dy / d * spd;
                 var lure = lureOf(s, e, def, lures);
                 if (lure != null)
@@ -137,7 +139,8 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rides) && T(e.state)) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
                 if (T(e.den) && !packLed(leads, e.den)) packLeave(e);   // its leader is gone
                 if (T(def.peck) && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
-                if (e.thrall != null)
+                if (e.rollV > 0) (vx, vy) = giantRoll(s, e, dt);   // «Спящий великан»: head over heels down the slope
+                else if (e.thrall != null)
                 {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
                     (vx, vy) = thrallAct(s, e, dt, spd);
                 }
@@ -403,11 +406,12 @@ namespace Twilight.Core
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run
                     var spring = e.state == "ringrush";   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
-                    if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES["shewolf"].howl.bite : e.dmg, spring ? "shewolf" : e.type))
+                    if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES["shewolf"].howl.bite : e.rollV > 0 ? e.dmg * CONFIG.giant.bite : e.rileT > 0 ? e.dmg * CONFIG.giant.madBite : e.dmg, spring ? "shewolf" : e.type))
                     {
                         if (spring) { s.packBites++; s.events.Add("packbite"); }
                         if (T(def.skate)) s.skateBites++;
                         if (run) { s.moleBites++; s.events.Add("molebite"); }
+                        if (e.rollV > 0) giantKnock(s, e);   // «Спящий великан»
                         if (e.surgeT > 0) s.tabBites++;
                         if (T(def.gaggle)) { s.gooseBites++; s.events.Add("goosebite"); }
                         if (T(def.gaze)) s.crowBites++;
