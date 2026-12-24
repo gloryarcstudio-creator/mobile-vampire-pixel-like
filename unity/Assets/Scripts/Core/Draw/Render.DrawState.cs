@@ -33,6 +33,7 @@ namespace Twilight.Core
         internal Mirage mirageD;
         internal Seine seineS;
         internal Sword swordS;   // Меч-кладенец
+        internal FernPot fernP;   // Цвет папоротника
         internal SalRocket salS;   // Потешные огни
         internal Fork forkS;   // Распутье
         internal Watch watchF;
@@ -67,7 +68,7 @@ namespace Twilight.Core
         static readonly double[][] PACK_AT = { new double[] { 14.6, 13.4 }, new double[] { 22.2, 13.4 }, new double[] { 18.4, 7.6 }, new double[] { 10.8, 17 }, new double[] { 26, 17 } };   // Призрачный караван: where the bundles sit on a camel   // Солнцелов: the middle of his lens in his sprites (sprites.js)
         static readonly JsMap<string> FIND_ARROW = new JsMap<string> { { "starshard", "#ffffff" }, { "chest", "#ffcf5a" },
             { "magnet", "#7cc4ff" }, { "scroll", "#a9d2ff" }, { "freeze", "#c8f0ff" }, { "drum", "#ffb04a" }, { "flies", "#dcff8a" },
-            { "ward", "#ff7a64" }, { "salute", "#ffb0d8" }, { "sword", "#8cf0e0" }, { "seine", "#ffe2a0" }, { "mortar", "#9ff58c" }, { "mirage", "#e0a8ff" }, { "key", "#d0844a" }, { "chalk", "#f2eedf" } };
+            { "ward", "#ff7a64" }, { "fern", "#ff8a4a" }, { "salute", "#ffb0d8" }, { "sword", "#8cf0e0" }, { "seine", "#ffe2a0" }, { "mortar", "#9ff58c" }, { "mirage", "#e0a8ff" }, { "key", "#d0844a" }, { "chalk", "#f2eedf" } };
         const double DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
         const double MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
         // low on health: potions on the field throb rose and the nearest one off screen gets an arrow ahead of every other find

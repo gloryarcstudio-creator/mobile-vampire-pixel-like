@@ -130,6 +130,7 @@ namespace Twilight.Core
         public double chalkKills = double.NaN;
         public double chalkFlung = double.NaN;
         public Mirage mirage;
+        public Fern fern; public System.Collections.Generic.List<FernPot> fernPots; public System.Collections.Generic.List<FernBud> fernQ;   // Цвет папоротника: the flower in his hand, the pots coming out of the earth, flowers about to burst
         public Salute salute; public System.Collections.Generic.List<SalRow> salRows;   // Потешные огни: the rockets in his hands, the rows of them on the ground
         public Sword sword;                                // Меч-кладенец: in his hands, or flying
         public Seine seine;                                // Невод: the net behind him
@@ -512,6 +513,7 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double fernSeq = double.NaN, fernN = double.NaN, fernTwined = double.NaN, fernBlooms = double.NaN, fernHits = double.NaN, fernKills = double.NaN, fernOuts = double.NaN, fernDug = double.NaN, fernGold = double.NaN, fernChests = double.NaN, fernBest = double.NaN, fernSnd = double.NaN;   // Цвет папоротника
         public double salSeq = double.NaN, salN = double.NaN, salSet = double.NaN, salSeen = double.NaN, salHits = double.NaN, salKills = double.NaN, salBirds = double.NaN, salBirdHits = double.NaN, salBest = double.NaN, salOoh = double.NaN;   // Потешные огни
         public double swordSeq = double.NaN, swordN = double.NaN, swordSwings = double.NaN, swordHits = double.NaN, swordFelled = double.NaN, swordShots = double.NaN, swordBest = double.NaN, swordLong = double.NaN, swordThrown = double.NaN;   // Меч-кладенец
         public double seineN = double.NaN, seineCaught = double.NaN, seineFelled = double.NaN, seineStored = double.NaN, seineGems = double.NaN, seineBest = double.NaN, seineHauls = double.NaN;   // Невод
@@ -974,6 +976,13 @@ namespace Twilight.Core
         public double most = double.NaN;
     }
 
+    // s.fern: Цвет папоротника, the flower in his hand: its number, how long it has burned, the way he keeps, how long he has looked back, how many the ferns have caught, how far he has run
+    public sealed partial class Fern { public double id = double.NaN, t = double.NaN, dx = double.NaN, dy = double.NaN, back = double.NaN, n = double.NaN, way = double.NaN, last = double.NaN, x = double.NaN, y = double.NaN; }
+    // s.fernPots: the earth opening: how long, how many coins, is there a chest, are they out
+    public sealed partial class FernPot { public double x = double.NaN, y = double.NaN, t = double.NaN, n = double.NaN; public bool big, done; }
+    // s.fernQ: a flower about to burst where a foe fell in the ferns
+    public sealed partial class FernBud { public double x = double.NaN, y = double.NaN, t = double.NaN; }
+
     // s.salute: Потешные огни, the rockets he still holds: how many, how long, walked since the last was set, where he was a step ago
     public sealed partial class Salute { public double left = double.NaN, t = double.NaN, way = double.NaN, x = double.NaN, y = double.NaN; }
     // s.salRows: a row of them on the ground: how far the fire has run, how many foes have stared at it, the Firebird over it
@@ -1247,6 +1256,7 @@ namespace Twilight.Core
         public double cometN = double.NaN;   // Хвостатая звезда: the lash that struck it last
         public double solo = double.NaN, soloA = double.NaN;   // Гусляр: the tune it is the soloist of, which way it last hopped
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
+        public double fernA = double.NaN, fernN = double.NaN, fernT = double.NaN, fernD = double.NaN, fernW = double.NaN;   // Цвет папоротника: the flower it was ahead of him with, the one that has caught it, s the ferns hold it yet, of how many, when they let go
         public double gazeT = double.NaN, gazeN = double.NaN, gazeX = double.NaN, gazeY = double.NaN, gazeE = double.NaN, birdN = double.NaN;   // Потешные огни: s it stares yet, the row it stared at last, the burst it runs to and till when no other calls it away, the row whose Firebird struck it
         public double rideCd = double.NaN, pick = double.NaN, landX = double.NaN, landY = double.NaN;   // Шальной ковёр: s to its next go, whom it slides to, where it comes down
         public double ride = double.NaN, rideI = double.NaN, rideN = double.NaN, rideT = double.NaN, rideX = double.NaN, rideY = double.NaN; public string rideP;   // …and one aboard it: the carpet's id, its seat, of how many, s left of the hop, where to, which (up, on, off, fall)

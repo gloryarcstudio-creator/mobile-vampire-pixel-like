@@ -205,7 +205,7 @@ namespace Twilight.App
         // the colours of the event bars (#evbar.tide … in the CSS: --ev)
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
-            ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
+            ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
@@ -217,6 +217,7 @@ namespace Twilight.App
             var C = CONFIG;
             EvRow ev = (stareHud(g) ?? giantHud(g) ?? beltHud(g, false)) is EvRow eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
                 : Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
+                : g.fern != null ? fernBar(g)
                 : g.salute != null ? new EvRow("salute", $"Ракеты · {g.salute.left}", g.t + C.props.salute.t - g.salute.t, C.props.salute.t)   // Потешные огни: how many he has yet to set
                 : g.salRows.Count > 0 ? saluteBar(g)
                 : g.sword != null && (g.sword.st == "up" || g.sword.st == "hold") ? new EvRow("sword", $"Меч · {g.sword.kills}", g.t + C.props.sword.t - (g.sword.st == "hold" ? g.sword.t : 0), C.props.sword.t)   // Меч-кладенец: how many it has felled, how long he holds it yet
@@ -287,6 +288,11 @@ namespace Twilight.App
         // Испытание «Дырявый пояс»: while a weapon works loose, lies on the ground (seconds till it comes home by itself) and,
         // last of all the rows (`rest`), how long the rested one strikes faster
         // Потешные огни: how many stare, of the dozen it takes for the Firebird; how long she flies
+        static EvRow fernBar(Game g)   // Цвет папоротника: how many the ferns have caught; looking back, the warning
+        {
+            var C = CONFIG.props.fern; var F = g.fern;
+            return new EvRow(F.back > 0 ? "fern bad" : "fern", F.back > 0 ? "Не оглядывайся!" : F.n < C.need ? $"Папоротник {F.n}/{C.need}" : $"Папоротник · {F.n}", g.t + C.t - F.t, C.t);
+        }
         static EvRow saluteBar(Game g)
         {
             var C = CONFIG.props.salute; var row = g.salRows.Find(r => r.lit) ?? g.salRows[0]; var last = row.pts[row.pts.Count - 1]; double all = last.d / C.cord + C.rise + C.fall;

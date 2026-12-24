@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -1023,6 +1023,84 @@ function createRenderer(canvas) {
     else if (k === 6) { const a = i / 10 * Math.PI * 2, r = 0.34 + 0.22 * Math.floor(i / 10); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a crown of ten rays
     else { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / n); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a full ball
     salVec[0] = x; salVec[1] = y;
+  }
+  // Цвет папоротника. On the ground: sprigs in his footprints, the darkness that follows him, and where in it the ferns catch
+  function fernLeaf(x, y, f, flip, al) {   // a frond by its root
+    const S = SP.fernfrond[f];
+    if (al < 1) l.globalAlpha = al;
+    l.drawImage(flip ? S.f : S.n, Math.round(x) - (flip ? S.w - 7 : 6), Math.round(y) - 23);
+    if (al < 1) l.globalAlpha = 1;
+  }
+  function fernGround(s, X, Y) {
+    const C = CONFIG.props.fern, F = s.fern;
+    for (const f of s.fx) if (f.type === 'fernsprig') {
+      const k = f.t / f.life, u = k < 0.2 ? Math.floor(k / 0.2 * 4) : k > 0.8 ? Math.floor((1 - k) / 0.2 * 4) : 4;
+      l.save(); l.beginPath(); l.rect(X(f.x) - 30, Y(f.y) - 30, 60, 31); l.clip(); fernLeaf(X(f.x), Y(f.y) + 7, u, f.flip, k > 0.8 ? (1 - k) / 0.2 : 0.9); l.restore();
+    }
+    if (!F || s.over) return;
+    const cx = X(s.hero.x), cy = Y(s.hero.y), a0 = Math.atan2(-F.dy, -F.dx), W = C.wide * PPU, up = Math.min(1, F.t / 0.4, (C.t - F.t) / 0.4 + 0.15), bad = Math.min(1, F.back / C.grace);
+    for (let i = -3; i <= 3; i++) for (let j = 0; j < 2; j++) {   // the dark at his back
+      const b = a0 + i * 0.4, d = W * (0.72 + j * 0.5) + Math.sin(s.t * 1.7 + i * 2 + j) * 3;
+      glow(cx + Math.cos(b) * d, cy + Math.sin(b) * d, 34 - Math.abs(i) * 3, bad > 0 ? 'rgba(70,4,20,A)' : 'rgba(12,8,34,A)', (0.4 - Math.abs(i) * 0.05) * up);
+    }
+    const n = 27;
+    for (let i = 0; i < n; i++) {   // little shoots along the line the ferns reach to
+      const q = (i + 0.5) / n * 2 - 1, b = a0 + q * Math.PI / 2, d = W + Math.sin(s.t * 3 + i * 1.7) * 1.5, x = Math.round(cx + Math.cos(b) * d), y = Math.round(cy + Math.sin(b) * d), z = 3 + (i * 5 % 3), al = up * (1 - Math.abs(q) * 0.35);
+      l.fillStyle = `rgba(8,26,20,${(0.6 * al).toFixed(3)})`; l.fillRect(x - 1, y - z - 1, 3, z + 2);
+      l.fillStyle = bad > 0 ? `rgba(255,${(150 - 100 * bad).toFixed(0)},80,${al.toFixed(3)})` : `rgba(150,236,110,${(0.95 * al).toFixed(3)})`; l.fillRect(x, y - z, 1, z); l.fillRect(x + (i % 2 ? 1 : -1), y - z, 1, 1);
+    }
+    for (const m of [-1, 1]) for (let i = 0; i < 9; i++) {   // and his shoulders' line: before it, behind it
+      const d = 13 + i * (W - 13) / 9, al = up * (0.75 - i * 0.06);
+      l.fillStyle = bad > 0 ? `rgba(255,90,70,${al.toFixed(3)})` : `rgba(255,214,120,${al.toFixed(3)})`; l.fillRect(Math.round(cx - F.dy * m * d), Math.round(cy + F.dx * m * d), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+    }
+  }
+  // the ferns round a foe, those behind it or those before it; the flower opening on its head; how they wilt if he looks back
+  function fernFoe(s, a, x, y, sz, front) {
+    const held = a.fernT > 0, w = held ? 0 : (s.t - a.fernW) / 0.5, D = a.fernD, u = held ? Math.min(1, (D - a.fernT) / 0.3) : 1 - w, half = Math.max(5, sz.w * 0.42), foot = y + sz.h / 2 + 1;
+    const f = Math.min(5, Math.floor(u * 5.99)), al = held ? 1 : 1 - w * w, sway = held ? Math.round(Math.sin(s.t * 9 + a.phase * 6)) : 0;
+    if (front) {
+      fernLeaf(x - half - 2, foot + 2, f, false, al); fernLeaf(x + half + 2, foot + 2, f, true, al);
+      if (sz.w > 26) { fernLeaf(x - half * 0.3, foot + 4, Math.max(0, f - 1), false, al); fernLeaf(x + half * 0.3, foot + 4, Math.max(0, f - 1), true, al); }
+      const q = held ? 1 - a.fernT / Math.min(0.42, D) : -1;
+      if (q > 0) {   // a bud, and it opens
+        const by = y - sz.h / 2 - 1;
+        l.globalCompositeOperation = 'lighter'; glow(x, by, 10 + 16 * q, 'rgba(255,110,40,A)', 0.3 + 0.5 * q); l.globalCompositeOperation = 'source-over';
+        spr('fernbloom', Math.min(2, Math.floor(q * 3)), x + sway, by - 2);
+      }
+    } else { fernLeaf(x - half * 0.55 + sway, foot - 4, f, true, al); fernLeaf(x + half * 0.55 + sway, foot - 4, f, false, al); }
+  }
+  function fernHand(s, sx, sy, fr) {   // the flower in his raised hand, cinders rising off it
+    const F = s.fern, C = CONFIG.props.fern, bad = Math.min(1, F.back / C.grace), late = F.t > C.t - 2 && Math.sin(s.t * 22) < -0.2, x = sx + (s.hero.facing < 0 ? -9 : 9) + (bad > 0 ? Math.round(Math.sin(s.t * 50)) : 0), y = sy - 9 - (fr % 2);
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 4, (24 + Math.sin(s.t * 13) * 2) * (1 - bad * 0.5), bad > 0 ? 'rgba(200,40,60,A)' : 'rgba(255,130,50,A)', late ? 0.3 : 0.6); l.globalCompositeOperation = 'source-over';
+    spr('fernflower', Math.floor(s.t * 10) % 4, x, y, false, false, late ? 0.6 : 1 - bad * 0.5);
+    for (let i = 0; i < 5; i++) { const q = (s.t * 0.9 + i / 5) % 1; l.fillStyle = q < 0.4 ? '#ffe88a' : q < 0.7 ? '#ff8a3a' : '#a02a3a'; l.fillRect(Math.round(x + Math.sin(q * 7 + i * 2.1) * (2 + q * 5) - F.dx * q * 12), Math.round(y - 6 - q * 20 - F.dy * q * 8), q < 0.3 ? 2 : 1, q < 0.3 ? 2 : 1); }
+  }
+  function fernEyes(s, X, Y) {   // eyes in the dark behind him: look back, and they are nearer
+    const F = s.fern, C = CONFIG.props.fern, a0 = Math.atan2(-F.dy, -F.dx), bad = Math.min(1, F.back / C.grace), up = Math.min(1, F.t / 0.6, (C.t - F.t) / 0.4);
+    if (up <= 0) return;
+    for (let i = 0; i < 7; i++) {
+      const c = s.t * 0.55 + i * 0.37, n = Math.floor(c), q = c - n, open = q < 0.12 || q > 0.88 ? 0 : (q > 0.46 && q < 0.5) ? 0 : q < 0.18 || q > 0.82 ? 1 : 2;
+      if (!open) continue;
+      const b = a0 + (i - 3) * 0.4 + (hash(i, n) - 0.5) * 0.4, d = (C.wide + 6 + hash(i * 3, n + 7) * 20) * PPU * (1 - bad * 0.35), x = Math.round(X(s.hero.x) + Math.cos(b) * d), y = Math.round(Y(s.hero.y) + Math.sin(b) * d), g = 3 + i % 2, h = open === 2 ? 2 + (bad > 0 ? 1 : 0) : 1;
+      glow(x, y + 1, 17, bad > 0 ? 'rgba(40,2,14,A)' : 'rgba(6,3,18,A)', 0.55 * up); glow(x, y + 1, 11, 'rgba(6,3,18,A)', 0.55 * up);
+      l.globalAlpha = up; l.fillStyle = bad > 0 ? '#ff4a5a' : i % 3 ? '#d8c4ff' : '#a8ffce';
+      for (const m of [-1, 1]) { l.fillRect(x + m * g - 1, y, 3, h); if (open === 2) l.fillRect(x + m * g - (m < 0 ? 1 : 0), y - 1, 2, 1); }   // slanted, the outer corner lower
+      l.fillStyle = '#0a0418'; if (open === 2) for (const m of [-1, 1]) l.fillRect(x + m * g, y, 1, h);
+      l.globalAlpha = 1;
+    }
+  }
+  function fernPot(s, p, X, Y) {   // the earth cracks open, light comes out of it, and the pot after it
+    const C = CONFIG.props.fern, x = X(p.x), y = Y(p.y), k = Math.min(1, p.t / C.dig), out = Math.max(0, (p.t - C.dig - 0.8) / 0.4), S = SP.fernpot[p.t % 0.5 < 0.12 ? 1 : 0], up = 1 - out;
+    const rise = Math.max(0, (k - 0.3) / 0.7), hgt = Math.round(S.h * Math.min(1, 1 - (1 - rise) * (1 - rise)) * up), W = (8 + 8 * k) * up;
+    l.fillStyle = 'rgba(20,10,8,0.85)'; l.beginPath(); l.ellipse(x, y, W + 2, (W + 2) * 0.42, 0, 0, Math.PI * 2); l.fill();
+    l.strokeStyle = 'rgba(24,14,10,0.7)'; l.lineWidth = 1;
+    for (let i = 0; i < 9; i++) { const b = i / 9 * Math.PI * 2 + 0.3, R = W + (6 + 9 * hash(i, 41)) * k * up; l.beginPath(); l.moveTo(x + Math.cos(b) * W, y + Math.sin(b) * W * 0.42); l.lineTo(x + Math.cos(b + 0.12) * R, y + Math.sin(b + 0.12) * R * 0.45); l.stroke(); }
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 6, (p.big ? 44 : 30) * k, 'rgba(255,190,70,A)', 0.65 * up);
+    for (let i = 0; i < 7; i++) { const b = (i - 3) * 0.24 + Math.sin(s.t * 2 + i) * 0.05, L = (p.big ? 46 : 30) * k * up * (0.7 + 0.3 * hash(i, 3)); l.strokeStyle = `rgba(255,214,110,${(0.4 * up).toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.moveTo(x + Math.sin(b) * 6, y - 2); l.lineTo(x + Math.sin(b) * L, y - Math.cos(b) * L); l.stroke(); }
+    l.globalCompositeOperation = 'source-over';
+    if (hgt > 0) l.drawImage(S.n, 0, 0, S.w, hgt, Math.round(x - S.w / 2 + (k < 1 ? Math.sin(s.t * 45) : 0)), Math.round(y + 3 - hgt), S.w, hgt);
+    l.fillStyle = '#4a3222'; for (let i = 0; i < 8; i++) { const b = i / 8 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(b) * (W + 1)) - 1, Math.round(y + Math.max(0, Math.sin(b)) * W * 0.42), 3, 2); }
+    if (k < 1) for (let i = 0; i < 8; i++) { const q = (p.t * 2.2 + i / 8) % 1, b = i * 2.4; l.fillStyle = i % 2 ? '#6e4c30' : '#4a3222'; l.fillRect(Math.round(x + Math.cos(b) * (4 + q * 18)), Math.round(y - Math.sin(q * Math.PI) * 14 + Math.sin(b) * 4), 2, 2); }
   }
   // on the ground: the cord from rocket to rocket (the last one's runs to his hands), what has burnt of it, the scorched holes, the
   // rings where sparks will come down
@@ -6383,6 +6461,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'fern') glow(px, py - 4, 21, 'rgba(255,110,50,A)', 0.42 + Math.sin(s.t * 6) * 0.13);
       if (p.kind === 'salute') glow(px, py + 1, 20, ['rgba(255,120,100,A)', 'rgba(120,190,255,A)', 'rgba(255,214,90,A)'][Math.floor(s.t * 1.5) % 3], 0.4 + Math.sin(s.t * 9.42) * 0.12);
       if (p.kind === 'sword') glow(px, py + 2, 21, 'rgba(110,240,224,A)', 0.36 + Math.sin(s.t * 3) * 0.13);
       if (p.kind === 'seine') glow(px, py + 1, 19, 'rgba(255,214,130,A)', 0.34 + Math.sin(s.t * 3.5) * 0.12);
@@ -6401,7 +6480,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -6671,6 +6750,7 @@ function createRenderer(canvas) {
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
     if (s.vankaN) for (const f of s.fx) if (f.type === 'vankathump') vankaThumpFx(f, X, Y); else if (f.type === 'vankaslap') vankaSlapFx(f, X, Y);
     if (s.soloN) { soloGround(s, X, Y); for (const f of s.fx) if (f.type === 'solokick') soloKickFx(f, X, Y); }   // Гусляр
+    if (s.fernN > 0) fernGround(s, X, Y);   // Цвет папоротника
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
     // Шальной ковёр: where one is about to set its riders down
@@ -7619,6 +7699,7 @@ function createRenderer(canvas) {
       const W = s.sword, sn = Math.sin(W.a), own = W.st === 'up' || W.st === 'hold';
       if (!own || !(h.fly || (s.shaft && s.shaft.ride))) actors.push({ swordS: W, x: W.x, y: own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Math.max(0, sn) * W.len) : W.st === 'fly' ? W.y + W.len * 0.4 : W.y });
     }
+    for (const p of s.fernPots) actors.push({ fernP: p, x: p.x, y: p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
     if (s.belt && s.belt.st === 'lie') actors.push({ beltS: s.belt, x: s.belt.x, y: s.belt.y });   // «Дырявый пояс»
@@ -7710,6 +7791,7 @@ function createRenderer(canvas) {
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
         if (s.salute && veil < 0.5 && !blink && !h.fly) saluteBack(s, sx, sy);   // Потешные огни
+        if (s.fern && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
@@ -8101,6 +8183,7 @@ function createRenderer(canvas) {
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
+      if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
       if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.beltS) { drawBelt(s, a.beltS, X, Y); continue; }
@@ -8532,7 +8615,10 @@ function createRenderer(canvas) {
       }
       if (d.chainBall) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
       const waxT = a.waxAt === undefined || ice ? 9 : s.t - a.waxAt;   // Восковая кукла: pricked, it goes waxen a moment
+      const ferns = a.fernT > 0 || s.t - a.fernW < 0.5;   // Цвет папоротника
+      if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, false);
       spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
       if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
       if (a.gan > 0 && !ice) gooseSigns(s, a, sx + jit, py, sz, flip);   // Гуси
       if (d.lens && (a.state === 'lift' || a.state === 'focus') && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
@@ -9452,6 +9538,9 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
+        if (s.fern) light(X(h.x) + (h.facing < 0 ? -9 : 9), Y(h.y) - 12, 78 * (1 - 0.5 * Math.min(1, s.fern.back / CONFIG.props.fern.grace)), 0.9);   // Цвет папоротника: the flower lights his way
+        for (const e of s.enemies) if (e.fernT > 0 && !e.dead) light(X(e.x), Y(e.y) - 8, e.fernT < 0.42 ? 26 : 13, e.fernT < 0.42 ? 0.85 : 0.35);
+        for (const p of s.fernPots) light(X(p.x), Y(p.y) - 6, p.big ? 60 : 42, 0.9 * Math.min(1, p.t * 3));
         for (const row of s.salRows) for (const p of row.pts) {   // Потешные огни light up the night
           const C = CONFIG.props.salute, z = C.high * PPU;
           if (p.t < 0) light(X(p.x), Y(p.y) - 8, 14, 0.35);
@@ -9539,6 +9628,7 @@ function createRenderer(canvas) {
           else if (f.type === 'glassbreak') light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'sewheap') light(X(f.x), Y(f.y), 26 + Math.min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'fernburst') light(X(f.x), Y(f.y) - 6, 46, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
@@ -9611,6 +9701,7 @@ function createRenderer(canvas) {
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
     if (s.soloN) for (const e of s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
     if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
+    if (s.fern && !s.over) fernEyes(s, X, Y);   // Цвет папоротника
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
@@ -10110,6 +10201,23 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(255,255,255,${(0.85 * a).toFixed(3)})`; l.fillRect(px, py - hgt - 3, 1, hgt + 3);
         }
         l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'fernlit') {   // Цвет папоротника: it lights up in his hand: leaves spring up in a ring
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 6, 20 + 46 * k, 'rgba(255,130,50,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, d = 8 + 34 * Math.sqrt(k), x = cx + Math.cos(a) * d, y = cy + 4 + Math.sin(a) * d * 0.7; l.fillStyle = i % 2 ? `rgba(186,242,126,${(1 - k).toFixed(3)})` : `rgba(255,178,58,${(1 - k).toFixed(3)})`; l.fillRect(Math.round(x), Math.round(y), 2, 2); l.fillRect(Math.round(x), Math.round(y) - 2, 1, 2); }
+      } else if (f.type === 'fernout') {   // …it goes out: smoke, a few dead petals coming down
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 10;
+        for (let i = 0; i < 9; i++) { const a = hash(i, 71) * 6.28, d = 4 + 16 * k * (0.5 + hash(i, 72)); l.fillStyle = `rgba(${i % 2 ? '70,60,84' : '110,98,120'},${(0.55 * (1 - k)).toFixed(3)})`; const w = Math.round(3 + 4 * k); l.fillRect(Math.round(cx + Math.cos(a) * d - w / 2), Math.round(cy - 22 * k + Math.sin(a) * d * 0.6 - w / 2), w, w); }
+        for (let i = 0; i < 7; i++) { l.fillStyle = i % 2 ? `rgba(150,40,60,${(1 - k).toFixed(3)})` : `rgba(90,30,50,${(1 - k).toFixed(3)})`; l.fillRect(Math.round(cx + (i - 3) * 4 + Math.sin(k * 8 + i) * 3), Math.round(cy + 18 * k + hash(i, 73) * 6), 2, 1); }
+      } else if (f.type === 'fernburst') {   // …and a flower of fire on a foe: open, and its petals fly
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, Q = CONFIG.props.fern.squash, R1 = f.r * PPU, q = Math.min(1, k / 0.5), e = 1 - (1 - q) * (1 - q);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, R1 * (0.7 + 0.3 * e), 'rgba(220,70,20,A)', 0.42 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        if (q < 1) { l.strokeStyle = `rgba(255,190,90,${(0.8 * (1 - q)).toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 6, R1 * (0.35 + 0.65 * e), R1 * (0.35 + 0.65 * e) * Q, 0, 0, Math.PI * 2); l.stroke(); }
+        if (k < 0.62) spr('fernbloom', Math.min(5, 2 + Math.floor(k * 9)), cx, cy - 2, f.n % 2 === 1, false, k < 0.4 ? 1 : 1 - (k - 0.4) / 0.25);
+        for (let i = 0; i < 9; i++) {
+          const a = i / 9 * Math.PI * 2 + f.n, d = R1 * (0.3 + 0.95 * e), z = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 9, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * Q - z);
+          l.globalAlpha = Math.min(1, (1 - k) * 1.8); l.fillStyle = '#8a1236'; l.fillRect(x - 1, y - 1, 4, 3); l.fillStyle = i % 2 ? '#ff6a2a' : '#ffb23a'; l.fillRect(x, y - 1, 2, 2); l.globalAlpha = 1;
+        }
       } else if (f.type === 'seineburst') {   // …and bursts: a golden ring, the torn strands and the corks fly, how many it held
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, Q = CONFIG.props.seine.squash, R1 = f.r * PPU, q = Math.min(1, k / 0.4), R = R1 * (0.4 + 0.95 * Math.sqrt(q));
         if (k < 0.3) { l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, R1 * 1.3, 'rgba(255,205,100,A)', 0.9 * (1 - k / 0.3)); l.globalCompositeOperation = 'source-over'; }

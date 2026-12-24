@@ -46,6 +46,16 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     for (const G of s.gaggles) if (G.id % 3 && G.st !== 'flee' && G.st !== 'rest') for (const e of s.enemies) if (e.gan === G.id && !e.dead) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
     if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
   }
+  if (s.fern && !h.fly) {   // Цвет папоротника: he keeps his way, winding; of four flowers he glances back with one (not for long enough) and turns right round with another
+    const F = s.fern, a = Math.atan2(F.dy, F.dx) + Math.sin(s.t * 0.9) * 0.5, k = (F.id % 4 === 1 && F.t > 3 && F.t < 3.25) || (F.id % 4 === 3 && F.t > 4) ? -1 : 1;
+    return { x: Math.cos(a) * k, y: Math.sin(a) * k };
+  }
+  for (const p of s.pickups) if (p.kind === 'fern' && !h.fly && Math.hypot(p.x - h.x, p.y - h.y) < 140) { const d = Math.hypot(p.x - h.x, p.y - h.y) || 1; return { x: (p.x - h.x) / d, y: (p.y - h.y) / d }; }
+  if (s.fernN > 0 && !h.fly) {   // …and after the first flower he makes for lanterns in sight, for more
+    let b = null, bd = 220;
+    for (const p of s.props) if (!p.dead) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
+    if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
+  }
   if (!h.fly) for (const e of s.enemies) {   // Каменная тура: of three he steps off the lane of two and stands in the way of the third; he walks onto the line of one ready to slide
     if (e.dead || e.rankCd === undefined) continue;
     const dx = e.x - h.x, dy = e.y - h.y;

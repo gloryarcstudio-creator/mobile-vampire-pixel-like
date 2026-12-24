@@ -46,6 +46,7 @@ namespace Twilight.Core
           var W = s.sword; double sn = Sin(W.a); bool own = W.st == "up" || W.st == "hold";
           if (!own || !(h.fly != null || (s.shaft != null && s.shaft.ride != null))) actors.Add(new Foe { swordS = W, x = W.x, y = own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Max(0, sn) * W.len) : W.st == "fly" ? W.y + W.len * 0.4 : W.y });
         }
+        foreach (var p in s.fernPots) actors.Add(new Foe { fernP = p, x = p.x, y = p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
         if (s.seine != null) actors.Add(new Foe { seineS = s.seine, x = s.seine.x, y = s.seine.st == "cast" ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
         if (T(s.mirage)) actors.Add(new Foe { mirageD = s.mirage, x = s.mirage.x, y = s.mirage.y });
         if (s.belt != null && s.belt.st == "lie") actors.Add(new Foe { beltS = s.belt, x = s.belt.x, y = s.belt.y });   // «Дырявый пояс»
@@ -143,6 +144,7 @@ namespace Twilight.Core
             if (aloft) mortarTub(s, sx, sy, true);
             if (veil < 0.5) heroCrown(s, sx, sy);
             if (s.salute != null && veil < 0.5 && !blink && h.fly == null) saluteBack(s, sx, sy);   // Потешные огни
+            if (s.fern != null && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
             if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
             poiseRing(s, sx, sy, false);
             wardBerries(s, X, Y, false);
@@ -478,6 +480,7 @@ namespace Twilight.Core
           if (T(a.pendB)) { drawPend(s, a.pendB, X, Y); return; }
           if (a.seineS != null) { drawSeine(s, a.seineS, X, Y); return; }
           if (a.salS != null) { drawRocket(s, a.salS, X, Y); return; }
+          if (a.fernP != null) { fernPot(s, a.fernP, X, Y); return; }   // Цвет папоротника
           if (a.swordS != null) { drawSword(s, a.swordS, X, Y); return; }
           if (T(a.mirageD)) { drawMirage(s, a.mirageD, X, Y); return; }
           if (a.beltS != null) { drawBelt(s, a.beltS, X, Y); return; }
@@ -909,7 +912,10 @@ namespace Twilight.Core
           }
           if (T(d.chainBall)) convictBall(a, X, Y, sx + jit, py, (double)sz.h / 2, flip, false);
           double waxT = double.IsNaN(a.waxAt) || ice ? 9 : s.t - a.waxAt;   // Восковая кукла: pricked, it goes waxen a moment
+          bool ferns = a.fernT > 0 || s.t - a.fernW < 0.5;   // Цвет папоротника
+          if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, false);
           spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
+          if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
           if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
           if (a.gan > 0 && !ice) gooseSigns(s, a, sx + jit, py, sz, flip);   // Гуси
           if (T(d.lens) && (a.state == "lift" || a.state == "focus") && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it

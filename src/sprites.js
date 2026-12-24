@@ -7985,6 +7985,83 @@ function mkSeine(f) {
   if (f) for (const [x, y] of [[6, 8], [5, 9], [4, 10], [11, 7]]) PF.px(p, x, y, '#ffffff');
   return PF.outline(p);
 }
+// Цвет папоротника. `fern`: the plant by a broken lantern, its flower alight. `fernflower`: the flower in his hand, f flickers.
+// `fernfrond`: a leaf uncurling out of the ground, f 0 a tight fiddlehead … 5 spread; it leans right. `fernbloom`: the flower of
+// fire on a foe, f 0 a bud … 5 wide open. `fernpot`: the pot of gold that comes out of the earth (f 1: it glints)
+const FERN_LEAF = ['#0f3a26', '#1f6a3a', '#38964a', '#6cc858', '#baf27e'];
+const FERN_FIRE = ['#8a1236', '#d42a2e', '#ff6a2a', '#ffb23a', '#ffe88a', '#fffbe4'];
+function fernFrond(p, x0, y0, L, lean, u) {   // L long, bending over by `lean`, u of it uncurled (0…1)
+  const put = (x, y, c) => PF.px(p, Math.round(x), Math.round(y), c), side = lean < 0 ? -1 : 1, pts = [];
+  let x = x0, y = y0, a = -Math.PI / 2 + lean * 0.12;
+  for (let q = 0; q <= L * u; q += 0.5) { pts.push([x, y, a, q / L]); a += lean * 1.15 / L * (0.3 + q / L); x += Math.cos(a) * 0.5; y += Math.sin(a) * 0.5; }
+  for (const [i, [px, py, pa, q]] of pts.entries()) if (i % 6 === 3 && q > 0.14) {   // the leaflets, in pairs, longest a third of the way up
+    const w = L * 0.27 * Math.sin(Math.PI * Math.pow(1 - q, 0.8)) * Math.min(1, (u - q) * 5) + 0.6;
+    for (const m of [-1, 1]) for (let r = 1; r <= w; r += 0.7) {
+      const b = pa + m * (1.05 - r * 0.04);
+      put(px + Math.cos(b) * r, py + Math.sin(b) * r, FERN_LEAF[Math.min(4, (m * side < 0 ? 3 : 2) + (r > w - 1.2 ? 1 : 0))]);
+    }
+  }
+  for (const [px, py, , q] of pts) put(px, py, FERN_LEAF[q < 0.25 ? 1 : 2]);
+  if (u < 1) {   // the rest still rolled up in a knob
+    const R = 1.5 + (1 - u) * 1.8, cx = x + side * R * 0.7, cy = y - R * 0.4;
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.hypot(dx, dy); if (d <= R + 0.3) put(cx + dx, cy + dy, FERN_LEAF[d < 0.7 ? 1 : R > 2 && d > 1 && d < 2 && dx * side < 1 ? 1 : dx * side + dy < 0 ? 4 : dx * side + dy < 2 ? 3 : 2]); }
+  }
+}
+// petals of flame round cx, cy: each [angle, length], `w` how wide, `sq` flattened from above; hot in the middle, crimson at the tips
+function fernPetals(p, cx, cy, petals, w, sq, core) {
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const dx = x - cx, dy = (y - cy) / sq, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    let k = d <= core ? d / core * 0.3 : 9;
+    for (const [b, L] of petals) {
+      let v = Math.abs(a - b) % (Math.PI * 2); if (v > Math.PI) v = Math.PI * 2 - v;
+      if (v > 1.3) continue;
+      const f = d * Math.cos(v), g = d * Math.sin(v), half = w * Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, f / L)), 0.7));
+      if (f <= L && g <= half + 0.35) k = Math.min(k, f / L * 0.85 + g / (half + 0.8) * 0.25);
+    }
+    if (k < 2) PF.px(p, x, y, FERN_FIRE[Math.max(0, 5 - Math.floor(k * 6))]);
+  }
+}
+function mkFernFrond(f) {
+  const p = PF.create(29, 25);
+  fernFrond(p, 6, 23, 25, 1.5, [0.12, 0.3, 0.5, 0.7, 0.87, 1][f]);
+  return PF.outline(p);
+}
+function mkFernFlower(f) {
+  const p = PF.create(17, 21), up = -Math.PI / 2, j = [0, 0.7, -0.4, 0.4][f], q = [0, 0.09, 0, -0.09][f];
+  for (let y = 11; y < 20; y++) PF.px(p, 8 + (y > 16 ? -1 : 0), y, FERN_LEAF[y % 3 ? 2 : 3]);
+  for (const [x, y, c] of [[6, 16, 3], [5, 15, 4], [4, 15, 3], [9, 14, 2], [10, 13, 3], [11, 13, 2], [7, 16, 2]]) PF.px(p, x, y, FERN_LEAF[c]);
+  PF.outline(p);
+  fernPetals(p, 8, 9, [[up + q, 8 + j], [up - 0.85 + q, 7 - j * 0.6], [up + 0.85 + q, 7 + j * 0.5], [up - 1.7, 5.6 + j * 0.5], [up + 1.7, 5.6 - j * 0.5]], 2.1, 1, 2.2);
+  return p;
+}
+function mkFernBloom(f) {
+  const p = PF.create(29, 25), k = [0.3, 0.5, 0.72, 0.9, 1, 1.06][f], up = -Math.PI / 2, L = [];
+  const n = 7, open = Math.min(1, f / 3);
+  for (let i = 0; i < n; i++) { const b = (i - (n - 1) / 2) / n * Math.PI * 2 * (0.25 + 0.75 * open); L.push([up + b, 13 * k * (1 - (1 - open) * Math.abs(b) * 0.25)]); }
+  fernPetals(p, 14, 12 + (1 - open) * 4, L, 1.4 + 1.7 * k, 0.86, 2.4 + 1.4 * k);
+  return PF.outline(p);
+}
+function mkFern(f) {
+  const p = PF.create(33, 24);
+  fernFrond(p, 17, 22, 19, 1.7, 1); fernFrond(p, 15, 22, 19, -1.7, 1);
+  fernFrond(p, 17, 22, 12, 2.6, 1); fernFrond(p, 15, 22, 12, -2.6, 1);
+  for (let y = 10; y < 22; y++) PF.px(p, 16, y, FERN_LEAF[y % 3 ? 2 : 3]);
+  PF.outline(p);
+  const up = -Math.PI / 2, j = f ? 0.8 : 0;
+  fernPetals(p, 16, 9, [[up, 8 + j], [up - 0.85, 6.6 - j * 0.6], [up + 0.85, 6.6 + j * 0.4], [up - 1.7, 5], [up + 1.7, 5]], 2, 1, 2.1);
+  return p;
+}
+const FERN_CLAY = ['#3a1a12', '#6e3420', '#a2552f', '#cf8448', '#f0b878'];
+function mkFernPot(f) {
+  const p = PF.create(25, 23), G = ['#8a5a10', '#d89a20', '#ffd24a', '#fff2a8'];
+  PF.ellipse(p, 12, 15.5, 8.6, 6.4, FERN_CLAY, { bias: 0.2 });
+  for (let x = 6; x <= 18; x++) { PF.px(p, x, 9, FERN_CLAY[x < 11 ? 4 : x < 15 ? 3 : 2]); PF.px(p, x, 10, FERN_CLAY[x < 11 ? 3 : x < 15 ? 2 : 1]); }
+  for (let x = 5; x <= 19; x++) if (x % 3) PF.px(p, x, 15, x < 13 ? '#ffe0a0' : '#c89a5a');   // a painted band
+  PF.outline(p);
+  for (const [x, y] of [[8, 7], [12, 6], [16, 7], [10, 5], [14, 4], [12, 3]]) for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(dx) + Math.abs(dy) * 1.4 <= 2.4) PF.px(p, x + dx, y + dy, G[dy < 0 ? 3 : dx < 0 ? 2 : dy > 0 ? 0 : 1]);
+  if (f) for (const [x, y] of [[12, 1], [12, 0], [12, 2], [11, 1], [13, 1]]) PF.px(p, x, y, '#ffffff');
+  return p;
+}
 // Потешные огни. `salute`: the bundle as it lies by a broken lantern, three rockets tied with a ribbon (f 1: a spark on a fuse).
 // `rocket`: one stuck in the ground on its stick, f its colour. `firebird`: Жар-птица in flight, facing right, f the beat of her wings
 const SAL_PAINT = [['#6a161c', '#c42c34', '#ff6a55', '#ffd0a0'], ['#1a2c74', '#345fd2', '#74b8ff', '#e2f4ff'], ['#74460e', '#cc8a1c', '#ffcf46', '#fff4b8'], ['#12523a', '#269a58', '#84ea86', '#ecffd0'], ['#46197a', '#8640cc', '#cc92ff', '#f6e4ff'], ['#74124c', '#d03a84', '#ff92c0', '#ffe4f0'], ['#742008', '#e25a16', '#ffa836', '#fff2b8']];
@@ -9111,6 +9188,11 @@ const SPRITES = {
   cometStar: { n: 4, make: mkCometStar },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
+  fern:      { n: 2, make: mkFern },
+  fernflower: { n: 4, make: mkFernFlower },
+  fernfrond: { n: 6, make: mkFernFrond },
+  fernbloom: { n: 6, make: mkFernBloom },
+  fernpot:   { n: 2, make: mkFernPot },
   salute:    { n: 2, make: mkSalute },
   rocket:    { n: 7, make: mkRocket },
   firebird:  { n: 4, make: mkFirebird },

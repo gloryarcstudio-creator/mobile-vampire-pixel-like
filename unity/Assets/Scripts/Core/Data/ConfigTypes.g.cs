@@ -809,6 +809,7 @@ namespace Twilight.Core
         public CfgPropsKey key;
         public CfgPropsChalk chalk;
         public CfgPropsMortar mortar;
+        public CfgPropsFern fern;
         public CfgPropsSeine seine;
         public CfgPropsSalute salute;
         public CfgPropsSword sword;
@@ -898,6 +899,31 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double daze = double.NaN;
         public double grace = double.NaN;
+    }
+
+    public sealed partial class CfgPropsFern
+    {
+        public double t = double.NaN;
+        public double ease = double.NaN;
+        public double look = double.NaN;
+        public double grace = double.NaN;
+        public double ahead = double.NaN;
+        public double wide = double.NaN;
+        public double hold = double.NaN;
+        public double elite = double.NaN;
+        public double dmg = double.NaN;
+        public double r = double.NaN;
+        public double splash = double.NaN;
+        public double squash = double.NaN;
+        public double fuse = double.NaN;
+        public double kb = double.NaN;
+        public double[] part;
+        public double far = double.NaN;
+        public double dig = double.NaN;
+        public double per = double.NaN;
+        public double most = double.NaN;
+        public double[] gold;
+        public double need = double.NaN;
     }
 
     public sealed partial class CfgPropsSeine

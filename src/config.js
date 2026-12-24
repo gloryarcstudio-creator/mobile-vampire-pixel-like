@@ -358,7 +358,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 5], ['salute', 6], ['sword', 6], ['seine', 6], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 14], ['gem', 5], ['chalk', 5], ['magnet', 6], ['scroll', 6], ['freeze', 6], ['key', 5], ['drum', 6], ['flies', 6]],
+           drops: [['coin', 5], ['fern', 6], ['salute', 6], ['sword', 6], ['seine', 6], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 13], ['gem', 5], ['chalk', 5], ['magnet', 5], ['scroll', 5], ['freeze', 5], ['key', 5], ['drum', 5], ['flies', 5]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -395,6 +395,17 @@ const CONFIG = {
            // he fights at `arms` of his pace: a first draft with the weapons at full pace cleared the ground beneath him, and he
            // came down on 1.3 foes a landing; now they gather under him, 13 a landing
            mortar: { t: 6, up: 0.45, lift: 17, speed: 1.35, gather: 2.5, arms: 0.3, warn: 2, down: 0.25, r: 42, squash: 0.7, dmg: 45, kb: 240, daze: 1.2, grace: 0.8 },
+           // Цвет папоротника: the fern flower of the old tales burns in his hand for `t` s, and whoever carries it must not look
+           // back. It keeps his way, which follows where he runs (`ease` a second): step against it (the cosine under `look`) for
+           // longer than `grace` s in all, and the flower goes out, the ferns let go. Plain foes and elites that were before him,
+           // within `ahead`, and are left behind within `wide` of him are caught by ferns: rooted `hold` s (an elite `elite` of
+           // it), no bites, then a flower of fire bursts on them: `dmg` (× the foes' health growth) and `splash` of it to all
+           // within `r`, guardians too; one felled in the ferns bursts at once (`fuse`). The crowd right in his way (nearer than
+           // part[0], within part[1] to a side) gives way at part[2] a second (an elite at half that). When the time is out and he has
+           // not looked back, the earth opens `far` before him (`dig` s): a coin of `gold` for every `per` caught, `most` at most,
+           // and from `need` on a chest. A fresh flower winds the time back
+           fern: { t: 12, ease: 2.4, look: -0.25, grace: 0.4, ahead: 90, wide: 46, hold: 1.1, elite: 0.6, dmg: 34, r: 20, splash: 0.5, squash: 0.75, fuse: 0.12, kb: 60, part: [42, 18, 60],
+                   far: 58, dig: 0.9, per: 4, most: 8, gold: [2, 4], need: 20 },
            // Невод: the hero casts a fishing net (`fly` s in the air) round the thickest knot of foes within `cast`, `open` wide,
            // and for `t` s drags it behind him on a rope `rope` long (cast further, it is hauled in at `reel` a second); it slides
            // on a little when he turns (`drag`: how soon it stops). Any plain foe no bigger than `big` that touches it is tangled
@@ -2712,6 +2723,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
+  fern: { run: true, text: 'Цвет папоротника: беги и не оглядывайся. Кого оставишь за спиной, того оплетёт папоротник и обожжёт огненный цветок. Оглянешься, и цвет погаснет, а добежишь до конца, и откроется клад' },
   salute: { run: true, text: 'Потешные огни! Беги вокруг толпы: за тобой встанут семь ракет, а потом шнур догорит сам. Враги сбегутся поглазеть, и на них посыплются искры. Соберёшь двенадцать зрителей, и прилетит Жар-птица' },
   sword: { run: true, text: 'Меч-кладенец рубит туда, куда ты идёшь, а каждый третий раз кругом. Срубленные враги удлиняют клинок, чужие выстрелы он рассекает. Под конец меч улетит по светлой полосе перед тобой' },
   seine: { run: true, text: 'Невод тянется за тобой: обойди толпу, чтобы сеть прошла сквозь неё. Удары по пойманным копятся в сети, а потом она лопается, и всё достаётся каждому, кто в ней и рядом' },
@@ -2914,6 +2926,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120, maps: ['forest'] },
+  noLook: { name: 'Без оглядки', text: 'Оплети 25 врагов одним цветком папоротника', stat: 'fernBest', goal: 25, gold: 120 },
   firebird: { name: 'Жар-птица', text: 'Собери 40 зрителей на одни потешные огни', stat: 'salBest', goal: 40, gold: 120 },
   bigSwing: { name: 'Богатырская сеча', text: 'Сруби 40 врагов одним мечом-кладенцом', stat: 'swordBest', goal: 40, gold: 120 },
   bigCatch: { name: 'Богатый улов', text: 'Удержи в неводе сразу 25 врагов', stat: 'seineBest', goal: 25, gold: 120 },

@@ -174,7 +174,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.salute{--ev:#ffb0d8}#evbar.salute.bird{--ev:#ffb03a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.giant{--ev:#b8e07a}#evbar.giant.set{--ev:#ffd54a}#evbar.giant.lean{--ev:#ff8a4a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.barkhan{--ev:#ffd488}#evbar.hut{--ev:#ffc86a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.fern{--ev:#8be06a}#evbar.fern.bad{--ev:#ff5a5a}#evbar.salute{--ev:#ffb0d8}#evbar.salute.bird{--ev:#ffb03a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.giant{--ev:#b8e07a}#evbar.giant.set{--ev:#ffd54a}#evbar.giant.lean{--ev:#ff8a4a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.barkhan{--ev:#ffd488}#evbar.hut{--ev:#ffc86a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1124,7 +1124,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 5], ['salute', 6], ['sword', 6], ['seine', 6], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 14], ['gem', 5], ['chalk', 5], ['magnet', 6], ['scroll', 6], ['freeze', 6], ['key', 5], ['drum', 6], ['flies', 6]],
+           drops: [['coin', 5], ['fern', 6], ['salute', 6], ['sword', 6], ['seine', 6], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 13], ['gem', 5], ['chalk', 5], ['magnet', 5], ['scroll', 5], ['freeze', 5], ['key', 5], ['drum', 5], ['flies', 5]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -1161,6 +1161,17 @@ const CONFIG = {
            // he fights at `arms` of his pace: a first draft with the weapons at full pace cleared the ground beneath him, and he
            // came down on 1.3 foes a landing; now they gather under him, 13 a landing
            mortar: { t: 6, up: 0.45, lift: 17, speed: 1.35, gather: 2.5, arms: 0.3, warn: 2, down: 0.25, r: 42, squash: 0.7, dmg: 45, kb: 240, daze: 1.2, grace: 0.8 },
+           // Цвет папоротника: the fern flower of the old tales burns in his hand for `t` s, and whoever carries it must not look
+           // back. It keeps his way, which follows where he runs (`ease` a second): step against it (the cosine under `look`) for
+           // longer than `grace` s in all, and the flower goes out, the ferns let go. Plain foes and elites that were before him,
+           // within `ahead`, and are left behind within `wide` of him are caught by ferns: rooted `hold` s (an elite `elite` of
+           // it), no bites, then a flower of fire bursts on them: `dmg` (× the foes' health growth) and `splash` of it to all
+           // within `r`, guardians too; one felled in the ferns bursts at once (`fuse`). The crowd right in his way (nearer than
+           // part[0], within part[1] to a side) gives way at part[2] a second (an elite at half that). When the time is out and he has
+           // not looked back, the earth opens `far` before him (`dig` s): a coin of `gold` for every `per` caught, `most` at most,
+           // and from `need` on a chest. A fresh flower winds the time back
+           fern: { t: 12, ease: 2.4, look: -0.25, grace: 0.4, ahead: 90, wide: 46, hold: 1.1, elite: 0.6, dmg: 34, r: 20, splash: 0.5, squash: 0.75, fuse: 0.12, kb: 60, part: [42, 18, 60],
+                   far: 58, dig: 0.9, per: 4, most: 8, gold: [2, 4], need: 20 },
            // Невод: the hero casts a fishing net (`fly` s in the air) round the thickest knot of foes within `cast`, `open` wide,
            // and for `t` s drags it behind him on a rope `rope` long (cast further, it is hauled in at `reel` a second); it slides
            // on a little when he turns (`drag`: how soon it stops). Any plain foe no bigger than `big` that touches it is tangled
@@ -3478,6 +3489,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
+  fern: { run: true, text: 'Цвет папоротника: беги и не оглядывайся. Кого оставишь за спиной, того оплетёт папоротник и обожжёт огненный цветок. Оглянешься, и цвет погаснет, а добежишь до конца, и откроется клад' },
   salute: { run: true, text: 'Потешные огни! Беги вокруг толпы: за тобой встанут семь ракет, а потом шнур догорит сам. Враги сбегутся поглазеть, и на них посыплются искры. Соберёшь двенадцать зрителей, и прилетит Жар-птица' },
   sword: { run: true, text: 'Меч-кладенец рубит туда, куда ты идёшь, а каждый третий раз кругом. Срубленные враги удлиняют клинок, чужие выстрелы он рассекает. Под конец меч улетит по светлой полосе перед тобой' },
   seine: { run: true, text: 'Невод тянется за тобой: обойди толпу, чтобы сеть прошла сквозь неё. Удары по пойманным копятся в сети, а потом она лопается, и всё достаётся каждому, кто в ней и рядом' },
@@ -3680,6 +3692,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120, maps: ['forest'] },
+  noLook: { name: 'Без оглядки', text: 'Оплети 25 врагов одним цветком папоротника', stat: 'fernBest', goal: 25, gold: 120 },
   firebird: { name: 'Жар-птица', text: 'Собери 40 зрителей на одни потешные огни', stat: 'salBest', goal: 40, gold: 120 },
   bigSwing: { name: 'Богатырская сеча', text: 'Сруби 40 врагов одним мечом-кладенцом', stat: 'swordBest', goal: 40, gold: 120 },
   bigCatch: { name: 'Богатый улов', text: 'Удержи в неводе сразу 25 врагов', stat: 'seineBest', goal: 25, gold: 120 },
@@ -11925,6 +11938,83 @@ function mkSeine(f) {
   if (f) for (const [x, y] of [[6, 8], [5, 9], [4, 10], [11, 7]]) PF.px(p, x, y, '#ffffff');
   return PF.outline(p);
 }
+// Цвет папоротника. `fern`: the plant by a broken lantern, its flower alight. `fernflower`: the flower in his hand, f flickers.
+// `fernfrond`: a leaf uncurling out of the ground, f 0 a tight fiddlehead … 5 spread; it leans right. `fernbloom`: the flower of
+// fire on a foe, f 0 a bud … 5 wide open. `fernpot`: the pot of gold that comes out of the earth (f 1: it glints)
+const FERN_LEAF = ['#0f3a26', '#1f6a3a', '#38964a', '#6cc858', '#baf27e'];
+const FERN_FIRE = ['#8a1236', '#d42a2e', '#ff6a2a', '#ffb23a', '#ffe88a', '#fffbe4'];
+function fernFrond(p, x0, y0, L, lean, u) {   // L long, bending over by `lean`, u of it uncurled (0…1)
+  const put = (x, y, c) => PF.px(p, Math.round(x), Math.round(y), c), side = lean < 0 ? -1 : 1, pts = [];
+  let x = x0, y = y0, a = -Math.PI / 2 + lean * 0.12;
+  for (let q = 0; q <= L * u; q += 0.5) { pts.push([x, y, a, q / L]); a += lean * 1.15 / L * (0.3 + q / L); x += Math.cos(a) * 0.5; y += Math.sin(a) * 0.5; }
+  for (const [i, [px, py, pa, q]] of pts.entries()) if (i % 6 === 3 && q > 0.14) {   // the leaflets, in pairs, longest a third of the way up
+    const w = L * 0.27 * Math.sin(Math.PI * Math.pow(1 - q, 0.8)) * Math.min(1, (u - q) * 5) + 0.6;
+    for (const m of [-1, 1]) for (let r = 1; r <= w; r += 0.7) {
+      const b = pa + m * (1.05 - r * 0.04);
+      put(px + Math.cos(b) * r, py + Math.sin(b) * r, FERN_LEAF[Math.min(4, (m * side < 0 ? 3 : 2) + (r > w - 1.2 ? 1 : 0))]);
+    }
+  }
+  for (const [px, py, , q] of pts) put(px, py, FERN_LEAF[q < 0.25 ? 1 : 2]);
+  if (u < 1) {   // the rest still rolled up in a knob
+    const R = 1.5 + (1 - u) * 1.8, cx = x + side * R * 0.7, cy = y - R * 0.4;
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.hypot(dx, dy); if (d <= R + 0.3) put(cx + dx, cy + dy, FERN_LEAF[d < 0.7 ? 1 : R > 2 && d > 1 && d < 2 && dx * side < 1 ? 1 : dx * side + dy < 0 ? 4 : dx * side + dy < 2 ? 3 : 2]); }
+  }
+}
+// petals of flame round cx, cy: each [angle, length], `w` how wide, `sq` flattened from above; hot in the middle, crimson at the tips
+function fernPetals(p, cx, cy, petals, w, sq, core) {
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const dx = x - cx, dy = (y - cy) / sq, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    let k = d <= core ? d / core * 0.3 : 9;
+    for (const [b, L] of petals) {
+      let v = Math.abs(a - b) % (Math.PI * 2); if (v > Math.PI) v = Math.PI * 2 - v;
+      if (v > 1.3) continue;
+      const f = d * Math.cos(v), g = d * Math.sin(v), half = w * Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, f / L)), 0.7));
+      if (f <= L && g <= half + 0.35) k = Math.min(k, f / L * 0.85 + g / (half + 0.8) * 0.25);
+    }
+    if (k < 2) PF.px(p, x, y, FERN_FIRE[Math.max(0, 5 - Math.floor(k * 6))]);
+  }
+}
+function mkFernFrond(f) {
+  const p = PF.create(29, 25);
+  fernFrond(p, 6, 23, 25, 1.5, [0.12, 0.3, 0.5, 0.7, 0.87, 1][f]);
+  return PF.outline(p);
+}
+function mkFernFlower(f) {
+  const p = PF.create(17, 21), up = -Math.PI / 2, j = [0, 0.7, -0.4, 0.4][f], q = [0, 0.09, 0, -0.09][f];
+  for (let y = 11; y < 20; y++) PF.px(p, 8 + (y > 16 ? -1 : 0), y, FERN_LEAF[y % 3 ? 2 : 3]);
+  for (const [x, y, c] of [[6, 16, 3], [5, 15, 4], [4, 15, 3], [9, 14, 2], [10, 13, 3], [11, 13, 2], [7, 16, 2]]) PF.px(p, x, y, FERN_LEAF[c]);
+  PF.outline(p);
+  fernPetals(p, 8, 9, [[up + q, 8 + j], [up - 0.85 + q, 7 - j * 0.6], [up + 0.85 + q, 7 + j * 0.5], [up - 1.7, 5.6 + j * 0.5], [up + 1.7, 5.6 - j * 0.5]], 2.1, 1, 2.2);
+  return p;
+}
+function mkFernBloom(f) {
+  const p = PF.create(29, 25), k = [0.3, 0.5, 0.72, 0.9, 1, 1.06][f], up = -Math.PI / 2, L = [];
+  const n = 7, open = Math.min(1, f / 3);
+  for (let i = 0; i < n; i++) { const b = (i - (n - 1) / 2) / n * Math.PI * 2 * (0.25 + 0.75 * open); L.push([up + b, 13 * k * (1 - (1 - open) * Math.abs(b) * 0.25)]); }
+  fernPetals(p, 14, 12 + (1 - open) * 4, L, 1.4 + 1.7 * k, 0.86, 2.4 + 1.4 * k);
+  return PF.outline(p);
+}
+function mkFern(f) {
+  const p = PF.create(33, 24);
+  fernFrond(p, 17, 22, 19, 1.7, 1); fernFrond(p, 15, 22, 19, -1.7, 1);
+  fernFrond(p, 17, 22, 12, 2.6, 1); fernFrond(p, 15, 22, 12, -2.6, 1);
+  for (let y = 10; y < 22; y++) PF.px(p, 16, y, FERN_LEAF[y % 3 ? 2 : 3]);
+  PF.outline(p);
+  const up = -Math.PI / 2, j = f ? 0.8 : 0;
+  fernPetals(p, 16, 9, [[up, 8 + j], [up - 0.85, 6.6 - j * 0.6], [up + 0.85, 6.6 + j * 0.4], [up - 1.7, 5], [up + 1.7, 5]], 2, 1, 2.1);
+  return p;
+}
+const FERN_CLAY = ['#3a1a12', '#6e3420', '#a2552f', '#cf8448', '#f0b878'];
+function mkFernPot(f) {
+  const p = PF.create(25, 23), G = ['#8a5a10', '#d89a20', '#ffd24a', '#fff2a8'];
+  PF.ellipse(p, 12, 15.5, 8.6, 6.4, FERN_CLAY, { bias: 0.2 });
+  for (let x = 6; x <= 18; x++) { PF.px(p, x, 9, FERN_CLAY[x < 11 ? 4 : x < 15 ? 3 : 2]); PF.px(p, x, 10, FERN_CLAY[x < 11 ? 3 : x < 15 ? 2 : 1]); }
+  for (let x = 5; x <= 19; x++) if (x % 3) PF.px(p, x, 15, x < 13 ? '#ffe0a0' : '#c89a5a');   // a painted band
+  PF.outline(p);
+  for (const [x, y] of [[8, 7], [12, 6], [16, 7], [10, 5], [14, 4], [12, 3]]) for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(dx) + Math.abs(dy) * 1.4 <= 2.4) PF.px(p, x + dx, y + dy, G[dy < 0 ? 3 : dx < 0 ? 2 : dy > 0 ? 0 : 1]);
+  if (f) for (const [x, y] of [[12, 1], [12, 0], [12, 2], [11, 1], [13, 1]]) PF.px(p, x, y, '#ffffff');
+  return p;
+}
 // Потешные огни. `salute`: the bundle as it lies by a broken lantern, three rockets tied with a ribbon (f 1: a spark on a fuse).
 // `rocket`: one stuck in the ground on its stick, f its colour. `firebird`: Жар-птица in flight, facing right, f the beat of her wings
 const SAL_PAINT = [['#6a161c', '#c42c34', '#ff6a55', '#ffd0a0'], ['#1a2c74', '#345fd2', '#74b8ff', '#e2f4ff'], ['#74460e', '#cc8a1c', '#ffcf46', '#fff4b8'], ['#12523a', '#269a58', '#84ea86', '#ecffd0'], ['#46197a', '#8640cc', '#cc92ff', '#f6e4ff'], ['#74124c', '#d03a84', '#ff92c0', '#ffe4f0'], ['#742008', '#e25a16', '#ffa836', '#fff2b8']];
@@ -13051,6 +13141,11 @@ const SPRITES = {
   cometStar: { n: 4, make: mkCometStar },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
+  fern:      { n: 2, make: mkFern },
+  fernflower: { n: 4, make: mkFernFlower },
+  fernfrond: { n: 6, make: mkFernFrond },
+  fernbloom: { n: 6, make: mkFernBloom },
+  fernpot:   { n: 2, make: mkFernPot },
   salute:    { n: 2, make: mkSalute },
   rocket:    { n: 7, make: mkRocket },
   firebird:  { n: 4, make: mkFirebird },
@@ -13533,6 +13628,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    fern: null, fernPots: [], fernQ: [], fernSeq: 0, fernN: 0, fernTwined: 0, fernBlooms: 0, fernHits: 0, fernKills: 0, fernOuts: 0, fernDug: 0, fernGold: 0, fernChests: 0, fernBest: 0, fernSnd: -9,   // Цвет папоротника: the flower in his hand, the pots coming out of the earth, flowers about to burst on the felled, its number, flowers picked, foes caught by the ferns, flowers of fire, struck by them, felled, times he looked back, pots, gold in them, chests, the most caught with one flower, when the ferns last rustled
     salute: null, salRows: [], salSeq: 0, salN: 0, salSet: 0, salSeen: 0, salHits: 0, salKills: 0, salBirds: 0, salBirdHits: 0, salBest: 0, salOoh: -9,   // Потешные огни: the rockets in his hands, the rows of them on the ground, rows so far, bundles picked, rockets set, foes that stared, struck by sparks, felled, Firebirds called, struck by her, the most that stared at one row, when they last gasped
     sword: null, swordSeq: 0, swordN: 0, swordSwings: 0, swordHits: 0, swordFelled: 0, swordShots: 0, swordBest: 0, swordLong: 0, swordThrown: 0,   // Меч-кладенец: in his hands or flying, swords drawn, sweeps, blows, felled by it, shots cut, the most one felled, the longest blade, struck by the last flight
     seine: null, seineN: 0, seineCaught: 0, seineFelled: 0, seineStored: 0, seineGems: 0, seineBest: 0, seineHauls: 0,   // Невод: the net behind him, nets cast, foes tangled, felled in it, damage its strands have stored, crystals swept up, the most held at once, nets hauled in
@@ -14057,6 +14153,7 @@ function stepGame(s, dt, input) {
   if (s.seine) seineSystem(s, dt);   // Невод
   if (s.sword) swordSystem(s, dt);   // Меч-кладенец
   if (s.salute || s.salRows.length) saluteSystem(s, dt);   // Потешные огни
+  if (s.fern || s.fernPots.length || s.fernQ.length) fernSystem(s, dt);   // Цвет папоротника
   if (st.mark > 0 || s.markId != null) markSystem(s);
   const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
   weaponSystem(s, wdt);
@@ -15499,6 +15596,7 @@ function enemySystem(s, dt) {
     if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
+    if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
     if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
     if (e.jigT > 0) { jigHold(e, dt); continue; }   // Гусли-самогуды: dancing
     if (s.freezeT > 0 && !e.boss) {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
@@ -21656,6 +21754,7 @@ function killEnemy(s, e) {
   if (e.bub) { const B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
   if (s.giant && (e.rollV > 0 || (s.giant.st === 'doze' && e.dazeT > 0))) { s.giantDown++; e.rollV = 0; }   // «Спящий великан»: rolling, or laid out after it
+  if (e.fernT > 0) { e.fernT = 0; s.fernQ.push({ x: e.x, y: e.y, t: CONFIG.props.fern.fuse }); }   // Цвет папоротника: felled in the ferns, the flower bursts all the same
   if (e.trait === 'matry' && e.matN > 0) { matryOpen(s, e); return; }   // Элита-матрёшка: only a shell of hers
   const rise = ENEMIES[e.type].rise;
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
@@ -25277,6 +25376,7 @@ function pickupSystem(s, dt) {
       if (p.kind === 'seine') seineCast(s);   // Невод
       if (p.kind === 'sword') swordDraw(s);   // Меч-кладенец
       if (p.kind === 'salute') saluteTake(s);   // Потешные огни
+      if (p.kind === 'fern') fernTake(s);   // Цвет папоротника
       if (p.kind === 'mirage') {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
         const M = CONFIG.props.mirage;
         if (s.mirage) mirageBurst(s);
@@ -25802,6 +25902,115 @@ function mortarLand(s) {
   s.mortarLands++; s.mortarHits += n; s.mortarKills += k; s.mortarBest = Math.max(s.mortarBest, n);
   addFx(s, { type: 'mortarland', x: h.x, y: h.y + foot, r: M.r, n, t: 0, life: 0.9 });
   s.events.push('mortarland');
+}
+
+// ---------- Цвет папоротника: run and don't look back: whoever is left behind is caught by ferns, and a flower of fire bursts on it ----------
+// `s.fern`: id its number, t how long it has burned, dx, dy the way he keeps, back how long he has been looking back, n how many the
+// ferns have caught, way how far he has run with it, last when they caught the last one. On a foe: `e.fernA` the flower it was
+// ahead of him with, `e.fernT` how long the ferns hold it yet, `e.fernD` of how long, `e.fernN` the flower that has caught it.
+// `s.fernPots`: {x, y, t, n, big}: the earth opening; `s.fernQ`: {x, y, t}: flowers about to burst where the felled lay
+function fernTake(s) {
+  const h = s.hero, F = s.fern;
+  s.fernN++;
+  if (F) { F.t = 0; F.back = 0; s.events.push('fernmore'); return; }   // one burns already: its time winds back
+  s.fern = { id: ++s.fernSeq, t: 0, dx: h.dirX, dy: h.dirY, back: 0, n: 0, way: 0, last: -9, x: h.x, y: h.y };
+  addFx(s, { type: 'fernlit', x: h.x, y: h.y, t: 0, life: 0.6 });
+  s.events.push('fern');
+}
+const fernFit = o => gazeFit(o) && !(o.gazeT > 0) && !(o.jigT > 0) && !o.den && !(o.huskTo > 0);   // whom ferns can catch
+function fernTwine(s, e) {
+  const C = CONFIG.props.fern, F = s.fern;
+  e.fernN = F.id; e.fernD = e.fernT = C.hold * (e.elite ? C.elite : 1); e.state = null; e.kbx = e.kby = 0;
+  F.n++; F.last = s.t; s.fernTwined++; s.fernBest = Math.max(s.fernBest, F.n);
+  if (s.t - s.fernSnd > 0.09) { s.fernSnd = s.t; s.events.push('ferntwine'); }
+}
+function fernHold(s, e, dt) {   // rooted: no steps, no bites, no spells
+  e.kbx = e.kby = 0;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if ((e.fernT -= dt) <= 0) { e.fernT = 0; fernBloom(s, e.x, e.y, e); }
+}
+function fernBloom(s, x, y, own) {   // the flower of fire: its host takes it all, those round it a share
+  const C = CONFIG.props.fern, dmg = C.dmg * enemyHpMul(s), src = s.dmgSrc;
+  s.dmgSrc = null;   // not a weapon of his: stays out of the damage report
+  s.fernBlooms++;
+  const L = [];
+  forEnemiesNear(s, x, y, C.r, e => { if (e !== own && swordFair(e) && Math.hypot(e.x - x, (e.y - y) / C.squash) < C.r + e.r * 0.5) L.push(e); });
+  if (own && !own.dead) L.push(own);
+  for (const e of L) {
+    if (e.dead) continue;
+    const dx = e.x - x, dy = e.y - y, l = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, dmg * (e === own ? 1 : C.splash), dx / l, dy / l, e.boss || e.prop || e.fernT > 0 ? 0 : C.kb);
+    if (e.prop) continue;
+    s.fernHits++; if (e.dead) s.fernKills++;
+  }
+  s.dmgSrc = src;
+  addFx(s, { type: 'fernburst', x, y, r: C.r, n: s.fernBlooms % 4, t: 0, life: 0.55 });
+  s.events.push('fernbloom' + s.fernBlooms % 3);
+}
+function fernOut(s) {   // he looked back: the flower is out, the ferns let go
+  const F = s.fern;
+  for (const e of s.enemies) if (e.fernT > 0) { e.fernT = 0; e.fernW = s.t; }
+  addFx(s, { type: 'fernout', x: F.x, y: F.y, t: 0, life: 0.9 });
+  s.fernOuts++; s.fern = null; s.events.push('fernout');
+}
+function fernEnd(s) {   // midnight is past and he has not looked back: the earth opens before him
+  const h = s.hero, C = CONFIG.props.fern, F = s.fern;
+  s.fern = null;
+  if (F.n < 1) { addFx(s, { type: 'fernout', x: F.x, y: F.y, t: 0, life: 0.9 }); s.events.push('fernend'); return; }
+  s.fernPots.push({ x: h.x + F.dx * C.far, y: h.y + CONFIG.bog.foot + F.dy * C.far, t: 0, n: Math.min(C.most, Math.ceil(F.n / C.per)), big: F.n >= C.need });
+  s.fernDug++; s.events.push(F.n >= C.need ? 'fernbig' : 'fernpot');
+}
+function fernSystem(s, dt) {
+  const C = CONFIG.props.fern, h = s.hero, F = s.fern, foot = CONFIG.bog.foot;
+  if (s.fernQ.length) {
+    const Q = s.fernQ; s.fernQ = [];
+    for (const q of Q) if ((q.t -= dt) > 0) s.fernQ.push(q); else fernBloom(s, q.x, q.y, null);
+  }
+  if (F && !saluteAway(s)) {
+    const w0 = F.way;
+    F.t += dt; F.way += Math.min(12, Math.hypot(h.x - F.x, h.y - F.y)); F.x = h.x; F.y = h.y;
+    if (Math.floor(F.way / 11) > Math.floor(w0 / 11)) { const k = Math.floor(F.way / 11), m = k % 2 ? 1 : -1; addFx(s, { type: 'fernsprig', x: h.x - F.dy * 6 * m, y: h.y + foot + F.dx * 5 * m, flip: k % 2 === 0, t: 0, life: 1.6 }); }   // ferns come up in his footprints
+    if (h.moving) {
+      if (h.dirX * F.dx + h.dirY * F.dy < C.look) { if (F.back === 0) s.events.push('fernback'); F.back += dt; }
+      else {
+        F.back = Math.max(0, F.back - dt);
+        const k = Math.min(1, C.ease * dt), x = F.dx + (h.dirX - F.dx) * k, y = F.dy + (h.dirY - F.dy) * k, l = Math.hypot(x, y) || 1;
+        F.dx = x / l; F.dy = y / l;
+      }
+    } else F.back = Math.max(0, F.back - dt);
+    if (F.back > C.grace) fernOut(s);
+    else {
+      forEnemiesNear(s, h.x, h.y, C.ahead, e => {
+        if (e.prop || e.boss || e.fernN === F.id || !fernFit(e)) return;
+        const x = e.x - h.x, y = e.y - h.y, a = x * F.dx + y * F.dy, b = y * F.dx - x * F.dy;
+        if (a > 5) {
+          e.fernA = F.id;
+          if (a < C.part[0] && Math.abs(b) < C.part[1]) {   // the crowd gives way before the flower
+            const m = C.part[2] * (1 - Math.abs(b) / C.part[1] * 0.5) * (e.elite ? 0.5 : 1) * dt * (b < 0 ? -1 : 1);
+            e.x -= F.dy * m; e.y += F.dx * m;
+          }
+        } else if (a < -2 && e.fernA === F.id && h.moving && x * x + y * y < C.wide * C.wide) fernTwine(s, e);
+      });
+      if (F.t >= C.t) fernEnd(s);
+    }
+  }
+  if (s.fernPots.length) {
+    for (const p of s.fernPots) {
+      p.t += dt;
+      if (p.done || p.t < C.dig) continue;
+      p.done = true;
+      let g = 0;
+      for (let i = 0; i < p.n; i++) {
+        const a = i / p.n * Math.PI * 2 + 0.4, v = C.gold[0] + Math.floor(s.rng() * (C.gold[1] - C.gold[0] + 1));
+        s.pickups.push({ kind: 'coin', x: p.x + Math.cos(a) * 15, y: p.y - foot + Math.sin(a) * 9, v }); g += v;
+      }
+      if (p.big) { s.pickups.push({ kind: 'chest', x: p.x, y: p.y - foot }); s.fernChests++; }
+      s.fernGold += g; s.events.push('ferngold');
+    }
+    if (s.fernPots.some(p => p.t > C.dig + 1.2)) s.fernPots = s.fernPots.filter(p => p.t <= C.dig + 1.2);
+  }
 }
 
 // ---------- Потешные огни: rockets set in a row as he walks, a fuse, and a crowd that stares ----------
@@ -27111,6 +27320,7 @@ function loadRun(json) {
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
+  s.fern = s.fern || null; s.fernPots = s.fernPots || []; s.fernQ = s.fernQ || []; s.fernSnd = s.fernSnd ?? -9; for (const k of ['fernSeq', 'fernN', 'fernTwined', 'fernBlooms', 'fernHits', 'fernKills', 'fernOuts', 'fernDug', 'fernGold', 'fernChests', 'fernBest']) s[k] = s[k] || 0;   // and before Цвет папоротника (C317)
   s.salute = s.salute || null; s.salRows = s.salRows || []; s.salOoh = s.salOoh ?? -9; for (const k of ['salSeq', 'salN', 'salSet', 'salSeen', 'salHits', 'salKills', 'salBirds', 'salBirdHits', 'salBest']) s[k] = s[k] || 0;   // and before Потешные огни (C308)
   s.sword = s.sword || null; for (const k of ['swordSeq', 'swordN', 'swordSwings', 'swordHits', 'swordFelled', 'swordShots', 'swordBest', 'swordLong', 'swordThrown']) s[k] = s[k] || 0;   // and before Меч-кладенец (C299)
   s.seine = s.seine || null; for (const k of ['seineN', 'seineCaught', 'seineFelled', 'seineStored', 'seineGems', 'seineBest', 'seineHauls']) s[k] = s[k] || 0;   // and before Невод (C290)
@@ -27172,7 +27382,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    castleBest: s.castleBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    castleBest: s.castleBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -27453,7 +27663,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -28462,6 +28672,84 @@ function createRenderer(canvas) {
     else if (k === 6) { const a = i / 10 * Math.PI * 2, r = 0.34 + 0.22 * Math.floor(i / 10); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a crown of ten rays
     else { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / n); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a full ball
     salVec[0] = x; salVec[1] = y;
+  }
+  // Цвет папоротника. On the ground: sprigs in his footprints, the darkness that follows him, and where in it the ferns catch
+  function fernLeaf(x, y, f, flip, al) {   // a frond by its root
+    const S = SP.fernfrond[f];
+    if (al < 1) l.globalAlpha = al;
+    l.drawImage(flip ? S.f : S.n, Math.round(x) - (flip ? S.w - 7 : 6), Math.round(y) - 23);
+    if (al < 1) l.globalAlpha = 1;
+  }
+  function fernGround(s, X, Y) {
+    const C = CONFIG.props.fern, F = s.fern;
+    for (const f of s.fx) if (f.type === 'fernsprig') {
+      const k = f.t / f.life, u = k < 0.2 ? Math.floor(k / 0.2 * 4) : k > 0.8 ? Math.floor((1 - k) / 0.2 * 4) : 4;
+      l.save(); l.beginPath(); l.rect(X(f.x) - 30, Y(f.y) - 30, 60, 31); l.clip(); fernLeaf(X(f.x), Y(f.y) + 7, u, f.flip, k > 0.8 ? (1 - k) / 0.2 : 0.9); l.restore();
+    }
+    if (!F || s.over) return;
+    const cx = X(s.hero.x), cy = Y(s.hero.y), a0 = Math.atan2(-F.dy, -F.dx), W = C.wide * PPU, up = Math.min(1, F.t / 0.4, (C.t - F.t) / 0.4 + 0.15), bad = Math.min(1, F.back / C.grace);
+    for (let i = -3; i <= 3; i++) for (let j = 0; j < 2; j++) {   // the dark at his back
+      const b = a0 + i * 0.4, d = W * (0.72 + j * 0.5) + Math.sin(s.t * 1.7 + i * 2 + j) * 3;
+      glow(cx + Math.cos(b) * d, cy + Math.sin(b) * d, 34 - Math.abs(i) * 3, bad > 0 ? 'rgba(70,4,20,A)' : 'rgba(12,8,34,A)', (0.4 - Math.abs(i) * 0.05) * up);
+    }
+    const n = 27;
+    for (let i = 0; i < n; i++) {   // little shoots along the line the ferns reach to
+      const q = (i + 0.5) / n * 2 - 1, b = a0 + q * Math.PI / 2, d = W + Math.sin(s.t * 3 + i * 1.7) * 1.5, x = Math.round(cx + Math.cos(b) * d), y = Math.round(cy + Math.sin(b) * d), z = 3 + (i * 5 % 3), al = up * (1 - Math.abs(q) * 0.35);
+      l.fillStyle = `rgba(8,26,20,${(0.6 * al).toFixed(3)})`; l.fillRect(x - 1, y - z - 1, 3, z + 2);
+      l.fillStyle = bad > 0 ? `rgba(255,${(150 - 100 * bad).toFixed(0)},80,${al.toFixed(3)})` : `rgba(150,236,110,${(0.95 * al).toFixed(3)})`; l.fillRect(x, y - z, 1, z); l.fillRect(x + (i % 2 ? 1 : -1), y - z, 1, 1);
+    }
+    for (const m of [-1, 1]) for (let i = 0; i < 9; i++) {   // and his shoulders' line: before it, behind it
+      const d = 13 + i * (W - 13) / 9, al = up * (0.75 - i * 0.06);
+      l.fillStyle = bad > 0 ? `rgba(255,90,70,${al.toFixed(3)})` : `rgba(255,214,120,${al.toFixed(3)})`; l.fillRect(Math.round(cx - F.dy * m * d), Math.round(cy + F.dx * m * d), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+    }
+  }
+  // the ferns round a foe, those behind it or those before it; the flower opening on its head; how they wilt if he looks back
+  function fernFoe(s, a, x, y, sz, front) {
+    const held = a.fernT > 0, w = held ? 0 : (s.t - a.fernW) / 0.5, D = a.fernD, u = held ? Math.min(1, (D - a.fernT) / 0.3) : 1 - w, half = Math.max(5, sz.w * 0.42), foot = y + sz.h / 2 + 1;
+    const f = Math.min(5, Math.floor(u * 5.99)), al = held ? 1 : 1 - w * w, sway = held ? Math.round(Math.sin(s.t * 9 + a.phase * 6)) : 0;
+    if (front) {
+      fernLeaf(x - half - 2, foot + 2, f, false, al); fernLeaf(x + half + 2, foot + 2, f, true, al);
+      if (sz.w > 26) { fernLeaf(x - half * 0.3, foot + 4, Math.max(0, f - 1), false, al); fernLeaf(x + half * 0.3, foot + 4, Math.max(0, f - 1), true, al); }
+      const q = held ? 1 - a.fernT / Math.min(0.42, D) : -1;
+      if (q > 0) {   // a bud, and it opens
+        const by = y - sz.h / 2 - 1;
+        l.globalCompositeOperation = 'lighter'; glow(x, by, 10 + 16 * q, 'rgba(255,110,40,A)', 0.3 + 0.5 * q); l.globalCompositeOperation = 'source-over';
+        spr('fernbloom', Math.min(2, Math.floor(q * 3)), x + sway, by - 2);
+      }
+    } else { fernLeaf(x - half * 0.55 + sway, foot - 4, f, true, al); fernLeaf(x + half * 0.55 + sway, foot - 4, f, false, al); }
+  }
+  function fernHand(s, sx, sy, fr) {   // the flower in his raised hand, cinders rising off it
+    const F = s.fern, C = CONFIG.props.fern, bad = Math.min(1, F.back / C.grace), late = F.t > C.t - 2 && Math.sin(s.t * 22) < -0.2, x = sx + (s.hero.facing < 0 ? -9 : 9) + (bad > 0 ? Math.round(Math.sin(s.t * 50)) : 0), y = sy - 9 - (fr % 2);
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 4, (24 + Math.sin(s.t * 13) * 2) * (1 - bad * 0.5), bad > 0 ? 'rgba(200,40,60,A)' : 'rgba(255,130,50,A)', late ? 0.3 : 0.6); l.globalCompositeOperation = 'source-over';
+    spr('fernflower', Math.floor(s.t * 10) % 4, x, y, false, false, late ? 0.6 : 1 - bad * 0.5);
+    for (let i = 0; i < 5; i++) { const q = (s.t * 0.9 + i / 5) % 1; l.fillStyle = q < 0.4 ? '#ffe88a' : q < 0.7 ? '#ff8a3a' : '#a02a3a'; l.fillRect(Math.round(x + Math.sin(q * 7 + i * 2.1) * (2 + q * 5) - F.dx * q * 12), Math.round(y - 6 - q * 20 - F.dy * q * 8), q < 0.3 ? 2 : 1, q < 0.3 ? 2 : 1); }
+  }
+  function fernEyes(s, X, Y) {   // eyes in the dark behind him: look back, and they are nearer
+    const F = s.fern, C = CONFIG.props.fern, a0 = Math.atan2(-F.dy, -F.dx), bad = Math.min(1, F.back / C.grace), up = Math.min(1, F.t / 0.6, (C.t - F.t) / 0.4);
+    if (up <= 0) return;
+    for (let i = 0; i < 7; i++) {
+      const c = s.t * 0.55 + i * 0.37, n = Math.floor(c), q = c - n, open = q < 0.12 || q > 0.88 ? 0 : (q > 0.46 && q < 0.5) ? 0 : q < 0.18 || q > 0.82 ? 1 : 2;
+      if (!open) continue;
+      const b = a0 + (i - 3) * 0.4 + (hash(i, n) - 0.5) * 0.4, d = (C.wide + 6 + hash(i * 3, n + 7) * 20) * PPU * (1 - bad * 0.35), x = Math.round(X(s.hero.x) + Math.cos(b) * d), y = Math.round(Y(s.hero.y) + Math.sin(b) * d), g = 3 + i % 2, h = open === 2 ? 2 + (bad > 0 ? 1 : 0) : 1;
+      glow(x, y + 1, 17, bad > 0 ? 'rgba(40,2,14,A)' : 'rgba(6,3,18,A)', 0.55 * up); glow(x, y + 1, 11, 'rgba(6,3,18,A)', 0.55 * up);
+      l.globalAlpha = up; l.fillStyle = bad > 0 ? '#ff4a5a' : i % 3 ? '#d8c4ff' : '#a8ffce';
+      for (const m of [-1, 1]) { l.fillRect(x + m * g - 1, y, 3, h); if (open === 2) l.fillRect(x + m * g - (m < 0 ? 1 : 0), y - 1, 2, 1); }   // slanted, the outer corner lower
+      l.fillStyle = '#0a0418'; if (open === 2) for (const m of [-1, 1]) l.fillRect(x + m * g, y, 1, h);
+      l.globalAlpha = 1;
+    }
+  }
+  function fernPot(s, p, X, Y) {   // the earth cracks open, light comes out of it, and the pot after it
+    const C = CONFIG.props.fern, x = X(p.x), y = Y(p.y), k = Math.min(1, p.t / C.dig), out = Math.max(0, (p.t - C.dig - 0.8) / 0.4), S = SP.fernpot[p.t % 0.5 < 0.12 ? 1 : 0], up = 1 - out;
+    const rise = Math.max(0, (k - 0.3) / 0.7), hgt = Math.round(S.h * Math.min(1, 1 - (1 - rise) * (1 - rise)) * up), W = (8 + 8 * k) * up;
+    l.fillStyle = 'rgba(20,10,8,0.85)'; l.beginPath(); l.ellipse(x, y, W + 2, (W + 2) * 0.42, 0, 0, Math.PI * 2); l.fill();
+    l.strokeStyle = 'rgba(24,14,10,0.7)'; l.lineWidth = 1;
+    for (let i = 0; i < 9; i++) { const b = i / 9 * Math.PI * 2 + 0.3, R = W + (6 + 9 * hash(i, 41)) * k * up; l.beginPath(); l.moveTo(x + Math.cos(b) * W, y + Math.sin(b) * W * 0.42); l.lineTo(x + Math.cos(b + 0.12) * R, y + Math.sin(b + 0.12) * R * 0.45); l.stroke(); }
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 6, (p.big ? 44 : 30) * k, 'rgba(255,190,70,A)', 0.65 * up);
+    for (let i = 0; i < 7; i++) { const b = (i - 3) * 0.24 + Math.sin(s.t * 2 + i) * 0.05, L = (p.big ? 46 : 30) * k * up * (0.7 + 0.3 * hash(i, 3)); l.strokeStyle = `rgba(255,214,110,${(0.4 * up).toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.moveTo(x + Math.sin(b) * 6, y - 2); l.lineTo(x + Math.sin(b) * L, y - Math.cos(b) * L); l.stroke(); }
+    l.globalCompositeOperation = 'source-over';
+    if (hgt > 0) l.drawImage(S.n, 0, 0, S.w, hgt, Math.round(x - S.w / 2 + (k < 1 ? Math.sin(s.t * 45) : 0)), Math.round(y + 3 - hgt), S.w, hgt);
+    l.fillStyle = '#4a3222'; for (let i = 0; i < 8; i++) { const b = i / 8 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(b) * (W + 1)) - 1, Math.round(y + Math.max(0, Math.sin(b)) * W * 0.42), 3, 2); }
+    if (k < 1) for (let i = 0; i < 8; i++) { const q = (p.t * 2.2 + i / 8) % 1, b = i * 2.4; l.fillStyle = i % 2 ? '#6e4c30' : '#4a3222'; l.fillRect(Math.round(x + Math.cos(b) * (4 + q * 18)), Math.round(y - Math.sin(q * Math.PI) * 14 + Math.sin(b) * 4), 2, 2); }
   }
   // on the ground: the cord from rocket to rocket (the last one's runs to his hands), what has burnt of it, the scorched holes, the
   // rings where sparks will come down
@@ -33822,6 +34110,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'fern') glow(px, py - 4, 21, 'rgba(255,110,50,A)', 0.42 + Math.sin(s.t * 6) * 0.13);
       if (p.kind === 'salute') glow(px, py + 1, 20, ['rgba(255,120,100,A)', 'rgba(120,190,255,A)', 'rgba(255,214,90,A)'][Math.floor(s.t * 1.5) % 3], 0.4 + Math.sin(s.t * 9.42) * 0.12);
       if (p.kind === 'sword') glow(px, py + 2, 21, 'rgba(110,240,224,A)', 0.36 + Math.sin(s.t * 3) * 0.13);
       if (p.kind === 'seine') glow(px, py + 1, 19, 'rgba(255,214,130,A)', 0.34 + Math.sin(s.t * 3.5) * 0.12);
@@ -33840,7 +34129,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -34110,6 +34399,7 @@ function createRenderer(canvas) {
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
     if (s.vankaN) for (const f of s.fx) if (f.type === 'vankathump') vankaThumpFx(f, X, Y); else if (f.type === 'vankaslap') vankaSlapFx(f, X, Y);
     if (s.soloN) { soloGround(s, X, Y); for (const f of s.fx) if (f.type === 'solokick') soloKickFx(f, X, Y); }   // Гусляр
+    if (s.fernN > 0) fernGround(s, X, Y);   // Цвет папоротника
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
     // Шальной ковёр: where one is about to set its riders down
@@ -35058,6 +35348,7 @@ function createRenderer(canvas) {
       const W = s.sword, sn = Math.sin(W.a), own = W.st === 'up' || W.st === 'hold';
       if (!own || !(h.fly || (s.shaft && s.shaft.ride))) actors.push({ swordS: W, x: W.x, y: own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Math.max(0, sn) * W.len) : W.st === 'fly' ? W.y + W.len * 0.4 : W.y });
     }
+    for (const p of s.fernPots) actors.push({ fernP: p, x: p.x, y: p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
     if (s.belt && s.belt.st === 'lie') actors.push({ beltS: s.belt, x: s.belt.x, y: s.belt.y });   // «Дырявый пояс»
@@ -35149,6 +35440,7 @@ function createRenderer(canvas) {
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
         if (s.salute && veil < 0.5 && !blink && !h.fly) saluteBack(s, sx, sy);   // Потешные огни
+        if (s.fern && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
         wardBerries(s, X, Y, false);
@@ -35540,6 +35832,7 @@ function createRenderer(canvas) {
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
+      if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
       if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.beltS) { drawBelt(s, a.beltS, X, Y); continue; }
@@ -35971,7 +36264,10 @@ function createRenderer(canvas) {
       }
       if (d.chainBall) convictBall(a, X, Y, sx + jit, py, sz.h / 2, flip, false);
       const waxT = a.waxAt === undefined || ice ? 9 : s.t - a.waxAt;   // Восковая кукла: pricked, it goes waxen a moment
+      const ferns = a.fernT > 0 || s.t - a.fernW < 0.5;   // Цвет папоротника
+      if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, false);
       spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
       if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
       if (a.gan > 0 && !ice) gooseSigns(s, a, sx + jit, py, sz, flip);   // Гуси
       if (d.lens && (a.state === 'lift' || a.state === 'focus') && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
@@ -36891,6 +37187,9 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
+        if (s.fern) light(X(h.x) + (h.facing < 0 ? -9 : 9), Y(h.y) - 12, 78 * (1 - 0.5 * Math.min(1, s.fern.back / CONFIG.props.fern.grace)), 0.9);   // Цвет папоротника: the flower lights his way
+        for (const e of s.enemies) if (e.fernT > 0 && !e.dead) light(X(e.x), Y(e.y) - 8, e.fernT < 0.42 ? 26 : 13, e.fernT < 0.42 ? 0.85 : 0.35);
+        for (const p of s.fernPots) light(X(p.x), Y(p.y) - 6, p.big ? 60 : 42, 0.9 * Math.min(1, p.t * 3));
         for (const row of s.salRows) for (const p of row.pts) {   // Потешные огни light up the night
           const C = CONFIG.props.salute, z = C.high * PPU;
           if (p.t < 0) light(X(p.x), Y(p.y) - 8, 14, 0.35);
@@ -36978,6 +37277,7 @@ function createRenderer(canvas) {
           else if (f.type === 'glassbreak') light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'sewheap') light(X(f.x), Y(f.y), 26 + Math.min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'fernburst') light(X(f.x), Y(f.y) - 6, 46, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'tabfall') light(X(f.x), Y(f.y), 40, 0.7 * (1 - f.t / f.life));   // Элита с бубном
@@ -37050,6 +37350,7 @@ function createRenderer(canvas) {
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
     if (s.soloN) for (const e of s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
     if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
+    if (s.fern && !s.over) fernEyes(s, X, Y);   // Цвет папоротника
 
     // Знак ловчего: the marked foe, over the night and the crowd
     if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { drawMark(s, e, X, Y); break; }
@@ -37549,6 +37850,23 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(255,255,255,${(0.85 * a).toFixed(3)})`; l.fillRect(px, py - hgt - 3, 1, hgt + 3);
         }
         l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'fernlit') {   // Цвет папоротника: it lights up in his hand: leaves spring up in a ring
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy - 6, 20 + 46 * k, 'rgba(255,130,50,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, d = 8 + 34 * Math.sqrt(k), x = cx + Math.cos(a) * d, y = cy + 4 + Math.sin(a) * d * 0.7; l.fillStyle = i % 2 ? `rgba(186,242,126,${(1 - k).toFixed(3)})` : `rgba(255,178,58,${(1 - k).toFixed(3)})`; l.fillRect(Math.round(x), Math.round(y), 2, 2); l.fillRect(Math.round(x), Math.round(y) - 2, 1, 2); }
+      } else if (f.type === 'fernout') {   // …it goes out: smoke, a few dead petals coming down
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 10;
+        for (let i = 0; i < 9; i++) { const a = hash(i, 71) * 6.28, d = 4 + 16 * k * (0.5 + hash(i, 72)); l.fillStyle = `rgba(${i % 2 ? '70,60,84' : '110,98,120'},${(0.55 * (1 - k)).toFixed(3)})`; const w = Math.round(3 + 4 * k); l.fillRect(Math.round(cx + Math.cos(a) * d - w / 2), Math.round(cy - 22 * k + Math.sin(a) * d * 0.6 - w / 2), w, w); }
+        for (let i = 0; i < 7; i++) { l.fillStyle = i % 2 ? `rgba(150,40,60,${(1 - k).toFixed(3)})` : `rgba(90,30,50,${(1 - k).toFixed(3)})`; l.fillRect(Math.round(cx + (i - 3) * 4 + Math.sin(k * 8 + i) * 3), Math.round(cy + 18 * k + hash(i, 73) * 6), 2, 1); }
+      } else if (f.type === 'fernburst') {   // …and a flower of fire on a foe: open, and its petals fly
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 4, Q = CONFIG.props.fern.squash, R1 = f.r * PPU, q = Math.min(1, k / 0.5), e = 1 - (1 - q) * (1 - q);
+        l.globalCompositeOperation = 'lighter'; glow(cx, cy, R1 * (0.7 + 0.3 * e), 'rgba(220,70,20,A)', 0.42 * (1 - k)); l.globalCompositeOperation = 'source-over';
+        if (q < 1) { l.strokeStyle = `rgba(255,190,90,${(0.8 * (1 - q)).toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 6, R1 * (0.35 + 0.65 * e), R1 * (0.35 + 0.65 * e) * Q, 0, 0, Math.PI * 2); l.stroke(); }
+        if (k < 0.62) spr('fernbloom', Math.min(5, 2 + Math.floor(k * 9)), cx, cy - 2, f.n % 2 === 1, false, k < 0.4 ? 1 : 1 - (k - 0.4) / 0.25);
+        for (let i = 0; i < 9; i++) {
+          const a = i / 9 * Math.PI * 2 + f.n, d = R1 * (0.3 + 0.95 * e), z = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 9, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * Q - z);
+          l.globalAlpha = Math.min(1, (1 - k) * 1.8); l.fillStyle = '#8a1236'; l.fillRect(x - 1, y - 1, 4, 3); l.fillStyle = i % 2 ? '#ff6a2a' : '#ffb23a'; l.fillRect(x, y - 1, 2, 2); l.globalAlpha = 1;
+        }
       } else if (f.type === 'seineburst') {   // …and bursts: a golden ring, the torn strands and the corks fly, how many it held
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, Q = CONFIG.props.seine.squash, R1 = f.r * PPU, q = Math.min(1, k / 0.4), R = R1 * (0.4 + 0.95 * Math.sqrt(q));
         if (k < 0.3) { l.globalCompositeOperation = 'lighter'; glow(cx, cy - 4, R1 * 1.3, 'rgba(255,205,100,A)', 0.9 * (1 - k / 0.3)); l.globalCompositeOperation = 'source-over'; }
@@ -41068,6 +41386,19 @@ function createAudio() {
     // Потешные огни: the bundle in his hands (three bright notes and a rustle); more of them; one stuck in the ground; the cord
     // catches and spits; a rocket whistles up; the bursts, a dull one, one that crackles, one that rings; the crowd's «о-о-о»;
     // sparks on the heads; the Firebird comes with a chord like bells and goes with it falling away
+    // Цвет папоротника: it lights up (an old tune on a reed, a flame catching), ferns rustle up, flowers of fire open, whispers call him back, it dies, the earth opens
+    fern: [500, () => { [[440, 0, 0.26], [523, 0.2, 0.2], [494, 0.36, 0.2], [659, 0.52, 0.6]].forEach(([f, d, n]) => { tone(f, f * 1.01, n, 'triangle', 0.03, d); tone(f * 2, f * 2.02, n, 'sine', 0.008, d + 0.02); }); hiss(0, 0.5, 'bandpass', 900, 0.03, 0.8, 0.12); tone(110, 165, 0.8, 'sine', 0.03); }],
+    fernmore: [300, () => { [523, 659, 880].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.02, i * 0.07)); hiss(0, 0.3, 'bandpass', 1000, 0.02, 0.8, 0.06); }],
+    ferntwine: [80, () => { [0, 0.05, 0.11].forEach((d, i) => hiss(d, 0.07, 'bandpass', 2600 + i * 700, 0.026 - i * 0.005, 1.4)); tone(190, 330, 0.12, 'triangle', 0.016); tone(620, 430, 0.05, 'square', 0.004, 0.06); }],
+    fernbloom0: [70, () => { hiss(0, 0.26, 'bandpass', 1300, 0.05, 0.8, 0.03); tone(170, 70, 0.2, 'sine', 0.05); tone(784, 1175, 0.16, 'triangle', 0.012, 0.02); }],
+    fernbloom1: [70, () => { hiss(0, 0.24, 'bandpass', 1600, 0.045, 0.8, 0.03); tone(190, 80, 0.2, 'sine', 0.045); tone(880, 1319, 0.16, 'triangle', 0.012, 0.02); }],
+    fernbloom2: [70, () => { hiss(0, 0.28, 'bandpass', 1100, 0.05, 0.8, 0.03); tone(150, 62, 0.22, 'sine', 0.05); tone(659, 988, 0.18, 'triangle', 0.012, 0.02); }],
+    fernback: [350, () => { [[0, 0.16, 1500], [0.17, 0.12, 2300], [0.32, 0.3, 1800]].forEach(([d, n, f]) => hiss(d, n, 'bandpass', f, 0.06, 5, 0.04)); tone(233, 220, 0.4, 'sawtooth', 0.007); tone(247, 220, 0.4, 'sawtooth', 0.007, 0.02); }],
+    fernout: [500, () => { tone(659, 196, 0.5, 'triangle', 0.035); tone(622, 185, 0.5, 'triangle', 0.02, 0.06); hiss(0, 0.6, 'highpass', 2400, 0.04, 0.7); [0.3, 0.42, 0.6].forEach((d, i) => tone(330 - i * 50, 300 - i * 50, 0.14, 'sawtooth', 0.007, d)); }],
+    fernend: [500, () => { tone(523, 392, 0.4, 'triangle', 0.022); hiss(0, 0.4, 'highpass', 2400, 0.02, 0.7); }],
+    fernpot: [600, () => { hiss(0, 0.7, 'lowpass', 260, 0.16, 0.7, 0.2); tone(60, 96, 0.8, 'sine', 0.07); [392, 494, 587, 784].forEach((f, i) => tone(f, f * 1.005, 0.5, 'triangle', 0.018, 0.25 + i * 0.13)); }],
+    fernbig: [900, () => { hiss(0, 0.8, 'lowpass', 280, 0.2, 0.7, 0.2); tone(55, 98, 0.9, 'sine', 0.09); [392, 494, 587, 784, 988, 1175].forEach((f, i) => { tone(f, f * 1.005, 0.7 - i * 0.05, 'triangle', 0.022 - i * 0.001, 0.2 + i * 0.11); tone(f * 2, f * 2.01, 0.4, 'sine', 0.006, 0.24 + i * 0.11); }); }],
+    ferngold: [400, () => { [[0, 1568], [0.05, 2093], [0.09, 1760], [0.15, 2349], [0.2, 1976], [0.27, 2637], [0.35, 2093]].forEach(([d, f]) => tone(f, f * 1.005, 0.12, 'square', 0.009, d)); hiss(0, 0.2, 'highpass', 5000, 0.012, 0.8); }],
     salute: [500, () => { [523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.3, 'triangle', 0.022, i * 0.08)); [0, 0.1, 0.2].forEach(d => hiss(d, 0.08, 'highpass', 3200, 0.018, 0.8)); tone(1568, 1580, 0.3, 'sine', 0.01, 0.24); }],
     salmore: [300, () => { [659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.2, 'triangle', 0.018, i * 0.06)); }],
     salset: [80, () => { tone(260, 130, 0.07, 'triangle', 0.035); hiss(0, 0.06, 'bandpass', 1400, 0.022, 1.2); tone(784, 790, 0.1, 'sine', 0.01, 0.04); }],
@@ -41649,10 +41980,10 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const WOBBLE = { ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const CUE = { fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -42522,7 +42853,7 @@ const ACH_SO_FAR = {
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'castleMate', 'tideDry', 'dewBloom', 'hutFace', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'gooseRun', 'drakes']],
-  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'firebird', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
+  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'noLook', 'firebird', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'wonGiant', 'daily3']],
 ];
 const ACH_PIC = {
@@ -42530,7 +42861,7 @@ const ACH_PIC = {
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
   rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', gooseRun: 's:goose', castleMate: 's:castle', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', hutFace: 's:hutIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
-  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', firebird: 's:salute', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
+  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', firebird: 's:salute', noLook: 's:fern', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonGiant: 'iGiant', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
@@ -43717,6 +44048,10 @@ function moonHud(g) {
   return P.up ? ['moon', 'Кровавая луна', P.start + M.dur, M.dur] : P.left <= M.warn ? ['moon', 'Луна восходит', P.start, M.warn] : null;
 }
 // Потешные огни: the row under the HUD: how many stare, of the dozen it takes for the Firebird; how long she flies
+function fernBar(g) {   // Цвет папоротника: how many the ferns have caught; looking back, the warning
+  const C = CONFIG.props.fern, F = g.fern;
+  return [F.back > 0 ? 'fern bad' : 'fern', F.back > 0 ? 'Не оглядывайся!' : F.n < C.need ? `Папоротник ${F.n}/${C.need}` : `Папоротник · ${F.n}`, g.t + C.t - F.t, C.t];
+}
 function saluteBar(g) {
   const C = CONFIG.props.salute, row = g.salRows.find(r => r.lit) || g.salRows[0], last = row.pts[row.pts.length - 1], all = last.d / C.cord + C.rise + C.fall;
   if (row.bird) return ['salute bird', 'Жар-птица', g.t + (row.bird.end > 0 ? row.bird.end : C.bird.away + Math.max(0, row.bird.i + 1) * C.gap / C.bird.speed), C.bird.away + C.n * C.gap / C.bird.speed];
@@ -44448,6 +44783,7 @@ function updateHud() {
   // once; this says how long the tide or the wind lasts yet, how long the bell's double crystals hold
   const eye = stareHud(g) || giantHud(g) || beltHud(g, false), ev = eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
     : inMortar(g) ? ['mortar', 'Ступа', g.hero.fly.end, CONFIG.props.mortar.t]   // Летучая ступа: how long he is up yet
+    : g.fern ? fernBar(g)
     : g.salute ? ['salute', `Ракеты · ${g.salute.left}`, g.t + CONFIG.props.salute.t - g.salute.t, CONFIG.props.salute.t]   // Потешные огни: how many he has yet to set
     : g.salRows.length ? saluteBar(g)
     : g.sword && (g.sword.st === 'up' || g.sword.st === 'hold') ? ['sword', `Меч · ${g.sword.kills}`, g.t + CONFIG.props.sword.t - (g.sword.st === 'hold' ? g.sword.t : 0), CONFIG.props.sword.t]   // Меч-кладенец: how many it has felled, how long he holds it yet
@@ -44583,7 +44919,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -44611,6 +44947,7 @@ const BANNERS = {
   cacheopen: ['Тайник открыт: сундук и монеты', 'good'],
   cachelost: ['Тайник ушёл в землю', ''],
   charmbreak: ['Камень разбит: заговор с элиты снят', 'good'],
+  fern: ['Цвет папоротника! Беги и не оглядывайся', 'good'], fernout: ['Оглянулся: цвет погас', ''], fernpot: ['Клад открылся!', 'good'], fernbig: ['Клад открылся: золото и сундук!', 'good'],
   salute: ['Потешные огни! Обойди толпу', 'good'], salbird: ['Жар-птица!', 'good'],
   sword: ['Меч-кладенец! Иди на врагов', 'good'],
   seinecast: ['Невод! Тащи его через толпу', 'good'],
@@ -44842,6 +45179,7 @@ function handleEvents() {
     else if (ev === 'wispup') wantTip('wisps', 0.4);
     else if (ev === 'murkup') wantTip('murk', 1.5);
     else if (ev === 'seineland') wantTip('seine', 0.4);
+    else if (ev === 'fern') wantTip('fern', 0.5);   // Цвет папоротника
     else if (ev === 'salute') wantTip('salute', 0.6);   // Потешные огни
     else if (ev === 'sword') wantTip('sword', 0.6);
     else if (ev === 'mortarup') wantTip('mortar', 0.8);

@@ -543,6 +543,7 @@ namespace Twilight.Core
               l.fillStyle = "rgba(255,255,255," + (0.85 * a).toFixed(3) + ")"; l.fillRect(px, py - hgt - 3, 1, hgt + 3);
             }
             l.globalCompositeOperation = "source-over";
+          } else if (f.type == "fernlit" || f.type == "fernout" || f.type == "fernburst") { fernFx(f, X, Y);   // Цвет папоротника
           } else if (f.type == "seineburst") {   // …and bursts: a golden ring, the torn strands and the corks fly, how many it held
             double k = f.t / f.life, cx = X(f.x), cy = Y(f.y) + 2, Q = CONFIG.props.seine.squash, R1 = f.r * PPU, q = Min(1, k / 0.4), R = R1 * (0.4 + 0.95 * Sqrt(q));
             if (k < 0.3) { l.globalCompositeOperation = "lighter"; glow(cx, cy - 4, R1 * 1.3, "rgba(255,205,100,A)", 0.9 * (1 - k / 0.3)); l.globalCompositeOperation = "source-over"; }

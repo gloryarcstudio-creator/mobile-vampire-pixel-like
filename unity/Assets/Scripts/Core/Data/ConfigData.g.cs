@@ -545,21 +545,22 @@ namespace Twilight.Core
                     drops = new CfgPropsDrop[]
                     {
                         new CfgPropsDrop { _0 = "coin", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "fern", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "salute", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "sword", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "seine", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "mortar", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "mirage", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "ward", _1 = 6.0 },
-                        new CfgPropsDrop { _0 = "potion", _1 = 14.0 },
+                        new CfgPropsDrop { _0 = "potion", _1 = 13.0 },
                         new CfgPropsDrop { _0 = "gem", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "chalk", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "magnet", _1 = 6.0 },
-                        new CfgPropsDrop { _0 = "scroll", _1 = 6.0 },
-                        new CfgPropsDrop { _0 = "freeze", _1 = 6.0 },
+                        new CfgPropsDrop { _0 = "magnet", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "scroll", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "freeze", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "key", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "drum", _1 = 6.0 },
-                        new CfgPropsDrop { _0 = "flies", _1 = 6.0 },
+                        new CfgPropsDrop { _0 = "drum", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "flies", _1 = 5.0 },
                     },
                     scroll = 0.5,
                     freeze = 4.0,
@@ -605,6 +606,30 @@ namespace Twilight.Core
                         kb = 240.0,
                         daze = 1.2,
                         grace = 0.8,
+                    },
+                    fern = new CfgPropsFern
+                    {
+                        t = 12.0,
+                        ease = 2.4,
+                        look = -0.25,
+                        grace = 0.4,
+                        ahead = 90.0,
+                        wide = 46.0,
+                        hold = 1.1,
+                        elite = 0.6,
+                        dmg = 34.0,
+                        r = 20.0,
+                        splash = 0.5,
+                        squash = 0.75,
+                        fuse = 0.12,
+                        kb = 60.0,
+                        part = new double[] { 42.0, 18.0, 60.0 },
+                        far = 58.0,
+                        dig = 0.9,
+                        per = 4.0,
+                        most = 8.0,
+                        gold = new double[] { 2.0, 4.0 },
+                        need = 20.0,
                     },
                     seine = new CfgPropsSeine
                     {
@@ -6888,6 +6913,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха",
                 } },
+                { "fern", new TipDef
+                {
+                    run = true,
+                    text = "Цвет папоротника: беги и не оглядывайся. Кого оставишь за спиной, того оплетёт папоротник и обожжёт огненный цветок. Оглянешься, и цвет погаснет, а добежишь до конца, и откроется клад",
+                } },
                 { "salute", new TipDef
                 {
                     run = true,
@@ -7879,6 +7909,7 @@ namespace Twilight.Core
                     gold = 120.0,
                     maps = new string[] { "forest" },
                 } },
+                { "noLook", new AchDef { name = "Без оглядки", text = "Оплети 25 врагов одним цветком папоротника", stat = "fernBest", goal = 25.0, gold = 120.0 } },
                 { "firebird", new AchDef { name = "Жар-птица", text = "Собери 40 зрителей на одни потешные огни", stat = "salBest", goal = 40.0, gold = 120.0 } },
                 { "bigSwing", new AchDef
                 {

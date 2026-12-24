@@ -73,7 +73,7 @@ const sc = {
     for (const g of sc.give) {
       const [id, lv] = g.split(':'), kind = S.WEAPONS[id] ? 'weapon' : 'passive';
       if (id === 'omen') { s.omenOffer = [lv]; S.takeOmen(s, 0); s.events.length = 0; continue; }   // --give omen:strew: an omen kept from the start
-      if (id === 'find') { S.CONFIG.props.drops = [[lv, 1]]; continue; }   // --give find:seine: every lantern holds this find
+      if (id === 'find') { S.CONFIG.props.drops = [[lv, 1]]; S.CONFIG.props.first = 5; S.CONFIG.props.every = 8; S.CONFIG.props.max = 5; continue; }   // --give find:seine: every lantern holds this find
       if (id === 'soon') { S.ENEMIES[lv].from = 5; S.ENEMIES[lv].weight *= 4; continue; }   // --give soon:castle: this foe from the start, and often
       if (id === 'often') { S.CONFIG.elite.every = +lv; s.nextElite = +lv; continue; }   // --give often:15: an elite every 15 s
   if (id === 'trait') { for (const k of Object.keys(S.CONFIG.elite.traits)) if (k !== lv && k !== 'ward') delete S.CONFIG.elite.traits[k]; continue; }   // --give trait:rewind: elites get only this gift (or the ward, where it can't)
