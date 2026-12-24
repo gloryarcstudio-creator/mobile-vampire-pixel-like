@@ -1885,6 +1885,43 @@ function createRenderer(canvas) {
     l.globalCompositeOperation = 'lighter'; glow(sx, sy + 12, 26, 'rgba(255,206,96,A)', 0.3); l.globalCompositeOperation = 'source-over';
     spr('carpet', Math.floor(s.t * 15), sx, sy + 13, h.dashX < 0);
   }
+  // Гуси (ENEMIES.goose.gaggle): their pose and frame in the file, at the run after him, in flight and shaking themselves; a loose
+  // feather; what flies round them: hissing at the run, sweat as they begin to lose their nerve, feathers left behind in flight
+  const GOOSE_POSE = { chase: 'Rush', flee: 'Flap', rest: 'Rest' };
+  const goosePose = a => a.gan && GOOSE_POSE[a.state] ? (a.spr || 'goose') + GOOSE_POSE[a.state] : a.spr || 'goose';
+  const gooseFrame = (a, ice, t, fr) => ice ? 0 : a.state === 'chase' || a.state === 'flee' || a.state === 'rest' ? Math.floor(t * (a.state === 'rest' ? 9 : 12) + a.phase) % 2 : fr % 4;
+  function featherAt(x, y, sway, alpha) {
+    l.globalAlpha = alpha;
+    if (Math.abs(sway) < 0.35) { l.fillStyle = '#8c98ac'; l.fillRect(x - 2, y + 1, 4, 1); l.fillStyle = '#ffffff'; l.fillRect(x - 2, y, 5, 1); }
+    else for (let i = -2; i <= 2; i++) { l.fillStyle = i === -2 ? '#8c98ac' : '#ffffff'; l.fillRect(x + i, y - Math.round(i * 0.5 * Math.sign(sway)), 1, i % 2 ? 2 : 1); }
+    l.globalAlpha = 1;
+  }
+  function gooseSigns(s, a, sx, py, sz, flip) {
+    const t = s.t, dir = flip ? -1 : 1, G = s.gaggles.find(g => g.id === a.gan);
+    if (a.state === 'chase') {   // dust kicked up behind it, and its hiss
+      const fy = Math.round(py + sz.h / 2) - 1;
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 3.2 + i / 3 + a.phase) % 1;
+        l.globalAlpha = 0.7 * (1 - q); l.fillStyle = i % 2 ? '#e8d49a' : '#c8ac6c';
+        l.fillRect(Math.round(sx - a.cdx * (4 + q * 16)), Math.round(fy - a.cdy * (q * 14) - q * 4), 2, 2);
+      }
+      l.globalAlpha = 1;
+      if (Math.floor(t * 9 + a.phase) % 3) {
+        const x = Math.round(sx + dir * (sz.w / 2 + 1)), y = Math.round(py + 2);
+        l.fillStyle = '#ffffff';
+        for (const [o, m] of [[-3, 0], [0, 2], [3, 0]]) l.fillRect(dir > 0 ? x + m : x - m - 3, y + o, 3, 1);
+      }
+    } else if (a.state === 'flee') {   // feathers whirl in its wake
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 1.5 + i / 3 + a.phase * 0.37) % 1, w = Math.sin(q * 9 + i * 2 + a.phase);
+        featherAt(Math.round(sx - a.cdx * (8 + q * 34) + w * 4), Math.round(py - a.cdy * (8 + q * 34) - 6 + q * 14), w, q < 0.75 ? 1 : (1 - q) * 4);
+      }
+    }
+    if (G && G.nerve > 0 && a.state !== 'flee' && a.state !== 'rest') {
+      const q = (t * 2.4 + a.phase) % 1, x = Math.round(sx - dir * 2 - dir * q * 5), y = Math.round(py - sz.h / 2 - 1 - Math.sin(Math.PI * q) * 4);
+      l.fillStyle = '#3c86d8'; l.fillRect(x, y, 2, 2); l.fillStyle = '#c8ecff'; l.fillRect(x, y - 1, 1, 2);
+    }
+  }
   // Саранча (ENEMIES.*.plague): how high it is (in a hop on its own, in the hops of the heap going after him, in the air with
   // the swarm), and what it looks like: green 0–1 sitting, 2 in a hop; dark in the heap, each turning in its own time; winged
   function locustLift(a, K, P, t) {
@@ -7449,7 +7486,7 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
@@ -7463,6 +7500,7 @@ function createRenderer(canvas) {
         + (a.ride ? riderLift(s, a) : 0)   // Шальной ковёр: hopping on, aboard, hopping off or falling
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
+        + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
         - (a.bkhT > s.t && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
@@ -7607,10 +7645,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -7682,7 +7720,7 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = d.plague ? locustPose(a, d.plague, s.plague) : a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pose = d.gaggle ? goosePose(a) : d.plague ? locustPose(a, d.plague, s.plague) : a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
@@ -7709,6 +7747,7 @@ function createRenderer(canvas) {
       const waxT = a.waxAt === undefined || ice ? 9 : s.t - a.waxAt;   // Восковая кукла: pricked, it goes waxen a moment
       spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
+      if (a.gan > 0 && !ice) gooseSigns(s, a, sx + jit, py, sz, flip);   // Гуси
       if (d.lens && (a.state === 'lift' || a.state === 'focus') && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
         const [lx, ly] = lensAt(a, sx + jit, py, flip), k = a.state === 'focus' ? 1 : 1 - a.stateT / d.lens.set;
         l.globalCompositeOperation = 'lighter'; glow(lx, ly, 5 + 6 * k, 'rgba(255,230,140,A)', (0.35 + 0.45 * k) * (0.85 + 0.15 * Math.sin(s.t * 20))); l.globalCompositeOperation = 'source-over';
@@ -11286,6 +11325,12 @@ function createRenderer(canvas) {
         spr('carpet', 6, cx, cy, f.flip, false, Math.max(0, 1 - k * 1.8));
         for (let i = 0; i < 24; i++) { const u = hash(i, 21), x = Math.round(cx - 20 + u * 40 + Math.sin(k * 6 + i) * 2), y = Math.round(cy - 5 + hash(i, 23) * 12 - k * (8 + hash(i, 25) * 16)); l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#ffd870' : '#d8504c'; l.fillRect(x, y, 2, 1); }
         l.globalAlpha = 1;
+      } else if (f.type === 'gfeather') {   // Гуси: feathers fly: thrown up, then they sway down
+        const k = f.t / f.life;
+        for (let i = 0; i < f.n; i++) {
+          const a = hash(i, f.seed) * 6.28, R = (3 + hash(i, f.seed + 1) * 11) * PPU * (1 - (1 - k) * (1 - k)), z = 10 + Math.sin(Math.PI * Math.min(1, k * 1.6 + 0.1)) * (8 + hash(i, f.seed + 2) * 12) - k * 8, w = Math.sin(k * 9 + i * 1.7);
+          featherAt(Math.round(X(f.x) + Math.cos(a) * R + w * 3), Math.round(Y(f.y) + Math.sin(a) * R * 0.5 - z + 8), w, k < 0.7 ? 1 : (1 - k) / 0.3);
+        }
       } else if (f.type === 'locrise') {   // Саранча: chaff and bits of ear thrown up where a swarm leaves the ground or comes down
         const k = f.t / f.life;
         for (let i = 0; i < 16; i++) {

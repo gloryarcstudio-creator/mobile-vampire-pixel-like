@@ -477,6 +477,8 @@ namespace Twilight.Core
         public List<SmanBall> smanBalls;
         public double smanN = double.NaN, smanRolled = double.NaN, smanUp = double.NaN, smanBig = double.NaN, smanLost = double.NaN, smanShots = double.NaN, smanYeti = double.NaN, smanNudge = double.NaN, smanThrows = double.NaN, smanHits = double.NaN, smanKills = double.NaN, smanSpoilt = double.NaN, smanBest = double.NaN;
         public double drakeT = double.NaN;   // Драконье яйцо (C288): the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
+        public List<Gaggle> gaggles;   // Гуси (C307): the gaggles about
+        public double gaggleN = double.NaN, gooseNext = double.NaN, gooseLots = double.NaN, gooseChases = double.NaN, gooseBites = double.NaN, gooseScares = double.NaN, gooseHits = double.NaN, gooseKills = double.NaN, gooseBest = double.NaN;
         public Plague plague;   // Саранча (C289): the one swarm there may be
         public List<Rug> rugs;   // Шальной ковёр: the tame ones lying about
         public double rugN = double.NaN, rugNext = double.NaN, rugLoads = double.NaN, rugFlights = double.NaN, rugDrops = double.NaN, rugBrought = double.NaN, rugShot = double.NaN, rugFell = double.NaN, rugFellKills = double.NaN, rugShed = double.NaN, rugRides = double.NaN, rugLandHits = double.NaN;
@@ -1167,6 +1169,7 @@ namespace Twilight.Core
         public double tick = double.NaN, emberT = double.NaN, flung = double.NaN, @set = double.NaN;
         public List<Ember> embers;
         public double rickN = double.NaN;   // a foe the rick set alight: which rick
+        public double gan = double.NaN, ganI = double.NaN, gpx = double.NaN, gpy = double.NaN, gooseNo = double.NaN;   // Гуси: its gaggle, its place in the file, whom it follows (or where it runs); the flight that knocked a foe aside
         public double bkhN = double.NaN, bkhT = double.NaN;   // Бархан: the dune that has buried it; till when it is stuck
         public double smanAt = double.NaN;   // Снеговик: when the rolling ball may shove it again
         public double drakeN = double.NaN;   // Драконье яйцо: which one's fire has burnt it
@@ -1505,6 +1508,13 @@ namespace Twilight.Core
     public sealed partial class Rug
     {
         public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; public bool flip;
+    }
+    // s.gaggles[] (Гуси): `st` file, chase, puff, flee, rest, `t` s left of it; `nerve`, `itch`: how long he has walked at them, away
+    // from them; (ux, uy) the way they flee, `no` the flight's number, `hits` knocked aside in it, `n` of them alive
+    public sealed partial class Gaggle
+    {
+        public double id = double.NaN; public string st;
+        public double t = double.NaN, nerve = double.NaN, itch = double.NaN, ux = double.NaN, uy = double.NaN, no = double.NaN, hits = double.NaN, n = double.NaN;
     }
     // s.plague (Саранча): `st` stir or fly, `t` s left of it, its middle, its lane (ux, uy, `len`), `n` of them, `hit`: it has struck him
     public sealed partial class Plague

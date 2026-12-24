@@ -288,6 +288,9 @@ namespace Twilight.Core.Sound
         {
             start(when);
             pos = buffer != null ? Math.Floor(offset * buffer.sampleRate + 0.5) : 0;   // to the nearest frame, as Chromium does
+            // a start between two frames: the first frame played reads the buffer that much further on. 0.1 * 3 s is
+            // 13230.000000000002 frames, so the sound starts at frame 13231 with the buffer's second sample
+            pos += (startFrame - Math.Max(when, ctx.currentTime) * ctx.sampleRate) * (buffer != null ? buffer.sampleRate / ctx.sampleRate : 1);
         }
         protected override void Process()
         {
@@ -298,7 +301,8 @@ namespace Twilight.Core.Sound
             for (int i = from; i < to; i++)
             {
                 if (pos >= n) { if (loop) pos %= n; else { stopFrame = Math.Min(stopFrame, ctx.frame + i); break; } }
-                block[i] = d[(int)pos];
+                int k = (int)pos; double part = pos - k;
+                block[i] = part < 1e-6 ? d[k] : (float)(d[k] + (d[k + 1 < n ? k + 1 : loop ? 0 : k] - d[k]) * part);
                 pos += step;
             }
         }

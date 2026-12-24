@@ -100,6 +100,7 @@ function createGame(seed, opts = {}) {
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rugs: [], rugN: 0, rugNext: 0, rugLoads: 0, rugFlights: 0, rugDrops: 0, rugBrought: 0, rugShot: 0, rugFell: 0, rugFellKills: 0, rugShed: 0, rugRides: 0, rugLandHits: 0,   // Шальной ковёр: the tame ones lying about, their number, when the next may come; times one took riders on, rose, set them down, how many it brought, shot down loaded, riders who fell, who died of it, let go; the hero's rides, foes thrown back where he landed
+    gaggles: [], gaggleN: 0, gooseNext: 0, gooseLots: 0, gooseChases: 0, gooseBites: 0, gooseScares: 0, gooseHits: 0, gooseKills: 0, gooseBest: 0,   // Гуси: the gaggles about, their number, when the next may come; chases, bites, scares, foes they knocked aside in flight (killed; most in one)
     plague: null, plagueN: 0, plagueT: 0, locNext: 0, locLots: 0, locStirs: 0, locBreaks: 0, locFlights: 0, locHits: 0, locBest: 0, locFelled: 0, locSwept: 0, locHunts: 0, locPecked: 0,   // Саранча: the swarm there is, its number, when to look for one, when another lot may come; lots, times they darkened, lost heart, rose, struck him, the most at once, swarms felled to the last, swept along, rooks after one, rooks that got one
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -732,6 +733,11 @@ function spawnSystem(s, dt) {
       if (s.t < s.locNext || s.enemies.filter(o => !o.dead && o.type === type).length + ENEMIES[type].plague.lot > ENEMIES[type].plague.max) continue;
       s.locNext = s.t + ENEMIES[type].plague.gap; s.locLots++;
     }
+    if (ENEMIES[type].gaggle) {   // Гуси: a gander and his geese, a while between gaggles, so many about at once
+      if (s.t < s.gooseNext || s.gaggles.length >= ENEMIES[type].gaggle.max) continue;
+      s.gooseNext = s.t + ENEMIES[type].gaggle.gap; gaggleSpawn(s, type);
+      continue;
+    }
     if (ENEMIES[type].elk) {   // so many elks in the wood at once, and one comes only so often
       if (s.t < s.elkNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].elk.max) continue;
       s.elkNext = s.t + ENEMIES[type].elk.gap;
@@ -798,7 +804,7 @@ function spawnSystem(s, dt) {
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
     let et = pickEnemyType(s);
-    while (ENEMIES[et].elk || ENEMIES[et].plague || ENEMIES[et].rides) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, nor a carpet
+    while (ENEMIES[et].elk || ENEMIES[et].plague || ENEMIES[et].rides || ENEMIES[et].gaggle) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, a carpet or a goose
     makeElite(s, spawnEnemy(s, et));
     s.events.push('elite');
   }
@@ -1898,6 +1904,7 @@ function enemySystem(s, dt) {
   for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].banner && !(s.freezeT > 0)) rally(s, e);   // Павший знаменосец
   const leads = s.enemies.filter(e => !e.dead && !e.illusion && ENEMIES[e.type].howl);   // Седая волчица: the leaders about, each with her pack
   if (!(s.freezeT > 0)) for (const e of leads) packLead(s, e, dt);
+  if (s.gaggles.length && !(s.freezeT > 0)) gaggleSystem(s, dt, farX, farY);   // Гуси: walk, chase or flee
   if (MAPS[s.mapId].roster.includes('locust') && !(s.freezeT > 0)) plagueSystem(s, dt);   // Саранча: do they swarm?
   for (const e of s.enemies) {
     if (e.dead) continue;
@@ -1937,7 +1944,7 @@ function enemySystem(s, dt) {
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && !(ENEMIES[e.type].rides && e.state) && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way)
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && !e.gan && !(ENEMIES[e.type].rides && e.state) && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way, a gaggle comes round as one)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -2074,6 +2081,8 @@ function enemySystem(s, dt) {
       [vx, vy] = shewolfAct(s, e, dx, dy, d, slow);
     } else if (e.den && !lure) {   // a wolf that runs with her
       [vx, vy] = packAct(s, e, dt, dx, dy, d, slow);
+    } else if (def.gaggle) {
+      if (e.gan && (!lure || e.state)) [vx, vy] = gooseAct(s, e, dx, dy, d, spd, slow);
     } else if (def.plague) {
       [vx, vy] = locustAct(s, e, dt, dx, dy, d, slow);
     } else if (def.hear) {
@@ -2223,7 +2232,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -2231,6 +2240,7 @@ function enemySystem(s, dt) {
         if (spring) { s.packBites++; s.events.push('packbite'); }
         if (run) { s.moleBites++; s.events.push('molebite'); }
         if (e.surgeT > 0) s.tabBites++;
+        if (def.gaggle) { s.gooseBites++; s.events.push('goosebite'); }
         if (def.gaze) s.crowBites++;
         if (def.skate) s.skateBites++;
         if (leap) { s.leopardHits++; s.events.push('leopardhit'); }
@@ -6319,6 +6329,112 @@ function locustAct(s, e, dt, dx, dy, d, slow) {
   e.cdx = e.hopX < 0 ? -1 : 1; e.cdy = 0;
   return [e.hopX * slow, e.hopY * slow];
 }
+// ---------- Гуси (ENEMIES.goose.gaggle) ----------
+// `s.gaggles`: each { id, st, t, nerve, itch, ux, uy, no, hits, n }: `st` 'file' (in single file at the hero), 'chase', 'puff'
+// (getting their breath back), 'flee' (along (ux, uy), flight number `no`, `hits` knocked aside in it) or 'rest'; `nerve`: s the hero has
+// been walking at them, `itch`: away from them. A goose carries its gaggle's id in `gan`; the first of them alive leads. Those
+// with their wits about them have `state` = `st` (null in file); `gpx`, `gpy`: whom each follows, or where it runs
+function gaggleSpawn(s, type) {
+  const K = ENEMIES[type].gaggle, h = s.hero, L = spawnEnemy(s, type), id = ++s.gaggleN;
+  let ux = L.x - h.x, uy = L.y - h.y;
+  const l = Math.hypot(ux, uy) || 1;
+  ux /= l; uy /= l;
+  L.hp *= K.lead; L.maxHp = L.hp; L.r += 1; L.xp *= 2; L.spr = 'gander'; L.gan = id;
+  for (let i = 1; i < K.n; i++) spawnEnemy(s, type, L.x + ux * K.step * i, L.y + uy * K.step * i).gan = id;
+  s.gaggles.push({ id, st: 'file', t: 0, nerve: 0, itch: 0, ux: 0, uy: 1, no: 0, hits: 0, n: K.n });
+  s.gooseLots++;
+}
+function gaggleSystem(s, dt, farX, farY) {
+  const K = ENEMIES.goose.gaggle, h = s.hero, walk = h.moving && h.hp > 0 && !s.over && !h.fly;
+  for (const G of s.gaggles) {
+    const all = s.enemies.filter(o => o.gan === G.id && !o.dead), own = all.filter(plagueFit);
+    G.n = all.length;
+    for (const o of all) if (!own.includes(o)) o.state = null;
+    if (!own.length) continue;
+    const L = own[0];
+    if (G.st !== 'flee' && (Math.abs(h.x - L.x) > farX || Math.abs(h.y - L.y) > farY)) {   // left far behind: round to the front, the whole file
+      const x = h.x + (h.x - L.x) * 0.9, y = h.y + (h.y - L.y) * 0.9, lx = L.x, ly = L.y;
+      for (const o of own) { o.x = x - (o.x - lx); o.y = y - (o.y - ly); }
+    }
+    let press = false;   // is he walking straight at one of them?
+    if (walk) for (const o of own) {
+      const x = o.x - h.x, y = o.y - h.y, d = Math.hypot(x, y) || 1;
+      if (d < K.near && (x * h.dirX + y * h.dirY) / d >= K.at) { press = true; break; }
+    }
+    G.nerve = press ? G.nerve + dt : Math.max(0, G.nerve - dt * 2);
+    if (G.st === 'flee') {
+      gooseBowl(s, G, own, K);
+      if ((G.t -= dt) <= 0) { G.st = 'rest'; G.t = K.rest; s.events.push('gooserest'); }
+    } else if (G.st === 'rest') {
+      if ((G.t -= dt) <= 0) { G.st = 'file'; G.nerve = 0; G.itch = 0; }
+    } else if (press && (G.nerve >= K.dare || h.dashT > 0)) gooseScare(s, G, own, K);
+    else if (G.st === 'file') {
+      const x = h.x - L.x, y = h.y - L.y, d = Math.hypot(x, y) || 1;
+      G.itch = walk && d < K.see && (x * h.dirX + y * h.dirY) / d >= K.away ? G.itch + dt : Math.max(0, G.itch - dt);
+      if (G.itch >= K.itch) { G.st = 'chase'; G.t = K.long; G.itch = 0; s.gooseChases++; s.events.push('goosehiss'); }
+    } else if ((G.t -= dt) <= 0) {
+      if (G.st === 'chase') { G.st = 'puff'; G.t = K.puff; } else { G.st = 'file'; G.itch = 0; }
+    }
+    own.forEach((o, i) => {
+      o.state = G.st === 'file' ? null : G.st;
+      const m = i - (own.length - 1) / 2;
+      if (G.st === 'flee') {
+        const c = Math.cos(m * K.fan), q = Math.sin(m * K.fan);
+        o.gpx = G.ux * c - G.uy * q; o.gpy = G.uy * c + G.ux * q;
+      } else if (G.st === 'chase') {   // shoulder to shoulder, closing in as they get to him
+        const x = h.x - L.x, y = h.y - L.y, d = Math.hypot(x, y) || 1, w = m * K.wide * Math.min(1, d / 40);
+        o.gpx = h.x - y / d * w; o.gpy = h.y + x / d * w;
+      } else if (i) { o.gpx = own[i - 1].x; o.gpy = own[i - 1].y; }
+      o.ganI = i;
+    });
+  }
+  if (s.gaggles.some(G => !G.n)) s.gaggles = s.gaggles.filter(G => G.n);
+}
+// they lose their nerve: off the way he was going, and rather away from him
+function gooseScare(s, G, own, K) {
+  const h = s.hero;
+  let x = 0, y = 0;
+  for (const o of own) { x += o.x; y += o.y; }
+  x = x / own.length - h.x; y = y / own.length - h.y;
+  const d = Math.hypot(x, y) || 1, ux = h.dirX * 0.75 + x / d * 0.25, uy = h.dirY * 0.75 + y / d * 0.25, l = Math.hypot(ux, uy) || 1;
+  G.ux = ux / l; G.uy = uy / l; G.st = 'flee'; G.t = K.run; G.no = ++s.gooseScares; G.hits = 0; G.nerve = 0;
+  for (const o of own) addFx(s, { type: 'gfeather', x: o.x, y: o.y, t: 0, life: 1.4, seed: o.id, n: 6 });
+  s.events.push('goosescare');
+}
+// whoever stands in their way is knocked aside, once a flight
+function gooseBowl(s, G, own, K) {
+  const src = s.dmgSrc;
+  s.dmgSrc = null;
+  for (const o of own) forEnemiesNear(s, o.x, o.y, o.r + K.hit, q => {
+    if (q.dead || q.gan || q.boss || q.prop || q.sleep || q.illusion || q.blink || q.riseT > 0 || q.gooseNo === G.no) return;
+    const sg = (q.x - o.x) * -G.uy + (q.y - o.y) * G.ux < 0 ? -1 : 1, kx = G.ux * 0.45 - G.uy * sg * 0.9, ky = G.uy * 0.45 + G.ux * sg * 0.9;
+    q.gooseNo = G.no; s.gooseHits++; G.hits++; s.gooseBest = Math.max(s.gooseBest, G.hits);
+    damageEnemy(s, q, q.maxHp * (q.elite ? K.elite : K.cut), kx, ky, q.elite ? 0 : K.kb);
+    if (q.dead) s.gooseKills++; else if (!q.elite) q.dazeT = Math.max(q.dazeT || 0, K.daze);
+    addFx(s, { type: 'gfeather', x: (q.x + o.x) / 2, y: (q.y + o.y) / 2, t: 0, life: 0.9, seed: q.id, n: 2 });
+    s.events.push('goosehit');
+  });
+  s.dmgSrc = src;
+}
+function gooseAct(s, e, dx, dy, d, spd, slow) {
+  const K = ENEMIES[e.type].gaggle;
+  if (e.state === 'rest') return [0, 0];
+  if (e.state === 'flee') { e.cdx = e.gpx; e.cdy = e.gpy; return [e.gpx * K.flee * slow, e.gpy * K.flee * slow]; }
+  if (e.state === 'chase') {
+    const x = e.gpx - e.x, y = e.gpy - e.y, l = Math.hypot(x, y) || 1;
+    e.cdx = x / l; e.cdy = y / l;
+    return [e.cdx * K.rush * slow, e.cdy * K.rush * slow];
+  }
+  const v = e.state === 'puff' ? spd * K.slow : spd;
+  if (!e.ganI) {   // the first in the file, waddling from side to side
+    const a = Math.sin(s.t * 1.3 + e.phase) * K.sway, c = Math.cos(a), q = Math.sin(a);
+    e.cdx = (dx * c - dy * q) / d; e.cdy = (dy * c + dx * q) / d;
+    return [e.cdx * v, e.cdy * v];
+  }
+  const x = e.gpx - e.x, y = e.gpy - e.y, l = Math.hypot(x, y) || 1, w = Math.max(0, Math.min(v * K.haul, (l - K.step) * 8));
+  e.cdx = x / l; e.cdy = y / l;
+  return [e.cdx * w, e.cdy * w];
+}
 // Слепыш (ENEMIES.mole.hear): blind, it hunts by ear. `e.state`: null (has not heard him: walks in like any foe), 'run'
 // (heard him: runs for him, or for where it last heard him, `e.earX/earY`), 'listen' (lost him: stands and listens),
 // 'sniff' (creeps from spot to spot round where it last heard him, `e.sniffX/sniffY`). The hero is heard while he
@@ -7828,7 +7944,7 @@ const ENEMY_BLOOD = { carpet: '#e0b04a', convict: '#c9bfa6', brooder: '#ff7a24',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', vole: '#9a7a5a', locust: '#a8c850', rook: '#3a3440', sheafman: '#e0c060', strawgolem: '#e8c870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', vole: '#9a7a5a', goose: '#f4f0e4', locust: '#a8c850', rook: '#3a3440', sheafman: '#e0c060', strawgolem: '#e8c870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -11982,7 +12098,7 @@ function forkTake(s, k, i, x, y) {
   s.events.push('fork' + kind);
 }
 // the foes the coins' road brings are plain ones of the hour: none of those that come only on their own terms
-const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
+const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.gaggle || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
 function forkFoe(s) {
   let type = pickEnemyType(s);
   for (let n = 0; n < 12 && forkOdd(ENEMIES[type]); n++) type = pickEnemyType(s);
@@ -12646,6 +12762,7 @@ function loadRun(json) {
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
   s.rugs = s.rugs || []; for (const k of ['rugN', 'rugNext', 'rugLoads', 'rugFlights', 'rugDrops', 'rugBrought', 'rugShot', 'rugFell', 'rugFellKills', 'rugShed', 'rugRides', 'rugLandHits']) s[k] = s[k] || 0;   // and before Шальной ковёр (C298)
+  s.gaggles = s.gaggles || []; for (const k of ['gaggleN', 'gooseNext', 'gooseLots', 'gooseChases', 'gooseBites', 'gooseScares', 'gooseHits', 'gooseKills', 'gooseBest']) s[k] = s[k] || 0;   // and before Гуси (C307)
   s.plague = s.plague || null; for (const k of ['plagueN', 'plagueT', 'locNext', 'locLots', 'locStirs', 'locBreaks', 'locFlights', 'locHits', 'locBest', 'locFelled', 'locSwept', 'locHunts', 'locPecked']) s[k] = s[k] || 0;   // and before Саранча (C289)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
@@ -12697,7 +12814,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

@@ -27,6 +27,7 @@ function loadSim() {
 // `toRug` (--to-rug): waits by a wild carpet shot down, then steps on it and flies in a curve
 // `toFoes` (--to-foes): goes at the nearest foe while he holds a hewing sword
 // `toToy` (--to-toy): round the nearest wind-up elite (Заводная элита) within 130, so her spring breaks
+// `toGoose` (--to-goose): two gaggles of three (Гуси) he turns on once they are within 60, so they bolt through the crowd
 // `toFork` (--to-fork): down a road of each stone of «Распутье»: the sword's, the coins', the heart's, then one stone left alone
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
 // drained bar and its spill when it falls show up in a trace
@@ -38,8 +39,13 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose) {
   const h = s.hero;
+  if (toGoose && !h.fly) {
+    let b = null, bd = 60;
+    for (const G of s.gaggles) if (G.id % 3 && G.st !== 'flee' && G.st !== 'rest') for (const e of s.enemies) if (e.gan === G.id && !e.dead) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
+    if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
+  }
   if (toToy && !h.fly) {
     let e = null, bd = 130;
     for (const q of s.enemies) { if (q.dead || q.trait !== 'toy' || (q.toySt !== 'run' && q.toySt !== 'rest')) continue; const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd) { bd = d; e = q; } }

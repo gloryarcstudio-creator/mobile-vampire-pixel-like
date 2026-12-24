@@ -19,32 +19,32 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "bkhhit", "toybump", "yokehit", "scrap", "needlein", "swordswing", "swordhit", "swordclang",
-            "smanroll", "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump", "glasshit", "harehit",
-            "seinegrab", "seinehum", "veil", "harvcut", "augerbite", "crownshot", "crownsplit", "lassogo",
-            "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit", "skate",
-            "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut",
-            "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip", "gyrebreak",
-            "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow", "conebounce",
-            "conerest", "blast", "twang", "soulin", "flint", "millcrush", "pendcut", "pendswing",
-            "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit",
-            "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare",
-            "zap", "cast", "castup", "draw", "loose", "throw", "bite", "leap",
-            "pounce", "cut", "clank", "crush", "strew", "cattrip", "zodstar1", "zodstar2",
-            "zodstar3", "zodstar4", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow",
-            "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer",
-            "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr",
-            "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance",
-            "charmchip", "fright"
+            "goosehit", "bkhhit", "toybump", "yokehit", "scrap", "needlein", "swordswing", "swordhit",
+            "swordclang", "smanroll", "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump", "glasshit",
+            "harehit", "seinegrab", "seinehum", "veil", "harvcut", "augerbite", "crownshot", "crownsplit",
+            "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit",
+            "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim",
+            "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip",
+            "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow",
+            "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush", "pendcut",
+            "pendswing", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander", "hit",
+            "crithit", "kill", "powder", "gem", "shoot", "coin", "rune", "runeburst",
+            "flare", "zap", "cast", "castup", "draw", "loose", "throw", "bite",
+            "leap", "pounce", "cut", "clank", "crush", "strew", "cattrip", "zodstar1",
+            "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot", "sling", "ricochet", "meteor",
+            "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism", "hammerup",
+            "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit",
+            "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance",
+            "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
-            ["bkhhit"] = 0.08, ["toybump"] = 0.1, ["yokehit"] = 0.1, ["scrap"] = 0.12, ["swordswing"] = 0.1, ["swordhit"] = 0.1,
-            ["swordclang"] = 0.08, ["smanroll"] = 0.1, ["smanbump"] = 0.06, ["smanthrow"] = 0.08, ["smanhit"] = 0.08, ["seinehum"] = 0.09,
-            ["seinegrab"] = 0.08, ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08, ["ricochet"] = 0.06,
-            ["hit"] = 0.07, ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05, ["cut"] = 0.05,
-            ["clank"] = 0.04, ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03, ["throw"] = 0.04,
-            ["propbreak"] = 0.05
+            ["goosehit"] = 0.12, ["goosehiss"] = 0.05, ["goosebite"] = 0.08, ["goosescare"] = 0.05, ["bkhhit"] = 0.08, ["toybump"] = 0.1,
+            ["yokehit"] = 0.1, ["scrap"] = 0.12, ["swordswing"] = 0.1, ["swordhit"] = 0.1, ["swordclang"] = 0.08, ["smanroll"] = 0.1,
+            ["smanbump"] = 0.06, ["smanthrow"] = 0.08, ["smanhit"] = 0.08, ["seinehum"] = 0.09, ["seinegrab"] = 0.08, ["beego"] = 0.1,
+            ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08, ["ricochet"] = 0.06, ["hit"] = 0.07, ["crithit"] = 0.05,
+            ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05, ["cut"] = 0.05, ["clank"] = 0.04, ["crush"] = 0.05,
+            ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03, ["throw"] = 0.04, ["propbreak"] = 0.05
         };
         static readonly Dictionary<string, double> CUE = new Dictionary<string, double>
         {
@@ -254,6 +254,12 @@ namespace Twilight.Core.Sound
                 ["rugend"] = (500, () => { puff(0.3, 0.05); tone(120, 60, 0.16, "sine", 0.045); Each(new double[] { 880, 740, 587 }, (f, i) => tone(f, f * 0.98, 0.16, "triangle", 0.012, 0.05 + i * 0.07)); }),
                 // Саранча: a dry rattle that thickens and climbs as the heap darkens; the swarm up and whirring past; its bites; pattering down
                 // into the rye; a rattle that falls apart when too few are left; a rook's beak snapping one up
+                // Гуси: they hiss and set off after him; a pinch; honking, wings beating, they bolt; each foe they run into; they shake themselves, muttering
+                ["goosehiss"] = (700, () => { hiss(0, 0.5, "highpass", 3400, 0.03, 0.8, 0.12); hiss(0.16, 0.5, "highpass", 4200, 0.022, 0.8, 0.14); tone(330, 300, 0.12, "sawtooth", 0.02, 0.06); tone(392, 340, 0.16, "sawtooth", 0.022, 0.24); }),
+                ["goosebite"] = (200, () => { tone(620, 380, 0.06, "square", 0.02); tone(300, 180, 0.08, "sawtooth", 0.02, 0.04); }),
+                ["goosescare"] = (500, () => { Each(new double[] { 440, 523, 415, 494, 392, 466 }, (f, i) => { tone(f, f * 0.82, 0.1, "sawtooth", 0.024, i * 0.12); tone(f * 1.5, f * 1.3, 0.08, "square", 0.007, i * 0.12 + 0.02); }); for (int i = 0; i < 8; i++) hiss(i * 0.1, 0.06, "bandpass", 900 + (i % 2) * 300, 0.026, 0.8); }),
+                ["goosehit"] = (80, () => { puff(0.1, 0.035); tone(210, 90, 0.09, "triangle", 0.035); tone(480, 330, 0.05, "sawtooth", 0.01, 0.03); }),
+                ["gooserest"] = (600, () => { for (int i = 0; i < 4; i++) hiss(i * 0.08, 0.06, "bandpass", 1300, 0.018, 0.9); Each(new double[] { 262, 247, 233 }, (f, i) => tone(f, f * 0.9, 0.09, "sawtooth", 0.011, 0.36 + i * 0.16)); }),
                 ["locstir"] = (600, () => { for (int i = 0; i < 10; i++) { double t = i * 0.12; hiss(t, 0.04, "highpass", 3000 + i * 200, 0.004 + i * 0.001, 1); tone(1500 + i * 80, 1700 + i * 90, 0.03, "square", 0.0012 + i * 0.0004, t + 0.02); } }),
                 ["locfly"] = (400, () => { hiss(0, 1.1, "bandpass", 1900, 0.05, 1.6, 0.3); for (int i = 0; i < 16; i++) tone(210 + Math.Sin(i * 0.9) * 40 + i * 6, 180 + i * 5, 0.055, "sawtooth", 0.008 * Math.Sin(Math.PI * (i + 1) / 17), i * 0.06); }),
                 ["lochit"] = (250, () => { for (int i = 0; i < 5; i++) tone(1500 - i * 160, 500, 0.035, "square", 0.011, i * 0.03); tone(210, 80, 0.12, "sawtooth", 0.022); }),

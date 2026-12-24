@@ -95,6 +95,12 @@ namespace Twilight.Core
                     if (s.t < s.locNext || countAlive(s, type) + D.plague.lot > D.plague.max) continue;
                     s.locNext = s.t + D.plague.gap; s.locLots++;
                 }
+                if (T(D.gaggle))   // Гуси: a gander and his geese, a while between gaggles, so many about at once
+                {
+                    if (s.t < s.gooseNext || s.gaggles.Count >= D.gaggle.max) continue;
+                    s.gooseNext = s.t + D.gaggle.gap; gaggleSpawn(s, type);
+                    continue;
+                }
                 if (T(D.elk))   // so many elks in the wood at once, and one comes only so often
                 {
                     if (s.t < s.elkNext || countAlive(s, type) >= D.elk.max) continue;
@@ -174,7 +180,7 @@ namespace Twilight.Core
             {
                 s.nextElite += CONFIG.elite.every * (hasOmen(s, "hunt") ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
                 var et = pickEnemyType(s);
-                while (T(ENEMIES[et].elk) || T(ENEMIES[et].plague) || T(ENEMIES[et].rides)) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, nor a carpet
+                while (T(ENEMIES[et].elk) || T(ENEMIES[et].plague) || T(ENEMIES[et].rides) || T(ENEMIES[et].gaggle)) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, a carpet or a goose
                 makeElite(s, spawnEnemy(s, et));
                 s.events.Add("elite");
             }

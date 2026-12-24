@@ -5234,6 +5234,45 @@ const META = {
   // Саранча: fewer than `need` never swarm and bite nobody; eight in a heap darken, the lane follows him till the lock, then
   // they fly down it and strike him once, by their number; aside he goes free; thinned below `least` they lose heart; a rook
   // swallows one; they come in lots, `max` at most, on the field only
+  const gooseT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.goose.gaggle, r = {};
+    const mk = () => {
+      const g = createGame(8, { map: 'field' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.stats.crit = -1; g.weapons.length = 0; g.stats.regen = 0; g.stats.evade = 0; g.stats.armor = 0; g.xpNext = 1e9;
+      g.view = { w: 172, h: 372 };
+      return g;
+    };
+    // a gaggle whose gander stands at (x, y) from the hero, the rest behind him
+    const put = (g, x, y) => { gaggleSpawn(g, 'goose'); const own = g.enemies.filter(e => e.gan === g.gaggleN), l = Math.hypot(x, y); own.forEach((e, i) => { e.x = g.hero.x + x + x / l * K.step * i; e.y = g.hero.y + y + y / l * K.step * i; e.dmg = 5; }); return own; };
+    const run = (g, n, x, y, stop, dash) => {
+      const ev = [];
+      let i = 0;
+      for (; i < n && !(stop && stop(g)); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y, dash: !!dash && i === 0 }); for (const k of g.events) if (/^goose/.test(k) && !ev.includes(k)) ev.push(k); }
+      return { i, ev: ev.join() };
+    };
+    const st = g => g.gaggles[0].st;
+    { const g = mk(), own = put(g, -70, 0), o = run(g, 400, 0, 0, g => g.gooseBites); const gaps = own.slice(1).map((e, i) => Math.hypot(e.x - own[i].x, e.y - own[i].y)); r.file = [o.ev, own.length, own[0].spr, Math.round(own[0].maxHp / own[1].maxHp * 10) / 10, gaps.every(d => d > 7 && d < 14), Math.round(g.hero.hp)].join('/'); }
+    { const g = mk(); put(g, -60, 0); let o = run(g, 90, 1, 0, g => st(g) === 'chase'); r.hiss = [o.i, o.ev].join('/'); o = run(g, 200, 1, 0, g => g.gooseBites); r.caught = [o.i > 60, g.gooseBites, Math.round(g.hero.hp)].join('/'); o = run(g, 400, 1, 0, g => st(g) === 'puff'); r.puff = st(g); }
+    { const g = mk(); put(g, 0, -60); const o = run(g, 40, 1, 0); r.side = [o.ev, st(g)].join('/'); }
+    { const g = mk(), own = put(g, -50, 0), S1 = (t, x, y, f) => { const e = S.spawnEnemy(g, t, g.hero.x + x, g.hero.y + y); e.hp = e.maxHp = 100; e.dmg = 0; e.speed = 0; if (f) f(e); return e; };
+      const a = [S1('skeleton', -104, 0), S1('skeleton', -110, 9), S1('troll', -116, -8)], el = S1('skeleton', -125, 2, e => { e.elite = true; }), bo = S1('strawgolem', -150, 0), far = S1('skeleton', -110, 90);
+      let o = run(g, 60, -1, 0, g => st(g) === 'flee'); r.scare = [o.i, o.ev, Math.round(g.gaggles[0].ux * 100) / 100].join('/');
+      o = run(g, 200, 0, 0, g => st(g) !== 'flee'); r.bowl = [a.map(e => Math.round(e.hp)).join(), Math.round(el.hp), Math.round(bo.hp), far.hp, g.gooseHits, g.gooseBest, g.gooseBites, a.every(e => e.dazeT > 0 || e.hp < 100), o.ev].join('/');
+      const dx = own.map(e => Math.round(e.y - g.hero.y)); r.fan = Math.max(...dx) - Math.min(...dx) > 60; o = run(g, 200, 0, 0, g => st(g) === 'file'); r.rest = Math.abs(o.i - K.rest * 60) < 3; }
+    { const g = mk(); put(g, -55, 0); const o = run(g, 3, -1, 0, null, true); r.dash = [st(g), o.ev].join('/'); }
+    { const g = mk(), own = put(g, -60, 0); S.damageEnemy(g, own[0], 1e5, 0, 0, 0); run(g, 2, 0, 0); r.lead = [own[1].ganI, own[4].ganI, g.gaggles[0].n].join(); own.forEach(e => { if (!e.dead) S.damageEnemy(g, e, 1e5, 0, 0, 0); }); run(g, 2, 0, 0); r.gone = g.gaggles.length; }
+    { const g = mk(), own = put(g, -160, 20); run(g, 1, 0, 0); r.round = [Math.round(own[0].x - g.hero.x), own.every((e, i) => !i || e.x > own[i - 1].x)].join('/'); }
+    { const g = mk(), D = S.ENEMIES.goose, w = D.weight; D.weight = 1e6; g.t = 600;
+      const n = () => g.enemies.filter(o => !o.dead && o.type === 'goose').length;
+      g.spawnAcc = 5; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.lot = n(); g.spawnAcc = 5; g.t = g.gooseNext - 0.1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); r.lot += '/' + n();
+      for (let i = 0; i < 4; i++) { g.gooseNext = 0; g.spawnAcc = 3; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); } r.lot += '/' + n(); D.weight = w; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('goose')).map(([id]) => id).join();
+    r.spr = ['goose', 'gooseRush', 'gander', 'ganderFlap'].map(k => S.renderer.sprite(k, 0).width + 'x' + S.renderer.sprite(k, 0).height).join();
+    return r;
+  });
+  check('Гуси: идут гуськом за гусаком и щиплют; побежал от них, шипят, догоняют и выдыхаются; вбок не дразнит; пошёл на них, струсили и мчатся туда же веером, сшибая каждого по разу (40%, элита 10%, страж цел) и никого не кусая; рывок пугает сразу; гусака убили, ведёт следующий; отстали — весь выводок заходит спереди; приходят впятером, не больше двух выводков, только на ниве',
+    JSON.stringify(gooseT) === '{"file":"goosebite/5/gander/2.5/true/95","hiss":"25/goosehiss","caught":"true/1/95","puff":"puff","side":"/file","scare":"13/goosescare/-1","bowl":"60,63,63/91/100/100/4/4/0/true/goosehit,gooserest","fan":true,"rest":true,"dash":"flee/goosescare","lead":"0,3,4","gone":0,"round":"144/true","lot":"5/5/10","where":"field","spr":"28x26,28x26,34x31,34x31"}', JSON.stringify(gooseT));
   const locT = await game(() => {
     const S = window.__sr, K = S.ENEMIES.locust.plague, r = {};
     const mk = () => {

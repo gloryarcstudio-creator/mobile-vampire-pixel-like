@@ -215,7 +215,7 @@ namespace Twilight.App
                 ("Урон", C != null ? JsNum.ToString(d.dmg) + " голова, " + JsNum.ToString(JsMath.Round(d.dmg * C.bodyDmg)) + " кольцо" : T(d.dmg) ? JsNum.ToString(d.dmg) : "не кусается"),
             };
             if (C != null) traits.Add(("Цепь", "голова и " + JsNum.ToString(C.n - 1) + " колец"));
-            traits.Add(("Скорость", d.shield != null ? speedWord(d.speed) + ", без щита " + speedWord(d.speed * d.shield.fast) : d.hear != null ? speedWord(d.speed) + ", на звук бежит быстрее тебя" : d.gaze != null ? "на виду не двигается, за спиной скачет быстрее тебя" : d.jab != null ? speedWord(d.speed) + ", летает быстрее тебя" : d.elk != null ? speedWord(d.speed) + ", бросается намного быстрее тебя" : speedWord(d.speed)));
+            traits.Add(("Скорость", d.shield != null ? speedWord(d.speed) + ", без щита " + speedWord(d.speed * d.shield.fast) : d.hear != null ? speedWord(d.speed) + ", на звук бежит быстрее тебя" : d.gaze != null ? "на виду не двигается, за спиной скачет быстрее тебя" : d.gaggle != null ? speedWord(d.speed) + ", в погоне быстрее тебя" : d.jab != null ? speedWord(d.speed) + ", летает быстрее тебя" : d.elk != null ? speedWord(d.speed) + ", бросается намного быстрее тебя" : speedWord(d.speed)));
             if (d.shield != null) traits.Add(("Щит", "держит " + JsNum.ToString(d.shield.hits) + " выстрелов в лицо"));
             if (d.ranged != null && d.ranged.stick != null) traits.Add(("Стрела", "застревает в первом враге на пути и ранит его в " + (d.ranged.stick.mul == 2 ? "два" : JsNum.ToString(d.ranged.stick.mul)) + " раза сильнее, чем тебя: держи толпу между собой и стрелком"));
             if (d.dive != null && MAPS["dunes"].carrion) traits.Add(("Падаль", "после " + (CONFIG.carrion.hunt == 1 ? "первого броска" : JsNum.ToString(CONFIG.carrion.hunt) + " бросков") + ", завидев убитого тролля, вепря или скорпиона за " + JsNum.ToString(CONFIG.carrion.see) + " шагов, садится клевать и " + JsNum.ToString(CONFIG.carrion.eat) + " с не трогает тебя; на земле его бьёт оружие"));
@@ -242,6 +242,12 @@ namespace Twilight.App
             {
                 traits.Add(("Седоки", "берёт до трёх пыльников, скелетов или скорпионов, вепря с одним из них либо одного тролля и высаживает их там, куда ты идёшь; место за " + JsNum.ToString(d.rides.@lock).Replace('.', ',') + " с проступит на песке"));
                 traits.Add(("Сбитый", "седоки падают: теряют половину здоровья и " + JsNum.ToString(d.rides.daze).Replace('.', ',') + " с лежат. Ковёр " + JsNum.ToString(d.rides.rug.life) + " с ждёт на песке: встань на него, и он " + JsNum.ToString(d.rides.rug.air).Replace('.', ',') + " с понесёт тебя над толпой"));
+            }
+            if (d.gaggle != null)
+            {
+                traits.Add(("Выводок", "гусак и " + JsNum.ToString(d.gaggle.n - 1) + " гуся ходят гуськом; у гусака здоровья " + JsNum.ToString(JsMath.Round(d.hp * d.gaggle.lead))));
+                traits.Add(("Погоня", "побежишь от них, растопырят крылья и " + JsNum.ToString(d.gaggle.@long) + " с бегут быстрее тебя"));
+                traits.Add(("Испуг", "пойдёшь прямо на них, и вблизи они струсят: " + JsNum.ToString(d.gaggle.run).Replace('.', ',') + " с мчатся туда, куда шёл ты, никого не кусают и сшибают врагов на пути. Каждый теряет " + JsNum.ToString(JsMath.Round(d.gaggle.cut * 100)) + "% здоровья, элита " + JsNum.ToString(JsMath.Round(d.gaggle.elite * 100)) + "%"));
             }
             if (d.plague != null)
             {

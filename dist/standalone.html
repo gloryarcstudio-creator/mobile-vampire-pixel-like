@@ -2903,6 +2903,17 @@ const ENEMIES = {
   // If she falls with it in the air it drops where it is. No more than `max` about at once
   harvester: { name: 'Жница',         sprite: 'harvester', hp: 36, speed: 20, dmg: 7,  r: 6,  xp: 5, from: 150, weight: 1,
                toss: { near: 120, windup: 0.7, lock: 0.25, ahead: 40, min: 50, reach: 130, wide: 28, fly: 1.5, r: 5, dmg: 7, cut: 14, kb: 30, slow: 0.4, every: 7, max: 2 } },
+  // Гуси (C307, `gaggle`): a gander (`lead` × the health) and his geese, `n` in all, come in single file, `step` apart. Who runs
+  // from them is chased: once the hero has walked away from the gander (cosine over `away`) for `itch` s within `see` of him,
+  // all of them spread their wings and run at him at `rush`, shoulder to shoulder (`wide` apart), for `long` s, then get their
+  // breath back for `puff` s (at `slow` of their pace). Who walks straight at them (cosine over `at` to one of them within `near`) for `dare` s, or
+  // dashes at them, scares them: they turn tail and run the way he was going for `run` s at `flee`, fanned out by `fan` rad each, through the
+  // crowd: every other foe in their way is knocked aside once (`hit` past the bodies, `cut` of its full health, an elite `elite`, a guardian nothing;
+  // `kb`, dazed `daze` s). In flight, and for the `rest` s they shake themselves after it, they bite nobody.
+  // At most `max` gaggles about, `gap` s apart
+  goose:    { name: 'Гусь',             sprite: 'goose',    hp: 30,  speed: 23, dmg: 5,  r: 4.5, xp: 2, from: 150, weight: 1.2,
+              gaggle: { n: 5, max: 2, gap: 20, lead: 2.5, step: 10, sway: 0.4, haul: 2, see: 88, away: 0.35, itch: 0.4, rush: 84, wide: 9, long: 3, puff: 1.4, slow: 0.4,
+                        at: 0.78, near: 62, dare: 0.2, run: 2.1, flee: 92, fan: 0.19, hit: 4, cut: 0.4, elite: 0.1, kb: 120, daze: 0.7, rest: 1.5 } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   mimic:    { name: 'Фонарь-обманка',   sprite: 'mimic',    hp: 40,  speed: 44, dmg: 9,  r: 5,  xp: 4,
               mimic: { wake: 16, rise: 0.45, pounce: 170, coins: 6, coin: [2, 4] } },   // stands among the lanterns; wakes when the hero comes near or a weapon touches it
@@ -3006,6 +3017,7 @@ const LORE = {
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   vole: 'Полевая мышь, каких в ниве тьма. По одной не страшна, но к закату выходит целыми выводками и бежит прямо по колосьям.',
   locust: 'Зелёный кузнечик с ладонь, каких в ниве не счесть. Поодиночке он мирный: скачет по стерне, жуёт колос и от тебя шарахается. Но стоит им сбиться в кучу, и они темнеют, трещат крыльями и разом снимаются с места — уже не кузнечики, а туча, и летит она сквозь тебя. Проредишь их, пока зелёные, — тучи не будет. Грачи саранчу любят.',
+  goose: 'Гуси с хутора за нивой, хозяева которого давно ушли. Ходят гуськом за старым гусаком и никого не боятся, пока от них бегут: растопырят крылья, вытянут шеи, зашипят и догонят. А пойдёшь прямо на них, и вся храбрость кончится: с гоготом бросятся наутёк туда же, куда идёшь ты, не разбирая дороги, и посшибают всех, кто попался.',
   rook: 'Чёрный грач с белёсым клювом. Грачи кружат над нивой стаей, падают сверху, клюют и снова взмывают. На огонёк в руке шамана грач кидается, как на блестяшку, и заклятье рвётся.',
   scarecrow: 'Пугало с дальнего края нивы: мешковина вместо лица, пуговицы вместо глаз, старый кафтан на жерди. Пока на него смотришь, стоит как вкопанное. Отвернёшься — подскакивает ближе. Соломенное: подожжённое, горит вдвое сильнее.',
   harvester: 'Жница в белой рубахе и красном платке, с серпом за поясом. Жнёт до темноты, а в сумерки жнёт уже не рожь. Серп она не бросает наугад: замахнётся, и по земле ляжет петля, по которой он полетит, — вперёд по одной стороне, через то место, куда ты идёшь, и назад ей в руку по другой. Кто окажется на петле, тому и достанется: тебе или тем, кто идёт за тобой. Внутри петли тихо.',
@@ -3090,9 +3102,9 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу.',
     cost: 650, unlockAt: 960,
-    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust'], from: { wraith: 160, troll: 240 },
+    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust', 'goose'], from: { wraith: 160, troll: 240 },
     swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
@@ -3446,6 +3458,7 @@ const TIPS = {
   thinice: { run: true, text: 'Тонкий лёд проломился под тяжёлым врагом! Веди троллей, йети и щитоносцев по ледяным пятнам: кто тяжёл, провалится и застрянет в воде. Сам по открытой воде бредёшь медленно.' },
   carrion: { run: true, text: 'Грифы слетелись к падали! Убитый тролль, вепрь или скорпион лежит на песке, и гриф после первого броска садится клевать его, забыв о тебе. На земле его бьёт оружие.' },
   toadsnap: { run: true, text: 'Жаба поймала языком колдовской сгусток! Жабы ловят огоньки шамана: держи их между собой и колдуном' },
+  goose: { run: true, text: 'Гуси погнались за тобой! От них не беги: повернись и шагни прямо на них, и они с гоготом бросятся туда, куда ты идёшь, сшибая врагов на пути' },
   locust: { run: true, text: 'Саранча сбилась в кучу и темнеет: сейчас снимется и пролетит сквозь тебя. Прореди её, пока не взлетела, или сойди с полосы вбок' },
   rookpeck: { run: true, text: 'Грач клюнул огонёк в руке шамана, и заклятье рвануло! Грачи кидаются на огоньки: води стаю мимо колдунов.' },
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
@@ -3554,6 +3567,7 @@ const ACHIEVEMENTS = {
   dewBloom:  { name: 'Цветовод',        text: 'Четырежды накорми росянку досыта за один забег', stat: 'dewBlooms', goal: 4, gold: 150, maps: ['marsh'] },
   snowmen:   { name: 'Снежных дел мастер', text: 'Слепи трёх снеговиков в полный рост за один забег', stat: 'smanBig', goal: 3, gold: 150, maps: ['pass'] },
   drakes:    { name: 'Драконья нянька', text: 'Высиди трёх дракончиков за один забег', stat: 'drakeHatched', goal: 3, gold: 150, maps: ['ash'] },
+  gooseRun:  { name: 'Гусиный переполох', text: 'Спугни гусей так, чтобы за один раз они сшибли 15 врагов', stat: 'gooseBest', goal: 15, gold: 150, maps: ['field'] },
   samTea:    { name: 'Чаепитие',        text: 'Трижды выпей чаю из самовара косарей за один забег', stat: 'samTeas', goal: 3, gold: 150, maps: ['field'] },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150, maps: ['marsh'] },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150, maps: ['dunes'] },
@@ -11919,6 +11933,65 @@ function mkCarpet(f) {
   }
   return PF.outline(p);
 }
+// Гуси (C307): a white goose and the grey gander, a fifth bigger, with a knob on his beak. goose/gander 0–3: waddling, the body
+// rolling over the foot on the ground; gooseRush/ganderRush 0–1: at the run, the neck stretched low, the beak open, the wings half
+// spread; gooseFlap/ganderFlap 0–1: in flight from the hero, neck up, wings beating, the feet off the ground; gooseRest/ganderRest
+// 0–1: ruffled, shaking its tail
+const GOOSE = ['#5e6a80', '#9aa6b8', '#d2dae2', '#f4f4ee', '#ffffff'], GANDER = ['#2c2a34', '#4e4c5a', '#7a7884', '#a8a6ae', '#d6d4d2'], GOOSE_BEAK = ['#8e3c0c', '#e06a18', '#ffa638'];
+function mkGoose(pose, f, G) {
+  const k = G ? 1.2 : 1, p = PF.create(Math.round(28 * k), Math.round(26 * k)), W = GOOSE, B = G ? GANDER : GOOSE, foot = GOOSE_BEAK;
+  const L = (x0, y0, x1, y1, c) => PF.line(p, x0 * k, (y0 + 2) * k, x1 * k, (y1 + 2) * k, c), P = (pts, ramp, o) => PF.poly(p, pts.map(([x, y]) => [x * k, (y + 2) * k]), ramp, o);
+  const E = (x, y, rx, ry, ramp, o) => PF.ellipse(p, x * k, (y + 2) * k, rx * k, ry * k, ramp, o), C = (x0, y0, x1, y1, r0, r1, ramp) => PF.capsule(p, x0 * k, (y0 + 2) * k, x1 * k, (y1 + 2) * k, r0 * k, r1 * k, ramp);
+  const head = (x, y, open, down) => {   // the head, its beak (open: honking), a black bead of an eye
+    E(x, y, 2.2, 1.9, W, { bias: 0.35 });
+    const by = y + 0.6 + (down || 0);
+    if (open) { L(x + 1.6, by - 0.6, x + 4.8, by - 1.6, foot[2]); L(x + 1.6, by, x + 4.2, by - 0.8, foot[1]); L(x + 1.6, by + 0.9, x + 4.2, by + 1.9, foot[1]); PF.px(p, (x + 2.4) * k, (by + 2.5) * k, '#c02a3a'); }
+    else { L(x + 1.7, by - 0.4, x + 4.6, by + 0.3, foot[2]); L(x + 1.7, by + 0.5, x + 4, by + 0.9, foot[1]); }
+    if (G) { PF.px(p, (x + 1.7) * k, (y + 1) * k, foot[2]); PF.px(p, (x + 2.3) * k, (y + 1) * k, foot[1]); }
+    PF.px(p, (x + 0.6) * k, (y + 1.6) * k, '#14121c');
+  };
+  const leg = (x, y, gy, fw, near) => { L(x, y, x + fw * 0.4, gy, foot[near ? 1 : 0]); L(x + fw * 0.4, gy, x + fw * 0.4 + 2, gy, foot[near ? 2 : 1]); };
+  if (pose === 'walk') {
+    const b = f % 2 ? -0.6 : 0, s = [1.6, 0.2, -1.6, -0.2][f], n = f % 2 ? 0.5 : 0;
+    leg(10, 17.4, 22 - (f === 3 ? 1.4 : 0), -s, false); leg(12.2, 17.4, 22 - (f === 1 ? 1.4 : 0), s, true);
+    P([[6, 11.6 + b], [1.2, 9.4 + b], [2.6, 13.8 + b], [6, 16 + b]], B, { vShade: 0.4 });   // the tail, cocked
+    C(14.8, 13 + b, 16.8, 8.4 + b, 2.2, 1.5, W); C(16.8, 8.4 + b, 16.6 + n, 3 + b, 1.5, 1.3, W);   // the neck
+    E(10.8, 14.2 + b, 6.4, 4.2, W, { bias: 0.25 });
+    P([[4.4, 13.4 + b], [9.6, 10.8 + b], [14.2, 12.6 + b], [12, 15.8 + b], [6, 16 + b]], B, { vShade: 0.35 });   // the folded wing
+    L(5, 15.6 + b, 11.6, 15.4 + b, B[1]); L(6.4, 13.8 + b, 11.4, 13.4 + b, B[2]);
+    head(17.8 + n, 2 + b, false);
+  } else if (pose === 'rush') {
+    const s = f ? 2.6 : -2.6, w = f ? -1.6 : 0;
+    leg(9.4, 18, 22, -s, false); leg(11.6, 18, 22, s, true);
+    P([[9, 13], [13.4, 13], [10, 3.4 + w], [5, 1.6 + w], [3.6, 5.6 + w]], B.slice(0, 4), { vShade: 0.3 });   // the far wing up
+    P([[5, 13.4], [0.8, 12], [2, 16], [5.4, 17]], B, { vShade: 0.4 });
+    E(10, 15.2, 6.2, 3.7, W, { bias: 0.25 });
+    C(14.4, 14.4, 20, 13.8 + (f ? 0.5 : 0), 1.9, 1.3, W);   // the neck stretched out, close to the ground
+    P([[7, 14.6], [13, 14], [8.6, 5 + w], [2.6, 5.4 + w], [1.4, 9 + w]], B, { vShade: -0.3 });   // the near wing, half open
+    L(2.6, 5.4 + w, 1.4, 9 + w, B[0]); L(5.4, 5 + w, 4.6, 10.6 + w, B[1]); L(8, 5.4 + w, 7.8, 11.6 + w, B[1]);
+    head(21.8, 13.2 + (f ? 0.5 : 0), true);
+  } else if (pose === 'flap') {
+    leg(8.2, 16.4, 20.4, -2.4, false); leg(10.4, 16.6, 20.8, -1.6, true);
+    if (!f) P([[9, 11], [13, 11], [13.6, 1.4], [9, 0.8], [5.4, 3]], B.slice(0, 4), { vShade: 0.3 });
+    P([[5.4, 11.4], [1, 11.4], [2, 14.8], [5.6, 15]], B, { vShade: 0.4 });
+    C(14.4, 11.6, 17.6, 6.6, 2, 1.5, W); C(17.6, 6.6, 19.6, 3.6, 1.5, 1.3, W);
+    E(10.2, 13.2, 6.2, 3.6, W, { bias: 0.25 });
+    if (!f) { P([[6.4, 12], [12.4, 11.6], [9.8, 1.6], [4.6, 0.8], [1.4, 4]], B, { vShade: -0.3 }); L(4.6, 0.8, 1.4, 4, B[0]); L(7, 1.4, 6, 8, B[1]); }
+    else { P([[6.6, 12.4], [12.6, 12], [11, 20], [6.6, 22], [3.4, 18.4]], B, { vShade: 0.4 }); L(6.6, 22, 3.4, 18.4, B[0]); L(8.6, 21, 7.6, 15, B[1]); }
+    head(20.6, 2.8, true);
+  } else {
+    const t = f ? 0.8 : -0.8;
+    leg(9.8, 18, 22, -0.6, false); leg(12.4, 18, 22, 0.6, true);
+    P([[6, 12], [1.4, 9 + t], [2.2, 13.6 + t], [6, 16]], B, { vShade: 0.4 });
+    E(10.8, 14.4, 6.8, 4.6, W, { bias: 0.25 });
+    for (const [x, y] of [[6, 9.8], [9, 9.2], [12, 9.4], [15.6, 11.4]]) L(x, y + 1, x - 0.8 * t, y - 0.6, W[3]);   // feathers on end
+    P([[4, 13.6], [9.6, 10.8], [14.4, 12.6], [12.4, 16.6], [6.4, 17.4 + t]], B, { vShade: 0.35 });
+    L(5, 15.8, 11.6, 15.8, B[1]);
+    C(14.8, 13, 17.4, 10.6, 2.1, 1.5, W); C(17.4, 10.6, 18, 7.6, 1.5, 1.3, W);
+    head(19, 6.8 + (f ? 0.4 : 0), false, 0.3);
+  }
+  return PF.outline(p, { ink: '#141824' });
+}
 // Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
 // sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
 // eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
@@ -12520,6 +12593,14 @@ const SPRITES = {
   locust:    { n: 3, make: f => mkLocust(f) },
   locustDark: { n: 2, make: f => mkLocust(f, LOC_DARK, true) },
   locustFly: { n: 4, make: mkLocustFly },
+  goose: { n: 4, make: f => mkGoose('walk', f, false) },
+  gooseRush: { n: 2, make: f => mkGoose('rush', f, false) },
+  gooseFlap: { n: 2, make: f => mkGoose('flap', f, false) },
+  gooseRest: { n: 2, make: f => mkGoose('rest', f, false) },
+  gander: { n: 4, make: f => mkGoose('walk', f, true) },
+  ganderRush: { n: 2, make: f => mkGoose('rush', f, true) },
+  ganderFlap: { n: 2, make: f => mkGoose('flap', f, true) },
+  ganderRest: { n: 2, make: f => mkGoose('rest', f, true) },
   rook:      { n: 4, make: mkRook },
   sheafman:  { n: 4, make: mkSheafman },
   scarecrow: { n: 4, make: mkScarecrow },
@@ -12896,6 +12977,7 @@ function createGame(seed, opts = {}) {
     augerN: 0, augerBores: 0, augerKills: 0, augerLine: 0, augerLineKills: 0, augerPulls: 0, augerBest: 0,   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one took, young bushes let go (Суховей)
     pipeN: 0, thralls: 0, thrallBites: 0, thrallKills: 0, thrallPassed: 0, pipeFed: 0,   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
     rugs: [], rugN: 0, rugNext: 0, rugLoads: 0, rugFlights: 0, rugDrops: 0, rugBrought: 0, rugShot: 0, rugFell: 0, rugFellKills: 0, rugShed: 0, rugRides: 0, rugLandHits: 0,   // Шальной ковёр: the tame ones lying about, their number, when the next may come; times one took riders on, rose, set them down, how many it brought, shot down loaded, riders who fell, who died of it, let go; the hero's rides, foes thrown back where he landed
+    gaggles: [], gaggleN: 0, gooseNext: 0, gooseLots: 0, gooseChases: 0, gooseBites: 0, gooseScares: 0, gooseHits: 0, gooseKills: 0, gooseBest: 0,   // Гуси: the gaggles about, their number, when the next may come; chases, bites, scares, foes they knocked aside in flight (killed; most in one)
     plague: null, plagueN: 0, plagueT: 0, locNext: 0, locLots: 0, locStirs: 0, locBreaks: 0, locFlights: 0, locHits: 0, locBest: 0, locFelled: 0, locSwept: 0, locHunts: 0, locPecked: 0,   // Саранча: the swarm there is, its number, when to look for one, when another lot may come; lots, times they darkened, lost heart, rose, struck him, the most at once, swarms felled to the last, swept along, rooks after one, rooks that got one
     rookDives: 0, rookPecks: 0, rookSndT: -9,   // Грач на огонёк: rooks that flew at a glowing spell, that pecked it in time, when one was last heard
     mfQ: [], mfN: 0, mfHits: 0, mfKills: 0, mfSndT: -9,   // Осечка: bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
@@ -13528,6 +13610,11 @@ function spawnSystem(s, dt) {
       if (s.t < s.locNext || s.enemies.filter(o => !o.dead && o.type === type).length + ENEMIES[type].plague.lot > ENEMIES[type].plague.max) continue;
       s.locNext = s.t + ENEMIES[type].plague.gap; s.locLots++;
     }
+    if (ENEMIES[type].gaggle) {   // Гуси: a gander and his geese, a while between gaggles, so many about at once
+      if (s.t < s.gooseNext || s.gaggles.length >= ENEMIES[type].gaggle.max) continue;
+      s.gooseNext = s.t + ENEMIES[type].gaggle.gap; gaggleSpawn(s, type);
+      continue;
+    }
     if (ENEMIES[type].elk) {   // so many elks in the wood at once, and one comes only so often
       if (s.t < s.elkNext || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].elk.max) continue;
       s.elkNext = s.t + ENEMIES[type].elk.gap;
@@ -13594,7 +13681,7 @@ function spawnSystem(s, dt) {
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
     let et = pickEnemyType(s);
-    while (ENEMIES[et].elk || ENEMIES[et].plague || ENEMIES[et].rides) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, nor a carpet
+    while (ENEMIES[et].elk || ENEMIES[et].plague || ENEMIES[et].rides || ENEMIES[et].gaggle) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, a carpet or a goose
     makeElite(s, spawnEnemy(s, et));
     s.events.push('elite');
   }
@@ -14694,6 +14781,7 @@ function enemySystem(s, dt) {
   for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].banner && !(s.freezeT > 0)) rally(s, e);   // Павший знаменосец
   const leads = s.enemies.filter(e => !e.dead && !e.illusion && ENEMIES[e.type].howl);   // Седая волчица: the leaders about, each with her pack
   if (!(s.freezeT > 0)) for (const e of leads) packLead(s, e, dt);
+  if (s.gaggles.length && !(s.freezeT > 0)) gaggleSystem(s, dt, farX, farY);   // Гуси: walk, chase or flee
   if (MAPS[s.mapId].roster.includes('locust') && !(s.freezeT > 0)) plagueSystem(s, dt);   // Саранча: do they swarm?
   for (const e of s.enemies) {
     if (e.dead) continue;
@@ -14733,7 +14821,7 @@ function enemySystem(s, dt) {
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && !(ENEMIES[e.type].rides && e.state) && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way)
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && !e.gan && !(ENEMIES[e.type].rides && e.state) && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way, a gaggle comes round as one)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -14870,6 +14958,8 @@ function enemySystem(s, dt) {
       [vx, vy] = shewolfAct(s, e, dx, dy, d, slow);
     } else if (e.den && !lure) {   // a wolf that runs with her
       [vx, vy] = packAct(s, e, dt, dx, dy, d, slow);
+    } else if (def.gaggle) {
+      if (e.gan && (!lure || e.state)) [vx, vy] = gooseAct(s, e, dx, dy, d, spd, slow);
     } else if (def.plague) {
       [vx, vy] = locustAct(s, e, dt, dx, dy, d, slow);
     } else if (def.hear) {
@@ -15019,7 +15109,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -15027,6 +15117,7 @@ function enemySystem(s, dt) {
         if (spring) { s.packBites++; s.events.push('packbite'); }
         if (run) { s.moleBites++; s.events.push('molebite'); }
         if (e.surgeT > 0) s.tabBites++;
+        if (def.gaggle) { s.gooseBites++; s.events.push('goosebite'); }
         if (def.gaze) s.crowBites++;
         if (def.skate) s.skateBites++;
         if (leap) { s.leopardHits++; s.events.push('leopardhit'); }
@@ -19115,6 +19206,112 @@ function locustAct(s, e, dt, dx, dy, d, slow) {
   e.cdx = e.hopX < 0 ? -1 : 1; e.cdy = 0;
   return [e.hopX * slow, e.hopY * slow];
 }
+// ---------- Гуси (ENEMIES.goose.gaggle) ----------
+// `s.gaggles`: each { id, st, t, nerve, itch, ux, uy, no, hits, n }: `st` 'file' (in single file at the hero), 'chase', 'puff'
+// (getting their breath back), 'flee' (along (ux, uy), flight number `no`, `hits` knocked aside in it) or 'rest'; `nerve`: s the hero has
+// been walking at them, `itch`: away from them. A goose carries its gaggle's id in `gan`; the first of them alive leads. Those
+// with their wits about them have `state` = `st` (null in file); `gpx`, `gpy`: whom each follows, or where it runs
+function gaggleSpawn(s, type) {
+  const K = ENEMIES[type].gaggle, h = s.hero, L = spawnEnemy(s, type), id = ++s.gaggleN;
+  let ux = L.x - h.x, uy = L.y - h.y;
+  const l = Math.hypot(ux, uy) || 1;
+  ux /= l; uy /= l;
+  L.hp *= K.lead; L.maxHp = L.hp; L.r += 1; L.xp *= 2; L.spr = 'gander'; L.gan = id;
+  for (let i = 1; i < K.n; i++) spawnEnemy(s, type, L.x + ux * K.step * i, L.y + uy * K.step * i).gan = id;
+  s.gaggles.push({ id, st: 'file', t: 0, nerve: 0, itch: 0, ux: 0, uy: 1, no: 0, hits: 0, n: K.n });
+  s.gooseLots++;
+}
+function gaggleSystem(s, dt, farX, farY) {
+  const K = ENEMIES.goose.gaggle, h = s.hero, walk = h.moving && h.hp > 0 && !s.over && !h.fly;
+  for (const G of s.gaggles) {
+    const all = s.enemies.filter(o => o.gan === G.id && !o.dead), own = all.filter(plagueFit);
+    G.n = all.length;
+    for (const o of all) if (!own.includes(o)) o.state = null;
+    if (!own.length) continue;
+    const L = own[0];
+    if (G.st !== 'flee' && (Math.abs(h.x - L.x) > farX || Math.abs(h.y - L.y) > farY)) {   // left far behind: round to the front, the whole file
+      const x = h.x + (h.x - L.x) * 0.9, y = h.y + (h.y - L.y) * 0.9, lx = L.x, ly = L.y;
+      for (const o of own) { o.x = x - (o.x - lx); o.y = y - (o.y - ly); }
+    }
+    let press = false;   // is he walking straight at one of them?
+    if (walk) for (const o of own) {
+      const x = o.x - h.x, y = o.y - h.y, d = Math.hypot(x, y) || 1;
+      if (d < K.near && (x * h.dirX + y * h.dirY) / d >= K.at) { press = true; break; }
+    }
+    G.nerve = press ? G.nerve + dt : Math.max(0, G.nerve - dt * 2);
+    if (G.st === 'flee') {
+      gooseBowl(s, G, own, K);
+      if ((G.t -= dt) <= 0) { G.st = 'rest'; G.t = K.rest; s.events.push('gooserest'); }
+    } else if (G.st === 'rest') {
+      if ((G.t -= dt) <= 0) { G.st = 'file'; G.nerve = 0; G.itch = 0; }
+    } else if (press && (G.nerve >= K.dare || h.dashT > 0)) gooseScare(s, G, own, K);
+    else if (G.st === 'file') {
+      const x = h.x - L.x, y = h.y - L.y, d = Math.hypot(x, y) || 1;
+      G.itch = walk && d < K.see && (x * h.dirX + y * h.dirY) / d >= K.away ? G.itch + dt : Math.max(0, G.itch - dt);
+      if (G.itch >= K.itch) { G.st = 'chase'; G.t = K.long; G.itch = 0; s.gooseChases++; s.events.push('goosehiss'); }
+    } else if ((G.t -= dt) <= 0) {
+      if (G.st === 'chase') { G.st = 'puff'; G.t = K.puff; } else { G.st = 'file'; G.itch = 0; }
+    }
+    own.forEach((o, i) => {
+      o.state = G.st === 'file' ? null : G.st;
+      const m = i - (own.length - 1) / 2;
+      if (G.st === 'flee') {
+        const c = Math.cos(m * K.fan), q = Math.sin(m * K.fan);
+        o.gpx = G.ux * c - G.uy * q; o.gpy = G.uy * c + G.ux * q;
+      } else if (G.st === 'chase') {   // shoulder to shoulder, closing in as they get to him
+        const x = h.x - L.x, y = h.y - L.y, d = Math.hypot(x, y) || 1, w = m * K.wide * Math.min(1, d / 40);
+        o.gpx = h.x - y / d * w; o.gpy = h.y + x / d * w;
+      } else if (i) { o.gpx = own[i - 1].x; o.gpy = own[i - 1].y; }
+      o.ganI = i;
+    });
+  }
+  if (s.gaggles.some(G => !G.n)) s.gaggles = s.gaggles.filter(G => G.n);
+}
+// they lose their nerve: off the way he was going, and rather away from him
+function gooseScare(s, G, own, K) {
+  const h = s.hero;
+  let x = 0, y = 0;
+  for (const o of own) { x += o.x; y += o.y; }
+  x = x / own.length - h.x; y = y / own.length - h.y;
+  const d = Math.hypot(x, y) || 1, ux = h.dirX * 0.75 + x / d * 0.25, uy = h.dirY * 0.75 + y / d * 0.25, l = Math.hypot(ux, uy) || 1;
+  G.ux = ux / l; G.uy = uy / l; G.st = 'flee'; G.t = K.run; G.no = ++s.gooseScares; G.hits = 0; G.nerve = 0;
+  for (const o of own) addFx(s, { type: 'gfeather', x: o.x, y: o.y, t: 0, life: 1.4, seed: o.id, n: 6 });
+  s.events.push('goosescare');
+}
+// whoever stands in their way is knocked aside, once a flight
+function gooseBowl(s, G, own, K) {
+  const src = s.dmgSrc;
+  s.dmgSrc = null;
+  for (const o of own) forEnemiesNear(s, o.x, o.y, o.r + K.hit, q => {
+    if (q.dead || q.gan || q.boss || q.prop || q.sleep || q.illusion || q.blink || q.riseT > 0 || q.gooseNo === G.no) return;
+    const sg = (q.x - o.x) * -G.uy + (q.y - o.y) * G.ux < 0 ? -1 : 1, kx = G.ux * 0.45 - G.uy * sg * 0.9, ky = G.uy * 0.45 + G.ux * sg * 0.9;
+    q.gooseNo = G.no; s.gooseHits++; G.hits++; s.gooseBest = Math.max(s.gooseBest, G.hits);
+    damageEnemy(s, q, q.maxHp * (q.elite ? K.elite : K.cut), kx, ky, q.elite ? 0 : K.kb);
+    if (q.dead) s.gooseKills++; else if (!q.elite) q.dazeT = Math.max(q.dazeT || 0, K.daze);
+    addFx(s, { type: 'gfeather', x: (q.x + o.x) / 2, y: (q.y + o.y) / 2, t: 0, life: 0.9, seed: q.id, n: 2 });
+    s.events.push('goosehit');
+  });
+  s.dmgSrc = src;
+}
+function gooseAct(s, e, dx, dy, d, spd, slow) {
+  const K = ENEMIES[e.type].gaggle;
+  if (e.state === 'rest') return [0, 0];
+  if (e.state === 'flee') { e.cdx = e.gpx; e.cdy = e.gpy; return [e.gpx * K.flee * slow, e.gpy * K.flee * slow]; }
+  if (e.state === 'chase') {
+    const x = e.gpx - e.x, y = e.gpy - e.y, l = Math.hypot(x, y) || 1;
+    e.cdx = x / l; e.cdy = y / l;
+    return [e.cdx * K.rush * slow, e.cdy * K.rush * slow];
+  }
+  const v = e.state === 'puff' ? spd * K.slow : spd;
+  if (!e.ganI) {   // the first in the file, waddling from side to side
+    const a = Math.sin(s.t * 1.3 + e.phase) * K.sway, c = Math.cos(a), q = Math.sin(a);
+    e.cdx = (dx * c - dy * q) / d; e.cdy = (dy * c + dx * q) / d;
+    return [e.cdx * v, e.cdy * v];
+  }
+  const x = e.gpx - e.x, y = e.gpy - e.y, l = Math.hypot(x, y) || 1, w = Math.max(0, Math.min(v * K.haul, (l - K.step) * 8));
+  e.cdx = x / l; e.cdy = y / l;
+  return [e.cdx * w, e.cdy * w];
+}
 // Слепыш (ENEMIES.mole.hear): blind, it hunts by ear. `e.state`: null (has not heard him: walks in like any foe), 'run'
 // (heard him: runs for him, or for where it last heard him, `e.earX/earY`), 'listen' (lost him: stands and listens),
 // 'sniff' (creeps from spot to spot round where it last heard him, `e.sniffX/sniffY`). The hero is heard while he
@@ -20624,7 +20821,7 @@ const ENEMY_BLOOD = { carpet: '#e0b04a', convict: '#c9bfa6', brooder: '#ff7a24',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
-  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', vole: '#9a7a5a', locust: '#a8c850', rook: '#3a3440', sheafman: '#e0c060', strawgolem: '#e8c870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
+  rootling: '#b88a5c', sandling: '#d0aa6e', scorpion: '#c0a040', sandgolem: '#e0b870', vole: '#9a7a5a', goose: '#f4f0e4', locust: '#a8c850', rook: '#3a3440', sheafman: '#e0c060', strawgolem: '#e8c870', shardling: '#c8a8ff', gemeater: '#93d2ff', miner: '#f6f0e1', crystalgolem: '#c8a8ff', rat: '#8a6a5a', archer: '#f6f0e1', armored: '#c8b8a0', irongolem: '#c8d0e4', necro: '#9dff6a', worm: '#ff7a24', yeti: '#dde7f6', angler: '#4a7462', mimic: '#ffd27a' };
 
 // ---------- weapons ----------
 
@@ -24778,7 +24975,7 @@ function forkTake(s, k, i, x, y) {
   s.events.push('fork' + kind);
 }
 // the foes the coins' road brings are plain ones of the hour: none of those that come only on their own terms
-const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
+const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.gaggle || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
 function forkFoe(s) {
   let type = pickEnemyType(s);
   for (let n = 0; n < 12 && forkOdd(ENEMIES[type]); n++) type = pickEnemyType(s);
@@ -25442,6 +25639,7 @@ function loadRun(json) {
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   for (const k of ['elkNext', 'elkRages', 'elkCharges', 'elkGored', 'elkKills', 'elkHits', 'elkLeft', 'elkCalmed']) s[k] = s[k] || 0;   // and before Сохатый (C258)
   s.rugs = s.rugs || []; for (const k of ['rugN', 'rugNext', 'rugLoads', 'rugFlights', 'rugDrops', 'rugBrought', 'rugShot', 'rugFell', 'rugFellKills', 'rugShed', 'rugRides', 'rugLandHits']) s[k] = s[k] || 0;   // and before Шальной ковёр (C298)
+  s.gaggles = s.gaggles || []; for (const k of ['gaggleN', 'gooseNext', 'gooseLots', 'gooseChases', 'gooseBites', 'gooseScares', 'gooseHits', 'gooseKills', 'gooseBest']) s[k] = s[k] || 0;   // and before Гуси (C307)
   s.plague = s.plague || null; for (const k of ['plagueN', 'plagueT', 'locNext', 'locLots', 'locStirs', 'locBreaks', 'locFlights', 'locHits', 'locBest', 'locFelled', 'locSwept', 'locHunts', 'locPecked']) s[k] = s[k] || 0;   // and before Саранча (C289)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
   s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
@@ -25493,7 +25691,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -27644,6 +27842,43 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
     l.globalCompositeOperation = 'lighter'; glow(sx, sy + 12, 26, 'rgba(255,206,96,A)', 0.3); l.globalCompositeOperation = 'source-over';
     spr('carpet', Math.floor(s.t * 15), sx, sy + 13, h.dashX < 0);
+  }
+  // Гуси (ENEMIES.goose.gaggle): their pose and frame in the file, at the run after him, in flight and shaking themselves; a loose
+  // feather; what flies round them: hissing at the run, sweat as they begin to lose their nerve, feathers left behind in flight
+  const GOOSE_POSE = { chase: 'Rush', flee: 'Flap', rest: 'Rest' };
+  const goosePose = a => a.gan && GOOSE_POSE[a.state] ? (a.spr || 'goose') + GOOSE_POSE[a.state] : a.spr || 'goose';
+  const gooseFrame = (a, ice, t, fr) => ice ? 0 : a.state === 'chase' || a.state === 'flee' || a.state === 'rest' ? Math.floor(t * (a.state === 'rest' ? 9 : 12) + a.phase) % 2 : fr % 4;
+  function featherAt(x, y, sway, alpha) {
+    l.globalAlpha = alpha;
+    if (Math.abs(sway) < 0.35) { l.fillStyle = '#8c98ac'; l.fillRect(x - 2, y + 1, 4, 1); l.fillStyle = '#ffffff'; l.fillRect(x - 2, y, 5, 1); }
+    else for (let i = -2; i <= 2; i++) { l.fillStyle = i === -2 ? '#8c98ac' : '#ffffff'; l.fillRect(x + i, y - Math.round(i * 0.5 * Math.sign(sway)), 1, i % 2 ? 2 : 1); }
+    l.globalAlpha = 1;
+  }
+  function gooseSigns(s, a, sx, py, sz, flip) {
+    const t = s.t, dir = flip ? -1 : 1, G = s.gaggles.find(g => g.id === a.gan);
+    if (a.state === 'chase') {   // dust kicked up behind it, and its hiss
+      const fy = Math.round(py + sz.h / 2) - 1;
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 3.2 + i / 3 + a.phase) % 1;
+        l.globalAlpha = 0.7 * (1 - q); l.fillStyle = i % 2 ? '#e8d49a' : '#c8ac6c';
+        l.fillRect(Math.round(sx - a.cdx * (4 + q * 16)), Math.round(fy - a.cdy * (q * 14) - q * 4), 2, 2);
+      }
+      l.globalAlpha = 1;
+      if (Math.floor(t * 9 + a.phase) % 3) {
+        const x = Math.round(sx + dir * (sz.w / 2 + 1)), y = Math.round(py + 2);
+        l.fillStyle = '#ffffff';
+        for (const [o, m] of [[-3, 0], [0, 2], [3, 0]]) l.fillRect(dir > 0 ? x + m : x - m - 3, y + o, 3, 1);
+      }
+    } else if (a.state === 'flee') {   // feathers whirl in its wake
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 1.5 + i / 3 + a.phase * 0.37) % 1, w = Math.sin(q * 9 + i * 2 + a.phase);
+        featherAt(Math.round(sx - a.cdx * (8 + q * 34) + w * 4), Math.round(py - a.cdy * (8 + q * 34) - 6 + q * 14), w, q < 0.75 ? 1 : (1 - q) * 4);
+      }
+    }
+    if (G && G.nerve > 0 && a.state !== 'flee' && a.state !== 'rest') {
+      const q = (t * 2.4 + a.phase) % 1, x = Math.round(sx - dir * 2 - dir * q * 5), y = Math.round(py - sz.h / 2 - 1 - Math.sin(Math.PI * q) * 4);
+      l.fillStyle = '#3c86d8'; l.fillRect(x, y, 2, 2); l.fillStyle = '#c8ecff'; l.fillRect(x, y - 1, 1, 2);
+    }
   }
   // Саранча (ENEMIES.*.plague): how high it is (in a hop on its own, in the hops of the heap going after him, in the air with
   // the swarm), and what it looks like: green 0–1 sitting, 2 in a hop; dark in the heap, each turning in its own time; winged
@@ -33209,7 +33444,7 @@ function createRenderer(canvas) {
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
@@ -33223,6 +33458,7 @@ function createRenderer(canvas) {
         + (a.ride ? riderLift(s, a) : 0)   // Шальной ковёр: hopping on, aboard, hopping off or falling
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
+        + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
         - (a.bkhT > s.t && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
@@ -33367,10 +33603,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -33442,7 +33678,7 @@ function createRenderer(canvas) {
           }
         }
       }
-      const pose = d.plague ? locustPose(a, d.plague, s.plague) : a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
+      const pose = d.gaggle ? goosePose(a) : d.plague ? locustPose(a, d.plague, s.plague) : a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
       const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
@@ -33469,6 +33705,7 @@ function createRenderer(canvas) {
       const waxT = a.waxAt === undefined || ice ? 9 : s.t - a.waxAt;   // Восковая кукла: pricked, it goes waxen a moment
       spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
+      if (a.gan > 0 && !ice) gooseSigns(s, a, sx + jit, py, sz, flip);   // Гуси
       if (d.lens && (a.state === 'lift' || a.state === 'focus') && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
         const [lx, ly] = lensAt(a, sx + jit, py, flip), k = a.state === 'focus' ? 1 : 1 - a.stateT / d.lens.set;
         l.globalCompositeOperation = 'lighter'; glow(lx, ly, 5 + 6 * k, 'rgba(255,230,140,A)', (0.35 + 0.45 * k) * (0.85 + 0.15 * Math.sin(s.t * 20))); l.globalCompositeOperation = 'source-over';
@@ -37046,6 +37283,12 @@ function createRenderer(canvas) {
         spr('carpet', 6, cx, cy, f.flip, false, Math.max(0, 1 - k * 1.8));
         for (let i = 0; i < 24; i++) { const u = hash(i, 21), x = Math.round(cx - 20 + u * 40 + Math.sin(k * 6 + i) * 2), y = Math.round(cy - 5 + hash(i, 23) * 12 - k * (8 + hash(i, 25) * 16)); l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#ffd870' : '#d8504c'; l.fillRect(x, y, 2, 1); }
         l.globalAlpha = 1;
+      } else if (f.type === 'gfeather') {   // Гуси: feathers fly: thrown up, then they sway down
+        const k = f.t / f.life;
+        for (let i = 0; i < f.n; i++) {
+          const a = hash(i, f.seed) * 6.28, R = (3 + hash(i, f.seed + 1) * 11) * PPU * (1 - (1 - k) * (1 - k)), z = 10 + Math.sin(Math.PI * Math.min(1, k * 1.6 + 0.1)) * (8 + hash(i, f.seed + 2) * 12) - k * 8, w = Math.sin(k * 9 + i * 1.7);
+          featherAt(Math.round(X(f.x) + Math.cos(a) * R + w * 3), Math.round(Y(f.y) + Math.sin(a) * R * 0.5 - z + 8), w, k < 0.7 ? 1 : (1 - k) / 0.3);
+        }
       } else if (f.type === 'locrise') {   // Саранча: chaff and bits of ear thrown up where a swarm leaves the ground or comes down
         const k = f.t / f.life;
         for (let i = 0; i < 16; i++) {
@@ -38292,6 +38535,12 @@ function createAudio() {
     rugend:   [500, () => { puff(0.3, 0.05); tone(120, 60, 0.16, 'sine', 0.045); [880, 740, 587].forEach((f, i) => tone(f, f * 0.98, 0.16, 'triangle', 0.012, 0.05 + i * 0.07)); }],
     // Саранча: a dry rattle that thickens and climbs as the heap darkens; the swarm up and whirring past; its bites; pattering down
     // into the rye; a rattle that falls apart when too few are left; a rook's beak snapping one up
+    // Гуси: they hiss and set off after him; a pinch; honking, wings beating, they bolt; each foe they run into; they shake themselves, muttering
+    goosehiss: [700, () => { hiss(0, 0.5, 'highpass', 3400, 0.03, 0.8, 0.12); hiss(0.16, 0.5, 'highpass', 4200, 0.022, 0.8, 0.14); tone(330, 300, 0.12, 'sawtooth', 0.02, 0.06); tone(392, 340, 0.16, 'sawtooth', 0.022, 0.24); }],
+    goosebite: [200, () => { tone(620, 380, 0.06, 'square', 0.02); tone(300, 180, 0.08, 'sawtooth', 0.02, 0.04); }],
+    goosescare: [500, () => { [440, 523, 415, 494, 392, 466].forEach((f, i) => { tone(f, f * 0.82, 0.1, 'sawtooth', 0.024, i * 0.12); tone(f * 1.5, f * 1.3, 0.08, 'square', 0.007, i * 0.12 + 0.02); }); for (let i = 0; i < 8; i++) hiss(i * 0.1, 0.06, 'bandpass', 900 + (i % 2) * 300, 0.026, 0.8); }],
+    goosehit: [80, () => { puff(0.1, 0.035); tone(210, 90, 0.09, 'triangle', 0.035); tone(480, 330, 0.05, 'sawtooth', 0.01, 0.03); }],
+    gooserest: [600, () => { for (let i = 0; i < 4; i++) hiss(i * 0.08, 0.06, 'bandpass', 1300, 0.018, 0.9); [262, 247, 233].forEach((f, i) => tone(f, f * 0.9, 0.09, 'sawtooth', 0.011, 0.36 + i * 0.16)); }],
     locstir:  [600, () => { for (let i = 0; i < 10; i++) { const t = i * 0.12; hiss(t, 0.04, 'highpass', 3000 + i * 200, 0.004 + i * 0.001, 1); tone(1500 + i * 80, 1700 + i * 90, 0.03, 'square', 0.0012 + i * 0.0004, t + 0.02); } }],
     locfly:   [400, () => { hiss(0, 1.1, 'bandpass', 1900, 0.05, 1.6, 0.3); for (let i = 0; i < 16; i++) tone(210 + Math.sin(i * 0.9) * 40 + i * 6, 180 + i * 5, 0.055, 'sawtooth', 0.008 * Math.sin(Math.PI * (i + 1) / 17), i * 0.06); }],
     lochit:   [250, () => { for (let i = 0; i < 5; i++) tone(1500 - i * 160, 500, 0.035, 'square', 0.011, i * 0.03); tone(210, 80, 0.12, 'sawtooth', 0.022); }],
@@ -38966,9 +39215,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -39838,7 +40087,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'drakes']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'tideDry', 'dewBloom', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'gooseRun', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'daily3']],
 ];
@@ -39846,7 +40095,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
-  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', gooseRun: 's:goose', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -40073,7 +40322,7 @@ function showBeast(id, back) {
   const d = ENEMIES[id], C = d.chain;
   const traits = [
     ['Здоровье', C ? `${d.hp * C.headHp} у головы, ${d.hp} у кольца` : d.hp], ['Урон', C ? `${d.dmg} голова, ${Math.round(d.dmg * C.bodyDmg)} кольцо` : d.dmg || 'не кусается'],
-    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : d.hear ? `${speedWord(d.speed)}, на звук бежит быстрее тебя` : d.gaze ? 'на виду не двигается, за спиной скачет быстрее тебя' : d.jab ? `${speedWord(d.speed)}, летает быстрее тебя` : d.elk ? `${speedWord(d.speed)}, бросается намного быстрее тебя` : speedWord(d.speed)],
+    ...(C ? [['Цепь', `голова и ${C.n - 1} колец`]] : []), ['Скорость', d.shield ? `${speedWord(d.speed)}, без щита ${speedWord(d.speed * d.shield.fast)}` : d.hear ? `${speedWord(d.speed)}, на звук бежит быстрее тебя` : d.gaze ? 'на виду не двигается, за спиной скачет быстрее тебя' : d.gaggle ? `${speedWord(d.speed)}, в погоне быстрее тебя` : d.jab ? `${speedWord(d.speed)}, летает быстрее тебя` : d.elk ? `${speedWord(d.speed)}, бросается намного быстрее тебя` : speedWord(d.speed)],
     ...(d.shield ? [['Щит', `держит ${d.shield.hits} выстрелов в лицо`]] : []),
     ...(d.ranged && d.ranged.stick ? [['Стрела', `застревает в первом враге на пути и ранит его в ${d.ranged.stick.mul === 2 ? 'два' : d.ranged.stick.mul} раза сильнее, чем тебя: держи толпу между собой и стрелком`]] : []),
     ...(d.dive && MAPS.dunes.carrion ? [['Падаль', `после ${CONFIG.carrion.hunt === 1 ? 'первого броска' : CONFIG.carrion.hunt + ' бросков'}, завидев убитого тролля, вепря или скорпиона за ${CONFIG.carrion.see} шагов, садится клевать и ${CONFIG.carrion.eat} с не трогает тебя; на земле его бьёт оружие`]] : []),
@@ -40092,6 +40341,9 @@ function showBeast(id, back) {
     ...(d.gaze ? [['Взгляд', `стоит, пока ты смотришь в его сторону (куда шёл последний раз; вбок тоже видно); за спиной в ${Math.round(d.gaze.far)} шагах и ближе скачет к тебе`]] : []),
     ...(d.tongue ? [['Язык', `сидя между прыжками, ловит колдовской сгусток в ${d.tongue.reach} шагах от себя; потом ${String(d.tongue.cd).replace('.', ',')} с переваривает`]] : []),
     ...(d.jab ? [['Клюв', `ждёт в луже у тебя на пути; подойдёшь на ${d.jab.reach} шагов — втянет шею и ударит по прямой туда, куда ты идёшь: на ${d.jab.dmg}. Кто первый на линии, тому и удар: врагу ${d.jab.foe}, мелочь глотает целиком`]] : []),
+    ...(d.gaggle ? [['Выводок', `гусак и ${d.gaggle.n - 1} гуся ходят гуськом; у гусака здоровья ${Math.round(d.hp * d.gaggle.lead)}`],
+      ['Погоня', `побежишь от них, растопырят крылья и ${d.gaggle.long} с бегут быстрее тебя`],
+      ['Испуг', `пойдёшь прямо на них, и вблизи они струсят: ${String(d.gaggle.run).replace('.', ',')} с мчатся туда, куда шёл ты, никого не кусают и сшибают врагов на пути. Каждый теряет ${Math.round(d.gaggle.cut * 100)}% здоровья, элита ${Math.round(d.gaggle.elite * 100)}%`]] : []),
     ...(d.plague ? [['Поодиночке', 'мирная: скачет поодаль, не кусается и сама от тебя отпрыгивает'],
       ['Рой', `собьются ${d.plague.need} и больше, потемнеют и через ${String(d.plague.stir).replace('.', ',')} с пролетят по полосе на земле: чем их больше, тем больнее, восемь жалят на ${Math.round(d.dmg * (d.plague.bite + d.plague.each * 8))}`],
       ['Проредить', `останется меньше ${d.plague.least}, пока темнеют, и рой не взлетит. Грачи клюют её с земли`]] : []),
@@ -41106,6 +41358,7 @@ const HURT_TIP = {
   elk: 'Сохатый бросается по прямой: опустил рога — уходи вбок, пока полоса не замерла. Оружие в него само не целится, злят его удары по площади и шальные выстрелы',
   scarecrow: 'Пугало подбирается, пока ты к нему спиной. Не беги от него по прямой: уходи вбок, чтобы оно оставалось на виду, и оно замрёт',
   carpet: 'Шальной ковёр высаживает врагов у тебя на дороге: заметил красный узор на песке, сверни. А собьёшь ковёр в воздухе, прокатишься на нём сам',
+  goose: 'Гуси догоняют того, кто от них бежит. Повернись и шагни прямо на них: они струсят и бросятся наутёк, сшибая твоих врагов',
   locust: 'Рой саранчи летит туда, куда ты бежишь: как только полоса на земле замерла, сверни с неё вбок. А лучше проредить саранчу, пока она зелёная',
   harvester: 'Серп Жницы летит по петле, что легла на землю: не стой на ней и не перебегай её, пока он летит. Внутри петли безопасно',
   mole: 'Слепыш бежит на звук твоих шагов, и он быстрее тебя: убегать бесполезно. Замри на миг, и он потеряет тебя. Уходи крадучись, едва наклонив стик: тихие шаги он слышит только вблизи',
@@ -41867,7 +42120,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -42208,6 +42461,7 @@ function handleEvents() {
     else if (ev === 'heronaim') wantTip('heron', 0.1);
     else if (ev === 'harvup') wantTip('harvester', 0.1);
     else if (ev === 'locstir') wantTip('locust', 0.1);
+    else if (ev === 'goosehiss') wantTip('goose', 0.05);
     else if (ev === 'rugup') wantTip('carpet', 0.4);
     else if (ev === 'rugfall') wantTip('rug', 0.5);
     else if (ev === 'elkrage') wantTip('elk', 0.3);

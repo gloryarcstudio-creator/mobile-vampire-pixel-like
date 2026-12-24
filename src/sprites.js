@@ -8125,6 +8125,65 @@ function mkCarpet(f) {
   }
   return PF.outline(p);
 }
+// Гуси (C307): a white goose and the grey gander, a fifth bigger, with a knob on his beak. goose/gander 0–3: waddling, the body
+// rolling over the foot on the ground; gooseRush/ganderRush 0–1: at the run, the neck stretched low, the beak open, the wings half
+// spread; gooseFlap/ganderFlap 0–1: in flight from the hero, neck up, wings beating, the feet off the ground; gooseRest/ganderRest
+// 0–1: ruffled, shaking its tail
+const GOOSE = ['#5e6a80', '#9aa6b8', '#d2dae2', '#f4f4ee', '#ffffff'], GANDER = ['#2c2a34', '#4e4c5a', '#7a7884', '#a8a6ae', '#d6d4d2'], GOOSE_BEAK = ['#8e3c0c', '#e06a18', '#ffa638'];
+function mkGoose(pose, f, G) {
+  const k = G ? 1.2 : 1, p = PF.create(Math.round(28 * k), Math.round(26 * k)), W = GOOSE, B = G ? GANDER : GOOSE, foot = GOOSE_BEAK;
+  const L = (x0, y0, x1, y1, c) => PF.line(p, x0 * k, (y0 + 2) * k, x1 * k, (y1 + 2) * k, c), P = (pts, ramp, o) => PF.poly(p, pts.map(([x, y]) => [x * k, (y + 2) * k]), ramp, o);
+  const E = (x, y, rx, ry, ramp, o) => PF.ellipse(p, x * k, (y + 2) * k, rx * k, ry * k, ramp, o), C = (x0, y0, x1, y1, r0, r1, ramp) => PF.capsule(p, x0 * k, (y0 + 2) * k, x1 * k, (y1 + 2) * k, r0 * k, r1 * k, ramp);
+  const head = (x, y, open, down) => {   // the head, its beak (open: honking), a black bead of an eye
+    E(x, y, 2.2, 1.9, W, { bias: 0.35 });
+    const by = y + 0.6 + (down || 0);
+    if (open) { L(x + 1.6, by - 0.6, x + 4.8, by - 1.6, foot[2]); L(x + 1.6, by, x + 4.2, by - 0.8, foot[1]); L(x + 1.6, by + 0.9, x + 4.2, by + 1.9, foot[1]); PF.px(p, (x + 2.4) * k, (by + 2.5) * k, '#c02a3a'); }
+    else { L(x + 1.7, by - 0.4, x + 4.6, by + 0.3, foot[2]); L(x + 1.7, by + 0.5, x + 4, by + 0.9, foot[1]); }
+    if (G) { PF.px(p, (x + 1.7) * k, (y + 1) * k, foot[2]); PF.px(p, (x + 2.3) * k, (y + 1) * k, foot[1]); }
+    PF.px(p, (x + 0.6) * k, (y + 1.6) * k, '#14121c');
+  };
+  const leg = (x, y, gy, fw, near) => { L(x, y, x + fw * 0.4, gy, foot[near ? 1 : 0]); L(x + fw * 0.4, gy, x + fw * 0.4 + 2, gy, foot[near ? 2 : 1]); };
+  if (pose === 'walk') {
+    const b = f % 2 ? -0.6 : 0, s = [1.6, 0.2, -1.6, -0.2][f], n = f % 2 ? 0.5 : 0;
+    leg(10, 17.4, 22 - (f === 3 ? 1.4 : 0), -s, false); leg(12.2, 17.4, 22 - (f === 1 ? 1.4 : 0), s, true);
+    P([[6, 11.6 + b], [1.2, 9.4 + b], [2.6, 13.8 + b], [6, 16 + b]], B, { vShade: 0.4 });   // the tail, cocked
+    C(14.8, 13 + b, 16.8, 8.4 + b, 2.2, 1.5, W); C(16.8, 8.4 + b, 16.6 + n, 3 + b, 1.5, 1.3, W);   // the neck
+    E(10.8, 14.2 + b, 6.4, 4.2, W, { bias: 0.25 });
+    P([[4.4, 13.4 + b], [9.6, 10.8 + b], [14.2, 12.6 + b], [12, 15.8 + b], [6, 16 + b]], B, { vShade: 0.35 });   // the folded wing
+    L(5, 15.6 + b, 11.6, 15.4 + b, B[1]); L(6.4, 13.8 + b, 11.4, 13.4 + b, B[2]);
+    head(17.8 + n, 2 + b, false);
+  } else if (pose === 'rush') {
+    const s = f ? 2.6 : -2.6, w = f ? -1.6 : 0;
+    leg(9.4, 18, 22, -s, false); leg(11.6, 18, 22, s, true);
+    P([[9, 13], [13.4, 13], [10, 3.4 + w], [5, 1.6 + w], [3.6, 5.6 + w]], B.slice(0, 4), { vShade: 0.3 });   // the far wing up
+    P([[5, 13.4], [0.8, 12], [2, 16], [5.4, 17]], B, { vShade: 0.4 });
+    E(10, 15.2, 6.2, 3.7, W, { bias: 0.25 });
+    C(14.4, 14.4, 20, 13.8 + (f ? 0.5 : 0), 1.9, 1.3, W);   // the neck stretched out, close to the ground
+    P([[7, 14.6], [13, 14], [8.6, 5 + w], [2.6, 5.4 + w], [1.4, 9 + w]], B, { vShade: -0.3 });   // the near wing, half open
+    L(2.6, 5.4 + w, 1.4, 9 + w, B[0]); L(5.4, 5 + w, 4.6, 10.6 + w, B[1]); L(8, 5.4 + w, 7.8, 11.6 + w, B[1]);
+    head(21.8, 13.2 + (f ? 0.5 : 0), true);
+  } else if (pose === 'flap') {
+    leg(8.2, 16.4, 20.4, -2.4, false); leg(10.4, 16.6, 20.8, -1.6, true);
+    if (!f) P([[9, 11], [13, 11], [13.6, 1.4], [9, 0.8], [5.4, 3]], B.slice(0, 4), { vShade: 0.3 });
+    P([[5.4, 11.4], [1, 11.4], [2, 14.8], [5.6, 15]], B, { vShade: 0.4 });
+    C(14.4, 11.6, 17.6, 6.6, 2, 1.5, W); C(17.6, 6.6, 19.6, 3.6, 1.5, 1.3, W);
+    E(10.2, 13.2, 6.2, 3.6, W, { bias: 0.25 });
+    if (!f) { P([[6.4, 12], [12.4, 11.6], [9.8, 1.6], [4.6, 0.8], [1.4, 4]], B, { vShade: -0.3 }); L(4.6, 0.8, 1.4, 4, B[0]); L(7, 1.4, 6, 8, B[1]); }
+    else { P([[6.6, 12.4], [12.6, 12], [11, 20], [6.6, 22], [3.4, 18.4]], B, { vShade: 0.4 }); L(6.6, 22, 3.4, 18.4, B[0]); L(8.6, 21, 7.6, 15, B[1]); }
+    head(20.6, 2.8, true);
+  } else {
+    const t = f ? 0.8 : -0.8;
+    leg(9.8, 18, 22, -0.6, false); leg(12.4, 18, 22, 0.6, true);
+    P([[6, 12], [1.4, 9 + t], [2.2, 13.6 + t], [6, 16]], B, { vShade: 0.4 });
+    E(10.8, 14.4, 6.8, 4.6, W, { bias: 0.25 });
+    for (const [x, y] of [[6, 9.8], [9, 9.2], [12, 9.4], [15.6, 11.4]]) L(x, y + 1, x - 0.8 * t, y - 0.6, W[3]);   // feathers on end
+    P([[4, 13.6], [9.6, 10.8], [14.4, 12.6], [12.4, 16.6], [6.4, 17.4 + t]], B, { vShade: 0.35 });
+    L(5, 15.8, 11.6, 15.8, B[1]);
+    C(14.8, 13, 17.4, 10.6, 2.1, 1.5, W); C(17.4, 10.6, 18, 7.6, 1.5, 1.3, W);
+    head(19, 6.8 + (f ? 0.4 : 0), false, 0.3);
+  }
+  return PF.outline(p, { ink: '#141824' });
+}
 // Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
 // sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
 // eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
@@ -8726,6 +8785,14 @@ const SPRITES = {
   locust:    { n: 3, make: f => mkLocust(f) },
   locustDark: { n: 2, make: f => mkLocust(f, LOC_DARK, true) },
   locustFly: { n: 4, make: mkLocustFly },
+  goose: { n: 4, make: f => mkGoose('walk', f, false) },
+  gooseRush: { n: 2, make: f => mkGoose('rush', f, false) },
+  gooseFlap: { n: 2, make: f => mkGoose('flap', f, false) },
+  gooseRest: { n: 2, make: f => mkGoose('rest', f, false) },
+  gander: { n: 4, make: f => mkGoose('walk', f, true) },
+  ganderRush: { n: 2, make: f => mkGoose('rush', f, true) },
+  ganderFlap: { n: 2, make: f => mkGoose('flap', f, true) },
+  ganderRest: { n: 2, make: f => mkGoose('rest', f, true) },
   rook:      { n: 4, make: mkRook },
   sheafman:  { n: 4, make: mkSheafman },
   scarecrow: { n: 4, make: mkScarecrow },

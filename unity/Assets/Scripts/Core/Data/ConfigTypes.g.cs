@@ -2924,6 +2924,7 @@ namespace Twilight.Core
         public EnemyDefStraw straw;
         public EnemyDefGaze gaze;
         public EnemyDefToss toss;
+        public EnemyDefGaggle gaggle;
         public EnemyDefMimic mimic;
         public bool thief;
         public bool boss;
@@ -3795,6 +3796,37 @@ namespace Twilight.Core
         public double slow = double.NaN;
         public double every = double.NaN;
         public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefGaggle
+    {
+        public double n = double.NaN;
+        public double max = double.NaN;
+        public double gap = double.NaN;
+        public double lead = double.NaN;
+        public double step = double.NaN;
+        public double sway = double.NaN;
+        public double haul = double.NaN;
+        public double see = double.NaN;
+        public double away = double.NaN;
+        public double itch = double.NaN;
+        public double rush = double.NaN;
+        public double wide = double.NaN;
+        public double @long = double.NaN;
+        public double puff = double.NaN;
+        public double slow = double.NaN;
+        public double at = double.NaN;
+        public double near = double.NaN;
+        public double dare = double.NaN;
+        public double run = double.NaN;
+        public double flee = double.NaN;
+        public double fan = double.NaN;
+        public double hit = double.NaN;
+        public double cut = double.NaN;
+        public double elite = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double rest = double.NaN;
     }
 
     public sealed partial class EnemyDefMimic

@@ -2137,6 +2137,17 @@ const ENEMIES = {
   // If she falls with it in the air it drops where it is. No more than `max` about at once
   harvester: { name: 'Жница',         sprite: 'harvester', hp: 36, speed: 20, dmg: 7,  r: 6,  xp: 5, from: 150, weight: 1,
                toss: { near: 120, windup: 0.7, lock: 0.25, ahead: 40, min: 50, reach: 130, wide: 28, fly: 1.5, r: 5, dmg: 7, cut: 14, kb: 30, slow: 0.4, every: 7, max: 2 } },
+  // Гуси (C307, `gaggle`): a gander (`lead` × the health) and his geese, `n` in all, come in single file, `step` apart. Who runs
+  // from them is chased: once the hero has walked away from the gander (cosine over `away`) for `itch` s within `see` of him,
+  // all of them spread their wings and run at him at `rush`, shoulder to shoulder (`wide` apart), for `long` s, then get their
+  // breath back for `puff` s (at `slow` of their pace). Who walks straight at them (cosine over `at` to one of them within `near`) for `dare` s, or
+  // dashes at them, scares them: they turn tail and run the way he was going for `run` s at `flee`, fanned out by `fan` rad each, through the
+  // crowd: every other foe in their way is knocked aside once (`hit` past the bodies, `cut` of its full health, an elite `elite`, a guardian nothing;
+  // `kb`, dazed `daze` s). In flight, and for the `rest` s they shake themselves after it, they bite nobody.
+  // At most `max` gaggles about, `gap` s apart
+  goose:    { name: 'Гусь',             sprite: 'goose',    hp: 30,  speed: 23, dmg: 5,  r: 4.5, xp: 2, from: 150, weight: 1.2,
+              gaggle: { n: 5, max: 2, gap: 20, lead: 2.5, step: 10, sway: 0.4, haul: 2, see: 88, away: 0.35, itch: 0.4, rush: 84, wide: 9, long: 3, puff: 1.4, slow: 0.4,
+                        at: 0.78, near: 62, dare: 0.2, run: 2.1, flee: 92, fan: 0.19, hit: 4, cut: 0.4, elite: 0.1, kb: 120, daze: 0.7, rest: 1.5 } },
   // everywhere: a thief that flees with a hoard and perches now and then; harmless, worth chasing
   mimic:    { name: 'Фонарь-обманка',   sprite: 'mimic',    hp: 40,  speed: 44, dmg: 9,  r: 5,  xp: 4,
               mimic: { wake: 16, rise: 0.45, pounce: 170, coins: 6, coin: [2, 4] } },   // stands among the lanterns; wakes when the hero comes near or a weapon touches it
@@ -2240,6 +2251,7 @@ const LORE = {
   sandgolem: 'Страж Поющих песков, сложенный из охряного камня, с бирюзовыми знаками на груди. Ударом оземь поднимает из песка трёх пыльников. Приходит каждые три минуты.',
   vole: 'Полевая мышь, каких в ниве тьма. По одной не страшна, но к закату выходит целыми выводками и бежит прямо по колосьям.',
   locust: 'Зелёный кузнечик с ладонь, каких в ниве не счесть. Поодиночке он мирный: скачет по стерне, жуёт колос и от тебя шарахается. Но стоит им сбиться в кучу, и они темнеют, трещат крыльями и разом снимаются с места — уже не кузнечики, а туча, и летит она сквозь тебя. Проредишь их, пока зелёные, — тучи не будет. Грачи саранчу любят.',
+  goose: 'Гуси с хутора за нивой, хозяева которого давно ушли. Ходят гуськом за старым гусаком и никого не боятся, пока от них бегут: растопырят крылья, вытянут шеи, зашипят и догонят. А пойдёшь прямо на них, и вся храбрость кончится: с гоготом бросятся наутёк туда же, куда идёшь ты, не разбирая дороги, и посшибают всех, кто попался.',
   rook: 'Чёрный грач с белёсым клювом. Грачи кружат над нивой стаей, падают сверху, клюют и снова взмывают. На огонёк в руке шамана грач кидается, как на блестяшку, и заклятье рвётся.',
   scarecrow: 'Пугало с дальнего края нивы: мешковина вместо лица, пуговицы вместо глаз, старый кафтан на жерди. Пока на него смотришь, стоит как вкопанное. Отвернёшься — подскакивает ближе. Соломенное: подожжённое, горит вдвое сильнее.',
   harvester: 'Жница в белой рубахе и красном платке, с серпом за поясом. Жнёт до темноты, а в сумерки жнёт уже не рожь. Серп она не бросает наугад: замахнётся, и по земле ляжет петля, по которой он полетит, — вперёд по одной стороне, через то место, куда ты идёшь, и назад ей в руку по другой. Кто окажется на петле, тому и достанется: тебе или тем, кто идёт за тобой. Внутри петли тихо.',
@@ -2324,9 +2336,9 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу.',
     cost: 650, unlockAt: 960,
-    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust'], from: { wraith: 160, troll: 240 },
+    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust', 'goose'], from: { wraith: 160, troll: 240 },
     swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
@@ -2680,6 +2692,7 @@ const TIPS = {
   thinice: { run: true, text: 'Тонкий лёд проломился под тяжёлым врагом! Веди троллей, йети и щитоносцев по ледяным пятнам: кто тяжёл, провалится и застрянет в воде. Сам по открытой воде бредёшь медленно.' },
   carrion: { run: true, text: 'Грифы слетелись к падали! Убитый тролль, вепрь или скорпион лежит на песке, и гриф после первого броска садится клевать его, забыв о тебе. На земле его бьёт оружие.' },
   toadsnap: { run: true, text: 'Жаба поймала языком колдовской сгусток! Жабы ловят огоньки шамана: держи их между собой и колдуном' },
+  goose: { run: true, text: 'Гуси погнались за тобой! От них не беги: повернись и шагни прямо на них, и они с гоготом бросятся туда, куда ты идёшь, сшибая врагов на пути' },
   locust: { run: true, text: 'Саранча сбилась в кучу и темнеет: сейчас снимется и пролетит сквозь тебя. Прореди её, пока не взлетела, или сойди с полосы вбок' },
   rookpeck: { run: true, text: 'Грач клюнул огонёк в руке шамана, и заклятье рвануло! Грачи кидаются на огоньки: води стаю мимо колдунов.' },
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
@@ -2788,6 +2801,7 @@ const ACHIEVEMENTS = {
   dewBloom:  { name: 'Цветовод',        text: 'Четырежды накорми росянку досыта за один забег', stat: 'dewBlooms', goal: 4, gold: 150, maps: ['marsh'] },
   snowmen:   { name: 'Снежных дел мастер', text: 'Слепи трёх снеговиков в полный рост за один забег', stat: 'smanBig', goal: 3, gold: 150, maps: ['pass'] },
   drakes:    { name: 'Драконья нянька', text: 'Высиди трёх дракончиков за один забег', stat: 'drakeHatched', goal: 3, gold: 150, maps: ['ash'] },
+  gooseRun:  { name: 'Гусиный переполох', text: 'Спугни гусей так, чтобы за один раз они сшибли 15 врагов', stat: 'gooseBest', goal: 15, gold: 150, maps: ['field'] },
   samTea:    { name: 'Чаепитие',        text: 'Трижды выпей чаю из самовара косарей за один забег', stat: 'samTeas', goal: 3, gold: 150, maps: ['field'] },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150, maps: ['marsh'] },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150, maps: ['dunes'] },
