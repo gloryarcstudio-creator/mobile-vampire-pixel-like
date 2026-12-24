@@ -381,6 +381,7 @@ namespace Twilight.Core
             l.fillStyle = "#ffe48a";
             for (int i = 0; i < 5; i++) { var a = s.t * 1.4 + i * 1.2566; var rr = 17; l.fillRect(Round(px + Cos(a) * rr), Round(py + 2 + Sin(a) * rr * 0.45), 1, 1); }
           }
+          if (p.kind == "pie") { drawPie(s, p, px, py); continue; }   // Избушка на курьих ножках
           if (p.kind == "magnet") glow(px, py, 18, "rgba(120,190,255,A)", 0.4 + Sin(s.t * 5) * 0.15);
           if (p.kind == "scroll") glow(px, py, 18, "rgba(150,200,255,A)", 0.4 + Sin(s.t * 7) * 0.15);
           if (p.kind == "freeze") glow(px, py, 18, "rgba(190,235,255,A)", 0.45 + Sin(s.t * 4) * 0.15);
@@ -1431,6 +1432,7 @@ namespace Twilight.Core
         if (s.lshade != null) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
         if (s.sundew != null) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
         if (T(s.rick)) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+        if (s.hut != null) hutGround(s, X, Y);   // Избушка на курьих ножках: its shadow, the way round to its door
         if (s.bkh != null) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
         if (s.sman != null) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
         if (s.drake != null) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow

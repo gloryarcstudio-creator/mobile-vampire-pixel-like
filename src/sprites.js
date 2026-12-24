@@ -6214,6 +6214,94 @@ function mkBarkhan(f) {
   return p;
 }
 // …its picture for the lists: the same dune, small
+// Сумеречный лес: Избушка на курьих ножках, without the legs (render.js draws those). Rays are cast at a log cabin made of a few
+// convex blocks, `u` to the right of its door, `v` out of the door, `z` up, so it can look any way: `f` % 24 twenty-fourths of a
+// turn from the right, the door shut, then open. HUT.x, HUT.y: where the middle of its floor lies in the picture
+const HUT = { w: 70, h: 72, x: 35, y: 52 };
+const HUT_WOOD = ['#2e1a16', '#54301f', '#7d4d2a', '#a8713a', '#cf9c55', '#efc987'], HUT_ROOF = ['#3a1420', '#5e2028', '#8a3330', '#b64f38', '#dc7c48', '#f4ac6a'], HUT_TRIM = ['#7a6a8a', '#b8a8b0', '#efe0c0', '#fff6dc'];
+const HUT_BLUE = ['#1c2c5c', '#2a4c90', '#3f7cc4', '#6ab0ea'], HUT_BRICK = ['#4a2428', '#7c3a34', '#a85544', '#cc7a5c'];
+const HUT_BLOCKS = (() => {   // each a list of planes [nu, nv, nz, c, side]: inside is where nu·u + nv·v + nz·z <= c
+  const box = (id, u0, u1, v0, v1, z0, z1) => ({ id, p: [[1, 0, 0, u1], [-1, 0, 0, -u0], [0, 1, 0, v1], [0, -1, 0, -v0], [0, 0, 1, z1], [0, 0, -1, -z0]] }), q = 1 / Math.hypot(0.9, 1);
+  return [
+    { id: 'body', p: [[1, 0, 0, 16], [-1, 0, 0, 16], [0, 1, 0, 14], [0, -1, 0, 14], [0, 0, -1, 0], [0.9 * q, 0, q, 35 * q], [-0.9 * q, 0, q, 35 * q]] },
+    { id: 'roof', p: [[-1, 0, 0, 0], [1, 0, 0, 22], [0, 1, 0, 19], [0, -1, 0, 19], [0.9 * q, 0, q, 39 * q], [-0.9 * q, 0, -q, -35 * q]] },
+    { id: 'roof', p: [[1, 0, 0, 0], [-1, 0, 0, 22], [0, 1, 0, 19], [0, -1, 0, 19], [-0.9 * q, 0, q, 39 * q], [0.9 * q, 0, -q, -35 * q]] },
+    box('beam', -18, 18, -16, 16, -3, 1), box('sill', -7, 7, 14, 19, -1, 1.5), box('flue', 6, 12, -9, -3, 26, 45), box('horse', -1.6, 1.6, 17, 23, 36, 43),
+  ];
+})();
+function hutPaint(id, n, u, v, z, open) {   // the ramp and the lightness (added) of a spot of a block, `n` which way its face looks
+  const log = (o, len) => { const r = ((z + 40) % 4) / 4, end = len - Math.abs(o); return end < 2.6 && end > -1 ? [HUT_WOOD, r < 0.25 ? -0.5 : 0.32] : [HUT_WOOD, r < 0.25 ? -0.42 : r > 0.75 ? 0.2 : 0.04]; };
+  const pane = (a, b, w, h) => Math.abs(a) < 0.6 || Math.abs(b) < 0.6 ? [HUT_TRIM, 0.2] : [['#ffb43a', '#ffd45a', '#fff0a0'], (b / h) * 0.3 - a / w * 0.15 + 0.25];
+  if (id === 'roof') {
+    if (n[2] < -0.1) return [HUT_ROOF, -0.7];
+    if (Math.abs(n[1]) > 0.5 || Math.abs(n[0]) > 0.95) { const t = (Math.abs(u) + 40) % 4; return [HUT_TRIM, t < 1.2 ? -0.45 : 0.1]; }   // the carved edge
+    const a = Math.abs(u), row = Math.floor(a / 3.4), g = (a / 3.4) % 1, t = ((v + (row % 2) * 2.2 + 50) / 4.4) % 1;   // shingles, a little moss
+    if (a < 1.4) return [HUT_ROOF, 0.32];
+    const m = Math.sin(row * 7.1 + Math.floor((v + (row % 2) * 2.2 + 50) / 4.4) * 3.7); if (m > 0.8 && g > 0.3) return [['#3a4a24', '#5c7432', '#8aa046'], 0.05];
+    return [HUT_ROOF, (g > 0.72 ? -0.36 : t < 0.2 ? -0.22 : m * 0.1 + 0.05)];
+  }
+  if (id === 'flue') return n[2] > 0.5 ? [['#1a0e14'], 0] : z > 42.5 ? [HUT_TRIM, 0] : [HUT_BRICK, (z % 3) < 0.7 || (((n[0] ? v : u) + Math.floor(z / 3) * 2 + 40) % 4) < 0.7 ? -0.35 : 0.08];
+  if (id === 'horse') return [HUT_TRIM, z > 41 ? 0.1 : -0.1];
+  if (id === 'sill') return [HUT_WOOD, 0.2];
+  if (id === 'beam') return [HUT_WOOD, z < -1.6 ? -0.35 : -0.12];
+  if (n[1] > 0.5) {   // the front: a door in a carved frame, a window either side, a round one under the ridge
+    if (Math.abs(u) < 5 && z < 14.5 && (z < 11 || Math.hypot(u, z - 10) < 5)) {
+      if (open) return [['#ff8a2a', '#ffb84a', '#ffe08a', '#fff6cc'], 0.45 - z * 0.05 - Math.abs(u) * 0.05];
+      if (Math.hypot(u - 3, z - 6.5) < 1) return [['#ffe28a'], 0];
+      return [HUT_BLUE, ((u + 20) % 3.4) < 0.7 ? -0.35 : 0.2];
+    }
+    if (Math.abs(u) < 7 && z < 17 && (z < 11 || Math.hypot(u, z - 10) < 7)) return [HUT_TRIM, 0.2];
+    if (Math.hypot(u, z - 24) < 2.6) return [['#ffb43a', '#ffd45a', '#fff0a0'], 0.3]; if (Math.hypot(u, z - 24) < 3.8) return [HUT_TRIM, 0.1];
+    if (Math.abs(Math.abs(u) - 11) < 2.4 && Math.abs(z - 9) < 3.4) return pane(Math.abs(u) - 11, z - 9, 2.4, 3.4);
+    if (Math.abs(Math.abs(u) - 11) < 3.4 && Math.abs(z - 9) < 4.4) return [HUT_BLUE, 0.3];
+    return log(u, 16);
+  }
+  if (n[1] < -0.5) {   // the back: bare logs, a little window boarded up
+    if (Math.abs(u) < 4 && Math.abs(z - 11) < 4) return Math.abs(u - (z - 11)) < 1.3 || Math.abs(u + (z - 11)) < 1.3 ? [HUT_WOOD, 0.35] : [['#1c1018', '#2c1a22'], 0];
+    return log(u, 16);
+  }
+  if (Math.abs(n[0]) > 0.5) {   // the sides: a window with shutters
+    if (Math.abs(v) < 3.4 && Math.abs(z - 9.5) < 4) return pane(v, z - 9.5, 3.4, 4);
+    if (Math.abs(v) < 7.4 && Math.abs(z - 9.5) < 4.6) return Math.abs(v) < 4.4 ? [HUT_TRIM, 0.1] : [HUT_BLUE, ((z + 20) % 2) < 0.6 ? -0.15 : 0.25];
+    return log(v, 14);
+  }
+  return [HUT_WOOD, 0];
+}
+function mkHut(f) {
+  const p = PF.create(HUT.w, HUT.h), a = f % 24 * Math.PI / 12, open = f >= 24, EL = 33 * Math.PI / 180, ce = Math.cos(EL), se = Math.sin(EL), fx = Math.cos(a), fy = Math.sin(a), L = [-0.5, 0.5, 0.707];
+  const V = [ce * fx, ce * fy, se];   // towards us, seen from the hut: across the door, out of it, up
+  for (let j = 1; j < HUT.h - 1; j++) for (let i = 1; i < HUT.w - 1; i++) {
+    const X = i + 0.5 - HUT.x, Y = j + 0.5 - HUT.y, by = Y * se, b = [X * -fy + by * fx, X * fx + by * fy, -Y * ce];
+    let D = -1e9, hit = null, face = null;
+    for (const B of HUT_BLOCKS) {
+      let hi = 1e9, lo = -1e9, F = null;
+      for (const q of B.p) {
+        const nv = q[0] * V[0] + q[1] * V[1] + q[2] * V[2], r = q[3] - (q[0] * b[0] + q[1] * b[1] + q[2] * b[2]);
+        if (nv > 1e-9) { const d = r / nv; if (d < hi) { hi = d; F = q; } } else if (nv < -1e-9) { const d = r / nv; if (d > lo) lo = d; } else if (r < 0) { hi = -1e9; break; }
+      }
+      if (hi >= lo && hi > D && hi > -1e8) { D = hi; hit = B.id; face = F; }
+    }
+    if (!hit) continue;
+    const u = b[0] + D * V[0], v = b[1] + D * V[1], z = b[2] + D * V[2], wx = face[0] * -fy + face[1] * fx, wy = face[0] * fx + face[1] * fy;
+    const [ramp, add] = hutPaint(hit, face, u, v, z, open), t = Math.max(0, Math.min(0.999, 0.42 + 0.42 * (wx * L[0] + wy * L[1] + face[2] * L[2]) + add + PF.dither(i, j) * 0.09));
+    PF.px(p, i, j, ramp[Math.floor(t * ramp.length)]);
+  }
+  return PF.outline(p, { ink: '#1a0a14', amount: 0.75 });
+}
+function mkPie(f) {   // a baked pie from its oven, golden, pinched along the top
+  const p = PF.create(15, 12);
+  PF.ellipse(p, 7.5, 6.5, 6, 3.8, ['#6e3418', '#a85a22', '#d88a34', '#f6bc5c', '#ffe09a'], { bias: 0.5 });
+  for (let i = 0; i < 5; i++) { PF.px(p, 3 + i * 2, 4 + (i === 0 || i === 4 ? 1 : 0), '#8a4418'); PF.px(p, 4 + i * 2, 3 + (i === 4 ? 1 : 0), '#fff0c0'); }
+  return PF.outline(p, { ink: '#2a1010', amount: 0.8 });
+}
+function mkHutIcon() {   // for the bestiary and the achievement: the hut on its legs, its door to us
+  const p = PF.create(70, 88), h = mkHut(7), Y = ['#a85a14', '#e09a2c', '#ffd05a'];
+  for (const sd of [-1, 1]) { const x = 35 + sd * 9; PF.line(p, x, 54, x + sd * 4, 64, Y[1]); PF.line(p, x + 1, 54, x + 1 + sd * 4, 64, Y[2]); PF.line(p, x + sd * 4, 64, x + sd, 78, Y[1]); PF.line(p, x + 1 + sd * 4, 64, x + 1 + sd, 78, Y[2]);
+    for (const [a, b] of [[-6, 3], [0, 5], [6, 3], [0, -3]]) { PF.line(p, x + sd, 78, x + sd + a, 78 + b, Y[1]); PF.line(p, x + sd, 77, x + sd + a, 77 + b, Y[2]); } }
+  const o = PF.outline(p, { ink: '#1a0a14', amount: 0.8 });
+  for (let j = 0; j < 72; j++) for (let i = 0; i < 70; i++) { const c = PF.get(h, i, j); if (c) PF.px(o, i, j + 2, c); }
+  return o;
+}
 function mkBarkhanIcon() {
   const p = PF.create(26, 22), D = BARKHAN.ramp;
   for (let y = 0; y < 22; y++) for (let x = 0; x < 26; x++) {
@@ -9131,6 +9219,9 @@ const SPRITES = {
   duneShade: { n: 2, make: mkDuneShade },
   barkhan:   { n: 6, make: mkBarkhan },
   barkhanIcon: { n: 1, make: mkBarkhanIcon },
+  hut:       { n: 48, make: mkHut },
+  hutIcon:   { n: 1, make: mkHutIcon },
+  pie:       { n: 1, make: mkPie },
   altarDais:  { n: 2, make: mkAltarDais },
   altarStone: { n: 2, make: mkAltarStone },
   trader:   { n: 2, make: mkTrader },

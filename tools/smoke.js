@@ -133,11 +133,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 54' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 55' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 32,Дары элиты · 1 из 22' && evCodex.cards === 32 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 33,Дары элиты · 1 из 22' && evCodex.cards === 33 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -6093,6 +6093,42 @@ const META = {
   });
   check('Снеговик: ком катится перед героем, растёт, гасит выстрелы и липнет к кому йети; оставленный встаёт снеговиком, и тот кидает снежки сперва в колдунов',
     JSON.stringify(smanCk) === '{"first":75,"up":"true:true:ball:0","roll":"true:true:true:true:true:true","turn":"true:true:true","off":"false:true","bank":true,"shove":"true:true:true:true:true","shot":"true:1:0:true:true","yeti":"true:true:true","full":"up:1:true","man":"man:true","small":"up:0:1","aim":"true:true:true:0:1:1","pace":5,"near":true,"boss":true,"bye":"gone:true:6","gone":true,"thaw":true,"tiny":"ball","lost":"lost:true:1","lost2":true,"finale":null,"forest":1000000000,"save":"man:1:1","pic":"34x38,44x52,58x68"}', JSON.stringify(smanCk));
+  // Избушка на курьих ножках (Сумеречный лес, C315): from 1:25 a hut strides up from 130 further off and stops 58–72 from the
+  // hero; each foot strikes the foes within 13 of it, the hero never. It stands solid for 30 s (nobody walks through it, a bat
+  // flies over) and turns its door away from him at 1.2 a second, raking the foes within 36 at every 0.8 turned (an elite takes
+  // 0.6 of it, a guardian 0.3 and stands fast). He before its door: it sits down in 0.4 s, strikes within 74 and dazes, and 3
+  // pies fly out, one more for each `per` foes raked, 8 at most, each good for 8 health. After 5.5 s it strides off over the
+  // thickest of the crowd. Unfaced for 30 s, it leaves too. None in the finale nor in the dunes; a saved run keeps it
+  const hutCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.hut, foot = S.CONFIG.bog.foot, r = {}, near = (a, b, e) => Math.abs(a - b) < e;
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'hutT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.stats.magnet = 0; g.xpNext = 1e9; g.props.length = 0; g.hero.hp = g.hero.maxHp = 1e4; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y, still = true) => { const e = S.spawnEnemy(g, t, x, y); e.riseT = 0; e.dmg = 0; if (still) e.speed = 0; e.hp = e.maxHp = 1e4; e.wob = 0; e.y = y - e.r * 0.6; return e; }, lost = e => Math.round(1e4 - e.hp);
+    const put = (g, x, y) => { g.hero.x = x; g.hero.y = y - foot; }, cnt = (ev, n) => ev.filter(v => v === n).length;
+    const up = (st = 'stand') => { const g = mk('forest'); g.hutT = g.t; step(g, 1); const k = g.hut; k.x = k.y = 0; k.st = st; k.stT = 1; k.a = Math.PI; k.feet = null; hutPlant(k); put(g, 60, 0); return g; };
+    const g0 = mk('forest'), e0 = [], M0 = enemyHpMul(g0); r.first = g0.hutT; g0.hutT = g0.t; put(g0, 0, 0); step(g0, 1, e0); const k0 = g0.hut, d0 = Math.hypot(k0.x, k0.y), tr = foe(g0, 'skeleton', k0.x + k0.ux * 60, k0.y + k0.uy * 60);
+    r.up = [e0.includes('hutup'), d0 > C.dist[0] + C.from - 3 && d0 < C.dist[1] + C.from, k0.st].join(':'); let n = 1; while (k0.st === 'come' && n < 400) { step(g0, 1, e0); n++; }
+    const d1 = Math.hypot(k0.x, k0.y); r.come = [near(n / 60, C.from / C.pace, 0.05), d1 > C.dist[0] - 2 && d1 < C.dist[1] + 2, cnt(e0, 'hutstep'), e0.includes('hutstand'), lost(tr) > 0 && lost(tr) % Math.round(C.stamp * M0) === 0 || near(lost(tr) / (C.stamp * M0), Math.round(lost(tr) / (C.stamp * M0)), 0.2), g0.hutTrod > 0, g0.hero.hp].join(':');
+    const g = up(), k = g.hut, ev = [], M = enemyHpMul(g), wall = foe(g, 'skeleton', -40, 0, false), bat = foe(g, 'bat', 3, 3); wall.speed = 40; step(g, 1); put(g, 5, 0); step(g, 1); r.solid = near(Math.hypot(g.hero.x, g.hero.y + foot), C.r + g.hero.r, 0.6); put(g, 60, 0); let in_ = 1e9; for (let i = 0; i < 90; i++) { step(g, 1); in_ = Math.min(in_, Math.hypot(wall.x, wall.y + wall.r * 0.6)); }
+    r.wall = [in_ > C.r - 1, Math.hypot(bat.x, bat.y) < C.r].join(':'); wall.dead = bat.dead = true; step(g, 1); r.still = near(Math.abs(angDiff(k.a, Math.PI)), 0, 0.02);
+    k.spin = 0; k.a = Math.PI; const a = foe(g, 'skeleton', 0, 30), far = foe(g, 'skeleton', 0, 60), el = foe(g, 'skeleton', 0, -30), bs = foe(g, 'skeleton', -29, 0); el.elite = true; bs.boss = true;
+    put(g, 0, 90); const a0 = k.a; step(g, 30, ev); r.turn = near(Math.abs(angDiff(k.a, a0)), C.turn / 2, 0.03); step(g, 12, ev);
+    r.rake = [near(lost(a), C.claw * M, 2), lost(far), near(lost(el), C.claw * C.elite * M, 2), near(lost(bs), C.claw * C.boss * M, 2), a.y > 30, k.kicked, g.hutKicks, cnt(ev, 'hutkick')].join(':');
+    for (const e of [a, far, el, bs]) e.dead = true; step(g, 1); put(g, 0, -90); step(g, 90, ev); r.hop = cnt(ev, 'huthop') > 0;
+    const run = kicked => { const g = up(), k = g.hut, ev = [], h = g.hero, near1 = foe(g, 'skeleton', 0, 60), far1 = foe(g, 'skeleton', 0, 95); k.kicked = kicked; h.hp = 5000; put(g, -C.near - 6, 0); k.a = Math.PI; step(g, 1, ev); const no = k.st; put(g, -50, 0); k.a = Math.PI; step(g, 1, ev); const st1 = k.st; step(g, Math.ceil(C.down * 60) + 1, ev);
+      const o = [no, st1, k.st, k.pies, near(lost(near1), C.boom * M, 2), near1.dazeT > 1, lost(far1), g.hutSat]; let most = 0, n = 0; while (k.st === 'sit' && n++ < 600) { step(g, 1, ev); most = Math.max(most, k.air.length); }
+      const pies = g.pickups.filter(p => p.kind === 'pie'), ds = pies.map(p => Math.hypot(p.x, p.y + foot)); o.push(cnt(ev, 'hutpie'), g.pickups.length + g.hutPies, most > 1, ds.every(d => d > C.r + 8 && d < C.r + 34), near(n / 60, C.sit, 0.05), k.st, ev.includes('hutrise')); return [o.join(':'), g, k]; };
+    r.sit3 = run(0)[0]; const [s8, g2, k2] = run(1000); r.sit8 = s8; r.eat = (g2.hero.hp - 5000) / C.heal === g2.hutPies; const p0 = g2.pickups[0]; if (p0) { const hp = g2.hero.hp, was = g2.hutPies, e2 = []; g2.hero.x = p0.x; g2.hero.y = p0.y; step(g2, 1, e2); r.pie = [(g2.hero.hp - hp) / C.heal === g2.hutPies - was, g2.hutPies > was, e2.includes('pie')].join(':'); }
+    put(g2, 0, -60); for (const e of g2.enemies) e.dead = true; step(g2, 1); const line = [90, 110, 130, 150].map(y => foe(g2, 'skeleton', 2, y)); const e3 = []; step(g2, 60, e3); const u = [k2.st, Math.round(k2.ux), Math.round(k2.uy), e3.includes('hutgo')].join(':'); let m = 0; while (g2.hut && m++ < 900) step(g2, 1); r.go = [u, line.filter(e => lost(e) > 0).length >= 2, g2.hut === null, m < 720].join(':');
+    const g4 = up(), e4 = []; g4.hut.stT = C.stand - 0.01; step(g4, 2, e4); r.late = [g4.hut.st, g4.hutLost, g4.hutSat, e4.includes('hutgo'), g4.pickups.length].join(':');
+    const g5 = mk('forest'); g5.finale = true; g5.hutT = g5.t; step(g5, 2); r.finale = g5.hut; r.dunes = mk('dunes').hutT;
+    const g6 = up(); g6.hut.kicked = 9; step(g6, 5); const L = loadRun(saveRun(g6)); r.save = L ? [L.hut.st, L.hut.kicked, L.hut.feet.length, L.hutN].join(':') : 'none';
+    const sz = (n, f) => S.renderer.sprite(n, f).width + 'x' + S.renderer.sprite(n, f).height; r.pic = [sz('hut', 0), sz('hut', 47), sz('hutIcon', 0), sz('pie', 0)].join();
+    return r;
+  });
+  check('Избушка на курьих ножках: топчет врагов, отворачивает дверь и пинает толпу; герой перед дверью — садится и угощает пирожками',
+    JSON.stringify(hutCk) === '{"first":85,"up":"true:true:come","come":"true:true:4:true:true:true:10000","solid":true,"wall":"true:true","still":true,"turn":true,"rake":"true:0:true:true:true:3:3:1","hop":true,"sit3":"stand:down:sit:3:true:true:0:1:3:3:true:true:true:up:true","sit8":"stand:down:sit:8:true:true:0:1:8:8:true:true:true:up:true","eat":true,"pie":"true:true:true","go":"go:0:1:true:true:true:true","late":"go:1:0:true:0","finale":null,"dunes":1000000000,"save":"stand:9:2:1","pic":"70x72,70x72,70x88,15x12"}', JSON.stringify(hutCk));
   // Бархан (Поющие пески, C306): from 1:15 a crescent dune heaves up, its middle 50–64 from the hero, never together with a
   // funnel. The hero on its crest brings a piece down: the sand strikes the walker in its lane (and the one behind the crest),
   // sweeps him to the middle and buries him for 1 s (an elite half as long, a guardian not at all and for 0.3 of it); not the

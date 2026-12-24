@@ -755,6 +755,18 @@ const CONFIG = {
   // funnel. Placed by a hash of the run's seed. Not in the finale
   barkhan: { first: 75, every: 150, dist: [50, 64], rise: 1.1, life: 36, r: 36, span: 3.6, n: 10, near: 8, run: 0.55, back: 14, lane: 6, dmg: 12, kb: 20, carry: 0.6, bury: 1,
              slow: 0.35, need: 6, coin: 4, elite: 0.6, boss: 0.3, sing: 80, boom: 18, awe: 1.8, show: 0.9, fade: 1.6 },
+  // Сумеречный лес: Избушка на курьих ножках. Every `every` s (from `first`) a hut on hen's legs strides up at `pace` from
+  // `from` further off and stops `dist` from the hero (ahead of him if he walks). Each foot comes down every `step` s, `side`
+  // off its way, and strikes the foes within `foot` of it for `stamp` (× their health growth, elites `elite` of it, guardians
+  // `boss`), the hero never. It stands for `stand` s, solid (`r`), and turns its door away from the hero at `turn` radians a
+  // second; at every `hop` radians turned it rakes with its claws: the foes within `kick` take `claw` and are thrown back
+  // (`kb`). Once he is before the door all the same (within `face` radians, no further than `near`) it sits down in `down` s
+  // with a thump: `boom` within `boomR`, dazed for `daze` s. The door opens after `open` s and `pies` fly out, one every
+  // `gap` s, `fly` s in the air: the first number, and one more for each `per` foes kicked, up to the second. A pie heals
+  // `heal` (and feeds `food` in «Голодный край»). After `sit` s it gets up in `up` s and strides off over the thickest of the
+  // crowd (a lane `lane` wide, `look` long), till it is `gone` away. Unfaced in time, it leaves so too. Not in the finale
+  hut: { first: 85, every: 150, dist: [58, 72], from: 130, pace: 62, step: 0.42, side: 9, foot: 13, stamp: 14, r: 19, stand: 30, turn: 1.2, hop: 0.8, kick: 36, claw: 9, kb: 120,
+         face: 0.6, near: 62, down: 0.4, boom: 18, boomR: 74, daze: 1.6, open: 0.5, pies: [3, 8], per: 5, gap: 0.26, fly: 0.55, heal: 8, food: 6, sit: 5.5, up: 0.5, lane: 20, look: 170, gone: 240, elite: 0.6, boss: 0.3 },
   // Пепельная пустошь: Драконье яйцо. Every `every` s (from `first`) a dragon's egg lies in its nest `dist` from the hero
   // (ahead of him if he walks), up over `rise` s, for `life` s. Within `take` of it he picks it up and carries it: it warms by
   // `base` a second, and by `warm` more for each fire (an open pool of lava, `pool` across its glow, burning ground, the open rift, a geyser blowing) within `near` of him,
@@ -2365,10 +2377,10 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan', 'hut'];
 const MAPS = {
-  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
-    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true,
+  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
+    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -2798,6 +2810,7 @@ const TIPS = {
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
   deadwood: { run: true, text: 'Сухостой! Ударь по мёртвому дереву трижды, и оно рухнет туда, где врагов гуще, придавив всех под стволом. Поваленный ствол ещё долго преграждает врагам путь, а ты через него перешагнёшь.' },
   sundew: { run: true, text: 'Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов' },
+  hut: { run: true, text: 'Избушка на курьих ножках! Она всё время отворачивает дверь, а поворачиваясь, пинает врагов. Обеги её вплотную и встань перед дверью: избушка сядет и угостит пирожками. Чем больше врагов она распинала, тем больше пирожков' },
   barkhan: { run: true, text: 'Бархан! Замани толпу в его ложбину и пробеги по гребню: песок под ногами сползёт и засыплет врагов. Засыпь шестерых и обрушь весь гребень: под песком откроется сундук' },
   snowman: { run: true, text: 'Снежный ком! Иди прямо на него и кати перед собой: он растёт и гасит выстрелы. Оставь его в покое, и он встанет снеговиком. Чем больше ком, тем сильнее снеговик' },
   drake: { run: true, text: 'Драконье яйцо! Подбери его и постой у лавы или горящей земли: там оно греется впятеро быстрее. Пока несёшь его, огонь на земле жжёт тебя вдвое слабее' },
@@ -2913,6 +2926,7 @@ const ACHIEVEMENTS = {
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150, maps: ['ruins'] },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150, maps: ['marsh'] },
+  hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },
   duneSong:  { name: 'Голос песков',     text: 'Открой под барханами два сундука за один забег', stat: 'bkhRich', goal: 2, gold: 150, maps: ['dunes'] },
   avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150, maps: ['pass'] },
   windGems:  { name: 'По ветру',         text: 'Подбери 300 кристаллов опыта за одну метель', stat: 'windBest', goal: 300,  gold: 120, maps: ['pass'] },

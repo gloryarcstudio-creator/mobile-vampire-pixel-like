@@ -91,6 +91,7 @@ namespace Twilight.Core
         public CfgSamovar samovar;
         public CfgSnowman snowman;
         public CfgBarkhan barkhan;
+        public CfgHut hut;
         public CfgDrake drake;
         public CfgSundew sundew;
         public CfgDeadwood deadwood;
@@ -1833,6 +1834,46 @@ namespace Twilight.Core
         public double awe = double.NaN;
         public double show = double.NaN;
         public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgHut
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double from = double.NaN;
+        public double pace = double.NaN;
+        public double step = double.NaN;
+        public double side = double.NaN;
+        public double foot = double.NaN;
+        public double stamp = double.NaN;
+        public double r = double.NaN;
+        public double stand = double.NaN;
+        public double turn = double.NaN;
+        public double hop = double.NaN;
+        public double kick = double.NaN;
+        public double claw = double.NaN;
+        public double kb = double.NaN;
+        public double face = double.NaN;
+        public double near = double.NaN;
+        public double down = double.NaN;
+        public double boom = double.NaN;
+        public double boomR = double.NaN;
+        public double daze = double.NaN;
+        public double open = double.NaN;
+        public double[] pies;
+        public double per = double.NaN;
+        public double gap = double.NaN;
+        public double fly = double.NaN;
+        public double heal = double.NaN;
+        public double food = double.NaN;
+        public double sit = double.NaN;
+        public double up = double.NaN;
+        public double lane = double.NaN;
+        public double look = double.NaN;
+        public double gone = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
     }
 
     public sealed partial class CfgDrake
@@ -4136,6 +4177,7 @@ namespace Twilight.Core
         public bool fairy;
         public bool thunder;
         public bool deadwood;
+        public bool hut;
         public MapDefLook look;
         public double unlockAt = double.NaN;
         public MapDefFrom from;

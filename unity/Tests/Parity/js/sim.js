@@ -70,6 +70,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.belt && s.belt.st === 'lie' && s.belt.t > 1.2 && s.belts % 3 && !h.fly) {   // «Дырявый пояс»: he goes back for two fallen weapons of three
     const b = s.belt, dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
   }
+  if (s.hut && !h.fly && (s.hut.n + Math.floor(s.hut.seed * 2)) % 2 && Math.hypot(h.x - s.hut.x, h.y + 5 - s.hut.y) < 160) {   // Избушка на курьих ножках: of two huts he runs round one, and then to its pies
+    const k = s.hut, dx = h.x - k.x, dy = h.y + 5 - k.y, d = Math.hypot(dx, dy) || 1, p = s.pickups.find(p => p.kind === 'pie');
+    if (k.st === 'stand') { const r = d > 40 ? -0.8 : d < 30 ? 0.6 : 0, mx = (-dy + dx * r) / d, my = (dx + dy * r) / d, m = Math.hypot(mx, my) || 1; return { x: mx / m, y: my / m }; }
+    if (p) { const q = Math.hypot(p.x - h.x, p.y - h.y) || 1; return { x: (p.x - h.x) / q, y: (p.y - h.y) / q }; }
+  }
   if (s.bkh && s.bkh.st === 'up' && s.bkh.n % 3 && !h.fly && s.bkh.t < 30 && s.bkh.down.length < (s.bkh.n % 3 === 1 ? 10 : 5)) {   // Бархан: of three dunes one all down, one half, one left alone; he circles it first, then along its crest from the end that is nearer
     const k = s.bkh, up = i => i >= 0 && i < 10 && !k.down.includes(i), cx = h.x - k.x, cy = h.y + 5 - k.y, cd = Math.hypot(cx, cy) || 1;
     if (k.t < 9 && cd < 160) { const r = cd < 48 ? 0.8 : cd > 58 ? -0.8 : 0, x = -cy / cd + cx / cd * r, y = cx / cd + cy / cd * r, m = Math.hypot(x, y); return { x: x / m, y: y / m }; }

@@ -26,6 +26,7 @@ namespace Twilight.Core
         if (s.drake != null && (s.drake.st == "egg" || s.drake.st == "lost" || s.drake.st == "hatch")) actors.Add(new Foe { eggS = s.drake, x = s.drake.x, y = s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
         foreach (var k in s.husks) actors.Add(new Foe { huskS = k, x = k.x, y = k.y });   // Элита-матрёшка: her empty shells
         if (s.vanka != null) actors.Add(new Foe { vankaS = s.vanka, x = s.vanka.x, y = s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
+        if (s.hut != null) actors.Add(new Foe { hutS = s.hut, x = s.hut.x, y = s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
         if (s.samovar != null) actors.Add(new Foe { samS = s.samovar, x = s.samovar.x, y = s.samovar.y - CONFIG.bog.foot });   // Самовар
         if (s.caravan != null) foreach (var c in s.caravan.camels) actors.Add(new Foe { camelS = c, x = c.x, y = c.y - CONFIG.bog.foot });   // Призрачный караван
         for (var (l_c, i_c) = (s.gyres, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead && !c.hid && !c.gone) actors.Add(new Foe { gyreS = c, x = c.x, y = c.y }); }
@@ -378,6 +379,7 @@ namespace Twilight.Core
           if (a.huskS != null) { drawHusk(s, a.huskS, X, Y); return; }   // Элита-матрёшка
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
           if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо
+          if (a.hutS != null) { drawHut(s, a.hutS, X, Y); return; }   // Избушка на курьих ножках
           if (a.samS != null) { drawSamovar(s, a.samS, X, Y); return; }   // Самовар
           if (T(a.veinS)) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
             var v = a.veinS; var C = CONFIG.vein; var sx = X(v.x); var sy = Y(v.y);

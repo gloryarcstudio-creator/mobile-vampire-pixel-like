@@ -378,6 +378,9 @@ namespace Twilight.Core
         public double ploughT = double.NaN;   // Обережная борозда (C246): the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
         public Plough plough;
         public double ploughN = double.NaN, ploughTaken = double.NaN, ploughGone = double.NaN, ploughRings = double.NaN, ploughHits = double.NaN, ploughKills = double.NaN, ploughBest = double.NaN;
+        public double hutT = double.NaN;   // Избушка на курьих ножках (C315): the next, the one now, counters
+        public Hut hut;
+        public double hutN = double.NaN, hutSat = double.NaN, hutLost = double.NaN, hutTrod = double.NaN, hutKicks = double.NaN, hutThumps = double.NaN, hutKills = double.NaN, hutPies = double.NaN, hutBest = double.NaN;
         public double bkhT = double.NaN;   // Бархан (C306): the next, the dune now, counters
         public Bkh bkh;
         public double bkhN = double.NaN, bkhCuts = double.NaN, bkhHits = double.NaN, bkhKills = double.NaN, bkhBest = double.NaN, bkhGot = double.NaN, bkhWhole = double.NaN, bkhRich = double.NaN, bkhLost = double.NaN;
@@ -1555,6 +1558,20 @@ namespace Twilight.Core
         public double t = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, len = double.NaN, n = double.NaN;
         public bool hit;
     }
+    // s.hut (Избушка на курьих ножках): `st` come, stand, down, sit, up, go; `a` the way its door looks; `feet` where they are
+    // planted, `leg` which one is in the air (or kicked last); `spin` radians turned since the last hop; `air` pies in flight
+    public sealed partial class Hut
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, a = double.NaN;
+        public string st;
+        public double stT = double.NaN, ux = double.NaN, uy = double.NaN;
+        public List<HutFoot> feet;
+        public double leg = double.NaN, stepT = double.NaN, spin = double.NaN, kickT = double.NaN, kicked = double.NaN, kills = double.NaN, pies = double.NaN;
+        public List<HutPie> air;
+        public double seed = double.NaN;
+    }
+    public sealed partial class HutFoot { public double x = double.NaN, y = double.NaN, ox = double.NaN, oy = double.NaN, tx = double.NaN, ty = double.NaN; }
+    public sealed partial class HutPie { public double x0 = double.NaN, y0 = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; }
     // s.bkh (Бархан): `st` up, gone; `o` which way its hollow opens, `a` the angle of it; `down` the pieces of crest fallen,
     // `pour` the slides under way, `got` foes buried
     public sealed partial class Bkh

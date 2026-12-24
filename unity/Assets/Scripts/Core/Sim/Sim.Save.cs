@@ -115,6 +115,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.leechAt)) s.leechAt = -1e9;   // and before Элита-пиявка (C272)
             if (double.IsNaN(s.dwT)) s.dwT = MAPS[s.mapId].deadwood ? s.t + 30 : 1e9;   // and before the dead trees (C270)
             if (double.IsNaN(s.dwN)) { s.dwN = 0; s.dwHits = 0; s.dwFelled = 0; s.dwCrushed = 0; s.dwKills = 0; s.dwHero = 0; s.dwGone = 0; s.dwBest = 0; }
+            if (double.IsNaN(s.hutT)) s.hutT = MAPS[s.mapId].hut ? s.t + 30 : 1e9;   // and before the hut (C315)
+            if (double.IsNaN(s.hutN)) { s.hutN = 0; s.hutSat = 0; s.hutLost = 0; s.hutTrod = 0; s.hutKicks = 0; s.hutThumps = 0; s.hutKills = 0; s.hutPies = 0; s.hutBest = 0; }
             if (double.IsNaN(s.bkhT)) s.bkhT = MAPS[s.mapId].barkhan ? s.t + 30 : 1e9;   // and before the barkhan (C306)
             if (double.IsNaN(s.bkhN)) { s.bkhN = 0; s.bkhCuts = 0; s.bkhHits = 0; s.bkhKills = 0; s.bkhBest = 0; s.bkhGot = 0; s.bkhWhole = 0; s.bkhRich = 0; s.bkhLost = 0; }
             if (double.IsNaN(s.smanT)) s.smanT = MAPS[s.mapId].snowman ? s.t + 30 : 1e9;   // and before the snowman (C297)

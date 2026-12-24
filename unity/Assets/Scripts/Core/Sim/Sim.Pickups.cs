@@ -239,6 +239,7 @@ namespace Twilight.Core
                 s.chestGold = s.gold - had;   // shown when the chest is opened
               }
               if (p.kind == "coin") { addGold(s, p.v); s.events.Add("coin"); }
+              if (p.kind == "pie") { h.hp = Min(h.maxHp, h.hp + CONFIG.hut.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.hutPies++; s.events.Add("pie"); }   // Избушка на курьих ножках
               if (p.kind == "starshard") {   // Падающая звезда: a whole level at once, and a little healing
                 s.shards++;
                 h.hp = Min(h.maxHp, h.hp + CONFIG.starfall.heal);

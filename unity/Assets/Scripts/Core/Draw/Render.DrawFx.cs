@@ -1367,6 +1367,12 @@ namespace Twilight.Core
             rugFx(s, f, X, Y);
           } else if (f.type == "gfeather") {   // Гуси
             gooseFx(f, X, Y);
+          } else if (f.type == "hutstep") {   // Избушка на курьих ножках
+            hutStepFx(f, X, Y);
+          } else if (f.type == "hutkick") {
+            hutKickFx(f, X, Y);
+          } else if (f.type == "hutsit") {
+            hutSitFx(f, X, Y);
           } else if (f.type == "bkhsong") {   // Бархан
             bkhFx(s, f, X, Y);
           } else if (f.type == "smanhit" || f.type == "smangrow" || f.type == "smanup") {   // Снеговик

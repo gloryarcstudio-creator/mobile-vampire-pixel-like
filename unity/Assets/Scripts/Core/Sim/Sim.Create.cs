@@ -453,6 +453,7 @@ namespace Twilight.Core
                 tabBeats = 0, tabSurged = 0, tabBites = 0, tabFalls = 0, tabDazed = 0,
                 leechXp = 0, leechT = 0, leechAt = -1e9, leechSpills = 0, leechBack = 0,
                 dwT = 1e9, dw = null, dwN = 0, dwHits = 0, dwFelled = 0, dwCrushed = 0, dwKills = 0, dwHero = 0, dwGone = 0, dwBest = 0,
+                hutT = 1e9, hut = null, hutN = 0, hutSat = 0, hutLost = 0, hutTrod = 0, hutKicks = 0, hutThumps = 0, hutKills = 0, hutPies = 0, hutBest = 0,   // Избушка на курьих ножках
                 bkhT = 1e9, bkh = null, bkhN = 0, bkhCuts = 0, bkhHits = 0, bkhKills = 0, bkhBest = 0, bkhGot = 0, bkhWhole = 0, bkhRich = 0, bkhLost = 0,   // Бархан
                 smanT = 1e9, sman = null, smanBalls = new List<SmanBall>(), smanN = 0, smanRolled = 0, smanUp = 0, smanBig = 0, smanLost = 0, smanShots = 0, smanYeti = 0, smanNudge = 0, smanThrows = 0, smanHits = 0, smanKills = 0, smanSpoilt = 0, smanBest = 0,   // Снеговик
                 drakeT = 1e9, drake = null, drakeN = 0, drakeTaken = 0, drakeLost = 0, drakeHatched = 0, drakeWarm = 0, drakeGulps = 0, drakeBlows = 0, drakeHits = 0, drakeKills = 0, drakeBest = 0, drakeSips = 0,
@@ -746,6 +747,7 @@ namespace Twilight.Core
             if (M.samovar) s.samT = CONFIG.samovar.first;
             if (M.drake) s.drakeT = CONFIG.drake.first;
             if (M.snowman) s.smanT = CONFIG.snowman.first;
+            if (M.hut) s.hutT = CONFIG.hut.first;
             if (M.barkhan) s.bkhT = CONFIG.barkhan.first;
             if (M.sundew) s.sundewT = CONFIG.sundew.first;
             if (M.deadwood) s.dwT = CONFIG.deadwood.first;
