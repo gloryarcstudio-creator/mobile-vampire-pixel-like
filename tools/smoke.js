@@ -4298,6 +4298,38 @@ const META = {
   check('Зеркальщица: с Солнечным зайчиком и 85 здоровья; за ней через секунду встаёт зеркало; зайчик приземлился по одну сторону, отражение прыгает на двоих по другую (0,7 урона), в пустоту не прыгает; отдав последнее, зеркало бьётся и ранит рядом стоящего, само падает через 14 с; четвёртое разбивает самое старое, ближе 40 шагов не ставит; у Странника с тем же зайчиком зеркал нет',
     glazeT.start === 'hare/85' && glazeT.set === '/0/glassset/1/14/5' && glazeT.echo === '3/1/2/4/true/true/glassjump+glasshit' && glazeT.none === '1/0/5' && glazeT.shatter === '0/1/1/true/0/glassbreak+glasshit' && glazeT.life === '1/0/1' && glazeT.max === '1,2,3,3/4/1' && glazeT.other === '0/true'
       && glazeT.frames.split(',').every(v => v > 15) && glazeT.card === 3, JSON.stringify(glazeT));
+  // Стеклянные бусы: the string takes half of a wound and snaps, and 10 beads roll out (18 at the fifth level); no more until it is strung again.
+  // Whoever treads on one falls on his back away from the hero, for 16, lies there and bites nobody; those behind him in a row
+  // go over too for 0.6 of it, two at most down the row. Bats, guardians, wisps don't slip, an elite only reels. The third foot
+  // cracks the bead. Gathered, each mends 1 and brings the string nearer; left, they are gone in 12 s. Saves with beads about, and older ones, load
+  const beadT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.hero.beads, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'beads', level: L });
+      g.stats.crit = -1; h.iframes = 1e9;
+      return { g, h };
+    };
+    const foe = (g, type, dx, dy, hp) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = hp || 1e4; e.speed = 0; e.riseT = 0; return e; };
+    const bead = (g, dx, dy, n, t) => { const b = { id: 7 + g.beads.length, c: 1, x: g.hero.x + dx, y: g.hero.y + dy, vx: 0, vy: 0, t: t || 0, n: n || 0, d: 0 }; g.beads.push(b); return b; };
+    let ev = []; const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } }, heard = () => { const q = ev.filter(e => /^bead/.test(e)).join('+'); ev = []; return q; };
+    const lost = e => e.maxHp - e.hp, about = (e, d) => Math.abs(lost(e) - d) <= d * 0.1 + 0.6, r = {};
+    { const L = [0, 1, 5].map(lv => { const { g, h } = mk(lv); h.iframes = 0; const was = hurtHero(g, 5, 'skeleton', h.x + 9, h.y), n = g.beads.length, cd = g.beadCd; h.iframes = 0; hurtHero(g, 5, 'skeleton', h.x + 9, h.y); return [was, n, cd, g.beads.length, g.beadN].join('.'); }); r.snap = L.join('/');
+      const { g, h } = mk(1); h.iframes = 0; hurtHero(g, 5, 'skeleton', h.x + 9, h.y); step(g, 50); const D = g.beads.map(b => Math.hypot(b.x - h.x, b.y - h.y - 4)); r.roll = [Math.min(...D) > 24, Math.max(...D) < 85, new Set(g.beads.map(b => b.c)).size].join('/'); ev = []; }
+    { const { g, h } = mk(1), hit = () => { const a = h.hp; h.iframes = 0; hurtHero(g, 10, 'skeleton', h.x + 9, h.y); return a - h.hp; }; r.soft = [hit(), hit(), g.beadEased].join('/'); ev = []; }
+    { const { g, h } = mk(1), e = foe(g, 'skeleton', 8, 0), hp = h.hp; e.dmg = 9; h.iframes = 0.02; const b = bead(g, 9, 4); step(g, 2); const down = e.downT > C.down - 0.1, x = e.x; step(g, 80); r.slip = [down, about(e, C.dmg), e.x - h.x > 10, h.hp === hp, b.n, Math.hypot(b.x - h.x - 9, b.y - h.y - 4) > 15, g.beadTrips].join('/'); step(g, 40); r.up = [e.downT > 0, h.hp < hp].join('/'); ev = []; }
+    { const { g } = mk(1), L = [40, 52, 64, 76, 90, 112].map(x => foe(g, 'slime', x, 0)); g.beadOff = true; g.beadCd = 9; bead(g, 41, 3, 2); step(g, 40); r.row = [L.map(e => (e.downT > 0 ? 1 : 0)).join(''), about(L[0], C.dmg), about(L[1], C.dmg * C.share), about(L[2], C.dmg * C.share), lost(L[5]), g.beadFell, g.beadBest, g.beads.length].join('/'); r.ev = heard(); }
+    { const { g } = mk(1), L = [['bat', 40, 0], ['golem', -60, 0], ['wisp', 0, 50], ['skeleton', 0, -50]].map(([k, x, y]) => { const e = foe(g, k, x, y); bead(g, x, y + 3); return e; }); L[3].elite = true; step(g, 3); r.over = L.map(e => [e.downT > 0 ? 1 : 0, e.dazeT > 0 ? 1 : 0].join('')).join('/') + '/' + g.beadFell; ev = []; }
+    { const { g } = mk(1), e = foe(g, 'shaman', 50, 0); e.state = 'cast'; e.stateT = 0.3; bead(g, 50, 3); const n = g.hazards.length; step(g, 90); r.spell = [e.downT > 0, e.state, g.hazards.length - n].join('/'); ev = []; }
+    { const { g, h } = mk(1); h.hp = 50; g.beadOff = true; g.beadCd = 5; bead(g, 6, 4); bead(g, -5, 6, 0, 1); bead(g, 2, 9, 0, 1); step(g, 1); const a = [h.hp, g.beads.length, Math.round((5 - g.beadCd) * 10) / 10, g.beadGot].join(); step(g, 45); r.gather = [a, h.hp, g.beads.length, g.beadMend].join('/'); step(g, 260); r.strung = [g.beadOff, heard(), (h.iframes = 0, hurtHero(g, 1, 'skeleton', h.x + 9, h.y), g.beads.length)].join('/'); ev = []; }
+    { const { g } = mk(1); bead(g, 80, 60); step(g, C.life * 60 - 10); const n = g.beads.length; step(g, 20); r.life = [n, g.beads.length].join('/'); }
+    { const { g, h } = mk(2), e = foe(g, 'slime', 50, 0); h.iframes = 0; hurtHero(g, 1, 'skeleton', h.x + 9, h.y); bead(g, 51, 3); step(g, 2); const q = loadRun(saveRun(g)), a = [q.beads.length, q.beadOff, q.enemies.some(o => o.downT > 0)]; step(q, 60); const old = JSON.parse(saveRun(g)); for (const n of Object.keys(old.s)) if (/^bead/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); r.load = [...a, q.beadN, z.beads.length, z.beadOff, z.beadN].join('/'); }
+    r.pics = [S.renderer.sprite('bead', 23).width, /^data:image/.test(S.renderer.iconURL('iBeads', 3)), weaponLine({ kind: 'passive', id: 'beads', level: 2 }) ? 1 : 0].join();
+    return r;
+  });
+  check('Стеклянные бусы: нитка берёт на себя половину раны и рвётся, катятся 10 бусин (на пятом уровне 18), следующая рана полная, и новых бусин нет, пока нитка не цела; кто наступил, падает на спину от героя, лежит и не кусает, а за ним валятся двое по цепочке; шаман теряет заклинание; летуны и стражи не скользят, элита только шатается; под третьей ногой бусина трескается; собранная лечит и приближает новую нитку, брошенная исчезает; сохранения целы',
+    JSON.stringify(beadT) === '{"snap":"true.0.0.0.0/true.10.15.10.1/true.18.11.18.1","roll":"true/true/6","soft":"5/10/5","slip":"true/true/true/true/1/true/1","up":"false/false","row":"111110/true/true/true/0/5/5/0","ev":"beadslip0+beadslip1+beadslip1+beadslip2+beadslip2","over":"00/00/00/01/1","spell":"true//0","gather":"52,1,0.6,2/53/0/3","strung":"false/beadget2+beadget0+beadset/10","life":"1/0","load":"13/true/true/1/0/false/0","pics":"9,true,0"}', JSON.stringify(beadT));
   // Ванька-встанька: with four foes about, the doll hops to the one with the most others round it (three are too few), and is back
   // in 14 s (10 at the fifth level). Walkers near him leave the hero and go for him, a guardian does not. Those who stand at him
   // shove him: he leans further with every swing, his reach and his blow grow with the lean (5 at first, 8 at the full, 20 at the

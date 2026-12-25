@@ -3558,6 +3558,15 @@ const ICON_MAKERS = {
     PF.px(p, 7, 5, '#ff5a3c'); PF.px(p, 8, 5, '#ffd45a'); PF.px(p, 10, 8, '#f4dcff'); PF.px(p, 12, 8, '#f4dcff');
     for (const [x, y, c] of [[13, 15, '#d09a2c'], [14, 15, '#ffe48a'], [13, 14, '#f4ecff'], [13, 13, '#f4ecff'], [13, 12, '#ffffff'], [13, 11, '#dba6ff'], [13, 10, '#9a4cf0']]) PF.px(p, x, y, c);
   },
+  iBeads: p => {   // Стеклянные бусы: a string of beads, snapped, one of them rolling off
+    for (const [x, y] of [[3, 0], [4, 0], [5, 1], [2, 6], [4, 11], [10, 12], [13, 8], [12, 2], [11, 1], [10, 1]]) PF.px(p, x, y, '#fff6dc');
+    for (const [x, y, c] of [[0, 1, 1], [0, 6, 0], [4, 10, 3], [9, 9, 5], [11, 3, 2]]) {
+      const [D, G, T, W] = BEADGLASS[c];
+      ['.GGG.', 'GWTGD', 'GTGGD', 'GGGDD', '.DDD.'].forEach((r, v) => [...r].forEach((k, u) => { if (k !== '.') PF.px(p, x + u, y + v, { D, G, T, W }[k]); }));
+    }
+    const [D, G, T, W] = BEADGLASS[4];
+    ['.GG.', 'GWTD', 'GTGD', '.DD.'].forEach((r, v) => [...r].forEach((k, u) => { if (k !== '.') PF.px(p, 6 + u, 4 + v, { D, G, T, W }[k]); }));
+  },
   iTale: p => {   // Сказочница: the wolf folded out of two hands, its eye the fire
     const D = '#26124a', M = '#7448c0', L = '#b98cf4';
     for (const [y, a, b] of [[1, 3, 4], [2, 3, 5], [2, 7, 7], [3, 3, 8], [4, 3, 10], [5, 2, 13], [6, 2, 14], [7, 1, 12], [8, 2, 8], [9, 1, 9], [10, 2, 11], [11, 1, 12], [12, 2, 9], [13, 1, 7], [14, 2, 6]]) for (let x = a; x <= b; x++) PF.px(p, x, y, x === a ? M : D);
@@ -7551,6 +7560,18 @@ function mkGusliar(f) {
   PF.line(p, 7.8, 11.4 + b, 10, 13 + b, GUSLCLOAK[2]); PF.px(p, 10, 13 + b, R.gold[3]);
   return PF.outline(p);
 }
+// Стеклянные бусы: a glass bead, dark rim, a lighter twist inside it that turns as it rolls, a glint: [rim, glass, twist, glint] by colour
+const BEADGLASS = [['#5a0a24', '#d0203c', '#ff9a8a', '#ffe8e0'], ['#6a3204', '#e8901a', '#ffe08a', '#fffbe0'], ['#0a4028', '#1ea85a', '#a6f4a0', '#f0ffe8'],
+  ['#0a3c52', '#1c9cc4', '#a0f0f4', '#f0ffff'], ['#18206a', '#3458dc', '#a4c4ff', '#f0f6ff'], ['#3a1060', '#9038d4', '#e4acff', '#fbf0ff']];
+function beadPaint(p, cx, cy, r, c, turn) {
+  const [D, G, T, W] = BEADGLASS[c];
+  for (let y = -Math.ceil(r); y <= r; y++) for (let x = -Math.ceil(r); x <= r; x++) {
+    const d = Math.hypot(x, y); if (d > r + 0.25) continue;
+    const q = ((x + y * 0.6 + turn * r * 0.6) % (r * 2.4) + r * 2.4) % (r * 2.4);
+    PF.px(p, cx + x, cy + y, d > r - 0.75 ? D : x + y < -r * 0.8 && x + y > -r * 1.6 && Math.abs(x - y) < 1.5 ? W : q < r * 0.6 ? T : G);
+  }
+}
+function mkBead(f) { const p = PF.create(9, 9); beadPaint(p, 4, 4, 3.3, Math.floor(f / 4), f % 4); return p; }
 // Сказочница: a small bent grandmother in a red flowered kerchief tied under the chin, round spectacles on her nose, a downy
 // shawl crossed over her breast, an embroidered apron on a dark skirt, felt boots; both hands up before her, folded into the
 // two-eared beast whose shadow comes to life. 30 high
@@ -9452,6 +9473,7 @@ const SPRITES = {
   pail:     { n: 2, make: mkPail },
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
+  bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
   teller: { n: 6, make: mkTeller },   // Сказочница
   talewolf: { n: 3, make: mkTalewolf }, taleowl: { n: 3, make: mkTaleowl }, talehare: { n: 4, make: mkTalehare },   // …the beasts her hands throw
   quiltPile: { n: 5, make: mkQuiltPile },

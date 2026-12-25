@@ -619,6 +619,7 @@ namespace Twilight.Core
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawGusli(s, X, Y);   // Гусли-самогуды
         if (T(s.gusN)) gusliSmoke(s, X, Y);
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
+        if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
         if (T(s.taleN) && !s.over) drawTale(s, X, Y);   // Сказочница
         drawKites(s, X, Y);   // Воздушный змей, over the crowd too
         if (s.bubbles.Count > 0 || s.bubbleCaught > 0) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
@@ -807,6 +808,7 @@ namespace Twilight.Core
             foreach (var w in s.weapons) if (w.tune != null) light(gusliX(s, X), gusliY(s, Y), 26, 0.6);   // Гусли-самогуды
             foreach (var w in s.weapons) if (WEAPONS[w.id].kind == "luchina") luchLight(s, w, X, Y, light);   // Лучина
             if (s.tale != null) taleLight(s, X, Y, light);   // Сказочница
+            foreach (var b in s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
             foreach (var k in s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
             foreach (var e in s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
             if (s.vanka != null) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
@@ -923,6 +925,7 @@ namespace Twilight.Core
         drawRings(s, X, Y);
         drawBlasts(s, X, Y);
         if (T(s.gusN)) jigSigns(s, X, Y);   // Гусли-самогуды
+        if (s.beads.Count > 0) beadGlints(s, X, Y);   // Стеклянные бусы
         if (T(s.soloN)) foreach (var e in s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
         if (s.salRows.Count > 0 || s.salute != null) saluteSky(s, X, Y);   // Потешные огни
         if (s.fern != null && !s.over) fernEyes(s, X, Y);   // Цвет папоротника

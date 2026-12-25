@@ -58,6 +58,7 @@ namespace Twilight.Core
                 }
                 if (T(e.trait)) eliteTrait(s, e, dt);
                 if (e.luchT > 0) e.luchT -= dt;   // Лучина: it looks into the light
+                if (e.downT > 0) e.downT -= dt;   // Стеклянные бусы: flat on its back
                 if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
                 if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
                 if (e.swapT > 0 || e.swapFly)
@@ -144,6 +145,7 @@ namespace Twilight.Core
                 if (T(e.den) && !packLed(leads, e.den)) packLeave(e);   // its leader is gone
                 if (T(def.peck) && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
                 if (e.rollV > 0) (vx, vy) = giantRoll(s, e, dt);   // «Спящий великан»: head over heels down the slope
+                else if (e.downT > 0) { vx = 0; vy = 0; }   // Стеклянные бусы: flat on its back, it does nothing at all
                 else if (e.thrall != null)
                 {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
                     (vx, vy) = thrallAct(s, e, dt, spd);
@@ -411,7 +413,7 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(lure != null && lure.brawl) && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(e.luchT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+                else if (e.dmg > 0 && h.iframes <= 0 && !(lure != null && lure.brawl) && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run

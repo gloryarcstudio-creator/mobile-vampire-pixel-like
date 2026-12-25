@@ -54,6 +54,16 @@ const CONFIG = {
           // blow within bowR × area, dazed `daze` s), and is gone; also once the hero is `far0` off
           vanka: { first: 3, every: 14, everyPer: -1, near: 85, knot: 30, need: 4, off: 24, rise: 0.45, life: 5, call: 80, stop: 13, beat: 0.48, start: 0.35, keep: 0.92, touch: 13, push: 0.15, most: 4,
                    reach: 19, far: 20, dmg: 8, dmgPer: 3, soft: 0.5, kb: 15, kbFull: 35, shove: 13, rest: 1, spin: 4, bow: 1.5, bowR: 36, kbBow: 190, daze: 0.9, fall: 0.36, off0: 0.75, far0: 260 },
+          // Стеклянные бусы: a wound snaps the string (not again for every + everyPer × (level − 1) s) and n + nPer × (level − 1) beads
+          // roll out all round from him, v[0]–v[1] at first, slowed by `fric`. Whoever treads on one (all but guardians, `over`:
+          // those that fly, and those that float) falls on his back, away from the hero: dmg + dmgPer × (level − 1), slid by `kb`,
+          // `down` s neither stepping nor biting (an elite only reels, half as long); he doesn't slip again for `again` s after. As he goes
+          // over he knocks down up to `fan` more behind him, `step` s later, within `reach` of where he falls, for `share` of the
+          // blow, and they the next, `chain` times. The bead shoots out from under his foot (`kick`) and rolls on; under the
+          // `trips`th it cracks. After `wait` s the hero can gather them (within `pick`): each mends `mend` and brings the new
+          // string `quick` s nearer. Those left are gone after `life` s, blinking for the last `blink`
+          beads: { every: 15, everyPer: -1, soft: 0.5, n: 10, nPer: 2, v: [60, 150], fric: 1.9, over: ['bat', 'vulture', 'wraith'], dmg: 16, dmgPer: 8, kb: 60, down: 1.8, again: 1.5,
+                   fan: 2, step: 0.1, reach: 13, share: 0.6, chain: 2, kick: 75, trips: 3, wait: 0.7, pick: 14, mend: 1, quick: 0.3, life: 12, blink: 1.5 },
           // Охотничий рог: every need + needPer × (level − 1) foes felled in one streak (Серия: no wound, no pause over
           // CONFIG.streak.gap) the horn sounds, though never again within rest + restPer × (level − 1) s of the last call
           // (the count runs on meanwhile): every foe within (r + rPer × level) × area is thrown back kb (elites a third of
@@ -1882,6 +1892,8 @@ const PASSIVES = {
   // Коромысло: crystals fill two pails, one of dead water that goes over the crowd in a wave, one of living water that heals
   // (CONFIG.hero.yoke, pickupSystem → yokeFill and yokeSystem in core.js)
   yoke:    { name: 'Коромысло', icon: 'iYoke', max: 5, stat: 'yoke', per: 1, text: 'Кристаллы по очереди наполняют два ведра: мёртвая вода волной бьёт по толпе, живая лечит тебя. С уровнем вёдра наполняются быстрее' },
+  // Стеклянные бусы: a wound snaps the string, and the beads roll under the foes' feet (CONFIG.hero.beads, beadSystem in core.js)
+  beads:   { name: 'Стеклянные бусы', icon: 'iBeads', max: 5, stat: 'beads', per: 1, text: 'Смягчают рану вдвое, но нитка рвётся, и бусины катятся врагам под ноги: те падают и валят соседей. Подобранная бусина лечит и торопит нитку' },
   // Ванька-встанька: a roly-poly doll hops out among the foes; the harder they shove him, the harder he strikes back
   // (CONFIG.hero.vanka, vankaSystem in core.js)
   vanka:   { name: 'Ванька-встанька', icon: 'iVanka', max: 5, stat: 'vanka', per: 1, text: 'Кукла прыгает в толпу и дразнит врагов: чем сильнее её толкают, тем шире она качается и больнее бьёт. Толкни и сам! С уровнем бьёт сильнее и чаще' },
@@ -1894,7 +1906,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).

@@ -342,6 +342,7 @@ namespace Twilight.App
         // ---------- Герой: what the hero's stats add up to right now: shrine, hero, items and challenges together ----------
         static string pctOrDash(double v) => Math.Abs(v) < 0.005 ? "—" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
         static string statPct(double v) => Math.Abs(v) < 0.005 ? "0%" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
+        static string beadText(Stats st) { var C = CONFIG.hero.beads; double n = st.beads; return n > 0 ? JsNum.ToString(C.n + C.nPer * (n - 1)) : "0"; }   // Стеклянные бусы
         static string vankaText(Stats st) { var C = CONFIG.hero.vanka; double n = st.vanka; return n > 0 ? JsNum.ToString(C.dmg + C.dmgPer * (n - 1)) + " урона" : "0"; }   // Ванька-встанька
         static string yokeText(Stats st) { var C = CONFIG.hero.yoke; double n = st.yoke, k = C.need + C.needPer * (n - 1); return n > 0 ? rnd(k) + " " + (k == 1 ? "кристалл" : "кристаллов") : "0"; }   // Коромысло
         static string hatText(Stats st) { var C = CONFIG.hero.hat; double n = st.hat; return n > 0 ? comma(C.dur + C.durPer * (n - 1)) + " с раз в " + rnd(C.rest + C.restPer * (n - 1)) + " с" : "0"; }   // Шапка-невидимка
@@ -381,6 +382,7 @@ namespace Twilight.App
             opt(st.revenge, "iRevenge", "Возмездие", () => revengeText(st));
             opt(st.shell, "iShell", "Отскок", () => shellText(st));
             opt(st.plantain, "iPlantain", "Заживает", () => leafText(st));
+            opt(st.beads, "iBeads", "Упали на бусинах", () => JsNum.ToString(g.beadFell));
             opt(st.vanka, "iVanka", "Оплеух от Ваньки", () => JsNum.ToString(g.vankaHits));
             opt(st.yoke, "iYoke", "Вёдра", () => JsNum.ToString(g.yokeA) + " и " + JsNum.ToString(g.yokeB) + " из " + JsNum.ToString(Sim.yokeNeed(g)));
             opt(st.hat, "iHat", "Шапка прячет", () => hatText(st));
@@ -515,6 +517,7 @@ namespace Twilight.App
             ["revenge"] = new CardStat { name = "Возмездие", v = revengeText, swap = true },
             ["shell"] = new CardStat { name = "Отскок", v = shellText, swap = true },
             ["plantain"] = new CardStat { name = "Заживает", v = leafText, swap = true },
+            ["beads"] = new CardStat { name = "Бусин на нитке", v = beadText, swap = true },   // Стеклянные бусы
             ["vanka"] = new CardStat { name = "Оплеуха", v = vankaText, swap = true },   // Ванька-встанька
             ["yoke"] = new CardStat { name = "Ведро", v = yokeText, swap = true },   // Коромысло
             ["hat"] = new CardStat { name = "Шапка", v = hatText, swap = true },   // Шапка-невидимка

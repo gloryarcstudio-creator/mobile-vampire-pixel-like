@@ -29,6 +29,7 @@ namespace Twilight.Core
           if (s.burrs.Count > 0) { double x = d * CONFIG.elite.traits["burr"].frail * s.burrs.Count; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
           if (!double.IsNaN(fx)) s.hurtFrom = new HurtFrom { x = fx, y = fy, t = s.t };
           h.iframes = CONFIG.hero.iframes + (Or(s.stats.grace, 0)); h.hurt = 0.2;   // Медный колокольчик holds it longer
+          if (s.stats.beads > 0 && !s.beadOff) { double x = d * CONFIG.hero.beads.soft; d -= x; s.beadEased += x; }   // Стеклянные бусы: the string takes a part of the blow
           if (hasOmen(s, "debt")) debtOpen(s, d, by); else takeWound(s, d, by);
           if (double.IsNaN(s.firstHurt)) s.firstHurt = s.t;
           if (s.t - s.swapAt < 1.5) s.swapHurts++;   // Элита-подменыш: thrown into the crowd
@@ -37,6 +38,7 @@ namespace Twilight.Core
           s.events.Add("hurt");
           if (s.stats.grace > 0) s.events.Add("chime");
           if (s.stats.revenge > 0) revengeBurst(s);
+          if (s.stats.beads > 0 && !s.beadOff) beadSnap(s);   // Стеклянные бусы
           for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.st.alarm) && T(w.motes)) {   // Гнев улья: the whole hive flies at them
             double n = 0;
             for (var (l_m, i_m) = (w.motes, 0); i_m < l_m.Count; i_m++) { var m = l_m[i_m]; if (m.st == "ring") { m.cd = 0; n++; } }

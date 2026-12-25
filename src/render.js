@@ -1243,6 +1243,63 @@ function createRenderer(canvas) {
     if (F) light(X(h.x), Y(h.y), (w.st.reach + 30) * s.stats.area * PPU, Math.min(1, F.t / 0.1) * 0.85); else light(X(h.x) + ox, Y(h.y) + oy - 4, 20, 0.6);
     if (w.shades) for (const c of w.shades) light(X(c.x + c.ux * c.len * 0.52), Y(c.y + c.uy * c.len * 0.52) + SHADE_FEET, 34, 0.7 * Math.min(1, (w.st.walk - c.t) / 0.25));   // the faces burn
   }
+  // Стеклянные бусы: the beads on the ground, under the crowd; the last `blink` s they blink
+  function beadGround(s, X, Y) {
+    const C = CONFIG.hero.beads;
+    for (const b of s.beads) {
+      const x = Math.round(X(b.x)), y = Math.round(Y(b.y)), v = Math.hypot(b.vx, b.vy), left = C.life - b.t;
+      if (x < -8 || y < -8 || x > W + 8 || y > H + 8 || (left < C.blink && Math.floor(left * 9) % 2)) continue;
+      const hop = Math.round(Math.abs(Math.sin(b.t * 9)) * 7 * Math.max(0, 1 - b.t / 0.7));   // the first few bounces
+      l.fillStyle = 'rgba(8,6,22,0.4)'; l.fillRect(x - 3, y + 3, 7, 2);
+      if (v > 25) { const k = Math.min(11, v * 0.09); l.fillStyle = `rgba(${BEAD_RGB[b.c]},0.4)`; for (let i = 1; i <= 3; i++) l.fillRect(Math.round(x - b.vx / v * k * i / 3) - 1, Math.round(y - hop - b.vy / v * k * i / 3) - 1, 3, 3); }
+      spr('bead', b.c * 4 + Math.floor(b.d / 3.5) % 4, x, y - 1 - hop);
+    }
+  }
+  const BEAD_RGB = ['255,96,96', '255,190,80', '96,236,130', '90,226,244', '116,158,255', '204,120,255'];
+  function beadGlints(s, X, Y) {   // over the night: each of them catches the light by turns
+    for (const b of s.beads) {
+      const q = (s.t * 0.9 + b.id * 0.37) % 1; if (q > 0.22 || b.t > CONFIG.hero.beads.life - CONFIG.hero.beads.blink) continue;
+      const x = Math.round(X(b.x)) - 1, y = Math.round(Y(b.y)) - 3, n = q > 0.06 && q < 0.16 ? 2 : 1;
+      l.fillStyle = 'rgba(255,255,255,0.95)'; l.fillRect(x - n, y, n * 2 + 1, 1); l.fillRect(x, y - n, 1, n * 2 + 1);
+    }
+  }
+  function beadFx(s, f, X, Y) {
+    if (f.type !== 'beadsnap' && f.type !== 'beadget' && f.type !== 'beadcrack' && f.type !== 'beadset' && f.type !== 'beadslip') return;
+    const q = f.t / f.life, h = s.hero;
+    let x = X(f.x), y = Y(f.y);
+    if (f.type === 'beadsnap') {   // the string whips apart, both ends curling up
+      l.fillStyle = `rgba(255,246,220,${(1 - q).toFixed(3)})`;
+      for (const sd of [-1, 1]) for (let i = 0; i < 12; i++) { const k = i / 11, a = k * 3 + q * 4, r = 3 + k * 9 + q * 8; l.fillRect(Math.round(x + sd * (4 + Math.sin(a) * r * 0.5 + r * 0.6)), Math.round(y - 4 - Math.cos(a) * 5 - q * 14 * k), 1, 1 + (i % 2)); }
+      for (let i = 0; i < 12; i++) { const a = i * 0.524 + f.seed, d = 6 + 26 * Math.sqrt(q); l.fillStyle = `rgba(${BEAD_RGB[i % 6]},${(1 - q).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 2 + Math.sin(a) * d * 0.8), 2, 2); }
+    } else if (f.type === 'beadget') {   // it jumps back to his neck
+      const e = q * q; x += (X(h.x) - x) * e; y += (Y(h.y) - 3 - heroUp(s) - y) * e - Math.sin(q * Math.PI) * 11;
+      spr('bead', f.k * 4 + Math.floor(q * 8) % 4, x, y);
+      l.fillStyle = `rgba(${BEAD_RGB[f.k]},0.5)`; l.fillRect(Math.round(x) - 1, Math.round(y) + 5, 2, 2);
+    } else if (f.type === 'beadcrack') {
+      for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.3, d = 3 + 12 * Math.sqrt(q); l.fillStyle = `rgba(${i % 3 ? BEAD_RGB[f.k] : '255,255,255'},${(1 - q).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 2 + Math.sin(a) * d * 0.7 - Math.sin(q * Math.PI) * 5), i % 2 ? 1 : 2, i % 2 ? 2 : 1); }
+    } else if (f.type === 'beadset') {   // strung again: they run round his neck and close
+      x = X(h.x); y = Y(h.y) - 2 - heroUp(s);
+      const r = 17 - 12 * Math.min(1, q / 0.7);
+      if (q > 0.65) glow(x, y, 16, 'rgba(255,240,200,A)', 0.7 * (1 - (q - 0.65) / 0.35));
+      for (let i = 0; i < 12; i++) { const a = i * 0.524 + q * 7; l.fillStyle = `rgba(${BEAD_RGB[i % 6]},${Math.min(1, (1 - q) * 3).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * 0.45) - 1, r > 9 ? 3 : 2, r > 9 ? 3 : 2); }
+    } else {   // a heel gone from under it: the skid, and dust
+      const a = (1 - q).toFixed(3);
+      l.fillStyle = `rgba(255,255,255,${a})`;
+      for (let i = 0; i < 6; i++) { const k = i / 5 * 11 * (0.4 + q); l.fillRect(Math.round(x - f.ux * k + (i % 2) * 2 - 1), Math.round(y + 7 - f.uy * k - i * q * 1.5), 2, 1); }
+      l.fillStyle = `rgba(214,200,170,${a})`;
+      for (const sd of [-1, 1]) l.fillRect(Math.round(x + sd * (5 + 9 * q)) - 1, Math.round(y + 8 - 4 * q), 3, 2);
+    }
+  }
+  // …and whoever trod on one: his feet fly up, he lies on his back, kicking, and rocks up again. He falls away from the hero
+  function downFoe(s, a, d, sx, sy, sz, fr, ice, flip) {
+    const list = SP[d.sprite], fs = list[((fr % list.length) + list.length) % list.length], wt = a.flash > 0, img = wt ? (flip ? fs.wf : fs.wn) : ice ? icy(flip ? fs.f : fs.n) : flip ? fs.f : fs.n;
+    const turn = fs.w > fs.h ? Math.PI : Math.PI / 2;   // whoever is longer than tall ends up legs in the air
+    const el = a.downL - a.downT, sd = flip ? 1 : -1, fall = Math.min(1, el / 0.24), rise = Math.min(1, a.downT / 0.2), lay = Math.min(1 - (1 - fall) * (1 - fall), rise), hop = Math.sin(fall * Math.PI) * 10 + (fall < 1 ? 0 : Math.max(0, Math.sin((el - 0.24) / 0.16 * Math.PI)) * 3 * (el < 0.4 ? 1 : 0));
+    const kick = !ice && fall === 1 && rise === 1 ? Math.sin(s.t * 19 + a.phase) * 0.17 : 0, ang = Math.round((sd * lay * turn + kick) / Math.PI * 16) * Math.PI / 16, foot = Math.round(sy + sz.h / 2 - 1);
+    pxEllipse(l, sx, foot, Math.round(Math.max(fs.w, fs.h) * (0.3 + 0.14 * lay)), 2, 'rgba(10,6,20,0.45)');
+    l.save(); l.translate(Math.round(sx), Math.round(sy - hop + (turn > 2 ? fs.h * 0.14 : sz.h / 2 - fs.w / 2) * lay)); l.rotate(ang); l.drawImage(img, -Math.floor(fs.w / 2), -Math.floor(fs.h / 2)); l.restore();
+    if (fall === 1 && !ice) dazeStars(Math.round(sx + sd * lay * (turn > 2 ? 0 : fs.h * 0.42)), Math.round(foot - (turn > 2 ? fs.h : fs.w * lay + fs.h * (1 - lay)) - 1), s.t * 5 + a.phase, 1);
+  }
   // Сказочница: the beast of shadow her hands have thrown, over the crowd. `ease`: how far it has come out of her hands, 0…1;
   // `a`: how solid it is; `hit` 0…: s since it last bit, beat its wings or hopped
   const taleHands = (s, X, Y) => { const h = s.hero; return [X(h.x) + (h.facing < 0 ? -7 : 7), Y(h.y) - 5 - heroUp(s)]; };
@@ -6994,6 +7051,7 @@ function createRenderer(canvas) {
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
+    if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
     for (const k of s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
@@ -8762,6 +8820,7 @@ function createRenderer(canvas) {
         rollFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x);
         continue;
       }
+      if (a.downT > 0 && !a.elite) { downFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x); continue; }   // Стеклянные бусы: flat on its back
       if (a.huskHp > 0) {   // Элита-матрёшка: a foe in one of her shells
         const top = drawHusked(s, a, d, sx, sy + bob, lift, sz, fr, ice, h.x < a.x);
         if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 1);
@@ -9661,6 +9720,7 @@ function createRenderer(canvas) {
     if (!s.over && !(s.shaft && s.shaft.ride)) drawGusli(s, X, Y);   // Гусли-самогуды
     if (s.gusN) gusliSmoke(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
+    if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     if (s.taleN && !s.over) drawTale(s, X, Y);   // Сказочница
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
@@ -9845,6 +9905,7 @@ function createRenderer(canvas) {
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         if (s.tale) taleLight(s, X, Y, light);   // Сказочница
+        for (const b of s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
@@ -9958,6 +10019,7 @@ function createRenderer(canvas) {
     drawRings(s, X, Y);
     drawBlasts(s, X, Y);
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
+    if (s.beads.length) beadGlints(s, X, Y);   // Стеклянные бусы
     if (s.soloN) for (const e of s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
     if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
     if (s.fern && !s.over) fernEyes(s, X, Y);   // Цвет папоротника

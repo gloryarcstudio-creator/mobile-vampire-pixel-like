@@ -234,6 +234,7 @@ namespace Twilight.Core
             if (s.stats.vanka > 0 || s.vanka != null) vankaSystem(s, dt);   // Ванька-встанька
             if (s.stats.quilt > 0 || s.quilts.Count > 0) quiltSystem(s, dt);   // Лоскутница
             if (s.tale != null) taleSystem(s, dt);   // Сказочница
+            if (s.beadOff || s.beads.Count > 0) beadSystem(s, dt);   // Стеклянные бусы
             if (s.stats.trap > 0 || s.traps.Count > 0 || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
             if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
             double fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step

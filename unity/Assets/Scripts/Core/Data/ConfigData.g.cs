@@ -102,6 +102,35 @@ namespace Twilight.Core
                         off0 = 0.75,
                         far0 = 260.0,
                     },
+                    beads = new CfgHeroBeads
+                    {
+                        every = 15.0,
+                        everyPer = -1.0,
+                        soft = 0.5,
+                        n = 10.0,
+                        nPer = 2.0,
+                        v = new double[] { 60.0, 150.0 },
+                        fric = 1.9,
+                        over = new string[] { "bat", "vulture", "wraith" },
+                        dmg = 16.0,
+                        dmgPer = 8.0,
+                        kb = 60.0,
+                        down = 1.8,
+                        again = 1.5,
+                        fan = 2.0,
+                        step = 0.1,
+                        reach = 13.0,
+                        share = 0.6,
+                        chain = 2.0,
+                        kick = 75.0,
+                        trips = 3.0,
+                        wait = 0.7,
+                        pick = 14.0,
+                        mend = 1.0,
+                        quick = 0.3,
+                        life = 12.0,
+                        blink = 1.5,
+                    },
                     horn = new CfgHeroHorn { need = 30.0, needPer = -4.0, rest = 6.0, restPer = -0.5, r = 54.0, rPer = 6.0, kb = 150.0, fear = 4.0 },
                     paw = new CfgHeroPaw
                     {
@@ -3460,6 +3489,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Кристаллы по очереди наполняют два ведра: мёртвая вода волной бьёт по толпе, живая лечит тебя. С уровнем вёдра наполняются быстрее",
                 } },
+                { "beads", new PassiveDef
+                {
+                    name = "Стеклянные бусы",
+                    icon = "iBeads",
+                    max = 5.0,
+                    stat = "beads",
+                    per = 1.0,
+                    text = "Смягчают рану вдвое, но нитка рвётся, и бусины катятся врагам под ноги: те падают и валят соседей. Подобранная бусина лечит и торопит нитку",
+                } },
                 { "vanka", new PassiveDef
                 {
                     name = "Ванька-встанька",
@@ -3505,6 +3543,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                beads = 0.0,
                 tale = 0.0,
                 vanka = 0.0,
                 solo = 0.0,

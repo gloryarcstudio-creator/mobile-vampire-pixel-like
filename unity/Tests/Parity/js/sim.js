@@ -28,6 +28,7 @@ function loadSim() {
 // `toFoes` (--to-foes): goes at the nearest foe while he holds a hewing sword
 // `toToy` (--to-toy): round the nearest wind-up elite (Заводная элита) within 130, so her spring breaks
 // `toGoose` (--to-goose): two gaggles of three (Гуси) he turns on once they are within 60, so they bolt through the crowd
+// `toBeads` (--to-beads): while he has the health for it, at the nearest foe until Стеклянные бусы snap, then after the beads one by one
 // `toFork` (--to-fork): down a road of each stone of «Распутье»: the sword's, the coins', the heart's, then one stone left alone
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
 // drained bar and its spill when it falls show up in a trace
@@ -39,7 +40,7 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -115,6 +116,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (toFork && s.fork && s.fork.got < 0 && s.forkN % 4) {
     const k = s.fork, a = k.a + (k.kinds.indexOf(['might', 'gold', 'mend'][s.forkN % 4 - 1]) - 1) * 1.05, dx = k.x + Math.cos(a) * 38 - h.x, dy = k.y + Math.sin(a) * 38 - h.y - 5, d = Math.hypot(dx, dy) || 1;
     if (d > 2) return { x: dx / d, y: dy / d };
+  }
+  if (toBeads && !h.fly && h.hp > h.maxHp * 0.45) {
+    let to = null, bd = 200; const at = (x, y, o) => { const d = Math.hypot(x - h.x, y - h.y); if (d < bd) { bd = d; to = o; } };
+    if (s.beads.length) for (const b of s.beads) at(b.x, b.y - 4, { x: b.x, y: b.y - 4 }); else if (!s.beadOff) for (const q of s.enemies) if (!q.dead && !q.prop && !q.under && !q.boss) at(q.x, q.y, q);
+    if (to && bd > 1) return { x: (to.x - h.x) / bd, y: (to.y - h.y) / bd };
   }
   if (toFoes && !h.fly && s.sword && s.sword.st === 'hold') {   // --to-foes: at the nearest foe while he holds Меч-кладенец
     let e = null, bd = 160; for (const q of s.enemies) { if (q.dead || q.prop || q.under || q.boss) continue; const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd) { bd = d; e = q; } }

@@ -809,6 +809,7 @@ namespace Twilight.Core
             rollFoe(s, a, d, sx, sy, sz.h, fr, ice, h.x < a.x);
             return;
           }
+          if (a.downT > 0 && !a.elite) { downFoe(s, a, d, sx, sy, sz.h, fr, ice, h.x < a.x); return; }   // Стеклянные бусы: flat on its back
           if (a.huskHp > 0) {   // Элита-матрёшка: a foe in one of her shells
             double top = drawHusked(s, a, d, sx, sy + bob, lift, sz.h, fr, ice, h.x < a.x);
             if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 1);

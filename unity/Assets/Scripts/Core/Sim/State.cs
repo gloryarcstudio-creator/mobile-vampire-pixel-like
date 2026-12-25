@@ -537,6 +537,8 @@ namespace Twilight.Core
         public double quiltT = double.NaN, scraps = double.NaN, quiltN = double.NaN, quiltScraps = double.NaN, quiltCovered = double.NaN, quiltFelled = double.NaN, quiltBest = double.NaN;   // s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
         public List<Glass> glasses;                        // Зеркальщица: her mirrors on the ground
         public double glassT = double.NaN, glassN = double.NaN, glassEchoes = double.NaN, glassHits = double.NaN, glassKills = double.NaN, glassBroke = double.NaN;   // s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+        public List<Bead> beads; public bool beadOff;   // Стеклянные бусы (C321): the beads on the ground, the string is not whole; s until it is, down from this string, times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended, harm the string took
+        public double beadCd = double.NaN, beadRow = double.NaN, beadN = double.NaN, beadTrips = double.NaN, beadFell = double.NaN, beadKills = double.NaN, beadBest = double.NaN, beadGot = double.NaN, beadMend = double.NaN, beadEased = double.NaN;
         public Tale tale;   // Сказочница (C320): the beast that is out; beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
         public double taleN = double.NaN, taleBites = double.NaN, taleBit = double.NaN, taleBest = double.NaN, taleBlown = double.NaN, taleLured = double.NaN, taleBonk = double.NaN, taleKills = double.NaN;
         public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
@@ -1263,6 +1265,7 @@ namespace Twilight.Core
         public double cometN = double.NaN;   // Хвостатая звезда: the lash that struck it last
         public double pile = double.NaN, pileT = double.NaN;   // Просыпанная соль: the free-for-all it is in, since when
         public double solo = double.NaN, soloA = double.NaN;   // Гусляр: the tune it is the soloist of, which way it last hopped
+        public double topT = double.NaN, topG = double.NaN, topX = double.NaN, topY = double.NaN, downT = double.NaN, downL = double.NaN, beadAt = double.NaN;   // Стеклянные бусы: s until it is knocked over, how far down the row, which way; s it lies on its back yet, of how many; when it last fell
         public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
         public double fernA = double.NaN, fernN = double.NaN, fernT = double.NaN, fernD = double.NaN, fernW = double.NaN;   // Цвет папоротника: the flower it was ahead of him with, the one that has caught it, s the ferns hold it yet, of how many, when they let go
@@ -1781,6 +1784,9 @@ namespace Twilight.Core
         public double id = double.NaN, t = double.NaN, x0 = double.NaN, y0 = double.NaN, ux = double.NaN, uy = double.NaN, a = double.NaN, ph = double.NaN, n = double.NaN, felled = double.NaN, spin = double.NaN, rest = double.NaN;
         public bool hit, gone;
     }
+
+    // s.beads: Стеклянные бусы: c the colour, t s on the ground, n feet that slipped on it, d how far it has rolled
+    public sealed partial class Bead { public double id = double.NaN, c = double.NaN, x = double.NaN, y = double.NaN, vx = double.NaN, vy = double.NaN, t = double.NaN, n = double.NaN, d = double.NaN; }
 
     // s.tale: Сказочница: k wolf | owl | hare; how long it has been out, beats done, a shadow's bite; the wolf: which way and how far, where to next; the hare: its hop
     public sealed partial class Tale : LureSpot

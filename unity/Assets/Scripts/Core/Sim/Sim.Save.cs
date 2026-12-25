@@ -157,6 +157,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.luchN)) { s.luchN = 0; s.luchCast = 0; s.luchBeats = 0; s.luchBit = 0; s.luchRan = 0; s.luchKills = 0; s.luchBest = 0; s.luchSnd = -9; }   // before the splinter (C319)
             if (double.IsNaN(s.gusN)) { s.gusN = 0; s.gusStamps = 0; s.gusDanced = 0; s.gusHits = 0; s.gusKills = 0; s.gusBest = 0; s.gusReek = 0; }   // saves from before the psaltery (C310)
             if (double.IsNaN(s.vankaCd)) { s.vankaCd = CONFIG.hero.vanka.first; s.vankaN = 0; s.vankaSlaps = 0; s.vankaHits = 0; s.vankaKills = 0; s.vankaBest = 0; s.vankaShoves = 0; }   // …and from before Ванька-встанька (C312)
+            if (s.beads == null) { s.beads = new List<Bead>(); s.beadCd = 0; s.beadRow = 0; s.beadN = 0; s.beadTrips = 0; s.beadFell = 0; s.beadKills = 0; s.beadBest = 0; s.beadGot = 0; s.beadMend = 0; s.beadEased = 0; }   // before Стеклянные бусы (C321)
             if (double.IsNaN(s.taleN)) { s.taleN = 0; s.taleBites = 0; s.taleBit = 0; s.taleBest = 0; s.taleBlown = 0; s.taleLured = 0; s.taleBonk = 0; s.taleKills = 0; }   // before Сказочница (C320)
             if (double.IsNaN(s.soloN)) { s.soloN = 0; s.soloKicks = 0; s.soloHit = 0; s.soloKills = 0; s.soloBest = 0; s.soloDone = 0; }   // …and from before Гусляр (C311)
             if (double.IsNaN(s.needleN)) { s.needleN = 0; s.needleStitch = 0; s.needlePulls = 0; s.needlePulled = 0; s.needleKills = 0; s.needleBest = 0; s.needleHid = 0; }   // saves from before the needle (C301)

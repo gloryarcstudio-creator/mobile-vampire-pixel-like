@@ -100,6 +100,7 @@ function createGame(seed, opts = {}) {
     vanka: null, vankaCd: CONFIG.hero.vanka.first, vankaN: 0, vankaSlaps: 0, vankaHits: 0, vankaKills: 0, vankaBest: 0, vankaShoves: 0,   // Ванька-встанька: the doll out there, s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+    beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
     luchN: 0, luchCast: 0, luchBeats: 0, luchBit: 0, luchRan: 0, luchKills: 0, luchBest: 0, luchSnd: -9,   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
@@ -600,6 +601,7 @@ function stepGame(s, dt, input) {
   if (s.stats.vanka > 0 || s.vanka) vankaSystem(s, dt);   // Ванька-встанька
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
   if (s.tale) taleSystem(s, dt);   // Сказочница
+  if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
@@ -2075,6 +2077,7 @@ function enemySystem(s, dt) {
     }
     if (e.trait) eliteTrait(s, e, dt);
     if (e.luchT > 0) e.luchT -= dt;   // Лучина: it looks into the light
+    if (e.downT > 0) e.downT -= dt;   // Стеклянные бусы: flat on its back
     if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
     if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
     if (e.swapT > 0 || e.swapFly) {   // Элита-подменыш winding up: no steps, no bites, though a blow still slides it; or in the air
@@ -2156,6 +2159,8 @@ function enemySystem(s, dt) {
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.rollV > 0) {   // «Спящий великан»: head over heels down the slope
       [vx, vy] = giantRoll(s, e, dt);
+    } else if (e.downT > 0) {   // Стеклянные бусы: flat on its back, it does nothing at all
+      vx = vy = 0;
     } else if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
     } else if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
@@ -2389,7 +2394,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -7684,6 +7689,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
+  if (s.stats.beads > 0 && !s.beadOff) { const x = d * CONFIG.hero.beads.soft; d -= x; s.beadEased += x; }   // Стеклянные бусы: the string takes a part of the blow
   if (hasOmen(s, 'debt')) debtOpen(s, d, by); else takeWound(s, d, by);
   if (s.firstHurt === null) s.firstHurt = s.t;
   if (s.t - s.swapAt < 1.5) s.swapHurts++;   // Элита-подменыш: thrown into the crowd
@@ -7692,6 +7698,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   s.events.push('hurt');
   if (s.stats.grace > 0) s.events.push('chime');
   if (s.stats.revenge > 0) revengeBurst(s);
+  if (s.stats.beads > 0 && !s.beadOff) beadSnap(s);   // Стеклянные бусы
   for (const w of s.weapons) if (w.st.alarm && w.motes) {   // Гнев улья: the whole hive flies at them
     let n = 0;
     for (const m of w.motes) if (m.st === 'ring') { m.cd = 0; n++; }
@@ -10535,6 +10542,66 @@ function shadesRun(s, w, ws, dt) {   // Театр теней: loose, they go ro
   if (n) { s.luchRan += n; s.luchKills += s.kills - k0; if (s.t - s.luchSnd > 0.12) { s.luchSnd = s.t; s.events.push('luchsnap'); } }
   w.shades = w.shades.filter(c => c.t < ws.walk);
   if (!w.shades.length) w.shades = null;
+}
+
+// Стеклянные бусы: a bead {id, c its colour, x, y, vx, vy, t s on the ground, n feet that slipped on it, d how far it has rolled};
+// one about to be knocked over: e.topT s left, e.topG how far down the row, e.topX, e.topY the way; e.downT s it lies yet, of e.downL;
+// e.beadAt: when it last fell
+const beadFit = e => swordFair(e) && !e.prop && !e.boss && (!e.state || (e.state === 'cast' && !!ENEMIES[e.type].ranged)) && !e.hurl && !e.lasso && !e.bub && !e.net && !e.pile && !(e.downT > 0) && !ENEMIES[e.type].float && !CONFIG.hero.beads.over.includes(e.type);
+function beadSnap(s) {
+  const C = CONFIG.hero.beads, h = s.hero, lv = s.stats.beads, n = C.n + C.nPer * (lv - 1), a0 = ++s.beadN * 0.9;
+  s.beadOff = true; s.beadCd = C.every + C.everyPer * (lv - 1); s.beadRow = 0;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i / n * Math.PI * 2, v = (C.v[0] + (C.v[1] - C.v[0]) * (i * 0.618 % 1)) * s.stats.area;
+    s.beads.push({ id: s.beadN * 100 + i, c: i % 6, x: h.x + Math.cos(a) * 3, y: h.y + 4 + Math.sin(a) * 3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, n: 0, d: i });
+  }
+  addFx(s, { type: 'beadsnap', x: h.x, y: h.y, t: 0, life: 0.5, seed: s.beadN % 97 });
+  s.events.push('beadsnap');
+}
+function beadSystem(s, dt) {
+  const C = CONFIG.hero.beads, h = s.hero, drag = Math.exp(-C.fric * dt), k0 = s.kills;
+  let gone = false, got = 0;
+  for (const b of s.beads) {
+    b.t += dt;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.d += Math.hypot(b.vx, b.vy) * dt; b.vx *= drag; b.vy *= drag;
+    if (b.t > C.wait && h.hp > 0 && Math.hypot(b.x - h.x, b.y - h.y - 4) < C.pick) { b.n = 99; got++; gone = true; addFx(s, { type: 'beadget', x: b.x, y: b.y, k: b.c, t: 0, life: 0.35 }); continue; }
+    if (b.t >= C.life) { gone = true; continue; }
+    let e = null, near = 1e9;
+    forEnemiesNear(s, b.x, b.y - 4, 2, o => { const d = Math.hypot(o.x - b.x, o.y - b.y + 4); if (d < near && !(o.topT > 0) && !(s.t - o.beadAt < C.again + C.down) && beadFit(o)) { near = d; e = o; } });
+    if (!e) continue;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, a = b.id * 2.4 + b.n * 1.9;
+    beadFall(s, e, dx / d, dy / d, 0); s.beadTrips++;
+    b.vx = Math.cos(a) * C.kick; b.vy = Math.sin(a) * C.kick;
+    if (++b.n >= C.trips) { gone = true; addFx(s, { type: 'beadcrack', x: b.x, y: b.y, k: b.c, t: 0, life: 0.3 }); }
+  }
+  if (got) {
+    const hp = Math.min(h.maxHp, h.hp + got * C.mend);
+    s.beadGot += got; s.beadMend += hp - h.hp; h.hp = hp; s.beadCd -= got * C.quick;
+    s.events.push('beadget' + s.beadGot % 3);
+  }
+  if (gone) s.beads = s.beads.filter(b => b.t < C.life && b.n < C.trips);
+  for (const e of s.enemies) if (e.topT > 0 && (e.topT -= dt) <= 0) { e.topT = 0; if (beadFit(e)) beadFall(s, e, e.topX, e.topY, e.topG); }
+  s.beadKills += s.kills - k0;
+  if (s.beadOff && (s.beadCd -= dt) <= 0) {
+    s.beadOff = false; s.beadCd = 0;
+    if (s.stats.beads > 0) { addFx(s, { type: 'beadset', x: h.x, y: h.y, t: 0, life: 0.6 }); s.events.push('beadset'); }
+  }
+}
+// over it goes, and takes those behind it along; `g`: how many fell before it in the row
+function beadFall(s, e, ux, uy, g) {
+  const C = CONFIG.hero.beads, x = e.x + ux * 9, y = e.y + uy * 9, L = [];
+  e.beadAt = s.t;
+  e.dazeT = Math.max(e.dazeT || 0, e.elite ? C.down / 2 : C.down);
+  if (!e.elite) e.downT = e.downL = C.down;
+  s.beadFell++; s.beadBest = Math.max(s.beadBest, ++s.beadRow);
+  addFx(s, { type: 'beadslip', x: e.x, y: e.y, ux, uy, t: 0, life: 0.35 });
+  s.events.push('beadslip' + Math.min(2, g));
+  damageEnemy(s, e, (C.dmg + C.dmgPer * (Math.max(1, s.stats.beads) - 1)) * (g ? C.share : 1), ux, uy, C.kb);
+  if (e.state === 'cast') { e.state = null; e.actCd = ENEMIES[e.type].ranged.every / 2; }   // the shot is lost
+  if (g >= C.chain) return;
+  forEnemiesNear(s, x, y, C.reach, o => { if (o !== e && !(o.topT > 0) && !(s.t - o.beadAt < C.again + C.down) && beadFit(o)) L.push(o); });
+  L.sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y) || p.id - q.id);
+  for (const o of L.slice(0, C.fan)) { o.topT = C.step; o.topG = g + 1; o.topX = ux; o.topY = uy; }
 }
 
 // Сказочница: s.tale {id, k wolf | owl | hare, t s it has been out, n beats done, dmg of a shadow's bite, x, y where it is (the wolf's
@@ -14122,6 +14189,7 @@ function loadRun(json) {
   for (const k of ['luchN', 'luchCast', 'luchBeats', 'luchBit', 'luchRan', 'luchKills', 'luchBest']) s[k] = s[k] || 0;   // before the splinter (C319)
   s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
+  s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
   s.tale = s.tale || null; for (const k of ['taleN', 'taleBites', 'taleBit', 'taleBest', 'taleBlown', 'taleLured', 'taleBonk', 'taleKills']) s[k] = s[k] || 0;   // before Сказочница (C320)
   for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)

@@ -64,7 +64,7 @@ const sc = {
       for (const [o, k, v] of kept) o[k] = v;
       return h;
     };
-    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush}; window.__toPlough = ${toPlough}; window.__toBurr = ${toBurr}; window.__toLeech = ${toLeech}; window.__toHelm = ${toHelm}; window.__toTea = ${toTea}; window.__toDrake = ${toDrake}; window.__toBall = ${process.argv.includes('--to-ball')}; window.__toRug = ${process.argv.includes('--to-rug')}; window.__toFoes = ${process.argv.includes('--to-foes')}; window.__toFork = ${process.argv.includes('--to-fork')}; window.__toToy = ${process.argv.includes('--to-toy')}; window.__toGoose = ${process.argv.includes('--to-goose')}; window.__dash = ${process.argv.includes('--dash')} ? botDash : () => false;` });
+    window.__botInput = botInput; window.__settle = settle; window.__toShaft = ${toShaft}; window.__toEcho = ${toEcho}; window.__hush = ${hush}; window.__toPlough = ${toPlough}; window.__toBurr = ${toBurr}; window.__toLeech = ${toLeech}; window.__toHelm = ${toHelm}; window.__toTea = ${toTea}; window.__toDrake = ${toDrake}; window.__toBall = ${process.argv.includes('--to-ball')}; window.__toRug = ${process.argv.includes('--to-rug')}; window.__toFoes = ${process.argv.includes('--to-foes')}; window.__toFork = ${process.argv.includes('--to-fork')}; window.__toToy = ${process.argv.includes('--to-toy')}; window.__toGoose = ${process.argv.includes('--to-goose')}; window.__toBeads = ${process.argv.includes('--to-beads')}; window.__dash = ${process.argv.includes('--dash')} ? botDash : () => false;` });
   if (errors.length) throw new Error(errors.join('\n'));
   await page.evaluate(sc => {
     const S = window.__S;
@@ -90,7 +90,7 @@ const sc = {
       const S = window.__S, s = window.__s;
       while (window.__k < K && !s.over) {
         const k = ++window.__k;
-        const inp = window.__botInput(s, window.__toShaft, window.__toEcho, window.__hush, window.__toPlough, window.__toBurr, window.__toLeech, window.__toHelm, window.__toTea, window.__toDrake, window.__toBall, window.__toRug, window.__toFoes, window.__toFork, window.__toToy, window.__toGoose);
+        const inp = window.__botInput(s, window.__toShaft, window.__toEcho, window.__hush, window.__toPlough, window.__toBurr, window.__toLeech, window.__toHelm, window.__toTea, window.__toDrake, window.__toBall, window.__toRug, window.__toFoes, window.__toFork, window.__toToy, window.__toGoose, window.__toBeads);
         if (window.__dash(s)) inp.dash = true;
         window.__inputs.push(inp.dash ? [inp.x, inp.y, 1] : [inp.x, inp.y]);
         S.stepGame(s, 1 / 60, inp);
