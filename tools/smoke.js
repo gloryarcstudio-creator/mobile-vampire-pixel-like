@@ -8384,6 +8384,42 @@ const META = {
       && beltCk.gape === 'beltgape' && beltCk.stop === '17,17,4,4,true' && beltCk.axes === 0 && beltCk.grab === 'beltgrab,true,true,axe+bolt,1,true,true,true' && beltCk.hit.split(',').every(v => Math.abs(v - beltCk.dmg) < beltCk.dmg * 0.13 + 1)
       && beltCk.eager === '5,0,14' && beltCk.rate === 1.3 && beltCk.end === 'beltend' && beltCk.slow === 1 && beltCk.home === ',lie,beltback,beltin,true,axe+bolt,0,1,0' && Math.abs(beltCk.off - 16.3) < 0.11
       && beltCk.alone === '0,,beltback,beltin,1' && beltCk.save === 'lie,axe,true,1,2' && beltCk.none === ',0' && beltCk.won && beltCk.icon, JSON.stringify(beltCk));
+  // «Чёт и нечет»: the field is a board of 50 × 40 tiles, suns and moons by turns. At 16 s two dice roll for 0.9 s; an even sum
+  // lights the suns, an odd one the moons, 1.9 s later they burn: the hero on such a tile is burnt once (13 and a bit), not if he
+  // stands within 3 of its rim, has stepped over or is dashing; foes on them lose a tenth of their health, elites 4%, guardians 1.2%, and run
+  // 1.65 as fast for 4 s,
+  // those on the other tiles nothing. A double burns the suns, then the moons 1.15 s later. The next throw comes 7 s after, sooner
+  // and with less warning later on; saves, the head-up row, the achievement
+  const oddCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.odd, r = {}, foot = S.CONFIG.bog.foot;
+    const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'oddT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.events.length = 0; g.hero.hp = g.hero.maxHp = 500; g.stats.armor = 0; g.stats.regen = 0; g.view = { w: 172, h: 372 }; return g; };
+    const step = (g, n, x = 0, y = 0, dash = false) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y, dash }); for (const v of g.events) if (/^odd/.test(v)) ev.push(v); g.events.length = 0; } return ev.join(); };
+    const foe = (g, type, x, y) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = 1000; e.riseT = 0; e.speed = 0; e.dmg = 0; e.y = y - e.r * 0.5; return e; };
+    const at = (g, i, j, u = 25, v = 20) => { g.hero.x = i * 50 + u; g.hero.y = j * 40 + v - foot; };   // on tile i, j
+    const roll = (g, a, b) => { g.t = Math.max(g.t, g.oddT); step(g, 1); const w = g.odd; w.a = a; w.b = b; w.k = (a + b) & 1; w.more = a === b; };
+    r.cells = [oddCell(1, 1), oddCell(51, 1), oddCell(1, 41), oddCell(-1, 1), oddCell(-1, -1), oddCell(99, 79)].join(); r.deep = [oddDeep(25, 20), oddDeep(-2, 20), oddDeep(60, 39)].join();
+    { const g = mk(['odd']); r.early = [step(g, 955), g.odd === null].join(); let ev = ''; while (!g.odd) ev += step(g, 1); r.first = [Math.round(g.t), ev, g.odd.st, g.odd.a >= 1 && g.odd.a <= 6 && g.odd.b >= 1 && g.odd.b <= 6, g.odd.k === ((g.odd.a + g.odd.b) & 1)].join(); }
+    const one = (a, b, i, u, v, dash) => { const g = mk(['odd']); at(g, i, 0, u, v); roll(g, a, b); const s0 = step(g, 55), fs = [[0, 'skeleton'], [1, 'skeleton'], [-1, 'skeleton'], [2, 'skeleton'], [9, 'skeleton']].map(([n, t]) => foe(g, t, n * 50 + 40, 90)); makeElite(g, fs[3], 'swift'); fs[3].hp = fs[3].maxHp = 1000; fs[0].boss = b === 5;
+      const s1 = step(g, 111, 0, 0, false), s2 = dash ? step(g, 8, 0, 0, true) : step(g, 8), s3 = step(g, 30);
+      return { ev: [s0, s1, s2, s3].join('|'), lost: +(500 - g.hero.hp).toFixed(1), foes: fs.map(e => Math.round(1000 - e.hp)).join(), n: [g.oddFires, g.oddFoes, g.oddHits, g.odd ? g.odd.st : null].join(), by: +(g.hurtBy.odd || 0).toFixed(1), next: +(g.oddT - g.t).toFixed(1) }; };
+    r.sun = one(1, 3, 0, 25, 20); r.moon = one(2, 3, 0, 25, 20); r.moonOn = one(2, 3, 1, 25, 20); r.rim = one(1, 3, 0, 25, 2).lost; r.boss = one(1, 5, 1, 25, 20).foes; r.dash = one(1, 3, 0, 25, 20, true).lost;
+    { const g = mk(['odd']); at(g, 0, 0); roll(g, 3, 3); r.pair = [step(g, 55), step(g, 115), g.oddHits, step(g, 26), g.odd.k, g.odd.warn].join('|'); at(g, 1, 0); r.pair2 = [step(g, 68), step(g, 6), g.oddHits, step(g, 30), g.odd === null, g.oddPairs].join('|'); }
+    { const g = mk(['odd']), e = foe(g, 'skeleton', 10, 10); at(g, 1, 0); e.x = 25; e.y = g.hero.y; roll(g, 1, 3); step(g, 172); e.speed = 20; g.hero.x = 115; const x0 = e.x; step(g, 48); const x1 = e.x; step(g, 30); const x2 = e.x; step(g, 190); e.x = 25; const x3 = e.x; step(g, 30); r.hot = [+((x2 - x1) / 0.5 / ((e.x - x3) / 0.5)).toFixed(2), e.hotK, x1 > x0].join(); }
+    { const g = mk(['odd']); g.t = 600; g.oddT = 600; roll(g, 1, 2); r.late = [g.odd.warn, (step(g, 170), +(g.oddT - g.t).toFixed(1))].join(); }
+    { const g = mk(['odd']); at(g, 0, 0); roll(g, 1, 1); step(g, 80); const L = loadRun(saveRun(g)); r.save = L ? [L.odd.st, L.odd.a, L.odd.more, L.oddN].join() : 'no'; for (const q of [g, L]) step(q, 200); r.same = [L.oddHits === g.oddHits, L.oddFires, L.oddT === g.oddT].join(); }
+    { const g = mk([]); step(g, 1500); r.none = [g.odd, g.oddN].join(); }
+    { const g = mk(['odd']), H = []; at(g, 0, 0); roll(g, 2, 2); H.push(oddHud(g)[1]); step(g, 60); H.push(oddHud(g)[1]); step(g, 140); H.push(oddHud(g)[1]); r.hud = H.join(); }
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['odd'] }), { won: true }), { ach: [], gold: 0 }).includes('wonOdd');
+    r.icon = /^data:image/.test(S.renderer.iconURL('iOdd', 3));
+    return r;
+  });
+  check('Чёт и нечет: на 16-й секунде над героем катятся кости; чёт жжёт клетки с солнцем, нечет с луной, дубль те и другие по очереди; стоявший на такой клетке ранен один раз, у самого края или в рывке цел; враги на ней теряют часть здоровья, элита и страж меньше, и бегут с горящими пятками; позже кости бросают чаще',
+    oddCk.cells === '0,1,1,1,0,0' && oddCk.deep === '20,2,1' && oddCk.early === ',true' && oddCk.first === '16,oddroll,roll,true,true'
+      && oddCk.sun.ev === 'oddsun|oddbeat1,oddbeat2|oddburn0,oddhit|' && Math.abs(oddCk.sun.lost - 13.3) < 0.11 && oddCk.sun.by === oddCk.sun.lost && oddCk.sun.foes === '100,0,0,0,0' && oddCk.sun.n === '1,1,1,' && oddCk.sun.next === 6.8
+      && oddCk.moon.ev === 'oddmoon|oddbeat1,oddbeat2|oddburn1|' && oddCk.moon.lost === 0 && oddCk.moon.foes === '0,100,100,0,0' && oddCk.moonOn.lost === oddCk.sun.lost && oddCk.rim === 0 && oddCk.boss === '12,0,0,40,0' && oddCk.hot === '1.65,0,true' && oddCk.dash === 0
+      && oddCk.pair === 'oddpair|oddbeat1,oddbeat2,oddburn0,oddhit|1|oddmoon|1|1.15' && oddCk.pair2 === 'oddbeat1,oddbeat2|oddburn1,oddhit|2||true|1' && oddCk.late === '1.35,4.5' && oddCk.save === 'warn,1,true,1' && oddCk.same === 'true,2,true'
+      && oddCk.none === ',0' && oddCk.hud === 'Чёт или нечет?,Дубль! Прочь с солнц,А теперь прочь с лун!' && oddCk.won && oddCk.icon, JSON.stringify(oddCk));
   // «Спящий великан»: at 24 s he stirs; a gully sags under the hero and follows him for a second and a half, then stays. At 2.4 s
   // the ground leans for 4.2 s: plain walkers lose their feet and roll down at about 82, drawn into the gully; an elite only slides,
   // a bat flies on, a guardian stands fast, a foe below him climbs on; crystals roll at 46 (chests stay), the hero slides at 15. They

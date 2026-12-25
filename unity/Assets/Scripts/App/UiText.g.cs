@@ -75,6 +75,7 @@ namespace Twilight.App
         // wounds that came from no foe: the name and the picture
         public static readonly Dictionary<string, string[]> HURT_SRC = new Dictionary<string, string[]>
         {
+            ["odd"] = new[] { "Чёт и нечет", "iOdd" },
             ["stare"] = new[] { "Око сумрака", "iStare" },
             ["closing"] = new[] { "Тесный круг", "iClosing" },
             ["hunger"] = new[] { "Голод", "iBread" },
@@ -102,6 +103,7 @@ namespace Twilight.App
             ["thunder"] = "Огонь бежит от удара молнии во все стороны: уходи на выгоревшую золу или проскочи пламя рывком",
             ["deadwood"] = "Скрипящее дерево показывает на земле, куда ляжет ствол: отойди из-под него",
             ["avalanche"] = "Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней",
+            ["odd"] = "Держись у края клетки: когда кости лягут, до соседней будет один шаг. Дубль зажжёт сперва солнца, сразу за ними луны",
             ["heels"] = "Тень идёт твоей же тропой: не стой на месте дольше трёх секунд, а повернув назад, обходи её сбоку",
             ["stare"] = "Пока Око открыто, оно бьёт по тому, кто движется. Уйди от толпы, пока веки расходятся, а на третьем ударе отпусти стик",
             ["closing"] = "За кольцом сумрака жжёт. Держись ближе к середине, а когда покажется новое кольцо, заходи в него заранее: сумрак смыкается за двадцать секунд",
@@ -168,7 +170,7 @@ namespace Twilight.App
             ("Забег", new[] { "survive5", "survive10", "nohit", "rich", "kills1000", "kills5000", "level30", "evolve", "evolve2", "boss", "win", "night20" }),
             ("Карты", new[] { "winPass", "winAsh", "winMarsh", "winRuins", "winMines", "winDunes", "winField", "rainDry", "trample", "helmBowl", "caveCrush", "gasBlast", "veinHeart", "funnelFeast", "sailRam", "rugRide", "fairyRings", "wildfire", "alarmReap", "watchHeld", "castleMate", "tideDry", "dewBloom", "hutFace", "wispChains", "murkGhost", "windGems", "avalDry", "snowmen", "duneSong", "samTea", "gooseRun", "drakes" }),
             ("Враги и находки", new[] { "magpie3", "shookTicks", "untouched", "quiet", "bigSwing", "noLook", "firebird", "bigCatch", "mortarDrop", "unpricked", "headFirst", "offKey", "windEars", "calm", "elites4", "starfall", "vows3", "trader", "bestiary", "witness" }),
-            ("Мастерство", new[] { "allHeroes", "armory4", "trial", "wonDark", "wonLone", "wonPowder", "wonMelt", "wonIce", "wonHeels", "wonHunger", "wonFate", "wonClosing", "wonMoon", "wonSeasoned", "wonRestless", "wonSnares", "wonPouch", "wonScars", "wonShy", "wonStare", "wonBelt", "wonGiant", "daily3" }),
+            ("Мастерство", new[] { "allHeroes", "armory4", "trial", "wonDark", "wonLone", "wonPowder", "wonMelt", "wonIce", "wonHeels", "wonHunger", "wonFate", "wonClosing", "wonMoon", "wonSeasoned", "wonRestless", "wonSnares", "wonPouch", "wonScars", "wonShy", "wonStare", "wonBelt", "wonGiant", "wonOdd", "daily3" }),
         };
         // each goal's picture: an icon, a sprite (s:), a map chip (m:) or an elite gift (g:)
         public static readonly Dictionary<string, string> ACH_PIC = new Dictionary<string, string>
@@ -186,8 +188,8 @@ namespace Twilight.App
             ["trader"] = "s:trader", ["bestiary"] = "iBook", ["allHeroes"] = "s:hero", ["armory4"] = "iPhoenix", ["trial"] = "iSeal", ["wonDark"] = "iEclipse",
             ["wonLone"] = "iSickle", ["wonPowder"] = "s:flame", ["wonMelt"] = "s:gemRed", ["wonIce"] = "iIce", ["wonHeels"] = "s:heelShade", ["wonClosing"] = "iClosing",
             ["wonMoon"] = "iBloodMoon", ["wonSeasoned"] = "iRank", ["wonRestless"] = "iRestless", ["wonSnares"] = "s:trap", ["wonPouch"] = "s:gemBlue", ["wonScars"] = "iScar",
-            ["wonShy"] = "iShy", ["wonStare"] = "iStare", ["wonBelt"] = "iBelt", ["wonGiant"] = "iGiant", ["wonHunger"] = "iBread", ["wonFate"] = "iDice",
-            ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily", ["witness"] = "g:frost",
+            ["wonShy"] = "iShy", ["wonStare"] = "iStare", ["wonBelt"] = "iBelt", ["wonGiant"] = "iGiant", ["wonOdd"] = "iOdd", ["wonHunger"] = "iBread",
+            ["wonFate"] = "iDice", ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily", ["witness"] = "g:frost",
         };
         // what a weapon card's numbers are called: shared, then by weapon (an empty name leaves the number out)
         public static readonly Dictionary<string, string> W_NUM = new Dictionary<string, string>

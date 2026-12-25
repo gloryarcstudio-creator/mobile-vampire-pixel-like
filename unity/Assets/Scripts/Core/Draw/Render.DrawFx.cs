@@ -873,6 +873,8 @@ namespace Twilight.Core
               l.fillRect(Round(cx + Cos(a) * d), Round(top + Sin(a) * d * 0.7 - up + k * 16), 2, 2);
             }
             l.globalAlpha = 1;
+          } else if (f.type == "oddhit") {   // «Чёт и нечет»
+            oddHitFx(f, X, Y);
           } else if (f.type == "giantthud") {   // «Спящий великан»
             giantThudFx(f, X, Y);
           } else if (f.type == "giantzz") {

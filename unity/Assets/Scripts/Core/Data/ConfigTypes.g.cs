@@ -65,6 +65,7 @@ namespace Twilight.Core
         public CfgShy shy;
         public CfgStare stare;
         public CfgBelt belt;
+        public CfgOdd odd;
         public CfgGiant giant;
         public CfgRift rift;
         public CfgMeteor meteor;
@@ -1349,6 +1350,30 @@ namespace Twilight.Core
         public double daze = double.NaN;
         public double rate = double.NaN;
         public double eager = double.NaN;
+    }
+
+    public sealed partial class CfgOdd
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double everyLate = double.NaN;
+        public double warn = double.NaN;
+        public double warnLate = double.NaN;
+        public double late = double.NaN;
+        public double[] cell;
+        public double roll = double.NaN;
+        public double burn = double.NaN;
+        public double second = double.NaN;
+        public double edge = double.NaN;
+        public double dmg = double.NaN;
+        public double perMin = double.NaN;
+        public double foe = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double hop = double.NaN;
+        public double rush = double.NaN;
+        public double hot = double.NaN;
+        public double pad = double.NaN;
     }
 
     public sealed partial class CfgGiant
@@ -4598,9 +4623,10 @@ namespace Twilight.Core
         public double stare = double.NaN;
         public double belt = double.NaN;
         public double giant = double.NaN;
+        public double odd = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -4635,6 +4661,7 @@ namespace Twilight.Core
                     case "stare": return stare;
                     case "belt": return belt;
                     case "giant": return giant;
+                    case "odd": return odd;
                     default: return double.NaN;
                 }
             }
@@ -4668,6 +4695,7 @@ namespace Twilight.Core
                     case "stare": stare = value; return;
                     case "belt": belt = value; return;
                     case "giant": giant = value; return;
+                    case "odd": odd = value; return;
                     default: throw new System.ArgumentException("ChalDefMods has no field " + key);
                 }
             }

@@ -4224,6 +4224,11 @@ const ICON_MAKERS = {
     PF.line(p, 10, 6, 10, 13, R.ice[4]); PF.line(p, 11, 6, 11, 13, R.ice[2]); PF.px(p, 10, 14, '#ffffff'); PF.px(p, 9, 13, '#120a1c'); PF.px(p, 12, 13, '#120a1c');
     for (const y of [7, 9, 11]) { PF.px(p, 9, y, '#120a1c'); PF.px(p, 12, y, '#120a1c'); }
     PF.line(p, 8, 2, 13, 2, R.gold[2]); PF.line(p, 10, 0, 10, 1, R.wood[2]); PF.line(p, 11, 0, 11, 1, R.wood[1]); },
+  iOdd: p => {   // Испытание «Чёт и нечет»: four tiles, a sun and a moon burning, a die thrown over them
+    for (const [x, y, c, d] of [[0, 0, '#ffc23c', '#e06a1a'], [8, 0, '#22305e', '#141c3c'], [0, 8, '#22305e', '#141c3c'], [8, 8, '#8ab8ff', '#3a62d0']]) for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) PF.px(p, x + i, y + j, i === 0 || j === 0 || i === 7 || j === 7 ? d : c);
+    PF.ellipse(p, 3.5, 3.5, 1.6, 1.6, ['#ffffff', '#ffffff'], { rim: false }); for (const [x, y] of [[12, 10], [13, 11], [13, 12], [12, 13], [11, 13], [13, 13]]) PF.px(p, x, y, '#ffffff');
+    for (let j = 4; j < 13; j++) for (let i = 4; i < 13; i++) { const u = Math.min(i - 4, 12 - i), v = Math.min(j - 4, 12 - j); if (u + v > 0) PF.px(p, i, j, u === 0 || v === 0 ? '#1c0f14' : j === 11 ? '#c8a878' : j === 5 || i === 5 ? '#fffaea' : '#f4e6c6'); }
+    for (const [x, y] of [[6, 6], [10, 6], [8, 8], [6, 10], [10, 10]]) PF.px(p, x, y, '#c0202c'); },
   iGiant: p => {   // Испытание «Спящий великан»: a green hill with a sleeping face, a little fir on its crown, a Z over it
     PF.ellipse(p, 7.5, 12, 7.4, 7.6, R.green, { bias: 0.35 });
     for (let x = 0; x < 16; x++) for (const y of [14, 15]) PF.px(p, x, y, y === 14 && x % 3 === 0 ? R.leaf[3] : R.leaf[1]);
@@ -8947,6 +8952,86 @@ function mkDoor(f) {
   }
   return PF.outline(p, { ink: '#140a18', amount: 0.85 });
 }
+// Испытание «Чёт и нечет». oddtile: a tile of the board, 85 × 68, as if inlaid in the ground: a sun with a sleepy face or a moon with
+// a nose and three stars inside a double border with scrolled corners (0–1 at rest, 2–3 glowing hot); 4–5 the glow that fills a lit
+// tile, brighter toward the rim; 6–7 the soot a fire leaves. oddfire: a tongue of fire, golden (0–5) or blue (6–11). odddie: a bone
+// die, 0–11 tumbling over and over, 12–17 lying still, one to six
+const ODD_W = 85, ODD_H = 68, BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);   // ordered dither, 0..1
+const ODD_INK = [['#7a4a10', '#d89a34', '#ffe9a8'], ['#243a78', '#7ea2e8', '#e8f2ff'], ['#c8500e', '#ffd04a', '#ffffff'], ['#2a5ad8', '#a8d4ff', '#ffffff']];
+function mkOddTile(f) {
+  const p = PF.create(ODD_W, ODD_H), C = ODD_INK[f % 4], moon = f % 2, cx = 42, cy = 33.5;
+  if (f >= 4) {
+    for (let j = 1; j < ODD_H - 1; j++) for (let i = 1; i < ODD_W - 1; i++) {
+      const x = (i - cx) / 42, y = (j - cy) / 34, d = Math.max(Math.abs(x), Math.abs(y)), b = BAYER4[(j & 3) * 4 + (i & 3)];
+      if (f < 6) { const v = 0.25 + 0.75 * d * d + (b - 0.5) * 0.35; PF.px(p, i, j, (moon ? ['#2a4ab8', '#4a78e8', '#8ab8ff', '#d8ecff'] : ['#c84a10', '#f08020', '#ffb83c', '#ffeaa0'])[Math.max(0, Math.min(3, Math.floor(v * 4)))]); }
+      else { const n = Math.sin(i * 0.31 + moon * 2) * Math.cos(j * 0.37) + Math.sin((i + j) * 0.17), v = 0.62 - Math.hypot(x, y) * 0.62 + n * 0.12; if (v > b) PF.px(p, i, j, v > b + 0.25 ? '#120c14' : moon ? '#1e2438' : '#33201a'); }
+    }
+    return p;
+  }
+  const at = (x, y) => {   // 0 nothing, 1 dark, 2 the metal, 3 its light; x, y from the middle, in the tile's own plane
+    const d = Math.hypot(x, y), a = Math.atan2(y, x);
+    if (moon) {
+      const inn = Math.hypot(x - 7, y + 1.5);
+      if (d < 15.5 && inn > 12) return d > 14.2 ? 1 : (Math.abs(x + 9.5) < 1.1 && Math.abs(y + 4) < 1.1) || (Math.abs(y - 5) < 0.8 && x > -9 && x < -4) ? 1 : inn < 13.4 ? 3 : 2;
+      if (x > -5.5 && x < -2 && Math.abs(y - 0.5) < 1.6 + (x + 2) * 0.5) return 2;   // the nose
+      for (const [sx, sy, r] of [[7, -5, 5], [12, 5, 3.6], [3, 7, 2.8]]) { const u = Math.abs(x - sx), v = Math.abs(y - sy); if (u + v < r && Math.min(u, v) < 0.9) return u + v < 1.2 ? 3 : 2; }
+      const t = a / (Math.PI / 12); return d > 18.2 && d < 19.8 && Math.abs(t - Math.round(t)) < 0.24 ? 2 : 0;
+    }
+    if (d < 9) return d > 7.9 ? 1 : (Math.abs(Math.abs(x) - 3.2) < 1.5 && Math.abs(y + 1.4) < 0.7) || (Math.abs(x) < 2.6 && Math.abs(y - 3.6 + x * x * 0.16) < 0.75) ? 1 : x + y < -4 ? 3 : 2;
+    const n = Math.round(a / (Math.PI / 8)), da = (a - n * Math.PI / 8) * d, long = n % 2 === 0, tip = long ? 20 : 15.5;
+    const w = (long ? 2.7 : 1.9) * (tip - d) / (tip - 10), bend = long ? 0 : Math.sin(d * 0.9) * 0.9;
+    return d > 10.4 && d < tip && Math.abs(da - bend) < w ? (da - bend < -w * 0.2 ? 3 : 2) : 0;
+  };
+  for (let j = 0; j < ODD_H; j++) for (let i = 0; i < ODD_W; i++) {
+    const u = Math.min(i, ODD_W - 1 - i), v = Math.min(j, ODD_H - 1 - j), q = Math.hypot(u - 3, v - 3);
+    let c = at(i - cx, (j - cy) / 0.82);
+    if (u + v > 9 && (u === 3 || v === 3) && u >= 3 && v >= 3) c = 2;   // the outer line, cut at the corners
+    else if (u + v > 17 && (u === 6 || v === 6) && u >= 6 && v >= 6 && (i + j) % 4 < 2) c = 1;   // the inner, dotted
+    else if (q > 5.4 && q < 7 && u >= 3 && v >= 3) c = 3;   // a scroll in each corner, a bead in it
+    else if (Math.abs(u - 5) < 1 && Math.abs(v - 5) < 1) c = 2;
+    else if ((Math.abs(i - 42) + Math.abs(v - 3) < 4) || (Math.abs(j - 33.5) + Math.abs(u - 3) < 4)) c = 3;   // a lozenge in the middle of each side
+    if (c) PF.px(p, i, j, C[c - 1]);
+  }
+  return p;
+}
+function mkOddFire(f) {
+  const p = PF.create(17, 30), t = f % 6 / 6 * Math.PI * 2, C = f < 6 ? ['#8a1c10', '#e0481a', '#ff9a24', '#ffe066', '#fffbe0'] : ['#1c2a86', '#2c5ce0', '#58a8ff', '#b4e4ff', '#ffffff'];
+  for (let j = 0; j < 30; j++) for (let i = 0; i < 17; i++) {
+    const v = (29 - j) / 29, sway = Math.sin(v * 5 - t) * 2.6 * v, fork = Math.sin(v * 9 - t * 2) * 1.1, x = i - 8 - sway, w = 7.2 * Math.pow(1 - v, 0.75) * (0.75 + 0.5 * Math.sin(Math.min(1, v * 2.2) * Math.PI / 2)) + fork * v;
+    if (Math.abs(x) >= w) continue;
+    const k = (1 - Math.abs(x) / w) * (1.25 - v * 0.95) + (BAYER4[(j & 3) * 4 + (i & 3)] - 0.5) * 0.16;
+    PF.px(p, i, j, C[Math.max(0, Math.min(4, Math.floor(k * 4.6)))]);
+  }
+  for (const [n, x] of [[0, 3], [1, 13], [2, 8]]) { const v = (f % 6 / 6 + n / 3) % 1; PF.px(p, x + Math.round(Math.sin(v * 7) * 1.4), 13 - Math.round(v * 12), C[3]); }   // sparks
+  return p;
+}
+const ODD_PIPS = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]];
+function mkOddDie(f) {
+  const p = PF.create(17, 17), B = ['#6a4e3c', '#a88a68', '#d8c09a', '#f4e6c6', '#fffaea'], pip = n => n === 1 || n === 4 ? '#c0202c' : '#2a1420';
+  if (f >= 12) {   // seen from above, the side toward us below it
+    for (let j = 1; j < 16; j++) for (let i = 1; i < 16; i++) {
+      const u = Math.min(i - 1, 15 - i), top = j < 13;
+      if ((u < 1 && (j < 2 || j > 14 || (j === 12 && !top))) || (u === 0 && j === 1)) continue;
+      PF.px(p, i, j, top ? (j === 1 || u === 0 ? B[4] : j === 12 ? B[2] : B[3]) : j > 14 ? B[0] : B[1]);
+    }
+    for (const [x, y] of ODD_PIPS[f - 11]) for (const [a, b] of f === 12 ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[0, 0], [1, 0], [0, 1], [1, 1]]) PF.px(p, (f === 12 ? 8 : 7.5) + x * 4 + a, (f === 12 ? 7 : 6.5) + y * 3.6 + b, pip(f - 11));
+    return PF.outline(p, { ink: '#1c0f14', amount: 0.9 });
+  }
+  const a = f / 12 * Math.PI * 2, b = a + 0.7, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), S = 5.2;
+  const M = [[cb, sa * sb, ca * sb], [0, ca, -sa], [-sb, sa * cb, ca * cb]], N = [[3, 4], [2, 5], [1, 6]];   // the cube's axes on the screen
+  for (let j = 0; j < 17; j++) for (let i = 0; i < 17; i++) {
+    let best = -1e9, col = null;
+    for (let k = 0; k < 3; k++) for (const sg of [-1, 1]) {   // each face: where the line of sight meets it
+      const n = [M[0][k] * sg, M[1][k] * sg, M[2][k] * sg]; if (n[2] < 0.02) continue;
+      const x = i - 8, y = j - 8, z = (S - n[0] * x - n[1] * y) / n[2], q = [0, 1, 2].filter(m => m !== k), u = M[0][q[0]] * x + M[1][q[0]] * y + M[2][q[0]] * z, v = M[0][q[1]] * x + M[1][q[1]] * y + M[2][q[1]] * z;
+      if (Math.abs(u) > S || Math.abs(v) > S || z < best) continue;
+      best = z; const lit = Math.max(0, -0.5 * n[0] - 0.65 * n[1] + 0.57 * n[2]), num = N[k][sg > 0 ? 1 : 0];
+      col = ODD_PIPS[num].some(([g, h]) => Math.hypot(u - g * 3, v - h * 3) < (num === 1 ? 1.6 : 1.15)) ? pip(num) : B[Math.min(4, 1 + Math.floor(lit * 3.6))];
+    }
+    if (col) PF.px(p, i, j, col);
+  }
+  return PF.outline(p, { ink: '#1c0f14', amount: 0.9 });
+}
 // Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
 // sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
 // eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
@@ -9245,7 +9330,7 @@ function mkGiantChev(f) {
   return p;
 }
 const SPRITES = {
-  giantChev: { n: 16, make: mkGiantChev },
+  giantChev: { n: 16, make: mkGiantChev }, oddtile: { n: 8, make: mkOddTile }, oddfire: { n: 12, make: mkOddFire }, odddie: { n: 18, make: mkOddDie },
   hero:     { n: 6, make: mkHero },          // 0-3 walk, 4-5 idle
   knight:   { n: 6, make: mkKnight },
   priestess:{ n: 6, make: mkPriestess },

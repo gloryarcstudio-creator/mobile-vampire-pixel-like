@@ -24,6 +24,7 @@ namespace Twilight.Core
         if (T(s.rick) && s.rick.end != "gone") actors.Add(new Foe { rickS = s.rick, x = s.rick.x, y = s.rick.y - CONFIG.bog.foot });   // Скирда
         if (s.sman != null) actors.Add(new Foe { smanS = s.sman, x = s.sman.x, y = s.sman.y - CONFIG.bog.foot });   // Снеговик
         if (s.drake != null && (s.drake.st == "egg" || s.drake.st == "lost" || s.drake.st == "hatch")) actors.Add(new Foe { eggS = s.drake, x = s.drake.x, y = s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
+        if (T(s.oddFires)) oddFlames(s, X, Y, actors);   // «Чёт и нечет»: the fire on the tiles
         foreach (var k in s.doors) { actors.Add(new Foe { doorS = k, doorI = 0, x = k.ax, y = k.ay }); actors.Add(new Foe { doorS = k, doorI = 1, x = k.bx, y = k.by }); }   // Элита-привратница: her two doors
         foreach (var k in s.husks) actors.Add(new Foe { huskS = k, x = k.x, y = k.y });   // Элита-матрёшка: her empty shells
         if (s.vanka != null) actors.Add(new Foe { vankaS = s.vanka, x = s.vanka.x, y = s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
@@ -381,6 +382,7 @@ namespace Twilight.Core
           if (T(a.rickS)) { drawRick(s, a.rickS, X, Y); return; }   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
           if (a.smanS != null) { drawSman(s, a.smanS, X, Y); return; }   // Снеговик
           if (a.doorS != null) { drawDoor(s, a.doorS, a.doorI, X, Y); return; }   // Элита-привратница
+          if (a.oddF != 0) { drawOddFire(s, a, X, Y); return; }   // «Чёт и нечет»
           if (a.huskS != null) { drawHusk(s, a.huskS, X, Y); return; }   // Элита-матрёшка
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
           if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо

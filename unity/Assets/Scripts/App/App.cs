@@ -265,6 +265,7 @@ namespace Twilight.App
         {
             ["doorslam"] = 1.1, ["doorknock2"] = 0.2, ["beadsnap"] = 0.5, ["talebite"] = 0.4, ["talebonk"] = 0.5, ["pilestart"] = 0.5, ["pilekick"] = 0.8, ["pileend"] = 0.6, ["pileendbig"] = 1.6, ["fernpot"] = 0.8, ["fernbig"] = 1.4, ["castlehop"] = 0.25, ["castlerun"] = 0.6, ["castlecrush"] = 0.45, ["castlejam"] = 1.2, ["castlecrack"] = 2.4, ["castlehit"] = 1.4,
             ["hutstep"] = 0.45, ["hutkick"] = 0.5, ["hutsit"] = 2.6,
+            ["oddburn0"] = 0.7, ["oddburn1"] = 0.7, ["oddhit"] = 0.8,
             ["giantup"] = 0.8, ["giantset"] = 0.6, ["giantlean"] = 1.6, ["giantbump"] = 1, ["giantthud"] = 2.6,
             ["matopen0"] = 0.5, ["matopen1"] = 0.4, ["matopen2"] = 0.35, ["mattread"] = 0.6, ["matburst"] = 0.35,
             ["zodflare"] = 0.5, ["zodflarebig"] = 1.2, ["swordspin"] = 0.4, ["swordfull"] = 0.8, ["swordstick"] = 1.4, ["seineland"] = 0.6, ["seineburst"] = 1.2, ["seineburstbig"] = 2.8, ["taborfall"] = 1, ["mortarland"] = 3.5, ["dewbite"] = 1.5, ["dewbloom"] = 1, ["samboil"] = 1.2, ["drakehatch"] = 2, ["helmkick"] = 0.6, ["dwfall"] = 2.5, ["ploughringbig"] = 1, ["molebite"] = 1.2, ["leopardhit"] = 1.5, ["lochit"] = 1.8, ["packbite"] = 1.5, ["packcrash"] = 1, ["shaftout"] = 1.2, ["shaftfall"] = 0.8,

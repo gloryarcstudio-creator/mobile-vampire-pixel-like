@@ -210,6 +210,7 @@ namespace Twilight.App
             ["snaresee"] = ("snares", 0.6),
             ["pouchheavy"] = ("pouch", 0.3),
             ["scar"] = ("scars", 0.6),
+            ["oddroll"] = ("odd", 0.1),
             ["giantup"] = ("giant", 0.1),
             ["stareopen"] = ("stare", 0.2), ["beltland"] = ("belt", 0.1),
             ["shyrun"] = ("shy", 0.1),

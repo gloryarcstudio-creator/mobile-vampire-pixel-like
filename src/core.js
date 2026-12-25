@@ -38,6 +38,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    odd: null, oddT: CONFIG.odd.first, oddSun: -1e9, oddMoon: -1e9, oddN: 0, oddPairs: 0, oddFires: 0, oddHits: 0, oddFoes: 0, oddKills: 0, oddBest: 0,   // «Чёт и нечет»: the roll of the dice now on, when the suns and the moons last burned, rolls, doubles, fires, his burns, foes burnt, felled, the most in one fire
     giant: null, giantT: CONFIG.giant.first, leanX: 0, leanY: 0, giantN: 0, giantRolled: 0, giantBumps: 0, giantBest: 0, giantDown: 0, giantSnd: 0,   // «Спящий великан»: how he lies now, when he stirs next, how the ground leans; times he stirred, foes set rolling, the hero run over, the most in one heap, foes felled as they rolled or lay
     belt: null, beltT: CONFIG.belt.first, beltLast: '', belts: 0, beltGrabs: 0, beltHits: 0, beltKills: 0, beltHome: 0, beltOff: 0, beltMost: 0,   // «Дырявый пояс»: the weapon on the ground, when the next one falls, which fell last; falls, snatched up, foes struck and felled doing so, flown home by themselves, seconds without them, the most gapers
     stare: null, stareT: CONFIG.stare.first, stares: 0, stareSeen: 0, stareHits: 0, stareTurns: 0, stareFoes: 0, stareKills: 0,   // «Око сумрака»: the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
@@ -545,6 +546,7 @@ function stepGame(s, dt, input) {
   if (stareOn(s)) stareSystem(s, dt);   // «Око сумрака»
   if (beltOn(s)) beltSystem(s, dt);   // «Дырявый пояс»
   if (giantOn(s)) giantSystem(s, dt);   // «Спящий великан»
+  if (oddOn(s)) oddSystem(s, dt);   // «Чёт и нечет»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
   hungerSystem(s, dt);
   if (s.kitLeft > 0) kitSystem(s);
@@ -2221,6 +2223,7 @@ function enemySystem(s, dt) {
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
       * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits.tabor.still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
       * (e.rileT > 0 ? CONFIG.giant.mad : 1)   // «Спящий великан»: up again after the tumble, and angry
+      * (e.hotT > 0 ? CONFIG.odd.rush : 1)   // «Чёт и нечет»: its heels are on fire
       * (e.huskHp > 0 ? CONFIG.elite.traits.matry.trot : 1)   // Элита-матрёшка: a foe in one of her shells
       * (e.trait === 'toy' ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
@@ -2235,6 +2238,7 @@ function enemySystem(s, dt) {
     if (e.hushT > 0) e.hushT -= dt;
     if (e.surgeT > 0) e.surgeT -= dt;
     if (e.rileT > 0) e.rileT -= dt;
+    if (e.hotT > 0) e.hotT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
     if (lure) {   // turned aside towards the glowing rune
@@ -3143,6 +3147,68 @@ function giantKnock(s, e) {
   s.giantBumps++; s.events.push('giantbump');
   if (h.hp <= 0 || !swapFree(s) || h.dashT > 0) return;
   h.tumT = C.tumble; h.tumA = 0; h.iframes = Math.max(h.iframes, C.grace); h.snareT = 0; h.vx = h.vy = 0;
+}
+
+// Испытание «Чёт и нечет»: `s.odd` {st, t, a, b, k, more, warn, beat, hit}: st 'roll' (the dice `a` and `b` tumble), 'warn' (the
+// tiles of kind `k` light up, `warn` s of it), 'burn'; k 0 the suns, 1 the moons; `more`: a double, the moons burn next; `hit`: he
+// has been burnt by this fire
+const oddOn = s => chMod(s, 'odd', 0, Math.max) > 0;
+function oddCell(x, y) { const [w, h] = CONFIG.odd.cell; return (Math.floor(x / w) + Math.floor(y / h)) & 1; }   // 0 a sun, 1 a moon
+function oddDeep(x, y) {   // how far it is to the nearest rim of the tile
+  const [w, h] = CONFIG.odd.cell, u = x - Math.floor(x / w) * w, v = y - Math.floor(y / h) * h;
+  return Math.min(u, w - u, v, h - v);
+}
+function oddSystem(s, dt) {
+  const C = CONFIG.odd, h = s.hero, w = s.odd, late = Math.min(1, s.t / C.late);
+  if (!w) {
+    if (s.t < s.oddT || !swapFree(s) || h.hp <= 0) return;
+    const a = 1 + Math.floor(s.rng() * 6), b = 1 + Math.floor(s.rng() * 6);
+    s.odd = { st: 'roll', t: 0, a, b, k: (a + b) & 1, more: a === b, warn: C.warn + (C.warnLate - C.warn) * late, beat: 0, hit: false };
+    s.oddN++;
+    s.events.push('oddroll');
+    return;
+  }
+  w.t += dt;
+  if (w.st === 'roll') {
+    if (w.t < C.roll) return;
+    w.st = 'warn'; w.t = 0; if (w.more) s.oddPairs++;
+    s.events.push(w.more ? 'oddpair' : w.k ? 'oddmoon' : 'oddsun');
+  } else if (w.st === 'warn') {
+    const b = Math.min(2, Math.floor(w.t / w.warn * 3));
+    if (b > w.beat) { w.beat = b; s.events.push('oddbeat' + b); }
+    if (w.t >= w.warn) oddFire(s, w);
+  } else {
+    const y = h.y + CONFIG.bog.foot;
+    if (!w.hit && swapFree(s) && !(h.iframes > 0) && !(h.dashT > 0) && h.hp > 0 && oddCell(h.x, y) === w.k && oddDeep(h.x, y) > C.edge) {
+      w.hit = true;
+      if (hurtHero(s, C.dmg + C.perMin * s.t / 60, 'odd')) s.oddHits++;
+      addFx(s, { type: 'oddhit', x: h.x, y, k: w.k, t: 0, life: 0.5 });
+      s.events.push('oddhit');
+    }
+    if (w.t < C.burn) return;
+    if (w.more) { w.more = false; w.k = 1; w.st = 'warn'; w.t = 0; w.warn = C.second; w.beat = 0; w.hit = false; s.events.push('oddmoon'); }
+    else { s.odd = null; s.oddT = s.t + C.every + (C.everyLate - C.every) * late; }
+  }
+}
+// the tiles flare up: every foe in sight that stands on one is burnt
+function oddFire(s, w) {
+  const C = CONFIG.odd, h = s.hero, src = s.dmgSrc, W = s.view.w / 2 + C.pad, H = s.view.h / 2 + C.pad;
+  let n = 0;
+  w.st = 'burn'; w.t = 0; s.oddFires++;
+  if (w.k) s.oddMoon = s.t; else s.oddSun = s.t;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (let i = 0, m = s.enemies.length; i < m; i++) {
+    const e = s.enemies[i];
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0 || Math.abs(e.x - h.x) > W || Math.abs(e.y - h.y) > H || oddCell(e.x, e.y + e.r * 0.5) !== w.k) continue;
+    s.pureHit = true;
+    damageEnemy(s, e, e.maxHp * (e.boss ? C.boss : e.elite ? C.elite : C.foe), 0, 0, 0);
+    n++;
+    if (e.dead) s.oddKills++;
+    else if (!e.boss) { e.dazeT = Math.max(e.dazeT || 0, C.hop); e.hotT = C.hop + C.hot; e.hotK = w.k; }
+  }
+  s.dmgSrc = src;
+  s.oddFoes += n; s.oddBest = Math.max(s.oddBest, n);
+  s.events.push(w.k ? 'oddburn1' : 'oddburn0');
 }
 
 // Испытание «Тесный круг»: the dusk closes round the spot where the run began. The next ring shows `warn` s ahead
@@ -14203,6 +14269,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  s.odd = s.odd || null; s.oddT = s.oddT ?? s.t + CONFIG.odd.first; for (const k of ['oddSun', 'oddMoon']) s[k] = s[k] ?? -1e9; for (const k of ['oddN', 'oddPairs', 'oddFires', 'oddHits', 'oddFoes', 'oddKills', 'oddBest']) s[k] = s[k] || 0;   // saves before «Чёт и нечет»
   s.giant = s.giant || null; s.giantT = s.giantT ?? s.t + CONFIG.giant.first; s.leanX = s.leanX || 0; s.leanY = s.leanY || 0; s.hero.tumT = s.hero.tumT || 0; s.hero.tumA = s.hero.tumA || 0; for (const k of ['giantN', 'giantRolled', 'giantBumps', 'giantBest', 'giantDown', 'giantSnd']) s[k] = s[k] || 0;   // «Спящий великан»
   s.belt = s.belt && (!s.belt.w || WEAPONS[s.belt.w.id]) ? s.belt : null; s.beltT = s.beltT ?? s.t + CONFIG.belt.first; s.beltLast = s.beltLast || ''; for (const k of ['belts', 'beltGrabs', 'beltHits', 'beltKills', 'beltHome', 'beltOff', 'beltMost']) s[k] = s[k] || 0;   // «Дырявый пояс»
   if (s.belt) { s.belt.i = Math.min(s.belt.i, s.belt.w ? s.weapons.length : s.weapons.length - 1); if (s.belt.w) restWeapon(s, s.belt.w); }
@@ -14379,7 +14446,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     castleBest: s.castleBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

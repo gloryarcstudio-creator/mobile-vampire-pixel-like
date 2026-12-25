@@ -86,6 +86,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.vanka && s.vanka.st === 'sway' && s.vanka.id % 3 && s.vanka.t > 1 && s.vankaShoves < s.vanka.id && !h.fly) {   // Ванька-встанька: he goes back to give him a shove at two outings of three, at every second of those at a dash
     const v = s.vanka, dx = v.x - h.x, dy = v.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d, ...(v.id % 3 === 1 && d < 45 && s.dashCd <= 0 && h.dashT <= 0 ? { dash: true } : {}) };
   }
+  if (s.odd && s.odd.st !== 'roll' && !h.fly && s.oddN % 3) {   // «Чёт и нечет»: he steps off a lit tile (CONFIG.odd.cell) two times of three, and stands still on the third
+    const w = 50, q = 40, y = h.y + 5, u = h.x - Math.floor(h.x / w) * w;
+    if (((Math.floor(h.x / w) + Math.floor(y / q)) & 1) === s.odd.k) return { x: u < w / 2 ? -1 : 1, y: 0 };
+  } else if (s.odd && s.odd.st !== 'roll' && !h.fly) return { x: 0, y: 0 };
   if (s.giant && s.giant.st !== 'doze' && s.giant.set && s.giantN % 3 === 1 && !h.fly) {   // «Спящий великан»: he steps out of one gully of three, sideways
     const G = s.giant, nx = -Math.sin(G.a), ny = Math.cos(G.a), la = (h.x - G.x) * nx + (h.y - G.y) * ny, sg = la < 0 ? -1 : 1;
     if (Math.abs(la) < 40) return { x: nx * sg, y: ny * sg };

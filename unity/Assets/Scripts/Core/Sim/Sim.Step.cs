@@ -177,6 +177,7 @@ namespace Twilight.Core
             if (stareOn(s)) stareSystem(s, dt);   // «Око сумрака»
             if (beltOn(s)) beltSystem(s, dt);   // «Дырявый пояс»
             if (giantOn(s)) giantSystem(s, dt);   // «Спящий великан»
+            if (oddOn(s)) oddSystem(s, dt);   // «Чёт и нечет»
             if (s.challenges.Count > 0 && seasonedOn(s)) seasonSystem(s, dt);
             hungerSystem(s, dt);
             if (s.kitLeft > 0) kitSystem(s);

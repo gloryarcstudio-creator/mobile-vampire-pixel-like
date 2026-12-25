@@ -930,6 +930,29 @@ namespace Twilight.Core
                     rate = 1.3,
                     eager = 5.0,
                 },
+                odd = new CfgOdd
+                {
+                    first = 16.0,
+                    every = 7.0,
+                    everyLate = 4.6,
+                    warn = 1.9,
+                    warnLate = 1.35,
+                    late = 600.0,
+                    cell = new double[] { 50.0, 40.0 },
+                    roll = 0.9,
+                    burn = 0.45,
+                    second = 1.15,
+                    edge = 3.0,
+                    dmg = 13.0,
+                    perMin = 0.9,
+                    foe = 0.1,
+                    elite = 0.04,
+                    boss = 0.012,
+                    hop = 0.3,
+                    rush = 1.65,
+                    hot = 4.0,
+                    pad = 20.0,
+                },
                 giant = new CfgGiant
                 {
                     first = 24.0,
@@ -7290,6 +7313,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще",
                 } },
+                { "odd", new TipDef
+                {
+                    run = true,
+                    text = "Поле в клетку: солнце, луна, солнце, луна. Кости над тобой решают, что загорится: чёт, и вспыхнут солнца, нечет, и вспыхнут луны, а дубль зажжёт и те и другие, по очереди. Успей перешагнуть на соседнюю клетку. Врагов огонь тоже не щадит, но с горящими пятками они бегут быстрее",
+                } },
                 { "giant", new TipDef
                 {
                     run = true,
@@ -8097,6 +8125,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "giant",
                 } },
+                { "wonOdd", new AchDef
+                {
+                    name = "Сорвать банк",
+                    text = "Победи Владыку в испытании «Чёт и нечет»",
+                    stat = "wonOdd",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "odd",
+                } },
                 { "wonScars", new AchDef
                 {
                     name = "Меченый",
@@ -8586,6 +8623,13 @@ namespace Twilight.Core
                     text = "Великан ворочается, и враги катятся по лощине: уйди с дороги",
                     gold = 0.2,
                     mods = new ChalDefMods { giant = 1.0 },
+                } },
+                { "odd", new ChalDef
+                {
+                    name = "Чёт и нечет",
+                    text = "Поле в клетку: кости решают, какие клетки сгорят",
+                    gold = 0.3,
+                    mods = new ChalDefMods { odd = 1.0 },
                 } },
             };
         }

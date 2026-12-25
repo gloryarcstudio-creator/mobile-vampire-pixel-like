@@ -669,6 +669,8 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public OddRoll odd;   // «Чёт и нечет» (C323): the roll of the dice now on; when the next is, when the suns and the moons last burned; rolls, doubles, fires, his burns, foes burnt, felled, the most in one fire
+        public double oddT = double.NaN, oddSun = double.NaN, oddMoon = double.NaN, oddN = double.NaN, oddPairs = double.NaN, oddFires = double.NaN, oddHits = double.NaN, oddFoes = double.NaN, oddKills = double.NaN, oddBest = double.NaN;
         public Giant giant;   // «Спящий великан» (C314): how he lies now, when he stirs next, how the ground leans; times he stirred, foes set rolling, the hero run over, the most in one heap, foes felled as they rolled or lay
         public double giantT = double.NaN, leanX = double.NaN, leanY = double.NaN, giantN = double.NaN, giantRolled = double.NaN, giantBumps = double.NaN, giantBest = double.NaN, giantDown = double.NaN, giantSnd = double.NaN;
         public Belt belt;   // «Дырявый пояс» (C305): the weapon that fell, when the next one does, which fell last; falls, snatched up, foes struck and felled so, flown home, seconds without, the most gapers
@@ -1256,7 +1258,7 @@ namespace Twilight.Core
         public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
         public double matN = double.NaN, matHp = double.NaN, matR = double.NaN, matSp = double.NaN, matDmg = double.NaN, matT = double.NaN, matX = double.NaN, matY = double.NaN, matTx = double.NaN, matTy = double.NaN;   // Элита-матрёшка: shells she still has on, what she came with, s of her leap left, from where to where
         public double rankCd = double.NaN, rankN = double.NaN, rankK = double.NaN, ckT = double.NaN, ckA = double.NaN, ckV = double.NaN, lineX = double.NaN, lineY = double.NaN, lineL = double.NaN; public bool rankBit;   // Каменная тура: s to the next slide, the slide that last went over this one, foes it has felled; s to the next hop, s left in the air, its speed; where the slide began and how long it is; the hero struck
-        public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
+        public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
         public double dorCd = double.NaN, dorK = double.NaN, dorId = double.NaN, dorTo = double.NaN, dorT = double.NaN, dorAt = double.NaN, dorX = double.NaN, dorY = double.NaN;   // Элита-привратница: s till she knocks, of the knocking left, her pair; a foe: the pair it makes for; between two doors: s left, which pair, where it comes out
         public double huskTo = double.NaN, huskHp = double.NaN, huskMax = double.NaN, huskL = double.NaN, huskOf = double.NaN, huskR = double.NaN, huskAt = double.NaN;   // …a foe: the empty shell it makes for; in one: what the shell can take yet, which it is, whose, the foe's own size, when it climbed in
         public string toySt;   // Заводная элита: what she does: rest, run, spin, done
@@ -1796,6 +1798,14 @@ namespace Twilight.Core
     {
         public string k;
         public double id = double.NaN, t = double.NaN, n = double.NaN, dmg = double.NaN, a = double.NaN, d = double.NaN, toA = double.NaN, toD = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN;
+    }
+
+    // s.odd: «Чёт и нечет»: st roll → warn → burn; the two dice, which tiles (0 suns, 1 moons), a double's second fire to come, s of warning
+    public sealed partial class OddRoll
+    {
+        public string st;
+        public double t = double.NaN, a = double.NaN, b = double.NaN, k = double.NaN, warn = double.NaN, beat = double.NaN;
+        public bool more, hit;
     }
 
     // s.giant: «Спящий великан»: st warn → lean → doze; which way the ground leans, how hard, a point of the gully's middle line

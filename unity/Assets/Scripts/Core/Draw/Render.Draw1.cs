@@ -767,6 +767,7 @@ namespace Twilight.Core
         }
 
         if (s.stare != null) drawStare(s, X, Y, false);   // «Око сумрака»
+        if (T(s.oddN) || Sim.oddOn(s)) oddGround(s, X, Y);   // «Чёт и нечет»: the board
         if (s.giant != null) giantGround(s, X, Y);   // «Спящий великан»
         if (s.belt != null) beltGround(s, X, Y);   // «Дырявый пояс»
         // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising

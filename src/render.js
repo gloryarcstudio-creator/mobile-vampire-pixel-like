@@ -6374,6 +6374,97 @@ function createRenderer(canvas) {
       for (let i = 0; i < 9; i++) { const v = hash(f.seed + 5, i), px = Math.round(x + (v - 0.5) * 60 * (0.3 + u)), py = Math.round(y + 3 - Math.sin(Math.PI * Math.min(1, q * 1.3)) * (6 + 12 * hash(f.seed + 9, i))); l.fillStyle = `rgba(206,190,160,${(0.8 * (1 - q)).toFixed(3)})`; l.fillRect(px, py, 3, 2); }
     }
   }
+  // Испытание «Чёт и нечет». The board is inlaid in the ground, a sun on one tile, a moon on the next, faint till the dice are thrown;
+  // lit tiles glow and fill from the middle, then fire stands on them and leaves soot. `oddEach` goes over the tiles on the screen
+  // with the corner of each (in pixels) and its kind; `since`: the time since that kind last burned
+  const ODD_RGB = ['255,206,96', '160,204,255'];
+  function oddEach(X, Y, draw) {
+    const ox = X(0), oy = Y(0), w = CONFIG.odd.cell[0] * PPU, h = CONFIG.odd.cell[1] * PPU;
+    for (let j = Math.floor(-oy / h) - 1; oy + j * h < H + 40; j++) for (let i = Math.floor(-ox / w); ox + i * w < W; i++) draw(Math.round(ox + i * w), Math.round(oy + j * h), (i + j) & 1, i, j);
+  }
+  const oddSince = (s, k) => s.t - (k ? s.oddMoon : s.oddSun);
+  function oddGround(s, X, Y) {
+    const C = CONFIG.odd, w = s.odd, come = Math.min(1, (s.t - C.first + 3) / 2.5), late = w && w.st === 'warn' ? w.t / w.warn : 0;
+    if (come <= 0) return;
+    oddEach(X, Y, (x, y, k, i, j) => {
+      const T = SP.oddtile, soot = oddSince(s, k), lit = w && w.st !== 'roll' && w.k === k;
+      if (soot < 4) { l.globalAlpha = 0.6 * (1 - soot / 4); l.drawImage(T[6 + k].n, x, y); }
+      if (!lit) {   // at rest; flickering by turns while the dice tumble; the moons of a double glow a little: they are next
+        l.globalAlpha = come * (w && w.st === 'roll' ? (Math.floor(w.t * 11) % 2 === k ? 0.75 : 0.25) : w && w.more ? 0.45 + 0.25 * Math.sin(s.t * 12) : w ? 0.24 : 0.34);
+        l.drawImage(T[k].n, x, y);
+        return;
+      }
+      if (w.st === 'burn') { l.globalAlpha = 1 - 0.6 * w.t / C.burn; l.drawImage(T[4 + k].n, x, y); l.globalAlpha = 1; l.drawImage(T[2 + k].n, x, y); return; }
+      const beat = late * 3 % 1, a = 0.2 + 0.28 * late + 0.2 * (1 - beat), gw = Math.round(82 * late / 2) * 2, gh = Math.round(66 * late / 2) * 2;
+      l.globalAlpha = a; l.drawImage(T[4 + k].n, x, y);
+      l.globalAlpha = 1; l.fillStyle = `rgba(${ODD_RGB[k]},0.3)`; l.fillRect(x + 42 - gw / 2, y + 34 - gh / 2, gw, gh);   // the fire coming, from the middle to the rim
+      l.fillStyle = `rgba(255,255,240,${(0.35 + 0.5 * late).toFixed(3)})`; l.fillRect(x + 42 - gw / 2, y + 34 - gh / 2, gw, 1); l.fillRect(x + 42 - gw / 2, y + 33 + gh / 2, gw, 1); l.fillRect(x + 42 - gw / 2, y + 34 - gh / 2, 1, gh); l.fillRect(x + 41 + gw / 2, y + 34 - gh / 2, 1, gh);
+      l.globalAlpha = beat < 0.5 ? 1 : 0.75; l.drawImage(T[2 + k].n, x, y);
+    });
+    l.globalAlpha = 1;
+  }
+  function oddFlames(s, X, Y, actors) {   // two lanes of fire to a row of tiles, each an actor among the crowd; the tongues shoot up and sink back
+    const C = CONFIG.odd, h = C.cell[1], j0 = Math.floor(-Y(0) / (h * PPU)) - 1;
+    for (let k = 0; k < 2; k++) {
+      const t = oddSince(s, k), up = Math.min(1, t / 0.09, (C.burn + 0.25 - t) / 0.3);
+      if (up > 0) for (let j = j0; Y(j * h) < H + 40; j++) for (let i = 0; i < 2; i++) actors.push({ oddF: 1 + k, oddJ: j, i, oddUp: up, x: s.hero.x, y: (j + 0.4 + i * 0.48) * h });
+    }
+  }
+  function drawOddFire(s, a, X, Y) {   // four tongues to a tile
+    const [cw, ch] = CONFIG.odd.cell, k = a.oddF - 1, j = a.oddJ, x0 = X(0);
+    for (let i = Math.floor(-x0 / (cw * PPU)); x0 + i * cw * PPU < W; i++) {
+      if (((i + j) & 1) !== k) continue;
+      for (let n = a.i * 4; n < a.i * 4 + 4; n++) {
+        const u = hash(i * 8 + n, j), v = hash(i * 8 + n, j + 77), h = Math.round(30 * a.oddUp * (0.65 + 0.35 * v)), im = SP.oddfire[k * 6 + Math.floor(s.t * 14 + u * 6) % 6];
+        l.drawImage(im.n, 0, 0, im.w, h, Math.round(X((i + (n % 4 + 0.25 + 0.5 * u) / 4) * cw)) - 8, Math.round(Y(a.y + (v - 0.5) * 0.2 * ch)) - h, im.w, h);
+      }
+    }
+  }
+  function oddLights(s, X, Y, light) {
+    const w = s.odd, C = CONFIG.odd;
+    if (w) light(X(s.hero.x), Y(s.hero.y) - 40, 26, 0.75);
+    for (let k = 0; k < 2; k++) {
+      const t = oddSince(s, k), hot = Math.max(0, Math.min(1, (C.burn + 0.5 - t) / 0.4)), a = Math.max(0.95 * hot, w && w.st === 'warn' && w.k === k ? 0.3 + 0.4 * w.t / w.warn : 0);
+      if (a > 0) oddEach(X, Y, (x, y, q) => { if (q === k) light(x + 42, y + 30, 50 + 14 * hot, a); });
+    }
+  }
+  function oddOver(s, X, Y) {   // over the night: sparks above the soot, the dice over his head, arrowheads off a lit tile
+    const C = CONFIG.odd, w = s.odd, h = s.hero, hx = Math.round(X(h.x)), hy = Math.round(Y(h.y));
+    for (let k = 0; k < 2; k++) {
+      const t = oddSince(s, k) - 0.15;
+      if (t <= 0 || t > 1.5) continue;
+      oddEach(X, Y, (x, y, q, i, j) => {
+        if (q !== k) return;
+        for (let n = 0; n < 5; n++) { const a = hash(i * 5 + n, j + 31), b = hash(i * 5 + n, j + 57); if (t > 0.7 + 0.8 * b) continue; l.fillStyle = `rgba(${ODD_RGB[k]},${(1 - t / (0.7 + 0.8 * b)).toFixed(3)})`; l.fillRect(Math.round(x + 8 + a * 68 + Math.sin(t * 5 + b * 9) * 3), Math.round(y + 14 + b * 48 - t * (20 + 22 * a)), b > 0.6 ? 2 : 1, 2); }
+      });
+    }
+    for (const e of s.enemies) {   // the burnt run with their heels on fire
+      if (!(e.hotT > 0) || e.dead || e.under) continue;
+      const sp = SP[e.spr || ENEMIES[e.type].sprite], x = Math.round(X(e.x)), y = Math.round(Y(e.y) + (sp ? sp[0].h : 12) * (e.elite ? 0.75 : 0.5)); if (x < -10 || y < -10 || x > W + 10 || y > H + 20) continue;
+      const im = SP.oddfire[e.hotK * 6 + Math.floor(s.t * 14 + e.id) % 6], n = Math.round(Math.min(1, e.hotT) * (7 + 2 * Math.sin(s.t * 20 + e.id)));
+      for (const d of [-4, 3]) l.drawImage(im.n, 0, 0, im.w, im.h, x + d - 3, y - n + 1, 7, n);
+      const u = (s.t * 2.2 + e.id * 0.37) % 1; l.fillStyle = `rgba(${ODD_RGB[e.hotK]},${(0.8 * (1 - u)).toFixed(3)})`; l.fillRect(x + (e.id % 2 ? 5 : -6), y - 4 - Math.round(u * 12), 1, 2);
+    }
+    if (!w) return;
+    const q = w.st === 'roll' ? w.t / C.roll : 1, young = w.st === 'warn' && w.t < 0.15 ? 2 : 0, y = hy - 42;
+    for (let d = 0; d < 2; d++) {   // thrown from on high, they bounce and lie down side by side
+      const u = Math.max(0, Math.min(1, q * 1.12 - d * 0.12)), hop = Math.abs(Math.cos(u * Math.PI * 2.5)) * (1 - u) * 34, x = hx + (d ? 1 : -1) * Math.round(9 + 8 * (1 - u) * Math.sin(u * 7)), im = SP.odddie[u >= 1 ? 11 + (d ? w.b : w.a) : Math.floor(w.t * 22 + d * 5) % 12];
+      if (u >= 1) { l.fillStyle = `rgba(${ODD_RGB[w.k]},${(0.35 + 0.25 * Math.sin(s.t * 12)).toFixed(3)})`; l.fillRect(x - 10, y - 8 - young, 20, 18); l.fillRect(x - 9, y - 9 - young, 18, 20); }
+      l.drawImage(im.n, x - Math.floor(im.w / 2), Math.round(y - Math.floor(im.h / 2) - hop - young));
+    }
+    const fy = h.y + CONFIG.bog.foot;
+    if (w.st === 'roll' || oddCell(h.x, fy) !== w.k || h.hp <= 0) return;
+    const [cw, ch] = C.cell, u = h.x - Math.floor(h.x / cw) * cw, v = fy - Math.floor(fy / ch) * ch, m = Math.min(u, cw - u, v, ch - v), dir = m === u ? 4 : m === cw - u ? 0 : m === v ? 6 : 2;
+    const ux = dir === 0 ? 1 : dir === 4 ? -1 : 0, uy = dir === 2 ? 1 : dir === 6 ? -1 : 0, run = s.t * 26 % 10, Yf = Math.round(Y(fy));
+    for (let n = 0; n < 3; n++) { const R = 12 + n * 10 + run; l.globalAlpha = Math.min(1, (R - 10) / 6, (44 - R) / 8); l.drawImage(SP.giantChev[dir + (w.warn - w.t < 0.6 ? 8 : 0)].n, hx + Math.round(ux * R) - 8, Yf + Math.round(uy * R) - 8); }
+    l.globalAlpha = 1;
+  }
+  function oddHitFx(f, X, Y) {   // his boots are on fire
+    const q = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), up = Math.round(24 * Math.min(1, q / 0.15) * (1 - q) + 3);
+    for (const d of [-9, 0, 9]) { const im = SP.oddfire[f.k * 6 + Math.floor(q * 9 + d + 9) % 6]; l.drawImage(im.n, 0, 0, im.w, up, x + d - 8, y + 4 - up, im.w, up); }
+    l.fillStyle = `rgba(${ODD_RGB[f.k]},${(1 - q).toFixed(3)})`;
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + 0.3, R = 8 + 20 * Math.sqrt(q); l.fillRect(Math.round(x + Math.cos(a) * R) - 1, Math.round(y - 4 + Math.sin(a) * R * 0.6 - q * 10) - 1, 2, 2); }
+  }
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
   const ELITE_GLOW = { door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
@@ -7229,6 +7320,7 @@ function createRenderer(canvas) {
     }
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
+    if (s.oddN || oddOn(s)) oddGround(s, X, Y);   // «Чёт и нечет»: the board
     if (s.giant) giantGround(s, X, Y);   // «Спящий великан»
     if (s.belt) beltGround(s, X, Y);   // «Дырявый пояс»
     // Место силы: a golden circle on the ground: a warm wash, two rings with runes turning slowly between them, motes rising
@@ -8075,6 +8167,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
     if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
+    if (s.oddFires) oddFlames(s, X, Y, actors);   // «Чёт и нечет»: the fire on the tiles
     for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
@@ -8471,6 +8564,7 @@ function createRenderer(canvas) {
       }
       if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
       if (a.doorS) { drawDoor(s, a.doorS, a.i, X, Y); continue; }   // Элита-привратница
+      if (a.oddF) { drawOddFire(s, a, X, Y); continue; }   // «Чёт и нечет»
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
@@ -9423,6 +9517,7 @@ function createRenderer(canvas) {
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
+        if (a.oddF) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
@@ -9929,6 +10024,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.oddN) oddLights(s, X, Y, light);   // «Чёт и нечет»
         if (s.giant) giantLights(s, X, Y, light);   // «Спящий великан»
         if (s.belt && s.belt.st === 'lie') light(X(s.belt.x), Y(s.belt.y), 46, 0.8);   // «Дырявый пояс»: the weapon gleams in the dark
         if (s.stare) { const o = stareOpen(s.stare), R = CONFIG.stare.r * PPU; for (const i of [-1, 0, 1]) light(X(s.stare.x) + i * R * 0.5, Y(s.stare.y), (i ? 40 : 66) * (0.4 + 0.6 * o), (s.stare.st === 'look' ? 0.75 : 0.5) * Math.min(1, o * 2)); }   // «Око сумрака» glows
@@ -10088,6 +10184,7 @@ function createRenderer(canvas) {
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
+    if (s.oddN && !s.over) oddOver(s, X, Y);   // «Чёт и нечет»
     if (s.giant && !s.over) giantOver(s, X, Y);   // «Спящий великан»
     if (s.giantN) drawRiled(s, X, Y);
     if (s.belt && !s.over) beltOver(s, X, Y);   // «Дырявый пояс»
@@ -10966,6 +11063,8 @@ function createRenderer(canvas) {
           l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(top + Math.sin(a) * d * 0.7 - up + k * 16), 2, 2);
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'oddhit') {   // «Чёт и нечет»
+        oddHitFx(f, X, Y);
       } else if (f.type === 'giantthud') {   // «Спящий великан»
         giantThudFx(f, X, Y);
       } else if (f.type === 'giantzz') {
