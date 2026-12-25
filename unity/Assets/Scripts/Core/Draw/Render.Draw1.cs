@@ -677,6 +677,7 @@ namespace Twilight.Core
         }
         // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
         if (s.plague != null && !(s.freezeT > 0)) plagueLane(s, X, Y);
+        if (T(s.luchN) && !s.over) luchGround(s, X, Y);   // Лучина
         if (T(s.gusN) && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
         foreach (var k in s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
         if (s.vanka != null) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька

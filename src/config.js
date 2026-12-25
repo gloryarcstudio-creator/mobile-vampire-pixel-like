@@ -1529,6 +1529,25 @@ const WEAPONS = {
       { text: '+4 урона, сразу пляшут ещё двое', mod: { dmg: 4, count: 2 } },
     ],
   },
+  // Лучина: the hero holds a burning splinter aloft for `bites` beats, `beat` s apart, and up to `count` foes within `reach` that
+  // stand in its light throw their shadows away from him, `len` long (the bigger the foe the longer, the nearer the wider). The
+  // shadow comes alive: on each beat it bites everyone who stands in it for `dmg` and holds them by the feet for `grip` s. Whoever
+  // throws it is dazzled: it stands still, bites nobody and takes `own` of a bite. The light goes with the hero, so the shadows swing round as he runs.
+  // A shadow outlives its owner till the light is out. Those are picked whose shadows fall on the most others. Театр теней
+  // (`walk`): as the light goes out the shadows tear loose and for so long go round the hero by themselves, like the figures of a
+  // magic lantern, `turn` rad in all, now one way, now the other, and close in on him `pull` a second; each foe is bitten once in a round
+  luchina: {
+    name: 'Лучина', icon: 'iLuchina', kind: 'luchina', max: 6,
+    desc: 'Лучина вспыхивает, и ближние враги отбрасывают длинные тени. Тени оживают и кусают всех, на кого легли. Беги вокруг, и тени пойдут за светом.',
+    base: { dmg: 10, cd: 2.2, count: 2, reach: 70, len: 60, bites: 4, beat: 0.32, own: 0.5, grip: 0.4 },
+    levels: [
+      { text: '+4 урона', mod: { dmg: 4 } },
+      { text: 'Тени длиннее', mod: { len: 16 } },
+      { text: 'Ещё одна тень', mod: { count: 1 } },
+      { text: 'Вспыхивает чаще', mod: { cd: -0.6 } },
+      { text: '+5 урона, тени ещё длиннее', mod: { dmg: 5, len: 14 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -1772,6 +1791,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Дым коромыслом', icon: 'iRevel', kind: 'gusli', from: 'gusli', needs: 'yoke', evolved: true, max: 1,
     desc: 'Пляшут до двадцати шести врагов разом, а где пляска кончилась, дым стоит коромыслом: в нём задыхаются и еле бредут.',
     base: { dmg: 15, cd: 1, count: 6, most: 26, beats: 8, beat: 0.36, rise: 0.25, range: 100, r: 20, spl: 0.5, hop: 12, fin: 2, daze: 0.6, smoke: 3, reek: 66, choke: 12, tick: 0.5 },
+  },
+  shadowplay: {
+    name: 'Театр теней', icon: 'iShadowplay', kind: 'luchina', from: 'luchina', needs: 'vanka', evolved: true, max: 1,
+    desc: 'Пять длинных теней разом. А когда свет гаснет, они срываются с места и каруселью несутся вокруг героя, кусая всех на пути.',
+    base: { dmg: 24, cd: 1.2, count: 5, reach: 80, len: 84, bites: 4, beat: 0.3, own: 0.5, grip: 0.4, walk: 1, turn: 2.2, pull: 40 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,

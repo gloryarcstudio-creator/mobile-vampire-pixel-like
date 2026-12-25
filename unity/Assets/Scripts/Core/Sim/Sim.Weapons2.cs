@@ -250,6 +250,7 @@ namespace Twilight.Core
               case "hare": hareAct(s, w, ws, dt); break;
               case "needle": needleAct(s, w, ws, dt); break;
               case "gusli": gusliAct(s, w, ws, dt); break;
+              case "luchina": luchinaAct(s, w, ws, dt); break;
               case "vine": vineAct(s, w, ws, dt); break;
               case "axewhirl": {
                 w.cd -= dt;

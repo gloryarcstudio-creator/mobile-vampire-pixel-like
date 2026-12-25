@@ -540,6 +540,7 @@ namespace Twilight.Core
         public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
         public double vankaCd = double.NaN, vankaN = double.NaN, vankaSlaps = double.NaN, vankaHits = double.NaN, vankaKills = double.NaN, vankaBest = double.NaN, vankaShoves = double.NaN;
         public double soloN = double.NaN, soloKicks = double.NaN, soloHit = double.NaN, soloKills = double.NaN, soloBest = double.NaN, soloDone = double.NaN;   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+        public double luchN = double.NaN, luchCast = double.NaN, luchBeats = double.NaN, luchBit = double.NaN, luchRan = double.NaN, luchKills = double.NaN, luchBest = double.NaN, luchSnd = double.NaN;   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
         public double gusN = double.NaN, gusStamps = double.NaN, gusDanced = double.NaN, gusHits = double.NaN, gusKills = double.NaN, gusBest = double.NaN, gusReek = double.NaN;   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
         public double needleN = double.NaN, needleStitch = double.NaN, needlePulls = double.NaN, needlePulled = double.NaN, needleKills = double.NaN, needleBest = double.NaN, needleHid = double.NaN;   // Портновская игла: needles thrown, stitches, threads pulled, foes dragged, felled, the most on one thread, how many lost sight of him
         public double hareN = double.NaN, hareHits = double.NaN, hareKills = double.NaN, hareBest = double.NaN;   // Солнечный зайчик: landings, foes struck, felled, most by one landing
@@ -879,6 +880,8 @@ namespace Twilight.Core
         public List<WeaponPet> pets;
         public double flareT = double.NaN;
         public WeaponGust gust;
+        public LuchFlare luch;                             // Лучина: it burns, and those are the shadows
+        public List<LuchShade> shades;                     // …and Театр теней's, loose
         public JigTune tune;                               // Гусли-самогуды: the tune being played
         public List<JigSmoke> smokes;                      // …and the smoke of Дым коромыслом
         public List<Needle> needles;                       // Портновская игла
@@ -1258,6 +1261,7 @@ namespace Twilight.Core
         public double cometN = double.NaN;   // Хвостатая звезда: the lash that struck it last
         public double pile = double.NaN, pileT = double.NaN;   // Просыпанная соль: the free-for-all it is in, since when
         public double solo = double.NaN, soloA = double.NaN;   // Гусляр: the tune it is the soloist of, which way it last hopped
+        public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
         public double fernA = double.NaN, fernN = double.NaN, fernT = double.NaN, fernD = double.NaN, fernW = double.NaN;   // Цвет папоротника: the flower it was ahead of him with, the one that has caught it, s the ferns hold it yet, of how many, when they let go
         public double gazeT = double.NaN, gazeN = double.NaN, gazeX = double.NaN, gazeY = double.NaN, gazeE = double.NaN, birdN = double.NaN;   // Потешные огни: s it stares yet, the row it stared at last, the burst it runs to and till when no other calls it away, the row whose Firebird struck it
@@ -2220,6 +2224,19 @@ namespace Twilight.Core
     }
 
     // s.weapons[].hares (Солнечный зайчик): its hop from x0, y0 to x1, y1
+    // w.luch: its number, s since it flared, beats gone, the shadows
+    public sealed partial class LuchFlare
+    {
+        public double id = double.NaN, t = double.NaN, k = double.NaN;
+        public List<LuchShade> L;
+    }
+    // a shadow: its owner's id (0: fallen), where the owner stands and how big it is, the way the shadow lies, how far from the light, how long; loose: the flare's number, s
+    public sealed partial class LuchShade
+    {
+        public double e = double.NaN, x = double.NaN, y = double.NaN, r = double.NaN;
+        public string type;
+        public double ux = double.NaN, uy = double.NaN, d = double.NaN, len = double.NaN, id = double.NaN, t = double.NaN;
+    }
     // w.tune: its number, the beat it is at, s till that beat, which way the ring goes, dancers at the last beat
     public sealed partial class JigTune
     {

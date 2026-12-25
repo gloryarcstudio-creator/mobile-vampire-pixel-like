@@ -2295,6 +2295,25 @@ const WEAPONS = {
       { text: '+4 урона, сразу пляшут ещё двое', mod: { dmg: 4, count: 2 } },
     ],
   },
+  // Лучина: the hero holds a burning splinter aloft for `bites` beats, `beat` s apart, and up to `count` foes within `reach` that
+  // stand in its light throw their shadows away from him, `len` long (the bigger the foe the longer, the nearer the wider). The
+  // shadow comes alive: on each beat it bites everyone who stands in it for `dmg` and holds them by the feet for `grip` s. Whoever
+  // throws it is dazzled: it stands still, bites nobody and takes `own` of a bite. The light goes with the hero, so the shadows swing round as he runs.
+  // A shadow outlives its owner till the light is out. Those are picked whose shadows fall on the most others. Театр теней
+  // (`walk`): as the light goes out the shadows tear loose and for so long go round the hero by themselves, like the figures of a
+  // magic lantern, `turn` rad in all, now one way, now the other, and close in on him `pull` a second; each foe is bitten once in a round
+  luchina: {
+    name: 'Лучина', icon: 'iLuchina', kind: 'luchina', max: 6,
+    desc: 'Лучина вспыхивает, и ближние враги отбрасывают длинные тени. Тени оживают и кусают всех, на кого легли. Беги вокруг, и тени пойдут за светом.',
+    base: { dmg: 10, cd: 2.2, count: 2, reach: 70, len: 60, bites: 4, beat: 0.32, own: 0.5, grip: 0.4 },
+    levels: [
+      { text: '+4 урона', mod: { dmg: 4 } },
+      { text: 'Тени длиннее', mod: { len: 16 } },
+      { text: 'Ещё одна тень', mod: { count: 1 } },
+      { text: 'Вспыхивает чаще', mod: { cd: -0.6 } },
+      { text: '+5 урона, тени ещё длиннее', mod: { dmg: 5, len: 14 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2538,6 +2557,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Дым коромыслом', icon: 'iRevel', kind: 'gusli', from: 'gusli', needs: 'yoke', evolved: true, max: 1,
     desc: 'Пляшут до двадцати шести врагов разом, а где пляска кончилась, дым стоит коромыслом: в нём задыхаются и еле бредут.',
     base: { dmg: 15, cd: 1, count: 6, most: 26, beats: 8, beat: 0.36, rise: 0.25, range: 100, r: 20, spl: 0.5, hop: 12, fin: 2, daze: 0.6, smoke: 3, reek: 66, choke: 12, tick: 0.5 },
+  },
+  shadowplay: {
+    name: 'Театр теней', icon: 'iShadowplay', kind: 'luchina', from: 'luchina', needs: 'vanka', evolved: true, max: 1,
+    desc: 'Пять длинных теней разом. А когда свет гаснет, они срываются с места и каруселью несутся вокруг героя, кусая всех на пути.',
+    base: { dmg: 24, cd: 1.2, count: 5, reach: 80, len: 84, bites: 4, beat: 0.3, own: 0.5, grip: 0.4, walk: 1, turn: 2.2, pull: 40 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
@@ -6901,6 +6925,46 @@ function mkGusli(f) {
   gusliBody(p, evo ? GUSLI_EVO : GUSLI, 7, 2, f % 3, evo);
   return PF.outline(p, { ink: evo ? '#16060e' : '#1c1008', amount: 0.8 });
 }
+// Лучина: a long splinter of pine, its end charred, with an ember on it or a flame of five shapes; from frame 6 on Театр
+// теней's candlestick: gold, two candles of pale lilac wax, violet flames. 19×26
+const LUCH_WOOD = ['#5a3413', '#a8702e', '#e6b566'], LUCH_FIRE = ['#d8431a', '#ff8a2a', '#ffd45a', '#fffbe0'], SHADOW_FIRE = ['#5a1fb0', '#9a4cf0', '#dba6ff', '#ffffff'];
+function flameAt(p, C, x, y, f, big) {   // its foot at x, y; it leans now to one side, now to the other
+  const H = (big ? 9 : 6) + [0, 1, -1, 1, 0][f], lean = [0, 1, 0, -1, 0.6][f];
+  for (let j = 0; j < H; j++) {
+    const u = j / H, w = (big ? 2.7 : 1.5) * Math.pow(Math.sin(Math.PI * Math.pow(1 - u, 1.5) * 0.92), 0.8) + 0.25, cx = x + lean * u * u * 2;
+    for (let i = Math.round(cx - w); i <= Math.round(cx + w); i++) { const e = Math.abs(i - cx) / (w + 0.01); PF.px(p, i, y - j, C[u > 0.82 ? 0 : e > 0.72 ? 1 : e > 0.36 || u > 0.55 ? 2 : 3]); }
+  }
+}
+function mkShadeface(f) {   // 21×15: two slanting eyes and a jagged maw
+  const p = PF.create(21, 15), hot = f === 2, O = hot ? '#ffb02a' : '#ff4a26', L = hot ? '#fffbe0' : '#ffd45a', D = hot ? '#ff4a26' : '#b01c2a';
+  for (const sd of [-1, 1]) for (const [x, y, w, c] of [[6, 1, 2, D], [5, 2, 3, O], [3, 3, 5, O], [3, 4, 4, O], [3, 5, 2, D]]) for (let i = 0; i < w; i++) PF.px(p, 10 + sd * (x + i), y, c === O && i > 0 && i < w - 1 && y === 3 || c === O && y === 4 && i === 1 ? L : c);
+  const gape = [2, 4, 0][f];
+  for (let x = 1; x <= 19; x++) {   // the lips, their ends turned up, teeth from above and from below
+    const u = (x - 10) / 9, y = 11 - Math.round(4 * u * u * u * u), g = Math.round(gape * (1 - u * u)), z = x % 4 < 2;
+    PF.px(p, x, y - g + (z && g > 0 ? 1 : 0), O); PF.px(p, x, y + (z ? 0 : 1), g > 0 ? D : L);
+    for (let j = y - g + 1; j < y; j++) if (!z) PF.px(p, x, j, j === y - g + 1 ? D : '#3a0a1c');
+  }
+  return p;
+}
+function mkLuchina(f) {
+  const p = PF.create(19, 26), evo = f >= 6, k = f % 6;
+  if (!evo) {
+    for (let j = 0; j <= 13; j++) { const x = 8 + Math.round(j * 0.16 - 1); PF.px(p, x, 25 - j, LUCH_WOOD[j > 11 ? 0 : 2]); PF.px(p, x + 1, 25 - j, LUCH_WOOD[j > 10 ? 0 : 1]); }
+    if (k) flameAt(p, LUCH_FIRE, 9.5, 12, k - 1, true); else { PF.px(p, 9, 11, '#ff7a2a'); PF.px(p, 10, 11, '#ffc060'); PF.px(p, 9, 10, '#c8401a'); }
+  } else {
+    const G = ['#7a4a10', '#d09a2c', '#ffe48a'];
+    for (let j = 0; j <= 9; j++) { PF.px(p, 9, 24 - j, G[2]); PF.px(p, 10, 24 - j, G[0]); }
+    for (let i = -4; i <= 4; i++) PF.px(p, 9 + i, 25, G[Math.abs(i) > 2 ? 0 : 1]);
+    for (let i = -6; i <= 6; i++) PF.px(p, 9 + i, 15 - Math.round(i * i / 14 - 1), G[i < 0 ? 2 : 1]);
+    PF.px(p, 9, 14, '#ff6a8a'); PF.px(p, 9, 13, G[2]);
+    for (const x of [3, 15]) {
+      for (let j = 0; j < 4; j++) { PF.px(p, x - 1, 12 - j, '#f4ecff'); PF.px(p, x, 12 - j, '#cdb8ee'); }
+      for (let i = -2; i <= 1; i++) PF.px(p, x + i, 13, G[i < 0 ? 2 : 1]);
+      if (k) flameAt(p, SHADOW_FIRE, x - 0.5, 8, (k - 1 + (x > 9 ? 2 : 0)) % 5, false); else PF.px(p, x, 8, '#3a2a4a');
+    }
+  }
+  return PF.outline(p, { ink: evo ? '#14081f' : '#1c1008', amount: 0.75 });
+}
 function gusliIcon(p, C, evo) {   // 16×16: the same wing of wood, three strings on it
   const rim = evo ? '#ffd86a' : C[4], top = i => i <= 10 ? 10 - i * 0.5 : 5 + (i - 10) * 1.6;
   for (let i = 0; i <= 15; i++) for (let y = Math.round(top(i)); y <= 14; y++) PF.px(p, i, y, y === 14 ? C[1] : y === Math.round(top(i)) || i === 0 ? rim : y === 13 ? (evo ? '#eaa92e' : '#c98a3a') : C[2]);
@@ -7476,6 +7540,18 @@ const ICON_MAKERS = {
     }
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
+  },
+  iLuchina: p => {   // Лучина: the splinter alight, and a shadow with claws and eyes reaching away from it
+    for (const [x, y, w] of [[8, 15, 7], [8, 14, 8], [9, 13, 7], [9, 12, 6], [10, 11, 6], [10, 10, 5], [10, 9, 6], [10, 8, 2], [13, 8, 1], [15, 8, 1], [10, 7, 1], [15, 7, 1]]) for (let i = 0; i < w; i++) PF.px(p, x + i, y, y > 13 || i === 0 ? '#3c2274' : '#5a3aa0');
+    for (const [x, y, c] of [[11, 11, '#ff5a3c'], [12, 12, '#ffd45a'], [14, 11, '#ff5a3c'], [13, 12, '#ffd45a']]) PF.px(p, x, y, c);
+    for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
+    flameAt(p, LUCH_FIRE, 5, 7, 2, true);
+  },
+  iShadowplay: p => {   // Театр теней: a lit screen, and on it the shadow of two hands that make a wolf's head
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7); if (d < 7.7) PF.px(p, x, y, d > 6.6 ? '#a860f0' : d > 5.2 ? '#e4c0ff' : '#fbf0ff'); }
+    for (const [x, y, w] of [[4, 2, 1], [6, 2, 1], [4, 3, 2], [6, 3, 2], [4, 4, 5], [3, 5, 8], [3, 6, 11], [3, 7, 10], [3, 8, 6], [3, 9, 9], [3, 10, 8], [4, 11, 4], [4, 12, 4], [4, 13, 5], [4, 14, 5], [4, 15, 5]]) for (let i = 0; i < w; i++) PF.px(p, x + i, y, '#1c0c38');
+    PF.px(p, 7, 5, '#ff5a3c'); PF.px(p, 8, 5, '#ffd45a'); PF.px(p, 10, 8, '#f4dcff'); PF.px(p, 12, 8, '#f4dcff');
+    for (const [x, y, c] of [[13, 15, '#d09a2c'], [14, 15, '#ffe48a'], [13, 14, '#f4ecff'], [13, 13, '#f4ecff'], [13, 12, '#ffffff'], [13, 11, '#dba6ff'], [13, 10, '#9a4cf0']]) PF.px(p, x, y, c);
   },
   iGusli: p => {   // Гусли-самогуды: the psaltery aslant, a note flying off it
     gusliIcon(p, GUSLI, false);
@@ -13256,6 +13332,8 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  luchina: { n: 12, make: mkLuchina },   // Лучина (0 the ember, 1–5 alight) and Театр теней's candlestick (6 snuffed, 7–11 alight)
+  shadeface: { n: 3, make: mkShadeface },   // …the face burning in a living shadow: grinning, gaping, as it bites
   gusli: { n: 6, make: mkGusli },   // Гусли-самогуды (0–2) and Дым коромыслом (3–5): silent, and the strings ringing by turns
   sewKnot: { n: 4, make: mkSewKnot },   // Портновская игла: the knot tied over the heap (0–1 red, 2–3 Шито-крыто's; the even ones as they burst)
   hare: { n: 10, make: mkHare },   // Солнечный зайчик
@@ -13703,6 +13781,7 @@ function createGame(seed, opts = {}) {
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    luchN: 0, luchCast: 0, luchBeats: 0, luchBit: 0, luchRan: 0, luchKills: 0, luchBest: 0, luchSnd: -9,   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
     gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
@@ -15673,6 +15752,7 @@ function enemySystem(s, dt) {
       continue;
     }
     if (e.trait) eliteTrait(s, e, dt);
+    if (e.luchT > 0) e.luchT -= dt;   // Лучина: it looks into the light
     if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
     if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
     if (e.swapT > 0 || e.swapFly) {   // Элита-подменыш winding up: no steps, no bites, though a blow still slides it; or in the air
@@ -15696,7 +15776,7 @@ function enemySystem(s, dt) {
     if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
     else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
     else if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -15987,7 +16067,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -16476,7 +16556,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -23296,6 +23376,7 @@ function weaponSystem(s, dt0) {
       case 'hare': hareAct(s, w, ws, dt); break;
       case 'needle': needleAct(s, w, ws, dt); break;
       case 'gusli': gusliAct(s, w, ws, dt); break;
+      case 'luchina': luchinaAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -24037,6 +24118,99 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Лучина: w.luch {id, t s since it flared, k beats gone, L the shadows}, a shadow {e its owner's id (0: it has fallen and the shadow
+// stays), x, y, r, type, ux, uy the way it lies, d how far from the light, len}; w.shades (Театр теней): those on the run, the
+// same and {id, t}, going round him. A foe bitten by one of them carries the flare's number (e.luchR); one that throws a shadow is
+// dazzled (e.luchT, renewed on each step): it neither steps nor bites.
+// `near`: no foe counts as nearer the light than that; `look`: so many of the nearest are tried; `apart`: rad between two owners;
+// `pad`: how much wider than its owner a shadow begins; `wide`: at most so many times as wide at its end
+const LUCH = { near: 26, look: 16, apart: 0.35, pad: 3, wide: 3.2 };
+const luchFit = o => swordFair(o) && !o.prop && o.state !== 'hide' && o.state !== 'sky';
+function shadeLie(s, ws, c) {   // away from the light, and it is in his hand
+  const dx = c.x - s.hero.x, dy = c.y - s.hero.y, d = Math.hypot(dx, dy) || 1;
+  c.ux = dx / d; c.uy = dy / d; c.d = Math.max(LUCH.near, d); c.len = ws.len * s.stats.area * (0.75 + c.r / 20);
+}
+const shadeHalf = (c, a) => (c.r + LUCH.pad) * Math.min(LUCH.wide, 1 + a / c.d);
+function inShade(c, o) {
+  const x = o.x - c.x, y = o.y - c.y, a = x * c.ux + y * c.uy;
+  return a > 0 && a < c.len + o.r * 0.5 && Math.abs(y * c.ux - x * c.uy) < shadeHalf(c, a) + o.r * 0.5;
+}
+function luchinaAct(s, w, ws, dt) {
+  const F = w.luch;
+  if (w.shades) shadesRun(s, w, ws, dt);
+  if (!F) {
+    if ((w.cd -= dt) > 0) return;
+    const L = luchPick(s, ws);
+    if (!L.length) { w.cd = 0.15; return; }
+    w.luch = { id: ++s.luchN, t: 0, k: 0, L }; s.luchCast += L.length;
+    s.events.push('luch');
+    return;
+  }
+  F.t += dt;
+  for (const c of F.L) {
+    const e = c.e ? s.enemies.find(o => o.id === c.e) : null;
+    if (e && luchFit(e)) { c.x = e.x; c.y = e.y; c.r = e.r; if (!e.boss) { e.luchT = 0.1; e.slowT = Math.max(e.slowT || 0, 0.1); e.slowBy = 'dazzle'; } } else c.e = 0;
+    shadeLie(s, ws, c);
+  }
+  if (F.t < ws.beat * (F.k + 1)) return;
+  luchBite(s, ws, F);
+  if (F.k < ws.bites) return;
+  w.luch = null; w.cd = ws.cd * s.stats.cd;
+  if (ws.walk) { w.shades = (w.shades || []).concat(F.L.map(c => ({ ...c, id: F.id, t: 0 }))); s.events.push('luchrun'); } else s.events.push('luchout');
+}
+// who is to throw a shadow: of the nearest, those whose shadows cover the most others, no two of them side by side
+function luchPick(s, ws) {
+  const h = s.hero, A = s.stats.area, near = [], all = [], L = [];
+  forEnemiesNear(s, h.x, h.y, (ws.reach + ws.len * 1.5) * A, e => { if (!luchFit(e)) return; all.push(e); const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < ws.reach * A && inSight(s, e)) near.push([d, e]); });
+  near.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+  const T = near.slice(0, LUCH.look).map(([, e]) => {
+    const c = { e: e.id, x: e.x, y: e.y, r: e.r, type: e.type, ux: 0, uy: 0, d: 0, len: 0 };
+    shadeLie(s, ws, c);
+    let n = e.boss ? 3 : 0;   // a guardian's own share is worth three
+    for (const o of all) if (o !== e && inShade(c, o)) n++;
+    return [n, c];
+  });
+  while (L.length < ws.count) {
+    let best = null;
+    for (const p of T) if ((!best || p[0] > best[0]) && !L.some(c => c.ux * p[1].ux + c.uy * p[1].uy > Math.cos(LUCH.apart))) best = p;
+    if (!best) break;
+    L.push(best[1]);
+  }
+  return L;
+}
+function luchBite(s, ws, F) {
+  const h = s.hero, k0 = s.kills, hit = [], own = [];
+  F.k++; s.luchBeats++;
+  forEnemiesNear(s, h.x, h.y, (ws.reach + ws.len * 1.5) * s.stats.area + 30, e => {
+    if (!luchFit(e)) return;
+    if (F.L.some(c => c.e !== e.id && inShade(c, e))) hit.push(e); else if (F.L.some(c => c.e === e.id)) own.push(e);
+  });
+  for (const e of hit) { damageEnemy(s, e, ws.dmg, 0, 0, 0); shadeGrip(s, ws, e); }
+  for (const e of own) damageEnemy(s, e, ws.dmg * ws.own, 0, 0, 0);
+  s.luchBit += hit.length; s.luchBest = Math.max(s.luchBest, hit.length); s.luchKills += s.kills - k0;
+  s.events.push(hit.length ? 'luchbite' + F.k % 3 : 'luchtick');
+}
+function shadeGrip(s, ws, e) {   // claws out of the ground
+  if (!e.dead && !e.boss) { e.slowT = Math.max(e.slowT || 0, ws.grip); e.slowBy = 'shade'; }
+  if (s.fx.length < 220) addFx(s, { type: 'luchbite', x: e.x, y: e.y, r: e.r, k: e.id % 4, t: 0, life: 0.28 });
+}
+function shadesRun(s, w, ws, dt) {   // Театр теней: loose, they go round him and bite each foe once
+  const k0 = s.kills;
+  let n = 0;
+  for (const c of w.shades) {
+    const v = (c.id % 2 ? 1 : -1) * Math.PI / 2 * ws.turn / ws.walk * Math.sin(Math.PI * Math.min(1, c.t / ws.walk)) * dt, ux = c.ux - c.uy * v, uy = c.uy + c.ux * v, m = Math.hypot(ux, uy);   // slowly, faster, slowly
+    c.t += dt; c.d = Math.max(LUCH.near, c.d - ws.pull * dt); c.ux = ux / m; c.uy = uy / m; c.x = s.hero.x + c.ux * c.d; c.y = s.hero.y + c.uy * c.d;
+    forEnemiesNear(s, c.x + c.ux * c.len * 0.5, c.y + c.uy * c.len * 0.5, c.len * 0.5 + 34, e => {
+      if (e.luchR === c.id || !luchFit(e) || !inShade(c, e)) return;
+      e.luchR = c.id; n++;
+      damageEnemy(s, e, ws.dmg, c.ux, c.uy, 0); shadeGrip(s, ws, e);
+    });
+  }
+  if (n) { s.luchRan += n; s.luchKills += s.kills - k0; if (s.t - s.luchSnd > 0.12) { s.luchSnd = s.t; s.events.push('luchsnap'); } }
+  w.shades = w.shades.filter(c => c.t < ws.walk);
+  if (!w.shades.length) w.shades = null;
+}
 
 // Гусли-самогуды: w.tune {id, k the beat it is at, t s till that beat, dir which way the ring goes, n dancers at the last beat},
 // w.smokes {x, y, t, tick, r, life, id}. A dancer carries the tune's number (e.jigN), how long it is held yet (e.jigT, renewed on each
@@ -27543,6 +27717,8 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['luchN', 'luchCast', 'luchBeats', 'luchBit', 'luchRan', 'luchKills', 'luchBest']) s[k] = s[k] || 0;   // before the splinter (C319)
+  s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
@@ -29034,6 +29210,97 @@ function createRenderer(canvas) {
     }
   }
   // over the night and the crowd: the fire on the cord, rockets on their way up, the bursts, those who stare, the Firebird
+  // Лучина. A foe's outline for its shadow, SHADE_N strips from the feet to the crown: how far each reaches to the left and to
+  // the right, as a share of half its picture
+  const shadeCuts = {}, SHADE_N = 12, SHADE_FEET = 7;
+  function shadeCut(name) {
+    if (shadeCuts[name]) return shadeCuts[name];
+    const p = SPRITES[name].make(0), rows = [];
+    let top = -1, low = 0, most = 1;
+    for (let y = 0; y < p.h; y++) {
+      let a = p.w, b = -1;
+      for (let x = 0; x < p.w; x++) if (p.px[y * p.w + x]) { a = Math.min(a, x); b = x; }
+      rows.push([a - p.w / 2, b + 1 - p.w / 2, b >= 0]);
+      if (b >= 0) { if (top < 0) top = y; low = y; most = Math.max(most, p.w / 2 - a, b + 1 - p.w / 2); }
+    }
+    const cut = [];
+    for (let k = 0; k <= SHADE_N; k++) {
+      let a = 0, b = 0;
+      for (let y = Math.max(top, Math.floor(low - (k + 1) / (SHADE_N + 1) * (low + 1 - top)) + 1); y <= Math.floor(low - k / (SHADE_N + 1) * (low + 1 - top)); y++) if (rows[y][2]) { a = Math.min(a, rows[y][0]); b = Math.max(b, rows[y][1]); }
+      cut.push([a / most, b / most]);
+    }
+    return shadeCuts[name] = cut;
+  }
+  // one shadow: `grow` 0…1 how far it has shot out, `snap` 1…0 since it bit, `run` it is loose and runs. The body is the foe's
+  // own outline, drawn out and widening; two clawed arms come out of it, reach forward and close on the beat, and a face burns in it
+  function drawShade(s, c, n, X, Y, a, grow, snap, run) {   // `n`: its number among them
+    const ux = c.ux, uy = c.uy, x0 = X(c.x), y0 = Y(c.y) + SHADE_FEET, len = c.len * PPU * grow, half = (c.r + 3) * PPU, wide = q => half * Math.min(3.2, 1 + q * c.len * grow / c.d);   // LUCH.pad and LUCH.wide in core.js
+    if (len < 2 || Math.max(Math.abs(x0 + ux * len / 2 - W / 2) - W / 2, Math.abs(y0 + uy * len / 2 - H / 2) - H / 2) > len / 2 + half * 3) return;
+    const cut = shadeCut(ENEMIES[c.type].sprite), seed = n * 1.9 + c.r * 1.7, sway = q => Math.sin(q * 5 - s.t * (run ? 16 : 7) + seed) * q * half * (run ? 0.3 : 0.16);
+    const at = (q, v) => { const w = wide(Math.min(1, q)) * v + sway(q); return [x0 + ux * len * q - uy * w, y0 + uy * len * q + ux * w]; };
+    const shape = L => L.forEach(([q, v], i) => { const [x, y] = at(q, v); if (i) l.lineTo(x, y); else l.moveTo(x, y); });
+    const shut = Math.max(snap, 0.18 + 0.18 * Math.sin(s.t * 6 + seed));   // 1: the claws are closed
+    l.fillStyle = `rgba(20,8,42,${(0.64 * a).toFixed(3)})`;
+    l.beginPath();
+    shape(cut.map(([p], k) => [k / SHADE_N, p]).concat(cut.map(([, r], k) => [k / SHADE_N, r]).reverse())); l.closePath();
+    for (const sd of [-1, 1]) {   // wound the same way as the body, or they would cut holes in it
+      const v = q => sd * q * (1 - 0.45 * shut), r = 0.1 * snap, arm = [[0.42, sd * 0.3], [0.5, sd * 0.75], [0.7, v(1.14)], [0.88 + r, v(1.26)], [0.82 + r, v(1.05)], [1.03 + r, v(1.02)], [0.84 + r, v(0.86)], [1.05 + r, v(0.7)], [0.76 + r, v(0.7)], [0.6, sd * 0.42]];
+      shape(sd > 0 ? arm.reverse() : arm); l.closePath();
+    }
+    l.fill();
+    if (grow < 0.6) return;
+    const [fx, fy] = at(0.52, (cut[6][0] + cut[6][1]) / 2);   // the face, always upright, half way along, where it is seen
+    spr('shadeface', snap > 0.45 ? 2 : shut > 0.24 ? 0 : 1, fx, fy, ux > 0, false, a);
+  }
+  const luchHeld = (s, w) => { const h = s.hero, up = w.luch ? Math.min(1, w.luch.t / 0.12) : 0; return [(h.facing < 0 ? -1 : 1) * (WEAPONS[w.id].evolved ? 15 : 11), -9 - Math.round(up * 7) + Math.round(Math.sin(s.t * 2.6))]; };   // aloft while it burns
+  function luchGround(s, X, Y) {   // the light on the ground, and the shadows it throws
+    const h = s.hero;
+    for (const w of s.weapons) {
+      const D = WEAPONS[w.id];
+      if (D.kind !== 'luchina') continue;
+      const F = w.luch, evo = D.evolved, B = w.st;
+      if (F) {
+        const left = B.beat * B.bites - F.t, k = Math.min(1, F.t / 0.1, left / 0.1 + 0.3), R = (B.reach + 24) * s.stats.area * PPU;
+        glow(X(h.x), Y(h.y) + 4, R, evo ? 'rgba(150,84,255,A)' : 'rgba(255,186,84,A)', k * ((evo ? 0.24 : 0.34) + 0.05 * Math.sin(s.t * 31) + 0.03 * Math.sin(s.t * 47)));
+        const grow = 1 - Math.pow(1 - Math.min(1, F.t / 0.16), 2), snap = F.k > 0 ? Math.max(0, 1 - (F.t - B.beat * F.k) / 0.17) : 0;
+        F.L.forEach((c, i) => drawShade(s, c, i, X, Y, k, grow, snap, false));
+      }
+      if (w.shades) w.shades.forEach((c, i) => drawShade(s, c, i, X, Y, Math.min(1, (B.walk - c.t) / 0.25), 1, 0.5 + 0.5 * Math.sin(c.t * 22), true));
+    }
+  }
+  function drawLuch(s, X, Y) {   // the splinter in his hand; over the crowd, the claws that close on whoever is bitten
+    for (const f of s.fx) if (f.type === 'luchbite') {
+      const q = f.t / f.life, shut = Math.min(1, q / 0.35), a = Math.min(1, (1 - q) / 0.4), x = X(f.x), y = Y(f.y) + SHADE_FEET, R = f.r * PPU + 4;
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      l.globalAlpha = a;
+      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {   // three fangs a side out of the ground
+        const bx = x + sd * R * (1 - i * 0.3), by = y + 2 - i * 1 + (i + f.k & 1), hh = (5 + i * 2.5) * shut;
+        for (let j = 0; j < hh; j++) { l.fillStyle = j > hh - 3 ? '#d8b0ff' : '#1a0a38'; const ww = Math.max(1, Math.round(3 * (1 - j / hh))); l.fillRect(Math.round(bx - sd * j * 0.55) - (ww >> 1), Math.round(by - j), ww, 1); }
+      }
+      l.globalAlpha = 1;
+    }
+    const h = s.hero;
+    for (const w of s.weapons) {
+      const D = WEAPONS[w.id];
+      if (D.kind !== 'luchina') continue;
+      const [ox, oy] = luchHeld(s, w), x = Math.round(X(h.x)) + ox, y = Math.round(Y(h.y)) + oy - heroUp(s), F = w.luch, evo = D.evolved, col = evo ? '196,120,255' : '255,170,70';
+      if (F) {
+        const burst = Math.max(0, 1 - F.t / 0.2);
+        glow(x, y - 6, 15 + Math.round(burst * 14), `rgba(${col},A)`, 0.5 + 0.4 * burst);
+      }
+      spr('luchina', (evo ? 6 : 0) + (F ? 1 + Math.floor(s.t * 11) % 5 : 0), x, y, h.facing < 0);
+      for (let i = 0; i < (F ? 5 : 2); i++) {   // sparks fly up off it; a thread of smoke when it only smoulders
+        const q = (s.t * (F ? 1.7 : 0.6) + i / (F ? 5 : 2)) % 1, sx = Math.round(x + Math.sin(q * 6 + i * 2.1) * (F ? 5 : 2)), sy = Math.round(y - 5 - q * (F ? 22 : 13));
+        l.fillStyle = F ? `rgba(${i % 2 ? '255,240,190' : col},${(1 - q).toFixed(3)})` : `rgba(190,184,204,${(0.45 * (1 - q)).toFixed(3)})`;
+        l.fillRect(sx, sy, 1, F ? 1 : 2);
+      }
+    }
+  }
+  function luchLight(s, w, X, Y, light) {
+    const h = s.hero, F = w.luch, [ox, oy] = luchHeld(s, w);
+    if (F) light(X(h.x), Y(h.y), (w.st.reach + 30) * s.stats.area * PPU, Math.min(1, F.t / 0.1) * 0.85); else light(X(h.x) + ox, Y(h.y) + oy - 4, 20, 0.6);
+    if (w.shades) for (const c of w.shades) light(X(c.x + c.ux * c.len * 0.52), Y(c.y + c.uy * c.len * 0.52) + SHADE_FEET, 34, 0.7 * Math.min(1, (w.st.walk - c.t) / 0.25));   // the faces burn
+  }
   // Гусли-самогуды: where the psaltery floats, behind his shoulder
   const gusliAt = (s, X, Y) => { const h = s.hero; return [Math.round(X(h.x) - (h.facing < 0 ? -1 : 1) * 21), Math.round(Y(h.y) - 17 + Math.sin(s.t * 2.2) * 2)]; };
   function gusliGround(s, X, Y) {   // each beat goes out over the ground as a ring of dashes
@@ -29413,8 +29680,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
-  const SLOW_RING = { yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
+  const SLOW_SPECKS = { dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_RING = { dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
       const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
@@ -34722,6 +34989,7 @@ function createRenderer(canvas) {
     }
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
+    if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
     for (const k of s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
@@ -37388,6 +37656,7 @@ function createRenderer(canvas) {
     drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
     if (!s.over && !(s.shaft && s.shaft.ride)) drawGusli(s, X, Y);   // Гусли-самогуды
     if (s.gusN) gusliSmoke(s, X, Y);
+    if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
     if (s.lassoCaught) drawLassos(s, X, Y);   // Аркан: the ropes, over the crowd
@@ -37569,6 +37838,7 @@ function createRenderer(canvas) {
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
+        for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
@@ -42135,6 +42405,14 @@ function createAudio() {
     solo:       [500, () => { tone(1100, 2300, 0.16, 'sine', 0.014); tone(2300, 1500, 0.2, 'sine', 0.013, 0.17); tone(1650, 3450, 0.16, 'sine', 0.003); [0.3, 0.42].forEach(d => { tone(150, 62, 0.08, 'sine', 0.03, d); puff(0.04, 0.012); }); tone(300, 420, 0.12, 'triangle', 0.01, 0.42); }],   // Гусляр: a whistle through two fingers, and out steps the dancer
     solokick:   [120, () => { tone(170, 60, 0.07, 'sine', 0.026); tone(150, 55, 0.07, 'sine', 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, 'triangle', 0.006, 0.02); }],   // …heel and toe, and somebody flies
     soloend:    [300, () => { [0, 0.07, 0.14].forEach((d, i) => tone(180 - i * 20, 56, 0.08, 'sine', 0.026, d)); tone(420, 210, 0.3, 'triangle', 0.012, 0.16); tone(90, 40, 0.26, 'sine', 0.034, 0.2); puff(0.2, 0.024); }],   // …three stamps, and down it goes
+    luch:       [300, () => { hiss(0, 0.05, 'highpass', 3200, 0.03); hiss(0.05, 0.34, 'bandpass', 1500, 0.03, 0.9); tone(240, 720, 0.2, 'triangle', 0.012, 0.03); tone(960, 1300, 0.24, 'sine', 0.005, 0.06); }],   // Лучина: a scrape, and it flares up
+    luchbite0:  [110, () => { tone(190, 62, 0.11, 'sawtooth', 0.011); tone(1300, 420, 0.035, 'triangle', 0.008); puff(0.05, 0.009); }],   // …the shadows snap their jaws
+    luchbite1:  [110, () => { tone(164, 56, 0.12, 'sawtooth', 0.011); tone(1150, 380, 0.035, 'triangle', 0.008); puff(0.05, 0.009); }],
+    luchbite2:  [110, () => { tone(214, 70, 0.1, 'sawtooth', 0.011); tone(1480, 470, 0.035, 'triangle', 0.008); puff(0.05, 0.009); }],
+    luchtick:   [150, () => { hiss(0, 0.05, 'bandpass', 2600, 0.008, 2); tone(520, 300, 0.05, 'triangle', 0.003); }],   // …on nobody: the splinter only crackles
+    luchout:    [300, () => { hiss(0, 0.16, 'lowpass', 900, 0.02); tone(420, 150, 0.16, 'sine', 0.009); }],   // …burnt down
+    luchrun:    [300, () => { hiss(0, 0.6, 'bandpass', 620, 0.03, 1.4); tone(110, 330, 0.36, 'sawtooth', 0.007); tone(440, 110, 0.5, 'sine', 0.012, 0.1); tone(466, 117, 0.5, 'sine', 0.008, 0.12); }],   // Театр теней: they tear loose with a howl
+    luchsnap:   [100, () => { tone(260, 80, 0.08, 'sawtooth', 0.01); tone(1700, 520, 0.03, 'triangle', 0.008); }],   // …and snap as they run
     gusli:      [400, () => { [220, 330, 440, 523, 659, 880].forEach((f, i) => { tone(f, f * 0.998, 0.5, 'triangle', 0.012, i * 0.045); tone(f * 2, f * 2, 0.16, 'sine', 0.004, i * 0.045); }); }],   // Гусли-самогуды: a sweep down all the strings
     jig0:       [120, () => { tone(440, 440, 0.34, 'triangle', 0.02); tone(880, 880, 0.1, 'sine', 0.007); tone(523, 523, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],   // …a beat: a string, the one that answers it, feet on the ground
     jig1:       [120, () => { tone(659, 659, 0.34, 'triangle', 0.02); tone(1318, 1318, 0.1, 'sine', 0.007); tone(587, 587, 0.22, 'triangle', 0.011, 0.19); tone(120, 58, 0.09, 'sine', 0.03); puff(0.05, 0.008); }],
@@ -42335,7 +42613,7 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
   const WOBBLE = { pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
@@ -44746,6 +45024,7 @@ const W_NUM_BY = {
   doll: { count: 'Видов за раз', twice: 'Булавок вслед', hold: 'Держит на нитях', gap: '' },
   hare: { count: 'Зайчики', cd: 'Скачет раз в', range: 'Скачет на', r: 'Пятно', kb: '', cross: '', glow: 'Земля пылает', tick: '', after: '' },
   needle: { count: 'Иглы', cd: 'Шьёт раз в', stitch: 'Врагов на нитку', pull: 'За каждого на нитке', range: '', reach: '', speed: '', hide: 'Теряют тебя на' },
+  luchina: { count: 'Теней', cd: 'Вспыхивает раз в', reach: 'Светит на', len: 'Длина тени', bites: 'Кусают раз', beat: '', own: '', grip: '', walk: 'Тени бегут', turn: '', pull: '' },
   gusli: { count: 'Пляшут сразу', cd: 'Играют раз в', most: 'Хоровод до', beats: 'Тактов', range: 'Слышно на', beat: '', rise: '', r: '', spl: '', hop: '', fin: '', daze: '', smoke: 'Дым стоит', reek: '', choke: 'Дым душит на', tick: '' },
   broom: { count: 'Помела', cd: 'Метёт раз в', range: 'Метёт на', heap: 'За каждого в куче', arc: '', dur: '', cap: '', big: '', r: '', kb: '', clean: '', mendAt: '', mend: 'Куча лечит на' },
 };

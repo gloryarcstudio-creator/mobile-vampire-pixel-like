@@ -1152,6 +1152,97 @@ function createRenderer(canvas) {
     }
   }
   // over the night and the crowd: the fire on the cord, rockets on their way up, the bursts, those who stare, the Firebird
+  // Лучина. A foe's outline for its shadow, SHADE_N strips from the feet to the crown: how far each reaches to the left and to
+  // the right, as a share of half its picture
+  const shadeCuts = {}, SHADE_N = 12, SHADE_FEET = 7;
+  function shadeCut(name) {
+    if (shadeCuts[name]) return shadeCuts[name];
+    const p = SPRITES[name].make(0), rows = [];
+    let top = -1, low = 0, most = 1;
+    for (let y = 0; y < p.h; y++) {
+      let a = p.w, b = -1;
+      for (let x = 0; x < p.w; x++) if (p.px[y * p.w + x]) { a = Math.min(a, x); b = x; }
+      rows.push([a - p.w / 2, b + 1 - p.w / 2, b >= 0]);
+      if (b >= 0) { if (top < 0) top = y; low = y; most = Math.max(most, p.w / 2 - a, b + 1 - p.w / 2); }
+    }
+    const cut = [];
+    for (let k = 0; k <= SHADE_N; k++) {
+      let a = 0, b = 0;
+      for (let y = Math.max(top, Math.floor(low - (k + 1) / (SHADE_N + 1) * (low + 1 - top)) + 1); y <= Math.floor(low - k / (SHADE_N + 1) * (low + 1 - top)); y++) if (rows[y][2]) { a = Math.min(a, rows[y][0]); b = Math.max(b, rows[y][1]); }
+      cut.push([a / most, b / most]);
+    }
+    return shadeCuts[name] = cut;
+  }
+  // one shadow: `grow` 0…1 how far it has shot out, `snap` 1…0 since it bit, `run` it is loose and runs. The body is the foe's
+  // own outline, drawn out and widening; two clawed arms come out of it, reach forward and close on the beat, and a face burns in it
+  function drawShade(s, c, n, X, Y, a, grow, snap, run) {   // `n`: its number among them
+    const ux = c.ux, uy = c.uy, x0 = X(c.x), y0 = Y(c.y) + SHADE_FEET, len = c.len * PPU * grow, half = (c.r + 3) * PPU, wide = q => half * Math.min(3.2, 1 + q * c.len * grow / c.d);   // LUCH.pad and LUCH.wide in core.js
+    if (len < 2 || Math.max(Math.abs(x0 + ux * len / 2 - W / 2) - W / 2, Math.abs(y0 + uy * len / 2 - H / 2) - H / 2) > len / 2 + half * 3) return;
+    const cut = shadeCut(ENEMIES[c.type].sprite), seed = n * 1.9 + c.r * 1.7, sway = q => Math.sin(q * 5 - s.t * (run ? 16 : 7) + seed) * q * half * (run ? 0.3 : 0.16);
+    const at = (q, v) => { const w = wide(Math.min(1, q)) * v + sway(q); return [x0 + ux * len * q - uy * w, y0 + uy * len * q + ux * w]; };
+    const shape = L => L.forEach(([q, v], i) => { const [x, y] = at(q, v); if (i) l.lineTo(x, y); else l.moveTo(x, y); });
+    const shut = Math.max(snap, 0.18 + 0.18 * Math.sin(s.t * 6 + seed));   // 1: the claws are closed
+    l.fillStyle = `rgba(20,8,42,${(0.64 * a).toFixed(3)})`;
+    l.beginPath();
+    shape(cut.map(([p], k) => [k / SHADE_N, p]).concat(cut.map(([, r], k) => [k / SHADE_N, r]).reverse())); l.closePath();
+    for (const sd of [-1, 1]) {   // wound the same way as the body, or they would cut holes in it
+      const v = q => sd * q * (1 - 0.45 * shut), r = 0.1 * snap, arm = [[0.42, sd * 0.3], [0.5, sd * 0.75], [0.7, v(1.14)], [0.88 + r, v(1.26)], [0.82 + r, v(1.05)], [1.03 + r, v(1.02)], [0.84 + r, v(0.86)], [1.05 + r, v(0.7)], [0.76 + r, v(0.7)], [0.6, sd * 0.42]];
+      shape(sd > 0 ? arm.reverse() : arm); l.closePath();
+    }
+    l.fill();
+    if (grow < 0.6) return;
+    const [fx, fy] = at(0.52, (cut[6][0] + cut[6][1]) / 2);   // the face, always upright, half way along, where it is seen
+    spr('shadeface', snap > 0.45 ? 2 : shut > 0.24 ? 0 : 1, fx, fy, ux > 0, false, a);
+  }
+  const luchHeld = (s, w) => { const h = s.hero, up = w.luch ? Math.min(1, w.luch.t / 0.12) : 0; return [(h.facing < 0 ? -1 : 1) * (WEAPONS[w.id].evolved ? 15 : 11), -9 - Math.round(up * 7) + Math.round(Math.sin(s.t * 2.6))]; };   // aloft while it burns
+  function luchGround(s, X, Y) {   // the light on the ground, and the shadows it throws
+    const h = s.hero;
+    for (const w of s.weapons) {
+      const D = WEAPONS[w.id];
+      if (D.kind !== 'luchina') continue;
+      const F = w.luch, evo = D.evolved, B = w.st;
+      if (F) {
+        const left = B.beat * B.bites - F.t, k = Math.min(1, F.t / 0.1, left / 0.1 + 0.3), R = (B.reach + 24) * s.stats.area * PPU;
+        glow(X(h.x), Y(h.y) + 4, R, evo ? 'rgba(150,84,255,A)' : 'rgba(255,186,84,A)', k * ((evo ? 0.24 : 0.34) + 0.05 * Math.sin(s.t * 31) + 0.03 * Math.sin(s.t * 47)));
+        const grow = 1 - Math.pow(1 - Math.min(1, F.t / 0.16), 2), snap = F.k > 0 ? Math.max(0, 1 - (F.t - B.beat * F.k) / 0.17) : 0;
+        F.L.forEach((c, i) => drawShade(s, c, i, X, Y, k, grow, snap, false));
+      }
+      if (w.shades) w.shades.forEach((c, i) => drawShade(s, c, i, X, Y, Math.min(1, (B.walk - c.t) / 0.25), 1, 0.5 + 0.5 * Math.sin(c.t * 22), true));
+    }
+  }
+  function drawLuch(s, X, Y) {   // the splinter in his hand; over the crowd, the claws that close on whoever is bitten
+    for (const f of s.fx) if (f.type === 'luchbite') {
+      const q = f.t / f.life, shut = Math.min(1, q / 0.35), a = Math.min(1, (1 - q) / 0.4), x = X(f.x), y = Y(f.y) + SHADE_FEET, R = f.r * PPU + 4;
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      l.globalAlpha = a;
+      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {   // three fangs a side out of the ground
+        const bx = x + sd * R * (1 - i * 0.3), by = y + 2 - i * 1 + (i + f.k & 1), hh = (5 + i * 2.5) * shut;
+        for (let j = 0; j < hh; j++) { l.fillStyle = j > hh - 3 ? '#d8b0ff' : '#1a0a38'; const ww = Math.max(1, Math.round(3 * (1 - j / hh))); l.fillRect(Math.round(bx - sd * j * 0.55) - (ww >> 1), Math.round(by - j), ww, 1); }
+      }
+      l.globalAlpha = 1;
+    }
+    const h = s.hero;
+    for (const w of s.weapons) {
+      const D = WEAPONS[w.id];
+      if (D.kind !== 'luchina') continue;
+      const [ox, oy] = luchHeld(s, w), x = Math.round(X(h.x)) + ox, y = Math.round(Y(h.y)) + oy - heroUp(s), F = w.luch, evo = D.evolved, col = evo ? '196,120,255' : '255,170,70';
+      if (F) {
+        const burst = Math.max(0, 1 - F.t / 0.2);
+        glow(x, y - 6, 15 + Math.round(burst * 14), `rgba(${col},A)`, 0.5 + 0.4 * burst);
+      }
+      spr('luchina', (evo ? 6 : 0) + (F ? 1 + Math.floor(s.t * 11) % 5 : 0), x, y, h.facing < 0);
+      for (let i = 0; i < (F ? 5 : 2); i++) {   // sparks fly up off it; a thread of smoke when it only smoulders
+        const q = (s.t * (F ? 1.7 : 0.6) + i / (F ? 5 : 2)) % 1, sx = Math.round(x + Math.sin(q * 6 + i * 2.1) * (F ? 5 : 2)), sy = Math.round(y - 5 - q * (F ? 22 : 13));
+        l.fillStyle = F ? `rgba(${i % 2 ? '255,240,190' : col},${(1 - q).toFixed(3)})` : `rgba(190,184,204,${(0.45 * (1 - q)).toFixed(3)})`;
+        l.fillRect(sx, sy, 1, F ? 1 : 2);
+      }
+    }
+  }
+  function luchLight(s, w, X, Y, light) {
+    const h = s.hero, F = w.luch, [ox, oy] = luchHeld(s, w);
+    if (F) light(X(h.x), Y(h.y), (w.st.reach + 30) * s.stats.area * PPU, Math.min(1, F.t / 0.1) * 0.85); else light(X(h.x) + ox, Y(h.y) + oy - 4, 20, 0.6);
+    if (w.shades) for (const c of w.shades) light(X(c.x + c.ux * c.len * 0.52), Y(c.y + c.uy * c.len * 0.52) + SHADE_FEET, 34, 0.7 * Math.min(1, (w.st.walk - c.t) / 0.25));   // the faces burn
+  }
   // Гусли-самогуды: where the psaltery floats, behind his shoulder
   const gusliAt = (s, X, Y) => { const h = s.hero; return [Math.round(X(h.x) - (h.facing < 0 ? -1 : 1) * 21), Math.round(Y(h.y) - 17 + Math.sin(s.t * 2.2) * 2)]; };
   function gusliGround(s, X, Y) {   // each beat goes out over the ground as a ring of dashes
@@ -1531,8 +1622,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
-  const SLOW_RING = { yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
+  const SLOW_SPECKS = { dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_RING = { dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
       const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
@@ -6840,6 +6931,7 @@ function createRenderer(canvas) {
     }
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
+    if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
     for (const k of s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
@@ -9506,6 +9598,7 @@ function createRenderer(canvas) {
     drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
     if (!s.over && !(s.shaft && s.shaft.ride)) drawGusli(s, X, Y);   // Гусли-самогуды
     if (s.gusN) gusliSmoke(s, X, Y);
+    if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
     if (s.lassoCaught) drawLassos(s, X, Y);   // Аркан: the ropes, over the crowd
@@ -9687,6 +9780,7 @@ function createRenderer(canvas) {
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
+        for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька

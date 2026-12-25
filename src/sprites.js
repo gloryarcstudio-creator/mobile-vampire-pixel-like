@@ -2930,6 +2930,46 @@ function mkGusli(f) {
   gusliBody(p, evo ? GUSLI_EVO : GUSLI, 7, 2, f % 3, evo);
   return PF.outline(p, { ink: evo ? '#16060e' : '#1c1008', amount: 0.8 });
 }
+// Лучина: a long splinter of pine, its end charred, with an ember on it or a flame of five shapes; from frame 6 on Театр
+// теней's candlestick: gold, two candles of pale lilac wax, violet flames. 19×26
+const LUCH_WOOD = ['#5a3413', '#a8702e', '#e6b566'], LUCH_FIRE = ['#d8431a', '#ff8a2a', '#ffd45a', '#fffbe0'], SHADOW_FIRE = ['#5a1fb0', '#9a4cf0', '#dba6ff', '#ffffff'];
+function flameAt(p, C, x, y, f, big) {   // its foot at x, y; it leans now to one side, now to the other
+  const H = (big ? 9 : 6) + [0, 1, -1, 1, 0][f], lean = [0, 1, 0, -1, 0.6][f];
+  for (let j = 0; j < H; j++) {
+    const u = j / H, w = (big ? 2.7 : 1.5) * Math.pow(Math.sin(Math.PI * Math.pow(1 - u, 1.5) * 0.92), 0.8) + 0.25, cx = x + lean * u * u * 2;
+    for (let i = Math.round(cx - w); i <= Math.round(cx + w); i++) { const e = Math.abs(i - cx) / (w + 0.01); PF.px(p, i, y - j, C[u > 0.82 ? 0 : e > 0.72 ? 1 : e > 0.36 || u > 0.55 ? 2 : 3]); }
+  }
+}
+function mkShadeface(f) {   // 21×15: two slanting eyes and a jagged maw
+  const p = PF.create(21, 15), hot = f === 2, O = hot ? '#ffb02a' : '#ff4a26', L = hot ? '#fffbe0' : '#ffd45a', D = hot ? '#ff4a26' : '#b01c2a';
+  for (const sd of [-1, 1]) for (const [x, y, w, c] of [[6, 1, 2, D], [5, 2, 3, O], [3, 3, 5, O], [3, 4, 4, O], [3, 5, 2, D]]) for (let i = 0; i < w; i++) PF.px(p, 10 + sd * (x + i), y, c === O && i > 0 && i < w - 1 && y === 3 || c === O && y === 4 && i === 1 ? L : c);
+  const gape = [2, 4, 0][f];
+  for (let x = 1; x <= 19; x++) {   // the lips, their ends turned up, teeth from above and from below
+    const u = (x - 10) / 9, y = 11 - Math.round(4 * u * u * u * u), g = Math.round(gape * (1 - u * u)), z = x % 4 < 2;
+    PF.px(p, x, y - g + (z && g > 0 ? 1 : 0), O); PF.px(p, x, y + (z ? 0 : 1), g > 0 ? D : L);
+    for (let j = y - g + 1; j < y; j++) if (!z) PF.px(p, x, j, j === y - g + 1 ? D : '#3a0a1c');
+  }
+  return p;
+}
+function mkLuchina(f) {
+  const p = PF.create(19, 26), evo = f >= 6, k = f % 6;
+  if (!evo) {
+    for (let j = 0; j <= 13; j++) { const x = 8 + Math.round(j * 0.16 - 1); PF.px(p, x, 25 - j, LUCH_WOOD[j > 11 ? 0 : 2]); PF.px(p, x + 1, 25 - j, LUCH_WOOD[j > 10 ? 0 : 1]); }
+    if (k) flameAt(p, LUCH_FIRE, 9.5, 12, k - 1, true); else { PF.px(p, 9, 11, '#ff7a2a'); PF.px(p, 10, 11, '#ffc060'); PF.px(p, 9, 10, '#c8401a'); }
+  } else {
+    const G = ['#7a4a10', '#d09a2c', '#ffe48a'];
+    for (let j = 0; j <= 9; j++) { PF.px(p, 9, 24 - j, G[2]); PF.px(p, 10, 24 - j, G[0]); }
+    for (let i = -4; i <= 4; i++) PF.px(p, 9 + i, 25, G[Math.abs(i) > 2 ? 0 : 1]);
+    for (let i = -6; i <= 6; i++) PF.px(p, 9 + i, 15 - Math.round(i * i / 14 - 1), G[i < 0 ? 2 : 1]);
+    PF.px(p, 9, 14, '#ff6a8a'); PF.px(p, 9, 13, G[2]);
+    for (const x of [3, 15]) {
+      for (let j = 0; j < 4; j++) { PF.px(p, x - 1, 12 - j, '#f4ecff'); PF.px(p, x, 12 - j, '#cdb8ee'); }
+      for (let i = -2; i <= 1; i++) PF.px(p, x + i, 13, G[i < 0 ? 2 : 1]);
+      if (k) flameAt(p, SHADOW_FIRE, x - 0.5, 8, (k - 1 + (x > 9 ? 2 : 0)) % 5, false); else PF.px(p, x, 8, '#3a2a4a');
+    }
+  }
+  return PF.outline(p, { ink: evo ? '#14081f' : '#1c1008', amount: 0.75 });
+}
 function gusliIcon(p, C, evo) {   // 16×16: the same wing of wood, three strings on it
   const rim = evo ? '#ffd86a' : C[4], top = i => i <= 10 ? 10 - i * 0.5 : 5 + (i - 10) * 1.6;
   for (let i = 0; i <= 15; i++) for (let y = Math.round(top(i)); y <= 14; y++) PF.px(p, i, y, y === 14 ? C[1] : y === Math.round(top(i)) || i === 0 ? rim : y === 13 ? (evo ? '#eaa92e' : '#c98a3a') : C[2]);
@@ -3505,6 +3545,18 @@ const ICON_MAKERS = {
     }
     PF.px(p, 14, 1, C[3]); PF.px(p, 15, 0, '#ffffff');
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; PF.px(p, Math.round(13.5 + Math.cos(a) * 3.2), Math.round(2.5 + Math.sin(a) * 3.2), k % 2 ? C[3] : '#ffffff'); }
+  },
+  iLuchina: p => {   // Лучина: the splinter alight, and a shadow with claws and eyes reaching away from it
+    for (const [x, y, w] of [[8, 15, 7], [8, 14, 8], [9, 13, 7], [9, 12, 6], [10, 11, 6], [10, 10, 5], [10, 9, 6], [10, 8, 2], [13, 8, 1], [15, 8, 1], [10, 7, 1], [15, 7, 1]]) for (let i = 0; i < w; i++) PF.px(p, x + i, y, y > 13 || i === 0 ? '#3c2274' : '#5a3aa0');
+    for (const [x, y, c] of [[11, 11, '#ff5a3c'], [12, 12, '#ffd45a'], [14, 11, '#ff5a3c'], [13, 12, '#ffd45a']]) PF.px(p, x, y, c);
+    for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
+    flameAt(p, LUCH_FIRE, 5, 7, 2, true);
+  },
+  iShadowplay: p => {   // Театр теней: a lit screen, and on it the shadow of two hands that make a wolf's head
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7); if (d < 7.7) PF.px(p, x, y, d > 6.6 ? '#a860f0' : d > 5.2 ? '#e4c0ff' : '#fbf0ff'); }
+    for (const [x, y, w] of [[4, 2, 1], [6, 2, 1], [4, 3, 2], [6, 3, 2], [4, 4, 5], [3, 5, 8], [3, 6, 11], [3, 7, 10], [3, 8, 6], [3, 9, 9], [3, 10, 8], [4, 11, 4], [4, 12, 4], [4, 13, 5], [4, 14, 5], [4, 15, 5]]) for (let i = 0; i < w; i++) PF.px(p, x + i, y, '#1c0c38');
+    PF.px(p, 7, 5, '#ff5a3c'); PF.px(p, 8, 5, '#ffd45a'); PF.px(p, 10, 8, '#f4dcff'); PF.px(p, 12, 8, '#f4dcff');
+    for (const [x, y, c] of [[13, 15, '#d09a2c'], [14, 15, '#ffe48a'], [13, 14, '#f4ecff'], [13, 13, '#f4ecff'], [13, 12, '#ffffff'], [13, 11, '#dba6ff'], [13, 10, '#9a4cf0']]) PF.px(p, x, y, c);
   },
   iGusli: p => {   // Гусли-самогуды: the psaltery aslant, a note flying off it
     gusliIcon(p, GUSLI, false);
@@ -9285,6 +9337,8 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  luchina: { n: 12, make: mkLuchina },   // Лучина (0 the ember, 1–5 alight) and Театр теней's candlestick (6 snuffed, 7–11 alight)
+  shadeface: { n: 3, make: mkShadeface },   // …the face burning in a living shadow: grinning, gaping, as it bites
   gusli: { n: 6, make: mkGusli },   // Гусли-самогуды (0–2) and Дым коромыслом (3–5): silent, and the strings ringing by turns
   sewKnot: { n: 4, make: mkSewKnot },   // Портновская игла: the knot tied over the heap (0–1 red, 2–3 Шито-крыто's; the even ones as they burst)
   hare: { n: 10, make: mkHare },   // Солнечный зайчик

@@ -101,6 +101,7 @@ function createGame(seed, opts = {}) {
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    luchN: 0, luchCast: 0, luchBeats: 0, luchBit: 0, luchRan: 0, luchKills: 0, luchBest: 0, luchSnd: -9,   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
     gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
     hareN: 0, hareHits: 0, hareKills: 0, hareBest: 0,   // Солнечный зайчик: landings, foes struck, felled, most by one landing
@@ -2071,6 +2072,7 @@ function enemySystem(s, dt) {
       continue;
     }
     if (e.trait) eliteTrait(s, e, dt);
+    if (e.luchT > 0) e.luchT -= dt;   // Лучина: it looks into the light
     if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
     if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
     if (e.swapT > 0 || e.swapFly) {   // Элита-подменыш winding up: no steps, no bites, though a blow still slides it; or in the air
@@ -2094,7 +2096,7 @@ function enemySystem(s, dt) {
     if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
     else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
     else if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 || e.dazeT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -2385,7 +2387,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -2874,7 +2876,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -9694,6 +9696,7 @@ function weaponSystem(s, dt0) {
       case 'hare': hareAct(s, w, ws, dt); break;
       case 'needle': needleAct(s, w, ws, dt); break;
       case 'gusli': gusliAct(s, w, ws, dt); break;
+      case 'luchina': luchinaAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -10435,6 +10438,99 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Лучина: w.luch {id, t s since it flared, k beats gone, L the shadows}, a shadow {e its owner's id (0: it has fallen and the shadow
+// stays), x, y, r, type, ux, uy the way it lies, d how far from the light, len}; w.shades (Театр теней): those on the run, the
+// same and {id, t}, going round him. A foe bitten by one of them carries the flare's number (e.luchR); one that throws a shadow is
+// dazzled (e.luchT, renewed on each step): it neither steps nor bites.
+// `near`: no foe counts as nearer the light than that; `look`: so many of the nearest are tried; `apart`: rad between two owners;
+// `pad`: how much wider than its owner a shadow begins; `wide`: at most so many times as wide at its end
+const LUCH = { near: 26, look: 16, apart: 0.35, pad: 3, wide: 3.2 };
+const luchFit = o => swordFair(o) && !o.prop && o.state !== 'hide' && o.state !== 'sky';
+function shadeLie(s, ws, c) {   // away from the light, and it is in his hand
+  const dx = c.x - s.hero.x, dy = c.y - s.hero.y, d = Math.hypot(dx, dy) || 1;
+  c.ux = dx / d; c.uy = dy / d; c.d = Math.max(LUCH.near, d); c.len = ws.len * s.stats.area * (0.75 + c.r / 20);
+}
+const shadeHalf = (c, a) => (c.r + LUCH.pad) * Math.min(LUCH.wide, 1 + a / c.d);
+function inShade(c, o) {
+  const x = o.x - c.x, y = o.y - c.y, a = x * c.ux + y * c.uy;
+  return a > 0 && a < c.len + o.r * 0.5 && Math.abs(y * c.ux - x * c.uy) < shadeHalf(c, a) + o.r * 0.5;
+}
+function luchinaAct(s, w, ws, dt) {
+  const F = w.luch;
+  if (w.shades) shadesRun(s, w, ws, dt);
+  if (!F) {
+    if ((w.cd -= dt) > 0) return;
+    const L = luchPick(s, ws);
+    if (!L.length) { w.cd = 0.15; return; }
+    w.luch = { id: ++s.luchN, t: 0, k: 0, L }; s.luchCast += L.length;
+    s.events.push('luch');
+    return;
+  }
+  F.t += dt;
+  for (const c of F.L) {
+    const e = c.e ? s.enemies.find(o => o.id === c.e) : null;
+    if (e && luchFit(e)) { c.x = e.x; c.y = e.y; c.r = e.r; if (!e.boss) { e.luchT = 0.1; e.slowT = Math.max(e.slowT || 0, 0.1); e.slowBy = 'dazzle'; } } else c.e = 0;
+    shadeLie(s, ws, c);
+  }
+  if (F.t < ws.beat * (F.k + 1)) return;
+  luchBite(s, ws, F);
+  if (F.k < ws.bites) return;
+  w.luch = null; w.cd = ws.cd * s.stats.cd;
+  if (ws.walk) { w.shades = (w.shades || []).concat(F.L.map(c => ({ ...c, id: F.id, t: 0 }))); s.events.push('luchrun'); } else s.events.push('luchout');
+}
+// who is to throw a shadow: of the nearest, those whose shadows cover the most others, no two of them side by side
+function luchPick(s, ws) {
+  const h = s.hero, A = s.stats.area, near = [], all = [], L = [];
+  forEnemiesNear(s, h.x, h.y, (ws.reach + ws.len * 1.5) * A, e => { if (!luchFit(e)) return; all.push(e); const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < ws.reach * A && inSight(s, e)) near.push([d, e]); });
+  near.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+  const T = near.slice(0, LUCH.look).map(([, e]) => {
+    const c = { e: e.id, x: e.x, y: e.y, r: e.r, type: e.type, ux: 0, uy: 0, d: 0, len: 0 };
+    shadeLie(s, ws, c);
+    let n = e.boss ? 3 : 0;   // a guardian's own share is worth three
+    for (const o of all) if (o !== e && inShade(c, o)) n++;
+    return [n, c];
+  });
+  while (L.length < ws.count) {
+    let best = null;
+    for (const p of T) if ((!best || p[0] > best[0]) && !L.some(c => c.ux * p[1].ux + c.uy * p[1].uy > Math.cos(LUCH.apart))) best = p;
+    if (!best) break;
+    L.push(best[1]);
+  }
+  return L;
+}
+function luchBite(s, ws, F) {
+  const h = s.hero, k0 = s.kills, hit = [], own = [];
+  F.k++; s.luchBeats++;
+  forEnemiesNear(s, h.x, h.y, (ws.reach + ws.len * 1.5) * s.stats.area + 30, e => {
+    if (!luchFit(e)) return;
+    if (F.L.some(c => c.e !== e.id && inShade(c, e))) hit.push(e); else if (F.L.some(c => c.e === e.id)) own.push(e);
+  });
+  for (const e of hit) { damageEnemy(s, e, ws.dmg, 0, 0, 0); shadeGrip(s, ws, e); }
+  for (const e of own) damageEnemy(s, e, ws.dmg * ws.own, 0, 0, 0);
+  s.luchBit += hit.length; s.luchBest = Math.max(s.luchBest, hit.length); s.luchKills += s.kills - k0;
+  s.events.push(hit.length ? 'luchbite' + F.k % 3 : 'luchtick');
+}
+function shadeGrip(s, ws, e) {   // claws out of the ground
+  if (!e.dead && !e.boss) { e.slowT = Math.max(e.slowT || 0, ws.grip); e.slowBy = 'shade'; }
+  if (s.fx.length < 220) addFx(s, { type: 'luchbite', x: e.x, y: e.y, r: e.r, k: e.id % 4, t: 0, life: 0.28 });
+}
+function shadesRun(s, w, ws, dt) {   // Театр теней: loose, they go round him and bite each foe once
+  const k0 = s.kills;
+  let n = 0;
+  for (const c of w.shades) {
+    const v = (c.id % 2 ? 1 : -1) * Math.PI / 2 * ws.turn / ws.walk * Math.sin(Math.PI * Math.min(1, c.t / ws.walk)) * dt, ux = c.ux - c.uy * v, uy = c.uy + c.ux * v, m = Math.hypot(ux, uy);   // slowly, faster, slowly
+    c.t += dt; c.d = Math.max(LUCH.near, c.d - ws.pull * dt); c.ux = ux / m; c.uy = uy / m; c.x = s.hero.x + c.ux * c.d; c.y = s.hero.y + c.uy * c.d;
+    forEnemiesNear(s, c.x + c.ux * c.len * 0.5, c.y + c.uy * c.len * 0.5, c.len * 0.5 + 34, e => {
+      if (e.luchR === c.id || !luchFit(e) || !inShade(c, e)) return;
+      e.luchR = c.id; n++;
+      damageEnemy(s, e, ws.dmg, c.ux, c.uy, 0); shadeGrip(s, ws, e);
+    });
+  }
+  if (n) { s.luchRan += n; s.luchKills += s.kills - k0; if (s.t - s.luchSnd > 0.12) { s.luchSnd = s.t; s.events.push('luchsnap'); } }
+  w.shades = w.shades.filter(c => c.t < ws.walk);
+  if (!w.shades.length) w.shades = null;
+}
 
 // Гусли-самогуды: w.tune {id, k the beat it is at, t s till that beat, dir which way the ring goes, n dancers at the last beat},
 // w.smokes {x, y, t, tick, r, life, id}. A dancer carries the tune's number (e.jigN), how long it is held yet (e.jigT, renewed on each
@@ -13941,6 +14037,8 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['luchN', 'luchCast', 'luchBeats', 'luchBit', 'luchRan', 'luchKills', 'luchBest']) s[k] = s[k] || 0;   // before the splinter (C319)
+  s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)

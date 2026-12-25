@@ -4397,6 +4397,48 @@ const META = {
   check('Лоскутница: с Портновской иглой и 85 здоровья; прошитый враг, пав, оставляет лоскут, непрошитый нет; из 20 лоскутов она бросает одеяло на четверых: пока летит, они идут, под ним стоят 3 с (элита вдвое меньше, страж не под ним), вытащенный свободен; павший под одеялом оставляет лоскут, а удары там вдвое больнее; троих мало, 19 лоскутов тоже; Страннику лоскутов нет; сохранение помнит одеяло',
     quiltT.start === 'needle/85' && quiltT.scrap === '1/scrap' && quiltT.quilt === 'quilt/true/0/quiltland/4/true/scrap/1/1/quiltoff/true/1/4' && quiltT.gone === 0 && quiltT.elite === '1,0/0/1/0' && quiltT.few === '0/0/20' && quiltT.other === '0/0' && quiltT.frail === 'true/true' && quiltT.save === '1/4/true'
       && quiltT.frames.split(',').every(v => v > 8) && quiltT.card === 3, JSON.stringify(quiltT));
+  // Лучина: a slime at 40 stands in the light, the two behind it (66) lie under its shadow: 10 a beat to each and they are held by
+  // the feet, the one that throws it is dazzled (stands still, bites nobody) and takes half; nobody at 130 is reached, and the lone one on the other side throws
+  // a second shadow on nobody. Four beats, and it goes out. The shadow swings round when the hero steps aside; it stays when its
+  // owner falls; two foes side by side don't both throw one; a guardian takes his half and is not slowed; with nobody near there is
+  // no flare. With Ванька-встанька it grows into Театр теней, whose shadows then go round the hero and bite each foe once
+  // (the plain one's go out with the light). A run loaded in mid-flare lights the splinter anew
+  const luchT = await game(() => {
+    const S = window.__sr, B = weaponStats('luchina', 1, 0), mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; g.weapons[0].cd = 0;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.riseT = 0; return e; };
+    const ev = [], step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; } };
+    const beats = (g, n) => { for (let i = 0, to = g.luchBeats + n; i < 600 && g.luchBeats < to; i++) step(g, 1); };
+    const lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => Math.abs(lost(e) - d) <= d * 0.1 + 1.5, r = {};
+    { const { g, w } = mk('luchina'), a = foe(g, 'slime', 40, 0), b = foe(g, 'slime', 66, 0), c = foe(g, 'slime', 66, 14), d = foe(g, 'slime', 130, 0), o = foe(g, 'slime', -50, -10);
+      step(g, 2); r.start = [w.luch.L.map(q => q.e === a.id ? 'a' : q.e === o.id ? 'o' : '?').join(''), g.luchCast, lost(b)].join('/');
+      beats(g, 1); r.first = [about(b, B.dmg), about(c, B.dmg), about(a, B.dmg * B.own), about(o, B.dmg * B.own), lost(d), b.slowBy, a.slowBy, d.slowT > 0].join();
+      beats(g, 3); r.end = [about(b, B.dmg * 4), w.luch === null, w.cd > B.cd * 0.9, g.luchN, g.luchBeats, g.luchBit, g.luchBest, !w.shades].join('/');
+      r.ev = ev.filter(e => /^luch/.test(e)).join('+'); }
+    { const { g, h, w } = mk('luchina'); w.st.count = 1; const a = foe(g, 'slime', 40, 0), b = foe(g, 'slime', 66, 0), c = foe(g, 'slime', 40, 36); beats(g, 1); const p = [lost(b) > 0, lost(c)]; h.x = a.x; h.y = a.y - 40; const b1 = lost(b); beats(g, 1); r.turn = [...p, lost(b) === b1, lost(c) > 0].join('/'); }
+    { const { g, w } = mk('luchina'), a = foe(g, 'slime', 40, 0), b = foe(g, 'slime', 66, 0); beats(g, 1); S.killEnemy(g, a); beats(g, 2); r.stays = [a.dead, w.luch.L[0].e, about(b, B.dmg * 3)].join('/'); }
+    { const { g, w } = mk('luchina'), L = [foe(g, 'slime', 40, 0), foe(g, 'slime', 41, 9), foe(g, 'slime', -60, 0)]; step(g, 2); r.apart = [w.luch.L.length, w.luch.L.some(q => q.e === L[2].id)].join('/'); }
+    { const run = cd => { const { g, h, w } = mk('luchina'), near = foe(g, 'skeleton', 8, 0), far = foe(g, 'skeleton', -50, 0); near.dmg = far.dmg = 5; far.speed = 40; w.st.dmg = 0; w.cd = cd; h.iframes = 0.1; const x = far.x; step(g, 60); return [h.hp === h.maxHp, Math.abs(far.x - x) < 3].join(); }; r.held = [run(0), run(9)].join('/'); }
+    { const { g } = mk('luchina'), b = foe(g, 'golem', 50, -10); g.hero.iframes = 1e9; beats(g, 1); r.boss = [!!b.boss, about(b, B.dmg * B.own), b.slowT > 0].join('/'); }
+    { const { g } = mk('luchina'); foe(g, 'slime', 110, 0); step(g, 90); r.none = [g.luchN, g.weapons[0].cd < 0.2].join('/'); }
+    { const { g } = mk('luchina'); foe(g, 'slime', 40, 0); foe(g, 'slime', 66, 0); beats(g, 2); const q = loadRun(JSON.parse(JSON.stringify(saveRun(g)))); step(q, 60); r.load = [q.luchN, q.luchBeats, q.enemies.every(e => lost(e) > 0), q.weapons[0].luch === null].join('/'); }
+    { const run = id => { const { g, w } = mk(id), E = weaponStats(id, 1, 0), at = a => foe(g, 'slime', Math.cos(a) * 74, Math.sin(a) * 74); foe(g, 'slime', 40, 0); const L = [0.5, 1, 1.5, 2.5, -0.5].map(at); w.st.count = 1; beats(g, E.bites); step(g, 1); const n = (w.shades || []).length, x0 = L.map(lost); step(g, 70);
+      return [n, L.map((e, i) => Math.round((lost(e) - x0[i]) / E.dmg * 5) / 5).join(' '), w.shades === null].join('/'); }; r.evo = [run('shadowplay'), run('luchina')].join(' | '); }
+    { const { g } = mk('luchina', 6), before = getEvolutions(g).map(e => e.id).join(); S.applyUpgrade(g, { kind: 'passive', id: 'vanka', level: 1 }); r.grow = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'luchina', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = [/^data:image/.test(S.renderer.iconURL('iLuchina', 3)), /^data:image/.test(S.renderer.iconURL('iShadowplay', 3)), S.renderer.sprite('luchina', 11).width, S.renderer.sprite('shadeface', 2).width].join();
+    return r;
+  });
+  check('Лучина: ближние враги отбрасывают тени от героя, тень четыре раза кусает всех, на кого легла, и держит за ноги; хозяин тени ослеплён, стоит, не кусается и получает половину; отошёл герой — тень повернулась; хозяин пал — тень осталась; двое рядом не бросают две тени; страж получает своё; с Ванькой-встанькой «Театр теней»: тени несутся вокруг героя и кусают каждого по разу',
+    JSON.stringify(luchT) === '{"start":"ao/2/0","first":"true,true,true,true,0,shade,dazzle,false","end":"true/true/true/1/4/8/2/true","ev":"luch+luchbite1+luchbite2+luchbite0+luchbite1+luchout","turn":"true/0/true/true","stays":"true/0/true","apart":"2/true","held":"true,true/false,false","boss":"true/true/false","none":"0/true","load":"2/5/true/false","evo":"1/1 1 1 1 0/true | 0/0 0 0 0 0/false","grow":"-/shadowplay","card":"Урон 10 → 14|Длина тени 60 → 76|Теней 2 → 3|Вспыхивает раз в 2,2 → 1,6 с|Урон 14 → 19 · Длина тени 76 → 90","icons":"true,true,19,21"}', JSON.stringify(luchT));
+
   // Гусли-самогуды: with six slimes about, the three nearest fall to dancing: they bite no one, are struck on each beat, harder
   // every time, and go round him one way at a distance (the next tune the other way); whoever stands by a dancer takes half
   // and is in the ring from the next beat; the one out of earshot is let be. After the last beat (twice as strong) they lie

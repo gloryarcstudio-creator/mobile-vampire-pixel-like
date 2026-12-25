@@ -485,6 +485,7 @@ namespace Twilight.Core
                 glasses = new List<Glass>(), glassT = 1, glassN = 0, glassEchoes = 0, glassHits = 0, glassKills = 0, glassBroke = 0,
                 vankaCd = CONFIG.hero.vanka.first, vankaN = 0, vankaSlaps = 0, vankaHits = 0, vankaKills = 0, vankaBest = 0, vankaShoves = 0,
                 soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,
+                luchN = 0, luchCast = 0, luchBeats = 0, luchBit = 0, luchRan = 0, luchKills = 0, luchBest = 0, luchSnd = -9,
                 gusN = 0, gusStamps = 0, gusDanced = 0, gusHits = 0, gusKills = 0, gusBest = 0, gusReek = 0,
                 needleN = 0, needleStitch = 0, needlePulls = 0, needlePulled = 0, needleKills = 0, needleBest = 0, needleHid = 0,
                 hareN = 0, hareHits = 0, hareKills = 0, hareBest = 0,

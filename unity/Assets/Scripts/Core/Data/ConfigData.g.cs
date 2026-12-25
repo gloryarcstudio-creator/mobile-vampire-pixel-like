@@ -2444,6 +2444,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+4 урона, сразу пляшут ещё двое", mod = new WNums { dmg = 4.0, count = 2.0 } },
                     },
                 } },
+                { "luchina", new WeaponDef
+                {
+                    name = "Лучина",
+                    icon = "iLuchina",
+                    kind = "luchina",
+                    max = 6.0,
+                    desc = "Лучина вспыхивает, и ближние враги отбрасывают длинные тени. Тени оживают и кусают всех, на кого легли. Беги вокруг, и тени пойдут за светом.",
+                    @base = new WNums { dmg = 10.0, cd = 2.2, count = 2.0, reach = 70.0, len = 60.0, bites = 4.0, beat = 0.32, own = 0.5, grip = 0.4 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+4 урона", mod = new WNums { dmg = 4.0 } },
+                        new WeaponDefLevel { text = "Тени длиннее", mod = new WNums { len = 16.0 } },
+                        new WeaponDefLevel { text = "Ещё одна тень", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "Вспыхивает чаще", mod = new WNums { cd = -0.6 } },
+                        new WeaponDefLevel { text = "+5 урона, тени ещё длиннее", mod = new WNums { dmg = 5.0, len = 14.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -3113,6 +3130,32 @@ namespace Twilight.Core
                         reek = 66.0,
                         choke = 12.0,
                         tick = 0.5,
+                    },
+                } },
+                { "shadowplay", new WeaponDef
+                {
+                    name = "Театр теней",
+                    icon = "iShadowplay",
+                    kind = "luchina",
+                    from = "luchina",
+                    needs = "vanka",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Пять длинных теней разом. А когда свет гаснет, они срываются с места и каруселью несутся вокруг героя, кусая всех на пути.",
+                    @base = new WNums
+                    {
+                        dmg = 24.0,
+                        cd = 1.2,
+                        count = 5.0,
+                        reach = 80.0,
+                        len = 84.0,
+                        bites = 4.0,
+                        beat = 0.3,
+                        own = 0.5,
+                        grip = 0.4,
+                        walk = 1.0,
+                        turn = 2.2,
+                        pull = 40.0,
                     },
                 } },
                 { "newbroom", new WeaponDef

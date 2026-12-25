@@ -2517,13 +2517,17 @@ namespace Twilight.Core
         public double smoke = double.NaN;
         public double reek = double.NaN;
         public double choke = double.NaN;
+        public double bites = double.NaN;
+        public double own = double.NaN;
+        public double grip = double.NaN;
+        public double walk = double.NaN;
         public double heap = double.NaN;
         public double clean = double.NaN;
         public double mendAt = double.NaN;
         public double mend = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "heap", "clean", "mendAt", "mend" };
+        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "bites", "own", "grip", "walk", "heap", "clean", "mendAt", "mend" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -2653,6 +2657,10 @@ namespace Twilight.Core
                     case "smoke": return smoke;
                     case "reek": return reek;
                     case "choke": return choke;
+                    case "bites": return bites;
+                    case "own": return own;
+                    case "grip": return grip;
+                    case "walk": return walk;
                     case "heap": return heap;
                     case "clean": return clean;
                     case "mendAt": return mendAt;
@@ -2785,6 +2793,10 @@ namespace Twilight.Core
                     case "smoke": smoke = value; return;
                     case "reek": reek = value; return;
                     case "choke": choke = value; return;
+                    case "bites": bites = value; return;
+                    case "own": own = value; return;
+                    case "grip": grip = value; return;
+                    case "walk": walk = value; return;
                     case "heap": heap = value; return;
                     case "clean": clean = value; return;
                     case "mendAt": mendAt = value; return;
