@@ -1627,6 +1627,25 @@ const WEAPONS = {
       { text: '+5 урона, тени ещё длиннее', mod: { dmg: 5, len: 14 } },
     ],
   },
+  // Золотой полоз: a golden snake comes out of the ground at the hero's feet and glides, `speed` fast, to the thickest knot of foes
+  // within `reach`: it lays its body round them in a ring `r` wide (the side towards the hero first), and as far as it lies none
+  // gets in or out, and those inside wade; whom it touches it grazes for `graze` of a blow. The ring closed, it bites its own tail and tightens: `squeeze`
+  // times, `beat` s apart, everyone inside takes `dmg`, +`each` for every other one there (`crowd` counted at most), and neither
+  // walks nor bites. Each one strangled feeds it: the next ring is `grow` wider, up to `cap` (a hungry turn costs it `thin` meals).
+  // Guardians can't be moved, but feel every squeeze. `count`: snakes at once. Змеиный царь (`charm`): whoever is in the ring stands
+  // and stares from the start; when it lets go, golden scales fly out of it `burst` far for `scale` of a blow
+  poloz: {
+    name: 'Золотой полоз', icon: 'iPoloz', kind: 'poloz', max: 6,
+    desc: 'Из земли выползает золотой змей, обвивает толпу кольцом и душит: никто не вырвется. С каждым задушенным он длиннее.',
+    base: { dmg: 16, cd: 1.7, count: 1, reach: 85, r: 27, speed: 210, squeeze: 3, beat: 0.28, each: 0.08, crowd: 14, graze: 0.3, grow: 0.6, cap: 12, thin: 4 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Кольцо шире', mod: { r: 5 } },
+      { text: 'Выползает чаще', mod: { cd: -0.6 } },
+      { text: 'Сжимает на раз больше', mod: { squeeze: 1 } },
+      { text: '+7 урона, кольцо ещё шире', mod: { dmg: 7, r: 5 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -1875,6 +1894,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Театр теней', icon: 'iShadowplay', kind: 'luchina', from: 'luchina', needs: 'vanka', evolved: true, max: 1,
     desc: 'Пять длинных теней разом. А когда свет гаснет, они срываются с места и каруселью несутся вокруг героя, кусая всех на пути.',
     base: { dmg: 24, cd: 1.2, count: 5, reach: 80, len: 84, bites: 4, beat: 0.3, own: 0.5, grip: 0.4, walk: 1, turn: 2.2, pull: 40 },
+  },
+  snaketsar: {
+    name: 'Змеиный царь', icon: 'iSnaketsar', kind: 'poloz', from: 'poloz', needs: 'horn', evolved: true, max: 1,
+    desc: 'Два змея в золотых рогах. Кто попал в кольцо, стоит заворожённый, а под конец во все стороны летит золотая чешуя.',
+    base: { dmg: 40, cd: 0.7, count: 2, reach: 95, r: 38, speed: 280, squeeze: 4, beat: 0.24, each: 0.08, crowd: 14, graze: 0.3, grow: 0.6, cap: 12, thin: 4, charm: 1, burst: 70, scale: 0.8 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,

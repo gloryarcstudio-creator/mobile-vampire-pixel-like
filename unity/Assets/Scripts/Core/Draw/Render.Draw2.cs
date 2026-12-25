@@ -621,6 +621,7 @@ namespace Twilight.Core
         drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawGusli(s, X, Y);   // Гусли-самогуды
         if (T(s.gusN)) gusliSmoke(s, X, Y);
+        if (T(s.snakeN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) snakeFore(s, X, Y);   // Золотой полоз
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
         if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
         if (T(s.dorN)) foreach (var f in s.fx) doorFx(s, f, X, Y);   // Элита-привратница
@@ -820,6 +821,7 @@ namespace Twilight.Core
             foreach (var p in s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
             foreach (var w in s.weapons) if (w.echoes != null) foreach (var c in w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
             foreach (var w in s.weapons) if (w.tune != null) light(gusliX(s, X), gusliY(s, Y), 26, 0.6);   // Гусли-самогуды
+            foreach (var w in s.weapons) if (w.snakes != null) snakeLight(s, w, X, Y, light);   // Золотой полоз
             foreach (var w in s.weapons) if (WEAPONS[w.id].kind == "luchina") luchLight(s, w, X, Y, light);   // Лучина
             if (s.tale != null) taleLight(s, X, Y, light);   // Сказочница
             foreach (var b in s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы

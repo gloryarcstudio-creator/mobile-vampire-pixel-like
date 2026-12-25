@@ -491,6 +491,7 @@ namespace Twilight.Core
                 beads = new List<Bead>(), beadCd = 0, beadRow = 0, beadN = 0, beadTrips = 0, beadFell = 0, beadKills = 0, beadBest = 0, beadGot = 0, beadMend = 0, beadEased = 0,
                 taleN = 0, taleBites = 0, taleBit = 0, taleBest = 0, taleBlown = 0, taleLured = 0, taleBonk = 0, taleKills = 0,
                 soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,
+                snakeSeq = 0, snakeN = 0, snakeRings = 0, snakeIn = 0, snakeKills = 0, snakeBest = 0, snakeGrazed = 0, snakeFlew = 0, snakeSnd = -9,
                 luchN = 0, luchCast = 0, luchBeats = 0, luchBit = 0, luchRan = 0, luchKills = 0, luchBest = 0, luchSnd = -9,
                 gusN = 0, gusStamps = 0, gusDanced = 0, gusHits = 0, gusKills = 0, gusBest = 0, gusReek = 0,
                 needleN = 0, needleStitch = 0, needlePulls = 0, needlePulled = 0, needleKills = 0, needleBest = 0, needleHid = 0,

@@ -2687,6 +2687,39 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+5 урона, тени ещё длиннее", mod = new WNums { dmg = 5.0, len = 14.0 } },
                     },
                 } },
+                { "poloz", new WeaponDef
+                {
+                    name = "Золотой полоз",
+                    icon = "iPoloz",
+                    kind = "poloz",
+                    max = 6.0,
+                    desc = "Из земли выползает золотой змей, обвивает толпу кольцом и душит: никто не вырвется. С каждым задушенным он длиннее.",
+                    @base = new WNums
+                    {
+                        dmg = 16.0,
+                        cd = 1.7,
+                        count = 1.0,
+                        reach = 85.0,
+                        r = 27.0,
+                        speed = 210.0,
+                        squeeze = 3.0,
+                        beat = 0.28,
+                        each = 0.08,
+                        crowd = 14.0,
+                        graze = 0.3,
+                        grow = 0.6,
+                        cap = 12.0,
+                        thin = 4.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+5 урона", mod = new WNums { dmg = 5.0 } },
+                        new WeaponDefLevel { text = "Кольцо шире", mod = new WNums { r = 5.0 } },
+                        new WeaponDefLevel { text = "Выползает чаще", mod = new WNums { cd = -0.6 } },
+                        new WeaponDefLevel { text = "Сжимает на раз больше", mod = new WNums { squeeze = 1.0 } },
+                        new WeaponDefLevel { text = "+7 урона, кольцо ещё шире", mod = new WNums { dmg = 7.0, r = 5.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -3382,6 +3415,37 @@ namespace Twilight.Core
                         walk = 1.0,
                         turn = 2.2,
                         pull = 40.0,
+                    },
+                } },
+                { "snaketsar", new WeaponDef
+                {
+                    name = "Змеиный царь",
+                    icon = "iSnaketsar",
+                    kind = "poloz",
+                    from = "poloz",
+                    needs = "horn",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Два змея в золотых рогах. Кто попал в кольцо, стоит заворожённый, а под конец во все стороны летит золотая чешуя.",
+                    @base = new WNums
+                    {
+                        dmg = 40.0,
+                        cd = 0.7,
+                        count = 2.0,
+                        reach = 95.0,
+                        r = 38.0,
+                        speed = 280.0,
+                        squeeze = 4.0,
+                        beat = 0.24,
+                        each = 0.08,
+                        crowd = 14.0,
+                        graze = 0.3,
+                        grow = 0.6,
+                        cap = 12.0,
+                        thin = 4.0,
+                        charm = 1.0,
+                        burst = 70.0,
+                        scale = 0.8,
                     },
                 } },
                 { "newbroom", new WeaponDef

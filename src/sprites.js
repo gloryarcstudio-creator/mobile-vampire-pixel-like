@@ -2951,6 +2951,54 @@ function mkShadeface(f) {   // 21×15: two slanting eyes and a jagged maw
   }
   return p;
 }
+// Золотой полоз (`snakeseg`, `snakehead`). SNAKE_SKIN: his gold, and the emerald of Змеиный царь with gold on it: [line, shade, body, light, shine, mark, mark's shade]
+const SNAKE_SKIN = [['#3a1c08', '#a8641a', '#e8a42a', '#ffd65a', '#fff6c0', '#c4481e', '#7e2a12'], ['#06241c', '#0f6a4a', '#1fae6c', '#62e29a', '#d8ffe0', '#ffc83a', '#b87818']];
+function mkSnakeSeg(f) {   // 0–5: the dark line round a link 2 … 7 across its half; then for each skin, plain, banded and marked links of the same sizes
+  const p = PF.create(17, 17);
+  if (f < 6) { const r = f + 3.2; for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) if (Math.hypot(x - 8, y - 8) < r) PF.px(p, x, y, '#1c0c10'); return p; }
+  const g = f - 6, r = g % 6 + 2.2, kind = Math.floor(g / 6) % 3, C = SNAKE_SKIN[Math.floor(g / 18)];
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) {
+    const u = (x - 8) / r, v = (y - 8) / r, d = Math.hypot(u, v); if (d >= 1) continue;
+    const lit = -u * 0.35 - v * 0.75 + (1 - d) * 0.35;
+    let c = lit > 0.62 ? 4 : lit > 0.3 ? 3 : lit > -0.28 ? 2 : 1;
+    if (kind && Math.abs(u) + Math.abs(v) < (kind === 2 ? 0.78 : 0.42) && c < 4) c = lit > -0.1 ? 5 : 6;
+    PF.px(p, x, y, C[c]);
+  }
+  return p;
+}
+function mkSnakeHead(f) {   // 16 ways round (0 to the right, on clockwise), the mouth shut and open, two skins; the second one has the golden horns
+  const p = PF.create(31, 31), a = f % 16 / 16 * Math.PI * 2, open = Math.floor(f / 16) % 2, king = f >= 32, C = SNAKE_SKIN[king ? 1 : 0], ca = Math.cos(a), sa = Math.sin(a), G = ['#8a5210', '#ffc83a', '#fff2b0'];
+  const W = [[-8, 4], [-6, 4.6], [-3, 6.6], [0, 6.9], [3, 5.6], [6, 4.1], [9, 3.4], [10.5, 2.2], [11, 0]];
+  const half = u => { for (let i = 1; i < W.length; i++) if (u <= W[i][0]) return u < W[0][0] ? 0 : W[i - 1][1] + (W[i][1] - W[i - 1][1]) * (u - W[i - 1][0]) / (W[i][0] - W[i - 1][0]); return 0; };
+  const at = (u, v) => [Math.round(15 + u * ca - v * sa), Math.round(15 + u * sa + v * ca)];
+  const horns = () => { for (const s of [-1, 1]) for (let i = 0; i <= 14; i++) { const q = i / 14, [x, y] = at(-2 - q * 8, s * (4 + Math.sin(q * 2.4) * 4.4)), up = Math.round(q * 5); if (i < 10) PF.px(p, x, y - up + 1, G[0]); PF.px(p, x, y - up, G[i > 9 ? 2 : 1]); if (i < 7) PF.px(p, x + 1, y - up, G[1]); } };
+  for (let y = 0; y < 31; y++) for (let x = 0; x < 31; x++) {
+    const X = x - 15, Y = y - 15, u = X * ca + Y * sa, v = -X * sa + Y * ca, w = half(u);
+    if (Math.abs(v) >= w) continue;
+    const e = v / w, lit = e * (sa * 0.35 - ca * 0.75) + (1 - Math.abs(e)) * 0.45;   // rounded across, lit from above and the left
+    let c = C[lit > 0.72 ? 3 : lit > -0.2 ? 2 : 1];
+    if (u < -1 && Math.abs(v) < 1.3 + (u + 8) * 0.12) c = C[5];
+    if (u > 2 && u < 7 && Math.abs(v) < 1.1) c = C[4];
+    if (open && u > 4 && Math.abs(v) < (u - 4) * 0.5) c = u > 7.5 ? '#e8486a' : '#7a1230';
+    PF.px(p, x, y, c);
+  }
+  for (const s of [-1, 1]) {
+    const [x, y] = at(2.4, s * 4.1);
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) PF.px(p, x + i - 1, y + j - 1, king ? '#ff5a3c' : '#1a0a12');
+    PF.px(p, x - 1, y - 1, '#ffffff'); if (king) PF.px(p, x, y, '#1a0a12');
+    if (open) { const [tx, ty] = at(9.4, s * 2.6); PF.px(p, tx, ty, '#ffffff'); PF.px(p, tx, ty + 1, '#ffffff'); }
+    else { const [nx, ny] = at(9, s * 1.6); PF.px(p, nx, ny, C[0]); }
+  }
+  PF.outline(p, { ink: C[0], amount: 0.9 });
+  if (king) horns();
+  return p;
+}
+function snakeIcon(p, k) {
+  const C = SNAKE_SKIN[k], ball = (x, y, r, m) => { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j); if (d < r) PF.px(p, x + i, y + j, m && d < 1.1 ? C[5] : j < -r * 0.4 ? C[3] : j > r * 0.45 ? C[1] : C[2]); else if (d < r + 0.9 && !PF.get(p, x + i, y + j)) PF.px(p, x + i, y + j, C[0]); } };
+  for (let i = 0; i <= 26; i++) { const a = -0.6 + i / 26 * 5.9; ball(Math.round(7 + Math.cos(a) * 5), Math.round(10 + Math.sin(a) * 3.6), Math.min(2.2, 1.1 + i * 0.1), i % 5 === 2); }
+  for (const [y, x0, x1] of [[4, 9, 12], [5, 8, 13], [6, 8, 13], [7, 8, 13], [8, 9, 12], [9, 10, 11]]) for (let x = x0; x <= x1; x++) PF.px(p, x, y, x === x0 || x === x1 ? C[1] : y < 6 ? C[3] : C[2]);
+  for (const [x, y, c] of [[8, 4, C[0]], [13, 4, C[0]], [9, 3, C[0]], [10, 3, C[0]], [11, 3, C[0]], [12, 3, C[0]], [7, 5, C[0]], [7, 6, C[0]], [14, 5, C[0]], [14, 6, C[0]], [7, 7, C[0]], [14, 7, C[0]], [9, 6, '#1a0a12'], [12, 6, '#1a0a12'], [9, 5, '#ffffff'], [12, 5, '#ffffff'], [10, 4, C[5]], [11, 4, C[5]], [10, 10, '#e8364a'], [10, 11, '#e8364a'], [9, 12, '#e8364a'], [11, 12, '#e8364a']]) PF.px(p, x, y, c);
+}
 function mkLuchina(f) {
   const p = PF.create(19, 26), evo = f >= 6, k = f % 6;
   if (!evo) {
@@ -3552,6 +3600,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iPoloz: p => { snakeIcon(p, 0); },   // Золотой полоз: a golden snake wound in a ring, its head over its tail
+  iSnaketsar: p => { snakeIcon(p, 1); for (const [x, y, c] of [[8, 4, 1], [8, 3, 1], [7, 2, 0], [7, 1, 2], [13, 4, 1], [13, 3, 1], [14, 2, 0], [14, 1, 2]]) PF.px(p, x, y, ['#b87818', '#ffc83a', '#fff2b0'][c]); },   // Змеиный царь: with his golden horns
   iShadowplay: p => {   // Театр теней: a lit screen, and on it the shadow of two hands that make a wolf's head
     for (let y = 0; y < 15; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7); if (d < 7.7) PF.px(p, x, y, d > 6.6 ? '#a860f0' : d > 5.2 ? '#e4c0ff' : '#fbf0ff'); }
     for (const [x, y, w] of [[4, 2, 1], [6, 2, 1], [4, 3, 2], [6, 3, 2], [4, 4, 5], [3, 5, 8], [3, 6, 11], [3, 7, 10], [3, 8, 6], [3, 9, 9], [3, 10, 8], [4, 11, 4], [4, 12, 4], [4, 13, 5], [4, 14, 5], [4, 15, 5]]) for (let i = 0; i < w; i++) PF.px(p, x + i, y, '#1c0c38');
@@ -9873,6 +9923,7 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  snakeseg: { n: 42, make: mkSnakeSeg }, snakehead: { n: 64, make: mkSnakeHead },   // Золотой полоз and Змеиный царь
   luchina: { n: 12, make: mkLuchina },   // Лучина (0 the ember, 1–5 alight) and Театр теней's candlestick (6 snuffed, 7–11 alight)
   shadeface: { n: 3, make: mkShadeface },   // …the face burning in a living shadow: grinning, gaping, as it bites
   gusli: { n: 6, make: mkGusli },   // Гусли-самогуды (0–2) and Дым коромыслом (3–5): silent, and the strings ringing by turns

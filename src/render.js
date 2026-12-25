@@ -1308,6 +1308,79 @@ function createRenderer(canvas) {
     const [fx, fy] = at(0.52, (cut[6][0] + cut[6][1]) / 2);   // the face, always upright, half way along, where it is seen
     spr('shadeface', snap > 0.45 ? 2 : shut > 0.24 ? 0 : 1, fx, fy, ux > 0, false, a);
   }
+  // Золотой полоз (snakeStep in core.js). `snakeLinks`: his body from the tail to the head, each link [x, y, how thick, its mark, in front of those in
+  // the ring]; while he strangles, the coils lie one on another, the later the higher. `snakeBody` draws the far half (`fore` false, under the crowd) or the near one
+  const SNAKE_LINK = 3.4, SNAKE_COILS = 2.6;
+  function snakeLinks(S, X, Y) {
+    const L = [], ring = Math.PI * 2 * S.R * PPU, full = ring + 16, tight = S.st === 'squeeze' || S.st === 'dive', dive = S.st === 'dive' ? Math.min(1, S.t / SNAKE.dive) : 0;
+    const rr = Math.max(5, S.rr * PPU * (1 - dive * 0.7)), cut = tight ? Math.min(full, SNAKE_COILS * Math.PI * 2 * rr) * (1 - dive) : full, n = Math.floor(cut / SNAKE_LINK), out = S.d * PPU;
+    for (let i = n; i >= 1; i--) {
+      const b = i * SNAKE_LINK;
+      let x, y, z = 0, fore = false;
+      if (tight) { const a = S.a0 - S.dir * b / rr, c = (cut - b) / (Math.PI * 2 * rr); z = c * 7 * (1 - dive); x = X(S.cx) + Math.cos(a) * (rr - c); y = Y(S.cy) + Math.sin(a) * (rr - c) + 5 + dive * 4; fore = Math.sin(a) > 0; }
+      else { if (b > out) continue; const [u, v] = snakeWay(S, S.d - b / PPU); x = X(u); y = Y(v) + 5; fore = S.st === 'ring' && S.d - b / PPU > S.len && v > S.cy; }
+      const back = b / full, wave = S.st === 'squeeze' ? Math.max(0, 1 - Math.abs(back - (S.t * 1.7) % 1.3) * 14) : 0;   // what he swallowed runs down him
+      L.push([x, y - z, Math.max(0, Math.min(5, (back > 0.62 ? (1 - back) / 0.38 * 3.4 : 3.4) + (b < 14 ? -0.6 : 0) + wave * 1.6 - dive * 1.5)), i % 6 === 0 ? 2 : i % 6 === 3 ? 1 : 0, fore]);
+    }
+    return L;
+  }
+  function snakeBody(s, w, S, X, Y, fore) {
+    const king = WEAPONS[w.id].evolved ? 18 : 0, L = snakeLinks(S, X, Y).filter(p => p[4] === fore && p[0] > -10 && p[1] > -10 && p[0] < W + 10 && p[1] < H + 10);
+    for (const [x, y, r] of L) spr('snakeseg', Math.round(r), x, y);
+    for (const [x, y, r, m] of L) spr('snakeseg', 6 + king + m * 6 + Math.round(r), x, y);
+  }
+  function snakeHeadAt(S, X, Y) {   // [x, y, which way it looks, in front]
+    if (S.st === 'go' || S.st === 'ring') { const [u, v] = snakeWay(S, S.d), [p, q] = snakeWay(S, Math.max(0, S.d - 2)); return [X(u), Y(v) + 4, Math.atan2(v - q, u - p), S.st === 'go' || v > S.cy]; }
+    const dive = S.st === 'dive' ? Math.min(1, S.t / SNAKE.dive) : 0, rr = Math.max(5, S.rr * PPU * (1 - dive * 0.7)), cut = Math.min(Math.PI * 2 * S.R * PPU + 16, SNAKE_COILS * Math.PI * 2 * rr) * (1 - dive), c = cut / (Math.PI * 2 * rr);
+    return [X(S.cx) + Math.cos(S.a0) * (rr - c), Y(S.cy) + Math.sin(S.a0) * (rr - c) + 4 - c * 7 * (1 - dive) + dive * 6, S.a0 + S.dir * (Math.PI / 2 + 0.5), true];
+  }
+  function snakeGround(s, X, Y) {   // his holes in the ground, the shadow of him, the half of the ring that lies behind the crowd
+    for (const w of s.weapons) if (w.snakes) for (const S of w.snakes) {
+      const king = WEAPONS[w.id].evolved, k = S.st === 'go' ? Math.min(1, S.t / 0.12) : S.st === 'ring' ? Math.max(0, 1 - S.t / 0.7) : 0;
+      if (k > 0) { pxEllipse(l, X(S.hx), Y(S.hy) + 8, Math.round(9 * k), Math.max(1, Math.round(4 * k)), 'rgba(52,30,14,0.85)'); pxEllipse(l, X(S.hx), Y(S.hy) + 8, Math.round(6 * k), Math.max(1, Math.round(2.4 * k)), '#140a10'); }
+      if (S.st === 'dive') { const q = Math.min(1, S.t / SNAKE.dive), z = Math.sin(Math.PI * Math.min(1, q * 1.3)); if (z > 0) pxEllipse(l, X(S.cx), Y(S.cy) + 8, Math.round(4 + 9 * z), Math.max(1, Math.round(2 + 4 * z)), '#1c1014'); }
+      if (S.st !== 'go') {   // the ground he has marked off glows
+        const q = S.st === 'ring' ? Math.min(1, Math.max(0, S.d - S.len) / (Math.PI * 2 * S.R)) : S.st === 'dive' ? Math.max(0, 1 - S.t / 0.2) : 1, R = S.rr * PPU;
+        l.fillStyle = king ? `rgba(74,255,170,${(0.13 * q).toFixed(3)})` : `rgba(255,206,84,${(0.13 * q).toFixed(3)})`; l.beginPath(); l.ellipse(X(S.cx), Y(S.cy) + 5, R, R, 0, 0, Math.PI * 2); l.fill();
+        if (king && S.st === 'ring') for (let i = 0; i < 3; i++) { const z = (s.t * 0.9 + i / 3) % 1; l.globalAlpha = 0.5 * q * (1 - z); l.strokeStyle = '#ffe27a'; l.lineWidth = 1; l.beginPath(); l.ellipse(X(S.cx), Y(S.cy) + 5, R * z, R * z, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1; }   // his spell
+      }
+      snakeBody(s, w, S, X, Y, false);
+      const [x, y, a, fore] = snakeHeadAt(S, X, Y);
+      if (!fore) snakeHeadDraw(s, S, x, y, a, king);
+    }
+  }
+  function snakeHeadDraw(s, S, x, y, a, king) {
+    const dive = S.st === 'dive' ? S.t / SNAKE.dive : 0, open = S.st === 'go' ? Math.floor(s.t * 9) % 2 : S.st === 'squeeze' ? 1 : 0, f = ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16;
+    if (dive > 0.75) return;
+    if (!open && Math.floor(s.t * 7) % 3) for (let i = 0; i < 5; i++) { const c = Math.cos(a), d = Math.sin(a), u = 11 + i; l.fillStyle = '#e8364a'; if (i < 3) l.fillRect(Math.round(x + c * u), Math.round(y + d * u), 1, 1); else for (const m of [-1, 1]) l.fillRect(Math.round(x + c * u - d * m * (i - 2)), Math.round(y + d * u + c * m * (i - 2)), 1, 1); }   // the forked tongue
+    spr('snakehead', (king ? 32 : 0) + open * 16 + f, x, y);
+  }
+  function snakeFore(s, X, Y) {   // the near half of the ring, the head, and what flies about
+    for (const w of s.weapons) if (w.snakes) for (const S of w.snakes) {
+      const king = WEAPONS[w.id].evolved, [x, y, a, fore] = snakeHeadAt(S, X, Y);
+      snakeBody(s, w, S, X, Y, true);
+      if (fore) snakeHeadDraw(s, S, x, y, a, king);
+      if (S.st === 'dive' || S.st === 'go' && S.t < 0.35) {   // clods of earth
+        const q = S.st === 'dive' ? S.t / SNAKE.dive : S.t / 0.35, cx = X(S.st === 'dive' ? S.cx : S.hx), cy = Y(S.st === 'dive' ? S.cy : S.hy) + 8;
+        for (let i = 0; i < 9; i++) { const v = i * 2.4 + S.id, d = 4 + q * (9 + hash(i, S.id) * 9); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = i % 3 ? '#6a4422' : '#9a6a34'; l.fillRect(Math.round(cx + Math.cos(v) * d), Math.round(cy + Math.sin(v) * d * 0.5 - Math.sin(Math.PI * q) * (8 + hash(i, 3) * 8)), i % 2 + 1, i % 2 + 1); }
+        l.globalAlpha = 1;
+      }
+    }
+    for (const f of s.fx) {
+      if (f.type === 'snakesqueeze') {   // a jerk of the ring: short strokes run in from it
+        const q = f.t / f.life, R = f.r * PPU + 14;
+        l.globalAlpha = 1 - q; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + f.n, d = R - q * 9; for (let j = 0; j < 4; j++) { l.fillStyle = j ? '#ffd65a' : '#ffffff'; l.fillRect(Math.round(X(f.x) + Math.cos(a) * (d + j)), Math.round(Y(f.y) + 3 + Math.sin(a) * (d + j)), 1, 1); } }
+        l.globalAlpha = 1;
+      } else if (f.type === 'snakescales') {   // Змеиный царь: golden scales every way
+        const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), R = f.r * PPU;
+        l.globalCompositeOperation = 'lighter'; glow(X(f.x), Y(f.y), 18 + R * e, 'rgba(255,214,90,A)', 0.5 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4;
+        for (let i = 0; i < 40; i++) { const a = i * 2.39996, d = R * e * (0.55 + 0.45 * hash(i, 7)), x = Math.round(X(f.x) + Math.cos(a) * d), y = Math.round(Y(f.y) + Math.sin(a) * d), z = Math.floor(q * 14 + i) % 3; l.fillStyle = '#8a5210'; l.fillRect(x - 1, y, 3, 2); l.fillStyle = z ? '#ffc83a' : '#fff2b0'; l.fillRect(x - (z === 1 ? 1 : 0), y - 1, z === 1 ? 3 : 2, 2); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
+  function snakeLight(s, w, X, Y, light) { for (const S of w.snakes) { if (S.st === 'go') { const [x, y] = snakeHeadAt(S, X, Y); light(x, y, 34, 0.8); } else light(X(S.cx), Y(S.cy), S.rr * PPU + 26, 0.8 * (S.st === 'dive' ? Math.max(0, 1 - S.t / SNAKE.dive) : 1)); } }
   const luchHeld = (s, w) => { const h = s.hero, up = w.luch ? Math.min(1, w.luch.t / 0.12) : 0; return [(h.facing < 0 ? -1 : 1) * (WEAPONS[w.id].evolved ? 15 : 11), -9 - Math.round(up * 7) + Math.round(Math.sin(s.t * 2.6))]; };   // aloft while it burns
   function luchGround(s, X, Y) {   // the light on the ground, and the shadows it throws
     const h = s.hero;
@@ -1855,7 +1928,7 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_SPECKS = { dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], coil: ['#ffe48a', '#d09a2c'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
   const SLOW_RING = { dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
@@ -7596,6 +7669,7 @@ function createRenderer(canvas) {
     }
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
+    if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -10290,6 +10364,7 @@ function createRenderer(canvas) {
     drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
     if (!s.over && !(s.shaft && s.shaft.ride)) drawGusli(s, X, Y);   // Гусли-самогуды
     if (s.gusN) gusliSmoke(s, X, Y);
+    if (s.snakeN && !s.over && !(s.shaft && s.shaft.ride)) snakeFore(s, X, Y);   // Золотой полоз
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
@@ -10485,6 +10560,7 @@ function createRenderer(canvas) {
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
+        for (const w of s.weapons) if (w.snakes) snakeLight(s, w, X, Y, light);   // Золотой полоз
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         if (s.tale) taleLight(s, X, Y, light);   // Сказочница
         for (const b of s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы

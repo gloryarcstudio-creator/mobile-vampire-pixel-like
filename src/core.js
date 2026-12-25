@@ -108,6 +108,7 @@ function createGame(seed, opts = {}) {
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    snakeSeq: 0, snakeN: 0, snakeRings: 0, snakeIn: 0, snakeKills: 0, snakeBest: 0, snakeGrazed: 0, snakeFlew: 0, snakeSnd: -9,   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed, struck by the scales
     luchN: 0, luchCast: 0, luchBeats: 0, luchBit: 0, luchRan: 0, luchKills: 0, luchBest: 0, luchSnd: -9,   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
     gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
@@ -3025,7 +3026,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -10143,6 +10144,7 @@ function weaponSystem(s, dt0) {
       case 'needle': needleAct(s, w, ws, dt); break;
       case 'gusli': gusliAct(s, w, ws, dt); break;
       case 'luchina': luchinaAct(s, w, ws, dt); break;
+      case 'poloz': polozAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -10886,6 +10888,139 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Золотой полоз: w.snakes, those out now; w.fat how many meals it carries. A snake {id, st 'go' (to the ring) → 'ring' (laying it) → 'squeeze' →
+// 'dive', t s in that, hx, hy where it came out, cx, cy the middle of the ring, R how wide it lies, a0 where on it the head comes in, dir which way
+// round, len how long the way there is, d how far the head has gone, rr how wide the ring is now, k squeezes done, n how many are in it}. The way
+// there is a curve that runs into the ring along it (snakeWay), so the whole body is known from `d` alone. A foe a snake has grazed carries its
+// number (e.snakeG); one held or charmed stands dazzled (e.luchT). `half`: how thick the body is; `turn`: the head comes in so many rad before the
+// side towards the hero; `look`: so many of the nearest are tried as the middle; `tight`: how wide the last coil is, `room` for each caught
+const SNAKE = { half: 4, turn: 0.9, look: 20, tight: 8, room: 1.6, dive: 0.45, bite: 9 };
+const snakeFair = o => swordFair(o) && !o.prop && o.state !== 'hide' && o.state !== 'sky';
+const snakeWide = (s, w, ws) => (ws.r + Math.min(ws.cap, (w.fat || 0) * ws.grow)) * s.stats.area;
+function snakeWay(S, d) {   // where on its way it is after `d`
+  if (d < S.len) {
+    const q = Math.max(0, d / S.len), p = 1 - q, ex = S.cx + Math.cos(S.a0) * S.R, ey = S.cy + Math.sin(S.a0) * S.R, k = S.R * 1.25, mx = ex + Math.sin(S.a0) * S.dir * k, my = ey - Math.cos(S.a0) * S.dir * k;
+    return [p * p * S.hx + 2 * p * q * mx + q * q * ex, p * p * S.hy + 2 * p * q * my + q * q * ey];
+  }
+  const a = S.a0 + S.dir * (d - S.len) / S.R;
+  return [S.cx + Math.cos(a) * S.R, S.cy + Math.sin(a) * S.R];
+}
+function polozAct(s, w, ws, dt) {
+  if (w.snakes) {
+    for (const S of w.snakes) snakeStep(s, w, ws, S, dt);
+    w.snakes = w.snakes.filter(S => S.st !== 'gone');
+    if (!w.snakes.length) { w.snakes = null; w.cd = ws.cd * s.stats.cd; }
+    return;
+  }
+  if ((w.cd -= dt) > 0) return;
+  const L = snakePick(s, w, ws), h = s.hero;
+  if (!L.length) { w.cd = 0.15; return; }
+  w.snakes = L.map(([cx, cy], i) => {
+    const id = ++s.snakeSeq, dir = id % 2 ? 1 : -1, R = snakeWide(s, w, ws), a0 = Math.atan2(h.y - cy, h.x - cx) - dir * SNAKE.turn;
+    const S = { id, st: 'go', t: 0, hx: h.x, hy: h.y, cx, cy, R, a0, dir, len: 1, d: 0, rr: R, k: 0, n: 0 };
+    let [x, y] = [h.x, h.y], sum = 0;
+    for (let q = 1; q <= 8; q++) { S.len = 1; const [X, Y] = snakeWay(S, q / 8 - 1e-9); sum += Math.hypot(X - x, Y - y); x = X; y = Y; }
+    S.len = Math.max(10, sum); s.snakeN++;
+    return S;
+  });
+  s.events.push('snakeout');
+}
+// the middle of the ring: where it would hold the most (a guardian counts for three), and of two alike the nearer
+function snakePick(s, w, ws) {
+  const h = s.hero, R = snakeWide(s, w, ws), near = [], all = [], L = [];
+  forEnemiesNear(s, h.x, h.y, ws.reach * s.stats.area + R, e => { if (!snakeFair(e)) return; all.push(e); const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < ws.reach * s.stats.area && inSight(s, e)) near.push([d, e]); });
+  near.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+  while (L.length < ws.count) {
+    let best = -1e9, bx = 0, by = 0;
+    for (const [d, c] of near.slice(0, SNAKE.look)) {
+      let n = 0, x = 0, y = 0;
+      for (const o of all) if (Math.hypot(o.x - c.x, o.y - c.y) < R * 0.9 && !L.some(p => Math.hypot(o.x - p[0], o.y - p[1]) < R)) { n++; x += o.x; y += o.y; }
+      if (!n || L.some(p => Math.hypot(c.x - p[0], c.y - p[1]) < R * 1.6)) continue;
+      const v = n + (c.boss ? 3 : 0) - d * 0.02;
+      if (v > best) { best = v; bx = x / n; by = y / n; }
+    }
+    if (best === -1e9) break;
+    const dx = h.x - bx, dy = h.y - by, d = Math.hypot(dx, dy) || 1, m = Math.min(10, d * 0.2);   // a little ahead of them: they are after him
+    L.push([bx + dx / d * m, by + dy / d * m]);
+  }
+  return L;
+}
+function snakeStep(s, w, ws, S, dt) {
+  S.t += dt;
+  if (S.st === 'go' || S.st === 'ring') {
+    S.d += ws.speed * dt;
+    const round = Math.min(Math.PI * 2, (S.d - S.len) / S.R), [x, y] = snakeWay(S, Math.min(S.d, S.len + Math.PI * 2 * S.R));
+    if (S.st === 'go' && round > 0) { S.st = 'ring'; S.t = 0; s.events.push('snakering'); }
+    forEnemiesNear(s, x, y, SNAKE.bite + 12, e => { if (snakeFair(e) && Math.hypot(e.x - x, e.y - y) < SNAKE.bite + e.r) snakeGraze(s, ws, S, e); });
+    if (S.st === 'go') return;
+    S.n = 0;
+    forEnemiesNear(s, S.cx, S.cy, S.R + 26, e => {
+      if (!snakeFair(e)) return;
+      const ex = e.x - S.cx, ey = e.y - S.cy, d = Math.hypot(ex, ey) || 1, in_ = d < S.R;
+      if (in_) { S.n++; snakeHold(e, ws.charm); }
+      const a = ((Math.atan2(ey, ex) - S.a0) * S.dir % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
+      if (a > round) return;   // not laid there yet
+      const lim = in_ ? S.R - e.r * 0.7 - SNAKE.half : S.R + e.r * 0.7 + SNAKE.half;
+      if (in_ ? d <= lim : d >= lim) return;
+      if (!e.boss) { const m = Math.max(1, lim) / d; e.x = S.cx + ex * m; e.y = S.cy + ey * m; }
+      snakeGraze(s, ws, S, e);
+    });
+    if (round < Math.PI * 2) return;
+    S.t = 0; s.snakeRings++; s.snakeIn += S.n; s.snakeBest = Math.max(s.snakeBest, S.n);
+    if (S.n) { S.st = 'squeeze'; s.events.push('snakebite'); } else snakeOff(s, w, ws, S);   // they have all slipped out: it goes hungry
+    return;
+  }
+  if (S.st === 'squeeze') {
+    const j = Math.min(ws.squeeze, S.t / ws.beat), q = Math.min(1, (j - Math.floor(j)) * 2.2), u = (Math.min(ws.squeeze, Math.floor(j)) + q * q * (3 - 2 * q)) / ws.squeeze;   // it tightens by jerks
+    const end = Math.min(S.R * 0.7, SNAKE.tight + SNAKE.room * Math.sqrt(S.n) * 2), L = [];
+    S.rr = S.R + (end - S.R) * Math.min(1, u);
+    forEnemiesNear(s, S.cx, S.cy, S.R + 10, e => {
+      if (!snakeFair(e)) return;
+      const ex = e.x - S.cx, ey = e.y - S.cy, d = Math.hypot(ex, ey) || 1, lim = Math.max(1, S.rr - e.r * 0.5);
+      if (d > S.R + (e.boss ? e.r : 0)) return;
+      L.push(e);
+      if (e.boss) return;
+      snakeHold(e, true);
+      if (d > lim) { e.x = S.cx + ex / d * lim; e.y = S.cy + ey / d * lim; }
+    });
+    S.n = L.length;
+    if (S.t < ws.beat * (S.k + 1)) return;
+    S.k++;
+    const k0 = s.kills, dmg = ws.dmg * (1 + ws.each * Math.min(ws.crowd, Math.max(0, L.length - 1)));
+    for (const e of L) damageEnemy(s, e, dmg, 0, 0, 0);
+    const got = s.kills - k0;
+    s.snakeKills += got; w.ate = (w.ate || 0) + got;
+    addFx(s, { type: 'snakesqueeze', x: S.cx, y: S.cy, r: S.rr, n: S.k, t: 0, life: 0.3 });
+    s.events.push('snakecrunch' + (S.k - 1) % 3);
+    if (S.k >= ws.squeeze || L.length === got) snakeOff(s, w, ws, S);
+    return;
+  }
+  if (S.t >= SNAKE.dive) S.st = 'gone';
+}
+function snakeHold(e, still) {   // `still`: it stands and bites nobody; while the ring is being laid those inside only wade
+  if (e.boss) return;
+  if (still) e.luchT = 0.1;
+  e.slowT = Math.max(e.slowT || 0, 0.1); e.slowBy = 'coil';
+}
+function snakeGraze(s, ws, S, e) {   // once by each snake
+  if (e.snakeG === S.id) return;
+  e.snakeG = S.id; s.snakeGrazed++;
+  damageEnemy(s, e, ws.dmg * ws.graze, 0, 0, 0);
+  if (s.t - s.snakeSnd > 0.09) { s.snakeSnd = s.t; s.events.push('snakegraze'); }
+}
+function snakeOff(s, w, ws, S) {   // back into the ground, fed or not
+  const ate = w.ate || 0, top = Math.ceil(ws.cap / ws.grow), fat = w.fat || 0;
+  S.st = 'dive'; S.t = 0; w.ate = 0;
+  w.fat = ate ? Math.min(top, fat + ate) : Math.max(0, fat - ws.thin);
+  s.events.push(w.fat > fat ? 'snakefed' : 'snakedive');
+  if (!ws.burst) return;
+  const k0 = s.kills, B = ws.burst * s.stats.area;
+  forEnemiesNear(s, S.cx, S.cy, B + 10, e => { if (snakeFair(e) && Math.hypot(e.x - S.cx, e.y - S.cy) < B + e.r) { const x = e.x - S.cx, y = e.y - S.cy, d = Math.hypot(x, y) || 1; s.snakeFlew++; damageEnemy(s, e, ws.dmg * ws.scale, x / d, y / d, 60); } });
+  s.snakeKills += s.kills - k0;
+  addFx(s, { type: 'snakescales', x: S.cx, y: S.cy, r: B, t: 0, life: 0.5 });
+  s.events.push('snakeburst');
+}
 
 // Лучина: w.luch {id, t s since it flared, k beats gone, L the shadows}, a shadow {e its owner's id (0: it has fallen and the shadow
 // stays), x, y, r, type, ux, uy the way it lies, d how far from the light, len}; w.shades (Театр теней): those on the run, the
@@ -14874,6 +15009,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['snakeSeq', 'snakeN', 'snakeRings', 'snakeIn', 'snakeKills', 'snakeBest', 'snakeGrazed', 'snakeFlew']) s[k] = s[k] || 0; s.snakeSnd = s.snakeSnd ?? -9;   // before the golden snake (C328)
   for (const k of ['luchN', 'luchCast', 'luchBeats', 'luchBit', 'luchRan', 'luchKills', 'luchBest']) s[k] = s[k] || 0;   // before the splinter (C319)
   s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)

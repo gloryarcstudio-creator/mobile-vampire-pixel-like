@@ -19,36 +19,37 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "irisgulp0", "irisgulp1", "irisgulp2", "irisplop0", "irisplop1", "irisplop2", "frogcroak0", "frogcroak1",
-            "frogcroak2", "frogback", "clothdish0", "clothdish1", "clothdish2", "clothsit", "clothmunch0", "clothmunch1",
-            "clothmunch2", "clothgrab0", "clothgrab1", "clothgrab2", "mimecut", "mimeting", "mimewaltz0", "mimewaltz1",
-            "mimewaltz2", "gatechip", "doorin", "doorout", "beadslip0", "beadslip1", "beadslip2", "beadget0",
-            "beadget1", "beadget2", "talebite", "talesnap", "taleflap", "talehop", "luchbite0", "luchbite1",
-            "luchbite2", "luchtick", "luchsnap", "pilehit0", "pilehit1", "pilehit2", "pilemore", "ferntwine",
-            "fernbloom0", "fernbloom1", "fernbloom2", "castlehop", "castlecrush", "hutstep", "hutkick", "huthop",
-            "matknock", "matburst", "vankatock", "vankahit", "vankahit2", "solokick", "jig0", "jig1",
-            "jig2", "jig3", "jig4", "jig5", "jig6", "jig7", "cometmote", "comethit",
-            "salset", "salup", "salburst0", "salburst1", "salburst2", "salhit", "goosehit", "bkhhit",
-            "toybump", "yokehit", "scrap", "needlein", "swordswing", "swordhit", "swordclang", "smanroll",
-            "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump", "glasshit", "harehit", "seinegrab",
-            "seinehum", "veil", "harvcut", "augerbite", "crownshot", "crownsplit", "lassogo", "lassospin",
-            "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble", "stakehit", "skate", "jetfoe",
-            "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot",
-            "saplit", "sapplant", "saptrip", "restless", "temper", "gyrechip", "gyrebreak", "ravendive",
-            "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup", "conethrow", "conebounce", "conerest",
-            "blast", "twang", "soulin", "flint", "millcrush", "pendcut", "pendswing", "twinpop",
-            "sagedouble", "ram", "beego", "bsting", "salamander", "hit", "crithit", "kill",
-            "powder", "gem", "shoot", "coin", "rune", "runeburst", "flare", "zap",
-            "cast", "castup", "draw", "loose", "throw", "bite", "leap", "pounce",
-            "cut", "clank", "crush", "strew", "cattrip", "zodstar1", "zodstar2", "zodstar3",
-            "zodstar4", "propbreak", "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp",
-            "dewsnap", "reap", "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns",
-            "gust", "blowoff", "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish",
-            "allyshot", "vinelatch", "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip",
-            "fright"
+            "snakecrunch0", "snakecrunch1", "snakecrunch2", "snakegraze", "snakering", "snakebite", "irisgulp0", "irisgulp1",
+            "irisgulp2", "irisplop0", "irisplop1", "irisplop2", "frogcroak0", "frogcroak1", "frogcroak2", "frogback",
+            "clothdish0", "clothdish1", "clothdish2", "clothsit", "clothmunch0", "clothmunch1", "clothmunch2", "clothgrab0",
+            "clothgrab1", "clothgrab2", "mimecut", "mimeting", "mimewaltz0", "mimewaltz1", "mimewaltz2", "gatechip",
+            "doorin", "doorout", "beadslip0", "beadslip1", "beadslip2", "beadget0", "beadget1", "beadget2",
+            "talebite", "talesnap", "taleflap", "talehop", "luchbite0", "luchbite1", "luchbite2", "luchtick",
+            "luchsnap", "pilehit0", "pilehit1", "pilehit2", "pilemore", "ferntwine", "fernbloom0", "fernbloom1",
+            "fernbloom2", "castlehop", "castlecrush", "hutstep", "hutkick", "huthop", "matknock", "matburst",
+            "vankatock", "vankahit", "vankahit2", "solokick", "jig0", "jig1", "jig2", "jig3",
+            "jig4", "jig5", "jig6", "jig7", "cometmote", "comethit", "salset", "salup",
+            "salburst0", "salburst1", "salburst2", "salhit", "goosehit", "bkhhit", "toybump", "yokehit",
+            "scrap", "needlein", "swordswing", "swordhit", "swordclang", "smanroll", "smanbump", "smanthrow",
+            "smanhit", "smanbury", "glassjump", "glasshit", "harehit", "seinegrab", "seinehum", "veil",
+            "harvcut", "augerbite", "crownshot", "crownsplit", "lassogo", "lassospin", "lassothrow", "lassoland",
+            "weaselscoop", "bubpop", "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe",
+            "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant",
+            "saptrip", "restless", "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec",
+            "murkfound", "umbrahit", "coneup", "conethrow", "conebounce", "conerest", "blast", "twang",
+            "soulin", "flint", "millcrush", "pendcut", "pendswing", "twinpop", "sagedouble", "ram",
+            "beego", "bsting", "salamander", "hit", "crithit", "kill", "powder", "gem",
+            "shoot", "coin", "rune", "runeburst", "flare", "zap", "cast", "castup",
+            "draw", "loose", "throw", "bite", "leap", "pounce", "cut", "clank",
+            "crush", "strew", "cattrip", "zodstar1", "zodstar2", "zodstar3", "zodstar4", "propbreak",
+            "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp", "dewsnap", "reap",
+            "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust", "blowoff",
+            "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch",
+            "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
+            ["snakecrunch0"] = 0.08, ["snakecrunch1"] = 0.08, ["snakecrunch2"] = 0.08, ["snakegraze"] = 0.12, ["snakeout"] = 0.08, ["snakering"] = 0.08,
             ["irisgulp0"] = 0.12, ["irisgulp1"] = 0.12, ["irisgulp2"] = 0.12, ["irisplop0"] = 0.12, ["irisplop1"] = 0.12, ["irisplop2"] = 0.12,
             ["frogcroak0"] = 0.14, ["frogcroak1"] = 0.14, ["frogcroak2"] = 0.14, ["frogback"] = 0.12, ["clothsit"] = 0.12, ["clothmunch0"] = 0.14,
             ["clothmunch1"] = 0.14, ["clothmunch2"] = 0.14, ["clothgrab0"] = 0.12, ["clothgrab1"] = 0.12, ["clothgrab2"] = 0.12, ["mimecut"] = 0.1,
@@ -928,6 +929,17 @@ namespace Twilight.Core.Sound
                 ["solo"] = (500, () => { tone(1100, 2300, 0.16, "sine", 0.014); tone(2300, 1500, 0.2, "sine", 0.013, 0.17); tone(1650, 3450, 0.16, "sine", 0.003); Each(new double[] { 0.3, 0.42 }, d => { tone(150, 62, 0.08, "sine", 0.03, d); puff(0.04, 0.012); }); tone(300, 420, 0.12, "triangle", 0.01, 0.42); }),   // Гусляр: a whistle through two fingers, and out steps the dancer
                 ["solokick"] = (120, () => { tone(170, 60, 0.07, "sine", 0.026); tone(150, 55, 0.07, "sine", 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, "triangle", 0.006, 0.02); }),   // …heel and toe, and somebody flies
                 ["soloend"] = (300, () => { Each(new double[] { 0, 0.07, 0.14 }, (d, i) => tone(180 - i * 20, 56, 0.08, "sine", 0.026, d)); tone(420, 210, 0.3, "triangle", 0.012, 0.16); tone(90, 40, 0.26, "sine", 0.034, 0.2); puff(0.2, 0.024); }),   // …three stamps, and down it goes
+                // Золотой полоз: he comes out of the ground hissing, winds round them, bites his tail, the squeezes, scales grazing a foe, back into the ground, fed, the scales flying
+                ["snakeout"] = (300, () => { hiss(0, 0.4, "highpass", 4200, 0.03, 0.8, 0.08); hiss(0, 0.16, "lowpass", 500, 0.05); tone(130, 210, 0.22, "triangle", 0.014); }),
+                ["snakering"] = (250, () => { for (int i = 0; i < 5; i++) hiss(i * 0.09, 0.08, "bandpass", 2400 + i * 240, 0.014, 1.8); tone(300, 420, 0.4, "sine", 0.008); }),
+                ["snakebite"] = (200, () => { hiss(0, 0.05, "highpass", 3000, 0.035); tone(720, 240, 0.07, "square", 0.014); tone(180, 90, 0.14, "triangle", 0.03); }),
+                ["snakecrunch0"] = (110, () => { tone(170, 60, 0.12, "triangle", 0.045); hiss(0, 0.06, "bandpass", 900, 0.04, 1.2); hiss(0.05, 0.04, "bandpass", 1700, 0.025, 1.6); }),
+                ["snakecrunch1"] = (110, () => { tone(190, 66, 0.12, "triangle", 0.045); hiss(0, 0.06, "bandpass", 1050, 0.04, 1.2); hiss(0.045, 0.04, "bandpass", 2000, 0.025, 1.6); }),
+                ["snakecrunch2"] = (110, () => { tone(150, 52, 0.15, "triangle", 0.05); hiss(0, 0.07, "bandpass", 780, 0.045, 1.2); hiss(0.06, 0.05, "bandpass", 1500, 0.028, 1.6); }),
+                ["snakegraze"] = (90, () => { hiss(0, 0.05, "bandpass", 3400, 0.014, 2.2); tone(980, 760, 0.03, "triangle", 0.006); }),
+                ["snakedive"] = (250, () => { hiss(0, 0.3, "lowpass", 700, 0.035); hiss(0.05, 0.22, "highpass", 4200, 0.014); tone(220, 90, 0.22, "triangle", 0.012); }),
+                ["snakefed"] = (250, () => { hiss(0, 0.26, "lowpass", 700, 0.032); tone(110, 190, 0.12, "sine", 0.04); tone(160, 80, 0.16, "sine", 0.035, 0.12); tone(1180, 1570, 0.14, "triangle", 0.01, 0.16); }),
+                ["snakeburst"] = (250, () => { for (int i = 0; i < 6; i++) tone(1400 + i * 330, 1300 + i * 340, 0.16, "triangle", 0.011, i * 0.022); hiss(0, 0.24, "highpass", 5200, 0.028); }),
                 ["luch"] = (300, () => { hiss(0, 0.05, "highpass", 3200, 0.03); hiss(0.05, 0.34, "bandpass", 1500, 0.03, 0.9); tone(240, 720, 0.2, "triangle", 0.012, 0.03); tone(960, 1300, 0.24, "sine", 0.005, 0.06); }),   // Лучина: a scrape, and it flares up
                 ["luchbite0"] = (110, () => { tone(190, 62, 0.11, "sawtooth", 0.011); tone(1300, 420, 0.035, "triangle", 0.008); puff(0.05, 0.009); }),   // …the shadows snap their jaws
                 ["luchbite1"] = (110, () => { tone(164, 56, 0.12, "sawtooth", 0.011); tone(1150, 380, 0.035, "triangle", 0.008); puff(0.05, 0.009); }),

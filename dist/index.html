@@ -2392,6 +2392,25 @@ const WEAPONS = {
       { text: '+5 урона, тени ещё длиннее', mod: { dmg: 5, len: 14 } },
     ],
   },
+  // Золотой полоз: a golden snake comes out of the ground at the hero's feet and glides, `speed` fast, to the thickest knot of foes
+  // within `reach`: it lays its body round them in a ring `r` wide (the side towards the hero first), and as far as it lies none
+  // gets in or out, and those inside wade; whom it touches it grazes for `graze` of a blow. The ring closed, it bites its own tail and tightens: `squeeze`
+  // times, `beat` s apart, everyone inside takes `dmg`, +`each` for every other one there (`crowd` counted at most), and neither
+  // walks nor bites. Each one strangled feeds it: the next ring is `grow` wider, up to `cap` (a hungry turn costs it `thin` meals).
+  // Guardians can't be moved, but feel every squeeze. `count`: snakes at once. Змеиный царь (`charm`): whoever is in the ring stands
+  // and stares from the start; when it lets go, golden scales fly out of it `burst` far for `scale` of a blow
+  poloz: {
+    name: 'Золотой полоз', icon: 'iPoloz', kind: 'poloz', max: 6,
+    desc: 'Из земли выползает золотой змей, обвивает толпу кольцом и душит: никто не вырвется. С каждым задушенным он длиннее.',
+    base: { dmg: 16, cd: 1.7, count: 1, reach: 85, r: 27, speed: 210, squeeze: 3, beat: 0.28, each: 0.08, crowd: 14, graze: 0.3, grow: 0.6, cap: 12, thin: 4 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Кольцо шире', mod: { r: 5 } },
+      { text: 'Выползает чаще', mod: { cd: -0.6 } },
+      { text: 'Сжимает на раз больше', mod: { squeeze: 1 } },
+      { text: '+7 урона, кольцо ещё шире', mod: { dmg: 7, r: 5 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2640,6 +2659,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Театр теней', icon: 'iShadowplay', kind: 'luchina', from: 'luchina', needs: 'vanka', evolved: true, max: 1,
     desc: 'Пять длинных теней разом. А когда свет гаснет, они срываются с места и каруселью несутся вокруг героя, кусая всех на пути.',
     base: { dmg: 24, cd: 1.2, count: 5, reach: 80, len: 84, bites: 4, beat: 0.3, own: 0.5, grip: 0.4, walk: 1, turn: 2.2, pull: 40 },
+  },
+  snaketsar: {
+    name: 'Змеиный царь', icon: 'iSnaketsar', kind: 'poloz', from: 'poloz', needs: 'horn', evolved: true, max: 1,
+    desc: 'Два змея в золотых рогах. Кто попал в кольцо, стоит заворожённый, а под конец во все стороны летит золотая чешуя.',
+    base: { dmg: 40, cd: 0.7, count: 2, reach: 95, r: 38, speed: 280, squeeze: 4, beat: 0.24, each: 0.08, crowd: 14, graze: 0.3, grow: 0.6, cap: 12, thin: 4, charm: 1, burst: 70, scale: 0.8 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
@@ -7058,6 +7082,54 @@ function mkShadeface(f) {   // 21×15: two slanting eyes and a jagged maw
   }
   return p;
 }
+// Золотой полоз (`snakeseg`, `snakehead`). SNAKE_SKIN: his gold, and the emerald of Змеиный царь with gold on it: [line, shade, body, light, shine, mark, mark's shade]
+const SNAKE_SKIN = [['#3a1c08', '#a8641a', '#e8a42a', '#ffd65a', '#fff6c0', '#c4481e', '#7e2a12'], ['#06241c', '#0f6a4a', '#1fae6c', '#62e29a', '#d8ffe0', '#ffc83a', '#b87818']];
+function mkSnakeSeg(f) {   // 0–5: the dark line round a link 2 … 7 across its half; then for each skin, plain, banded and marked links of the same sizes
+  const p = PF.create(17, 17);
+  if (f < 6) { const r = f + 3.2; for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) if (Math.hypot(x - 8, y - 8) < r) PF.px(p, x, y, '#1c0c10'); return p; }
+  const g = f - 6, r = g % 6 + 2.2, kind = Math.floor(g / 6) % 3, C = SNAKE_SKIN[Math.floor(g / 18)];
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) {
+    const u = (x - 8) / r, v = (y - 8) / r, d = Math.hypot(u, v); if (d >= 1) continue;
+    const lit = -u * 0.35 - v * 0.75 + (1 - d) * 0.35;
+    let c = lit > 0.62 ? 4 : lit > 0.3 ? 3 : lit > -0.28 ? 2 : 1;
+    if (kind && Math.abs(u) + Math.abs(v) < (kind === 2 ? 0.78 : 0.42) && c < 4) c = lit > -0.1 ? 5 : 6;
+    PF.px(p, x, y, C[c]);
+  }
+  return p;
+}
+function mkSnakeHead(f) {   // 16 ways round (0 to the right, on clockwise), the mouth shut and open, two skins; the second one has the golden horns
+  const p = PF.create(31, 31), a = f % 16 / 16 * Math.PI * 2, open = Math.floor(f / 16) % 2, king = f >= 32, C = SNAKE_SKIN[king ? 1 : 0], ca = Math.cos(a), sa = Math.sin(a), G = ['#8a5210', '#ffc83a', '#fff2b0'];
+  const W = [[-8, 4], [-6, 4.6], [-3, 6.6], [0, 6.9], [3, 5.6], [6, 4.1], [9, 3.4], [10.5, 2.2], [11, 0]];
+  const half = u => { for (let i = 1; i < W.length; i++) if (u <= W[i][0]) return u < W[0][0] ? 0 : W[i - 1][1] + (W[i][1] - W[i - 1][1]) * (u - W[i - 1][0]) / (W[i][0] - W[i - 1][0]); return 0; };
+  const at = (u, v) => [Math.round(15 + u * ca - v * sa), Math.round(15 + u * sa + v * ca)];
+  const horns = () => { for (const s of [-1, 1]) for (let i = 0; i <= 14; i++) { const q = i / 14, [x, y] = at(-2 - q * 8, s * (4 + Math.sin(q * 2.4) * 4.4)), up = Math.round(q * 5); if (i < 10) PF.px(p, x, y - up + 1, G[0]); PF.px(p, x, y - up, G[i > 9 ? 2 : 1]); if (i < 7) PF.px(p, x + 1, y - up, G[1]); } };
+  for (let y = 0; y < 31; y++) for (let x = 0; x < 31; x++) {
+    const X = x - 15, Y = y - 15, u = X * ca + Y * sa, v = -X * sa + Y * ca, w = half(u);
+    if (Math.abs(v) >= w) continue;
+    const e = v / w, lit = e * (sa * 0.35 - ca * 0.75) + (1 - Math.abs(e)) * 0.45;   // rounded across, lit from above and the left
+    let c = C[lit > 0.72 ? 3 : lit > -0.2 ? 2 : 1];
+    if (u < -1 && Math.abs(v) < 1.3 + (u + 8) * 0.12) c = C[5];
+    if (u > 2 && u < 7 && Math.abs(v) < 1.1) c = C[4];
+    if (open && u > 4 && Math.abs(v) < (u - 4) * 0.5) c = u > 7.5 ? '#e8486a' : '#7a1230';
+    PF.px(p, x, y, c);
+  }
+  for (const s of [-1, 1]) {
+    const [x, y] = at(2.4, s * 4.1);
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) PF.px(p, x + i - 1, y + j - 1, king ? '#ff5a3c' : '#1a0a12');
+    PF.px(p, x - 1, y - 1, '#ffffff'); if (king) PF.px(p, x, y, '#1a0a12');
+    if (open) { const [tx, ty] = at(9.4, s * 2.6); PF.px(p, tx, ty, '#ffffff'); PF.px(p, tx, ty + 1, '#ffffff'); }
+    else { const [nx, ny] = at(9, s * 1.6); PF.px(p, nx, ny, C[0]); }
+  }
+  PF.outline(p, { ink: C[0], amount: 0.9 });
+  if (king) horns();
+  return p;
+}
+function snakeIcon(p, k) {
+  const C = SNAKE_SKIN[k], ball = (x, y, r, m) => { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j); if (d < r) PF.px(p, x + i, y + j, m && d < 1.1 ? C[5] : j < -r * 0.4 ? C[3] : j > r * 0.45 ? C[1] : C[2]); else if (d < r + 0.9 && !PF.get(p, x + i, y + j)) PF.px(p, x + i, y + j, C[0]); } };
+  for (let i = 0; i <= 26; i++) { const a = -0.6 + i / 26 * 5.9; ball(Math.round(7 + Math.cos(a) * 5), Math.round(10 + Math.sin(a) * 3.6), Math.min(2.2, 1.1 + i * 0.1), i % 5 === 2); }
+  for (const [y, x0, x1] of [[4, 9, 12], [5, 8, 13], [6, 8, 13], [7, 8, 13], [8, 9, 12], [9, 10, 11]]) for (let x = x0; x <= x1; x++) PF.px(p, x, y, x === x0 || x === x1 ? C[1] : y < 6 ? C[3] : C[2]);
+  for (const [x, y, c] of [[8, 4, C[0]], [13, 4, C[0]], [9, 3, C[0]], [10, 3, C[0]], [11, 3, C[0]], [12, 3, C[0]], [7, 5, C[0]], [7, 6, C[0]], [14, 5, C[0]], [14, 6, C[0]], [7, 7, C[0]], [14, 7, C[0]], [9, 6, '#1a0a12'], [12, 6, '#1a0a12'], [9, 5, '#ffffff'], [12, 5, '#ffffff'], [10, 4, C[5]], [11, 4, C[5]], [10, 10, '#e8364a'], [10, 11, '#e8364a'], [9, 12, '#e8364a'], [11, 12, '#e8364a']]) PF.px(p, x, y, c);
+}
 function mkLuchina(f) {
   const p = PF.create(19, 26), evo = f >= 6, k = f % 6;
   if (!evo) {
@@ -7659,6 +7731,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iPoloz: p => { snakeIcon(p, 0); },   // Золотой полоз: a golden snake wound in a ring, its head over its tail
+  iSnaketsar: p => { snakeIcon(p, 1); for (const [x, y, c] of [[8, 4, 1], [8, 3, 1], [7, 2, 0], [7, 1, 2], [13, 4, 1], [13, 3, 1], [14, 2, 0], [14, 1, 2]]) PF.px(p, x, y, ['#b87818', '#ffc83a', '#fff2b0'][c]); },   // Змеиный царь: with his golden horns
   iShadowplay: p => {   // Театр теней: a lit screen, and on it the shadow of two hands that make a wolf's head
     for (let y = 0; y < 15; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7); if (d < 7.7) PF.px(p, x, y, d > 6.6 ? '#a860f0' : d > 5.2 ? '#e4c0ff' : '#fbf0ff'); }
     for (const [x, y, w] of [[4, 2, 1], [6, 2, 1], [4, 3, 2], [6, 3, 2], [4, 4, 5], [3, 5, 8], [3, 6, 11], [3, 7, 10], [3, 8, 6], [3, 9, 9], [3, 10, 8], [4, 11, 4], [4, 12, 4], [4, 13, 5], [4, 14, 5], [4, 15, 5]]) for (let i = 0; i < w; i++) PF.px(p, x + i, y, '#1c0c38');
@@ -13980,6 +14054,7 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  snakeseg: { n: 42, make: mkSnakeSeg }, snakehead: { n: 64, make: mkSnakeHead },   // Золотой полоз and Змеиный царь
   luchina: { n: 12, make: mkLuchina },   // Лучина (0 the ember, 1–5 alight) and Театр теней's candlestick (6 snuffed, 7–11 alight)
   shadeface: { n: 3, make: mkShadeface },   // …the face burning in a living shadow: grinning, gaping, as it bites
   gusli: { n: 6, make: mkGusli },   // Гусли-самогуды (0–2) and Дым коромыслом (3–5): silent, and the strings ringing by turns
@@ -14447,6 +14522,7 @@ function createGame(seed, opts = {}) {
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    snakeSeq: 0, snakeN: 0, snakeRings: 0, snakeIn: 0, snakeKills: 0, snakeBest: 0, snakeGrazed: 0, snakeFlew: 0, snakeSnd: -9,   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed, struck by the scales
     luchN: 0, luchCast: 0, luchBeats: 0, luchBit: 0, luchRan: 0, luchKills: 0, luchBest: 0, luchSnd: -9,   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
     gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
     needleN: 0, needleStitch: 0, needlePulls: 0, needlePulled: 0, needleKills: 0, needleBest: 0, needleHid: 0,   // Портновская игла: needles thrown, stitches, threads pulled tight, foes dragged by them, felled, the most on one thread, how many lost sight of him
@@ -17364,7 +17440,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -24482,6 +24558,7 @@ function weaponSystem(s, dt0) {
       case 'needle': needleAct(s, w, ws, dt); break;
       case 'gusli': gusliAct(s, w, ws, dt); break;
       case 'luchina': luchinaAct(s, w, ws, dt); break;
+      case 'poloz': polozAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -25225,6 +25302,139 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Золотой полоз: w.snakes, those out now; w.fat how many meals it carries. A snake {id, st 'go' (to the ring) → 'ring' (laying it) → 'squeeze' →
+// 'dive', t s in that, hx, hy where it came out, cx, cy the middle of the ring, R how wide it lies, a0 where on it the head comes in, dir which way
+// round, len how long the way there is, d how far the head has gone, rr how wide the ring is now, k squeezes done, n how many are in it}. The way
+// there is a curve that runs into the ring along it (snakeWay), so the whole body is known from `d` alone. A foe a snake has grazed carries its
+// number (e.snakeG); one held or charmed stands dazzled (e.luchT). `half`: how thick the body is; `turn`: the head comes in so many rad before the
+// side towards the hero; `look`: so many of the nearest are tried as the middle; `tight`: how wide the last coil is, `room` for each caught
+const SNAKE = { half: 4, turn: 0.9, look: 20, tight: 8, room: 1.6, dive: 0.45, bite: 9 };
+const snakeFair = o => swordFair(o) && !o.prop && o.state !== 'hide' && o.state !== 'sky';
+const snakeWide = (s, w, ws) => (ws.r + Math.min(ws.cap, (w.fat || 0) * ws.grow)) * s.stats.area;
+function snakeWay(S, d) {   // where on its way it is after `d`
+  if (d < S.len) {
+    const q = Math.max(0, d / S.len), p = 1 - q, ex = S.cx + Math.cos(S.a0) * S.R, ey = S.cy + Math.sin(S.a0) * S.R, k = S.R * 1.25, mx = ex + Math.sin(S.a0) * S.dir * k, my = ey - Math.cos(S.a0) * S.dir * k;
+    return [p * p * S.hx + 2 * p * q * mx + q * q * ex, p * p * S.hy + 2 * p * q * my + q * q * ey];
+  }
+  const a = S.a0 + S.dir * (d - S.len) / S.R;
+  return [S.cx + Math.cos(a) * S.R, S.cy + Math.sin(a) * S.R];
+}
+function polozAct(s, w, ws, dt) {
+  if (w.snakes) {
+    for (const S of w.snakes) snakeStep(s, w, ws, S, dt);
+    w.snakes = w.snakes.filter(S => S.st !== 'gone');
+    if (!w.snakes.length) { w.snakes = null; w.cd = ws.cd * s.stats.cd; }
+    return;
+  }
+  if ((w.cd -= dt) > 0) return;
+  const L = snakePick(s, w, ws), h = s.hero;
+  if (!L.length) { w.cd = 0.15; return; }
+  w.snakes = L.map(([cx, cy], i) => {
+    const id = ++s.snakeSeq, dir = id % 2 ? 1 : -1, R = snakeWide(s, w, ws), a0 = Math.atan2(h.y - cy, h.x - cx) - dir * SNAKE.turn;
+    const S = { id, st: 'go', t: 0, hx: h.x, hy: h.y, cx, cy, R, a0, dir, len: 1, d: 0, rr: R, k: 0, n: 0 };
+    let [x, y] = [h.x, h.y], sum = 0;
+    for (let q = 1; q <= 8; q++) { S.len = 1; const [X, Y] = snakeWay(S, q / 8 - 1e-9); sum += Math.hypot(X - x, Y - y); x = X; y = Y; }
+    S.len = Math.max(10, sum); s.snakeN++;
+    return S;
+  });
+  s.events.push('snakeout');
+}
+// the middle of the ring: where it would hold the most (a guardian counts for three), and of two alike the nearer
+function snakePick(s, w, ws) {
+  const h = s.hero, R = snakeWide(s, w, ws), near = [], all = [], L = [];
+  forEnemiesNear(s, h.x, h.y, ws.reach * s.stats.area + R, e => { if (!snakeFair(e)) return; all.push(e); const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < ws.reach * s.stats.area && inSight(s, e)) near.push([d, e]); });
+  near.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+  while (L.length < ws.count) {
+    let best = -1e9, bx = 0, by = 0;
+    for (const [d, c] of near.slice(0, SNAKE.look)) {
+      let n = 0, x = 0, y = 0;
+      for (const o of all) if (Math.hypot(o.x - c.x, o.y - c.y) < R * 0.9 && !L.some(p => Math.hypot(o.x - p[0], o.y - p[1]) < R)) { n++; x += o.x; y += o.y; }
+      if (!n || L.some(p => Math.hypot(c.x - p[0], c.y - p[1]) < R * 1.6)) continue;
+      const v = n + (c.boss ? 3 : 0) - d * 0.02;
+      if (v > best) { best = v; bx = x / n; by = y / n; }
+    }
+    if (best === -1e9) break;
+    const dx = h.x - bx, dy = h.y - by, d = Math.hypot(dx, dy) || 1, m = Math.min(10, d * 0.2);   // a little ahead of them: they are after him
+    L.push([bx + dx / d * m, by + dy / d * m]);
+  }
+  return L;
+}
+function snakeStep(s, w, ws, S, dt) {
+  S.t += dt;
+  if (S.st === 'go' || S.st === 'ring') {
+    S.d += ws.speed * dt;
+    const round = Math.min(Math.PI * 2, (S.d - S.len) / S.R), [x, y] = snakeWay(S, Math.min(S.d, S.len + Math.PI * 2 * S.R));
+    if (S.st === 'go' && round > 0) { S.st = 'ring'; S.t = 0; s.events.push('snakering'); }
+    forEnemiesNear(s, x, y, SNAKE.bite + 12, e => { if (snakeFair(e) && Math.hypot(e.x - x, e.y - y) < SNAKE.bite + e.r) snakeGraze(s, ws, S, e); });
+    if (S.st === 'go') return;
+    S.n = 0;
+    forEnemiesNear(s, S.cx, S.cy, S.R + 26, e => {
+      if (!snakeFair(e)) return;
+      const ex = e.x - S.cx, ey = e.y - S.cy, d = Math.hypot(ex, ey) || 1, in_ = d < S.R;
+      if (in_) { S.n++; snakeHold(e, ws.charm); }
+      const a = ((Math.atan2(ey, ex) - S.a0) * S.dir % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
+      if (a > round) return;   // not laid there yet
+      const lim = in_ ? S.R - e.r * 0.7 - SNAKE.half : S.R + e.r * 0.7 + SNAKE.half;
+      if (in_ ? d <= lim : d >= lim) return;
+      if (!e.boss) { const m = Math.max(1, lim) / d; e.x = S.cx + ex * m; e.y = S.cy + ey * m; }
+      snakeGraze(s, ws, S, e);
+    });
+    if (round < Math.PI * 2) return;
+    S.t = 0; s.snakeRings++; s.snakeIn += S.n; s.snakeBest = Math.max(s.snakeBest, S.n);
+    if (S.n) { S.st = 'squeeze'; s.events.push('snakebite'); } else snakeOff(s, w, ws, S);   // they have all slipped out: it goes hungry
+    return;
+  }
+  if (S.st === 'squeeze') {
+    const j = Math.min(ws.squeeze, S.t / ws.beat), q = Math.min(1, (j - Math.floor(j)) * 2.2), u = (Math.min(ws.squeeze, Math.floor(j)) + q * q * (3 - 2 * q)) / ws.squeeze;   // it tightens by jerks
+    const end = Math.min(S.R * 0.7, SNAKE.tight + SNAKE.room * Math.sqrt(S.n) * 2), L = [];
+    S.rr = S.R + (end - S.R) * Math.min(1, u);
+    forEnemiesNear(s, S.cx, S.cy, S.R + 10, e => {
+      if (!snakeFair(e)) return;
+      const ex = e.x - S.cx, ey = e.y - S.cy, d = Math.hypot(ex, ey) || 1, lim = Math.max(1, S.rr - e.r * 0.5);
+      if (d > S.R + (e.boss ? e.r : 0)) return;
+      L.push(e);
+      if (e.boss) return;
+      snakeHold(e, true);
+      if (d > lim) { e.x = S.cx + ex / d * lim; e.y = S.cy + ey / d * lim; }
+    });
+    S.n = L.length;
+    if (S.t < ws.beat * (S.k + 1)) return;
+    S.k++;
+    const k0 = s.kills, dmg = ws.dmg * (1 + ws.each * Math.min(ws.crowd, Math.max(0, L.length - 1)));
+    for (const e of L) damageEnemy(s, e, dmg, 0, 0, 0);
+    const got = s.kills - k0;
+    s.snakeKills += got; w.ate = (w.ate || 0) + got;
+    addFx(s, { type: 'snakesqueeze', x: S.cx, y: S.cy, r: S.rr, n: S.k, t: 0, life: 0.3 });
+    s.events.push('snakecrunch' + (S.k - 1) % 3);
+    if (S.k >= ws.squeeze || L.length === got) snakeOff(s, w, ws, S);
+    return;
+  }
+  if (S.t >= SNAKE.dive) S.st = 'gone';
+}
+function snakeHold(e, still) {   // `still`: it stands and bites nobody; while the ring is being laid those inside only wade
+  if (e.boss) return;
+  if (still) e.luchT = 0.1;
+  e.slowT = Math.max(e.slowT || 0, 0.1); e.slowBy = 'coil';
+}
+function snakeGraze(s, ws, S, e) {   // once by each snake
+  if (e.snakeG === S.id) return;
+  e.snakeG = S.id; s.snakeGrazed++;
+  damageEnemy(s, e, ws.dmg * ws.graze, 0, 0, 0);
+  if (s.t - s.snakeSnd > 0.09) { s.snakeSnd = s.t; s.events.push('snakegraze'); }
+}
+function snakeOff(s, w, ws, S) {   // back into the ground, fed or not
+  const ate = w.ate || 0, top = Math.ceil(ws.cap / ws.grow), fat = w.fat || 0;
+  S.st = 'dive'; S.t = 0; w.ate = 0;
+  w.fat = ate ? Math.min(top, fat + ate) : Math.max(0, fat - ws.thin);
+  s.events.push(w.fat > fat ? 'snakefed' : 'snakedive');
+  if (!ws.burst) return;
+  const k0 = s.kills, B = ws.burst * s.stats.area;
+  forEnemiesNear(s, S.cx, S.cy, B + 10, e => { if (snakeFair(e) && Math.hypot(e.x - S.cx, e.y - S.cy) < B + e.r) { const x = e.x - S.cx, y = e.y - S.cy, d = Math.hypot(x, y) || 1; s.snakeFlew++; damageEnemy(s, e, ws.dmg * ws.scale, x / d, y / d, 60); } });
+  s.snakeKills += s.kills - k0;
+  addFx(s, { type: 'snakescales', x: S.cx, y: S.cy, r: B, t: 0, life: 0.5 });
+  s.events.push('snakeburst');
+}
 
 // Лучина: w.luch {id, t s since it flared, k beats gone, L the shadows}, a shadow {e its owner's id (0: it has fallen and the shadow
 // stays), x, y, r, type, ux, uy the way it lies, d how far from the light, len}; w.shades (Театр теней): those on the run, the
@@ -29213,6 +29423,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['snakeSeq', 'snakeN', 'snakeRings', 'snakeIn', 'snakeKills', 'snakeBest', 'snakeGrazed', 'snakeFlew']) s[k] = s[k] || 0; s.snakeSnd = s.snakeSnd ?? -9;   // before the golden snake (C328)
   for (const k of ['luchN', 'luchCast', 'luchBeats', 'luchBit', 'luchRan', 'luchKills', 'luchBest']) s[k] = s[k] || 0;   // before the splinter (C319)
   s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
@@ -30867,6 +31078,79 @@ function createRenderer(canvas) {
     const [fx, fy] = at(0.52, (cut[6][0] + cut[6][1]) / 2);   // the face, always upright, half way along, where it is seen
     spr('shadeface', snap > 0.45 ? 2 : shut > 0.24 ? 0 : 1, fx, fy, ux > 0, false, a);
   }
+  // Золотой полоз (snakeStep in core.js). `snakeLinks`: his body from the tail to the head, each link [x, y, how thick, its mark, in front of those in
+  // the ring]; while he strangles, the coils lie one on another, the later the higher. `snakeBody` draws the far half (`fore` false, under the crowd) or the near one
+  const SNAKE_LINK = 3.4, SNAKE_COILS = 2.6;
+  function snakeLinks(S, X, Y) {
+    const L = [], ring = Math.PI * 2 * S.R * PPU, full = ring + 16, tight = S.st === 'squeeze' || S.st === 'dive', dive = S.st === 'dive' ? Math.min(1, S.t / SNAKE.dive) : 0;
+    const rr = Math.max(5, S.rr * PPU * (1 - dive * 0.7)), cut = tight ? Math.min(full, SNAKE_COILS * Math.PI * 2 * rr) * (1 - dive) : full, n = Math.floor(cut / SNAKE_LINK), out = S.d * PPU;
+    for (let i = n; i >= 1; i--) {
+      const b = i * SNAKE_LINK;
+      let x, y, z = 0, fore = false;
+      if (tight) { const a = S.a0 - S.dir * b / rr, c = (cut - b) / (Math.PI * 2 * rr); z = c * 7 * (1 - dive); x = X(S.cx) + Math.cos(a) * (rr - c); y = Y(S.cy) + Math.sin(a) * (rr - c) + 5 + dive * 4; fore = Math.sin(a) > 0; }
+      else { if (b > out) continue; const [u, v] = snakeWay(S, S.d - b / PPU); x = X(u); y = Y(v) + 5; fore = S.st === 'ring' && S.d - b / PPU > S.len && v > S.cy; }
+      const back = b / full, wave = S.st === 'squeeze' ? Math.max(0, 1 - Math.abs(back - (S.t * 1.7) % 1.3) * 14) : 0;   // what he swallowed runs down him
+      L.push([x, y - z, Math.max(0, Math.min(5, (back > 0.62 ? (1 - back) / 0.38 * 3.4 : 3.4) + (b < 14 ? -0.6 : 0) + wave * 1.6 - dive * 1.5)), i % 6 === 0 ? 2 : i % 6 === 3 ? 1 : 0, fore]);
+    }
+    return L;
+  }
+  function snakeBody(s, w, S, X, Y, fore) {
+    const king = WEAPONS[w.id].evolved ? 18 : 0, L = snakeLinks(S, X, Y).filter(p => p[4] === fore && p[0] > -10 && p[1] > -10 && p[0] < W + 10 && p[1] < H + 10);
+    for (const [x, y, r] of L) spr('snakeseg', Math.round(r), x, y);
+    for (const [x, y, r, m] of L) spr('snakeseg', 6 + king + m * 6 + Math.round(r), x, y);
+  }
+  function snakeHeadAt(S, X, Y) {   // [x, y, which way it looks, in front]
+    if (S.st === 'go' || S.st === 'ring') { const [u, v] = snakeWay(S, S.d), [p, q] = snakeWay(S, Math.max(0, S.d - 2)); return [X(u), Y(v) + 4, Math.atan2(v - q, u - p), S.st === 'go' || v > S.cy]; }
+    const dive = S.st === 'dive' ? Math.min(1, S.t / SNAKE.dive) : 0, rr = Math.max(5, S.rr * PPU * (1 - dive * 0.7)), cut = Math.min(Math.PI * 2 * S.R * PPU + 16, SNAKE_COILS * Math.PI * 2 * rr) * (1 - dive), c = cut / (Math.PI * 2 * rr);
+    return [X(S.cx) + Math.cos(S.a0) * (rr - c), Y(S.cy) + Math.sin(S.a0) * (rr - c) + 4 - c * 7 * (1 - dive) + dive * 6, S.a0 + S.dir * (Math.PI / 2 + 0.5), true];
+  }
+  function snakeGround(s, X, Y) {   // his holes in the ground, the shadow of him, the half of the ring that lies behind the crowd
+    for (const w of s.weapons) if (w.snakes) for (const S of w.snakes) {
+      const king = WEAPONS[w.id].evolved, k = S.st === 'go' ? Math.min(1, S.t / 0.12) : S.st === 'ring' ? Math.max(0, 1 - S.t / 0.7) : 0;
+      if (k > 0) { pxEllipse(l, X(S.hx), Y(S.hy) + 8, Math.round(9 * k), Math.max(1, Math.round(4 * k)), 'rgba(52,30,14,0.85)'); pxEllipse(l, X(S.hx), Y(S.hy) + 8, Math.round(6 * k), Math.max(1, Math.round(2.4 * k)), '#140a10'); }
+      if (S.st === 'dive') { const q = Math.min(1, S.t / SNAKE.dive), z = Math.sin(Math.PI * Math.min(1, q * 1.3)); if (z > 0) pxEllipse(l, X(S.cx), Y(S.cy) + 8, Math.round(4 + 9 * z), Math.max(1, Math.round(2 + 4 * z)), '#1c1014'); }
+      if (S.st !== 'go') {   // the ground he has marked off glows
+        const q = S.st === 'ring' ? Math.min(1, Math.max(0, S.d - S.len) / (Math.PI * 2 * S.R)) : S.st === 'dive' ? Math.max(0, 1 - S.t / 0.2) : 1, R = S.rr * PPU;
+        l.fillStyle = king ? `rgba(74,255,170,${(0.13 * q).toFixed(3)})` : `rgba(255,206,84,${(0.13 * q).toFixed(3)})`; l.beginPath(); l.ellipse(X(S.cx), Y(S.cy) + 5, R, R, 0, 0, Math.PI * 2); l.fill();
+        if (king && S.st === 'ring') for (let i = 0; i < 3; i++) { const z = (s.t * 0.9 + i / 3) % 1; l.globalAlpha = 0.5 * q * (1 - z); l.strokeStyle = '#ffe27a'; l.lineWidth = 1; l.beginPath(); l.ellipse(X(S.cx), Y(S.cy) + 5, R * z, R * z, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1; }   // his spell
+      }
+      snakeBody(s, w, S, X, Y, false);
+      const [x, y, a, fore] = snakeHeadAt(S, X, Y);
+      if (!fore) snakeHeadDraw(s, S, x, y, a, king);
+    }
+  }
+  function snakeHeadDraw(s, S, x, y, a, king) {
+    const dive = S.st === 'dive' ? S.t / SNAKE.dive : 0, open = S.st === 'go' ? Math.floor(s.t * 9) % 2 : S.st === 'squeeze' ? 1 : 0, f = ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16;
+    if (dive > 0.75) return;
+    if (!open && Math.floor(s.t * 7) % 3) for (let i = 0; i < 5; i++) { const c = Math.cos(a), d = Math.sin(a), u = 11 + i; l.fillStyle = '#e8364a'; if (i < 3) l.fillRect(Math.round(x + c * u), Math.round(y + d * u), 1, 1); else for (const m of [-1, 1]) l.fillRect(Math.round(x + c * u - d * m * (i - 2)), Math.round(y + d * u + c * m * (i - 2)), 1, 1); }   // the forked tongue
+    spr('snakehead', (king ? 32 : 0) + open * 16 + f, x, y);
+  }
+  function snakeFore(s, X, Y) {   // the near half of the ring, the head, and what flies about
+    for (const w of s.weapons) if (w.snakes) for (const S of w.snakes) {
+      const king = WEAPONS[w.id].evolved, [x, y, a, fore] = snakeHeadAt(S, X, Y);
+      snakeBody(s, w, S, X, Y, true);
+      if (fore) snakeHeadDraw(s, S, x, y, a, king);
+      if (S.st === 'dive' || S.st === 'go' && S.t < 0.35) {   // clods of earth
+        const q = S.st === 'dive' ? S.t / SNAKE.dive : S.t / 0.35, cx = X(S.st === 'dive' ? S.cx : S.hx), cy = Y(S.st === 'dive' ? S.cy : S.hy) + 8;
+        for (let i = 0; i < 9; i++) { const v = i * 2.4 + S.id, d = 4 + q * (9 + hash(i, S.id) * 9); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = i % 3 ? '#6a4422' : '#9a6a34'; l.fillRect(Math.round(cx + Math.cos(v) * d), Math.round(cy + Math.sin(v) * d * 0.5 - Math.sin(Math.PI * q) * (8 + hash(i, 3) * 8)), i % 2 + 1, i % 2 + 1); }
+        l.globalAlpha = 1;
+      }
+    }
+    for (const f of s.fx) {
+      if (f.type === 'snakesqueeze') {   // a jerk of the ring: short strokes run in from it
+        const q = f.t / f.life, R = f.r * PPU + 14;
+        l.globalAlpha = 1 - q; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + f.n, d = R - q * 9; for (let j = 0; j < 4; j++) { l.fillStyle = j ? '#ffd65a' : '#ffffff'; l.fillRect(Math.round(X(f.x) + Math.cos(a) * (d + j)), Math.round(Y(f.y) + 3 + Math.sin(a) * (d + j)), 1, 1); } }
+        l.globalAlpha = 1;
+      } else if (f.type === 'snakescales') {   // Змеиный царь: golden scales every way
+        const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), R = f.r * PPU;
+        l.globalCompositeOperation = 'lighter'; glow(X(f.x), Y(f.y), 18 + R * e, 'rgba(255,214,90,A)', 0.5 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4;
+        for (let i = 0; i < 40; i++) { const a = i * 2.39996, d = R * e * (0.55 + 0.45 * hash(i, 7)), x = Math.round(X(f.x) + Math.cos(a) * d), y = Math.round(Y(f.y) + Math.sin(a) * d), z = Math.floor(q * 14 + i) % 3; l.fillStyle = '#8a5210'; l.fillRect(x - 1, y, 3, 2); l.fillStyle = z ? '#ffc83a' : '#fff2b0'; l.fillRect(x - (z === 1 ? 1 : 0), y - 1, z === 1 ? 3 : 2, 2); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
+  function snakeLight(s, w, X, Y, light) { for (const S of w.snakes) { if (S.st === 'go') { const [x, y] = snakeHeadAt(S, X, Y); light(x, y, 34, 0.8); } else light(X(S.cx), Y(S.cy), S.rr * PPU + 26, 0.8 * (S.st === 'dive' ? Math.max(0, 1 - S.t / SNAKE.dive) : 1)); } }
   const luchHeld = (s, w) => { const h = s.hero, up = w.luch ? Math.min(1, w.luch.t / 0.12) : 0; return [(h.facing < 0 ? -1 : 1) * (WEAPONS[w.id].evolved ? 15 : 11), -9 - Math.round(up * 7) + Math.round(Math.sin(s.t * 2.6))]; };   // aloft while it burns
   function luchGround(s, X, Y) {   // the light on the ground, and the shadows it throws
     const h = s.hero;
@@ -31414,7 +31698,7 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_SPECKS = { dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], coil: ['#ffe48a', '#d09a2c'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
   const SLOW_RING = { dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
@@ -37155,6 +37439,7 @@ function createRenderer(canvas) {
     }
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
+    if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -39849,6 +40134,7 @@ function createRenderer(canvas) {
     drawRavens(s, X, Y);   // Чёрный ворон, over the crowd, under the night
     if (!s.over && !(s.shaft && s.shaft.ride)) drawGusli(s, X, Y);   // Гусли-самогуды
     if (s.gusN) gusliSmoke(s, X, Y);
+    if (s.snakeN && !s.over && !(s.shaft && s.shaft.ride)) snakeFore(s, X, Y);   // Золотой полоз
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
@@ -40044,6 +40330,7 @@ function createRenderer(canvas) {
         for (const p of s.glasses) light(X(p.x), Y(p.y) - 12, 24, 0.55 * Math.min(1, p.t / 0.3));   // Зеркальщица's mirrors gleam
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
+        for (const w of s.weapons) if (w.snakes) snakeLight(s, w, X, Y, light);   // Золотой полоз
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         if (s.tale) taleLight(s, X, Y, light);   // Сказочница
         for (const b of s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
@@ -44704,6 +44991,17 @@ function createAudio() {
     solo:       [500, () => { tone(1100, 2300, 0.16, 'sine', 0.014); tone(2300, 1500, 0.2, 'sine', 0.013, 0.17); tone(1650, 3450, 0.16, 'sine', 0.003); [0.3, 0.42].forEach(d => { tone(150, 62, 0.08, 'sine', 0.03, d); puff(0.04, 0.012); }); tone(300, 420, 0.12, 'triangle', 0.01, 0.42); }],   // Гусляр: a whistle through two fingers, and out steps the dancer
     solokick:   [120, () => { tone(170, 60, 0.07, 'sine', 0.026); tone(150, 55, 0.07, 'sine', 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, 'triangle', 0.006, 0.02); }],   // …heel and toe, and somebody flies
     soloend:    [300, () => { [0, 0.07, 0.14].forEach((d, i) => tone(180 - i * 20, 56, 0.08, 'sine', 0.026, d)); tone(420, 210, 0.3, 'triangle', 0.012, 0.16); tone(90, 40, 0.26, 'sine', 0.034, 0.2); puff(0.2, 0.024); }],   // …three stamps, and down it goes
+    // Золотой полоз: he comes out of the ground hissing, winds round them, bites his tail, the squeezes, scales grazing a foe, back into the ground, fed, the scales flying
+    snakeout:   [300, () => { hiss(0, 0.4, 'highpass', 4200, 0.03, 0.8, 0.08); hiss(0, 0.16, 'lowpass', 500, 0.05); tone(130, 210, 0.22, 'triangle', 0.014); }],
+    snakering:  [250, () => { for (let i = 0; i < 5; i++) hiss(i * 0.09, 0.08, 'bandpass', 2400 + i * 240, 0.014, 1.8); tone(300, 420, 0.4, 'sine', 0.008); }],
+    snakebite:  [200, () => { hiss(0, 0.05, 'highpass', 3000, 0.035); tone(720, 240, 0.07, 'square', 0.014); tone(180, 90, 0.14, 'triangle', 0.03); }],
+    snakecrunch0: [110, () => { tone(170, 60, 0.12, 'triangle', 0.045); hiss(0, 0.06, 'bandpass', 900, 0.04, 1.2); hiss(0.05, 0.04, 'bandpass', 1700, 0.025, 1.6); }],
+    snakecrunch1: [110, () => { tone(190, 66, 0.12, 'triangle', 0.045); hiss(0, 0.06, 'bandpass', 1050, 0.04, 1.2); hiss(0.045, 0.04, 'bandpass', 2000, 0.025, 1.6); }],
+    snakecrunch2: [110, () => { tone(150, 52, 0.15, 'triangle', 0.05); hiss(0, 0.07, 'bandpass', 780, 0.045, 1.2); hiss(0.06, 0.05, 'bandpass', 1500, 0.028, 1.6); }],
+    snakegraze: [90, () => { hiss(0, 0.05, 'bandpass', 3400, 0.014, 2.2); tone(980, 760, 0.03, 'triangle', 0.006); }],
+    snakedive:  [250, () => { hiss(0, 0.3, 'lowpass', 700, 0.035); hiss(0.05, 0.22, 'highpass', 4200, 0.014); tone(220, 90, 0.22, 'triangle', 0.012); }],
+    snakefed:   [250, () => { hiss(0, 0.26, 'lowpass', 700, 0.032); tone(110, 190, 0.12, 'sine', 0.04); tone(160, 80, 0.16, 'sine', 0.035, 0.12); tone(1180, 1570, 0.14, 'triangle', 0.01, 0.16); }],
+    snakeburst: [250, () => { for (let i = 0; i < 6; i++) tone(1400 + i * 330, 1300 + i * 340, 0.16, 'triangle', 0.011, i * 0.022); hiss(0, 0.24, 'highpass', 5200, 0.028); }],
     luch:       [300, () => { hiss(0, 0.05, 'highpass', 3200, 0.03); hiss(0.05, 0.34, 'bandpass', 1500, 0.03, 0.9); tone(240, 720, 0.2, 'triangle', 0.012, 0.03); tone(960, 1300, 0.24, 'sine', 0.005, 0.06); }],   // Лучина: a scrape, and it flares up
     luchbite0:  [110, () => { tone(190, 62, 0.11, 'sawtooth', 0.011); tone(1300, 420, 0.035, 'triangle', 0.008); puff(0.05, 0.009); }],   // …the shadows snap their jaws
     luchbite1:  [110, () => { tone(164, 56, 0.12, 'sawtooth', 0.011); tone(1150, 380, 0.035, 'triangle', 0.008); puff(0.05, 0.009); }],
@@ -44944,9 +45242,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -47380,6 +47678,7 @@ const W_NUM_BY = {
   doll: { count: 'Видов за раз', twice: 'Булавок вслед', hold: 'Держит на нитях', gap: '' },
   hare: { count: 'Зайчики', cd: 'Скачет раз в', range: 'Скачет на', r: 'Пятно', kb: '', cross: '', glow: 'Земля пылает', tick: '', after: '' },
   needle: { count: 'Иглы', cd: 'Шьёт раз в', stitch: 'Врагов на нитку', pull: 'За каждого на нитке', range: '', reach: '', speed: '', hide: 'Теряют тебя на' },
+  poloz: { count: 'Змеев', cd: 'Выползает раз в', reach: 'Ищет толпу на', r: 'Кольцо', speed: '', squeeze: 'Сжимает раз', beat: '', each: 'За каждого в кольце', crowd: '', graze: '', grow: '', cap: 'Растёт на', thin: '', charm: '', burst: 'Чешуя летит на', scale: '' },
   luchina: { count: 'Теней', cd: 'Вспыхивает раз в', reach: 'Светит на', len: 'Длина тени', bites: 'Кусают раз', beat: '', own: '', grip: '', walk: 'Тени бегут', turn: '', pull: '' },
   gusli: { count: 'Пляшут сразу', cd: 'Играют раз в', most: 'Хоровод до', beats: 'Тактов', range: 'Слышно на', beat: '', rise: '', r: '', spl: '', hop: '', fin: '', daze: '', smoke: 'Дым стоит', reek: '', choke: 'Дым душит на', tick: '' },
   broom: { count: 'Помела', cd: 'Метёт раз в', range: 'Метёт на', heap: 'За каждого в куче', arc: '', dur: '', cap: '', big: '', r: '', kb: '', clean: '', mendAt: '', mend: 'Куча лечит на' },

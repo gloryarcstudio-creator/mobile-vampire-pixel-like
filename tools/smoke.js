@@ -4460,6 +4460,41 @@ const META = {
   check('Лоскутница: с Портновской иглой и 85 здоровья; прошитый враг, пав, оставляет лоскут, непрошитый нет; из 20 лоскутов она бросает одеяло на четверых: пока летит, они идут, под ним стоят 3 с (элита вдвое меньше, страж не под ним), вытащенный свободен; павший под одеялом оставляет лоскут, а удары там вдвое больнее; троих мало, 19 лоскутов тоже; Страннику лоскутов нет; сохранение помнит одеяло',
     quiltT.start === 'needle/85' && quiltT.scrap === '1/scrap' && quiltT.quilt === 'quilt/true/0/quiltland/4/true/scrap/1/1/quiltoff/true/1/4' && quiltT.gone === 0 && quiltT.elite === '1,0/0/1/0' && quiltT.few === '0/0/20' && quiltT.other === '0/0' && quiltT.frail === 'true/true' && quiltT.save === '1/4/true'
       && quiltT.frames.split(',').every(v => v > 8) && quiltT.card === 3, JSON.stringify(quiltT));
+  // Золотой полоз: he comes out at the hero's feet and lays his body round the five slimes at 50, the side towards the hero first: the one that
+  // walks at the hero is stopped by the ring, the one outside is kept out, each grazed once. The ring shut, he bites his tail and squeezes three times:
+  // 11 + 5% for each other one inside, all of them pulled together, none walking or biting. Then he goes to ground, and only then the wait begins. Fed on
+  // those he strangled, he lays a wider ring; hungry, he shrinks. A guardian in the ring takes the squeezes but is not moved. Nobody near: no snake.
+  // With Охотничий рог he grows into Змеиный царь: two of them, whoever is in the ring stands charmed, and golden scales fly out at the end
+  const snakeT = await game(() => {
+    const S = window.__sr, B = weaponStats('poloz', 1, 0), mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; g.weapons[0].cd = 0; g.hero.iframes = 1e9;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.riseT = 0; return e; };
+    let ev = []; const r = { err: '' }, see = g => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^snake/.test(v))); g.events.length = 0; } };
+    const till = (g, v, m = 400) => { let k = 0; while (!ev.includes(v) && k++ < m) step(g, 1); see(g); return k; };
+    const lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => Math.abs(lost(e) - d) <= d * 0.12 + 1.5, five = g => [[50, 0], [58, 6], [44, 8], [52, -9], [60, -5]].map(([x, y]) => foe(g, 'slime', x, y)), far = e => Math.hypot(e.x - e.X, e.y - e.Y);
+    { const { g, h, w } = mk('poloz'), L = five(g), run = foe(g, 'slime', 46, -4), out = foe(g, 'slime', 98, 0), off = foe(g, 'slime', 150, 0); run.speed = 60; out.speed = 26; step(g, 1); const k = w.snakes[0]; r.start = [w.snakes.length, k.st, Math.round(k.R * 10) / 10, Math.round(k.cx - h.x), Math.round(k.cy - h.y)].join('/'); see(g);
+      till(g, 'snakering'); step(g, 30); see(g); till(g, 'snakebite'); const d = e => Math.hypot(e.x - k.cx, e.y - k.cy); r.ring = [k.n, d(run) < k.R, d(out) > k.R, lost(off)].join('/'); const g0 = [...L, run].map(lost), D = B.dmg * (1 + B.each * 5), x0 = L.map(e => d(e)); see(g);
+      till(g, 'snakecrunch0'); r.first = [...L, run].map((e, i) => +(Math.abs(lost(e) - g0[i] - D) <= D * 0.12 + 1.5)).join(''); see(g); till(g, 'snakecrunch2'); r.all = [...L, run].map((e, i) => +(Math.abs(lost(e) - g0[i] - D * 3) <= D * 0.4 + 2)).join(''); r.tight = [k.rr < k.R * 0.7, Math.max(...L.map(d)) < k.rr, L.every(e => e.luchT > 0)].join(); r.dive = [k.st, w.fat, w.cd < 0.01].join('/'); step(g, 40); see(g); r.end = [w.snakes === null, w.cd > B.cd * 0.8, g.snakeN, g.snakeRings, g.snakeIn, g.snakeBest].join('/'); r.ev = ev.filter((v, i) => ev.indexOf(v) === i).join('+'); }
+    { ev = []; const { g, w } = mk('poloz'), L = five(g); for (const e of L) e.hp = 12; till(g, 'snakefed'); const n = w.fat; w.snakes = null; foe(g, 'slime', 50, 0); step(g, 1); w.cd = 0; step(g, 1); const R = w.snakes[0].R; ev = []; till(g, 'snakedive'); r.fed = [n, Math.round((R - B.r) * 10) / 10, w.fat, g.snakeKills].join('/'); }
+    { ev = []; const { g } = mk('poloz'), b = foe(g, 'golem', 50, -10), x = b.x; five(g); till(g, 'snakecrunch2'); r.boss = [!!b.boss, lost(b) > B.dmg * 2.5, Math.abs(b.x - x) < 1].join('/'); }
+    { ev = []; const { g } = mk('poloz'); foe(g, 'slime', 120, 0); step(g, 90); r.none = [g.snakeN, ev.length, g.weapons[0].cd < 0.2].join('/'); }
+    { ev = []; const { g } = mk('poloz'); five(g); till(g, 'snakering'); const q = loadRun(JSON.parse(JSON.stringify(saveRun(g)))); q.hero.iframes = 1e9; ev = []; till(q, 'snakecrunch2'); see(q); r.load = [q.snakeN, q.snakeRings, ev.includes('snakecrunch2')].join('/'); }
+    { ev = []; const { g, w } = mk('snaketsar'), A = five(g), Z = [[-50, 0], [-58, 6], [-44, 8]].map(([x, y]) => foe(g, 'slime', x, y)); step(g, 1); const n = w.snakes.length; till(g, 'snakering'); step(g, 2); const p = A.filter(e => e.luchT > 0).length; see(g); till(g, 'snakeburst'); see(g); r.evo = [n, p, g.snakeFlew > 0, Z.every(e => lost(e) > 60)].join('/'); step(g, 20); see(g); }
+    { const { g } = mk('poloz', 6), before = getEvolutions(g).map(e => e.id).join(); S.applyUpgrade(g, { kind: 'passive', id: 'horn', level: 1 }); r.grow = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'poloz', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = [/^data:image/.test(S.renderer.iconURL('iPoloz', 3)), /^data:image/.test(S.renderer.iconURL('iSnaketsar', 3)), S.renderer.sprite('snakehead', 63).width, S.renderer.sprite('snakeseg', 41).width].join();
+    return r;
+  });
+  check('Золотой полоз: выползает к куче из пяти, обвивает её кольцом, никто не выйдет и не войдёт; кусает себя за хвост и трижды сжимает, чем больше в кольце, тем больнее; они не ходят и не кусают; сыт — следующее кольцо шире, голоден — уже; стража не сдвинуть, но ему больно; с Охотничьим рогом «Змеиный царь»: два змея, в кольце стоят заворожённые, под конец летит чешуя',
+    JSON.stringify(snakeT) === '{"err":"","start":"1/go/27/42/-1","ring":"6/true/true/0","first":"111111","all":"111111","tight":"true,true,true","dive":"dive/0/true","end":"true/true/1/1/6/6","ev":"snakeout+snakering+snakegraze+snakebite+snakecrunch0+snakecrunch1+snakecrunch2+snakedive","fed":"5/3/1/5","boss":"true/true/true","none":"0/0/true","load":"2/1/true","evo":"2/5/true/true","grow":"-/snaketsar","card":"Урон 16 → 21|Кольцо 27 → 32|Выползает раз в 1,7 → 1,1 с|Сжимает раз 3 → 4|Урон 21 → 28 · Кольцо 32 → 37","icons":"true,true,31,17"}', JSON.stringify(snakeT));
   // Лучина: a slime at 40 stands in the light, the two behind it (66) lie under its shadow: 10 a beat to each and they are held by
   // the feet, the one that throws it is dazzled (stands still, bites nobody) and takes half; nobody at 130 is reached, and the lone one on the other side throws
   // a second shadow on nobody. Four beats, and it goes out. The shadow swings round when the hero steps aside; it stays when its

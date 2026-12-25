@@ -54,7 +54,7 @@ namespace Twilight.Core
             foreach (var w in s.weapons)
             {
                 restat(s, w);
-                w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.echoes = null; w.wells = new List<WeaponWell>();
+                w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.echoes = null; w.wells = new List<WeaponWell>();
                 w.balls = null; w.hit = null; w.hx = double.NaN; w.vines = null;
             }
             s.jolts = new List<Jolt>(); s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
@@ -158,6 +158,7 @@ namespace Twilight.Core
             if (s.waves == null) s.waves = new List<Wave>(); if (double.IsNaN(s.yokeA)) { s.yokeA = 0; s.yokeB = 0; s.yokeTurn = 0; s.yokeCd = 0; s.yokeDrinkT = 0; s.yokeN = 0; s.yokeHits = 0; s.yokeKills = 0; s.yokeBest = 0; s.yokeDrinks = 0; s.yokeHeal = 0; s.yokeAtA = s.yokeAtB = -1e9; }   // and before Коромысло (C303)
             if (s.quilts == null) s.quilts = new List<Quilt>(); if (double.IsNaN(s.quiltT)) { s.quiltT = 0; s.scraps = 0; s.quiltN = 0; s.quiltScraps = 0; s.quiltCovered = 0; s.quiltFelled = 0; s.quiltBest = 0; }   // and before Лоскутница (C302)
             if (s.glasses == null) s.glasses = new List<Glass>(); if (double.IsNaN(s.glassT)) s.glassT = 1; if (double.IsNaN(s.glassN)) s.glassN = 0; if (double.IsNaN(s.glassEchoes)) s.glassEchoes = 0; if (double.IsNaN(s.glassHits)) s.glassHits = 0; if (double.IsNaN(s.glassKills)) s.glassKills = 0; if (double.IsNaN(s.glassBroke)) s.glassBroke = 0;   // and before Зеркальщица (C293)
+            if (double.IsNaN(s.snakeN)) { s.snakeSeq = 0; s.snakeN = 0; s.snakeRings = 0; s.snakeIn = 0; s.snakeKills = 0; s.snakeBest = 0; s.snakeGrazed = 0; s.snakeFlew = 0; s.snakeSnd = -9; }   // before the golden snake (C328)
             if (double.IsNaN(s.luchN)) { s.luchN = 0; s.luchCast = 0; s.luchBeats = 0; s.luchBit = 0; s.luchRan = 0; s.luchKills = 0; s.luchBest = 0; s.luchSnd = -9; }   // before the splinter (C319)
             if (double.IsNaN(s.gusN)) { s.gusN = 0; s.gusStamps = 0; s.gusDanced = 0; s.gusHits = 0; s.gusKills = 0; s.gusBest = 0; s.gusReek = 0; }   // saves from before the psaltery (C310)
             if (double.IsNaN(s.vankaCd)) { s.vankaCd = CONFIG.hero.vanka.first; s.vankaN = 0; s.vankaSlaps = 0; s.vankaHits = 0; s.vankaKills = 0; s.vankaBest = 0; s.vankaShoves = 0; }   // …and from before Ванька-встанька (C312)

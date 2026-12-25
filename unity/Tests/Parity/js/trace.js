@@ -47,6 +47,7 @@ console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.lengt
   + (s.dorN ? `, doors: ${s.dorN} elites, ${s.dorOpens} pairs, ${s.dorIn} through, slammed ${s.dorSlams}, by her fall ${s.dorFalls}, struck ${s.dorHits}, felled ${s.dorKills}` : '')
   + (s.beadN ? `, beads: ${s.beadN}, trod ${s.beadTrips}, fell ${s.beadFell}, most ${s.beadBest}, felled ${s.beadKills}, got ${s.beadGot}, mended ${s.beadMend.toFixed(1)}` : '')
   + (s.taleN ? `, tale: ${s.taleN}, bites ${s.taleBites} on ${s.taleBit}, most ${s.taleBest}, blown ${s.taleBlown}, lured ${s.taleLured}, bonked ${s.taleBonk}, felled ${s.taleKills}` : '')
+  + (s.snakeN ? `, snake: ${s.snakeN}, rings ${s.snakeRings}, held ${s.snakeIn}, most ${s.snakeBest}, grazed ${s.snakeGrazed}, flew ${s.snakeFlew}, felled ${s.snakeKills}` : '')
   + (s.luchN ? `, luch: ${s.luchN}, shadows ${s.luchCast}, beats ${s.luchBeats}, bit ${s.luchBit}, most ${s.luchBest}, loose ${s.luchRan}, felled ${s.luchKills}` : '')
   + (s.irisN ? `, rainbows: ${s.irisN}, for nobody ${s.irisMiss}, drunk ${s.irisDrunk}, killed by the fall ${s.irisKills}, best ${s.irisBest}, run under ${s.irisPass}, frogs ${s.frogN}, felled ${s.frogKills}` : '')
   + (s.saltN ? `, salt: ${s.saltN}, on nobody ${s.saltMiss}, heaps ${s.pileN}, in them ${s.pileIn}, felled ${s.pileKills}, kicked ${s.pileKicks}, on the big ones ${Math.round(s.pileBig)}, shots out ${s.pileShots}, best ${s.pileBest}, damage ${s.pileDmg.toFixed(0)}` : '')
