@@ -484,6 +484,7 @@ namespace Twilight.Core
                 quilts = new List<Quilt>(), quiltT = 0, scraps = 0, quiltN = 0, quiltScraps = 0, quiltCovered = 0, quiltFelled = 0, quiltBest = 0,
                 glasses = new List<Glass>(), glassT = 1, glassN = 0, glassEchoes = 0, glassHits = 0, glassKills = 0, glassBroke = 0,
                 vankaCd = CONFIG.hero.vanka.first, vankaN = 0, vankaSlaps = 0, vankaHits = 0, vankaKills = 0, vankaBest = 0, vankaShoves = 0,
+                taleN = 0, taleBites = 0, taleBit = 0, taleBest = 0, taleBlown = 0, taleLured = 0, taleBonk = 0, taleKills = 0,
                 soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,
                 luchN = 0, luchCast = 0, luchBeats = 0, luchBit = 0, luchRan = 0, luchKills = 0, luchBest = 0, luchSnd = -9,
                 gusN = 0, gusStamps = 0, gusDanced = 0, gusHits = 0, gusKills = 0, gusBest = 0, gusReek = 0,

@@ -202,6 +202,38 @@ namespace Twilight.Core
                         wornE = 0.1,
                         daze = 1.2,
                     },
+                    tale = new CfgHeroTale
+                    {
+                        lead = 0.25,
+                        @out = 0.3,
+                        wolf = new CfgHeroTaleWolf
+                        {
+                            near = 40.0,
+                            far = 62.0,
+                            r = 27.0,
+                            beats = 4.0,
+                            beat = 0.4,
+                            dmg = 2.0,
+                            daze = 0.35,
+                            look = 0.16,
+                            swing = 1.4,
+                            turn = 7.0,
+                            ease = 160.0,
+                        },
+                        owl = new CfgHeroTaleOwl { r = 68.0, beats = 4.0, beat = 0.36, dmg = 0.6, kb = 150.0, daze = 0.8 },
+                        hare = new CfgHeroTaleHare
+                        {
+                            step = 20.0,
+                            run = 3.0,
+                            call = 95.0,
+                            stop = 9.0,
+                            beats = 9.0,
+                            beat = 0.34,
+                            r = 32.0,
+                            dmg = 2.5,
+                            daze = 1.2,
+                        },
+                    },
                     stasis = new CfgHeroStasis { low = 0.4, dur = 2.5, durPer = 0.25, every = 60.0, everyPer = -6.0, slow = 0.3, fade = 0.25 },
                 },
                 graze = 7.0,
@@ -3473,6 +3505,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                tale = 0.0,
                 vanka = 0.0,
                 solo = 0.0,
                 yoke = 0.0,
@@ -6804,6 +6837,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { solo = 1.0, maxHp = -15.0 },
                 } },
+                { "teller", new HeroDef
+                {
+                    name = "Сказочница",
+                    sprite = "teller",
+                    weapon = "luchina",
+                    cost = 400.0,
+                    alt = 210.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Складывает руки у огня, и тень зверя оживает: волк рвёт толпу" },
+                        new string[] { "+", "Сова раскидывает врагов крыльями, заяц уводит погоню за собой" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { tale = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -7780,7 +7828,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 40.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 41.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

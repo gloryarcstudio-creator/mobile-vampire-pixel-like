@@ -4519,6 +4519,42 @@ const META = {
   });
   check('Гусляр: на наигрыш самый крепкий враг, а не ближний, идёт вприсядку туда, где гуще, хоровод обходится остальными; каждый такт он пинает всех вокруг и раскидывает их, хоровод не трогает; из виду не уходит; под конец падает: полздоровья, у элиты десятая доля; павшего сменяет другой; страж не пляшет; у Странника с теми же гуслями плясуна нет; забег грузится посреди пляски',
     JSON.stringify(soloT) === '{"start":"gusli/85/3","call":"true/true/false/1","kick":"true/true/true/0/3","thrown":true,"end":"true/0/true/false/true/true/true/1/6/true","ev":"solo+solokick+solokick+solokick+solokick+solokick+soloend","elite":"true/true/3","next":"true/true/2","none":"0/1/0/0","load":"1/true/2/1","frames":"23,23"}', JSON.stringify(soloT));
+  // Сказочница: starts with Лучина, 15 less health. Each flare of the splinter calls a beast of shadow: a wolf, an owl, a hare,
+  // and round again; the Странник's own splinter calls none. The wolf looks for the thickest knot, not the nearest foe, snaps
+  // on all in it for two bites' worth and holds them; once they are felled it turns on the next knot. The owl throws everybody
+  // round her off with each of four beats, whoever is further stays; the last one dazes. The hare leaps off behind her, the
+  // walkers run after it past her, crowd round it, and knock their heads together when it is gone. A guardian is hurt and not
+  // dazed. A run loaded with a beast out goes on with it
+  const taleT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.hero.tale, B = weaponStats('luchina', 1, 0), mk = (hero, arm) => {
+      const g = createGame(4, { map: 'forest', hero }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0;
+      if (arm) { S.applyUpgrade(g, { kind: 'weapon', id: 'luchina', level: 1 }); g.weapons[0].cd = 0; }
+      g.stats.crit = -1; h.iframes = 1e9;
+      return { g, h };
+    };
+    const foe = (g, type, dx, dy, hp) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = hp || 1e4; e.speed = 0; e.riseT = 0; return e; };
+    let ev = []; const step = (g, n, f) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); g.events.length = 0; if (f) f(); } };
+    const call = (g, n, run) => { step(g, 1); if (run) { g.hero.dirX = 1; g.hero.dirY = 0; g.hero.moving = true; } g.taleN = n; taleCall(g, B); }, beat = (g, n) => { for (let i = 0; i < 400 && g.tale && g.tale.n < n; i++) step(g, 1); }, heard = () => { const q = ev.filter(e => /^tale/.test(e)).join('+'); ev = []; return q; };
+    const lost = e => e.maxHp - e.hp, about = (e, d) => Math.abs(lost(e) - d) <= d * 0.1 + 0.6, far = (g, e) => Math.hypot(e.x - g.hero.x, e.y - g.hero.y), r = {};
+    { const g = createGame(4, { map: 'forest', hero: 'teller' }); r.start = [g.weapons.map(w => w.id).join(), g.hero.maxHp, S.HEROES.teller.perks.length].join('/'); }
+    { const run = hero => { const { g } = mk(hero, true), L = []; const e = foe(g, 'slime', 40, 0, 1e6); let last = null; step(g, 60 * 12, () => { e.x = g.hero.x + 40; e.y = g.hero.y; if (g.tale && g.tale !== last) L.push(g.tale.k); last = g.tale; }); return [L.join('+') || '-', g.luchN, g.taleN].join('.'); }; r.call = [run('teller'), run('wanderer')].join('/'); ev = []; }
+    { const { g, h } = mk('teller'), one = foe(g, 'slime', -36, 0), A = [[52, 0], [62, 12], [62, -12], [76, 4], [70, -4]].map(([x, y]) => foe(g, 'slime', x, y)), N = [[24, 66], [36, 64], [30, 76]].map(([x, y]) => foe(g, 'slime', x, y));
+      call(g, 0); beat(g, 1); r.wolf = [A.every(e => about(e, B.dmg * K.wolf.dmg)), A.every(e => e.dazeT > 0.3), lost(one), N.every(e => lost(e) === 0), g.tale.x > h.x + 40].join('/');
+      for (const e of A) S.killEnemy(g, e); beat(g, 2); step(g, 1); const n2 = N.filter(e => lost(e) > 0).length; beat(g, 4); step(g, 30); r.turn = [n2, N.every(e => lost(e) > 0), lost(one), g.taleBites, g.taleBest, g.tale].join('/'); r.evWolf = heard(); }
+    { const { g } = mk('teller'), L = [0, 1, 2, 3, 4, 5].map(i => foe(g, 'slime', Math.cos(i) * 34, Math.sin(i) * 34)), out = foe(g, 'slime', 0, 96); call(g, 1); beat(g, 1); const d1 = L.every(e => about(e, B.dmg * K.owl.dmg)); step(g, 15); const off = L.every(e => far(g, e) > 40); beat(g, 4); const daze = L.filter(e => e.dazeT > 0.5).length;
+      r.owl = [d1, off, lost(out), far(g, out) === 96, daze === L.filter(e => far(g, e) < 72).length, L.every(e => far(g, e) > 55), g.taleBlown > 11, g.taleBlown <= 24].join('/'); r.evOwl = heard(); }
+    { const { g, h } = mk('teller'), L = [[70, -20], [80, 0], [70, 20], [60, 30], [60, -30], [-20, 60]].map(([x, y]) => { const e = foe(g, 'skeleton', x, y); e.speed = 60; return e; }); call(g, 2, true); const a = Math.cos(g.tale.a) < -0.99; beat(g, 5); const at = [Math.round(h.x - g.tale.x), Math.round(h.y - g.tale.y)].join(); beat(g, 8); step(g, 18);
+      const T = g.tale, round = L.filter(e => Math.hypot(e.x - T.x, e.y - T.y) < K.hare.r).length, past = L.filter(e => e.x < h.x - 15).length, n0 = L.filter(e => lost(e) > 0).length; beat(g, 9);
+      r.hare = [a, at, round > 3, past > 3, n0, L.filter(e => about(e, B.dmg * K.hare.dmg) && e.dazeT > 1).length === round, g.taleBonk === round, g.taleLured > 4].join('/'); r.evHare = heard(); }
+    { const { g } = mk('teller'), b = foe(g, 'golem', 60, 0, 1e5); call(g, 0); beat(g, 1); r.boss = [!!b.boss, lost(b) > 15, b.dazeT > 0].join('/'); }
+    { const { g } = mk('teller'); foe(g, 'slime', 60, 0); call(g, 0); beat(g, 2); const q = loadRun(saveRun(g)), k = q.tale && q.tale.k + q.tale.n; step(q, 90); const old = JSON.parse(saveRun(g)); for (const n of Object.keys(old.s)) if (/^tale/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); r.load = [k, q.taleBites, q.tale, z.tale, z.taleN].join('/'); }
+    r.frames = [S.renderer.sprite('teller', 5).width, S.renderer.sprite('tellerAlt', 0).width, S.renderer.sprite('talewolf', 2).width, S.renderer.sprite('taleowl', 2).width, S.renderer.sprite('talehare', 3).width, /^data:image/.test(S.renderer.iconURL('iTale', 3))].join();
+    return r;
+  });
+  check('Сказочница: на каждую вспышку лучины из её рук выходит зверь: волк, сова, заяц и снова по кругу (у Странника никто); волк кусает там, где гуще, всех в пасти и держит, а когда их не станет, оборачивается на следующих; сова четырьмя взмахами раскидывает всех вокруг и оглушает; заяц уводит погоню за спину, и там враги стукаются лбами; стража не оглушить; сохранение посреди сказки и старые сохранения целы',
+    JSON.stringify(taleT) === '{"start":"luchina/85/3","call":"wolf+owl+hare+wolf.4.4/-.4.0","wolf":"true/true/0/true/true","turn":"3/true/0/4/5/","evWolf":"talewolf+talebite+talebite+talebite+talebite","owl":"true/true/0/true/true/true/true/true","evOwl":"taleowl+taleflap+taleflap+taleflap+taleflap","hare":"true/60,0/true/true/0/true/true/true","evHare":"talehare+talehop+talehop+talehop+talehop+talehop+talebonk","boss":"true/true/false","load":"wolf2/4///0","frames":"23,23,72,176,46,true"}', JSON.stringify(taleT));
   // Портновская игла: a needle runs through five slimes one after another, each the nearest to the last (8 each), leaves the
   // sixth, and the thread drags the five into one heap, where each takes 4 × 5 more. With a gap wider than its reach it stops
   // at two (4 × 2). A guardian on the thread stays where he stands and the others come to him; an elite goes half the way. A

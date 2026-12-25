@@ -1243,6 +1243,68 @@ function createRenderer(canvas) {
     if (F) light(X(h.x), Y(h.y), (w.st.reach + 30) * s.stats.area * PPU, Math.min(1, F.t / 0.1) * 0.85); else light(X(h.x) + ox, Y(h.y) + oy - 4, 20, 0.6);
     if (w.shades) for (const c of w.shades) light(X(c.x + c.ux * c.len * 0.52), Y(c.y + c.uy * c.len * 0.52) + SHADE_FEET, 34, 0.7 * Math.min(1, (w.st.walk - c.t) / 0.25));   // the faces burn
   }
+  // Сказочница: the beast of shadow her hands have thrown, over the crowd. `ease`: how far it has come out of her hands, 0…1;
+  // `a`: how solid it is; `hit` 0…: s since it last bit, beat its wings or hopped
+  const taleHands = (s, X, Y) => { const h = s.hero; return [X(h.x) + (h.facing < 0 ? -7 : 7), Y(h.y) - 5 - heroUp(s)]; };
+  function taleNow(s) {
+    const C = CONFIG.hero.tale, B = s.tale, K = C[B.k], end = C.lead + K.beat * (K.beats - 1), q = Math.min(1, B.t / C.lead);
+    return { ease: 1 - (1 - q) * (1 - q), a: Math.min(1, B.t / 0.12) * Math.min(1, Math.max(0, (end + C.out - B.t) / C.out)), hit: B.n ? B.t - C.lead - K.beat * (B.n - 1) : 9, K };
+  }
+  function drawTale(s, X, Y) {
+    for (const f of s.fx) taleFx(s, f, X, Y);
+    const B = s.tale;
+    if (!B) return;
+    const { ease, a, hit, K } = taleNow(s), [hx, hy] = taleHands(s, X, Y), k = B.k;
+    if (k === 'wolf') {
+      const dx = Math.cos(B.a), dy = Math.sin(B.a), left = dx < 0, lunge = 7 * Math.max(0, 1 - Math.abs(hit - 0.06) / 0.1) - 5 * Math.max(0, Math.min(1, (hit - K.beat + 0.16) / 0.16));
+      const x = hx + (X(B.x) - hx) * ease + dx * lunge, y = hy + (Y(B.y) - 4 - hy) * ease + dy * lunge + Math.sin(s.t * 5) * 1.5, nx = x + (left ? 20 : -20), ny = y + 8;
+      const mx = (hx + nx) / 2 + (left ? 8 : -8), my = Math.min(hy, ny) - 12 - Math.abs(ny - hy) * 0.1, n = 16, P = [], Q = [];   // the arm that is its neck, thicker the further from the fire
+      for (let i = 0; i <= n; i++) {
+        const q = i / n, u = 1 - q, bx = u * u * hx + 2 * u * q * mx + q * q * nx, by = u * u * hy + 2 * u * q * my + q * q * ny, tx = 2 * u * (mx - hx) + 2 * q * (nx - mx), ty = 2 * u * (my - hy) + 2 * q * (ny - my), tl = Math.hypot(tx, ty) || 1, w = 2 + 10 * q * ease + Math.sin(q * 9 - s.t * 9) * q;
+        P.push([bx - ty / tl * w, by + tx / tl * w]); Q.push([bx + ty / tl * w, by - tx / tl * w]);
+      }
+      l.fillStyle = `rgba(23,10,48,${(0.8 * a).toFixed(3)})`; l.beginPath();
+      P.concat(Q.reverse()).forEach(([px, py], i) => { if (i) l.lineTo(px, py); else l.moveTo(px, py); });
+      l.closePath(); l.fill();
+      spr('talewolf', hit < 0.13 ? 2 : hit < 0.2 || B.t < 0.12 ? 1 : 0, x, y, left, false, 0.92 * a);
+      return;
+    }
+    if (k === 'owl') {
+      const x = X(B.x), y = Y(B.y) - 12 - 32 * ease - heroUp(s);
+      spr('taleowl', hit < 0.12 ? 2 : hit < 0.2 ? 1 : B.n >= K.beats ? 1 : 0, x, y + (hit < 0.12 ? 3 : 0), false, false, 0.78 * a);
+      return;
+    }
+    const q = Math.min(1, Math.max(0, hit / K.beat)), go = B.n > 0 && B.n <= K.run, up = go ? Math.sin(q * Math.PI) * 15 : B.n % 2 ? Math.sin(Math.min(1, q * 2) * Math.PI) * 4 : 0;
+    const x = hx + (X(B.x) - hx) * (B.n ? 1 : ease), y = Y(B.y);
+    l.globalAlpha = a; shadow(x, y + 5, Math.round(13 - up * 0.3)); l.globalAlpha = 1;
+    if (B.n < K.beats) spr('talehare', go ? (q < 0.15 || q > 0.85 ? 1 : 2) : B.n % 2 ? 3 : 0, x, y - 17 - up, Math.cos(B.a) < 0 !== (!go && B.n % 4 > 1), false, 0.92 * a);
+  }
+  function taleFx(s, f, X, Y) {
+    if (f.type !== 'talebite' && f.type !== 'taleflap' && f.type !== 'talebonk') return;
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), r = f.r * PPU, a = (1 - q) * (1 - q);
+    if (f.type === 'talebite') {   // the jaws' marks, and shreds of shadow flying out
+      for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) {
+        const bx = x + (i - 2.5) * r * 0.28, len = (1 - Math.abs(i - 2.5) / 4) * r * 0.45 * Math.min(1, q * 5);
+        l.fillStyle = `rgba(244,226,255,${(0.85 * a).toFixed(3)})`; l.fillRect(Math.round(bx), Math.round(sd < 0 ? y - len - 2 : y + 2), 2, Math.round(len));
+      }
+      for (let i = 0; i < 9; i++) { const an = i * 0.7 + f.x, d = r * (0.4 + 0.75 * q); l.fillStyle = i % 3 ? `rgba(60,28,120,${a.toFixed(3)})` : `rgba(185,140,244,${a.toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(an) * d), Math.round(y + Math.sin(an) * d * 0.8), 3, 3); }
+    } else if (f.type === 'taleflap') {   // a gust from the wings: broken rings of feathers going out
+      const R = r * (0.35 + 0.65 * Math.sqrt(q)), n = 30;
+      for (let i = 0; i < n; i++) {
+        const an = i / n * Math.PI * 2 + f.x * 0.1, j = i % 3, d = R - j * 7;
+        l.fillStyle = `rgba(${j === 1 ? '244,226,255' : '150,104,228'},${(0.8 * a).toFixed(3)})`;
+        for (let k = 0; k < 7; k++) l.fillRect(Math.round(x + Math.cos(an + k * 0.022) * d), Math.round(y + Math.sin(an + k * 0.022) * d), 2, 2);
+      }
+      if (f.last) glow(x, y - 20, r, 'rgba(185,140,244,A)', 0.35 * a);
+    } else {   // the hare is not there any more: a puff of dark, and stars out of the heads knocked together
+      for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, d = 6 + 20 * Math.sqrt(q); pxEllipse(l, x + Math.cos(an) * d, y - 10 + Math.sin(an) * d * 0.7, Math.round(7 * (1 - q)) + 1, Math.round(6 * (1 - q)) + 1, `rgba(38,18,74,${(0.8 * a).toFixed(3)})`); }
+      if (f.n) for (let i = 0; i < 10; i++) { const an = i * 0.628 + 0.3, d = r * (0.3 + 0.7 * Math.sqrt(q)), sx = Math.round(x + Math.cos(an) * d), sy = Math.round(y - 8 + Math.sin(an) * d * 0.7); l.fillStyle = `rgba(255,${i % 2 ? 244 : 212},${i % 2 ? 190 : 90},${(1 - q).toFixed(3)})`; l.fillRect(sx - 2, sy, 5, 1); l.fillRect(sx, sy - 2, 1, 5); }
+    }
+  }
+  function taleLight(s, X, Y, light) {   // the fire shines through its eye
+    const B = s.tale, { ease, a } = taleNow(s), [hx, hy] = taleHands(s, X, Y), x = X(B.x), y = Y(B.y);
+    light(hx + (x - hx) * ease, (B.k === 'owl' ? y - 44 : hy + (y - 12 - hy) * ease), B.k === 'owl' ? 62 : 46, 0.75 * a);
+  }
   // Гусли-самогуды: where the psaltery floats, behind his shoulder
   const gusliAt = (s, X, Y) => { const h = s.hero; return [Math.round(X(h.x) - (h.facing < 0 ? -1 : 1) * 21), Math.round(Y(h.y) - 17 + Math.sin(s.t * 2.2) * 2)]; };
   function gusliGround(s, X, Y) {   // each beat goes out over the ground as a ring of dashes
@@ -9599,6 +9661,7 @@ function createRenderer(canvas) {
     if (!s.over && !(s.shaft && s.shaft.ride)) drawGusli(s, X, Y);   // Гусли-самогуды
     if (s.gusN) gusliSmoke(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
+    if (s.taleN && !s.over) drawTale(s, X, Y);   // Сказочница
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
     if (s.lassoCaught) drawLassos(s, X, Y);   // Аркан: the ropes, over the crowd
@@ -9781,6 +9844,7 @@ function createRenderer(canvas) {
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
+        if (s.tale) taleLight(s, X, Y, light);   // Сказочница
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька

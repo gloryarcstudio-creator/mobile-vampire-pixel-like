@@ -3558,6 +3558,13 @@ const ICON_MAKERS = {
     PF.px(p, 7, 5, '#ff5a3c'); PF.px(p, 8, 5, '#ffd45a'); PF.px(p, 10, 8, '#f4dcff'); PF.px(p, 12, 8, '#f4dcff');
     for (const [x, y, c] of [[13, 15, '#d09a2c'], [14, 15, '#ffe48a'], [13, 14, '#f4ecff'], [13, 13, '#f4ecff'], [13, 12, '#ffffff'], [13, 11, '#dba6ff'], [13, 10, '#9a4cf0']]) PF.px(p, x, y, c);
   },
+  iTale: p => {   // Сказочница: the wolf folded out of two hands, its eye the fire
+    const D = '#26124a', M = '#7448c0', L = '#b98cf4';
+    for (const [y, a, b] of [[1, 3, 4], [2, 3, 5], [2, 7, 7], [3, 3, 8], [4, 3, 10], [5, 2, 13], [6, 2, 14], [7, 1, 12], [8, 2, 8], [9, 1, 9], [10, 2, 11], [11, 1, 12], [12, 2, 9], [13, 1, 7], [14, 2, 6]]) for (let x = a; x <= b; x++) PF.px(p, x, y, x === a ? M : D);
+    for (const [x, y] of [[3, 1], [4, 1], [5, 2], [7, 2], [8, 3], [9, 4], [10, 4], [11, 5], [12, 5], [13, 5], [14, 6]]) PF.px(p, x, y, L);
+    for (const [x, y] of [[10, 8], [12, 8], [10, 9], [11, 9], [7, 12]]) PF.px(p, x, y, '#fff4ff');
+    PF.px(p, 7, 5, '#ff8a2a'); PF.px(p, 7, 6, '#ffd45a'); PF.px(p, 8, 6, '#fffbe0');
+  },
   iGusli: p => {   // Гусли-самогуды: the psaltery aslant, a note flying off it
     gusliIcon(p, GUSLI, false);
     for (const [x, y, c] of [[6, 0, 1], [7, 0, 1], [8, 1, 1], [8, 2, 0], [6, 1, 0], [6, 2, 0], [6, 3, 0], [5, 4, 0], [4, 4, 1], [5, 3, 1], [4, 3, 1], [12, 0, 1], [13, 0, 1], [12, 1, 0], [12, 2, 0], [11, 3, 0], [10, 3, 1], [11, 2, 1], [10, 2, 1], [3, 0, 1], [3, 1, 0], [3, 2, 0], [3, 3, 0], [2, 4, 0], [1, 4, 1], [2, 3, 1], [1, 3, 1]]) PF.px(p, x, y, c ? '#ffe48a' : '#eaa92e');
@@ -7544,6 +7551,117 @@ function mkGusliar(f) {
   PF.line(p, 7.8, 11.4 + b, 10, 13 + b, GUSLCLOAK[2]); PF.px(p, 10, 13 + b, R.gold[3]);
   return PF.outline(p);
 }
+// Сказочница: a small bent grandmother in a red flowered kerchief tied under the chin, round spectacles on her nose, a downy
+// shawl crossed over her breast, an embroidered apron on a dark skirt, felt boots; both hands up before her, folded into the
+// two-eared beast whose shadow comes to life. 30 high
+const TELLKERCH = ['#5a0e24', '#9a1c34', '#d43a44', '#f47a66'];
+const TELLSHAWL = ['#5c5a78', '#8f8cae', '#c4c0da', '#f0ecfa'];
+const TELLSKIRT = ['#141a3a', '#22305e', '#36508a', '#5a7cb8'];
+const TELLAPRON = ['#a8987e', '#dccfae', '#fbf4dc'];
+const TELLBOOT = ['#2c2630', '#4c4452', '#746a7a'];
+function mkTeller(f) {
+  const p = PF.create(23, 30);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 1.4;
+  // felt boots, short steps
+  PF.capsule(p, 9 - sw * 0.5, 23.4, 8.8 - sw * 0.5, 26, 1.7, 1.9, TELLBOOT); PF.capsule(p, 12.8 + sw * 0.5, 23.4, 13 + sw * 0.5, 26 - (walk && sw > 1 ? 0.6 : 0), 1.7, 1.9, TELLBOOT);
+  // the wide dark skirt, a red band at the hem
+  PF.poly(p, [[7.6, 15 + b], [13.6, 15 + b], [16.2 + flow * 0.3, 24.2], [11, 24.8], [5 - flow * 0.5, 24.2]], TELLSKIRT, { vShade: 0.45, bias: 0.42 });
+  for (let x = 5; x <= 16; x++) if (p.px[23 * p.w + x]) PF.px(p, x, 23, x % 3 ? R.red[1] : R.gold[2]);
+  // the apron, worked in red at the bottom
+  PF.poly(p, [[10.6, 16 + b], [14, 16 + b], [15.6 + flow * 0.2, 22], [11, 22.4]], TELLAPRON, { vShade: 0.3, bias: 0.62 });
+  for (let x = 11; x <= 15; x += 2) { PF.px(p, x, 20, R.red[2]); PF.px(p, x + 1, 21, R.red[1]); }
+  // the bent back under the shawl, its corner hanging behind, tassels along it
+  PF.poly(p, [[7, 9.6 + b], [12.4, 9.4 + b], [14.6, 12.6 + b], [14, 16.4 + b], [9, 17 + b], [4.4 - flow * 0.4, 20 + b], [4.6, 13.4 + b]], TELLSHAWL, { vShade: 0.45, bias: 0.46 });
+  PF.line(p, 11.8, 10.6 + b, 8.6, 16.2 + b, TELLSHAWL[0]); PF.line(p, 7, 11.4 + b, 5.6, 17 + b, TELLSHAWL[1]);
+  for (const [x, y] of [[4.4, 20.6], [6.2, 19.6], [8, 18.6], [9.8, 17.8]]) PF.px(p, x - flow * 0.4, y + b, TELLSHAWL[3]);
+  for (const [x, y] of [[6.6, 13], [8.6, 12], [7.6, 15], [10, 14]]) PF.px(p, x, y + b, TELLSHAWL[3]);   // knitted holes
+  // the head: the kerchief, its ends under the chin, a lock of grey, the face
+  PF.ellipse(p, 10.2, 6.4 + b, 4.6, 4.9, TELLKERCH, { bias: 0.5 });
+  PF.poly(p, [[6, 7 + b], [10, 10.6 + b], [7.6, 12.6 + b], [4 - flow * 0.6, 11.8 + b]], TELLKERCH, { bias: 0.4 });
+  PF.ellipse(p, 12.2, 7.6 + b, 2.8, 2.9, R.skin, { bias: 0.6, rim: false });
+  PF.line(p, 10.6, 4.8 + b, 13.8, 4.6 + b, TELLSHAWL[2]); PF.px(p, 10, 5.6 + b, TELLSHAWL[1]);
+  for (const [x, y, c] of [[7, 5, R.gold[3]], [9, 3, R.petalW ? R.petalW[2] : '#ffffff'], [6.4, 8, R.petalW ? R.petalW[2] : '#ffffff'], [10.4, 2.4, R.gold[3]]]) PF.px(p, x, y + b, c);
+  PF.px(p, 11.4, 11 + b, TELLKERCH[3]); PF.px(p, 12.4, 11.6 + b, TELLKERCH[2]); PF.px(p, 10.6, 11.8 + b, TELLKERCH[2]);
+  // round spectacles, a kind mouth, rosy cheek
+  PF.px(p, 13, 7 + b, f === 4 ? '#ffd45a' : '#d8f2ff'); PF.px(p, 12, 7 + b, R.gold[2]); PF.px(p, 13, 6 + b, R.gold[2]); PF.px(p, 13, 8 + b, R.gold[2]); PF.px(p, 14, 7 + b, ink); PF.px(p, 15, 7 + b, R.gold[2]); PF.px(p, 11, 6.6 + b, R.gold[1]);
+  PF.px(p, 15.2, 8.4 + b, R.skin[3]); PF.px(p, 13.6, 9.6 + b, '#8a3038'); PF.px(p, 12, 9 + b, '#e88a80');
+  // both sleeves up before her, the hands folded: two fingers for ears, the rest a muzzle that opens and shuts
+  const hx = 17.4, hy = 12.2 + b + (f % 2 ? -0.5 : 0), op = f === 1 || f === 3 || f === 5;
+  PF.capsule(p, 12, 13 + b, 15.4, 13.6 + b, 1.7, 1.4, TELLSHAWL.slice(0, 3)); PF.px(p, 15.6, 12.6 + b, R.red[2]); PF.px(p, 15.6, 13.6 + b, R.red[2]); PF.px(p, 15.6, 14.6 + b, R.red[1]);
+  PF.ellipse(p, hx, hy + 0.8, 1.6, 1.4, R.skin.slice(1)); PF.px(p, hx - 0.4, hy - 1.4, R.skin[3]); PF.px(p, hx - 0.4, hy - 2.4, R.skin[2]); PF.px(p, hx + 1, hy - 1.2, R.skin[3]);
+  PF.px(p, hx + 2, hy + (op ? -0.2 : 0.4), R.skin[3]); PF.px(p, hx + 2.8, hy + (op ? -0.2 : 0.4), R.skin[2]); PF.px(p, hx + 2, hy + (op ? 1.8 : 1.2), R.skin[2]);
+  return PF.outline(p);
+}
+// …the beasts her hands throw: flat dark violet, a pale edge towards the light, the lines between the fingers, the eye a hole the
+// fire shines through
+const TALEINK = ['#170a30', '#26124a', '#40237a', '#7448c0', '#b98cf4'], TALEFIRE = ['#ff8a2a', '#ffd45a', '#fffbe0'];
+function talePoly(p, L) { PF.poly(p, L, [TALEINK[0], TALEINK[0]], { rim: false }); }
+function taleRim(p, up) {   // `up`: how many rows from the top the light catches
+  const q = p.px.slice(), at = (x, y) => x >= 0 && y >= 0 && x < p.w && y < p.h && q[y * p.w + x];
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    if (!at(x, y)) continue;
+    const e = !at(x, y - 1) || !at(x - 1, y) || !at(x + 1, y), low = !at(x, y + 1), in2 = !at(x, y - 2) || !at(x - 2, y) || !at(x + 2, y);
+    p.px[y * p.w + x] = TALEINK[e ? (y < up ? 4 : 3) : low ? 2 : in2 ? 1 : (x + y) % 2 && y < up ? 1 : 0];
+  }
+  return p;
+}
+function taleLine(p, L, c = 2) { for (let i = 1; i < L.length; i++) PF.line(p, L[i - 1][0], L[i - 1][1], L[i][0], L[i][1], TALEINK[c]); }
+function mkTalewolf(f) {   // 72×58, looking right: 0 the jaws wide, 1 half way, 2 snapped shut
+  const p = PF.create(72, 58), up = [-9, -4, 0][f], dn = [11, 5, 0][f];
+  // the mane, three tufts down the neck
+  talePoly(p, [[22, 14], [12, 18], [16, 22], [5, 28], [13, 31], [4, 40], [15, 41], [12, 52], [30, 48], [40, 34], [36, 16]]);
+  // two ears: a thumb and a bent finger
+  talePoly(p, [[17, 19], [15, 1], [28, 14]]); talePoly(p, [[27, 16], [30, 2], [38, 17]]);
+  PF.ellipse(p, 29, 25, 13, 12, [TALEINK[0], TALEINK[0]], { rim: false });
+  // the muzzle, four fingers held out; the lower jaw, the little finger and the palm
+  talePoly(p, [[32, 14], [48, 19 + up * 0.5], [66, 20 + up], [70, 24 + up], [68, 29 + up], [36, 33]]);
+  talePoly(p, [[28, 30], [40, 32 + dn * 0.2], [64, 32 + dn], [65, 36 + dn], [58, 39 + dn], [36, 42 + dn * 0.4], [24, 38]]);
+  taleRim(p, 30);
+  taleLine(p, [[38, 24], [50, 24 + up * 0.55], [64, 25 + up]]); taleLine(p, [[34, 37], [46, 37 + dn * 0.4], [60, 36 + dn]]); taleLine(p, [[21, 17], [18, 6]]); taleLine(p, [[16, 34], [24, 38], [22, 45]], 1);
+  // fangs, each out of the gum above or below it
+  const gum = (x, y, d) => { while (y > 0 && y < p.h && !p.px[y * p.w + x]) y -= d; return y + d; }, fang = (x, h, d) => { const y = gum(x + 1, 32 + Math.round((up + dn) / 2 * (x - 34) / 32), d); for (let j = 0; j < h; j++) for (let i = 0; i < (j < h / 2 ? 3 : 1); i++) PF.px(p, x + i + (j < h / 2 ? 0 : 1), y + d * j - d, j < 1 ? TALEINK[4] : '#fff4ff'); };
+  if (f < 2) { for (const [x, h] of [[46, 4], [52, 5], [58, 5], [64, 7]]) fang(x, h - f, 1); for (const [x, h] of [[49, 4], [55, 5], [61, 6]]) fang(x, h - f, -1); }
+  else for (const x of [44, 49, 54, 59, 64]) for (let j = 0; j < 4; j++) for (let i = 0; i < (j < 2 ? 3 : 1); i++) PF.px(p, x + i + (j < 2 ? 0 : 1), 29 + j, '#fff4ff');
+  // the eye, narrow and burning, and the nostril
+  for (const [x, y, c] of [[33, 19, 0], [34, 19, 0], [35, 20, 0], [36, 20, 0], [33, 20, 1], [34, 20, 1], [35, 21, 1], [36, 21, 2], [37, 21, 1], [38, 21, 0], [34, 21, 2], [35, 22, 1], [36, 22, 1], [37, 22, 0]]) PF.px(p, x, y, TALEFIRE[c]);
+  PF.px(p, 67, 23 + up, TALEFIRE[0]);
+  return p;
+}
+function mkTaleowl(f) {   // 176×84, facing you: the wings 0 high, 1 out, 2 beaten down; every feather a finger
+  const p = PF.create(176, 84), cx = 88, dip = [-26, 0, 20][f], reach = [58, 82, 66][f];
+  for (const sd of [-1, 1]) {
+    const X = x => cx + sd * x, sh = 40;
+    talePoly(p, [[X(4), sh - 8], [X(reach * 0.45), sh - 10 + dip * 0.5], [X(reach * 0.8), sh - 6 + dip], [X(reach * 0.7), sh + 8 + dip * 0.9], [X(reach * 0.35), sh + 16 + dip * 0.4], [X(4), sh + 22]]);
+    for (let i = 0; i < 5; i++) {   // five fingers, fanned
+      const q = i / 4, bx = reach * (0.82 - q * 0.52), by = sh + dip * (0.95 - q * 0.6) + q * 6, an = (f === 0 ? -0.7 : f === 1 ? 0.12 : 0.95) + q * (f === 0 ? 1.75 : 1.2), ln = 23 - Math.abs(i - 1.4) * 2.2;
+      PF.capsule(p, X(bx - 5), by, X(bx + Math.cos(an) * ln), by + Math.sin(an) * ln, 5, 2.6, [TALEINK[0], TALEINK[0]], { rim: false });
+    }
+  }
+  // the body, the round head, two tufts
+  PF.ellipse(p, cx, 46, 14, 22, [TALEINK[0], TALEINK[0]], { rim: false }); PF.ellipse(p, cx, 24, 16, 14, [TALEINK[0], TALEINK[0]], { rim: false });
+  talePoly(p, [[74, 20], [71, 3], [84, 11]]); talePoly(p, [[102, 20], [105, 3], [92, 11]]);
+  taleRim(p, 84);
+  for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { const q = i / 4 + 0.12, x = reach * (0.8 - q * 0.5), y = 40 + dip * (0.95 - q * 0.6) + q * 6; taleLine(p, [[cx + sd * x, y], [cx + sd * (x - 12), y - 3 - dip * 0.12]]); }
+  for (let r = 0; r < 3; r++) for (let i = -1; i <= 1; i++) taleLine(p, [[cx + i * 7 - 2 + (r % 2) * 3, 44 + r * 6], [cx + i * 7 + (r % 2) * 3, 46 + r * 6], [cx + i * 7 + 2 + (r % 2) * 3, 44 + r * 6]]);
+  for (const sd of [-1, 1]) for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {   // eyes like two lamps
+    const d = Math.hypot(x, y); if (d > 5.2 || f === 2 && y < -1) continue;
+    PF.px(p, cx + sd * 7 + x - (sd > 0 ? 1 : 0), 23 + y, d < 1.9 ? TALEINK[0] : d < 3.4 ? TALEFIRE[2] : d < 4.5 ? TALEFIRE[1] : TALEFIRE[0]);
+  }
+  for (const [x, y, c] of [[87, 29, 1], [88, 29, 1], [86, 28, 0], [89, 28, 0], [87, 30, 1], [88, 30, 1], [87, 31, 0], [88, 32, 0]]) PF.px(p, x, y, TALEFIRE[c]);
+  return p;
+}
+function mkTalehare(f) {   // 46×52, looking right: 0 sits up, 1 gathers itself, 2 in the leap, 3 teases, its ears crossed
+  const p = PF.create(46, 52), k = [TALEINK[0], TALEINK[0]], o = { rim: false }, H = [[27, 22], [28, 27], [31, 20], [27, 21]][f], ears = [[[-3, -19], [5, -18]], [[-14, -13], [-8, -17]], [[-19, -7], [-17, -12]], [[-7, -17], [9, -14]]][f];
+  for (const [i, [ex, ey]] of ears.entries()) { PF.capsule(p, H[0] - 2 + i * 3, H[1] - 4, H[0] - 2 + i * 3 + ex, H[1] + ey, 2.8, 3, k, o); }
+  if (f === 2) { PF.capsule(p, 12, 30, 28, 25, 8.5, 7, k, o); PF.capsule(p, 9, 33, 1.5, 41, 4, 2, k, o); PF.capsule(p, 31, 28, 42, 34, 3, 2, k, o); PF.capsule(p, 28, 30, 37, 38, 3, 2, k, o); PF.ellipse(p, 5, 26, 4, 3.6, k, o); }
+  else { const y = f === 1 ? 3 : 0; PF.ellipse(p, 17, 38 + y * 0.6, 11.5, 11 - y, k, o); PF.capsule(p, 18, 34 + y, 26, 27 + y * 0.4, 8, 7, k, o); PF.capsule(p, 11, 47, 23, 48, 4, 2.6, k, o); PF.capsule(p, 27, 34 + y, 30 + (f === 3 ? 6 : 0), f === 3 ? 30 : 47, 3, 2.4, k, o); PF.ellipse(p, 5, 41, 4, 4, k, o); }
+  PF.ellipse(p, H[0], H[1], 8.6, 7.4, k, o); PF.ellipse(p, H[0] + 6, H[1] + 2.4, 4.6, 4, k, o);
+  taleRim(p, 52);
+  for (const [i, [ex, ey]] of ears.entries()) taleLine(p, [[H[0] - 2 + i * 3 + ex * 0.35, H[1] - 4 + (ey + 4) * 0.35], [H[0] - 2 + i * 3 + ex * 0.85, H[1] - 4 + (ey + 4) * 0.85]]);
+  for (const [x, y, c] of [[2, -2, 1], [3, -2, 1], [1, -1, 0], [2, -1, 2], [3, -1, 2], [4, -1, 1], [2, 0, 1], [3, 0, 1], [2, -3, 0], [3, -3, 0]]) PF.px(p, H[0] + x, H[1] + y, TALEFIRE[c]);
+  PF.px(p, H[0] + 10, H[1] + 1, TALEFIRE[0]); PF.px(p, H[0] + 8, H[1] + 6, '#fff4ff'); PF.px(p, H[0] + 9, H[1] + 6, '#fff4ff'); PF.px(p, H[0] + 8, H[1] + 7, '#fff4ff');
+  return p;
+}
 // …the scraps folded over her arm: a little stack of cloth, a fold taller each time
 function mkQuiltPile(f) {
   const p = PF.create(9, 10);
@@ -9334,6 +9452,8 @@ const SPRITES = {
   pail:     { n: 2, make: mkPail },
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
+  teller: { n: 6, make: mkTeller },   // Сказочница
+  talewolf: { n: 3, make: mkTalewolf }, taleowl: { n: 3, make: mkTaleowl }, talehare: { n: 4, make: mkTalehare },   // …the beasts her hands throw
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
@@ -9663,7 +9783,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { gusliar: [...R.skin, ...GUSLHAIR, ...GUSLSHIRT, ...GUSLBAST, ...R.gold, '#0c0a12'],
+const ALT_KEEP = { teller: [...R.skin, ...TELLSHAWL, ...TELLAPRON, ...TELLBOOT, ...R.gold, '#0c0a12', '#d8f2ff', '#ffd45a', '#8a3038', '#e88a80'],
+  gusliar: [...R.skin, ...GUSLHAIR, ...GUSLSHIRT, ...GUSLBAST, ...R.gold, '#0c0a12'],
   quilter: [...R.skin, ...R.steel, ...R.leather, ...R.red, ...QUILTHAIR, ...QUILTBLOUSE, ...QUILTPATCH.flat(), '#0c0a12', '#e08a7a', '#e8384c', '#1a0c18', '#ffd54a', '#74d0c4', '#ff6a6a'], glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
   herald: [...R.leather, ...R.gold, ...R.petalW, ...R.ice, ...R.bone, ...R.red, ...HAIRD, '#e08a7a'],

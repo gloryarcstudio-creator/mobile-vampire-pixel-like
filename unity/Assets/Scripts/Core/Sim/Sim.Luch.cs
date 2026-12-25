@@ -40,6 +40,7 @@ namespace Twilight.Core
             var L = luchPick(s, ws);
             if (L.Count == 0) { w.cd = 0.15; return; }
             w.luch = new LuchFlare { id = ++s.luchN, t = 0, k = 0, L = L }; s.luchCast += L.Count;
+            if (s.stats.tale > 0 && s.tale == null) taleCall(s, ws);   // Сказочница
             s.events.Add("luch");
             return;
           }

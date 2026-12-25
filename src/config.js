@@ -146,6 +146,18 @@ const CONFIG = {
           // times as hard and drops, `worn` of its health gone (an elite's `wornE`), dazed for `daze` s. Felled before that, another
           // takes its place
           solo: { call: 110, near: 34, step: 27, r: 26, dmg: 0.9, kb: 80, elite: 1.5, wide: 1.4, fin: 1.6, worn: 0.5, wornE: 0.1, daze: 1.2 },   // forest 48: dmg 1.4, r 28, kb 110, fin 2 gave 39 wins, this 32
+          // Сказочница's hand shadows (stat tale): as her splinter flares (Лучина) and no other is out, she folds her hands before
+          // it, and a beast of shadow comes to life `lead` s later, by turns a wolf, an owl, a hare. It acts `beats` times, `beat` s
+          // apart, `dmg` of a shadow's bite at a blow, and is gone `out` s after the last. The wolf: its head on a long neck, now
+          // `near`, now `far` from her, where the foes stand thickest; it snaps shut on everyone within `r` and holds them for
+          // `daze` s; `look` s later it turns (`turn` rad/s, `ease` units/s) on the next knot, no further round than `swing`. The owl spreads its
+          // wings over her: each beat throws everyone within `r` away (`kb`), the last one dazes for `daze` s. The hare leaps off
+          // behind her, `step` a hop, the first `run` hops, then stands and teases: walkers within `call` go for it instead of her.
+          // On the last beat it is gone, and those crowding within `r` knock their heads together: `dmg` and dazed for `daze` s
+          tale: { lead: 0.25, out: 0.3,
+                  wolf: { near: 40, far: 62, r: 27, beats: 4, beat: 0.4, dmg: 2, daze: 0.35, look: 0.16, swing: 1.4, turn: 7, ease: 160 },
+                  owl: { r: 68, beats: 4, beat: 0.36, dmg: 0.6, kb: 150, daze: 0.8 },
+                  hare: { step: 20, run: 3, call: 95, stop: 9, beats: 9, beat: 0.34, r: 32, dmg: 2.5, daze: 1.2 } },
           // Застывший миг: once the hero is below `low` of his health, time all but stops for the foes for `dur` s
           // (+ `durPer` a level): they, their shots and all they throw move at `slow` of their pace (enemySystem and
           // hazardSystem run on that much of the step). Then it rests `every` s (`everyPer` a level). `fade`: the veil's
@@ -1882,7 +1894,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2703,6 +2715,13 @@ const HEROES = {
                      ['+', 'На каждый такт раскидывает всех пинками, в конце падает без сил'],
                      ['-', 'Здоровья на 15 меньше']],
              mods: { solo: 1, maxHp: -15 } },
+  // Сказочница (C320): a grandmother who tells tales by the light of a splinter (Лучина) and shows them with her hands: a wolf,
+  // an owl and a hare of shadow by turns (`tale`; CONFIG.hero.tale)
+  teller: { name: 'Сказочница', sprite: 'teller', weapon: 'luchina', cost: 400, alt: 210,
+            perks: [['+', 'Складывает руки у огня, и тень зверя оживает: волк рвёт толпу'],
+                    ['+', 'Сова раскидывает врагов крыльями, заяц уводит погоню за собой'],
+                    ['-', 'Здоровья на 15 меньше']],
+            mods: { tale: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };

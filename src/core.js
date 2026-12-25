@@ -100,6 +100,7 @@ function createGame(seed, opts = {}) {
     vanka: null, vankaCd: CONFIG.hero.vanka.first, vankaN: 0, vankaSlaps: 0, vankaHits: 0, vankaKills: 0, vankaBest: 0, vankaShoves: 0,   // Ванька-встанька: the doll out there, s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+    tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
     luchN: 0, luchCast: 0, luchBeats: 0, luchBit: 0, luchRan: 0, luchKills: 0, luchBest: 0, luchSnd: -9,   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
     gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
@@ -598,6 +599,7 @@ function stepGame(s, dt, input) {
   if (s.stats.yoke > 0 || s.waves.length) yokeSystem(s, dt);   // Коромысло
   if (s.stats.vanka > 0 || s.vanka) vankaSystem(s, dt);   // Ванька-встанька
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
+  if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
   if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
@@ -9837,6 +9839,8 @@ function runeLures(s) {
   if (v && v.st === 'sway') { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (out || (out = [])).push(v); }
   const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
   if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
+  const z = s.tale;   // Сказочница's hare: they run after it
+  if (z && z.k === 'hare' && z.n > 0 && z.n < CONFIG.hero.tale.hare.beats) { z.lureR = CONFIG.hero.tale.hare.call * st.area; z.pull = 1; z.stop = CONFIG.hero.tale.hare.stop; z.lured = 0; (out || (out = [])).push(z); }
   for (const P of s.piles) if (P.st === 'mill' && !P.dead) { P.lureR = CONFIG.omen.salt.call; P.pull = 1; P.stop = 1; P.brawl = true; P.lured = 0; (out || (out = [])).push(P); }   // Просыпанная соль: everyone wants to join a brawl, even the shooters
   return out;
 }
@@ -10464,6 +10468,7 @@ function luchinaAct(s, w, ws, dt) {
     const L = luchPick(s, ws);
     if (!L.length) { w.cd = 0.15; return; }
     w.luch = { id: ++s.luchN, t: 0, k: 0, L }; s.luchCast += L.length;
+    if (s.stats.tale > 0 && !s.tale) taleCall(s, ws);   // Сказочница
     s.events.push('luch');
     return;
   }
@@ -10530,6 +10535,83 @@ function shadesRun(s, w, ws, dt) {   // Театр теней: loose, they go ro
   if (n) { s.luchRan += n; s.luchKills += s.kills - k0; if (s.t - s.luchSnd > 0.12) { s.luchSnd = s.t; s.events.push('luchsnap'); } }
   w.shades = w.shades.filter(c => c.t < ws.walk);
   if (!w.shades.length) w.shades = null;
+}
+
+// Сказочница: s.tale {id, k wolf | owl | hare, t s it has been out, n beats done, dmg of a shadow's bite, x, y where it is (the wolf's
+// jaws, the hare's paws); the wolf: a, d which way and how far, toA, toD where to next; the hare: a, x0, y0, x1, y1 its hop}
+const TALE_BEASTS = ['wolf', 'owl', 'hare'];
+const taleEnd = (C, K) => C.lead + K.beat * (K.beats - 1) + C.out;
+function taleCall(s, ws) {
+  const C = CONFIG.hero.tale, h = s.hero, k = TALE_BEASTS[s.taleN % 3];
+  const B = s.tale = { id: ++s.taleN, k, t: 0, n: 0, dmg: ws.dmg, x: h.x, y: h.y, a: 0, d: 0, toA: 0, toD: 0, x0: h.x, y0: h.y, x1: h.x, y1: h.y };
+  if (k === 'wolf') { taleAim(s, B, Math.atan2(h.dirY || 0, h.dirX || h.facing), Math.PI); B.a = B.toA; B.d = B.toD; taleWolfAt(s, B); }
+  if (k === 'hare') { if (h.moving) B.a = Math.atan2(-h.dirY, -h.dirX); else { taleAim(s, B, h.facing < 0 ? Math.PI : 0, Math.PI); B.a = B.toA; } }   // off behind her, or, if she stands, into the thick of them
+  s.events.push('tale' + k);
+}
+// where the wolf is to snap next: of 24 ways round and two ranges, where the most stand; the nearest to `a0` if it is all the same
+function taleAim(s, B, a0, swing) {
+  const K = CONFIG.hero.tale.wolf, h = s.hero, A = s.stats.area;
+  let bn = -1;
+  for (let i = 0; i < 24; i++) {
+    const q = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12;
+    if (Math.abs(q) > swing) continue;
+    for (const d of [K.near, K.far]) {
+      let n = 0;
+      forEnemiesNear(s, h.x + Math.cos(a0 + q) * d * A, h.y + Math.sin(a0 + q) * d * A, K.r * A, e => { if (luchFit(e)) n += e.boss ? 3 : 1; });
+      if (n > bn) { bn = n; B.toA = a0 + q; B.toD = d; }
+    }
+  }
+}
+function taleWolfAt(s, B) { const A = s.stats.area; B.x = s.hero.x + Math.cos(B.a) * B.d * A; B.y = s.hero.y + Math.sin(B.a) * B.d * A; }
+function taleSystem(s, dt) {
+  const C = CONFIG.hero.tale, B = s.tale, K = C[B.k], h = s.hero, A = s.stats.area;
+  B.t += dt;
+  if (B.k === 'wolf') {
+    const look = C.lead + K.beat * (B.n - 1) + K.look;
+    if (B.n > 0 && B.n < K.beats && B.t >= look && B.t - dt < look) taleAim(s, B, B.a, K.swing);
+    B.a += Math.max(-K.turn * dt, Math.min(K.turn * dt, B.toA - B.a)); B.d += Math.max(-K.ease * dt, Math.min(K.ease * dt, B.toD - B.d));
+    taleWolfAt(s, B);
+  } else if (B.k === 'owl') { B.x = h.x; B.y = h.y; } else { const q = Math.min(1, Math.max(0, (B.t - C.lead - K.beat * (B.n - 1)) / K.beat)); if (B.n > 0) { B.x = B.x0 + (B.x1 - B.x0) * q; B.y = B.y0 + (B.y1 - B.y0) * q; } else { B.x = h.x; B.y = h.y; } }
+  if (B.n < K.beats && B.t >= C.lead + K.beat * B.n) {
+    const last = ++B.n >= K.beats, k0 = s.kills;
+    if (B.k === 'wolf') taleBite(s, B, K, K.r * A); else if (B.k === 'owl') taleFlap(s, B, K, K.r * A, last); else taleHop(s, B, K, K.r * A, last);
+    s.taleKills += s.kills - k0;
+  }
+  if (B.t >= taleEnd(C, K)) s.tale = null;
+}
+function taleNear(s, x, y, R) { const L = []; forEnemiesNear(s, x, y, R, e => { if (luchFit(e)) L.push(e); }); return L; }
+function taleBite(s, B, K, R) {
+  const L = taleNear(s, B.x, B.y, R);
+  s.taleBites++; s.taleBit += L.length; s.taleBest = Math.max(s.taleBest, L.length);
+  for (const e of L) { if (e.dead) continue; damageEnemy(s, e, B.dmg * K.dmg, 0, 0, 0); if (!e.dead && !e.boss) e.dazeT = Math.max(e.dazeT || 0, K.daze); }
+  addFx(s, { type: 'talebite', x: B.x, y: B.y, r: R, n: L.length, t: 0, life: 0.25 });
+  s.events.push(L.length ? 'talebite' : 'talesnap');
+}
+function taleFlap(s, B, K, R, last) {
+  const L = taleNear(s, B.x, B.y, R);
+  s.taleBlown += L.length;
+  for (const e of L) {
+    if (e.dead) continue;
+    const dx = e.x - B.x, dy = e.y - B.y, d = Math.hypot(dx, dy) || 1;
+    damageEnemy(s, e, B.dmg * K.dmg, dx / d, dy / d, K.kb);
+    if (last && !e.dead && !e.boss) e.dazeT = Math.max(e.dazeT || 0, K.daze);
+  }
+  addFx(s, { type: 'taleflap', x: B.x, y: B.y, r: R, last, t: 0, life: 0.4 });
+  s.events.push('taleflap');
+}
+function taleHop(s, B, K, R, last) {
+  if (B.lured > 0) s.taleLured = Math.max(s.taleLured, B.lured);
+  if (last) {
+    const L = taleNear(s, B.x, B.y, R);
+    s.taleBonk += L.length;
+    for (const e of L) { if (e.dead) continue; damageEnemy(s, e, B.dmg * K.dmg, 0, 0, 0); if (!e.dead && !e.boss) e.dazeT = Math.max(e.dazeT || 0, K.daze); }
+    addFx(s, { type: 'talebonk', x: B.x, y: B.y, r: R, n: L.length, t: 0, life: 0.45 });
+    s.events.push(L.length ? 'talebonk' : 'talegone');
+    return;
+  }
+  const go = B.n <= K.run;
+  B.x0 = B.x; B.y0 = B.y; B.x1 = B.x + (go ? Math.cos(B.a) * K.step : 0); B.y1 = B.y + (go ? Math.sin(B.a) * K.step : 0);
+  if (go || B.n % 2) s.events.push('talehop');
 }
 
 // Гусли-самогуды: w.tune {id, k the beat it is at, t s till that beat, dir which way the ring goes, n dancers at the last beat},
@@ -14040,6 +14122,7 @@ function loadRun(json) {
   for (const k of ['luchN', 'luchCast', 'luchBeats', 'luchBit', 'luchRan', 'luchKills', 'luchBest']) s[k] = s[k] || 0;   // before the splinter (C319)
   s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
+  s.tale = s.tale || null; for (const k of ['taleN', 'taleBites', 'taleBit', 'taleBest', 'taleBlown', 'taleLured', 'taleBonk', 'taleKills']) s[k] = s[k] || 0;   // before Сказочница (C320)
   for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
   for (const k of ['hareN', 'hareHits', 'hareKills', 'hareBest']) s[k] = s[k] || 0;   // and before the sun's hare (C292)
