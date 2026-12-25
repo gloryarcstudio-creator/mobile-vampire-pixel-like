@@ -137,7 +137,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 57' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 58' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 34,Дары элиты · 1 из 23' && evCodex.cards === 34 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 34,Дары элиты · 1 из 24' && evCodex.cards === 34 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -229,7 +229,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 23 && gifts.dark === 22 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 24 && gifts.dark === 23 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -1000,6 +1000,33 @@ const META = {
     matryCk.hp === '50.4,38.4,28.8,24.0' && matryCk.x === '90,60,36,36' && matryCk.safe === 'true,true,true' && matryCk.dead === '0,true,1,1,0' && matryCk.ev === 'matopen0 matland matopen1 matland matopen2 matlast matburst matburst matburst' && matryCk.n === '3,1,3'
       && matryCk.in === 'true,true,true,0,true,1' && matryCk.off === 'true,true,true,true,true,true,1' && matryCk.foot === '1,0,1,true,true,true' && matryCk.save === '2,true,0' && matryCk.fall === 'true,2,3,0,false,0,3' && matryCk.lie === '1,0,0'
       && /^0,0,0,0,\d+$/.test(matryCk.cnt) && +matryCk.cnt.split(',')[4] >= 7 && matryCk.sign && matryCk.drawn, JSON.stringify(matryCk));
+  // Элита с лаптой: throws a ball up for 0.65 s and bats it: 1.3 s later it lands in a ring ahead of the hero. In the ring he bats it back
+  // through her crowd (40% of the health of everyone on its way); she returns the first and misses the second: 30% of her health, stars,
+  // and the ball glances on to eight foes at most. A ball let fall hops on at him. Blows on her are halved while it is in play
+  const laptaCk = await game(() => {
+    const S = window.__sr, T = S.CONFIG.elite.traits.lapta, out = {}; let ev = [];
+    const mk = () => { const g = createGame(5, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.props.length = 0; g.hero.maxHp = g.hero.hp = 1e6; g.stats.crit = -1; g.view = { w: 260, h: 460 }; return g; };
+    const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^lap|^clank/.test(v))); g.events.length = 0; } };
+    const put = (g, x, y, type = 'slime') => { const o = S.spawnEnemy(g, type, g.hero.x + x, g.hero.y + y); o.speed = 0; o.dmg = 0; o.hp = o.maxHp = 1000; o.riseT = 0; return o; };
+    const rig = (at = -70) => { const g = mk(), h = g.hero, el = makeElite(g, put(g, at, 0, 'skeleton'), 'lapta'); h.moving = false; el.dmg = 10; step(g, 1); el.lapCd = 0; ev = []; return { g, h, el }; };
+    const heard = () => { const q = ev.join('+'); ev = []; return q; }, frac = o => Math.round((1 - o.hp / o.maxHp) * 100) / 100, stand = (h, k) => { h.x = k.x1; h.y = k.y1; };
+    { const { g, h, el } = rig(); step(g, 30); const a = [el.lapK > 0, g.laps.length]; const x = el.x; step(g, 12); const k = g.laps[0]; out.serve = [...a, heard(), k.st, k.dur, Math.round(Math.hypot(k.x1 - h.x, k.y1 - h.y)), Math.round(Math.hypot(k.x1 - el.x, k.y1 - el.y)), Math.abs(el.x - x) < 0.5].join('/');
+      const n = el.hp; g.dmgSrc = 'bolt'; damageEnemy(g, el, 100, 0, 0, 0); g.dmgSrc = null; out.guard = [Math.abs((n - el.hp) - 50) < 8, g.events.includes('clank')].join('/'); }
+    { const { g, h, el } = rig(); step(g, 42); const k = g.laps[0]; stand(h, k); const mid = put(g, (el.x - h.x) / 2, (el.y - h.y) / 2), off = put(g, 0, 60), near = []; for (let i = 0; i < 11; i++) near.push(put(g, el.x - h.x - 24 - i * 14, el.y - h.y - 20)); step(g, 78); const a = [g.lapBacks, k.st, k.n]; step(g, 30); a.push(frac(mid), frac(off), g.lapHits, k.st, k.n, k.dur.toFixed(2), el.dazeT > 0); out.first = a.join('/') + ' ' + heard();
+      stand(h, k); const hp = el.hp; step(g, 72); step(g, 30); out.second = [g.lapBacks, g.lapOuts, Math.round((hp - el.hp) / el.maxHp * 100), el.dazeT > 1.5, near.filter(o => o.hp < o.maxHp).length].join('/'); step(g, 60); out.pin = [g.laps.length, near.filter(o => o.hp < o.maxHp).length, near.every(o => frac(o) < 0.5), el.lapId, el.lapCd > 3].join('/') + ' ' + heard(); }
+    { const { g, h, el } = rig(); step(g, 42); const k = g.laps[0]; h.x += 40; step(g, 80); const a = [k.st, g.lapLate, Math.round(Math.hypot(k.x1 - h.x, k.y1 - h.y)) < 40]; h.x = k.x1; h.y = k.y1; const hp = h.hp; step(g, 40); a.push(g.lapWounds, Math.round(hp - h.hp), g.laps.length); step(g, 2); a.push(el.lapId, el.lapCd > 4); out.miss = a.join('/') + ' ' + heard(); }
+    { const { g, h } = rig(); step(g, 42); const k = g.laps[0]; h.x += 40; step(g, 80); h.y = k.y1 + 60; const hp = h.hp; step(g, 40); out.dodge = [g.lapWounds, h.hp === hp, g.laps.length].join('/'); }
+    { const { g, h, el } = rig(); step(g, 20); el.dazeT = 1; step(g, 30); const a = [g.laps.length, el.lapK, el.lapCd > 1]; const b = rig(); step(b.g, 42); const k = b.g.laps[0]; stand(b.h, k); put(b.g, 30, 0); b.el.dazeT = 5; step(b.g, 78); step(b.g, 40); a.push(b.g.lapBacks, b.g.lapOuts); const c = rig(); step(c.g, 42); const q = c.g.laps[0]; stand(c.h, q); const o = put(c.g, 40, 0); damageEnemy(c.g, c.el, 1e6, 0, 0, 0); step(c.g, 100); a.push(c.g.lapBacks, c.g.lapOuts, frac(o), c.g.laps.length); out.cut = a.join('/'); }
+    { const { g, h } = rig(); step(g, 60); const q = loadRun(saveRun(g)); q.view = { w: 260, h: 460 }; stand(h, g.laps[0]); stand(q.hero, q.laps[0]); step(g, 70); step(q, 70); const old = JSON.parse(saveRun(mk())); for (const n of Object.keys(old.s)) if (/^lap/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); out.save = [g.lapBacks, q.lapBacks, Math.abs(q.laps[0].x - g.laps[0].x) < 1e-6, z.laps.length, z.lapN].join('/'); }
+    const cnt = {}; for (const ty of ['worm', 'bat', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'lapta') cnt[ty]++; e.dead = true; } }
+    out.cnt = [cnt.worm, cnt.bat, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('lapta', 2));
+    { const { g, h } = rig(); for (const n of [20, 26, 40]) { step(g, n); S.renderer.draw(g, null, 0.5, 0); } stand(h, g.laps[0]); for (let i = 0; i < 12; i++) { step(g, 12); S.renderer.draw(g, null, 0.5, 0); } out.drawn = g.lapBacks; } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
+    return out;
+  });
+  check('Элита с лаптой: подбрасывает мяч и бьёт в круг впереди героя, удары по ней вдвое слабее; из круга герой отбивает мяч сквозь её толпу, первый она возвращает, второй пропускает: теряет треть здоровья, стоит оглушённая, а мяч скачет по врагам, не больше восьми; упавший мяч подскакивает и ранит героя, если не отойти; сохранения целы',
+    JSON.stringify(laptaCk) === '{"serve":"true/0/laptoss+lapbat0/out/1.3/29/94/true","guard":"true/true","first":"1/back/1/0.41/0/1/out/1/1.09/false laptoss+lapbat0+lapback0+laphit0+lapbat1","second":"2/1/28/true/4","pin":"0/7/true/0/true lapback1+laphit0+lapout+laphit0+laphit0+laphit1+laphit1+laphit2+laphit2+laphit3+laphit3","miss":"hop/1/true/1/9/0/0/true laptoss+lapbat0+lapland","dodge":"0/true/0","cut":"0/0/true/1/1/1/0/0.44/0","save":"1/1/true/0/0","cnt":"0,0,true","sign":true,"drawn":1}', JSON.stringify(laptaCk));
   // Элита-привратница: with three walkers or more about her she stands and knocks three times in 0.9 s; one door rises beside her,
   // the other 78 from the hero, 0.6 rad off his way. For 4.5 s the walkers go in at the one, ten at most, and come out at the other.
   // His hand slams both: half the health of everyone within 36 of either, whoever was between them flies back out of the first, and

@@ -103,6 +103,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.hatFace) || s.hatFace == 0) s.hatFace = 1;
             if (double.IsNaN(s.hatAt)) s.hatAt = -1e9;
             if (double.IsNaN(s.hatOff)) s.hatOff = -1e9;
+            if (s.laps == null) { s.laps = new System.Collections.Generic.List<LapBall>(); s.lapN = 0; s.lapServes = 0; s.lapBacks = 0; s.lapOuts = 0; s.lapLate = 0; s.lapWounds = 0; s.lapHits = 0; s.lapKills = 0; }   // before Элита с лаптой (C331)
             if (s.doors == null) { s.doors = new System.Collections.Generic.List<Doors>(); s.dorN = 0; s.dorOpens = 0; s.dorIn = 0; s.dorSlams = 0; s.dorFalls = 0; s.dorHits = 0; s.dorKills = 0; }   // saves before Элита-привратница
             s.husks = s.husks ?? new System.Collections.Generic.List<Husk>(); s.huskQ = s.huskQ ?? new System.Collections.Generic.List<HuskBurst>(); if (double.IsNaN(s.matN)) { s.matN = 0; s.matOpens = 0; s.matFelled = 0; s.matIn = 0; s.matFoot = 0; s.matBroke = 0; s.matBursts = 0; s.matHits = 0; s.matKills = 0; }   // saves before Элита-матрёшка (C313)
             if (double.IsNaN(s.toyBreaks)) { s.toyBreaks = 0; s.toyRuns = 0; s.toyHits = 0; s.toyKills = 0; }   // saves before Заводная элита (C304)

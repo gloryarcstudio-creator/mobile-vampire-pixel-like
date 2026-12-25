@@ -280,6 +280,7 @@ const CONFIG = {
   //   toy      — a wind-up toy: its key drives it in bursts; run right round it and the spring breaks, and it whirls through its own crowd
   //   matry    — sits inside three painted wooden dolls, one in another: each opens as it falls and a smaller one jumps out; a plain foe climbs into an empty one
   //   door     — knocks three times and two doors draw themselves in chalk, one by her crowd, one ahead of the running hero: the crowd walks in at the one and out at the other
+  //   lapta    — bats a ball at the hero as in the old game of lapta: where it is to land a ring lights up, and if he stands in it he bats it back, right through her crowd
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -399,6 +400,17 @@ const CONFIG = {
              // back out of the first, and the elite, if it stands that near, gets it on the nose: `own` of its max HP and the daze
              door:     { name: 'Элита-привратница', first: 1.5, every: 7, retry: 0.5, near: 45, far: 210, min: 3, knock: 0.9, beside: 26, ahead: 78, side: 0.6, edge: [14, 26], open: 4.5, call: 85, rush: 1.5,
                          into: 4, gap: 0.24, max: 10, pass: 0.3, push: 110, young: 0.15, touch: 9, bang: 36, foe: 0.5, dmg: 20, kb: 150, daze: 1.3, own: 0.08 },
+             // stands still, throws a ball up over its head for `toss` s and bats it at the hero (the first `first` s after it comes, then
+             // `every` s after the last ball is gone; `retry` s on when he is not `near`..`far` off). The ball flies `fly` s to a ring drawn
+             // on the ground `lead` ahead of him, `side` rad off the way he runs (no nearer to the edge of the view than `edge`, no further from the elite than `span`). If he
+             // stands in the ring as it lands (within `catch` past his own size, `flat` of that up and down) he bats it back at `back` units/s: whoever it meets on its
+             // way (within `cut`) is struck for `foe` of its max HP (at least `dmg`). It bats that one back in turn, the flight `faster`
+             // times as long; his return number `need` it misses, and takes `own` of its max HP and `daze` s of stars, and the ball
+             // glances on through its crowd, `pin` foes in all, each within `pinFar` of the last, at `pinV` units/s. A ball he lets fall
+             // hops on at him: `hop` s, no further than `hopFar`, and wounds him for `hurt` × its bite within `hopR`. While its
+             // ball is in play it stands (or comes up to within `keep` of him) and fends blows off with the bat: they are worth `guard`
+             lapta:    { name: 'Элита с лаптой', first: 1.2, every: 5, retry: 0.4, near: 34, far: 130, keep: 72, span: 94, toss: 0.65, fly: 1.3, faster: 0.84, lead: 46, side: 0.5, edge: [16, 28], catch: 13, flat: 0.72, back: 270, cut: 8,
+                         foe: 0.4, dmg: 18, kb: 120, need: 2, own: 0.3, daze: 2.4, pin: 8, pinFar: 62, pinV: 300, hop: 0.6, hopFar: 55, hopR: 8, hurt: 0.9, guard: 0.5 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -3010,6 +3022,7 @@ const TIPS = {
   swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   toy:     { run: true, text: 'У элиты в спине медный ключ, и удары по ней звенят! Беги вокруг неё, пока дуга на земле не дойдёт до красной метки: пружина лопнет, и она волчком полетит по своей же толпе' },
   door:    { run: true, text: 'Тук-тук-тук! Элита стучит, и впереди тебя открывается красная дверь: через неё к тебе выскочит толпа. Подбеги и коснись двери: обе захлопнутся и оглушат всех, кто столпился рядом' },
+  lapta:   { run: true, text: 'Элита с лаптой подаёт тебе мяч! Встань в золотой круг к той секунде, когда мяч упадёт, и отобьёшь его сквозь её же толпу. Отобьёшь дважды подряд, и она промахнётся' },
   matry:   { run: true, text: 'Элита-матрёшка! Упадёт одна, из неё выпрыгнет другая, поменьше и позлее. Наступи на пустые половинки, пока в них не залез кто-нибудь из толпы: они разлетятся щепками по врагам' },
   leech:   { run: true, text: 'Элита-пиявка пьёт твой опыт, пока ты в её малиновом круге: полоска до нового уровня тает. Выйди из круга или срази её: всё выпитое высыплется кристаллами, да ещё с лихвой' },
   rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },

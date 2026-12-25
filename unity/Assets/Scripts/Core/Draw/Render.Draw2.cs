@@ -624,6 +624,8 @@ namespace Twilight.Core
         if (T(s.snakeN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) snakeFore(s, X, Y);   // Золотой полоз
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
         if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
+        foreach (var k in s.laps) lapAir(s, k, X, Y);   // Элита с лаптой
+        if (T(s.lapN)) foreach (var f in s.fx) if (f.type.StartsWith("lap", StringComparison.Ordinal)) lapFx(f, X, Y);
         if (T(s.dorN)) foreach (var f in s.fx) doorFx(s, f, X, Y);   // Элита-привратница
         if (T(s.yawnW)) foreach (var f in s.fx) if (f.type == "yawnpuff" || f.type == "napwake" || f.type == "napoff" || f.type == "dreamed") yawnFx(s, f, X, Y);   // Сон-трава
         if (T(s.gildN)) foreach (var f in s.fx) if (f.type.StartsWith("gild", StringComparison.Ordinal)) gildFx(s, f, X, Y);   // Змеёвка
@@ -829,6 +831,7 @@ namespace Twilight.Core
             if (T(s.gildN)) foreach (var e in s.enemies) if (e.gildT > 0) light(X(e.x), Y(e.y), 22, 0.6);
             if (s.tale != null) taleLight(s, X, Y, light);   // Сказочница
             foreach (var b in s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
+            foreach (var k in s.laps) { light(X(k.x), Y(k.y) - lapZ(k.st, k.t, k.dur), 24, 0.7); if (k.st == "out" || k.st == "hop") light(X(k.x1), Y(k.y1) + 6, k.st == "out" ? 46 : 30, 0.75); }   // Элита с лаптой
             foreach (var k in s.doors) { bool o = k.t > CONFIG.elite.traits["door"].knock; light(X(k.ax), Y(k.ay) - 14, o ? 40 : 26, o ? 0.7 : 0.4); light(X(k.bx), Y(k.by) - 14, o ? 52 : 30, o ? 0.85 : 0.5); }   // Элита-привратница
             foreach (var k in s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
             foreach (var e in s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);

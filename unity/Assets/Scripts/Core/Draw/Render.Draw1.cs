@@ -682,6 +682,7 @@ namespace Twilight.Core
         if (T(s.luchN) && !s.over) luchGround(s, X, Y);   // Лучина
         if (s.beads.Count > 0) beadGround(s, X, Y);   // Стеклянные бусы
         if (T(s.gusN) && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
+        foreach (var k in s.laps) lapGround(s, k, X, Y);   // Элита с лаптой
         foreach (var k in s.doors) doorGround(s, k, X, Y);   // Элита-привратница
         foreach (var k in s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
         if (s.vanka != null) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька

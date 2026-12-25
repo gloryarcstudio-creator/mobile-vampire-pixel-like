@@ -2,7 +2,7 @@
 // the scenario, the bot's input at every step and the hash of the canonical state after every step (after the
 // driver's choices). With --dump K it also writes the full canonical state after step K (0: just made).
 //   node js/trace.js OUT.json --seed 1 --map forest --hero wanderer --steps 3600 [--chal a,b] [--give bolt:1,might:2]
-//                    [--dump K] [--god] [--to-shaft] [--to-echo] [--hush] [--to-plough] [--to-burr] [--to-leech] [--to-tea] [--to-drake] [--to-ball] [--to-rug] [--to-foes] [--to-fork] [--to-toy] [--to-goose] [--to-beads] [--to-doors]
+//                    [--dump K] [--god] [--to-shaft] [--to-echo] [--hush] [--to-plough] [--to-burr] [--to-leech] [--to-tea] [--to-drake] [--to-ball] [--to-rug] [--to-foes] [--to-fork] [--to-toy] [--to-goose] [--to-beads] [--to-doors] [--to-lapta]
 'use strict';
 const fs = require('fs');
 const { loadSim, botInput, botDash, settle } = require('./sim');
@@ -32,7 +32,7 @@ const inputs = [], hashes = [];
 const dump = k => { if (k === dumpAt) fs.writeFileSync(OUT.replace(/\.json$/, '') + `.state${k}.json`, canon(s)); };
 hashes.push(hash(canon(s))); dump(0);
 for (let k = 1; k <= sc.steps && !s.over; k++) {
-  const inp = botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, process.argv.includes('--to-foes'), process.argv.includes('--to-fork'), process.argv.includes('--to-toy'), process.argv.includes('--to-goose'), process.argv.includes('--to-beads'), process.argv.includes('--to-doors'));
+  const inp = botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, process.argv.includes('--to-foes'), process.argv.includes('--to-fork'), process.argv.includes('--to-toy'), process.argv.includes('--to-goose'), process.argv.includes('--to-beads'), process.argv.includes('--to-doors'), process.argv.includes('--to-lapta'));
   if (dash && botDash(s)) inp.dash = true;
   inputs.push(inp.dash ? [inp.x, inp.y, 1] : [inp.x, inp.y]);
   S.stepGame(s, 1 / 60, inp);
@@ -45,6 +45,7 @@ for (let k = 1; k <= sc.steps && !s.over; k++) {
 fs.writeFileSync(OUT, JSON.stringify({ scenario: sc, inputs, hashes }));
 console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.length}, kills ${s.kills}, level ${s.level}` + (s.forkN ? `, crossroads ${s.forkN}: sword ${s.forkM}, coins ${s.forkG}, heart ${s.forkH}` : '') + (s.vankaN ? `, dolls: outings ${s.vankaN}, blows ${s.vankaSlaps}, struck ${s.vankaHits}, felled ${s.vankaKills}, shoved ${s.vankaShoves}` : '') + (s.gusN ? `, gusli: tunes ${s.gusN}, beats ${s.gusStamps}, danced ${s.gusDanced}, struck ${s.gusHits}, by the smoke ${s.gusReek}, felled ${s.gusKills}, best ${s.gusBest}${s.soloN ? `, soloists ${s.soloN}, to the end ${s.soloDone}, kicks ${s.soloKicks}, kicked ${s.soloHit}, felled ${s.soloKills}, best ${s.soloBest}` : ''}` : '') + (s.comet ? `, comet: blows ${s.cometBlows}, lit ${s.cometLit}, felled there ${s.cometFelled}, lashes ${s.cometN}, struck ${s.cometHits}, felled ${s.cometKills} (best ${s.cometBest}).` : '') + (s.salN ? `, salutes: ${s.salN}, rockets ${s.salSet}, stared ${s.salSeen} (best ${s.salBest}), struck ${s.salHits}, birds ${s.salBirds} struck ${s.salBirdHits}, felled ${s.salKills}` : '') + (s.swordN ? `, swords drawn ${s.swordN}: sweeps ${s.swordSwings}, blows ${s.swordHits}, felled ${s.swordFelled} (best ${s.swordBest}, longest ${s.swordLong}), shots cut ${s.swordShots}, by the last flight ${s.swordThrown}` : '') + (s.rugLoads ? `, wild carpets: loaded ${s.rugLoads}, rose ${s.rugFlights}, set down ${s.rugDrops} (${s.rugBrought} foes), shot down ${s.rugShot}, riders fell ${s.rugFell} (${s.rugFellKills} died), let go ${s.rugShed}, his rides ${s.rugRides}, thrown back ${s.rugLandHits}` : '') + (s.smanN ? `, balls of snow ${s.smanN} (rolled ${Math.round(s.smanRolled)}, stood up ${s.smanUp}, full ${s.smanBig}, left ${s.smanLost}), shoved ${s.smanNudge}, thrown ${s.smanThrows}, hits ${s.smanHits}, felled ${s.smanKills}, casters put off ${s.smanSpoilt}, shots buried ${s.smanShots}, yeti balls ${s.smanYeti}` : '')
   + (s.dorN ? `, doors: ${s.dorN} elites, ${s.dorOpens} pairs, ${s.dorIn} through, slammed ${s.dorSlams}, by her fall ${s.dorFalls}, struck ${s.dorHits}, felled ${s.dorKills}` : '')
+  + (s.lapN ? `, lapta: ${s.lapN}, served ${s.lapServes}, back ${s.lapBacks}, out ${s.lapOuts}, fell ${s.lapLate}, wounds ${s.lapWounds}, struck ${s.lapHits}, felled ${s.lapKills}` : '')
   + (s.yawnW ? `, yawn: ${s.yawnW}, caught ${s.yawnF}, most ${s.yawnBest}, struck ${s.napHits}, felled ${s.napFelled}, dreams ${s.dreams}` : '')
   + (s.beadN ? `, beads: ${s.beadN}, trod ${s.beadTrips}, fell ${s.beadFell}, most ${s.beadBest}, felled ${s.beadKills}, got ${s.beadGot}, mended ${s.beadMend.toFixed(1)}` : '')
   + (s.taleN ? `, tale: ${s.taleN}, bites ${s.taleBites} on ${s.taleBit}, most ${s.taleBest}, blown ${s.taleBlown}, lured ${s.taleLured}, bonked ${s.taleBonk}, felled ${s.taleKills}` : '')

@@ -522,6 +522,7 @@ namespace Twilight.Core
                 gyreBroken = 0,
                 gyreRegrown = 0,
                 gyreHits = 0,
+                laps = new System.Collections.Generic.List<LapBall>(), lapN = 0, lapServes = 0, lapBacks = 0, lapOuts = 0, lapLate = 0, lapWounds = 0, lapHits = 0, lapKills = 0,
                 doors = new System.Collections.Generic.List<Doors>(), dorN = 0, dorOpens = 0, dorIn = 0, dorSlams = 0, dorFalls = 0, dorHits = 0, dorKills = 0,
                 husks = new System.Collections.Generic.List<Husk>(), huskQ = new System.Collections.Generic.List<HuskBurst>(), matN = 0, matOpens = 0, matFelled = 0, matIn = 0, matFoot = 0, matBroke = 0, matBursts = 0, matHits = 0, matKills = 0,
                 toyBreaks = 0, toyRuns = 0, toyHits = 0, toyKills = 0,

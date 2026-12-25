@@ -187,6 +187,7 @@ namespace Twilight.Core
             propSystem(s, dt);
             if (s.charms.Count > 0) charmSystem(s, dt);
             if (s.gyres.Count > 0) gyreSystem(s, dt);
+            if (s.laps.Count > 0 && !(s.freezeT > 0)) lapsSystem(s, dt);   // Элита с лаптой: the balls in play
             if (s.doors.Count > 0 && !(s.freezeT > 0)) doorsSystem(s, dt);   // Элита-привратница: her two doors
             if (s.husks.Count > 0 || s.huskQ.Count > 0) matrySystem(s, dt);   // Элита-матрёшка: her empty shells
             altarSystem(s, dt);

@@ -29,6 +29,7 @@ function loadSim() {
 // `toToy` (--to-toy): round the nearest wind-up elite (Заводная элита) within 130, so her spring breaks
 // `toGoose` (--to-goose): two gaggles of three (Гуси) he turns on once they are within 60, so they bolt through the crowd
 // `toDoors` (--to-doors): two pairs of three of Элита-привратница he slams, once they have stood open 1.2 s: at the nearest of the two doors
+// `toLapta` (--to-lapta): into the ring of four balls of five that Элита с лаптой bats at him, so he bats them back and she misses; the fifth he awaits standing still
 // `toBeads` (--to-beads): while he has the health for it, at the nearest foe until Стеклянные бусы snap, then after the beads one by one
 // `toFork` (--to-fork): down a road of each stone of «Распутье»: the sword's, the coins', the heart's, then one stone left alone
 // `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
@@ -41,7 +42,7 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -153,6 +154,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (toFork && s.fork && s.fork.got < 0 && s.forkN % 4) {
     const k = s.fork, a = k.a + (k.kinds.indexOf(['might', 'gold', 'mend'][s.forkN % 4 - 1]) - 1) * 1.05, dx = k.x + Math.cos(a) * 38 - h.x, dy = k.y + Math.sin(a) * 38 - h.y - 5, d = Math.hypot(dx, dy) || 1;
     if (d > 2) return { x: dx / d, y: dy / d };
+  }
+  if (toLapta && !h.fly && s.laps.length) {
+    const k = s.laps.find(q => q.st === 'out');
+    if (s.lapServes % 5 === 0) return { x: 0, y: 0 };
+    if (k) { const dx = k.x1 - h.x, dy = k.y1 - h.y, d = Math.hypot(dx, dy); return d < 5 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d }; }
   }
   if (toDoors && !h.fly && s.dorOpens % 3) for (const k of s.doors) if (k.t > 2.1) {
     const a = Math.hypot(k.ax - h.x, k.ay - h.y) < Math.hypot(k.bx - h.x, k.by - h.y), dx = (a ? k.ax : k.bx) - h.x, dy = (a ? k.ay : k.by) - h.y - 5, d = Math.hypot(dx, dy) || 1;

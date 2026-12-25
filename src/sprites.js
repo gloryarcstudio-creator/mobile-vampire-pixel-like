@@ -9309,6 +9309,32 @@ function mkMatry(f) {
   for (let i = 0; i < W; i++) if (PF.get(p, i, S)) { PF.px(p, i, S - 1, C.shawl[1]); PF.px(p, i, S, '#1c0c14'); }   // where the halves meet
   return PF.outline(p, { ink: '#1a0a14', amount: 0.8 });
 }
+// Элита с лаптой: the bat itself, a flat painted board on a bound grip, at sixteen angles (frame f points f sixteenths of a turn from
+// the right, clockwise); it is held in the middle of its picture. lapball: a felt ball sewn of red and yellow halves, spinning
+function mkLapBat(f) {
+  const S = 45, C = 22, p = PF.create(S, S), a = f / 16 * Math.PI * 2, c = Math.cos(a), n = Math.sin(a);
+  const WOOD = ['#8a5420', '#b87a34', '#e0a850', '#ffd88a'], RED = ['#8a1420', '#c02430', '#e84a48', '#ff8a78'], TEAL = ['#0c5a60', '#14868a', '#36b8b0', '#8af0dc'];
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const x = i + 0.5 - C - 0.5, y = j + 0.5 - C - 0.5, u = x * c + y * n, v = -x * n + y * c;
+    const half = u < -4 || u > 20.4 ? 0 : u < 6 ? 1.5 : u < 8 ? 1.5 + (u - 6) * 1.1 : u > 18 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - 18) / 2.6, 2))) * 3.7 : 3.7;
+    if (Math.abs(v) > half) continue;
+    const lit = n * 0 - v * (c >= 0 ? 1 : -1) / Math.max(1, half), k = lit > 0.45 ? 3 : lit > -0.1 ? 2 : lit > -0.6 ? 1 : 0;
+    const band = u < 3 ? (Math.floor(u + 40) % 3 === 0 ? TEAL : RED) : (u > 9 && u < 10.6) || (u > 15.6 && u < 17) ? RED : u > 11.6 && u < 14.6 && Math.hypot(u - 13.1, v) < 1.9 ? TEAL : WOOD;
+    PF.px(p, i, j, band[k]);
+  }
+  return PF.outline(p, { ink: '#1c0c08', amount: 0.85 });
+}
+function mkLapBall(f) {
+  const S = 13, C = 6, p = PF.create(S, S), a = f / 8 * Math.PI * 2;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const x = i - C, y = j - C, r = Math.hypot(x, y); if (r > 4.6) continue;
+    const v = -x * Math.sin(a) + y * Math.cos(a), k = (x + y) / 9, seam = Math.abs(v - Math.sin((x * Math.cos(a) + y * Math.sin(a)) * 0.6)) < 0.7;
+    const col = seam ? '#fff6dc' : v > 0 ? (k < -0.35 ? '#ff8a6a' : k < 0.35 ? '#e8362e' : '#a81a24') : (k < -0.35 ? '#fff4a0' : k < 0.35 ? '#ffd02e' : '#d88a14');
+    PF.px(p, i, j, col);
+  }
+  PF.px(p, C - 2, C - 2, '#ffffff');
+  return PF.outline(p, { ink: '#2a0a10', amount: 0.9 });
+}
 // Элита-привратница: a painted door in an arched frame with a sun carved over it, frames 0–3 from shut to wide open, blue where
 // the crowd goes in (0–3), red where it comes out (4–7). doorvoid is what stands in the doorway: a night sky, or an evening one
 const DOOR_W = 30, DOOR_H = 46;
@@ -10095,6 +10121,7 @@ const SPRITES = {
   locustFly: { n: 4, make: mkLocustFly },
   vanka: { n: 33, make: mkVanka },
   matry: { n: 3, make: mkMatry },
+  lapbat: { n: 16, make: mkLapBat }, lapball: { n: 8, make: mkLapBall },
   folkdoor: { n: 8, make: mkDoor }, doorvoid: { n: 8, make: mkDoorVoid },
   goose: { n: 4, make: f => mkGoose('walk', f, false) },
   gooseRush: { n: 2, make: f => mkGoose('rush', f, false) },

@@ -295,6 +295,7 @@ namespace Twilight.Core
           if (T(armor)) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, dmg - armor); }   // Ржавый латник: the plate soaks part of every hit
           bool cased = e.toySt == "run" || e.toySt == "rest";   // Заводная элита: with the key in, her brass case takes half of it
           if (cased) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["toy"].cut)); }
+          if ((e.lapK > 0 || e.lapId > 0) && T(s.dmgSrc)) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["lapta"].guard)); }   // Элита с лаптой: she fends it off with the bat
           bool stony = T(ENEMIES[e.type].rank) && e.state != "rankjam" && T(s.dmgSrc);   // Каменная тура: whole, she is stone all round
           if (stony) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * ENEMIES[e.type].rank.cut)); }
           bool glassy = e.state == "mime" && T(s.dmgSrc);   // Передразница in the dance: blows glance off the crystal

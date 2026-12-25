@@ -751,6 +751,7 @@ namespace Twilight.Core
               l.strokeStyle = "#ffffff"; l.lineWidth = 2;
               l.beginPath(); l.moveTo(sx, dcy); l.lineTo(Round(sx + Cos(db) * dR * 0.85), Round(dcy + Sin(db) * dR * 0.68)); l.stroke(); l.lineWidth = 1;
             }
+            if (tr == "lapta" && !ice) lapHand(s, a, sx, top, dw, dh, eflip);   // Элита с лаптой: her bat
             if (tr == "tabor") tabDrum(s, a, sx, top, dw, eflip, ice);   // Элита с бубном: the tambourine in its hand
             if (tr == "leech" && a.sipXp > 0 && !ice) leechBelly(s, a, sx, top, dw, dh);   // Элита-пиявка: the light it drank
             if (whirl) toyWhirl(s, sx, top, im.w * k, dh, true);

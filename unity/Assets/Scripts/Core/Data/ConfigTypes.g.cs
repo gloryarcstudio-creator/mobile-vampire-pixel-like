@@ -914,6 +914,19 @@ namespace Twilight.Core
         public double push = double.NaN;
         public double bang = double.NaN;
         public double own = double.NaN;
+        public double keep = double.NaN;
+        public double span = double.NaN;
+        public double toss = double.NaN;
+        public double faster = double.NaN;
+        public double need = double.NaN;
+        public double pin = double.NaN;
+        public double pinFar = double.NaN;
+        public double pinV = double.NaN;
+        public double hop = double.NaN;
+        public double hopFar = double.NaN;
+        public double hopR = double.NaN;
+        public double hurt = double.NaN;
+        public double guard = double.NaN;
     }
 
     public sealed partial class CfgGold
