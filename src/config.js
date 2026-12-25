@@ -148,6 +148,14 @@ const CONFIG = {
           // `range` (`min` of them at least), `lead` nearer to her than they stand now. It flies `fly` s and lies for `lie` s,
           // `hw` × `hh` to each side: whoever is under it can't step, bite or shoot (an elite for `elite` of the time, a
           // guardian throws it off), and blows wound it `frail` more. `off`: s it takes to come apart, `gap`: s between two quilts
+          // Сон-трава (stat yawn): with `need` foes or more within `at` of the hero the nearest one yawns, and with it the `casters` nearest
+          // shooters within `sees`, every + everyPer × (level − 1) s apart. A yawn takes `yawn` s and catches: `gap` s into it the `fan`
+          // nearest within `reach` who haven't yawned yet start yawning too (a shooter counts as `keen` nearer), most + mostPer × (level − 1)
+          // of them at one go. Whoever has yawned falls asleep for nap + napPer × (level − 1) s (an elite `elite` of that, a guardian never
+          // yawns): it neither walks, bites nor shoots. The first blow (not a burn) strikes a sleeper deep + deepPer × (level − 1) harder and
+          // wakes it, dazed for `groggy` s. `dream` foes caught at one go bring a prophetic dream: the next blow at the hero turns out to
+          // have been that dream, he is out of reach for `awake` s, and whoever dealt it yawns
+          yawn: { first: 4, every: 14, everyPer: -1, at: 95, need: 4, sees: 128, casters: 2, yawn: 0.75, gap: 0.24, fan: 2, reach: 40, keen: 14, most: 10, mostPer: 4, nap: 3.2, napPer: 0.35, elite: 0.5, deep: 1, deepPer: 0.15, groggy: 0.5, dream: 8, awake: 0.9 },
           // Змеёвка (stat gild), the Great Snake's daughter: with `need` foes or more within `near` of her, or wounded (and `every` s gone since the
           // last time) she turns into a little snake for `t` s: `speed` times as fast, out of everyone's reach. Those who pressed her and whom she
           // slips by (within `r`) turn to gold for `hold` s (an elite `elite` of that, a guardian not at all): they stand, bite nobody,
@@ -1981,6 +1989,8 @@ const PASSIVES = {
   yoke:    { name: 'Коромысло', icon: 'iYoke', max: 5, stat: 'yoke', per: 1, text: 'Кристаллы по очереди наполняют два ведра: мёртвая вода волной бьёт по толпе, живая лечит тебя. С уровнем вёдра наполняются быстрее' },
   // Стеклянные бусы: a wound snaps the string, and the beads roll under the foes' feet (CONFIG.hero.beads, beadSystem in core.js)
   beads:   { name: 'Стеклянные бусы', icon: 'iBeads', max: 5, stat: 'beads', per: 1, text: 'Смягчают рану вдвое, но нитка рвётся, и бусины катятся врагам под ноги: те падают и валят соседей. Подобранная бусина лечит и торопит нитку' },
+  // Сон-трава: the nearest foe yawns, the yawn runs through the crowd, and all of it falls asleep (CONFIG.hero.yawn, yawnSystem in core.js)
+  yawn:    { name: 'Сон-трава', icon: 'iYawn', max: 5, stat: 'yawn', per: 1, text: 'По толпе бежит зевота, и враги засыпают. Первый удар по спящему вдвое сильнее. Уснут восьмеро, и следующая рана окажется сном' },
   // Ванька-встанька: a roly-poly doll hops out among the foes; the harder they shove him, the harder he strikes back
   // (CONFIG.hero.vanka, vankaSystem in core.js)
   vanka:   { name: 'Ванька-встанька', icon: 'iVanka', max: 5, stat: 'vanka', per: 1, text: 'Кукла прыгает в толпу и дразнит врагов: чем сильнее её толкают, тем шире она качается и больнее бьёт. Толкни и сам! С уровнем бьёт сильнее и чаще' },
@@ -1993,7 +2003,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3113,6 +3123,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120, maps: ['forest'] },
+  quietHour: { name: 'Тихий час', text: 'Усыпи одной зевотой 20 врагов', stat: 'yawnBest', goal: 20, gold: 120 },
   bigFeast: { name: 'Пир на весь мир', text: 'Накорми досыта 20 врагов за одной скатертью-самобранкой', stat: 'clothBest', goal: 20, gold: 120 },
   noLook: { name: 'Без оглядки', text: 'Оплети 25 врагов одним цветком папоротника', stat: 'fernBest', goal: 25, gold: 120 },
   firebird: { name: 'Жар-птица', text: 'Собери 40 зрителей на одни потешные огни', stat: 'salBest', goal: 40, gold: 120 },

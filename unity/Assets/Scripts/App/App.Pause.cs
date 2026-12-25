@@ -343,6 +343,7 @@ namespace Twilight.App
         static string pctOrDash(double v) => Math.Abs(v) < 0.005 ? "—" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
         static string statPct(double v) => Math.Abs(v) < 0.005 ? "0%" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
         static string beadText(Stats st) { var C = CONFIG.hero.beads; double n = st.beads; return n > 0 ? JsNum.ToString(C.n + C.nPer * (n - 1)) : "0"; }   // Стеклянные бусы
+        static string yawnText(Stats st) { var K = CONFIG.hero.yawn; double n = st.yawn; return n > 0 ? "до " + JsNum.ToString(K.most + K.mostPer * (n - 1)) + " врагов раз в " + JsNum.ToString(K.every + K.everyPer * (n - 1)) + " с" : "0"; }   // Сон-трава
         static string vankaText(Stats st) { var C = CONFIG.hero.vanka; double n = st.vanka; return n > 0 ? JsNum.ToString(C.dmg + C.dmgPer * (n - 1)) + " урона" : "0"; }   // Ванька-встанька
         static string yokeText(Stats st) { var C = CONFIG.hero.yoke; double n = st.yoke, k = C.need + C.needPer * (n - 1); return n > 0 ? rnd(k) + " " + (k == 1 ? "кристалл" : "кристаллов") : "0"; }   // Коромысло
         static string hatText(Stats st) { var C = CONFIG.hero.hat; double n = st.hat; return n > 0 ? comma(C.dur + C.durPer * (n - 1)) + " с раз в " + rnd(C.rest + C.restPer * (n - 1)) + " с" : "0"; }   // Шапка-невидимка
@@ -383,6 +384,8 @@ namespace Twilight.App
             opt(st.shell, "iShell", "Отскок", () => shellText(st));
             opt(st.plantain, "iPlantain", "Заживает", () => leafText(st));
             opt(st.beads, "iBeads", "Упали на бусинах", () => JsNum.ToString(g.beadFell));
+            opt(st.yawn, "iYawn", "Зевнули и уснули", () => JsNum.ToString(g.yawnF));
+            if (T(g.dreams)) opt(st.yawn, "iYawn", "Раны оказались сном", () => JsNum.ToString(g.dreams));
             opt(st.vanka, "iVanka", "Оплеух от Ваньки", () => JsNum.ToString(g.vankaHits));
             opt(st.yoke, "iYoke", "Вёдра", () => JsNum.ToString(g.yokeA) + " и " + JsNum.ToString(g.yokeB) + " из " + JsNum.ToString(Sim.yokeNeed(g)));
             opt(st.hat, "iHat", "Шапка прячет", () => hatText(st));
@@ -520,6 +523,7 @@ namespace Twilight.App
             ["shell"] = new CardStat { name = "Отскок", v = shellText, swap = true },
             ["plantain"] = new CardStat { name = "Заживает", v = leafText, swap = true },
             ["beads"] = new CardStat { name = "Бусин на нитке", v = beadText, swap = true },   // Стеклянные бусы
+            ["yawn"] = new CardStat { name = "Заснёт", v = yawnText, swap = true },   // Сон-трава
             ["vanka"] = new CardStat { name = "Оплеуха", v = vankaText, swap = true },   // Ванька-встанька
             ["yoke"] = new CardStat { name = "Ведро", v = yokeText, swap = true },   // Коромысло
             ["hat"] = new CardStat { name = "Шапка", v = hatText, swap = true },   // Шапка-невидимка

@@ -1515,6 +1515,79 @@ function createRenderer(canvas) {
   }
   // Сказочница: the beast of shadow her hands have thrown, over the crowd. `ease`: how far it has come out of her hands, 0…1;
   // `a`: how solid it is; `hit` 0…: s since it last bit, beat its wings or hopped
+  // Сон-трава (yawnSystem in core.js). `yawnFoe`: one yawning (it stretches, its mouth wide open, a ring of drowsiness runs out),
+  // then asleep on its feet in a nightcap, breathing, a bubble at its nose; `dreamHerb`: the flowers at the hero's shoulder, open
+  // once they are ready; `yawnFx`: pollen drifting to the first one, a cap flying off, waking by itself
+  const zee = (x, y, c) => { l.fillStyle = c; for (const [a, b, w] of [[0, 0, 4], [2, 1, 1], [1, 2, 1], [0, 3, 4]]) l.fillRect(x + a, y + b, w, 1); };
+  function foeBody(e) {   // the picture of a foe held by some spell, how much larger than drawn (an elite), and how far under e.y its feet are
+    const name = e.spr || ENEMIES[e.type].sprite, list = SP[name], sp = list[Math.floor(e.phase) % list.length], k = e.elite ? (sp.w > 24 ? 1.5 : 2) * (e.grow || 1) : 1, foot = sp.h * k / 2 - (k - 1) * 4;
+    return e.elite && e.matN > 0 ? [SP.matry[CONFIG.elite.traits.matry.n - e.matN], 1, foot, 'matry'] : [sp, k, foot, name];
+  }
+  function yawnFoe(s, e, X, Y) {
+    const x = X(e.x), y = Y(e.y), wt = e.flash > 0;
+    if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
+    const [sp, k, under, name] = foeBody(e), [ox, hy] = soloHead(name), foot = Math.round(y + under), dir = e.napF ? -1 : 1;
+    const K = CONFIG.hero.yawn, yawning = e.yawnT > 0, q = yawning ? 1 - e.yawnT / K.yawn : 0, wide = yawning ? Math.sin(Math.min(1, q * 1.35) * Math.PI) : 0;
+    const breath = Math.sin(s.t * 2.6 + e.phase), sink = yawning ? Math.max(0, (q - 0.7) / 0.3) : Math.min(1, e.napT / 0.15);
+    const kh = k * (1 + 0.16 * wide - sink * (0.1 - 0.035 * breath)), kw = k * (1 - 0.07 * wide + sink * (0.05 - 0.02 * breath)), w = Math.round(sp.w * kw), h = Math.round(sp.h * kh);
+    shadow(x, foot - 1, Math.max(8, Math.round(sp.w * k * 0.7)));
+    l.drawImage(e.napF ? (wt ? sp.wf : sp.f) : wt ? sp.wn : sp.n, 0, 0, sp.w, sp.h, Math.round(x - w / 2), foot - h, w, h);
+    const top = Math.round(foot - h + hy * kh), hx = Math.round(x + dir * ox * kw), fx = Math.round((hx + x) / 2 + dir * 2 * k), fy = Math.round(top + Math.min(8 * k, (foot - top) * 0.36));   // the top of its head, its face
+    if (e.elite) spr('frogcrown', 0, hx, top - 2);
+    if (yawning) {
+      if (wide > 0.25) {   // the mouth
+        const a = Math.max(1, Math.round(Math.min(5, sp.w * 0.15) * (k > 1 ? k * 0.7 : 1) * wide)), b = Math.max(1, Math.round(a * 1.35));
+        pxEllipse(l, fx, fy, a + 1, b + 1, '#1c0814'); pxEllipse(l, fx, fy, a, b, '#7a1c34'); l.fillStyle = '#f08a96'; l.fillRect(fx - Math.max(0, a - 2), fy + b - 1, Math.max(1, a * 2 - 3), 1);
+      }
+      const r = (q - 0.2) / 0.8; if (r > 0) { l.globalAlpha = (1 - r) * 0.8; l.strokeStyle = '#d8b4ff'; l.lineWidth = 1; l.beginPath(); l.ellipse(fx, fy, 3 + r * 15, 3 + r * 12, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1; }
+      return;
+    }
+    const on = Math.min(1, (e.napD - e.napT) / 0.2);   // the cap drops onto its head
+    spr('nightcap', (e.id % 3) * 2 + (breath > 0 ? 1 : 0), hx - dir, top - 1 - (1 - on) * (1 - on) * 14, e.napF === (e.id % 2 === 0));
+    const br = 1.2 + 1.8 * (0.5 + 0.5 * breath), bx = Math.round(fx + dir * (2 * k + br)), by = fy + 1;   // the bubble
+    pxEllipse(l, bx, by, br + 1, br + 1, '#3a5a9a'); pxEllipse(l, bx, by, br, br, '#c8ecff'); l.fillStyle = '#ffffff'; l.fillRect(bx - 1, by - 1, 1, 1);
+    const z = (s.t * 0.55 + e.phase * 0.29 + e.id * 0.13) % 1; if (z < 0.75) { const u = z / 0.75, zx = Math.round(hx + dir * (6 + u * 7) + Math.sin(u * 7) * 2), zy = Math.round(top - 5 - u * 13); l.globalAlpha = Math.min(1, u * 5, (1 - u) * 3); zee(zx + 1, zy + 1, '#1a1a4a'); zee(zx, zy, '#e0ecff'); l.globalAlpha = 1; }
+  }
+  function dreamHerb(s, sx, sy) {
+    const dir = s.hero.facing < 0 ? -1 : 1, ready = !(s.yawnT > 0), near = !ready && s.yawnT < 1, x = sx - dir * 11, y = sy - 4 + (near ? Math.round(Math.sin(s.t * 40)) * 0.5 : 0);
+    spr('dreamherb', ready ? 1 + Math.floor(s.t * 2.4) % 2 : 0, x, y, dir < 0);
+    if (ready) for (let i = 0; i < 3; i++) { const q = (s.t * 0.7 + i / 3) % 1; l.globalAlpha = Math.min(1, q * 4, (1 - q) * 2); l.fillStyle = i % 2 ? '#ffd65a' : '#d8b4ff'; l.fillRect(Math.round(x + Math.sin(i * 9 + s.t * 1.7) * 6), Math.round(y - 4 - q * 11), 1, 1); }
+    l.globalAlpha = 1;
+  }
+  function dreamCloud(s, sx, sy) {   // a prophetic dream hangs over his head, an eye in it
+    const u = Math.min(1, (s.t - s.dreamAt) / 0.35), z = u < 1 ? u * (2.2 - 1.2 * u) : 1, dir = s.hero.facing < 0 ? -1 : 1, x = Math.round(sx + dir * 13), y = Math.round(sy - 17 + Math.sin(s.t * 2.2));
+    const R = [[-4, 1, 4, 3], [4, 1, 4, 3], [0, -1, 5, 4]];
+    for (const [o, c] of [[1, '#4a3a8a'], [0, '#e8dcff']]) { for (const [a, b, w, h] of R) pxEllipse(l, x + Math.round(a * z), y + Math.round(b * z), w * z + o, h * z + o, c); pxEllipse(l, x - dir * 7, y + 7, 1 + o, 1 + o, c); }
+    if (u < 1) return;
+    const shut = s.t % 2.6 > 2.45; l.fillStyle = '#4a3a8a'; l.fillRect(x - 3, y, 7, 1);
+    if (!shut) { l.fillRect(x - 2, y - 1, 5, 3); l.fillStyle = '#ffffff'; l.fillRect(x - 2, y, 5, 1); l.fillStyle = '#7a3ae0'; l.fillRect(x - 1 + Math.round(Math.sin(s.t * 1.3)), y - 1, 2, 3); }
+  }
+  function yawnFx(s, f, X, Y) {
+    const x = X(f.x), y = Y(f.y), q = f.t / f.life;
+    if (f.type === 'yawnpuff') {   // the pollen drifts over in an arc
+      const tx = f.ux * PPU, ty = f.uy * PPU;
+      for (let i = 0; i < 30; i++) {
+        const u = Math.min(1, Math.max(0, q * 1.5 - (i % 10) * 0.05)); if (u <= 0 || u >= 1) continue;
+        const a = i * 2.4, r = 3 + 7 * Math.sin(u * Math.PI) * hash(i, 3); l.globalAlpha = Math.min(1, (1 - u) * 3, u * 6); l.fillStyle = ['#ffd65a', '#d8b4ff', '#a06ae0', '#fff2a0'][i % 4];
+        l.fillRect(Math.round(x + tx * u + Math.cos(a) * r), Math.round(y - 5 + (ty + 5) * u - Math.sin(u * Math.PI) * 12 + Math.sin(a) * r), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+      }
+      l.globalAlpha = 1 - q; l.strokeStyle = '#d8b4ff'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + 4, 6 + q * 20, 3 + q * 10, 0, 0, Math.PI * 2); l.stroke();
+    } else if (f.type === 'napwake') {   // struck: the cap flies off, the bubble bursts, an exclamation mark
+      const dir = f.flip ? -1 : 1, cx = Math.round(x - dir * q * 16), cy = Math.round(y - f.r * PPU - 6 - Math.sin(q * Math.PI * 0.9) * 16 + q * 12);
+      l.globalAlpha = q < 0.7 ? 1 : (1 - q) / 0.3; l.save(); l.translate(cx, cy); l.rotate(Math.round(-dir * q * 14) * Math.PI / 8); const c = SP.nightcap[f.k * 2]; l.drawImage(f.flip ? c.f : c.n, -7, -5); l.restore();
+      if (q < 0.35) { const r = 2 + q * 14; l.fillStyle = '#c8ecff'; for (let i = 0; i < 6; i++) l.fillRect(Math.round(x + dir * f.r * 1.3 + Math.cos(i * 1.05) * r), Math.round(y - 3 + Math.sin(i * 1.05) * r), 1, 1); }
+      if (q < 0.6) { const u = Math.round(x + dir * 5), v = Math.round(y - f.r * PPU - 12 - Math.min(1, q * 8) * 3); l.fillStyle = '#1c0814'; l.fillRect(u - 1, v - 1, 4, 9); l.fillStyle = '#ffe066'; l.fillRect(u, v, 2, 4); l.fillRect(u, v + 5, 2, 2); }
+    } else if (f.type === 'dreamed') {   // the blow was a dream: the hero who took it ripples away, rings and stars about him
+      const sp = SP[heroSprite(s)][4], img = icy(f.flip ? sp.f : sp.n), x0 = Math.round(x - sp.w / 2), y0 = Math.round(y - sp.h / 2 - q * 9);
+      l.globalAlpha = (1 - q) * 0.75; for (let r = 0; r < sp.h; r++) l.drawImage(img, 0, r, sp.w, 1, x0 + Math.round(Math.sin(r * 0.55 + f.t * 16) * q * 9), y0 + r, sp.w, 1);
+      l.lineWidth = 1; for (let i = 0; i < 2; i++) { const u = q * 1.3 - i * 0.22; if (u <= 0 || u >= 1) continue; l.globalAlpha = 1 - u; l.strokeStyle = i ? '#fff2a0' : '#d8b4ff'; l.beginPath(); l.ellipse(x, y, 8 + u * 26, 6 + u * 20, 0, 0, Math.PI * 2); l.stroke(); }
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + q * 1.4, r = 9 + (1 - (1 - q) * (1 - q)) * 22, u = Math.round(x + Math.cos(a) * r), v = Math.round(y + Math.sin(a) * r * 0.8); l.globalAlpha = 1 - q * q; l.fillStyle = i % 2 ? '#ffffff' : '#ffe066'; l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); }
+    } else if (f.type === 'napoff') {   // slept its fill: the cap melts away
+      l.globalAlpha = 1 - q; spr('nightcap', f.k * 2, x, y - f.r * PPU - 6 - q * 9, false, false, 1 - q);
+    }
+    l.globalAlpha = 1;
+  }
+
   // Змеёвка (gildSystem in core.js). `gildSnake`: the little snake, its body along her way; `gildFoe`: a foe turned to gold; `gildReady`: ready to turn,
   // three scales about her feet light up one by one as foes close in; `gildFx`: turning, gold catching, flaking off, flying to pieces
   function gildSnake(s, X, Y) {
@@ -1539,17 +1612,18 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
   function gildFoe(s, e, X, Y) {
-    const d = ENEMIES[e.type], list = SP[e.spr || d.sprite], sp = list[Math.floor(e.phase) % list.length], x = X(e.x), y = Y(e.y);
+    const [sp, k, under] = foeBody(e), x = X(e.x), y = Y(e.y), foot = Math.round(y + under), w = Math.round(sp.w * k), h = Math.round(sp.h * k), mid = foot - h / 2;
     if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
-    const late = e.gildT < 0.7 && Math.floor(s.t * 14) % 2 === 0, on = Math.min(1, (e.gildD - e.gildT) / 0.16);   // the gold wears off at the end
-    shadow(x, y + sp.h / 2 - 1, Math.max(8, Math.round(sp.w * 0.7)));
-    if (on < 1) { spr(e.spr || d.sprite, Math.floor(e.phase), x, y, e.gildF); l.save(); l.beginPath(); const t = Math.round(y + sp.h / 2 - sp.h * on); l.rect(Math.round(x - sp.w), t, sp.w * 2, sp.h * 2); l.clip(); }   // it runs up from the feet
-    spr(e.spr || d.sprite, Math.floor(e.phase), x, y, e.gildF, e.flash > 0 ? 'white' : late ? false : 'gild');
+    const late = e.gildT < 0.7 && Math.floor(s.t * 14) % 2 === 0, on = Math.min(1, (e.gildD - e.gildT) / 0.16), img = e.gildF ? sp.f : sp.n;   // the gold wears off at the end
+    const put = im => l.drawImage(im, 0, 0, sp.w, sp.h, Math.round(x - w / 2), foot - h, w, h);
+    shadow(x, foot - 1, Math.max(8, Math.round(w * 0.7)));
+    if (on < 1) { put(img); l.save(); l.beginPath(); l.rect(Math.round(x - w), Math.round(foot - h * on), w * 2, h * 2); l.clip(); }   // it runs up from the feet
+    put(e.flash > 0 ? (e.gildF ? sp.wf : sp.wn) : late ? img : gildy(img));
     if (on < 1) l.restore();
-    if (e.elite) spr('frogcrown', 0, x, y - sp.h / 2 - 3);
+    if (e.elite) spr('frogcrown', 0, x, foot - h - 3);
     const g = (s.t * 0.9 + e.phase * 0.37) % 1.6;   // a glint wanders over it
-    if (g < 0.3) { const q = Math.sin(g / 0.3 * Math.PI) * 2.4, a = Math.floor(s.t / 1.6 + e.id) % 3, u = Math.round(x + [-0.2, 0.18, 0][a] * sp.w), v = Math.round(y + [-0.2, -0.05, 0.16][a] * sp.h), r = Math.round(q); l.fillStyle = '#ffffff'; l.fillRect(u - r, v, r * 2 + 1, 1); l.fillRect(u, v - r, 1, r * 2 + 1); }
-    if (e.gildT < 0.7) for (let i = 0; i < 4; i++) { const q = (s.t * 2.4 + i / 4) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#ffc83a'; l.fillRect(Math.round(x + Math.sin(i * 7 + e.phase) * sp.w * 0.4), Math.round(y - sp.h * 0.2 + q * sp.h * 0.7), 1, 1); }
+    if (g < 0.3) { const q = Math.sin(g / 0.3 * Math.PI) * 2.4, a = Math.floor(s.t / 1.6 + e.id) % 3, u = Math.round(x + [-0.2, 0.18, 0][a] * w), v = Math.round(mid + [-0.2, -0.05, 0.16][a] * h), r = Math.round(q); l.fillStyle = '#ffffff'; l.fillRect(u - r, v, r * 2 + 1, 1); l.fillRect(u, v - r, 1, r * 2 + 1); }
+    if (e.gildT < 0.7) for (let i = 0; i < 4; i++) { const q = (s.t * 2.4 + i / 4) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#ffc83a'; l.fillRect(Math.round(x + Math.sin(i * 7 + e.phase) * w * 0.4), Math.round(mid - h * 0.2 + q * h * 0.7), 1, 1); }
     l.globalAlpha = 1;
   }
   function gildReady(s, sx, sy, back) {
@@ -8822,6 +8896,7 @@ function createRenderer(canvas) {
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
+        if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (s.dreamN) dreamCloud(s, sx, sy); }   // Сон-трава
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
@@ -9273,6 +9348,7 @@ function createRenderer(canvas) {
       if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
       if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
+      if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); continue; }   // Сон-трава: yawning, or asleep
       if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
@@ -10472,6 +10548,7 @@ function createRenderer(canvas) {
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
+    if (s.yawnW) for (const f of s.fx) if (f.type === 'yawnpuff' || f.type === 'napwake' || f.type === 'napoff' || f.type === 'dreamed') yawnFx(s, f, X, Y);   // Сон-трава
     if (s.gildN) for (const f of s.fx) if (f.type.startsWith('gild')) gildFx(s, f, X, Y);   // Змеёвка
     if (s.taleN && !s.over) drawTale(s, X, Y);   // Сказочница
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too

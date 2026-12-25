@@ -2311,6 +2311,34 @@ const META = {
   check('страж на подходе: шаги слышны из-за края, у края рычит; его баннер не сбивает мелкий', guardWalk.stepsOut >= 1
     && guardWalk.growl >= 1 && guardWalk.stepsIn <= 1 && /Пробудился/.test(guardWalk.held) && /осколок/.test(guardWalk.later), JSON.stringify(guardWalk));
 
+  // Сон-трава: with four foes about the nearest one yawns, it catches from one to the next, and whoever has yawned falls asleep
+  const yawnT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.hero.yawn, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0;
+      for (let L = 1; L <= lv; L++) S.applyUpgrade(g, { kind: 'passive', id: 'yawn', level: L });
+      g.stats.crit = -1; g.yawnT = 0; return { g, h };
+    };
+    const foe = (g, type, dx, dy, o = {}) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = o.hp || 1e4; e.speed = 0; e.dmg = o.dmg ?? 20; e.riseT = 0; return e; };
+    let ev = []; const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^yawn|^nap|^dream/.test(v))); g.events.length = 0; } }, heard = () => { const q = ev.join('+'); ev = []; return q; };
+    const st = e => e.yawnT > 0 ? 'y' : e.napT > 0 ? 'z' : '-', lost = e => e.maxHp - e.hp, r = {};
+    { const go = (lv, n) => { const { g } = mk(lv); for (let i = 0; i < n; i++) foe(g, 'slime', 30 + i * 9, 0); step(g, 1); return [g.yawnW, g.enemies.map(st).join(''), Math.round(g.yawnT)].join('.'); }; r.need = [go(0, 6), go(1, 3), go(1, 4), go(5, 4)].join('/'); heard(); }
+    { const { g } = mk(1), L = [30, 55, 80, 105, 130].map(x => foe(g, 'slime', x, 0)), far = foe(g, 'slime', -90, 0), a = []; step(g, 1); a.push(L.map(st).join('')); step(g, 15); a.push(L.map(st).join('')); step(g, 15); a.push(L.map(st).join('')); step(g, 30); a.push(L.map(st).join('')); step(g, 45); a.push(L.map(st).join('') + st(far)); r.run = a.join('/'); r.ev = heard(); r.n = [g.yawnW, g.yawnF, g.yawnBest, L[0].napD].join('/'); step(g, 60 * 4); r.up = [L.map(st).join(''), g.fx.length >= 0, g.yawnW].join('/'); heard(); }
+    { const { g } = mk(1); for (let i = 0; i < 16; i++) foe(g, 'slime', 30 + i % 4 * 14, (i >> 2) * 14 - 20); step(g, 150); r.most = [g.yawnF, g.yawnLeft, g.enemies.filter(e => e.napT > 0 || e.yawnT > 0).length].join('/'); heard(); }
+    { const { g, h } = mk(1), a = foe(g, 'slime', 6, 0), L = [1, 2, 3].map(i => foe(g, 'slime', 6 + i * 20, 0)); h.iframes = 0.2; step(g, 120); r.safe = [st(a), h.hp === h.maxHp].join('/'); const b = L[2], hit = e => { const n = lost(e); S.damageEnemy(g, e, 100, 0, 0, 0); return lost(e) - n; };
+      g.softHit = true; const q0 = hit(a); const s0 = st(a); g.softHit = false; const q1 = hit(a), s1 = st(a), q2 = hit(a); r.blow = [Math.round(q0 / 25), s0, Math.round(q1 / 25) >= 7, q1 > q2 * 1.5, s1, a.dazeT > 0, g.napHits, g.napFelled].join('/'); b.hp = 1; hit(b); r.fell = [b.dead, g.napHits, g.napFelled].join('/'); r.evW = heard().replace(/yawn\w*\+/g, ''); }
+    { const { g } = mk(1), el = foe(g, 'skeleton', 30, 0), G = foe(g, 'golem', 40, 18), sh = foe(g, 'shaman', 52, 0), x = foe(g, 'slime', 74, 0), y = foe(g, 'slime', 90, 0); S.makeElite(g, el); sh.state = 'cast'; sh.stateT = 5; step(g, 90); r.kinds = [st(el), st(G), st(sh), !!sh.state, st(x), (el.napD / sh.napD).toFixed(1)].join('/'); heard(); }
+    { const { g } = mk(1); for (let i = 0; i < 4; i++) foe(g, 'slime', 40 + i * 12, 0); const L = [[0, -122], [0, 112], [-116, 0], [0, -140]].map(([x, y]) => foe(g, 'shaman', x, y)); step(g, 1); r.casters = [L.map(st).join(''), g.fx.filter(f => f.type === 'yawnpuff').length, g.yawnF, L[1].actCd >= S.ENEMIES.shaman.ranged.every / 2 - 0.1].join('/'); heard(); }
+    { const { g, h } = mk(1), a = []; for (let i = 0; i < 7; i++) foe(g, 'slime', 40 + i * 12, 0); step(g, 90); a.push(g.dreamN); const x = foe(g, 'slime', 50, 12); x.yawnW = 0; g.yawnT = 0; for (const e of g.enemies) e.napT = 0; ev = []; step(g, 90); a.push(g.dreamN, heard().includes('dreamup')); const w = foe(g, 'wolf', 30, 0), hp = h.hp; h.iframes = 9; step(g, 1); h.iframes = 0;
+      a.push(hurtHero(g, 20, 'wolf', w.x, w.y), h.hp === hp, g.dreamN, g.dreams, st(w), h.iframes > 0.8, g.fx.some(f => f.type === 'dreamed')); h.iframes = 0; a.push(hurtHero(g, 20, 'wolf', w.x, w.y), h.hp < hp); g.events.length = 0; r.dream = a.join('/'); }
+    { const { g } = mk(3); for (let i = 0; i < 8; i++) foe(g, 'slime', 30 + i * 14, 0); step(g, 30); const q = loadRun(saveRun(g)), a = [g.enemies.map(st).join('') === q.enemies.map(st).join(''), q.yawnLeft === g.yawnLeft]; step(g, 90); step(q, 90); a.push(g.enemies.map(st).join('') === q.enemies.map(st).join(''), q.yawnF); const old = JSON.parse(saveRun(g)); for (const n of Object.keys(old.s)) if (/^yawn|^nap|^dream/.test(n)) delete old.s[n]; const o = loadRun(JSON.stringify(old)); step(o, 5); r.load = [...a, o.yawnF, o.yawnT > 3].join('/'); heard(); }
+    r.frames = [S.renderer.sprite('nightcap', 5).width, S.renderer.sprite('dreamherb', 2).width, /^data:image/.test(S.renderer.iconURL('iYawn', 3))].join();
+    return r;
+  });
+  check('Сон-трава: троих мало, четверо — и ближний зевает, а с ним два ближних шамана; зевота бежит от одного к другому, дальнего не достаёт, больше положенного не усыпляет; спящий не кусает, ожог его не будит, первый удар вдвое сильнее и будит; элита спит вдвое меньше, страж не зевает, шаман теряет чары; уснули восьмеро, и следующая рана оказывается сном, а обидчик зевает сам; сохраняется на полузевке',
+    JSON.stringify(yawnT) === '{"need":"0.------.0/0.---.0/1.y---.14/1.y---.10","run":"y----/yy---/yyy--/zzyyy/zzzzz-","ev":"yawnpuff+yawn1+yawn1+yawn1+yawn1+nap1+yawn1+nap0","n":"1/5/5/3.2","up":"-----/true/1","most":"10/0/10","safe":"z/true","blow":"4/z/true/true/-/true/1/0","fell":"true/2/1","evW":"nap1+nap0","kinds":"z/-/z/false/z/0.5","casters":"-yy-/3/3/true","dream":"0/1/true/false/true/0/1/y/true/true/true/true","load":"true/true/true/8/0/true","frames":"14,15,true"}', JSON.stringify(yawnT));
+
   // Праща: a stone flies at the nearest foe and hops on to the nearest one it has not struck, `bounces` times;
   // Счастливый камень: two stones, eight hops each, every strike 15% harder than the one before (own states, off screen)
   const sling = await game(() => {

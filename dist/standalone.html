@@ -914,6 +914,14 @@ const CONFIG = {
           // `range` (`min` of them at least), `lead` nearer to her than they stand now. It flies `fly` s and lies for `lie` s,
           // `hw` × `hh` to each side: whoever is under it can't step, bite or shoot (an elite for `elite` of the time, a
           // guardian throws it off), and blows wound it `frail` more. `off`: s it takes to come apart, `gap`: s between two quilts
+          // Сон-трава (stat yawn): with `need` foes or more within `at` of the hero the nearest one yawns, and with it the `casters` nearest
+          // shooters within `sees`, every + everyPer × (level − 1) s apart. A yawn takes `yawn` s and catches: `gap` s into it the `fan`
+          // nearest within `reach` who haven't yawned yet start yawning too (a shooter counts as `keen` nearer), most + mostPer × (level − 1)
+          // of them at one go. Whoever has yawned falls asleep for nap + napPer × (level − 1) s (an elite `elite` of that, a guardian never
+          // yawns): it neither walks, bites nor shoots. The first blow (not a burn) strikes a sleeper deep + deepPer × (level − 1) harder and
+          // wakes it, dazed for `groggy` s. `dream` foes caught at one go bring a prophetic dream: the next blow at the hero turns out to
+          // have been that dream, he is out of reach for `awake` s, and whoever dealt it yawns
+          yawn: { first: 4, every: 14, everyPer: -1, at: 95, need: 4, sees: 128, casters: 2, yawn: 0.75, gap: 0.24, fan: 2, reach: 40, keen: 14, most: 10, mostPer: 4, nap: 3.2, napPer: 0.35, elite: 0.5, deep: 1, deepPer: 0.15, groggy: 0.5, dream: 8, awake: 0.9 },
           // Змеёвка (stat gild), the Great Snake's daughter: with `need` foes or more within `near` of her, or wounded (and `every` s gone since the
           // last time) she turns into a little snake for `t` s: `speed` times as fast, out of everyone's reach. Those who pressed her and whom she
           // slips by (within `r`) turn to gold for `hold` s (an elite `elite` of that, a guardian not at all): they stand, bite nobody,
@@ -2747,6 +2755,8 @@ const PASSIVES = {
   yoke:    { name: 'Коромысло', icon: 'iYoke', max: 5, stat: 'yoke', per: 1, text: 'Кристаллы по очереди наполняют два ведра: мёртвая вода волной бьёт по толпе, живая лечит тебя. С уровнем вёдра наполняются быстрее' },
   // Стеклянные бусы: a wound snaps the string, and the beads roll under the foes' feet (CONFIG.hero.beads, beadSystem in core.js)
   beads:   { name: 'Стеклянные бусы', icon: 'iBeads', max: 5, stat: 'beads', per: 1, text: 'Смягчают рану вдвое, но нитка рвётся, и бусины катятся врагам под ноги: те падают и валят соседей. Подобранная бусина лечит и торопит нитку' },
+  // Сон-трава: the nearest foe yawns, the yawn runs through the crowd, and all of it falls asleep (CONFIG.hero.yawn, yawnSystem in core.js)
+  yawn:    { name: 'Сон-трава', icon: 'iYawn', max: 5, stat: 'yawn', per: 1, text: 'По толпе бежит зевота, и враги засыпают. Первый удар по спящему вдвое сильнее. Уснут восьмеро, и следующая рана окажется сном' },
   // Ванька-встанька: a roly-poly doll hops out among the foes; the harder they shove him, the harder he strikes back
   // (CONFIG.hero.vanka, vankaSystem in core.js)
   vanka:   { name: 'Ванька-встанька', icon: 'iVanka', max: 5, stat: 'vanka', per: 1, text: 'Кукла прыгает в толпу и дразнит врагов: чем сильнее её толкают, тем шире она качается и больнее бьёт. Толкни и сам! С уровнем бьёт сильнее и чаще' },
@@ -2759,7 +2769,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3879,6 +3889,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120, maps: ['forest'] },
+  quietHour: { name: 'Тихий час', text: 'Усыпи одной зевотой 20 врагов', stat: 'yawnBest', goal: 20, gold: 120 },
   bigFeast: { name: 'Пир на весь мир', text: 'Накорми досыта 20 врагов за одной скатертью-самобранкой', stat: 'clothBest', goal: 20, gold: 120 },
   noLook: { name: 'Без оглядки', text: 'Оплети 25 врагов одним цветком папоротника', stat: 'fernBest', goal: 25, gold: 120 },
   firebird: { name: 'Жар-птица', text: 'Собери 40 зрителей на одни потешные огни', stat: 'salBest', goal: 40, gold: 120 },
@@ -7761,6 +7772,14 @@ const ICON_MAKERS = {
     }
     const [D, G, T, W] = BEADGLASS[4];
     ['.GG.', 'GWTD', 'GTGD', '.DD.'].forEach((r, v) => [...r].forEach((k, u) => { if (k !== '.') PF.px(p, 6 + u, 4 + v, { D, G, T, W }[k]); }));
+  },
+  iYawn: p => {   // Сон-трава: a pasque flower wide open, and somebody asleep already
+    const [D, B, L, W] = DREAMHERB;
+    PF.line(p, 7, 15, 6, 9, '#4a7a3a'); PF.line(p, 8, 15, 7, 9, '#8ab870'); for (const [x, y] of [[4, 13], [5, 12], [10, 13], [9, 12], [3, 12], [11, 12]]) PF.px(p, x, y, '#7aa860');
+    for (const [x, y, w, h, c] of [[5, 0, 3, 4, L], [1, 3, 4, 3, L], [8, 3, 4, 3, B], [2, 6, 4, 4, B], [7, 6, 4, 4, D], [4, 3, 5, 5, L]]) for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) if (!((u === 0 || u === w - 1) && (v === 0 || v === h - 1)) || w === 5) PF.px(p, x + u, y + v, c);
+    for (const [x, y] of [[6, 1], [2, 4], [3, 4], [5, 3], [4, 4]]) PF.px(p, x, y, W);
+    for (const [x, y, c] of [[5, 5, '#ffc83a'], [6, 4, '#fff2a0'], [7, 5, '#ffc83a'], [6, 5, '#fff2a0'], [6, 6, '#e8962a'], [5, 4, '#ffc83a'], [7, 4, '#ffc83a'], [5, 6, '#e8962a'], [7, 6, '#c8701a']]) PF.px(p, x, y, c);
+    for (const [x, y] of [[12, 1], [13, 1], [14, 1], [15, 1], [14, 2], [13, 3], [12, 4], [13, 4], [14, 4], [15, 4]]) PF.px(p, x, y, '#dff0ff');
   },
   iGild: p => {   // Змеёвка: a little crowned snake in an S
     const L = [[4, 13], [6, 14], [8, 14], [10, 13], [11, 11], [10, 9], [8, 8], [6, 7], [5, 5], [6, 3], [8, 2], [10, 3]];
@@ -12985,6 +13004,32 @@ function mkFrog(f) {
   }
   return PF.outline(p);
 }
+// Сон-трава: `nightcap` for a sleeping foe (three colours, two sways each), and `dreamherb`, the two pasque flowers at the
+// hero's shoulder (0 shut and drooping, 1, 2 open and nodding)
+const NIGHTCAPS = [['#1c2466', '#3a50b4', '#6a8cf0', '#fff2a0'], ['#5a1230', '#b02a4c', '#f0627c', '#ffe0e8'], ['#0e4034', '#1e8060', '#56c890', '#e0ffe8']];
+function mkNightcap(f) {
+  const p = PF.create(14, 11), [D, B, L, S] = NIGHTCAPS[f >> 1], sway = f & 1;
+  ['....BBBB....', '..BLLBSBBB..', '.BLSBBBDBBD.', '.BLBBSBD.BBD', 'BLBSBBBD..BD'].forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') PF.px(p, x + 1, y + 1, { D, B, L, S }[k]); }));
+  for (let x = 1; x < 10; x++) { PF.px(p, x, 6, x < 3 ? '#ffffff' : x > 7 ? '#b8bcd8' : '#eef0fc'); PF.px(p, x, 7, x < 2 ? '#d8dcf0' : '#a8accc'); }
+  const v = sway ? 6 : 7;   // the pompon
+  for (const [a, b, c] of [[0, 0, '#ffffff'], [1, 0, '#d8dcf0'], [0, 1, '#d8dcf0'], [1, 1, '#a8accc']]) PF.px(p, 11 + a, v + b, c);
+  return PF.outline(p);
+}
+const DREAMHERB = ['#3a1a5e', '#6a3aa4', '#a06ae0', '#d8b4ff'];
+function mkDreamherb(f) {
+  const p = PF.create(15, 15), [D, B, L, W] = DREAMHERB, nod = f === 2 ? 1 : 0;
+  const stem = (x0, y0, x1, y1) => { PF.line(p, x0, y0, x1, y1, '#5a8a4a'); PF.px(p, Math.round((x0 + x1) / 2) + 1, Math.round((y0 + y1) / 2), '#b8d8a0'); };
+  if (!f) {   // shut: two silvery buds hanging their heads
+    stem(7, 13, 4, 7); stem(8, 13, 11, 6); PF.line(p, 4, 7, 2, 8, '#5a8a4a'); PF.line(p, 11, 6, 13, 7, '#5a8a4a');
+    for (const [x, y] of [[1, 9], [12, 8]]) for (const [a, b, c] of [[0, 0, L], [1, 0, B], [0, 1, B], [1, 1, D], [0, 2, B], [1, 2, D], [0, 3, D]]) PF.px(p, x + a, y + b, c);
+  } else {
+    stem(7, 13, 4, 6 + nod); stem(8, 13, 11, 8 - nod);
+    for (const [x, y, r] of [[4, 4 + nod, 0], [11, 7 - nod, 1]]) {
+      for (const [a, b, c] of [[0, -3, L], [-1, -2, W], [1, -2, L], [-3, -1, L], [-2, -1, W], [2, -1, B], [3, -1, B], [-3, 0, L], [-2, 0, L], [2, 0, B], [-2, 1, B], [-1, 1, L], [1, 1, B], [2, 1, D], [-1, 2, B], [0, 2, D], [1, 2, D], [0, -2, L], [-1, 0, L], [1, 0, L], [-1, -1, '#ffc83a'], [0, -1, '#fff2a0'], [1, -1, '#ffc83a'], [0, 0, '#ffc83a'], [0, 1, B]]) if (!r || Math.abs(a) < 3) PF.px(p, x + a, y + b, c);
+    }
+  }
+  return PF.outline(p);
+}
 function mkFrogCrown() {
   const p = PF.create(11, 8);
   for (let x = 1; x < 10; x++) for (let y = 7 - [2, 5, 3, 2, 6, 2, 3, 5, 2][x - 1]; y < 7; y++) PF.px(p, x, y, y > 5 ? '#c8862a' : x < 5 ? '#fff0a0' : '#ffc83a');
@@ -14144,6 +14189,7 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава
   zmeyka: { n: 6, make: mkZmeyka }, zmeylink: { n: 12, make: mkZmeylink }, zmeyhead: { n: 16, make: mkZmeyhead },   // Змеёвка, and the little snake she turns into
   teller: { n: 6, make: mkTeller },   // Сказочница
   talewolf: { n: 3, make: mkTalewolf }, taleowl: { n: 3, make: mkTaleowl }, talehare: { n: 4, make: mkTalehare },   // …the beasts her hands throw
@@ -14617,6 +14663,7 @@ function createGame(seed, opts = {}) {
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
+    yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
@@ -15126,6 +15173,7 @@ function stepGame(s, dt, input) {
   if (s.stats.yoke > 0 || s.waves.length) yokeSystem(s, dt);   // Коромысло
   if (s.stats.vanka > 0 || s.vanka) vankaSystem(s, dt);   // Ванька-встанька
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
+  if (s.stats.yawn > 0) yawnSystem(s, dt);   // Сон-трава
   if (s.stats.gild > 0 || s.gild || s.gildQ.length) gildSystem(s, dt);   // Змеёвка
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
@@ -16703,6 +16751,7 @@ function enemySystem(s, dt) {
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
     if (e.irisT > 0) { irisRide(s, e, dt); continue; }   // Радуга: on its way over
     if (e.gildT > 0) { gildHold(s, e, dt); continue; }   // Змеёвка: a golden statue for a while
+    if (e.yawnT > 0 || e.napT > 0) { napHold(s, e, dt); continue; }   // Сон-трава: yawning, or fast asleep
     if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
     if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
@@ -22628,6 +22677,7 @@ function hurtHero(s, dmg, by, fx, fy) {
     s.events.push(s.wardN ? 'wardblock' : 'wardgone');
     return false;
   }
+  if (s.dreamN > 0 && ENEMIES[by]) { dreamTrue(s, d, by, fx, fy); return false; }   // Сон-трава: that was only a dream
   if (s.stats.hat > 0 && ENEMIES[by] && !(s.hatT > 0) && !(s.hatCd > 0) && !h.fly) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
   if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
@@ -22892,6 +22942,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
     * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
     * (e.gildT > 0 ? 1 + CONFIG.hero.gild.frail : 1)   // Змеёвка: gold is soft
+    * (e.napT > 0 && !s.softHit ? 1 + napDeep(s) : 1)   // Сон-трава: asleep
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (e.state === 'mimetired' ? ENEMIES[e.type].mime.frail : 1)   // Передразница out of breath after the dance
@@ -22929,6 +22980,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
   const hp0 = e.hp;
   e.hp -= dmg;
+  if (e.napT > 0 && !s.softHit) napWake(s, e);   // Сон-трава
   if (s.stats.ignite > 0 && !s.softHit && s.rng() < s.stats.ignite) flintCatch(s, e, full);   // Огниво: the blow strikes a spark
   if (s.gas.length) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
@@ -25637,7 +25689,7 @@ function shadesRun(s, w, ws, dt) {   // Театр теней: loose, they go ro
 // Стеклянные бусы: a bead {id, c its colour, x, y, vx, vy, t s on the ground, n feet that slipped on it, d how far it has rolled};
 // one about to be knocked over: e.topT s left, e.topG how far down the row, e.topX, e.topY the way; e.downT s it lies yet, of e.downL;
 // e.beadAt: when it last fell
-const beadFit = e => swordFair(e) && !e.prop && !e.boss && (!e.state || (e.state === 'cast' && !!ENEMIES[e.type].ranged)) && !e.hurl && !e.lasso && !e.bub && !e.net && !e.pile && !(e.downT > 0) && !ENEMIES[e.type].float && !CONFIG.hero.beads.over.includes(e.type);
+const beadFit = e => swordFair(e) && !e.prop && !e.boss && (!e.state || (e.state === 'cast' && !!ENEMIES[e.type].ranged)) && !e.hurl && !e.lasso && !e.bub && !e.net && !e.pile && !(e.downT > 0) && !(e.yawnT > 0) && !(e.napT > 0) && !ENEMIES[e.type].float && !CONFIG.hero.beads.over.includes(e.type);
 function beadSnap(s) {
   const C = CONFIG.hero.beads, h = s.hero, lv = s.stats.beads, n = C.n + C.nPer * (lv - 1), a0 = ++s.beadN * 0.9;
   s.beadOff = true; s.beadCd = C.every + C.everyPer * (lv - 1); s.beadRow = 0;
@@ -25720,6 +25772,68 @@ function taleAim(s, B, a0, swing) {
   }
 }
 function taleWolfAt(s, B) { const A = s.stats.area; B.x = s.hero.x + Math.cos(B.a) * B.d * A; B.y = s.hero.y + Math.sin(B.a) * B.d * A; }
+// Сон-трава: s.yawnW counts the yawns that ran through a crowd. A foe has e.yawnT s of its yawn left, then e.napT of e.napD asleep;
+// e.yawnW: the last one it caught, so none yawns twice at one go
+const yawnFit = o => thrallFree(o) && !o.boss && !o.ride && !o.calm && !o.den && !(o.huskTo > 0) && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.gazeT > 0) && !(o.jigT > 0) && !(o.fernT > 0) && !(o.swapT > 0) && !(o.downT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && o.toySt !== 'spin' && !ENEMIES[o.type].egg && !ENEMIES[o.type].thief && (!o.state || (o.state === 'cast' && !!ENEMIES[o.type].ranged));
+function napDeep(s) { const K = CONFIG.hero.yawn; return K.deep + K.deepPer * (Math.max(1, s.stats.yawn) - 1); }
+function yawnSystem(s, dt) {
+  const K = CONFIG.hero.yawn, h = s.hero, lv = s.stats.yawn;
+  if (s.yawnT > 0) { s.yawnT -= dt; if (s.yawnT > 0) return; s.yawnT = 0; s.events.push('yawnready'); }
+  if (h.hp <= 0 || s.over) return;
+  let a = null, n = 0, near = K.at;
+  const far = e => Math.hypot(e.x - h.x, e.y - h.y), L = [];
+  forEnemiesNear(s, h.x, h.y, K.sees + 20, e => { const d = far(e); if (d >= K.sees || !yawnFit(e)) return; if (ENEMIES[e.type].ranged) L.push(e); if (d >= K.at) return; n++; if (d < near) { near = d; a = e; } });
+  if (n < K.need) return;
+  s.yawnT = K.every + K.everyPer * (lv - 1); s.yawnW++; s.yawnRow = 0; s.yawnLeft = K.most + K.mostPer * (lv - 1);
+  s.events.push('yawnpuff');
+  for (const e of [a, ...L.filter(e => e !== a).sort((p, q) => far(p) - far(q) || p.id - q.id).slice(0, K.casters)]) {   // the nearest, and those who shoot from afar
+    addFx(s, { type: 'yawnpuff', x: h.x, y: h.y, ux: e.x - h.x, uy: e.y - h.y, t: 0, life: 0.6 });
+    yawnStart(s, e);
+  }
+}
+function yawnStart(s, e) {
+  const R = ENEMIES[e.type].ranged; if (R) e.actCd = Math.max(e.actCd || 0, R.every / 2);   // the spell is yawned away
+  e.state = null; e.yawnT = CONFIG.hero.yawn.yawn; e.yawnW = s.yawnW; e.kbx = e.kby = 0; e.napF = s.hero.x < e.x;
+  s.yawnLeft--; s.yawnF++; s.yawnBest = Math.max(s.yawnBest, ++s.yawnRow);
+  if (s.yawnRow === CONFIG.hero.yawn.dream && !s.dreamN) { s.dreamN = 1; s.dreamAt = s.t; s.events.push('dreamup'); }   // a prophetic dream comes
+  if (s.t - s.yawnSnd > 0.11) { s.yawnSnd = s.t; s.events.push('yawn' + (e.r > 8 ? 2 : e.r < 5 ? 0 : 1)); }
+}
+function yawnPass(s, e) {   // it catches
+  const K = CONFIG.hero.yawn, L = [], far = o => Math.hypot(o.x - e.x, o.y - e.y) - (ENEMIES[o.type].ranged ? K.keen : 0);
+  forEnemiesNear(s, e.x, e.y, K.reach + K.keen, o => { if (o !== e && o.yawnW !== s.yawnW && yawnFit(o) && far(o) < K.reach) L.push(o); });
+  L.sort((p, q) => far(p) - far(q) || p.id - q.id);
+  for (const o of L.slice(0, K.fan)) if (s.yawnLeft > 0) yawnStart(s, o);
+}
+function dreamTrue(s, d, by, fx, fy) {   // the prophetic dream comes true: he saw the blow (`by`, from `fx, fy`) coming, and whoever dealt it falls asleep
+  const K = CONFIG.hero.yawn, h = s.hero, px = fx ?? h.x, py = fy ?? h.y; let a = null, near = K.sees;
+  s.dreamN = 0; s.dreams++; s.dreamSaved += d; h.iframes = Math.max(h.iframes, K.awake);
+  addFx(s, { type: 'dreamed', x: h.x, y: h.y, flip: h.facing < 0, t: 0, life: 0.9 });
+  s.events.push('dreamed');
+  forEnemiesNear(s, px, py, near, e => { if (e.type !== by || !yawnFit(e)) return; const q = Math.hypot(e.x - px, e.y - py); if (q < near) { near = q; a = e; } });
+  if (!a) return;
+  addFx(s, { type: 'yawnpuff', x: h.x, y: h.y, ux: a.x - h.x, uy: a.y - h.y, t: 0, life: 0.6 });
+  s.yawnLeft = Math.max(1, s.yawnLeft); yawnStart(s, a);
+}
+function napHold(s, e, dt) {   // no steps, no bites, no spells
+  const K = CONFIG.hero.yawn;
+  e.kbx = e.kby = 0;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (s.freezeT > 0) return;   // Ледяная печать
+  if (e.yawnT > 0) {
+    const t0 = K.yawn - e.yawnT; e.yawnT -= dt;
+    if (t0 < K.gap && K.yawn - e.yawnT >= K.gap && e.yawnW === s.yawnW) yawnPass(s, e);
+    if (e.yawnT > 0) return;
+    e.yawnT = 0; e.napT = e.napD = (K.nap + K.napPer * (Math.max(1, s.stats.yawn) - 1)) * (e.elite ? K.elite : 1);
+    if (s.t - s.napSnd > 0.5) { s.napSnd = s.t; s.events.push('nap' + e.id % 2); }
+  } else if ((e.napT -= dt) <= 0) { e.napT = 0; e.stateT = 0; addFx(s, { type: 'napoff', x: e.x, y: e.y, r: e.r, k: e.id % 3, t: 0, life: 0.45 }); }   // slept its fill
+}
+function napWake(s, e) {   // struck in its sleep
+  e.napT = 0; e.stateT = 0; e.dazeT = Math.max(e.dazeT || 0, CONFIG.hero.yawn.groggy); s.napHits++; if (e.hp <= 0) s.napFelled++;
+  addFx(s, { type: 'napwake', x: e.x, y: e.y, r: e.r, k: e.id % 3, flip: s.hero.x < e.x, t: 0, life: 0.6 });
+  if (s.t - s.yawnSnd > 0.06) { s.yawnSnd = s.t; s.events.push('napwake'); }
+}
 // Змеёвка: s.gild, the little snake she is now {t s since she turned, n foes gilded, x0, y0 where, way the last points of her way, x, y, x, y…}; s.gildT
 // s till she can again. A golden foe has e.gildT s left of gildD: a statue. Felled, it lies in s.gildQ {x, y, t, dmg} till it flies to pieces, so one
 // sets off the next
@@ -25985,7 +26099,7 @@ function gusliReek(s, w, ws, dt) {   // Дым коромыслом
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
-const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && (!o.state || o.state === 'latch');
+const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && (!o.state || o.state === 'latch');
 function quiltSystem(s, dt) {
   const Q = CONFIG.hero.quilt, h = s.hero, end = Q.fly + Q.lie;
   for (const q of s.quilts) {
@@ -29602,6 +29716,7 @@ function loadRun(json) {
   s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
+  s.yawnT = s.yawnT ?? CONFIG.hero.yawn.first; s.yawnSnd = s.yawnSnd ?? -9; s.napSnd = s.napSnd ?? -9; s.dreamAt = s.dreamAt ?? -9; for (const k of ['yawnW', 'yawnLeft', 'yawnRow', 'yawnF', 'yawnBest', 'napHits', 'napFelled', 'dreamN', 'dreams', 'dreamSaved']) s[k] = s[k] || 0;   // before Сон-трава (C330)
   s.gild = s.gild || null; s.gildQ = s.gildQ || []; s.gildT = s.gildT ?? CONFIG.hero.gild.first; s.gildSnd = s.gildSnd ?? -9; for (const k of ['gildN', 'gildG', 'gildBest', 'gildBroke', 'gildHit', 'gildKills', 'gildFed', 'gildMend', 'gildNear']) s[k] = s[k] || 0;   // before Змеёвка (C329)
   s.tale = s.tale || null; for (const k of ['taleN', 'taleBites', 'taleBit', 'taleBest', 'taleBlown', 'taleLured', 'taleBonk', 'taleKills']) s[k] = s[k] || 0;   // before Сказочница (C320)
   for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
@@ -29678,7 +29793,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    castleBest: s.castleBest || 0, mimeBroke: s.mimeBroke || 0, gateBest: s.gateBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, clothBest: s.clothBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    castleBest: s.castleBest || 0, mimeBroke: s.mimeBroke || 0, gateBest: s.gateBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, clothBest: s.clothBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -31460,6 +31575,79 @@ function createRenderer(canvas) {
   }
   // Сказочница: the beast of shadow her hands have thrown, over the crowd. `ease`: how far it has come out of her hands, 0…1;
   // `a`: how solid it is; `hit` 0…: s since it last bit, beat its wings or hopped
+  // Сон-трава (yawnSystem in core.js). `yawnFoe`: one yawning (it stretches, its mouth wide open, a ring of drowsiness runs out),
+  // then asleep on its feet in a nightcap, breathing, a bubble at its nose; `dreamHerb`: the flowers at the hero's shoulder, open
+  // once they are ready; `yawnFx`: pollen drifting to the first one, a cap flying off, waking by itself
+  const zee = (x, y, c) => { l.fillStyle = c; for (const [a, b, w] of [[0, 0, 4], [2, 1, 1], [1, 2, 1], [0, 3, 4]]) l.fillRect(x + a, y + b, w, 1); };
+  function foeBody(e) {   // the picture of a foe held by some spell, how much larger than drawn (an elite), and how far under e.y its feet are
+    const name = e.spr || ENEMIES[e.type].sprite, list = SP[name], sp = list[Math.floor(e.phase) % list.length], k = e.elite ? (sp.w > 24 ? 1.5 : 2) * (e.grow || 1) : 1, foot = sp.h * k / 2 - (k - 1) * 4;
+    return e.elite && e.matN > 0 ? [SP.matry[CONFIG.elite.traits.matry.n - e.matN], 1, foot, 'matry'] : [sp, k, foot, name];
+  }
+  function yawnFoe(s, e, X, Y) {
+    const x = X(e.x), y = Y(e.y), wt = e.flash > 0;
+    if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
+    const [sp, k, under, name] = foeBody(e), [ox, hy] = soloHead(name), foot = Math.round(y + under), dir = e.napF ? -1 : 1;
+    const K = CONFIG.hero.yawn, yawning = e.yawnT > 0, q = yawning ? 1 - e.yawnT / K.yawn : 0, wide = yawning ? Math.sin(Math.min(1, q * 1.35) * Math.PI) : 0;
+    const breath = Math.sin(s.t * 2.6 + e.phase), sink = yawning ? Math.max(0, (q - 0.7) / 0.3) : Math.min(1, e.napT / 0.15);
+    const kh = k * (1 + 0.16 * wide - sink * (0.1 - 0.035 * breath)), kw = k * (1 - 0.07 * wide + sink * (0.05 - 0.02 * breath)), w = Math.round(sp.w * kw), h = Math.round(sp.h * kh);
+    shadow(x, foot - 1, Math.max(8, Math.round(sp.w * k * 0.7)));
+    l.drawImage(e.napF ? (wt ? sp.wf : sp.f) : wt ? sp.wn : sp.n, 0, 0, sp.w, sp.h, Math.round(x - w / 2), foot - h, w, h);
+    const top = Math.round(foot - h + hy * kh), hx = Math.round(x + dir * ox * kw), fx = Math.round((hx + x) / 2 + dir * 2 * k), fy = Math.round(top + Math.min(8 * k, (foot - top) * 0.36));   // the top of its head, its face
+    if (e.elite) spr('frogcrown', 0, hx, top - 2);
+    if (yawning) {
+      if (wide > 0.25) {   // the mouth
+        const a = Math.max(1, Math.round(Math.min(5, sp.w * 0.15) * (k > 1 ? k * 0.7 : 1) * wide)), b = Math.max(1, Math.round(a * 1.35));
+        pxEllipse(l, fx, fy, a + 1, b + 1, '#1c0814'); pxEllipse(l, fx, fy, a, b, '#7a1c34'); l.fillStyle = '#f08a96'; l.fillRect(fx - Math.max(0, a - 2), fy + b - 1, Math.max(1, a * 2 - 3), 1);
+      }
+      const r = (q - 0.2) / 0.8; if (r > 0) { l.globalAlpha = (1 - r) * 0.8; l.strokeStyle = '#d8b4ff'; l.lineWidth = 1; l.beginPath(); l.ellipse(fx, fy, 3 + r * 15, 3 + r * 12, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1; }
+      return;
+    }
+    const on = Math.min(1, (e.napD - e.napT) / 0.2);   // the cap drops onto its head
+    spr('nightcap', (e.id % 3) * 2 + (breath > 0 ? 1 : 0), hx - dir, top - 1 - (1 - on) * (1 - on) * 14, e.napF === (e.id % 2 === 0));
+    const br = 1.2 + 1.8 * (0.5 + 0.5 * breath), bx = Math.round(fx + dir * (2 * k + br)), by = fy + 1;   // the bubble
+    pxEllipse(l, bx, by, br + 1, br + 1, '#3a5a9a'); pxEllipse(l, bx, by, br, br, '#c8ecff'); l.fillStyle = '#ffffff'; l.fillRect(bx - 1, by - 1, 1, 1);
+    const z = (s.t * 0.55 + e.phase * 0.29 + e.id * 0.13) % 1; if (z < 0.75) { const u = z / 0.75, zx = Math.round(hx + dir * (6 + u * 7) + Math.sin(u * 7) * 2), zy = Math.round(top - 5 - u * 13); l.globalAlpha = Math.min(1, u * 5, (1 - u) * 3); zee(zx + 1, zy + 1, '#1a1a4a'); zee(zx, zy, '#e0ecff'); l.globalAlpha = 1; }
+  }
+  function dreamHerb(s, sx, sy) {
+    const dir = s.hero.facing < 0 ? -1 : 1, ready = !(s.yawnT > 0), near = !ready && s.yawnT < 1, x = sx - dir * 11, y = sy - 4 + (near ? Math.round(Math.sin(s.t * 40)) * 0.5 : 0);
+    spr('dreamherb', ready ? 1 + Math.floor(s.t * 2.4) % 2 : 0, x, y, dir < 0);
+    if (ready) for (let i = 0; i < 3; i++) { const q = (s.t * 0.7 + i / 3) % 1; l.globalAlpha = Math.min(1, q * 4, (1 - q) * 2); l.fillStyle = i % 2 ? '#ffd65a' : '#d8b4ff'; l.fillRect(Math.round(x + Math.sin(i * 9 + s.t * 1.7) * 6), Math.round(y - 4 - q * 11), 1, 1); }
+    l.globalAlpha = 1;
+  }
+  function dreamCloud(s, sx, sy) {   // a prophetic dream hangs over his head, an eye in it
+    const u = Math.min(1, (s.t - s.dreamAt) / 0.35), z = u < 1 ? u * (2.2 - 1.2 * u) : 1, dir = s.hero.facing < 0 ? -1 : 1, x = Math.round(sx + dir * 13), y = Math.round(sy - 17 + Math.sin(s.t * 2.2));
+    const R = [[-4, 1, 4, 3], [4, 1, 4, 3], [0, -1, 5, 4]];
+    for (const [o, c] of [[1, '#4a3a8a'], [0, '#e8dcff']]) { for (const [a, b, w, h] of R) pxEllipse(l, x + Math.round(a * z), y + Math.round(b * z), w * z + o, h * z + o, c); pxEllipse(l, x - dir * 7, y + 7, 1 + o, 1 + o, c); }
+    if (u < 1) return;
+    const shut = s.t % 2.6 > 2.45; l.fillStyle = '#4a3a8a'; l.fillRect(x - 3, y, 7, 1);
+    if (!shut) { l.fillRect(x - 2, y - 1, 5, 3); l.fillStyle = '#ffffff'; l.fillRect(x - 2, y, 5, 1); l.fillStyle = '#7a3ae0'; l.fillRect(x - 1 + Math.round(Math.sin(s.t * 1.3)), y - 1, 2, 3); }
+  }
+  function yawnFx(s, f, X, Y) {
+    const x = X(f.x), y = Y(f.y), q = f.t / f.life;
+    if (f.type === 'yawnpuff') {   // the pollen drifts over in an arc
+      const tx = f.ux * PPU, ty = f.uy * PPU;
+      for (let i = 0; i < 30; i++) {
+        const u = Math.min(1, Math.max(0, q * 1.5 - (i % 10) * 0.05)); if (u <= 0 || u >= 1) continue;
+        const a = i * 2.4, r = 3 + 7 * Math.sin(u * Math.PI) * hash(i, 3); l.globalAlpha = Math.min(1, (1 - u) * 3, u * 6); l.fillStyle = ['#ffd65a', '#d8b4ff', '#a06ae0', '#fff2a0'][i % 4];
+        l.fillRect(Math.round(x + tx * u + Math.cos(a) * r), Math.round(y - 5 + (ty + 5) * u - Math.sin(u * Math.PI) * 12 + Math.sin(a) * r), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+      }
+      l.globalAlpha = 1 - q; l.strokeStyle = '#d8b4ff'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + 4, 6 + q * 20, 3 + q * 10, 0, 0, Math.PI * 2); l.stroke();
+    } else if (f.type === 'napwake') {   // struck: the cap flies off, the bubble bursts, an exclamation mark
+      const dir = f.flip ? -1 : 1, cx = Math.round(x - dir * q * 16), cy = Math.round(y - f.r * PPU - 6 - Math.sin(q * Math.PI * 0.9) * 16 + q * 12);
+      l.globalAlpha = q < 0.7 ? 1 : (1 - q) / 0.3; l.save(); l.translate(cx, cy); l.rotate(Math.round(-dir * q * 14) * Math.PI / 8); const c = SP.nightcap[f.k * 2]; l.drawImage(f.flip ? c.f : c.n, -7, -5); l.restore();
+      if (q < 0.35) { const r = 2 + q * 14; l.fillStyle = '#c8ecff'; for (let i = 0; i < 6; i++) l.fillRect(Math.round(x + dir * f.r * 1.3 + Math.cos(i * 1.05) * r), Math.round(y - 3 + Math.sin(i * 1.05) * r), 1, 1); }
+      if (q < 0.6) { const u = Math.round(x + dir * 5), v = Math.round(y - f.r * PPU - 12 - Math.min(1, q * 8) * 3); l.fillStyle = '#1c0814'; l.fillRect(u - 1, v - 1, 4, 9); l.fillStyle = '#ffe066'; l.fillRect(u, v, 2, 4); l.fillRect(u, v + 5, 2, 2); }
+    } else if (f.type === 'dreamed') {   // the blow was a dream: the hero who took it ripples away, rings and stars about him
+      const sp = SP[heroSprite(s)][4], img = icy(f.flip ? sp.f : sp.n), x0 = Math.round(x - sp.w / 2), y0 = Math.round(y - sp.h / 2 - q * 9);
+      l.globalAlpha = (1 - q) * 0.75; for (let r = 0; r < sp.h; r++) l.drawImage(img, 0, r, sp.w, 1, x0 + Math.round(Math.sin(r * 0.55 + f.t * 16) * q * 9), y0 + r, sp.w, 1);
+      l.lineWidth = 1; for (let i = 0; i < 2; i++) { const u = q * 1.3 - i * 0.22; if (u <= 0 || u >= 1) continue; l.globalAlpha = 1 - u; l.strokeStyle = i ? '#fff2a0' : '#d8b4ff'; l.beginPath(); l.ellipse(x, y, 8 + u * 26, 6 + u * 20, 0, 0, Math.PI * 2); l.stroke(); }
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + q * 1.4, r = 9 + (1 - (1 - q) * (1 - q)) * 22, u = Math.round(x + Math.cos(a) * r), v = Math.round(y + Math.sin(a) * r * 0.8); l.globalAlpha = 1 - q * q; l.fillStyle = i % 2 ? '#ffffff' : '#ffe066'; l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); }
+    } else if (f.type === 'napoff') {   // slept its fill: the cap melts away
+      l.globalAlpha = 1 - q; spr('nightcap', f.k * 2, x, y - f.r * PPU - 6 - q * 9, false, false, 1 - q);
+    }
+    l.globalAlpha = 1;
+  }
+
   // Змеёвка (gildSystem in core.js). `gildSnake`: the little snake, its body along her way; `gildFoe`: a foe turned to gold; `gildReady`: ready to turn,
   // three scales about her feet light up one by one as foes close in; `gildFx`: turning, gold catching, flaking off, flying to pieces
   function gildSnake(s, X, Y) {
@@ -31484,17 +31672,18 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
   function gildFoe(s, e, X, Y) {
-    const d = ENEMIES[e.type], list = SP[e.spr || d.sprite], sp = list[Math.floor(e.phase) % list.length], x = X(e.x), y = Y(e.y);
+    const [sp, k, under] = foeBody(e), x = X(e.x), y = Y(e.y), foot = Math.round(y + under), w = Math.round(sp.w * k), h = Math.round(sp.h * k), mid = foot - h / 2;
     if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
-    const late = e.gildT < 0.7 && Math.floor(s.t * 14) % 2 === 0, on = Math.min(1, (e.gildD - e.gildT) / 0.16);   // the gold wears off at the end
-    shadow(x, y + sp.h / 2 - 1, Math.max(8, Math.round(sp.w * 0.7)));
-    if (on < 1) { spr(e.spr || d.sprite, Math.floor(e.phase), x, y, e.gildF); l.save(); l.beginPath(); const t = Math.round(y + sp.h / 2 - sp.h * on); l.rect(Math.round(x - sp.w), t, sp.w * 2, sp.h * 2); l.clip(); }   // it runs up from the feet
-    spr(e.spr || d.sprite, Math.floor(e.phase), x, y, e.gildF, e.flash > 0 ? 'white' : late ? false : 'gild');
+    const late = e.gildT < 0.7 && Math.floor(s.t * 14) % 2 === 0, on = Math.min(1, (e.gildD - e.gildT) / 0.16), img = e.gildF ? sp.f : sp.n;   // the gold wears off at the end
+    const put = im => l.drawImage(im, 0, 0, sp.w, sp.h, Math.round(x - w / 2), foot - h, w, h);
+    shadow(x, foot - 1, Math.max(8, Math.round(w * 0.7)));
+    if (on < 1) { put(img); l.save(); l.beginPath(); l.rect(Math.round(x - w), Math.round(foot - h * on), w * 2, h * 2); l.clip(); }   // it runs up from the feet
+    put(e.flash > 0 ? (e.gildF ? sp.wf : sp.wn) : late ? img : gildy(img));
     if (on < 1) l.restore();
-    if (e.elite) spr('frogcrown', 0, x, y - sp.h / 2 - 3);
+    if (e.elite) spr('frogcrown', 0, x, foot - h - 3);
     const g = (s.t * 0.9 + e.phase * 0.37) % 1.6;   // a glint wanders over it
-    if (g < 0.3) { const q = Math.sin(g / 0.3 * Math.PI) * 2.4, a = Math.floor(s.t / 1.6 + e.id) % 3, u = Math.round(x + [-0.2, 0.18, 0][a] * sp.w), v = Math.round(y + [-0.2, -0.05, 0.16][a] * sp.h), r = Math.round(q); l.fillStyle = '#ffffff'; l.fillRect(u - r, v, r * 2 + 1, 1); l.fillRect(u, v - r, 1, r * 2 + 1); }
-    if (e.gildT < 0.7) for (let i = 0; i < 4; i++) { const q = (s.t * 2.4 + i / 4) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#ffc83a'; l.fillRect(Math.round(x + Math.sin(i * 7 + e.phase) * sp.w * 0.4), Math.round(y - sp.h * 0.2 + q * sp.h * 0.7), 1, 1); }
+    if (g < 0.3) { const q = Math.sin(g / 0.3 * Math.PI) * 2.4, a = Math.floor(s.t / 1.6 + e.id) % 3, u = Math.round(x + [-0.2, 0.18, 0][a] * w), v = Math.round(mid + [-0.2, -0.05, 0.16][a] * h), r = Math.round(q); l.fillStyle = '#ffffff'; l.fillRect(u - r, v, r * 2 + 1, 1); l.fillRect(u, v - r, 1, r * 2 + 1); }
+    if (e.gildT < 0.7) for (let i = 0; i < 4; i++) { const q = (s.t * 2.4 + i / 4) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#ffc83a'; l.fillRect(Math.round(x + Math.sin(i * 7 + e.phase) * w * 0.4), Math.round(mid - h * 0.2 + q * h * 0.7), 1, 1); }
     l.globalAlpha = 1;
   }
   function gildReady(s, sx, sy, back) {
@@ -38767,6 +38956,7 @@ function createRenderer(canvas) {
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
+        if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (s.dreamN) dreamCloud(s, sx, sy); }   // Сон-трава
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
@@ -39218,6 +39408,7 @@ function createRenderer(canvas) {
       if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
       if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
+      if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); continue; }   // Сон-трава: yawning, or asleep
       if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
@@ -40417,6 +40608,7 @@ function createRenderer(canvas) {
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
+    if (s.yawnW) for (const f of s.fx) if (f.type === 'yawnpuff' || f.type === 'napwake' || f.type === 'napoff' || f.type === 'dreamed') yawnFx(s, f, X, Y);   // Сон-трава
     if (s.gildN) for (const f of s.fx) if (f.type.startsWith('gild')) gildFx(s, f, X, Y);   // Змеёвка
     if (s.taleN && !s.over) drawTale(s, X, Y);   // Сказочница
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
@@ -45261,6 +45453,16 @@ function createAudio() {
     beadget1:   [60, () => { tone(1760, 1760, 0.12, 'sine', 0.013); tone(3520, 3520, 0.06, 'sine', 0.004); }],
     beadget2:   [60, () => { tone(2093, 2093, 0.12, 'sine', 0.013); tone(4186, 4186, 0.06, 'sine', 0.004); }],
     beadset:    [500, () => { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f, 0.22, 'sine', 0.01, i * 0.06)); hiss(0.2, 0.1, 'highpass', 5000, 0.005); }],   // …strung again
+    yawnready:  [600, () => { [784, 1175].forEach((f, i) => tone(f, f * 0.997, 0.3, 'sine', 0.006, i * 0.12)); hiss(0, 0.14, 'highpass', 5200, 0.004); }],   // Сон-трава: the flowers open
+    yawnpuff:   [400, () => { hiss(0, 0.4, 'bandpass', 2600, 0.02, 0.8, 0.06); [1175, 988, 784, 659].forEach((f, i) => tone(f, f * 0.98, 0.3, 'sine', 0.008, i * 0.09)); }],   // …and shake their pollen out
+    yawn0:      [90, () => { tone(620, 980, 0.13, 'triangle', 0.013); tone(980, 430, 0.26, 'triangle', 0.014, 0.12); hiss(0.1, 0.24, 'bandpass', 1900, 0.008, 1.6, 0.05); }],   // …a yawn, small,
+    yawn1:      [90, () => { tone(250, 430, 0.18, 'sawtooth', 0.007); tone(430, 170, 0.34, 'sawtooth', 0.008, 0.17); tone(500, 860, 0.18, 'sine', 0.008); tone(860, 340, 0.34, 'sine', 0.009, 0.17); hiss(0.1, 0.36, 'bandpass', 1100, 0.012, 1.4, 0.08); }],   // …middling
+    yawn2:      [90, () => { tone(110, 190, 0.24, 'sawtooth', 0.012); tone(190, 72, 0.44, 'sawtooth', 0.013, 0.22); tone(330, 570, 0.24, 'sine', 0.008); tone(570, 216, 0.44, 'sine', 0.008, 0.22); hiss(0.14, 0.46, 'bandpass', 620, 0.018, 1.3, 0.1); }],   // …and great
+    nap0:       [450, () => { hiss(0, 0.3, 'bandpass', 260, 0.022, 2.4, 0.1); for (let i = 0; i < 5; i++) tone(74 + i * 4, 66, 0.045, 'sawtooth', 0.008, 0.03 + i * 0.055); tone(520, 760, 0.26, 'sine', 0.004, 0.4); }],   // …snores
+    nap1:       [450, () => { hiss(0, 0.26, 'bandpass', 380, 0.02, 2.2, 0.1); for (let i = 0; i < 4; i++) tone(98 + i * 5, 88, 0.045, 'sawtooth', 0.007, 0.03 + i * 0.06); tone(690, 990, 0.22, 'sine', 0.004, 0.36); }],
+    dreamup:    [400, () => { [[659, 0], [988, 0.1], [1319, 0.2], [1976, 0.32]].forEach(([f, d]) => { tone(f, f, 0.5, 'sine', 0.012, d); tone(f * 2.01, f * 2, 0.3, 'sine', 0.003, d); }); hiss(0.05, 0.5, 'bandpass', 4200, 0.005, 1.2, 0.1); }],   // …a prophetic dream comes,
+    dreamed:    [200, () => { [[1319, 1398, 0], [1047, 984, 0.055], [1568, 1662, 0.11], [1245, 1170, 0.165], [2093, 2219, 0.22]].forEach(([f, to, d]) => tone(f, to, 0.24, 'sine', 0.013, d)); tone(220, 440, 0.4, 'triangle', 0.018); hiss(0, 0.45, 'bandpass', 1500, 0.018, 1, 0.12); }],   // …and comes true
+    napwake:    [70, () => { tone(1500, 520, 0.045, 'sine', 0.012); tone(300, 760, 0.1, 'triangle', 0.013, 0.03); hiss(0, 0.04, 'highpass', 3800, 0.012); }],   // …the bubble pops, and up it starts
     gildready:  [500, () => { [1568, 2093].forEach((f, i) => tone(f, f * 1.004, 0.16, 'sine', 0.007, i * 0.07)); }],   // Змеёвка: she can turn again
     gildslip:   [300, () => { hiss(0, 0.32, 'highpass', 3600, 0.034, 0.7, 0.04); tone(980, 240, 0.22, 'triangle', 0.018); tone(1470, 360, 0.18, 'sine', 0.008, 0.03); }],   // …down into a little snake, and away
     gildtouch0: [60, () => { tone(2093, 2080, 0.2, 'sine', 0.013); tone(4186, 4170, 0.09, 'triangle', 0.005); }],   // …gold runs up a foe
@@ -45534,9 +45736,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['yawn0', 'yawn1', 'yawn2', 'nap0', 'nap1', 'napwake', 'gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { yawn0: 0.14, yawn1: 0.14, yawn2: 0.12, nap0: 0.1, nap1: 0.1, napwake: 0.1, gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -46407,7 +46609,7 @@ const ACH_SO_FAR = {
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
   ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'castleMate', 'mimeBall', 'gateBite', 'tideDry', 'dewBloom', 'hutFace', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'gooseRun', 'drakes']],
-  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'bigFeast', 'noLook', 'firebird', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
+  ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'quietHour', 'bigFeast', 'noLook', 'firebird', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'wonGiant', 'wonOdd', 'daily3']],
 ];
 const ACH_PIC = {
@@ -46415,7 +46617,7 @@ const ACH_PIC = {
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
   mimeBall: 's:mime', gateBite: 's:gateIcon', rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', gooseRun: 's:goose', castleMate: 's:castle', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', hutFace: 's:hutIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
-  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', firebird: 's:salute', bigFeast: 's:cloth', noLook: 's:fern', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
+  magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', firebird: 's:salute', bigFeast: 's:cloth', quietHour: 'iYawn', noLook: 's:fern', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonGiant: 'iGiant', wonOdd: 'iOdd', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
 };
@@ -47888,6 +48090,7 @@ const CARD_STAT = {
   shell: ['Отскок', st => shellText(st), 'swap'],   // Перламутровая раковина: the chance a shot glances off
   plantain: ['Заживает', st => leafText(st), 'swap'],
   beads: ['Бусин на нитке', st => beadText(st), 'swap'],   // Стеклянные бусы
+  yawn: ['Заснёт', st => yawnText(st), 'swap'],   // Сон-трава: how many one yawn can put to sleep, how often
   vanka: ['Оплеуха', st => vankaText(st), 'swap'],   // Ванька-встанька: how hard he strikes back at a full lean
   yoke: ['Ведро', st => yokeText(st), 'swap'],   // Коромысло: crystals to a pail
   hat: ['Шапка', st => hatText(st), 'swap'],   // Шапка-невидимка: how long she hides him, how often
@@ -47907,6 +48110,7 @@ const CARD_STAT = {
   dread: ['Испуг', st => Math.round(st.dread * 100) + '%', 'swap'],   // Страшная личина: the chance a foe right up close takes fright   // Лисий хвост: the chance a foe's blow misses
 };
 function beadText(st) { const C = CONFIG.hero.beads, n = st.beads; return n ? String(C.n + C.nPer * (n - 1)) : '0'; }   // Стеклянные бусы
+function yawnText(st) { const K = CONFIG.hero.yawn, n = st.yawn; return n ? 'до ' + (K.most + K.mostPer * (n - 1)) + ' врагов раз в ' + (K.every + K.everyPer * (n - 1)) + ' с' : '0'; }   // Сон-трава
 function vankaText(st) { const C = CONFIG.hero.vanka, n = st.vanka; return n ? C.dmg + C.dmgPer * (n - 1) + ' урона' : '0'; }   // Ванька-встанька
 function yokeText(st) { const C = CONFIG.hero.yoke, n = st.yoke, k = C.need + C.needPer * (n - 1); return n ? k + ' ' + (k === 1 ? 'кристалл' : 'кристаллов') : '0'; }   // Коромысло
 function hatText(st) { const C = CONFIG.hero.hat, n = st.hat; return n ? String(C.dur + C.durPer * (n - 1)).replace('.', ',') + ' с раз в ' + (C.rest + C.restPer * (n - 1)) + ' с' : '0'; }   // Шапка-невидимка
@@ -48007,6 +48211,7 @@ function heroStats() {
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.plantain ? [['iPlantain', 'Заживает', leafText(st), st.plantain]] : []),
     ...(st.beads ? [['iBeads', 'Упали на бусинах', String(g.beadFell), st.beads]] : []),
+    ...(st.yawn ? [['iYawn', 'Зевнули и уснули', String(g.yawnF), st.yawn], ...(g.dreams ? [['iYawn', 'Раны оказались сном', String(g.dreams), st.yawn]] : [])] : []),
     ...(st.vanka ? [['iVanka', 'Оплеух от Ваньки', String(g.vankaHits), st.vanka]] : []),
     ...(st.yoke ? [['iYoke', 'Вёдра', `${g.yokeA} и ${g.yokeB} из ${yokeNeed(g)}`, st.yoke]] : []),
     ...(st.hat ? [['iHat', 'Шапка прячет', hatText(st), st.hat]] : []),

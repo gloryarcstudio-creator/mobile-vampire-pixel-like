@@ -25,6 +25,7 @@ namespace Twilight.Core
             s.events.Add(T(s.wardN) ? "wardblock" : "wardgone");
             return false;
           }
+          if (s.dreamN > 0 && T(ENEMIES[by])) { dreamTrue(s, d, by, fx, fy); return false; }   // Сон-трава: that was only a dream
           if (s.stats.hat > 0 && T(ENEMIES[by]) && !(s.hatT > 0) && !(s.hatCd > 0) && !T(h.fly)) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
           if (s.burrs.Count > 0) { double x = d * CONFIG.elite.traits["burr"].frail * s.burrs.Count; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
           if (!double.IsNaN(fx)) s.hurtFrom = new HurtFrom { x = fx, y = fy, t = s.t };
@@ -282,6 +283,7 @@ namespace Twilight.Core
             * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits["toy"].frail : 1)   // Заводная элита: her spring broken, she's helpless
             * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
             * (e.gildT > 0 ? 1 + CONFIG.hero.gild.frail : 1)   // Змеёвка: gold is soft
+            * (e.napT > 0 && !s.softHit ? 1 + napDeep(s) : 1)   // Сон-трава: asleep
             * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
             * (e.state == "dizzy" && T(ENEMIES[e.type].chainBall) ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
             * (e.state == "rankjam" ? ENEMIES[e.type].rank.frail : 1)   // Каменная тура stuck askew at the end of her slide
@@ -319,6 +321,7 @@ namespace Twilight.Core
           }
           var hp0 = e.hp;
           e.hp -= dmg;
+          if (e.napT > 0 && !s.softHit) napWake(s, e);   // Сон-трава
           if (s.stats.ignite > 0 && !s.softHit && s.rng() < s.stats.ignite) flintCatch(s, e, full);   // Огниво: the blow strikes a spark
           if (T(s.gas.Count)) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
           if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white

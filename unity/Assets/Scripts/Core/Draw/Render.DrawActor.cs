@@ -141,6 +141,7 @@ namespace Twilight.Core
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
             if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
+            if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (T(s.dreamN)) dreamCloud(s, sx, sy); }   // Сон-трава
             if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
             double veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
             if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
@@ -536,6 +537,7 @@ namespace Twilight.Core
           if (a.irisT > 0) return;   // Радуга: on its way over (irisAir)
           if (a.frogT > 0) { irisFrog(s, a, X, Y); return; }   // …and a frog
           if (a.gildT > 0) { gildFoe(s, a, X, Y); return; }   // Змеёвка: a golden statue
+          if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); return; }   // Сон-трава: yawning, or asleep
           if (a.feastT == 4) return;   // Скатерть-самобранка: rolled up in it
           if (a.pile > 0 && s.piles.Exists(P => P.id == a.pile && P.st == "mill")) return;   // Просыпанная соль: drawn with the free-for-all
           var d = T(a.spr) ? spreadSprite(a.type, a.spr) : ENEMIES[a.type];   // Рудоед grows into bigger sprites

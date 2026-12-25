@@ -163,6 +163,9 @@ namespace Twilight.Core
             if (double.IsNaN(s.gusN)) { s.gusN = 0; s.gusStamps = 0; s.gusDanced = 0; s.gusHits = 0; s.gusKills = 0; s.gusBest = 0; s.gusReek = 0; }   // saves from before the psaltery (C310)
             if (double.IsNaN(s.vankaCd)) { s.vankaCd = CONFIG.hero.vanka.first; s.vankaN = 0; s.vankaSlaps = 0; s.vankaHits = 0; s.vankaKills = 0; s.vankaBest = 0; s.vankaShoves = 0; }   // …and from before Ванька-встанька (C312)
             if (s.beads == null) { s.beads = new List<Bead>(); s.beadCd = 0; s.beadRow = 0; s.beadN = 0; s.beadTrips = 0; s.beadFell = 0; s.beadKills = 0; s.beadBest = 0; s.beadGot = 0; s.beadMend = 0; s.beadEased = 0; }   // before Стеклянные бусы (C321)
+            if (double.IsNaN(s.yawnT)) s.yawnT = CONFIG.hero.yawn.first; if (double.IsNaN(s.yawnSnd)) s.yawnSnd = -9; if (double.IsNaN(s.napSnd)) s.napSnd = -9;   // before Сон-трава (C330)
+            if (double.IsNaN(s.yawnW)) { s.yawnW = 0; s.yawnLeft = 0; s.yawnRow = 0; s.yawnF = 0; s.yawnBest = 0; s.napHits = 0; s.napFelled = 0; }
+            if (double.IsNaN(s.dreamN)) { s.dreamN = 0; s.dreamAt = -9; s.dreams = 0; s.dreamSaved = 0; }
             if (s.gildQ == null) s.gildQ = new List<GildPiece>();   // before Змеёвка (C329)
             if (double.IsNaN(s.gildN)) { s.gildT = CONFIG.hero.gild.first; s.gildN = 0; s.gildG = 0; s.gildBest = 0; s.gildBroke = 0; s.gildHit = 0; s.gildKills = 0; s.gildFed = 0; s.gildMend = 0; s.gildNear = 0; s.gildSnd = -9; }
             if (double.IsNaN(s.taleN)) { s.taleN = 0; s.taleBites = 0; s.taleBit = 0; s.taleBest = 0; s.taleBlown = 0; s.taleLured = 0; s.taleBonk = 0; s.taleKills = 0; }   // before Сказочница (C320)

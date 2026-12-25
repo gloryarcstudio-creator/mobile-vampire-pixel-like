@@ -63,17 +63,18 @@ namespace Twilight.Core
         }
         static readonly double[] GLINTX = { -0.2, 0.18, 0 }, GLINTY = { -0.2, -0.05, 0.16 };
         static void gildFoe(Game s, Foe e, Func<double, double> X, Func<double, double> Y) {
-          string name = T(e.spr) ? e.spr : ENEMIES[e.type].sprite; var list = SP[name]; var sp = list[(int)(Floor(e.phase) % list.Count)]; double x = X(e.x), y = Y(e.y);
+          var (sp, k, under, _) = foeBody(e); double x = X(e.x), y = Y(e.y), foot = Round(y + under), w = Round(sp.w * k), h = Round(sp.h * k), mid = foot - h / 2;
           if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
-          bool late = e.gildT < 0.7 && Floor(s.t * 14) % 2 == 0; double on = Min(1, (e.gildD - e.gildT) / 0.16);   // the gold wears off at the end
-          shadow(x, y + sp.h / 2.0 - 1, Max(8, Round(sp.w * 0.7)));
-          if (on < 1) { spr(name, Floor(e.phase), x, y, e.gildF); l.save(); l.beginPath(); double t = Round(y + sp.h / 2.0 - sp.h * on); l.rect(Round(x - sp.w), t, sp.w * 2, sp.h * 2); l.clip(); }   // it runs up from the feet
-          spr(name, Floor(e.phase), x, y, e.gildF, e.flash > 0 ? "white" : late ? null : "gild");
+          bool late = e.gildT < 0.7 && Floor(s.t * 14) % 2 == 0; double on = Min(1, (e.gildD - e.gildT) / 0.16); var img = e.gildF ? sp.f : sp.n;   // the gold wears off at the end
+          void put(HtmlCanvas im) => l.drawImage(im, 0, 0, sp.w, sp.h, Round(x - w / 2), foot - h, w, h);
+          shadow(x, foot - 1, Max(8, Round(w * 0.7)));
+          if (on < 1) { put(img); l.save(); l.beginPath(); l.rect(Round(x - w), Round(foot - h * on), w * 2, h * 2); l.clip(); }   // it runs up from the feet
+          put(e.flash > 0 ? (e.gildF ? sp.wf : sp.wn) : late ? img : gildy(img));
           if (on < 1) l.restore();
-          if (e.elite) spr("frogcrown", 0, x, y - sp.h / 2.0 - 3);
+          if (e.elite) spr("frogcrown", 0, x, foot - h - 3);
           double g = (s.t * 0.9 + e.phase * 0.37) % 1.6;   // a glint wanders over it
-          if (g < 0.3) { double q = Sin(g / 0.3 * PI) * 2.4; int a = (int)(Floor(s.t / 1.6 + e.id) % 3); double u = Round(x + GLINTX[a] * sp.w), v = Round(y + GLINTY[a] * sp.h), r = Round(q); l.fillStyle = "#ffffff"; l.fillRect(u - r, v, r * 2 + 1, 1); l.fillRect(u, v - r, 1, r * 2 + 1); }
-          if (e.gildT < 0.7) for (int i = 0; i < 4; i++) { double q = (s.t * 2.4 + i / 4.0) % 1; l.globalAlpha = 1 - q; l.fillStyle = "#ffc83a"; l.fillRect(Round(x + Sin(i * 7 + e.phase) * sp.w * 0.4), Round(y - sp.h * 0.2 + q * sp.h * 0.7), 1, 1); }
+          if (g < 0.3) { double q = Sin(g / 0.3 * PI) * 2.4; int a = (int)(Floor(s.t / 1.6 + e.id) % 3); double u = Round(x + GLINTX[a] * w), v = Round(mid + GLINTY[a] * h), r = Round(q); l.fillStyle = "#ffffff"; l.fillRect(u - r, v, r * 2 + 1, 1); l.fillRect(u, v - r, 1, r * 2 + 1); }
+          if (e.gildT < 0.7) for (int i = 0; i < 4; i++) { double q = (s.t * 2.4 + i / 4.0) % 1; l.globalAlpha = 1 - q; l.fillStyle = "#ffc83a"; l.fillRect(Round(x + Sin(i * 7 + e.phase) * w * 0.4), Round(mid - h * 0.2 + q * h * 0.7), 1, 1); }
           l.globalAlpha = 1;
         }
         static void gildReady(Game s, double sx, double sy, bool back) {

@@ -14,7 +14,7 @@ namespace Twilight.Core
         // Стеклянные бусы: a bead {id, c its colour, x, y, vx, vy, t s on the ground, n feet that slipped on it, d how far it has rolled};
         // one about to be knocked over: e.topT s left, e.topG how far down the row, e.topX, e.topY the way; e.downT s it lies yet, of e.downL;
         // e.beadAt: when it last fell
-        static bool beadFit(Foe e) => swordFair(e) && !e.prop && !e.boss && (!T(e.state) || (e.state == "cast" && ENEMIES[e.type].ranged != null)) && e.hurl == null && e.lasso == null && e.bub == null && !e.net && !(e.pile > 0) && !(e.downT > 0) && !T(ENEMIES[e.type].@float) && Array.IndexOf(CONFIG.hero.beads.over, e.type) < 0;
+        static bool beadFit(Foe e) => swordFair(e) && !e.prop && !e.boss && (!T(e.state) || (e.state == "cast" && ENEMIES[e.type].ranged != null)) && e.hurl == null && e.lasso == null && e.bub == null && !e.net && !(e.pile > 0) && !(e.downT > 0) && !(e.yawnT > 0) && !(e.napT > 0) && !T(ENEMIES[e.type].@float) && Array.IndexOf(CONFIG.hero.beads.over, e.type) < 0;
         static bool beadRested(Game s, Foe o) => !(o.topT > 0) && !(s.t - o.beadAt < CONFIG.hero.beads.again + CONFIG.hero.beads.down);
         internal static void beadSnap(Game s)
         {

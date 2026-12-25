@@ -238,6 +238,7 @@ namespace Twilight.Core
             if (s.stats.yoke > 0 || s.waves.Count > 0) yokeSystem(s, dt);   // Коромысло
             if (s.stats.vanka > 0 || s.vanka != null) vankaSystem(s, dt);   // Ванька-встанька
             if (s.stats.quilt > 0 || s.quilts.Count > 0) quiltSystem(s, dt);   // Лоскутница
+            if (s.stats.yawn > 0) yawnSystem(s, dt);   // Сон-трава
             if (s.stats.gild > 0 || s.gild != null || s.gildQ.Count > 0) gildSystem(s, dt);   // Змеёвка
             if (s.tale != null) taleSystem(s, dt);   // Сказочница
             if (s.beadOff || s.beads.Count > 0) beadSystem(s, dt);   // Стеклянные бусы

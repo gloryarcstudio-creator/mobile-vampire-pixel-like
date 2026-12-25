@@ -106,6 +106,7 @@ function createGame(seed, opts = {}) {
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
+    yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
@@ -615,6 +616,7 @@ function stepGame(s, dt, input) {
   if (s.stats.yoke > 0 || s.waves.length) yokeSystem(s, dt);   // Коромысло
   if (s.stats.vanka > 0 || s.vanka) vankaSystem(s, dt);   // Ванька-встанька
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
+  if (s.stats.yawn > 0) yawnSystem(s, dt);   // Сон-трава
   if (s.stats.gild > 0 || s.gild || s.gildQ.length) gildSystem(s, dt);   // Змеёвка
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
@@ -2192,6 +2194,7 @@ function enemySystem(s, dt) {
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
     if (e.irisT > 0) { irisRide(s, e, dt); continue; }   // Радуга: on its way over
     if (e.gildT > 0) { gildHold(s, e, dt); continue; }   // Змеёвка: a golden statue for a while
+    if (e.yawnT > 0 || e.napT > 0) { napHold(s, e, dt); continue; }   // Сон-трава: yawning, or fast asleep
     if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
     if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
@@ -8117,6 +8120,7 @@ function hurtHero(s, dmg, by, fx, fy) {
     s.events.push(s.wardN ? 'wardblock' : 'wardgone');
     return false;
   }
+  if (s.dreamN > 0 && ENEMIES[by]) { dreamTrue(s, d, by, fx, fy); return false; }   // Сон-трава: that was only a dream
   if (s.stats.hat > 0 && ENEMIES[by] && !(s.hatT > 0) && !(s.hatCd > 0) && !h.fly) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
   if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
@@ -8381,6 +8385,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
     * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
     * (e.gildT > 0 ? 1 + CONFIG.hero.gild.frail : 1)   // Змеёвка: gold is soft
+    * (e.napT > 0 && !s.softHit ? 1 + napDeep(s) : 1)   // Сон-трава: asleep
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (e.state === 'mimetired' ? ENEMIES[e.type].mime.frail : 1)   // Передразница out of breath after the dance
@@ -8418,6 +8423,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
   const hp0 = e.hp;
   e.hp -= dmg;
+  if (e.napT > 0 && !s.softHit) napWake(s, e);   // Сон-трава
   if (s.stats.ignite > 0 && !s.softHit && s.rng() < s.stats.ignite) flintCatch(s, e, full);   // Огниво: the blow strikes a spark
   if (s.gas.length) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
   if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
@@ -11126,7 +11132,7 @@ function shadesRun(s, w, ws, dt) {   // Театр теней: loose, they go ro
 // Стеклянные бусы: a bead {id, c its colour, x, y, vx, vy, t s on the ground, n feet that slipped on it, d how far it has rolled};
 // one about to be knocked over: e.topT s left, e.topG how far down the row, e.topX, e.topY the way; e.downT s it lies yet, of e.downL;
 // e.beadAt: when it last fell
-const beadFit = e => swordFair(e) && !e.prop && !e.boss && (!e.state || (e.state === 'cast' && !!ENEMIES[e.type].ranged)) && !e.hurl && !e.lasso && !e.bub && !e.net && !e.pile && !(e.downT > 0) && !ENEMIES[e.type].float && !CONFIG.hero.beads.over.includes(e.type);
+const beadFit = e => swordFair(e) && !e.prop && !e.boss && (!e.state || (e.state === 'cast' && !!ENEMIES[e.type].ranged)) && !e.hurl && !e.lasso && !e.bub && !e.net && !e.pile && !(e.downT > 0) && !(e.yawnT > 0) && !(e.napT > 0) && !ENEMIES[e.type].float && !CONFIG.hero.beads.over.includes(e.type);
 function beadSnap(s) {
   const C = CONFIG.hero.beads, h = s.hero, lv = s.stats.beads, n = C.n + C.nPer * (lv - 1), a0 = ++s.beadN * 0.9;
   s.beadOff = true; s.beadCd = C.every + C.everyPer * (lv - 1); s.beadRow = 0;
@@ -11209,6 +11215,68 @@ function taleAim(s, B, a0, swing) {
   }
 }
 function taleWolfAt(s, B) { const A = s.stats.area; B.x = s.hero.x + Math.cos(B.a) * B.d * A; B.y = s.hero.y + Math.sin(B.a) * B.d * A; }
+// Сон-трава: s.yawnW counts the yawns that ran through a crowd. A foe has e.yawnT s of its yawn left, then e.napT of e.napD asleep;
+// e.yawnW: the last one it caught, so none yawns twice at one go
+const yawnFit = o => thrallFree(o) && !o.boss && !o.ride && !o.calm && !o.den && !(o.huskTo > 0) && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.gazeT > 0) && !(o.jigT > 0) && !(o.fernT > 0) && !(o.swapT > 0) && !(o.downT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && o.toySt !== 'spin' && !ENEMIES[o.type].egg && !ENEMIES[o.type].thief && (!o.state || (o.state === 'cast' && !!ENEMIES[o.type].ranged));
+function napDeep(s) { const K = CONFIG.hero.yawn; return K.deep + K.deepPer * (Math.max(1, s.stats.yawn) - 1); }
+function yawnSystem(s, dt) {
+  const K = CONFIG.hero.yawn, h = s.hero, lv = s.stats.yawn;
+  if (s.yawnT > 0) { s.yawnT -= dt; if (s.yawnT > 0) return; s.yawnT = 0; s.events.push('yawnready'); }
+  if (h.hp <= 0 || s.over) return;
+  let a = null, n = 0, near = K.at;
+  const far = e => Math.hypot(e.x - h.x, e.y - h.y), L = [];
+  forEnemiesNear(s, h.x, h.y, K.sees + 20, e => { const d = far(e); if (d >= K.sees || !yawnFit(e)) return; if (ENEMIES[e.type].ranged) L.push(e); if (d >= K.at) return; n++; if (d < near) { near = d; a = e; } });
+  if (n < K.need) return;
+  s.yawnT = K.every + K.everyPer * (lv - 1); s.yawnW++; s.yawnRow = 0; s.yawnLeft = K.most + K.mostPer * (lv - 1);
+  s.events.push('yawnpuff');
+  for (const e of [a, ...L.filter(e => e !== a).sort((p, q) => far(p) - far(q) || p.id - q.id).slice(0, K.casters)]) {   // the nearest, and those who shoot from afar
+    addFx(s, { type: 'yawnpuff', x: h.x, y: h.y, ux: e.x - h.x, uy: e.y - h.y, t: 0, life: 0.6 });
+    yawnStart(s, e);
+  }
+}
+function yawnStart(s, e) {
+  const R = ENEMIES[e.type].ranged; if (R) e.actCd = Math.max(e.actCd || 0, R.every / 2);   // the spell is yawned away
+  e.state = null; e.yawnT = CONFIG.hero.yawn.yawn; e.yawnW = s.yawnW; e.kbx = e.kby = 0; e.napF = s.hero.x < e.x;
+  s.yawnLeft--; s.yawnF++; s.yawnBest = Math.max(s.yawnBest, ++s.yawnRow);
+  if (s.yawnRow === CONFIG.hero.yawn.dream && !s.dreamN) { s.dreamN = 1; s.dreamAt = s.t; s.events.push('dreamup'); }   // a prophetic dream comes
+  if (s.t - s.yawnSnd > 0.11) { s.yawnSnd = s.t; s.events.push('yawn' + (e.r > 8 ? 2 : e.r < 5 ? 0 : 1)); }
+}
+function yawnPass(s, e) {   // it catches
+  const K = CONFIG.hero.yawn, L = [], far = o => Math.hypot(o.x - e.x, o.y - e.y) - (ENEMIES[o.type].ranged ? K.keen : 0);
+  forEnemiesNear(s, e.x, e.y, K.reach + K.keen, o => { if (o !== e && o.yawnW !== s.yawnW && yawnFit(o) && far(o) < K.reach) L.push(o); });
+  L.sort((p, q) => far(p) - far(q) || p.id - q.id);
+  for (const o of L.slice(0, K.fan)) if (s.yawnLeft > 0) yawnStart(s, o);
+}
+function dreamTrue(s, d, by, fx, fy) {   // the prophetic dream comes true: he saw the blow (`by`, from `fx, fy`) coming, and whoever dealt it falls asleep
+  const K = CONFIG.hero.yawn, h = s.hero, px = fx ?? h.x, py = fy ?? h.y; let a = null, near = K.sees;
+  s.dreamN = 0; s.dreams++; s.dreamSaved += d; h.iframes = Math.max(h.iframes, K.awake);
+  addFx(s, { type: 'dreamed', x: h.x, y: h.y, flip: h.facing < 0, t: 0, life: 0.9 });
+  s.events.push('dreamed');
+  forEnemiesNear(s, px, py, near, e => { if (e.type !== by || !yawnFit(e)) return; const q = Math.hypot(e.x - px, e.y - py); if (q < near) { near = q; a = e; } });
+  if (!a) return;
+  addFx(s, { type: 'yawnpuff', x: h.x, y: h.y, ux: a.x - h.x, uy: a.y - h.y, t: 0, life: 0.6 });
+  s.yawnLeft = Math.max(1, s.yawnLeft); yawnStart(s, a);
+}
+function napHold(s, e, dt) {   // no steps, no bites, no spells
+  const K = CONFIG.hero.yawn;
+  e.kbx = e.kby = 0;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (s.freezeT > 0) return;   // Ледяная печать
+  if (e.yawnT > 0) {
+    const t0 = K.yawn - e.yawnT; e.yawnT -= dt;
+    if (t0 < K.gap && K.yawn - e.yawnT >= K.gap && e.yawnW === s.yawnW) yawnPass(s, e);
+    if (e.yawnT > 0) return;
+    e.yawnT = 0; e.napT = e.napD = (K.nap + K.napPer * (Math.max(1, s.stats.yawn) - 1)) * (e.elite ? K.elite : 1);
+    if (s.t - s.napSnd > 0.5) { s.napSnd = s.t; s.events.push('nap' + e.id % 2); }
+  } else if ((e.napT -= dt) <= 0) { e.napT = 0; e.stateT = 0; addFx(s, { type: 'napoff', x: e.x, y: e.y, r: e.r, k: e.id % 3, t: 0, life: 0.45 }); }   // slept its fill
+}
+function napWake(s, e) {   // struck in its sleep
+  e.napT = 0; e.stateT = 0; e.dazeT = Math.max(e.dazeT || 0, CONFIG.hero.yawn.groggy); s.napHits++; if (e.hp <= 0) s.napFelled++;
+  addFx(s, { type: 'napwake', x: e.x, y: e.y, r: e.r, k: e.id % 3, flip: s.hero.x < e.x, t: 0, life: 0.6 });
+  if (s.t - s.yawnSnd > 0.06) { s.yawnSnd = s.t; s.events.push('napwake'); }
+}
 // Змеёвка: s.gild, the little snake she is now {t s since she turned, n foes gilded, x0, y0 where, way the last points of her way, x, y, x, y…}; s.gildT
 // s till she can again. A golden foe has e.gildT s left of gildD: a statue. Felled, it lies in s.gildQ {x, y, t, dmg} till it flies to pieces, so one
 // sets off the next
@@ -11474,7 +11542,7 @@ function gusliReek(s, w, ws, dt) {   // Дым коромыслом
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
-const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && (!o.state || o.state === 'latch');
+const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && (!o.state || o.state === 'latch');
 function quiltSystem(s, dt) {
   const Q = CONFIG.hero.quilt, h = s.hero, end = Q.fly + Q.lie;
   for (const q of s.quilts) {
@@ -15091,6 +15159,7 @@ function loadRun(json) {
   s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
+  s.yawnT = s.yawnT ?? CONFIG.hero.yawn.first; s.yawnSnd = s.yawnSnd ?? -9; s.napSnd = s.napSnd ?? -9; s.dreamAt = s.dreamAt ?? -9; for (const k of ['yawnW', 'yawnLeft', 'yawnRow', 'yawnF', 'yawnBest', 'napHits', 'napFelled', 'dreamN', 'dreams', 'dreamSaved']) s[k] = s[k] || 0;   // before Сон-трава (C330)
   s.gild = s.gild || null; s.gildQ = s.gildQ || []; s.gildT = s.gildT ?? CONFIG.hero.gild.first; s.gildSnd = s.gildSnd ?? -9; for (const k of ['gildN', 'gildG', 'gildBest', 'gildBroke', 'gildHit', 'gildKills', 'gildFed', 'gildMend', 'gildNear']) s[k] = s[k] || 0;   // before Змеёвка (C329)
   s.tale = s.tale || null; for (const k of ['taleN', 'taleBites', 'taleBit', 'taleBest', 'taleBlown', 'taleLured', 'taleBonk', 'taleKills']) s[k] = s[k] || 0;   // before Сказочница (C320)
   for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
@@ -15167,7 +15236,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    castleBest: s.castleBest || 0, mimeBroke: s.mimeBroke || 0, gateBest: s.gateBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, clothBest: s.clothBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    castleBest: s.castleBest || 0, mimeBroke: s.mimeBroke || 0, gateBest: s.gateBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, clothBest: s.clothBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

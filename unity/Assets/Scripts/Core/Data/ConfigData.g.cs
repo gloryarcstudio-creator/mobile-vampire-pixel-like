@@ -201,6 +201,31 @@ namespace Twilight.Core
                         burst = 28.0,
                         burstK = 1.2,
                     },
+                    yawn = new CfgHeroYawn
+                    {
+                        first = 4.0,
+                        every = 14.0,
+                        everyPer = -1.0,
+                        at = 95.0,
+                        need = 4.0,
+                        sees = 128.0,
+                        casters = 2.0,
+                        yawn = 0.75,
+                        gap = 0.24,
+                        fan = 2.0,
+                        reach = 40.0,
+                        keen = 14.0,
+                        most = 10.0,
+                        mostPer = 4.0,
+                        nap = 3.2,
+                        napPer = 0.35,
+                        elite = 0.5,
+                        deep = 1.0,
+                        deepPer = 0.15,
+                        groggy = 0.5,
+                        dream = 8.0,
+                        awake = 0.9,
+                    },
                     gild = new CfgHeroGild
                     {
                         first = 5.0,
@@ -3749,6 +3774,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Смягчают рану вдвое, но нитка рвётся, и бусины катятся врагам под ноги: те падают и валят соседей. Подобранная бусина лечит и торопит нитку",
                 } },
+                { "yawn", new PassiveDef
+                {
+                    name = "Сон-трава",
+                    icon = "iYawn",
+                    max = 5.0,
+                    stat = "yawn",
+                    per = 1.0,
+                    text = "По толпе бежит зевота, и враги засыпают. Первый удар по спящему вдвое сильнее. Уснут восьмеро, и следующая рана окажется сном",
+                } },
                 { "vanka", new PassiveDef
                 {
                     name = "Ванька-встанька",
@@ -3794,6 +3828,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                yawn = 0.0,
                 gild = 0.0,
                 beads = 0.0,
                 tale = 0.0,
@@ -8443,6 +8478,7 @@ namespace Twilight.Core
                     gold = 120.0,
                     maps = new string[] { "forest" },
                 } },
+                { "quietHour", new AchDef { name = "Тихий час", text = "Усыпи одной зевотой 20 врагов", stat = "yawnBest", goal = 20.0, gold = 120.0 } },
                 { "bigFeast", new AchDef
                 {
                     name = "Пир на весь мир",

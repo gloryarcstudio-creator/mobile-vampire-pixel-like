@@ -19,37 +19,39 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "gildtouch0", "gildtouch1", "gildtouch2", "gildoff", "gildburst0", "gildburst1", "gildburst2", "snakecrunch0",
-            "snakecrunch1", "snakecrunch2", "snakegraze", "snakering", "snakebite", "irisgulp0", "irisgulp1", "irisgulp2",
-            "irisplop0", "irisplop1", "irisplop2", "frogcroak0", "frogcroak1", "frogcroak2", "frogback", "clothdish0",
-            "clothdish1", "clothdish2", "clothsit", "clothmunch0", "clothmunch1", "clothmunch2", "clothgrab0", "clothgrab1",
-            "clothgrab2", "mimecut", "mimeting", "mimewaltz0", "mimewaltz1", "mimewaltz2", "gatechip", "doorin",
-            "doorout", "beadslip0", "beadslip1", "beadslip2", "beadget0", "beadget1", "beadget2", "talebite",
-            "talesnap", "taleflap", "talehop", "luchbite0", "luchbite1", "luchbite2", "luchtick", "luchsnap",
-            "pilehit0", "pilehit1", "pilehit2", "pilemore", "ferntwine", "fernbloom0", "fernbloom1", "fernbloom2",
-            "castlehop", "castlecrush", "hutstep", "hutkick", "huthop", "matknock", "matburst", "vankatock",
-            "vankahit", "vankahit2", "solokick", "jig0", "jig1", "jig2", "jig3", "jig4",
-            "jig5", "jig6", "jig7", "cometmote", "comethit", "salset", "salup", "salburst0",
-            "salburst1", "salburst2", "salhit", "goosehit", "bkhhit", "toybump", "yokehit", "scrap",
-            "needlein", "swordswing", "swordhit", "swordclang", "smanroll", "smanbump", "smanthrow", "smanhit",
-            "smanbury", "glassjump", "glasshit", "harehit", "seinegrab", "seinehum", "veil", "harvcut",
-            "augerbite", "crownshot", "crownsplit", "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop",
-            "bubpop", "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt",
-            "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip",
-            "restless", "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound",
-            "umbrahit", "coneup", "conethrow", "conebounce", "conerest", "blast", "twang", "soulin",
-            "flint", "millcrush", "pendcut", "pendswing", "twinpop", "sagedouble", "ram", "beego",
-            "bsting", "salamander", "hit", "crithit", "kill", "powder", "gem", "shoot",
-            "coin", "rune", "runeburst", "flare", "zap", "cast", "castup", "draw",
-            "loose", "throw", "bite", "leap", "pounce", "cut", "clank", "crush",
-            "strew", "cattrip", "zodstar1", "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot",
-            "sling", "ricochet", "meteor", "swallow", "gulp", "dewsnap", "reap", "sickle",
-            "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen",
-            "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip",
-            "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
+            "yawn0", "yawn1", "yawn2", "nap0", "nap1", "napwake", "gildtouch0", "gildtouch1",
+            "gildtouch2", "gildoff", "gildburst0", "gildburst1", "gildburst2", "snakecrunch0", "snakecrunch1", "snakecrunch2",
+            "snakegraze", "snakering", "snakebite", "irisgulp0", "irisgulp1", "irisgulp2", "irisplop0", "irisplop1",
+            "irisplop2", "frogcroak0", "frogcroak1", "frogcroak2", "frogback", "clothdish0", "clothdish1", "clothdish2",
+            "clothsit", "clothmunch0", "clothmunch1", "clothmunch2", "clothgrab0", "clothgrab1", "clothgrab2", "mimecut",
+            "mimeting", "mimewaltz0", "mimewaltz1", "mimewaltz2", "gatechip", "doorin", "doorout", "beadslip0",
+            "beadslip1", "beadslip2", "beadget0", "beadget1", "beadget2", "talebite", "talesnap", "taleflap",
+            "talehop", "luchbite0", "luchbite1", "luchbite2", "luchtick", "luchsnap", "pilehit0", "pilehit1",
+            "pilehit2", "pilemore", "ferntwine", "fernbloom0", "fernbloom1", "fernbloom2", "castlehop", "castlecrush",
+            "hutstep", "hutkick", "huthop", "matknock", "matburst", "vankatock", "vankahit", "vankahit2",
+            "solokick", "jig0", "jig1", "jig2", "jig3", "jig4", "jig5", "jig6",
+            "jig7", "cometmote", "comethit", "salset", "salup", "salburst0", "salburst1", "salburst2",
+            "salhit", "goosehit", "bkhhit", "toybump", "yokehit", "scrap", "needlein", "swordswing",
+            "swordhit", "swordclang", "smanroll", "smanbump", "smanthrow", "smanhit", "smanbury", "glassjump",
+            "glasshit", "harehit", "seinegrab", "seinehum", "veil", "harvcut", "augerbite", "crownshot",
+            "crownsplit", "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop", "bubble",
+            "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip", "quarrelfoe",
+            "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless", "temper",
+            "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit", "coneup",
+            "conethrow", "conebounce", "conerest", "blast", "twang", "soulin", "flint", "millcrush",
+            "pendcut", "pendswing", "twinpop", "sagedouble", "ram", "beego", "bsting", "salamander",
+            "hit", "crithit", "kill", "powder", "gem", "shoot", "coin", "rune",
+            "runeburst", "flare", "zap", "cast", "castup", "draw", "loose", "throw",
+            "bite", "leap", "pounce", "cut", "clank", "crush", "strew", "cattrip",
+            "zodstar1", "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot", "sling", "ricochet",
+            "meteor", "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing", "prism",
+            "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst", "block",
+            "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap", "disc",
+            "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
+            ["yawn0"] = 0.14, ["yawn1"] = 0.14, ["yawn2"] = 0.12, ["nap0"] = 0.1, ["nap1"] = 0.1, ["napwake"] = 0.1,
             ["gildtouch0"] = 0.04, ["gildtouch1"] = 0.04, ["gildtouch2"] = 0.04, ["gildoff"] = 0.12, ["gildburst0"] = 0.06, ["gildburst1"] = 0.06,
             ["gildburst2"] = 0.06, ["gildslip"] = 0.06, ["snakecrunch0"] = 0.08, ["snakecrunch1"] = 0.08, ["snakecrunch2"] = 0.08, ["snakegraze"] = 0.12,
             ["snakeout"] = 0.08, ["snakering"] = 0.08, ["irisgulp0"] = 0.12, ["irisgulp1"] = 0.12, ["irisgulp2"] = 0.12, ["irisplop0"] = 0.12,
@@ -919,6 +921,16 @@ namespace Twilight.Core.Sound
                 ["beadget1"] = (60, () => { tone(1760, 1760, 0.12, "sine", 0.013); tone(3520, 3520, 0.06, "sine", 0.004); }),
                 ["beadget2"] = (60, () => { tone(2093, 2093, 0.12, "sine", 0.013); tone(4186, 4186, 0.06, "sine", 0.004); }),
                 ["beadset"] = (500, () => { Each(new double[] { 1047, 1319, 1568, 2093 }, (f, i) => tone(f, f, 0.22, "sine", 0.01, i * 0.06)); hiss(0.2, 0.1, "highpass", 5000, 0.005); }),   // …strung again
+                ["yawnready"] = (600, () => { Each(new double[] { 784, 1175 }, (f, i) => tone(f, f * 0.997, 0.3, "sine", 0.006, i * 0.12)); hiss(0, 0.14, "highpass", 5200, 0.004); }),   // Сон-трава: the flowers open
+                ["yawnpuff"] = (400, () => { hiss(0, 0.4, "bandpass", 2600, 0.02, 0.8, 0.06); Each(new double[] { 1175, 988, 784, 659 }, (f, i) => tone(f, f * 0.98, 0.3, "sine", 0.008, i * 0.09)); }),   // …and shake their pollen out
+                ["yawn0"] = (90, () => { tone(620, 980, 0.13, "triangle", 0.013); tone(980, 430, 0.26, "triangle", 0.014, 0.12); hiss(0.1, 0.24, "bandpass", 1900, 0.008, 1.6, 0.05); }),   // …a yawn, small,
+                ["yawn1"] = (90, () => { tone(250, 430, 0.18, "sawtooth", 0.007); tone(430, 170, 0.34, "sawtooth", 0.008, 0.17); tone(500, 860, 0.18, "sine", 0.008); tone(860, 340, 0.34, "sine", 0.009, 0.17); hiss(0.1, 0.36, "bandpass", 1100, 0.012, 1.4, 0.08); }),   // …middling
+                ["yawn2"] = (90, () => { tone(110, 190, 0.24, "sawtooth", 0.012); tone(190, 72, 0.44, "sawtooth", 0.013, 0.22); tone(330, 570, 0.24, "sine", 0.008); tone(570, 216, 0.44, "sine", 0.008, 0.22); hiss(0.14, 0.46, "bandpass", 620, 0.018, 1.3, 0.1); }),   // …and great
+                ["nap0"] = (450, () => { hiss(0, 0.3, "bandpass", 260, 0.022, 2.4, 0.1); for (int i = 0; i < 5; i++) tone(74 + i * 4, 66, 0.045, "sawtooth", 0.008, 0.03 + i * 0.055); tone(520, 760, 0.26, "sine", 0.004, 0.4); }),   // …snores
+                ["nap1"] = (450, () => { hiss(0, 0.26, "bandpass", 380, 0.02, 2.2, 0.1); for (int i = 0; i < 4; i++) tone(98 + i * 5, 88, 0.045, "sawtooth", 0.007, 0.03 + i * 0.06); tone(690, 990, 0.22, "sine", 0.004, 0.36); }),
+                ["dreamup"] = (400, () => { Each(new[] { new double[] { 659, 0 }, new double[] { 988, 0.1 }, new double[] { 1319, 0.2 }, new double[] { 1976, 0.32 } }, z => { double f = z[0]; double d = z[1]; tone(f, f, 0.5, "sine", 0.012, d); tone(f * 2.01, f * 2, 0.3, "sine", 0.003, d); }); hiss(0.05, 0.5, "bandpass", 4200, 0.005, 1.2, 0.1); }),   // …a prophetic dream comes,
+                ["dreamed"] = (200, () => { Each(new[] { new double[] { 1319, 1398, 0 }, new double[] { 1047, 984, 0.055 }, new double[] { 1568, 1662, 0.11 }, new double[] { 1245, 1170, 0.165 }, new double[] { 2093, 2219, 0.22 } }, z => { double f = z[0]; double to = z[1]; double d = z[2]; tone(f, to, 0.24, "sine", 0.013, d); }); tone(220, 440, 0.4, "triangle", 0.018); hiss(0, 0.45, "bandpass", 1500, 0.018, 1, 0.12); }),   // …and comes true
+                ["napwake"] = (70, () => { tone(1500, 520, 0.045, "sine", 0.012); tone(300, 760, 0.1, "triangle", 0.013, 0.03); hiss(0, 0.04, "highpass", 3800, 0.012); }),   // …the bubble pops, and up it starts
                 ["gildready"] = (500, () => { Each(new double[] { 1568, 2093 }, (f, i) => tone(f, f * 1.004, 0.16, "sine", 0.007, i * 0.07)); }),   // Змеёвка: she can turn again
                 ["gildslip"] = (300, () => { hiss(0, 0.32, "highpass", 3600, 0.034, 0.7, 0.04); tone(980, 240, 0.22, "triangle", 0.018); tone(1470, 360, 0.18, "sine", 0.008, 0.03); }),   // …down into a little snake, and away
                 ["gildtouch0"] = (60, () => { tone(2093, 2080, 0.2, "sine", 0.013); tone(4186, 4170, 0.09, "triangle", 0.005); }),   // …gold runs up a foe

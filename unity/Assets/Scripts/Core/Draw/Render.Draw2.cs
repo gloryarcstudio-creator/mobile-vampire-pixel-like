@@ -625,6 +625,7 @@ namespace Twilight.Core
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
         if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
         if (T(s.dorN)) foreach (var f in s.fx) doorFx(s, f, X, Y);   // Элита-привратница
+        if (T(s.yawnW)) foreach (var f in s.fx) if (f.type == "yawnpuff" || f.type == "napwake" || f.type == "napoff" || f.type == "dreamed") yawnFx(s, f, X, Y);   // Сон-трава
         if (T(s.gildN)) foreach (var f in s.fx) if (f.type.StartsWith("gild", StringComparison.Ordinal)) gildFx(s, f, X, Y);   // Змеёвка
         if (T(s.taleN) && !s.over) drawTale(s, X, Y);   // Сказочница
         drawKites(s, X, Y);   // Воздушный змей, over the crowd too

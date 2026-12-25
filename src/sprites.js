@@ -3617,6 +3617,14 @@ const ICON_MAKERS = {
     const [D, G, T, W] = BEADGLASS[4];
     ['.GG.', 'GWTD', 'GTGD', '.DD.'].forEach((r, v) => [...r].forEach((k, u) => { if (k !== '.') PF.px(p, 6 + u, 4 + v, { D, G, T, W }[k]); }));
   },
+  iYawn: p => {   // Сон-трава: a pasque flower wide open, and somebody asleep already
+    const [D, B, L, W] = DREAMHERB;
+    PF.line(p, 7, 15, 6, 9, '#4a7a3a'); PF.line(p, 8, 15, 7, 9, '#8ab870'); for (const [x, y] of [[4, 13], [5, 12], [10, 13], [9, 12], [3, 12], [11, 12]]) PF.px(p, x, y, '#7aa860');
+    for (const [x, y, w, h, c] of [[5, 0, 3, 4, L], [1, 3, 4, 3, L], [8, 3, 4, 3, B], [2, 6, 4, 4, B], [7, 6, 4, 4, D], [4, 3, 5, 5, L]]) for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) if (!((u === 0 || u === w - 1) && (v === 0 || v === h - 1)) || w === 5) PF.px(p, x + u, y + v, c);
+    for (const [x, y] of [[6, 1], [2, 4], [3, 4], [5, 3], [4, 4]]) PF.px(p, x, y, W);
+    for (const [x, y, c] of [[5, 5, '#ffc83a'], [6, 4, '#fff2a0'], [7, 5, '#ffc83a'], [6, 5, '#fff2a0'], [6, 6, '#e8962a'], [5, 4, '#ffc83a'], [7, 4, '#ffc83a'], [5, 6, '#e8962a'], [7, 6, '#c8701a']]) PF.px(p, x, y, c);
+    for (const [x, y] of [[12, 1], [13, 1], [14, 1], [15, 1], [14, 2], [13, 3], [12, 4], [13, 4], [14, 4], [15, 4]]) PF.px(p, x, y, '#dff0ff');
+  },
   iGild: p => {   // Змеёвка: a little crowned snake in an S
     const L = [[4, 13], [6, 14], [8, 14], [10, 13], [11, 11], [10, 9], [8, 8], [6, 7], [5, 5], [6, 3], [8, 2], [10, 3]];
     for (let i = 1; i < L.length; i++) PF.line(p, L[i - 1][0], L[i - 1][1], L[i][0], L[i][1], ZMEYSKIN[1]);
@@ -8840,6 +8848,32 @@ function mkFrog(f) {
   }
   return PF.outline(p);
 }
+// Сон-трава: `nightcap` for a sleeping foe (three colours, two sways each), and `dreamherb`, the two pasque flowers at the
+// hero's shoulder (0 shut and drooping, 1, 2 open and nodding)
+const NIGHTCAPS = [['#1c2466', '#3a50b4', '#6a8cf0', '#fff2a0'], ['#5a1230', '#b02a4c', '#f0627c', '#ffe0e8'], ['#0e4034', '#1e8060', '#56c890', '#e0ffe8']];
+function mkNightcap(f) {
+  const p = PF.create(14, 11), [D, B, L, S] = NIGHTCAPS[f >> 1], sway = f & 1;
+  ['....BBBB....', '..BLLBSBBB..', '.BLSBBBDBBD.', '.BLBBSBD.BBD', 'BLBSBBBD..BD'].forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') PF.px(p, x + 1, y + 1, { D, B, L, S }[k]); }));
+  for (let x = 1; x < 10; x++) { PF.px(p, x, 6, x < 3 ? '#ffffff' : x > 7 ? '#b8bcd8' : '#eef0fc'); PF.px(p, x, 7, x < 2 ? '#d8dcf0' : '#a8accc'); }
+  const v = sway ? 6 : 7;   // the pompon
+  for (const [a, b, c] of [[0, 0, '#ffffff'], [1, 0, '#d8dcf0'], [0, 1, '#d8dcf0'], [1, 1, '#a8accc']]) PF.px(p, 11 + a, v + b, c);
+  return PF.outline(p);
+}
+const DREAMHERB = ['#3a1a5e', '#6a3aa4', '#a06ae0', '#d8b4ff'];
+function mkDreamherb(f) {
+  const p = PF.create(15, 15), [D, B, L, W] = DREAMHERB, nod = f === 2 ? 1 : 0;
+  const stem = (x0, y0, x1, y1) => { PF.line(p, x0, y0, x1, y1, '#5a8a4a'); PF.px(p, Math.round((x0 + x1) / 2) + 1, Math.round((y0 + y1) / 2), '#b8d8a0'); };
+  if (!f) {   // shut: two silvery buds hanging their heads
+    stem(7, 13, 4, 7); stem(8, 13, 11, 6); PF.line(p, 4, 7, 2, 8, '#5a8a4a'); PF.line(p, 11, 6, 13, 7, '#5a8a4a');
+    for (const [x, y] of [[1, 9], [12, 8]]) for (const [a, b, c] of [[0, 0, L], [1, 0, B], [0, 1, B], [1, 1, D], [0, 2, B], [1, 2, D], [0, 3, D]]) PF.px(p, x + a, y + b, c);
+  } else {
+    stem(7, 13, 4, 6 + nod); stem(8, 13, 11, 8 - nod);
+    for (const [x, y, r] of [[4, 4 + nod, 0], [11, 7 - nod, 1]]) {
+      for (const [a, b, c] of [[0, -3, L], [-1, -2, W], [1, -2, L], [-3, -1, L], [-2, -1, W], [2, -1, B], [3, -1, B], [-3, 0, L], [-2, 0, L], [2, 0, B], [-2, 1, B], [-1, 1, L], [1, 1, B], [2, 1, D], [-1, 2, B], [0, 2, D], [1, 2, D], [0, -2, L], [-1, 0, L], [1, 0, L], [-1, -1, '#ffc83a'], [0, -1, '#fff2a0'], [1, -1, '#ffc83a'], [0, 0, '#ffc83a'], [0, 1, B]]) if (!r || Math.abs(a) < 3) PF.px(p, x + a, y + b, c);
+    }
+  }
+  return PF.outline(p);
+}
 function mkFrogCrown() {
   const p = PF.create(11, 8);
   for (let x = 1; x < 10; x++) for (let y = 7 - [2, 5, 3, 2, 6, 2, 3, 5, 2][x - 1]; y < 7; y++) PF.px(p, x, y, y > 5 ? '#c8862a' : x < 5 ? '#fff0a0' : '#ffc83a');
@@ -9999,6 +10033,7 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава
   zmeyka: { n: 6, make: mkZmeyka }, zmeylink: { n: 12, make: mkZmeylink }, zmeyhead: { n: 16, make: mkZmeyhead },   // Змеёвка, and the little snake she turns into
   teller: { n: 6, make: mkTeller },   // Сказочница
   talewolf: { n: 3, make: mkTalewolf }, taleowl: { n: 3, make: mkTaleowl }, talehare: { n: 4, make: mkTalehare },   // …the beasts her hands throw
