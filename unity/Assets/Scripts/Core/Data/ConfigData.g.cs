@@ -201,6 +201,28 @@ namespace Twilight.Core
                         burst = 28.0,
                         burstK = 1.2,
                     },
+                    gild = new CfgHeroGild
+                    {
+                        first = 5.0,
+                        every = 5.0,
+                        near = 33.0,
+                        need = 3.0,
+                        t = 1.3,
+                        speed = 1.6,
+                        r = 12.0,
+                        after = 0.4,
+                        hold = 5.0,
+                        elite = 0.5,
+                        frail = 0.6,
+                        fuse = 0.12,
+                        burst = 32.0,
+                        dmg = 8.0,
+                        share = 0.3,
+                        kb = 50.0,
+                        mend = 1.0,
+                        coin = 12.0,
+                        tail = 34.0,
+                    },
                     quilt = new CfgHeroQuilt
                     {
                         need = 20.0,
@@ -3772,6 +3794,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                gild = 0.0,
                 beads = 0.0,
                 tale = 0.0,
                 vanka = 0.0,
@@ -7167,6 +7190,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { tale = 1.0, maxHp = -15.0 },
                 } },
+                { "zmeyka", new HeroDef
+                {
+                    name = "Змеёвка",
+                    sprite = "zmeyka",
+                    weapon = "poloz",
+                    cost = 400.0,
+                    alt = 160.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Обступят трое или ранят — уползёт змейкой, никто не достанет" },
+                        new string[] { "+", "Кто теснил и кого задела — золотые: разбившись, ранят соседей и лечат её" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { gild = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -8174,7 +8212,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 41.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 42.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

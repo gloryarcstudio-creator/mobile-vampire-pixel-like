@@ -3617,6 +3617,14 @@ const ICON_MAKERS = {
     const [D, G, T, W] = BEADGLASS[4];
     ['.GG.', 'GWTD', 'GTGD', '.DD.'].forEach((r, v) => [...r].forEach((k, u) => { if (k !== '.') PF.px(p, 6 + u, 4 + v, { D, G, T, W }[k]); }));
   },
+  iGild: p => {   // Змеёвка: a little crowned snake in an S
+    const L = [[4, 13], [6, 14], [8, 14], [10, 13], [11, 11], [10, 9], [8, 8], [6, 7], [5, 5], [6, 3], [8, 2], [10, 3]];
+    for (let i = 1; i < L.length; i++) PF.line(p, L[i - 1][0], L[i - 1][1], L[i][0], L[i][1], ZMEYSKIN[1]);
+    for (let i = 1; i < L.length; i++) PF.line(p, L[i - 1][0], L[i - 1][1] - 1, L[i][0], L[i][1] - 1, ZMEYSKIN[2]);
+    for (const [x, y, c] of [[11, 3, 2], [12, 3, 2], [11, 4, 2], [12, 4, 1], [10, 4, 2], [10, 2, 3], [11, 2, 3], [12, 2, 3], [11, 3, 0], [13, 4, 1]]) PF.px(p, x, y, ZMEYSKIN[c]);
+    for (const [x, y] of [[10, 1], [12, 1], [11, 0], [8, 13], [11, 10], [6, 5]]) PF.px(p, x, y, R.gold[3]);
+    PF.px(p, 14, 4, '#e8364a'); PF.px(p, 15, 3, '#e8364a'); PF.px(p, 15, 5, '#e8364a');
+  },
   iTale: p => {   // Сказочница: the wolf folded out of two hands, its eye the fire
     const D = '#26124a', M = '#7448c0', L = '#b98cf4';
     for (const [y, a, b] of [[1, 3, 4], [2, 3, 5], [2, 7, 7], [3, 3, 8], [4, 3, 10], [5, 2, 13], [6, 2, 14], [7, 1, 12], [8, 2, 8], [9, 1, 9], [10, 2, 11], [11, 1, 12], [12, 2, 9], [13, 1, 7], [14, 2, 6]]) for (let x = a; x <= b; x++) PF.px(p, x, y, x === a ? M : D);
@@ -7669,6 +7677,79 @@ function beadPaint(p, cx, cy, r, c, turn) {
   }
 }
 function mkBead(f) { const p = PF.create(9, 9); beadPaint(p, 4, 4, 3.3, Math.floor(f / 4), f % 4); return p; }
+// Змеёвка: the Great Snake's daughter: pale, green-eyed, a golden diadem with a snake reared over her brow, a sea-green dress all scales with a
+// golden hem, barefoot; her golden plait goes down to her heels, sways as she walks, and ends in a snake's head. 31 high
+const ZMEYHAIR = ['#7a3c0c', '#c47c18', '#f4bc36', '#fff0a4'];
+const ZMEYDRESS = ['#052c34', '#0a5a5c', '#148c80', '#54d8b0'];
+const ZMEYSLEEVE = ['#8aa8b0', '#c6dcdc', '#f2fbf6'];
+function mkZmeyka(f) {
+  const p = PF.create(24, 31);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 2, k = Math.round(b);
+  // bare feet on tiptoe
+  PF.capsule(p, 11 - sw * 0.7, 24.4, 11.2 - sw * 0.7, 26.6, 1, 0.9, R.skin.slice(0, 3)); PF.px(p, 12.4 - sw * 0.7, 27, R.skin[2]);
+  PF.capsule(p, 14 + sw * 0.7, 24.4, 14.4 + sw * 0.7, 26.8 - (walk && sw > 1 ? 0.7 : 0), 1, 0.9, R.skin.slice(1)); PF.px(p, 15.6 + sw * 0.7, 27.2 - (walk && sw > 1 ? 0.7 : 0), R.skin[3]);
+  // the dress, narrow at the waist, wide at the hem; scales in rows
+  const x0 = y => { const u = (y - 11 - b) / (24.6 - 11 - b); return u < 0.36 ? 9.8 + u * 1.6 : 10.4 - (u - 0.36) * (5.4 + flow * 0.8); }, x1 = y => { const u = (y - 11 - b) / (24.6 - 11 - b); return u < 0.36 ? 15.2 - u * 1.8 : 14.6 + (u - 0.36) * (4.8 + flow * 0.4); };
+  for (let y = Math.round(11 + b); y <= 25; y++) {
+    const l = Math.round(x0(y)), r = Math.round(x1(y));
+    for (let x = l; x <= r; x++) {
+      const q = (x - l) / Math.max(1, r - l), j = y - k, st = (x + (Math.floor(j / 2) % 2) * 2) % 4;
+      let c = q < 0.18 ? 0 : q > 0.88 ? 1 : q > 0.42 ? 2 : 1;
+      if (j % 2 === 0 && st === 1 && q > 0.12) c = Math.min(3, c + 1); else if (j % 2 === 1 && st === 3) c = Math.max(0, c - 1);
+      PF.px(p, x, y, y >= 24 ? (x % 3 === 0 ? R.gold[1] : R.gold[y === 24 ? 3 : 2]) : ZMEYDRESS[c]);
+    }
+  }
+  // a belt of gold, a green stone in its clasp
+  for (let x = Math.round(x0(16 + k)); x <= Math.round(x1(16 + k)); x++) PF.px(p, x, 16 + k, R.gold[x > 13 ? 3 : 2]); PF.px(p, 13, 16 + k, '#8affd0'); PF.px(p, 13, 17 + k, R.gold[1]);
+  // the far arm, the neck
+  PF.capsule(p, 14.6, 12.4 + b, 16.6 + sw * 0.2, 15 + b, 1.2, 1, ZMEYSLEEVE.slice(0, 2)); PF.px(p, 17.4 + sw * 0.2, 16.4 + b, R.skin[2]);
+  PF.px(p, 12, 11 + b, R.skin[1]); PF.px(p, 13, 11 + b, R.skin[2]);
+  // the face
+  PF.ellipse(p, 12.9, 7.6 + b, 3.2, 3.3, R.skin, { bias: 0.72, rim: false });
+  // the hair, parted, drawn back into the plait
+  PF.poly(p, [[8.6, 10.4 + b], [8.4, 5.4 + b], [10.4, 2.8 + b], [14.2, 2.8 + b], [16, 5.2 + b], [13, 5 + b], [11.2, 6.8 + b], [10.8, 10.6 + b]], ZMEYHAIR, { bias: 0.5 });
+  PF.px(p, 14, 7 + k, '#18b070'); PF.px(p, 14, 8 + k, '#083a28'); PF.px(p, 13, 7 + k, ink); PF.px(p, 15, 7 + k, R.skin[3]); PF.px(p, 15, 8 + k, R.skin[3]); PF.px(p, 16, 8 + k, R.skin[2]); PF.px(p, 15, 9 + k, R.skin[2]); PF.px(p, 14, 10 + k, '#d8606a'); PF.px(p, 12, 9 + k, '#f4a894');
+  // the near sleeve, the hand held out a little, a golden bracelet wound twice
+  const hx = 9 - sw * 0.35, hy = 17 + b;
+  PF.capsule(p, 10.6, 12.6 + b, hx + 0.6, 15.4 + b, 1.7, 1.4, ZMEYSLEEVE); PF.px(p, hx, hy - 0.4, R.gold[3]); PF.px(p, hx + 1, hy - 0.4, R.gold[2]); PF.px(p, hx, hy + 0.6, R.skin[3]); PF.px(p, hx + 1, hy + 0.6, R.skin[2]);
+  const q = PF.outline(p), px = (x, y, c) => PF.px(q, Math.round(x) + 1, Math.round(y) + 1, c);
+  // the diadem: a band and a snake reared over the brow
+  for (let x = 9; x <= 16; x++) px(x, 5 + k, x % 3 === 0 ? '#8affd0' : R.gold[x > 12 ? 3 : 2]);
+  px(15, 4 + k, R.gold[2]); px(15, 3 + k, R.gold[3]); px(15, 2 + k, R.gold[3]); px(16, 1 + k, R.gold[3]); px(17, 1 + k, R.gold[2]); px(16, 2 + k, ink); px(17, 2 + k, ink); px(16, 0 + k, ink); px(17, 0 + k, ink); px(15, 1 + k, ink); px(14, 2 + k, ink); px(18, 1 + k, '#e8364a');
+  // the plait: strands crossing, from the nape to the heels
+  const P = [], sway = walk ? [0, 1.4, 0, -1.4][f] : f === 5 ? 0.7 : 0, top = 9 + k, end = 24;
+  for (let y = top; y <= end; y++) { const u = (y - top) / (end - top); P.push([Math.round(7.4 - Math.sin(u * 2.4) * 2.4 - u * flow * 1.4 + Math.sin(u * 5) * 0.9 + u * sway), y]); }
+  P.forEach(([x, y]) => { for (let u = -2; u <= 2; u++) px(x + u, y, '#3a1608'); });
+  P.forEach(([x, y], i) => { const s2 = Math.floor(i / 2) % 2, wide = i % 2 ? 1 : 0; for (let u = -1; u <= 1; u++) { if (!wide && u === (s2 ? -1 : 1)) continue; px(x + u, y, ZMEYHAIR[wide ? u === (s2 ? -1 : 1) ? 1 : 2 : u === 0 ? 3 : 2]); } });
+  // …the snake's head it ends in
+  const [ex, ey] = P[P.length - 1]; for (const [x, y, c] of [[-1, 1, 2], [0, 1, 3], [1, 1, 2], [-2, 2, 2], [-1, 2, 3], [0, 2, 3], [1, 2, 2], [-1, 3, 2], [0, 3, 2], [-2, 3, 1]]) px(ex + x, ey + y, R.gold[c]);
+  px(ex - 1, ey + 2, '#c4242e'); px(ex + 1, ey + 2, '#c4242e');
+  return q;
+}
+// …the little snake she turns into, sea-blue with a golden stripe: `zmeylink` 0–3 the dark line round a link, 4–7 links of the same sizes, 8–11 with
+// gold on the back; `zmeyhead`: 16 ways round, 0 to the right, clockwise, the diadem on it
+const ZMEYSKIN = ['#052c34', '#0f6a86', '#28b8cc', '#9af4ec', '#ffffff'];
+function mkZmeylink(f) {
+  const p = PF.create(11, 11), r = [1.7, 2.3, 2.9, 3.5][f % 4] + (f < 4 ? 1 : 0), gold = f >= 8;
+  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) {
+    const u = (x - 5) / r, v = (y - 5) / r, d = Math.hypot(u, v); if (d > 1) continue;
+    const lit = -u * 0.3 - v * 0.8 + (1 - d) * 0.3;
+    PF.px(p, x, y, f < 4 ? '#04161e' : gold && Math.abs(u) + Math.abs(v + 0.15) < 0.75 ? R.gold[lit > 0.35 ? 3 : 2] : ZMEYSKIN[lit > 0.6 ? 3 : lit > -0.25 ? 2 : 1]);
+  }
+  return p;
+}
+function mkZmeyhead(f) {
+  const p = PF.create(19, 19), a = f / 16 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), W = [[-5, 2.4], [-3, 3.2], [-0.5, 4], [2, 3.6], [4.5, 2.4], [6, 0]];
+  const half = u => { for (let i = 1; i < W.length; i++) if (u <= W[i][0]) return u < W[0][0] ? 0 : W[i - 1][1] + (W[i][1] - W[i - 1][1]) * (u - W[i - 1][0]) / (W[i][0] - W[i - 1][0]); return 0; };
+  for (let y = 0; y < 19; y++) for (let x = 0; x < 19; x++) {
+    const dx = x - 9, dy = y - 9, u = dx * ca + dy * sa, v = -dx * sa + dy * ca, h = half(u); if (u > 6 || Math.abs(v) > h) continue;
+    PF.px(p, x, y, ZMEYSKIN[Math.abs(v) < 0.8 && u < 3 ? 3 : dy < -1 ? 3 : dy > 1.6 ? 1 : 2]);
+  }
+  const q = PF.outline(p), at = (u, v, c) => PF.px(q, Math.round(9 + u * ca - v * sa) + 1, Math.round(9 + u * sa + v * ca) + 1, c);
+  for (let v = -3; v <= 3; v++) at(-1.6, v, R.gold[Math.abs(v) < 2 ? 3 : 2]);   // the band
+  at(-0.6, 0, '#8affd0'); at(1.8, 2.2, '#0a1a14'); at(1.8, -2.2, '#0a1a14'); at(2.6, 2, '#ffe48a'); at(2.6, -2, '#ffe48a');
+  return q;
+}
 // Сказочница: a small bent grandmother in a red flowered kerchief tied under the chin, round spectacles on her nose, a downy
 // shawl crossed over her breast, an embroidered apron on a dark skirt, felt boots; both hands up before her, folded into the
 // two-eared beast whose shadow comes to life. 30 high
@@ -9918,6 +9999,7 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  zmeyka: { n: 6, make: mkZmeyka }, zmeylink: { n: 12, make: mkZmeylink }, zmeyhead: { n: 16, make: mkZmeyhead },   // Змеёвка, and the little snake she turns into
   teller: { n: 6, make: mkTeller },   // Сказочница
   talewolf: { n: 3, make: mkTalewolf }, taleowl: { n: 3, make: mkTaleowl }, talehare: { n: 4, make: mkTalehare },   // …the beasts her hands throw
   quiltPile: { n: 5, make: mkQuiltPile },
@@ -10260,7 +10342,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { teller: [...R.skin, ...TELLSHAWL, ...TELLAPRON, ...TELLBOOT, ...R.gold, '#0c0a12', '#d8f2ff', '#ffd45a', '#8a3038', '#e88a80'],
+const ALT_KEEP = { zmeyka: [...R.skin, ...ZMEYHAIR, ...ZMEYSLEEVE, ...R.gold, '#0c0a12', '#3a1608', '#18b070', '#083a28', '#d8606a', '#f4a894', '#8affd0', '#e8364a', '#c4242e'],
+  teller: [...R.skin, ...TELLSHAWL, ...TELLAPRON, ...TELLBOOT, ...R.gold, '#0c0a12', '#d8f2ff', '#ffd45a', '#8a3038', '#e88a80'],
   gusliar: [...R.skin, ...GUSLHAIR, ...GUSLSHIRT, ...GUSLBAST, ...R.gold, '#0c0a12'],
   quilter: [...R.skin, ...R.steel, ...R.leather, ...R.red, ...QUILTHAIR, ...QUILTBLOUSE, ...QUILTPATCH.flat(), '#0c0a12', '#e08a7a', '#e8384c', '#1a0c18', '#ffd54a', '#74d0c4', '#ff6a6a'], glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],

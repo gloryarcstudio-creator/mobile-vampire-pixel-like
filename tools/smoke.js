@@ -4617,6 +4617,40 @@ const META = {
   });
   check('Гусляр: на наигрыш самый крепкий враг, а не ближний, идёт вприсядку туда, где гуще, хоровод обходится остальными; каждый такт он пинает всех вокруг и раскидывает их, хоровод не трогает; из виду не уходит; под конец падает: полздоровья, у элиты десятая доля; павшего сменяет другой; страж не пляшет; у Странника с теми же гуслями плясуна нет; забег грузится посреди пляски',
     JSON.stringify(soloT) === '{"start":"gusli/85/3","call":"true/true/false/1","kick":"true/true/true/0/3","thrown":true,"end":"true/0/true/false/true/true/true/1/6/true","ev":"solo+solokick+solokick+solokick+solokick+solokick+soloend","elite":"true/true/3","next":"true/true/2","none":"0/1/0/0","load":"1/true/2/1","frames":"23,23"}', JSON.stringify(soloT));
+  // Змеёвка: starts with Золотой полоз, 15 less health. Two foes at her side do nothing, the third turns her into a little snake (the
+  // Странник stays himself): faster, bitten by nobody. Whom she slips by turns to gold: it stands and bites nobody, an elite half as long, a
+  // guardian not at all, whoever is further stays himself. Gold is soft: blows hit harder; felled, a statue flies to pieces, hurts those
+  // near it and sets off the next golden one; every twelfth leaves a coin. The gold wears off. A golden one strangled is two meals for the
+  // golden snake. A run saved while she is a snake goes on so
+  const zmeyT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.hero.gild, mk = (hero, arm) => {
+      const g = createGame(4, { map: 'forest', hero }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0;
+      if (arm) { S.applyUpgrade(g, { kind: 'weapon', id: 'poloz', level: 1 }); g.weapons[0].cd = 1e9; }
+      g.stats.crit = -1; g.gildT = 0; return { g, h };
+    };
+    const foe = (g, type, dx, dy, o = {}) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = o.hp || 1e4; e.speed = o.speed || 0; e.dmg = o.dmg ?? 20; e.riseT = 0; return e; };
+    let ev = []; const step = (g, n, x = 0, f) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y: 0 }); ev.push(...g.events.filter(v => /^gild/.test(v))); g.events.length = 0; if (f) f(); } }, heard = () => { const r = ev.map(v => v.replace(/\d$/, '')).filter((v, i, a) => !i || a[i - 1] !== v).join('+'); ev = []; return r; };
+    const lost = e => e.maxHp - e.hp, r = {};
+    { const g = createGame(4, { map: 'forest', hero: 'zmeyka' }); r.start = [g.weapons.map(w => w.id).join(), g.hero.maxHp, S.HEROES.zmeyka.perks.length, g.gildT > 4].join('/'); }
+    { const go = (hero, n) => { const { g } = mk(hero); for (let i = 0; i < n; i++) foe(g, 'slime', Math.cos(i * 2) * 21, Math.sin(i * 2) * 21); step(g, 2); return [g.gildNear, !!g.gild, g.gildN].join('.'); }; r.need = [go('zmeyka', 2), go('zmeyka', 3), go('wanderer', 5)].join('/');
+      const { g, h } = mk('zmeyka'), e = foe(g, 'slime', 6, 0), hp = h.hp; step(g, 2); r.hurt = [h.hp < hp, !!g.gild, e.gildT > 0].join('/'); heard(); }
+    { const { g, h } = mk('zmeyka'), L = [[14, 0], [0, 15], [24, 2], [60, 4]].map(([x, y]) => foe(g, 'skeleton', x, y)), far = foe(g, 'skeleton', 40, 34); step(g, 1); const x0 = h.x, hp = h.hp; step(g, 30, 1); const v = (h.x - x0) * 2;
+      r.slip = [!!g.gild, Math.abs(v - S.CONFIG.hero.speed * g.stats.speed * K.speed) < 2, h.hp === hp, L.map(e => e.gildT > 0 ? 1 : 0).join(''), far.gildT > 0].join('/'); step(g, 50, 1); r.up = [g.gild, g.gildT > K.every - 1, g.gildBest, g.gildG, h.iframes > 0.2].join('/'); r.ev = heard();
+      h.iframes = 0; h.x = L[2].x + 8; h.y = L[2].y; const at = L[2].x; step(g, 20); r.stand = [h.hp === hp, L[2].x === at, L[2].gildT > 1].join('/'); step(g, K.hold * 60 - 60); r.off = [L.map(e => e.gildT > 0 ? 1 : 0).join(''), h.hp < hp, heard()].join('/'); }
+    { const { g } = mk('zmeyka'), a = foe(g, 'slime', 10, 0), b = foe(g, 'slime', -10, 0), c = foe(g, 'slime', 0, 11), el = S.makeElite(g, foe(g, 'skeleton', 12, 6)) || g.enemies[3], G = foe(g, 'golem', 0, -20); step(g, 3); r.kinds = [a, b, c, g.enemies[3], G].map(e => (e.gildT || 0) > 3 ? 2 : e.gildT > 0 ? 1 : 0).join(''); heard();
+      const hit = e => { const n = lost(e); S.damageEnemy(g, e, 100, 0, 0, 0); return lost(e) - n; }, far = foe(g, 'slime', 200, 0); const q = hit(a) / hit(far); r.soft = q > 1.25 && q < 2; }
+    { const { g } = mk('zmeyka'), a = foe(g, 'slime', 100, 0, { hp: 100 }), b = foe(g, 'slime', 118, 0, { hp: 30 }), c = foe(g, 'slime', 138, 0), d = foe(g, 'slime', 100, 60); a.gildT = a.gildD = b.gildT = b.gildD = 3; g.gildBroke = K.coin - 1; g.gildT = 1e9; g.hero.hp = 50; S.killEnemy(g, a); const n0 = g.pickups.filter(p => p.kind === 'coin').length; step(g, 2); const w0 = [lost(b) > 0, b.dead].join('.'); step(g, 8); const w1 = [!!b.dead, lost(c) > 0].join('.'); step(g, 12);
+      r.burst = [n0, w0, w1, lost(c) > 0, lost(d), g.gildBroke - K.coin + 1, g.gildHit, g.gildKills, g.gildQ.length, g.hero.hp - 50, g.gildMend].join('/'); r.evB = heard(); }
+    { const { g } = mk('zmeyka', true), L = [0, 1, 2, 3].map(i => foe(g, 'slime', 40 + Math.cos(i * 1.57) * 8, Math.sin(i * 1.57) * 8, { hp: 20 })); g.gildT = 1e9; for (const e of L.slice(0, 2)) e.gildT = e.gildD = 9; const w = g.weapons[0]; w.cd = 0; step(g, 200); r.fed = [L.filter(e => e.dead).length, g.gildFed, w.fat].join('/'); heard(); }
+    { const { g } = mk('zmeyka'); for (let i = 0; i < 4; i++) foe(g, 'slime', Math.cos(i * 2) * 14, Math.sin(i * 2) * 14); step(g, 20); const q = loadRun(saveRun(g)), a = [!!q.gild, q.gild.way.length === g.gild.way.length, q.enemies.filter(e => e.gildT > 0).length === g.enemies.filter(e => e.gildT > 0).length]; step(q, 80); const old = JSON.parse(saveRun(g)); for (const n of Object.keys(old.s)) if (/^gild/.test(n)) delete old.s[n]; const o = loadRun(JSON.stringify(old)); step(o, 5); r.load = [...a, q.gild, q.gildN, o.gildN, o.gildQ.length].join('/'); }
+    r.frames = [S.renderer.sprite('zmeyka', 5).width, S.renderer.sprite('zmeykaAlt', 0).width, S.renderer.sprite('zmeylink', 11).width, S.renderer.sprite('zmeyhead', 15).width, /^data:image/.test(S.renderer.iconURL('iGild', 3))].join();
+    return r;
+  });
+  check('Змеёвка: двое у бока ничего, трое или рана — и она змейка (Странник остаётся собой): быстрее, никто не кусает; кого задела, тот золотой: стоит, не кусает, элита вдвое меньше, страж нет; золото мягкое, разбитая статуя ранит соседей и бьёт следующую, каждая двенадцатая с монетой, а Змеёвке от каждой по капле здоровья; позолота сходит; золотой в кольце полоза идёт за двоих; сохраняется змейкой',
+    JSON.stringify(zmeyT) === '{"start":"poloz/85/3/true","need":"2.false.0/0.true.1/0.false.0","hurt":"true/true/true","slip":"true/true/true/1111/false","up":"/true/4/4/true","ev":"gildslip+gildtouch+gildup","stand":"true/true/true","off":"0000/true/gildoff","kinds":"22210","soft":true,"burst":"1/false.false/true.false/true/0/2/2/1/0/2/2","evB":"gildburst","fed":"4/2/4","load":"true/true/true//1/0/0","frames":"24,24,11,19,true"}', JSON.stringify(zmeyT));
+
   // Сказочница: starts with Лучина, 15 less health. Each flare of the splinter calls a beast of shadow: a wolf, an owl, a hare,
   // and round again; the Странник's own splinter calls none. The wolf looks for the thickest knot, not the nearest foe, snaps
   // on all in it for two bites' worth and holds them; once they are felled it turns on the next knot. The owl throws everybody

@@ -813,6 +813,32 @@ function createRenderer(canvas) {
     return c;
   }
 
+  // Змеёвка: a foe turned to gold, its own colours sunk into the metal, lit from above, a dark rim round it (cached per image)
+  const gildCache = new WeakMap();
+  function gildy(img) {
+    let c = gildCache.get(img);
+    if (!c) {
+      const w = img.width, h = img.height, layer = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+      c = layer(); const g = c.getContext('2d'), b = layer(), q = b.getContext('2d');
+      q.drawImage(img, 0, 0);
+      q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(40,14,0,0.34)'; q.fillRect(0, 0, w, h);
+      q.globalCompositeOperation = 'lighter'; q.fillStyle = 'rgb(116,62,0)'; q.fillRect(0, 0, w, h);
+      let m = img;   // what is left of it without its rim: laid over itself a pixel off each way
+      for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = layer(), o = k.getContext('2d'); o.drawImage(m, 0, 0); o.globalCompositeOperation = 'source-in'; o.drawImage(img, x, y); m = k; }
+      const o = m.getContext('2d');
+      o.globalCompositeOperation = 'source-in'; o.drawImage(b, 0, 0);
+      o.globalCompositeOperation = 'source-atop';
+      o.fillStyle = 'rgba(255,206,50,0.28)'; o.fillRect(0, 0, w, h);
+      o.fillStyle = 'rgba(255,246,170,0.3)'; o.fillRect(0, 0, w, Math.ceil(h * 0.36));
+      o.fillStyle = 'rgba(120,50,0,0.4)'; o.fillRect(0, Math.ceil(h * 0.68), w, h);
+      o.fillStyle = 'rgba(255,255,230,0.55)'; for (let y = 0; y < h; y++) o.fillRect(Math.round(w * 0.66 - y * 0.4), y, 2, 1);
+      g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#4a1e06'; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'source-over'; g.drawImage(m, 0, 0);
+      gildCache.set(img, c);
+    }
+    return c;
+  }
+
   // Морок: the hero's double, his sprite washed lilac (cached per image)
   const hazeCache = new WeakMap();
   function hazy(img) {
@@ -1489,6 +1515,80 @@ function createRenderer(canvas) {
   }
   // Сказочница: the beast of shadow her hands have thrown, over the crowd. `ease`: how far it has come out of her hands, 0…1;
   // `a`: how solid it is; `hit` 0…: s since it last bit, beat its wings or hopped
+  // Змеёвка (gildSystem in core.js). `gildSnake`: the little snake, its body along her way; `gildFoe`: a foe turned to gold; `gildReady`: ready to turn,
+  // three scales about her feet light up one by one as foes close in; `gildFx`: turning, gold catching, flaking off, flying to pieces
+  function gildSnake(s, X, Y) {
+    const G = s.gild, K = CONFIG.hero.gild, W = G.way, h = s.hero, L = [], up = Math.min(1, G.t / 0.18, (K.t - G.t) / 0.15), len = K.tail * (0.35 + 0.65 * up);
+    let x = h.x, y = h.y, i = W.length - 2, gone = 0;
+    for (let d = 0; d <= len && i >= 0; ) {   // links every 1.7 units back along the way
+      const dx = W[i] - x, dy = W[i + 1] - y, m = Math.hypot(dx, dy);
+      if (m < 1.7 - gone) { gone += m; x = W[i]; y = W[i + 1]; i -= 2; continue; }
+      const q = (1.7 - gone) / m; x += dx * q; y += dy * q; gone = 0; d += 1.7;
+      const side = Math.sin(d * 0.42 - s.t * 17) * Math.min(1, d / 8) * 1.7, k = d / len; L.push([X(x) - dy / m * side, Y(y) + 6 + dx / m * side, k > 0.6 ? Math.max(0, Math.round((1 - k) * 7.5)) : 3, L.length % 4 === 1 ? 4 : 0]);
+    }
+    for (const [x, y] of L) pxEllipse(l, x, y + 3, 4, 1.4, 'rgba(8,10,24,0.3)');
+    for (const [x, y, r] of L) spr('zmeylink', r, x, y);
+    for (let j = L.length - 1; j >= 0; j--) spr('zmeylink', 4 + L[j][3] + L[j][2], L[j][0], L[j][1]);
+    const hx = X(h.x), hy = Y(h.y) + 6, b = L[Math.min(3, L.length - 1)], a = b && Math.hypot(hx - b[0], hy - b[1]) > 1 ? Math.atan2(hy - b[1], hx - b[0]) : h.facing < 0 ? Math.PI : 0, c = Math.cos(a), d = Math.sin(a);
+    if (Math.floor(s.t * 11) % 3) for (let j = 0; j < 4; j++) { l.fillStyle = '#ff4a5e'; if (j < 2) l.fillRect(Math.round(hx + c * (8 + j)), Math.round(hy + d * (8 + j)), 1, 1); else for (const m of [-1, 1]) l.fillRect(Math.round(hx + c * (8 + j) - d * m * (j - 1)), Math.round(hy + d * (8 + j) + c * m * (j - 1)), 1, 1); }
+    spr('zmeyhead', ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16, hx, hy);
+    for (let j = 0; j < 7; j++) {   // gold dust in her wake
+      const q = (s.t * 2.2 + j / 7) % 1, p = L[Math.floor(j / 7 * L.length)]; if (!p) continue;
+      l.globalAlpha = 1 - q; l.fillStyle = j % 2 ? '#ffd65a' : '#fff6c0'; l.fillRect(Math.round(p[0] + Math.sin(j * 5 + s.t * 3) * 5), Math.round(p[1] - q * 7), 1, 1);
+    }
+    l.globalAlpha = 1;
+  }
+  function gildFoe(s, e, X, Y) {
+    const d = ENEMIES[e.type], list = SP[e.spr || d.sprite], sp = list[Math.floor(e.phase) % list.length], x = X(e.x), y = Y(e.y);
+    if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
+    const late = e.gildT < 0.7 && Math.floor(s.t * 14) % 2 === 0, on = Math.min(1, (e.gildD - e.gildT) / 0.16);   // the gold wears off at the end
+    shadow(x, y + sp.h / 2 - 1, Math.max(8, Math.round(sp.w * 0.7)));
+    if (on < 1) { spr(e.spr || d.sprite, Math.floor(e.phase), x, y, e.gildF); l.save(); l.beginPath(); const t = Math.round(y + sp.h / 2 - sp.h * on); l.rect(Math.round(x - sp.w), t, sp.w * 2, sp.h * 2); l.clip(); }   // it runs up from the feet
+    spr(e.spr || d.sprite, Math.floor(e.phase), x, y, e.gildF, e.flash > 0 ? 'white' : late ? false : 'gild');
+    if (on < 1) l.restore();
+    if (e.elite) spr('frogcrown', 0, x, y - sp.h / 2 - 3);
+    const g = (s.t * 0.9 + e.phase * 0.37) % 1.6;   // a glint wanders over it
+    if (g < 0.3) { const q = Math.sin(g / 0.3 * Math.PI) * 2.4, a = Math.floor(s.t / 1.6 + e.id) % 3, u = Math.round(x + [-0.2, 0.18, 0][a] * sp.w), v = Math.round(y + [-0.2, -0.05, 0.16][a] * sp.h), r = Math.round(q); l.fillStyle = '#ffffff'; l.fillRect(u - r, v, r * 2 + 1, 1); l.fillRect(u, v - r, 1, r * 2 + 1); }
+    if (e.gildT < 0.7) for (let i = 0; i < 4; i++) { const q = (s.t * 2.4 + i / 4) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#ffc83a'; l.fillRect(Math.round(x + Math.sin(i * 7 + e.phase) * sp.w * 0.4), Math.round(y - sp.h * 0.2 + q * sp.h * 0.7), 1, 1); }
+    l.globalAlpha = 1;
+  }
+  function gildReady(s, sx, sy, back) {
+    const n = Math.min(CONFIG.hero.gild.need, s.gildNear || 0);
+    if (s.gildT > 0 || s.gild) return;
+    for (let i = 0; i < 3; i++) {
+      const a = s.t * 1.6 + i * Math.PI * 2 / 3, x = Math.round(sx + Math.cos(a) * 14), y = Math.round(sy + 6 + Math.sin(a) * 4), lit = i < n;
+      if (Math.sin(a) < 0 !== back) continue;
+      l.fillStyle = '#04161e'; l.fillRect(x - 2, y - 1, 5, 3); l.fillRect(x - 1, y - 2, 3, 5); l.fillStyle = lit ? '#ffd65a' : '#28b8cc'; l.fillRect(x - 1, y - 1, 3, 3); l.fillStyle = lit ? '#ffffff' : '#9af4ec'; l.fillRect(x - 1, y - 1, 2, 1);
+      if (lit) { l.globalCompositeOperation = 'lighter'; glow(x + 1, y, 5, 'rgba(255,214,90,A)', 0.5); l.globalCompositeOperation = 'source-over'; }
+    }
+  }
+  function gildFx(s, f, X, Y) {
+    const x = X(f.x), y = Y(f.y), q = f.t / f.life;
+    if (f.type === 'gildslip') {   // she folds down into a curl of scales, and it blows apart
+      if (q < 0.45) { const k = 1 - q / 0.45, sp = SP[heroSprite(s)][4], img = f.flip ? sp.f : sp.n, w = Math.max(1, Math.round(sp.w * (0.3 + 0.7 * k))), hh = Math.max(1, Math.round(sp.h * k)); l.globalAlpha = 0.8 * k; l.drawImage(img, 0, 0, sp.w, sp.h, Math.round(x - w / 2), Math.round(y + sp.h / 2 - hh), w, hh); }
+      for (let i = 0; i < 16; i++) { const a = i * 2.4 + q * 3, r = 3 + q * 17 * (0.6 + 0.4 * hash(i, 5)); l.globalAlpha = 1 - q; l.fillStyle = ['#28b8cc', '#9af4ec', '#ffd65a'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 5 + Math.sin(a) * r * 0.6 - Math.sin(q * Math.PI) * 6), i % 2 + 1, 1); }
+    } else if (f.type === 'gildup') {   // she rises in a twist of gold
+      for (let i = 0; i < 20; i++) { const u = i / 20, a = u * 9 + q * 8, r = 9 * (1 - q * 0.5); l.globalAlpha = (1 - q) * 0.95; l.fillStyle = i % 3 ? '#ffd65a' : '#fff6c0'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 12 - u * 28 * Math.min(1, q * 2.5) + Math.sin(a) * 2), i % 3 ? 1 : 2, 1); }
+    } else if (f.type === 'gildtouch') {
+      l.globalAlpha = 1 - q; l.strokeStyle = '#ffe48a'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + f.r, 4 + q * 11, 2 + q * 4, 0, 0, Math.PI * 2); l.stroke();
+      for (let i = 0; i < 6; i++) { const a = i * 1.05; l.fillStyle = i % 2 ? '#fff6c0' : '#ffc83a'; l.fillRect(Math.round(x + Math.cos(a) * (5 + q * 5)), Math.round(y + 8 - q * 20 + Math.sin(a) * 3), 1, 2); }
+    } else if (f.type === 'gildmend') {   // a grain of the gold flies back to her
+      const e = q * q * (3 - 2 * q), hx = X(s.hero.x), hy = Y(s.hero.y) - 2;
+      for (let i = 0; i < 4; i++) { const u = Math.max(0, e - i * 0.06), r = Math.sin(u * Math.PI) * (f.k - 3) * 5; l.globalAlpha = 1 - i * 0.22; l.fillStyle = i ? '#ffc83a' : '#fff6c0'; l.fillRect(Math.round(x + (hx - x) * u + r), Math.round(y + (hy - y) * u - Math.sin(u * Math.PI) * 10), i ? 1 : 2, i ? 1 : 2); }
+    } else if (f.type === 'gildoff') {
+      for (let i = 0; i < 9; i++) { l.globalAlpha = 1 - q; l.fillStyle = i % 3 ? '#e8a42a' : '#ffe48a'; l.fillRect(Math.round(x + (hash(i, 1) - 0.5) * 14), Math.round(y - 8 + hash(i, 2) * 10 + q * q * 12), i % 2 + 1, 1); }
+    } else if (f.type === 'gildburst') {   // splinters of gold, each turning over as it flies, and a coin or two of light
+      const e = 1 - (1 - q) * (1 - q), R = f.r * PPU;
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 10 + R * e * 0.8, 'rgba(255,206,80,A)', 0.55 * (1 - q)); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 1 - q; l.strokeStyle = '#ffe48a'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + 4, R * e, R * e * 0.8, 0, 0, Math.PI * 2); l.stroke();
+      l.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4;
+      for (let i = 0; i < 18; i++) {
+        const a = i * 2.39996 + f.k, r = R * e * (0.35 + 0.65 * hash(i, f.k)), u = Math.round(x + Math.cos(a) * r), v = Math.round(y + Math.sin(a) * r * 0.85 - Math.sin(q * Math.PI) * 7 * hash(i, 9)), z = (Math.floor(q * 12) + i) % 3;
+        l.fillStyle = '#6a3408'; l.fillRect(u - 1, v, z === 1 ? 4 : 3, z === 2 ? 3 : 2); l.fillStyle = z ? '#ffc83a' : '#fff2b0'; l.fillRect(u, v, z === 1 ? 2 : 1, z === 2 ? 2 : 1);
+      }
+    }
+    l.globalAlpha = 1;
+  }
   const taleHands = (s, X, Y) => { const h = s.hero; return [X(h.x) + (h.facing < 0 ? -7 : 7), Y(h.y) - 5 - heroUp(s)]; };
   function taleNow(s) {
     const C = CONFIG.hero.tale, B = s.tale, K = C[B.k], end = C.lead + K.beat * (K.beats - 1), q = Math.min(1, B.t / C.lead);
@@ -1959,7 +2059,7 @@ function createRenderer(canvas) {
 
   function spr(name, frame, x, y, flip, white, alpha) {
     const list = SP[name], s = list[((frame % list.length) + list.length) % list.length];
-    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white === 'wax' ? waxy(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white === 'wax' ? waxy(flip ? s.f : s.n) : white === 'gild' ? gildy(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
     if (alpha !== undefined) l.globalAlpha = alpha;
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
@@ -8694,6 +8794,7 @@ function createRenderer(canvas) {
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
         }
+        if (s.gild) { gildSnake(s, X, Y); continue; }   // Змеёвка: a little snake for a moment
         if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
           const im = SP[heroSprite(s)][4];
           l.save(); l.translate(sx, sy + 3 - Math.round(Math.abs(Math.sin(h.tumA)) * 4)); l.rotate(Math.round(h.tumA / Math.PI * 4) * Math.PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Math.floor(im.w / 2), -Math.floor(im.h / 2)); l.restore();
@@ -8720,6 +8821,7 @@ function createRenderer(canvas) {
         if (!sail && !aloft) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
+        if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
@@ -8733,6 +8835,7 @@ function createRenderer(canvas) {
         if (s.fern && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
+        if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
           const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
@@ -9169,6 +9272,7 @@ function createRenderer(canvas) {
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
       if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
+      if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
       if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
@@ -10368,6 +10472,7 @@ function createRenderer(canvas) {
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
+    if (s.gildN) for (const f of s.fx) if (f.type.startsWith('gild')) gildFx(s, f, X, Y);   // Змеёвка
     if (s.taleN && !s.over) drawTale(s, X, Y);   // Сказочница
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
@@ -10562,6 +10667,8 @@ function createRenderer(canvas) {
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
         for (const w of s.weapons) if (w.snakes) snakeLight(s, w, X, Y, light);   // Золотой полоз
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
+        if (s.gild) light(X(s.hero.x), Y(s.hero.y) + 4, 40, 0.8);   // Змеёвка: the little snake shines, and so does gold
+        if (s.gildN) for (const e of s.enemies) if (e.gildT > 0) light(X(e.x), Y(e.y), 22, 0.6);
         if (s.tale) taleLight(s, X, Y, light);   // Сказочница
         for (const b of s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
         for (const k of s.doors) { const o = k.t > CONFIG.elite.traits.door.knock; light(X(k.ax), Y(k.ay) - 14, o ? 40 : 26, o ? 0.7 : 0.4); light(X(k.bx), Y(k.by) - 14, o ? 52 : 30, o ? 0.85 : 0.5); }   // Элита-привратница

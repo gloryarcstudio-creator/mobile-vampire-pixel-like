@@ -914,6 +914,12 @@ const CONFIG = {
           // `range` (`min` of them at least), `lead` nearer to her than they stand now. It flies `fly` s and lies for `lie` s,
           // `hw` × `hh` to each side: whoever is under it can't step, bite or shoot (an elite for `elite` of the time, a
           // guardian throws it off), and blows wound it `frail` more. `off`: s it takes to come apart, `gap`: s between two quilts
+          // Змеёвка (stat gild), the Great Snake's daughter: with `need` foes or more within `near` of her, or wounded (and `every` s gone since the
+          // last time) she turns into a little snake for `t` s: `speed` times as fast, out of everyone's reach. Those who pressed her and whom she
+          // slips by (within `r`) turn to gold for `hold` s (an elite `elite` of that, a guardian not at all): they stand, bite nobody,
+          // and gold is soft: +`frail` to every blow. Felled so, it flies to pieces `fuse` s later: `dmg` and `share` of its health to all
+          // within `burst` of it, gold ones and all, and mends her by `mend`. Every `coin`-th leaves a coin. A golden one strangled is two meals to Золотой полоз
+          gild: { first: 5, every: 5, near: 33, need: 3, t: 1.3, speed: 1.6, r: 12, after: 0.4, hold: 5, elite: 0.5, frail: 0.6, fuse: 0.12, burst: 32, dmg: 8, share: 0.3, kb: 50, mend: 1, coin: 12, tail: 34 },
           quilt: { need: 20, range: 85, min: 4, hw: 37, hh: 25, lead: 8, fly: 0.45, lie: 3, elite: 0.5, frail: 1, off: 0.5, gap: 1 },
           // Гусляр's soloist (stat solo): with each tune of the psaltery the hardiest walker within `call` comes out to dance squatting
           // through the crowd. It goes `step` a beat where the foes stand thickest, no nearer to him than `near`, no further than
@@ -2753,7 +2759,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3594,6 +3600,13 @@ const HEROES = {
                     ['+', 'Сова раскидывает врагов крыльями, заяц уводит погоню за собой'],
                     ['-', 'Здоровья на 15 меньше']],
             mods: { tale: 1, maxHp: -15 } },
+  // Змеёвка (C329): the Great Snake's daughter out of the miners' tales, with a golden plait to her heels. When foes crowd her she turns into
+  // a little snake, slips away between their feet, and whom she brushes turns to gold (`gild`; CONFIG.hero.gild)
+  zmeyka: { name: 'Змеёвка', sprite: 'zmeyka', weapon: 'poloz', cost: 400, alt: 160,
+            perks: [['+', 'Обступят трое или ранят — уползёт змейкой, никто не достанет'],
+                    ['+', 'Кто теснил и кого задела — золотые: разбившись, ранят соседей и лечат её'],
+                    ['-', 'Здоровья на 15 меньше']],
+            mods: { gild: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -7749,6 +7762,14 @@ const ICON_MAKERS = {
     const [D, G, T, W] = BEADGLASS[4];
     ['.GG.', 'GWTD', 'GTGD', '.DD.'].forEach((r, v) => [...r].forEach((k, u) => { if (k !== '.') PF.px(p, 6 + u, 4 + v, { D, G, T, W }[k]); }));
   },
+  iGild: p => {   // Змеёвка: a little crowned snake in an S
+    const L = [[4, 13], [6, 14], [8, 14], [10, 13], [11, 11], [10, 9], [8, 8], [6, 7], [5, 5], [6, 3], [8, 2], [10, 3]];
+    for (let i = 1; i < L.length; i++) PF.line(p, L[i - 1][0], L[i - 1][1], L[i][0], L[i][1], ZMEYSKIN[1]);
+    for (let i = 1; i < L.length; i++) PF.line(p, L[i - 1][0], L[i - 1][1] - 1, L[i][0], L[i][1] - 1, ZMEYSKIN[2]);
+    for (const [x, y, c] of [[11, 3, 2], [12, 3, 2], [11, 4, 2], [12, 4, 1], [10, 4, 2], [10, 2, 3], [11, 2, 3], [12, 2, 3], [11, 3, 0], [13, 4, 1]]) PF.px(p, x, y, ZMEYSKIN[c]);
+    for (const [x, y] of [[10, 1], [12, 1], [11, 0], [8, 13], [11, 10], [6, 5]]) PF.px(p, x, y, R.gold[3]);
+    PF.px(p, 14, 4, '#e8364a'); PF.px(p, 15, 3, '#e8364a'); PF.px(p, 15, 5, '#e8364a');
+  },
   iTale: p => {   // Сказочница: the wolf folded out of two hands, its eye the fire
     const D = '#26124a', M = '#7448c0', L = '#b98cf4';
     for (const [y, a, b] of [[1, 3, 4], [2, 3, 5], [2, 7, 7], [3, 3, 8], [4, 3, 10], [5, 2, 13], [6, 2, 14], [7, 1, 12], [8, 2, 8], [9, 1, 9], [10, 2, 11], [11, 1, 12], [12, 2, 9], [13, 1, 7], [14, 2, 6]]) for (let x = a; x <= b; x++) PF.px(p, x, y, x === a ? M : D);
@@ -11801,6 +11822,79 @@ function beadPaint(p, cx, cy, r, c, turn) {
   }
 }
 function mkBead(f) { const p = PF.create(9, 9); beadPaint(p, 4, 4, 3.3, Math.floor(f / 4), f % 4); return p; }
+// Змеёвка: the Great Snake's daughter: pale, green-eyed, a golden diadem with a snake reared over her brow, a sea-green dress all scales with a
+// golden hem, barefoot; her golden plait goes down to her heels, sways as she walks, and ends in a snake's head. 31 high
+const ZMEYHAIR = ['#7a3c0c', '#c47c18', '#f4bc36', '#fff0a4'];
+const ZMEYDRESS = ['#052c34', '#0a5a5c', '#148c80', '#54d8b0'];
+const ZMEYSLEEVE = ['#8aa8b0', '#c6dcdc', '#f2fbf6'];
+function mkZmeyka(f) {
+  const p = PF.create(24, 31);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 2, k = Math.round(b);
+  // bare feet on tiptoe
+  PF.capsule(p, 11 - sw * 0.7, 24.4, 11.2 - sw * 0.7, 26.6, 1, 0.9, R.skin.slice(0, 3)); PF.px(p, 12.4 - sw * 0.7, 27, R.skin[2]);
+  PF.capsule(p, 14 + sw * 0.7, 24.4, 14.4 + sw * 0.7, 26.8 - (walk && sw > 1 ? 0.7 : 0), 1, 0.9, R.skin.slice(1)); PF.px(p, 15.6 + sw * 0.7, 27.2 - (walk && sw > 1 ? 0.7 : 0), R.skin[3]);
+  // the dress, narrow at the waist, wide at the hem; scales in rows
+  const x0 = y => { const u = (y - 11 - b) / (24.6 - 11 - b); return u < 0.36 ? 9.8 + u * 1.6 : 10.4 - (u - 0.36) * (5.4 + flow * 0.8); }, x1 = y => { const u = (y - 11 - b) / (24.6 - 11 - b); return u < 0.36 ? 15.2 - u * 1.8 : 14.6 + (u - 0.36) * (4.8 + flow * 0.4); };
+  for (let y = Math.round(11 + b); y <= 25; y++) {
+    const l = Math.round(x0(y)), r = Math.round(x1(y));
+    for (let x = l; x <= r; x++) {
+      const q = (x - l) / Math.max(1, r - l), j = y - k, st = (x + (Math.floor(j / 2) % 2) * 2) % 4;
+      let c = q < 0.18 ? 0 : q > 0.88 ? 1 : q > 0.42 ? 2 : 1;
+      if (j % 2 === 0 && st === 1 && q > 0.12) c = Math.min(3, c + 1); else if (j % 2 === 1 && st === 3) c = Math.max(0, c - 1);
+      PF.px(p, x, y, y >= 24 ? (x % 3 === 0 ? R.gold[1] : R.gold[y === 24 ? 3 : 2]) : ZMEYDRESS[c]);
+    }
+  }
+  // a belt of gold, a green stone in its clasp
+  for (let x = Math.round(x0(16 + k)); x <= Math.round(x1(16 + k)); x++) PF.px(p, x, 16 + k, R.gold[x > 13 ? 3 : 2]); PF.px(p, 13, 16 + k, '#8affd0'); PF.px(p, 13, 17 + k, R.gold[1]);
+  // the far arm, the neck
+  PF.capsule(p, 14.6, 12.4 + b, 16.6 + sw * 0.2, 15 + b, 1.2, 1, ZMEYSLEEVE.slice(0, 2)); PF.px(p, 17.4 + sw * 0.2, 16.4 + b, R.skin[2]);
+  PF.px(p, 12, 11 + b, R.skin[1]); PF.px(p, 13, 11 + b, R.skin[2]);
+  // the face
+  PF.ellipse(p, 12.9, 7.6 + b, 3.2, 3.3, R.skin, { bias: 0.72, rim: false });
+  // the hair, parted, drawn back into the plait
+  PF.poly(p, [[8.6, 10.4 + b], [8.4, 5.4 + b], [10.4, 2.8 + b], [14.2, 2.8 + b], [16, 5.2 + b], [13, 5 + b], [11.2, 6.8 + b], [10.8, 10.6 + b]], ZMEYHAIR, { bias: 0.5 });
+  PF.px(p, 14, 7 + k, '#18b070'); PF.px(p, 14, 8 + k, '#083a28'); PF.px(p, 13, 7 + k, ink); PF.px(p, 15, 7 + k, R.skin[3]); PF.px(p, 15, 8 + k, R.skin[3]); PF.px(p, 16, 8 + k, R.skin[2]); PF.px(p, 15, 9 + k, R.skin[2]); PF.px(p, 14, 10 + k, '#d8606a'); PF.px(p, 12, 9 + k, '#f4a894');
+  // the near sleeve, the hand held out a little, a golden bracelet wound twice
+  const hx = 9 - sw * 0.35, hy = 17 + b;
+  PF.capsule(p, 10.6, 12.6 + b, hx + 0.6, 15.4 + b, 1.7, 1.4, ZMEYSLEEVE); PF.px(p, hx, hy - 0.4, R.gold[3]); PF.px(p, hx + 1, hy - 0.4, R.gold[2]); PF.px(p, hx, hy + 0.6, R.skin[3]); PF.px(p, hx + 1, hy + 0.6, R.skin[2]);
+  const q = PF.outline(p), px = (x, y, c) => PF.px(q, Math.round(x) + 1, Math.round(y) + 1, c);
+  // the diadem: a band and a snake reared over the brow
+  for (let x = 9; x <= 16; x++) px(x, 5 + k, x % 3 === 0 ? '#8affd0' : R.gold[x > 12 ? 3 : 2]);
+  px(15, 4 + k, R.gold[2]); px(15, 3 + k, R.gold[3]); px(15, 2 + k, R.gold[3]); px(16, 1 + k, R.gold[3]); px(17, 1 + k, R.gold[2]); px(16, 2 + k, ink); px(17, 2 + k, ink); px(16, 0 + k, ink); px(17, 0 + k, ink); px(15, 1 + k, ink); px(14, 2 + k, ink); px(18, 1 + k, '#e8364a');
+  // the plait: strands crossing, from the nape to the heels
+  const P = [], sway = walk ? [0, 1.4, 0, -1.4][f] : f === 5 ? 0.7 : 0, top = 9 + k, end = 24;
+  for (let y = top; y <= end; y++) { const u = (y - top) / (end - top); P.push([Math.round(7.4 - Math.sin(u * 2.4) * 2.4 - u * flow * 1.4 + Math.sin(u * 5) * 0.9 + u * sway), y]); }
+  P.forEach(([x, y]) => { for (let u = -2; u <= 2; u++) px(x + u, y, '#3a1608'); });
+  P.forEach(([x, y], i) => { const s2 = Math.floor(i / 2) % 2, wide = i % 2 ? 1 : 0; for (let u = -1; u <= 1; u++) { if (!wide && u === (s2 ? -1 : 1)) continue; px(x + u, y, ZMEYHAIR[wide ? u === (s2 ? -1 : 1) ? 1 : 2 : u === 0 ? 3 : 2]); } });
+  // …the snake's head it ends in
+  const [ex, ey] = P[P.length - 1]; for (const [x, y, c] of [[-1, 1, 2], [0, 1, 3], [1, 1, 2], [-2, 2, 2], [-1, 2, 3], [0, 2, 3], [1, 2, 2], [-1, 3, 2], [0, 3, 2], [-2, 3, 1]]) px(ex + x, ey + y, R.gold[c]);
+  px(ex - 1, ey + 2, '#c4242e'); px(ex + 1, ey + 2, '#c4242e');
+  return q;
+}
+// …the little snake she turns into, sea-blue with a golden stripe: `zmeylink` 0–3 the dark line round a link, 4–7 links of the same sizes, 8–11 with
+// gold on the back; `zmeyhead`: 16 ways round, 0 to the right, clockwise, the diadem on it
+const ZMEYSKIN = ['#052c34', '#0f6a86', '#28b8cc', '#9af4ec', '#ffffff'];
+function mkZmeylink(f) {
+  const p = PF.create(11, 11), r = [1.7, 2.3, 2.9, 3.5][f % 4] + (f < 4 ? 1 : 0), gold = f >= 8;
+  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) {
+    const u = (x - 5) / r, v = (y - 5) / r, d = Math.hypot(u, v); if (d > 1) continue;
+    const lit = -u * 0.3 - v * 0.8 + (1 - d) * 0.3;
+    PF.px(p, x, y, f < 4 ? '#04161e' : gold && Math.abs(u) + Math.abs(v + 0.15) < 0.75 ? R.gold[lit > 0.35 ? 3 : 2] : ZMEYSKIN[lit > 0.6 ? 3 : lit > -0.25 ? 2 : 1]);
+  }
+  return p;
+}
+function mkZmeyhead(f) {
+  const p = PF.create(19, 19), a = f / 16 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), W = [[-5, 2.4], [-3, 3.2], [-0.5, 4], [2, 3.6], [4.5, 2.4], [6, 0]];
+  const half = u => { for (let i = 1; i < W.length; i++) if (u <= W[i][0]) return u < W[0][0] ? 0 : W[i - 1][1] + (W[i][1] - W[i - 1][1]) * (u - W[i - 1][0]) / (W[i][0] - W[i - 1][0]); return 0; };
+  for (let y = 0; y < 19; y++) for (let x = 0; x < 19; x++) {
+    const dx = x - 9, dy = y - 9, u = dx * ca + dy * sa, v = -dx * sa + dy * ca, h = half(u); if (u > 6 || Math.abs(v) > h) continue;
+    PF.px(p, x, y, ZMEYSKIN[Math.abs(v) < 0.8 && u < 3 ? 3 : dy < -1 ? 3 : dy > 1.6 ? 1 : 2]);
+  }
+  const q = PF.outline(p), at = (u, v, c) => PF.px(q, Math.round(9 + u * ca - v * sa) + 1, Math.round(9 + u * sa + v * ca) + 1, c);
+  for (let v = -3; v <= 3; v++) at(-1.6, v, R.gold[Math.abs(v) < 2 ? 3 : 2]);   // the band
+  at(-0.6, 0, '#8affd0'); at(1.8, 2.2, '#0a1a14'); at(1.8, -2.2, '#0a1a14'); at(2.6, 2, '#ffe48a'); at(2.6, -2, '#ffe48a');
+  return q;
+}
 // Сказочница: a small bent grandmother in a red flowered kerchief tied under the chin, round spectacles on her nose, a downy
 // shawl crossed over her breast, an embroidered apron on a dark skirt, felt boots; both hands up before her, folded into the
 // two-eared beast whose shadow comes to life. 30 high
@@ -14050,6 +14144,7 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  zmeyka: { n: 6, make: mkZmeyka }, zmeylink: { n: 12, make: mkZmeylink }, zmeyhead: { n: 16, make: mkZmeyhead },   // Змеёвка, and the little snake she turns into
   teller: { n: 6, make: mkTeller },   // Сказочница
   talewolf: { n: 3, make: mkTalewolf }, taleowl: { n: 3, make: mkTaleowl }, talehare: { n: 4, make: mkTalehare },   // …the beasts her hands throw
   quiltPile: { n: 5, make: mkQuiltPile },
@@ -14392,7 +14487,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { teller: [...R.skin, ...TELLSHAWL, ...TELLAPRON, ...TELLBOOT, ...R.gold, '#0c0a12', '#d8f2ff', '#ffd45a', '#8a3038', '#e88a80'],
+const ALT_KEEP = { zmeyka: [...R.skin, ...ZMEYHAIR, ...ZMEYSLEEVE, ...R.gold, '#0c0a12', '#3a1608', '#18b070', '#083a28', '#d8606a', '#f4a894', '#8affd0', '#e8364a', '#c4242e'],
+  teller: [...R.skin, ...TELLSHAWL, ...TELLAPRON, ...TELLBOOT, ...R.gold, '#0c0a12', '#d8f2ff', '#ffd45a', '#8a3038', '#e88a80'],
   gusliar: [...R.skin, ...GUSLHAIR, ...GUSLSHIRT, ...GUSLBAST, ...R.gold, '#0c0a12'],
   quilter: [...R.skin, ...R.steel, ...R.leather, ...R.red, ...QUILTHAIR, ...QUILTBLOUSE, ...QUILTPATCH.flat(), '#0c0a12', '#e08a7a', '#e8384c', '#1a0c18', '#ffd54a', '#74d0c4', '#ff6a6a'], glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],
   herbalist: [...R.leaf, ...R.red, ...R.peat, ...R.leather, ...WICKER, ...AUBURN, '#e08a7a', R.bone[3], R.green[2], R.green[3]],
@@ -14521,6 +14617,7 @@ function createGame(seed, opts = {}) {
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
+    gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
     snakeSeq: 0, snakeN: 0, snakeRings: 0, snakeIn: 0, snakeKills: 0, snakeBest: 0, snakeGrazed: 0, snakeFlew: 0, snakeSnd: -9,   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed, struck by the scales
@@ -14882,6 +14979,7 @@ function stepGame(s, dt, input) {
     * (s.plough && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
+    * (s.gild ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
     * (air ? CONFIG.props.mortar.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
@@ -15028,6 +15126,7 @@ function stepGame(s, dt, input) {
   if (s.stats.yoke > 0 || s.waves.length) yokeSystem(s, dt);   // Коромысло
   if (s.stats.vanka > 0 || s.vanka) vankaSystem(s, dt);   // Ванька-встанька
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
+  if (s.stats.gild > 0 || s.gild || s.gildQ.length) gildSystem(s, dt);   // Змеёвка
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
@@ -16603,6 +16702,7 @@ function enemySystem(s, dt) {
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
     if (e.irisT > 0) { irisRide(s, e, dt); continue; }   // Радуга: on its way over
+    if (e.gildT > 0) { gildHold(s, e, dt); continue; }   // Змеёвка: a golden statue for a while
     if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
     if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
@@ -22791,6 +22891,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
     * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
+    * (e.gildT > 0 ? 1 + CONFIG.hero.gild.frail : 1)   // Змеёвка: gold is soft
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (e.state === 'mimetired' ? ENEMIES[e.type].mime.frail : 1)   // Передразница out of breath after the dance
@@ -23074,6 +23175,7 @@ function killEnemy(s, e) {
   if (e.bub) { const B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
   if (s.giant && (e.rollV > 0 || (s.giant.st === 'doze' && e.dazeT > 0))) { s.giantDown++; e.rollV = 0; }   // «Спящий великан»: rolling, or laid out after it
+  if (e.gildT > 0) gildCrack(s, e);   // Змеёвка: a golden one flies to pieces
   if (e.fernT > 0) { e.fernT = 0; s.fernQ.push({ x: e.x, y: e.y, t: CONFIG.props.fern.fuse }); }   // Цвет папоротника: felled in the ferns, the flower bursts all the same
   if (e.trait === 'matry' && e.matN > 0) { matryOpen(s, e); return; }   // Элита-матрёшка: only a shell of hers
   const rise = ENEMIES[e.type].rise;
@@ -25402,10 +25504,11 @@ function snakeStep(s, w, ws, S, dt) {
     S.n = L.length;
     if (S.t < ws.beat * (S.k + 1)) return;
     S.k++;
-    const k0 = s.kills, dmg = ws.dmg * (1 + ws.each * Math.min(ws.crowd, Math.max(0, L.length - 1)));
+    const k0 = s.kills, dmg = ws.dmg * (1 + ws.each * Math.min(ws.crowd, Math.max(0, L.length - 1))), gold = L.filter(e => e.gildT > 0);
     for (const e of L) damageEnemy(s, e, dmg, 0, 0, 0);
     const got = s.kills - k0;
-    s.snakeKills += got; w.ate = (w.ate || 0) + got;
+    const rich = gold.filter(e => e.dead).length;   // Змеёвка: a golden one is two meals
+    s.snakeKills += got; w.ate = (w.ate || 0) + got + rich; s.gildFed += rich;
     addFx(s, { type: 'snakesqueeze', x: S.cx, y: S.cy, r: S.rr, n: S.k, t: 0, life: 0.3 });
     s.events.push('snakecrunch' + (S.k - 1) % 3);
     if (S.k >= ws.squeeze || L.length === got) snakeOff(s, w, ws, S);
@@ -25617,6 +25720,76 @@ function taleAim(s, B, a0, swing) {
   }
 }
 function taleWolfAt(s, B) { const A = s.stats.area; B.x = s.hero.x + Math.cos(B.a) * B.d * A; B.y = s.hero.y + Math.sin(B.a) * B.d * A; }
+// Змеёвка: s.gild, the little snake she is now {t s since she turned, n foes gilded, x0, y0 where, way the last points of her way, x, y, x, y…}; s.gildT
+// s till she can again. A golden foe has e.gildT s left of gildD: a statue. Felled, it lies in s.gildQ {x, y, t, dmg} till it flies to pieces, so one
+// sets off the next
+const gildFit = o => irisFit(o) && !(o.gildT > 0);
+const gildBusy = s => { const h = s.hero; return h.hp <= 0 || s.over || h.dashT > 0 || h.fly || h.pullT > 0 || h.tumT > 0 || s.swap || (s.sail && s.sail.ride && !s.sail.end) || (s.shaft && s.shaft.ride); };
+function gildSystem(s, dt) {
+  const K = CONFIG.hero.gild, h = s.hero;
+  for (const q of s.gildQ) if ((q.t -= dt) <= 0) gildBurst(s, q);
+  if (s.gildQ.some(q => q.t <= 0)) s.gildQ = s.gildQ.filter(q => q.t > 0);
+  const G = s.gild;
+  if (!G) {
+    if (s.gildT > 0) { s.gildT -= dt; if (s.gildT <= 0) s.events.push('gildready'); return; }
+    if (!(s.stats.gild > 0) || gildBusy(s)) return;
+    let n = 0;
+    forEnemiesNear(s, h.x, h.y, K.near + 20, e => { if (swordFair(e) && !e.prop && !e.illusion && e.dmg > 0 && !(e.gildT > 0) && Math.hypot(e.x - h.x, e.y - h.y) < K.near + e.r) n++; });
+    s.gildNear = n;
+    if (n < K.need && !(h.hurt > 0)) return;   // three about her, or a wound
+    s.gildNear = 0; s.gild = { t: 0, n: 0, x0: h.x, y0: h.y, way: [h.x, h.y] }; s.gildN++; h.iframes = Math.max(h.iframes, 0.1); h.snareT = 0;
+    addFx(s, { type: 'gildslip', x: h.x, y: h.y, flip: h.facing < 0, t: 0, life: 0.45 });
+    s.events.push('gildslip');
+    gildSweep(s, s.gild, h.x, h.y, K.near);   // those who pressed her, all at once
+    return;
+  }
+  G.t += dt; h.iframes = Math.max(h.iframes, 0.1);
+  const W = G.way, l = W.length;
+  if (Math.hypot(h.x - W[l - 2], h.y - W[l - 1]) > 1) { W.push(h.x, h.y); if (l > 80) W.splice(0, 2); }
+  gildSweep(s, G, h.x, h.y, K.r);
+  for (let i = W.length - 12; i >= 0 && i >= W.length - 44; i -= 10) gildSweep(s, G, W[i], W[i + 1], K.r);   // …and all along her tail
+  if (G.t < K.t) return;
+  s.gild = null; s.gildT = K.every; s.gildBest = Math.max(s.gildBest, G.n); h.iframes = Math.max(h.iframes, K.after);
+  addFx(s, { type: 'gildup', x: h.x, y: h.y, t: 0, life: 0.4 });
+  s.events.push('gildup');
+}
+function gildSweep(s, G, x, y, r) { forEnemiesNear(s, x, y, r + 20, e => { if (Math.hypot(e.x - x, e.y - y) < r + e.r && gildFit(e)) gildTouch(s, G, e); }); }
+function gildTouch(s, G, e) {
+  const K = CONFIG.hero.gild;
+  e.gildD = e.gildT = K.hold * (e.elite ? K.elite : 1); e.state = null; e.kbx = e.kby = 0; e.gildF = s.hero.x < e.x;
+  G.n++; s.gildG++;
+  addFx(s, { type: 'gildtouch', x: e.x, y: e.y, r: e.r, t: 0, life: 0.35 });
+  if (s.t - s.gildSnd > 0.07) { s.gildSnd = s.t; s.events.push('gildtouch' + s.gildG % 3); }
+}
+function gildHold(s, e, dt) {   // no steps, no bites, no spells; gold is heavy, no blow moves it
+  e.kbx = e.kby = 0;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (s.freezeT > 0) return;   // Ледяная печать
+  if ((e.gildT -= dt) <= 0) { e.gildT = 0; e.stateT = 0; addFx(s, { type: 'gildoff', x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); if (s.t - s.gildSnd > 0.07) { s.gildSnd = s.t; s.events.push('gildoff'); } }
+}
+function gildCrack(s, e) {   // felled
+  const K = CONFIG.hero.gild, h = s.hero, hp0 = h.hp;
+  e.gildT = 0; s.gildBroke++;
+  if (h.hp > 0) h.hp = Math.min(h.maxHp, h.hp + K.mend);
+  if (h.hp > hp0) { s.gildMend += h.hp - hp0; addFx(s, { type: 'gildmend', x: e.x, y: e.y, k: s.gildBroke % 7, t: 0, life: 0.55 }); }
+  s.gildQ.push({ x: e.x, y: e.y, t: K.fuse, dmg: K.dmg + e.maxHp * K.share });
+  if (s.gildBroke % K.coin === 0) s.pickups.push({ kind: 'coin', x: e.x, y: e.y, v: 1 });
+}
+function gildBurst(s, q) {
+  const K = CONFIG.hero.gild, k0 = s.kills, src = s.dmgSrc; let n = 0;
+  s.dmgSrc = null;
+  forEnemiesNear(s, q.x, q.y, K.burst + 20, e => {
+    if (!swordFair(e) || e.prop || e.state === 'hide' || e.state === 'sky') return;
+    const x = e.x - q.x, y = e.y - q.y, d = Math.hypot(x, y) || 1;
+    if (d >= K.burst + e.r) return;
+    n++; damageEnemy(s, e, q.dmg, x / d, y / d, K.kb);
+  });
+  s.dmgSrc = src; s.gildHit += n; s.gildKills += s.kills - k0;
+  addFx(s, { type: 'gildburst', x: q.x, y: q.y, r: K.burst, k: s.gildBroke % 7, t: 0, life: 0.45 });
+  if (s.t - s.gildSnd > 0.05) { s.gildSnd = s.t; s.events.push('gildburst' + s.gildBroke % 3); }
+}
 function taleSystem(s, dt) {
   const C = CONFIG.hero.tale, B = s.tale, K = C[B.k], h = s.hero, A = s.stats.area;
   B.t += dt;
@@ -25812,7 +25985,7 @@ function gusliReek(s, w, ws, dt) {   // Дым коромыслом
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
-const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && (!o.state || o.state === 'latch');
+const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && (!o.state || o.state === 'latch');
 function quiltSystem(s, dt) {
   const Q = CONFIG.hero.quilt, h = s.hero, end = Q.fly + Q.lie;
   for (const q of s.quilts) {
@@ -29429,6 +29602,7 @@ function loadRun(json) {
   s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
+  s.gild = s.gild || null; s.gildQ = s.gildQ || []; s.gildT = s.gildT ?? CONFIG.hero.gild.first; s.gildSnd = s.gildSnd ?? -9; for (const k of ['gildN', 'gildG', 'gildBest', 'gildBroke', 'gildHit', 'gildKills', 'gildFed', 'gildMend', 'gildNear']) s[k] = s[k] || 0;   // before Змеёвка (C329)
   s.tale = s.tale || null; for (const k of ['taleN', 'taleBites', 'taleBit', 'taleBest', 'taleBlown', 'taleLured', 'taleBonk', 'taleKills']) s[k] = s[k] || 0;   // before Сказочница (C320)
   for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)
@@ -30584,6 +30758,32 @@ function createRenderer(canvas) {
     return c;
   }
 
+  // Змеёвка: a foe turned to gold, its own colours sunk into the metal, lit from above, a dark rim round it (cached per image)
+  const gildCache = new WeakMap();
+  function gildy(img) {
+    let c = gildCache.get(img);
+    if (!c) {
+      const w = img.width, h = img.height, layer = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+      c = layer(); const g = c.getContext('2d'), b = layer(), q = b.getContext('2d');
+      q.drawImage(img, 0, 0);
+      q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(40,14,0,0.34)'; q.fillRect(0, 0, w, h);
+      q.globalCompositeOperation = 'lighter'; q.fillStyle = 'rgb(116,62,0)'; q.fillRect(0, 0, w, h);
+      let m = img;   // what is left of it without its rim: laid over itself a pixel off each way
+      for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = layer(), o = k.getContext('2d'); o.drawImage(m, 0, 0); o.globalCompositeOperation = 'source-in'; o.drawImage(img, x, y); m = k; }
+      const o = m.getContext('2d');
+      o.globalCompositeOperation = 'source-in'; o.drawImage(b, 0, 0);
+      o.globalCompositeOperation = 'source-atop';
+      o.fillStyle = 'rgba(255,206,50,0.28)'; o.fillRect(0, 0, w, h);
+      o.fillStyle = 'rgba(255,246,170,0.3)'; o.fillRect(0, 0, w, Math.ceil(h * 0.36));
+      o.fillStyle = 'rgba(120,50,0,0.4)'; o.fillRect(0, Math.ceil(h * 0.68), w, h);
+      o.fillStyle = 'rgba(255,255,230,0.55)'; for (let y = 0; y < h; y++) o.fillRect(Math.round(w * 0.66 - y * 0.4), y, 2, 1);
+      g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#4a1e06'; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'source-over'; g.drawImage(m, 0, 0);
+      gildCache.set(img, c);
+    }
+    return c;
+  }
+
   // Морок: the hero's double, his sprite washed lilac (cached per image)
   const hazeCache = new WeakMap();
   function hazy(img) {
@@ -31260,6 +31460,80 @@ function createRenderer(canvas) {
   }
   // Сказочница: the beast of shadow her hands have thrown, over the crowd. `ease`: how far it has come out of her hands, 0…1;
   // `a`: how solid it is; `hit` 0…: s since it last bit, beat its wings or hopped
+  // Змеёвка (gildSystem in core.js). `gildSnake`: the little snake, its body along her way; `gildFoe`: a foe turned to gold; `gildReady`: ready to turn,
+  // three scales about her feet light up one by one as foes close in; `gildFx`: turning, gold catching, flaking off, flying to pieces
+  function gildSnake(s, X, Y) {
+    const G = s.gild, K = CONFIG.hero.gild, W = G.way, h = s.hero, L = [], up = Math.min(1, G.t / 0.18, (K.t - G.t) / 0.15), len = K.tail * (0.35 + 0.65 * up);
+    let x = h.x, y = h.y, i = W.length - 2, gone = 0;
+    for (let d = 0; d <= len && i >= 0; ) {   // links every 1.7 units back along the way
+      const dx = W[i] - x, dy = W[i + 1] - y, m = Math.hypot(dx, dy);
+      if (m < 1.7 - gone) { gone += m; x = W[i]; y = W[i + 1]; i -= 2; continue; }
+      const q = (1.7 - gone) / m; x += dx * q; y += dy * q; gone = 0; d += 1.7;
+      const side = Math.sin(d * 0.42 - s.t * 17) * Math.min(1, d / 8) * 1.7, k = d / len; L.push([X(x) - dy / m * side, Y(y) + 6 + dx / m * side, k > 0.6 ? Math.max(0, Math.round((1 - k) * 7.5)) : 3, L.length % 4 === 1 ? 4 : 0]);
+    }
+    for (const [x, y] of L) pxEllipse(l, x, y + 3, 4, 1.4, 'rgba(8,10,24,0.3)');
+    for (const [x, y, r] of L) spr('zmeylink', r, x, y);
+    for (let j = L.length - 1; j >= 0; j--) spr('zmeylink', 4 + L[j][3] + L[j][2], L[j][0], L[j][1]);
+    const hx = X(h.x), hy = Y(h.y) + 6, b = L[Math.min(3, L.length - 1)], a = b && Math.hypot(hx - b[0], hy - b[1]) > 1 ? Math.atan2(hy - b[1], hx - b[0]) : h.facing < 0 ? Math.PI : 0, c = Math.cos(a), d = Math.sin(a);
+    if (Math.floor(s.t * 11) % 3) for (let j = 0; j < 4; j++) { l.fillStyle = '#ff4a5e'; if (j < 2) l.fillRect(Math.round(hx + c * (8 + j)), Math.round(hy + d * (8 + j)), 1, 1); else for (const m of [-1, 1]) l.fillRect(Math.round(hx + c * (8 + j) - d * m * (j - 1)), Math.round(hy + d * (8 + j) + c * m * (j - 1)), 1, 1); }
+    spr('zmeyhead', ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16, hx, hy);
+    for (let j = 0; j < 7; j++) {   // gold dust in her wake
+      const q = (s.t * 2.2 + j / 7) % 1, p = L[Math.floor(j / 7 * L.length)]; if (!p) continue;
+      l.globalAlpha = 1 - q; l.fillStyle = j % 2 ? '#ffd65a' : '#fff6c0'; l.fillRect(Math.round(p[0] + Math.sin(j * 5 + s.t * 3) * 5), Math.round(p[1] - q * 7), 1, 1);
+    }
+    l.globalAlpha = 1;
+  }
+  function gildFoe(s, e, X, Y) {
+    const d = ENEMIES[e.type], list = SP[e.spr || d.sprite], sp = list[Math.floor(e.phase) % list.length], x = X(e.x), y = Y(e.y);
+    if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
+    const late = e.gildT < 0.7 && Math.floor(s.t * 14) % 2 === 0, on = Math.min(1, (e.gildD - e.gildT) / 0.16);   // the gold wears off at the end
+    shadow(x, y + sp.h / 2 - 1, Math.max(8, Math.round(sp.w * 0.7)));
+    if (on < 1) { spr(e.spr || d.sprite, Math.floor(e.phase), x, y, e.gildF); l.save(); l.beginPath(); const t = Math.round(y + sp.h / 2 - sp.h * on); l.rect(Math.round(x - sp.w), t, sp.w * 2, sp.h * 2); l.clip(); }   // it runs up from the feet
+    spr(e.spr || d.sprite, Math.floor(e.phase), x, y, e.gildF, e.flash > 0 ? 'white' : late ? false : 'gild');
+    if (on < 1) l.restore();
+    if (e.elite) spr('frogcrown', 0, x, y - sp.h / 2 - 3);
+    const g = (s.t * 0.9 + e.phase * 0.37) % 1.6;   // a glint wanders over it
+    if (g < 0.3) { const q = Math.sin(g / 0.3 * Math.PI) * 2.4, a = Math.floor(s.t / 1.6 + e.id) % 3, u = Math.round(x + [-0.2, 0.18, 0][a] * sp.w), v = Math.round(y + [-0.2, -0.05, 0.16][a] * sp.h), r = Math.round(q); l.fillStyle = '#ffffff'; l.fillRect(u - r, v, r * 2 + 1, 1); l.fillRect(u, v - r, 1, r * 2 + 1); }
+    if (e.gildT < 0.7) for (let i = 0; i < 4; i++) { const q = (s.t * 2.4 + i / 4) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#ffc83a'; l.fillRect(Math.round(x + Math.sin(i * 7 + e.phase) * sp.w * 0.4), Math.round(y - sp.h * 0.2 + q * sp.h * 0.7), 1, 1); }
+    l.globalAlpha = 1;
+  }
+  function gildReady(s, sx, sy, back) {
+    const n = Math.min(CONFIG.hero.gild.need, s.gildNear || 0);
+    if (s.gildT > 0 || s.gild) return;
+    for (let i = 0; i < 3; i++) {
+      const a = s.t * 1.6 + i * Math.PI * 2 / 3, x = Math.round(sx + Math.cos(a) * 14), y = Math.round(sy + 6 + Math.sin(a) * 4), lit = i < n;
+      if (Math.sin(a) < 0 !== back) continue;
+      l.fillStyle = '#04161e'; l.fillRect(x - 2, y - 1, 5, 3); l.fillRect(x - 1, y - 2, 3, 5); l.fillStyle = lit ? '#ffd65a' : '#28b8cc'; l.fillRect(x - 1, y - 1, 3, 3); l.fillStyle = lit ? '#ffffff' : '#9af4ec'; l.fillRect(x - 1, y - 1, 2, 1);
+      if (lit) { l.globalCompositeOperation = 'lighter'; glow(x + 1, y, 5, 'rgba(255,214,90,A)', 0.5); l.globalCompositeOperation = 'source-over'; }
+    }
+  }
+  function gildFx(s, f, X, Y) {
+    const x = X(f.x), y = Y(f.y), q = f.t / f.life;
+    if (f.type === 'gildslip') {   // she folds down into a curl of scales, and it blows apart
+      if (q < 0.45) { const k = 1 - q / 0.45, sp = SP[heroSprite(s)][4], img = f.flip ? sp.f : sp.n, w = Math.max(1, Math.round(sp.w * (0.3 + 0.7 * k))), hh = Math.max(1, Math.round(sp.h * k)); l.globalAlpha = 0.8 * k; l.drawImage(img, 0, 0, sp.w, sp.h, Math.round(x - w / 2), Math.round(y + sp.h / 2 - hh), w, hh); }
+      for (let i = 0; i < 16; i++) { const a = i * 2.4 + q * 3, r = 3 + q * 17 * (0.6 + 0.4 * hash(i, 5)); l.globalAlpha = 1 - q; l.fillStyle = ['#28b8cc', '#9af4ec', '#ffd65a'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 5 + Math.sin(a) * r * 0.6 - Math.sin(q * Math.PI) * 6), i % 2 + 1, 1); }
+    } else if (f.type === 'gildup') {   // she rises in a twist of gold
+      for (let i = 0; i < 20; i++) { const u = i / 20, a = u * 9 + q * 8, r = 9 * (1 - q * 0.5); l.globalAlpha = (1 - q) * 0.95; l.fillStyle = i % 3 ? '#ffd65a' : '#fff6c0'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 12 - u * 28 * Math.min(1, q * 2.5) + Math.sin(a) * 2), i % 3 ? 1 : 2, 1); }
+    } else if (f.type === 'gildtouch') {
+      l.globalAlpha = 1 - q; l.strokeStyle = '#ffe48a'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + f.r, 4 + q * 11, 2 + q * 4, 0, 0, Math.PI * 2); l.stroke();
+      for (let i = 0; i < 6; i++) { const a = i * 1.05; l.fillStyle = i % 2 ? '#fff6c0' : '#ffc83a'; l.fillRect(Math.round(x + Math.cos(a) * (5 + q * 5)), Math.round(y + 8 - q * 20 + Math.sin(a) * 3), 1, 2); }
+    } else if (f.type === 'gildmend') {   // a grain of the gold flies back to her
+      const e = q * q * (3 - 2 * q), hx = X(s.hero.x), hy = Y(s.hero.y) - 2;
+      for (let i = 0; i < 4; i++) { const u = Math.max(0, e - i * 0.06), r = Math.sin(u * Math.PI) * (f.k - 3) * 5; l.globalAlpha = 1 - i * 0.22; l.fillStyle = i ? '#ffc83a' : '#fff6c0'; l.fillRect(Math.round(x + (hx - x) * u + r), Math.round(y + (hy - y) * u - Math.sin(u * Math.PI) * 10), i ? 1 : 2, i ? 1 : 2); }
+    } else if (f.type === 'gildoff') {
+      for (let i = 0; i < 9; i++) { l.globalAlpha = 1 - q; l.fillStyle = i % 3 ? '#e8a42a' : '#ffe48a'; l.fillRect(Math.round(x + (hash(i, 1) - 0.5) * 14), Math.round(y - 8 + hash(i, 2) * 10 + q * q * 12), i % 2 + 1, 1); }
+    } else if (f.type === 'gildburst') {   // splinters of gold, each turning over as it flies, and a coin or two of light
+      const e = 1 - (1 - q) * (1 - q), R = f.r * PPU;
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 10 + R * e * 0.8, 'rgba(255,206,80,A)', 0.55 * (1 - q)); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 1 - q; l.strokeStyle = '#ffe48a'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + 4, R * e, R * e * 0.8, 0, 0, Math.PI * 2); l.stroke();
+      l.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4;
+      for (let i = 0; i < 18; i++) {
+        const a = i * 2.39996 + f.k, r = R * e * (0.35 + 0.65 * hash(i, f.k)), u = Math.round(x + Math.cos(a) * r), v = Math.round(y + Math.sin(a) * r * 0.85 - Math.sin(q * Math.PI) * 7 * hash(i, 9)), z = (Math.floor(q * 12) + i) % 3;
+        l.fillStyle = '#6a3408'; l.fillRect(u - 1, v, z === 1 ? 4 : 3, z === 2 ? 3 : 2); l.fillStyle = z ? '#ffc83a' : '#fff2b0'; l.fillRect(u, v, z === 1 ? 2 : 1, z === 2 ? 2 : 1);
+      }
+    }
+    l.globalAlpha = 1;
+  }
   const taleHands = (s, X, Y) => { const h = s.hero; return [X(h.x) + (h.facing < 0 ? -7 : 7), Y(h.y) - 5 - heroUp(s)]; };
   function taleNow(s) {
     const C = CONFIG.hero.tale, B = s.tale, K = C[B.k], end = C.lead + K.beat * (K.beats - 1), q = Math.min(1, B.t / C.lead);
@@ -31730,7 +32004,7 @@ function createRenderer(canvas) {
 
   function spr(name, frame, x, y, flip, white, alpha) {
     const list = SP[name], s = list[((frame % list.length) + list.length) % list.length];
-    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white === 'wax' ? waxy(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white === 'wax' ? waxy(flip ? s.f : s.n) : white === 'gild' ? gildy(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
     if (alpha !== undefined) l.globalAlpha = alpha;
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
@@ -38465,6 +38739,7 @@ function createRenderer(canvas) {
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
         }
+        if (s.gild) { gildSnake(s, X, Y); continue; }   // Змеёвка: a little snake for a moment
         if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
           const im = SP[heroSprite(s)][4];
           l.save(); l.translate(sx, sy + 3 - Math.round(Math.abs(Math.sin(h.tumA)) * 4)); l.rotate(Math.round(h.tumA / Math.PI * 4) * Math.PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Math.floor(im.w / 2), -Math.floor(im.h / 2)); l.restore();
@@ -38491,6 +38766,7 @@ function createRenderer(canvas) {
         if (!sail && !aloft) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
+        if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
@@ -38504,6 +38780,7 @@ function createRenderer(canvas) {
         if (s.fern && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
+        if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
           const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
@@ -38940,6 +39217,7 @@ function createRenderer(canvas) {
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
       if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
+      if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
       if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
@@ -40139,6 +40417,7 @@ function createRenderer(canvas) {
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
+    if (s.gildN) for (const f of s.fx) if (f.type.startsWith('gild')) gildFx(s, f, X, Y);   // Змеёвка
     if (s.taleN && !s.over) drawTale(s, X, Y);   // Сказочница
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
@@ -40333,6 +40612,8 @@ function createRenderer(canvas) {
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
         for (const w of s.weapons) if (w.snakes) snakeLight(s, w, X, Y, light);   // Золотой полоз
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
+        if (s.gild) light(X(s.hero.x), Y(s.hero.y) + 4, 40, 0.8);   // Змеёвка: the little snake shines, and so does gold
+        if (s.gildN) for (const e of s.enemies) if (e.gildT > 0) light(X(e.x), Y(e.y), 22, 0.6);
         if (s.tale) taleLight(s, X, Y, light);   // Сказочница
         for (const b of s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
         for (const k of s.doors) { const o = k.t > CONFIG.elite.traits.door.knock; light(X(k.ax), Y(k.ay) - 14, o ? 40 : 26, o ? 0.7 : 0.4); light(X(k.bx), Y(k.by) - 14, o ? 52 : 30, o ? 0.85 : 0.5); }   // Элита-привратница
@@ -44980,6 +45261,16 @@ function createAudio() {
     beadget1:   [60, () => { tone(1760, 1760, 0.12, 'sine', 0.013); tone(3520, 3520, 0.06, 'sine', 0.004); }],
     beadget2:   [60, () => { tone(2093, 2093, 0.12, 'sine', 0.013); tone(4186, 4186, 0.06, 'sine', 0.004); }],
     beadset:    [500, () => { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f, 0.22, 'sine', 0.01, i * 0.06)); hiss(0.2, 0.1, 'highpass', 5000, 0.005); }],   // …strung again
+    gildready:  [500, () => { [1568, 2093].forEach((f, i) => tone(f, f * 1.004, 0.16, 'sine', 0.007, i * 0.07)); }],   // Змеёвка: she can turn again
+    gildslip:   [300, () => { hiss(0, 0.32, 'highpass', 3600, 0.034, 0.7, 0.04); tone(980, 240, 0.22, 'triangle', 0.018); tone(1470, 360, 0.18, 'sine', 0.008, 0.03); }],   // …down into a little snake, and away
+    gildtouch0: [60, () => { tone(2093, 2080, 0.2, 'sine', 0.013); tone(4186, 4170, 0.09, 'triangle', 0.005); }],   // …gold runs up a foe
+    gildtouch1: [60, () => { tone(2349, 2336, 0.2, 'sine', 0.013); tone(4698, 4680, 0.09, 'triangle', 0.005); }],
+    gildtouch2: [60, () => { tone(2637, 2622, 0.22, 'sine', 0.013); tone(5274, 5250, 0.09, 'triangle', 0.005); }],
+    gildup:     [300, () => { hiss(0, 0.18, 'highpass', 4200, 0.018); tone(320, 900, 0.18, 'triangle', 0.016); tone(1318, 1326, 0.24, 'sine', 0.009, 0.12); }],   // …she stands up again
+    gildoff:    [120, () => { hiss(0, 0.07, 'bandpass', 4200, 0.011, 1.8); tone(1240, 860, 0.06, 'triangle', 0.007); }],   // …the gold flakes off
+    gildburst0: [70, () => { hiss(0, 0.08, 'highpass', 5200, 0.024); tone(3136, 3000, 0.16, 'sine', 0.011); tone(1760, 1700, 0.22, 'triangle', 0.012, 0.02); tone(140, 60, 0.1, 'sine', 0.026); }],   // …a statue flies to pieces
+    gildburst1: [70, () => { hiss(0, 0.08, 'highpass', 5600, 0.024); tone(3520, 3360, 0.16, 'sine', 0.011); tone(1976, 1900, 0.22, 'triangle', 0.012, 0.02); tone(150, 62, 0.1, 'sine', 0.026); }],
+    gildburst2: [70, () => { hiss(0, 0.09, 'highpass', 4800, 0.024); tone(2794, 2680, 0.18, 'sine', 0.011); tone(1568, 1500, 0.24, 'triangle', 0.012, 0.02); tone(130, 56, 0.11, 'sine', 0.026); }],
     talewolf:   [500, () => { tone(150, 470, 0.34, 'triangle', 0.018); tone(470, 300, 0.42, 'triangle', 0.016, 0.32); tone(152, 476, 0.34, 'sine', 0.012); tone(476, 304, 0.42, 'sine', 0.01, 0.32); hiss(0.05, 0.5, 'bandpass', 700, 0.008, 1.6); }],   // Сказочница: two hands folded, and a wolf howls
     taleowl:    [500, () => { tone(350, 330, 0.16, 'sine', 0.024); tone(390, 320, 0.4, 'sine', 0.026, 0.22); tone(702, 660, 0.16, 'sine', 0.005); tone(780, 640, 0.4, 'sine', 0.005, 0.22); hiss(0, 0.5, 'lowpass', 500, 0.014); }],   // …an owl hoots
     talehare:   [500, () => { tone(620, 1240, 0.08, 'triangle', 0.012); tone(740, 1480, 0.08, 'triangle', 0.012, 0.1); tone(930, 1860, 0.1, 'sine', 0.01, 0.2); }],   // …a hare squeaks
@@ -45243,9 +45534,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -47775,6 +48066,7 @@ function heroStats() {
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
     ...(st.tumbleMore ? [['iTumble', 'Кусты', '+' + st.tumbleMore, st.tumbleMore]] : []),
     ...(st.tumbleHead ? [['iDryrush', 'Куст подрос', 'как после ' + st.tumbleHead, st.tumbleHead]] : []),
+    ...(st.gild ? [['iGild', 'Позолотила врагов', String(g.gildG), st.gild]] : []),
     ...(st.tale ? [['iTale', 'Звери из теней сразили', String(g.taleKills), st.tale]] : []),
     ...(st.solo ? [['iGusli', 'Плясун раскидал', String(g.soloHit), st.solo]] : []),
     ...(st.quilt ? [['iNeedle', 'Лоскуты', g.scraps + ' из ' + CONFIG.hero.quilt.need, st.quilt]] : []),

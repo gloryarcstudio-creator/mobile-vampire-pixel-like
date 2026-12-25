@@ -106,6 +106,7 @@ function createGame(seed, opts = {}) {
     quilts: [], quiltT: 0, scraps: 0, quiltN: 0, quiltScraps: 0, quiltCovered: 0, quiltFelled: 0, quiltBest: 0,   // Лоскутница: her quilts, s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
+    gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
     snakeSeq: 0, snakeN: 0, snakeRings: 0, snakeIn: 0, snakeKills: 0, snakeBest: 0, snakeGrazed: 0, snakeFlew: 0, snakeSnd: -9,   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed, struck by the scales
@@ -467,6 +468,7 @@ function stepGame(s, dt, input) {
     * (s.plough && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
+    * (s.gild ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
     * (air ? CONFIG.props.mortar.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
@@ -613,6 +615,7 @@ function stepGame(s, dt, input) {
   if (s.stats.yoke > 0 || s.waves.length) yokeSystem(s, dt);   // Коромысло
   if (s.stats.vanka > 0 || s.vanka) vankaSystem(s, dt);   // Ванька-встанька
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
+  if (s.stats.gild > 0 || s.gild || s.gildQ.length) gildSystem(s, dt);   // Змеёвка
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
@@ -2188,6 +2191,7 @@ function enemySystem(s, dt) {
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
     if (e.irisT > 0) { irisRide(s, e, dt); continue; }   // Радуга: on its way over
+    if (e.gildT > 0) { gildHold(s, e, dt); continue; }   // Змеёвка: a golden statue for a while
     if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
     if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
@@ -8376,6 +8380,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
     * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
+    * (e.gildT > 0 ? 1 + CONFIG.hero.gild.frail : 1)   // Змеёвка: gold is soft
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (e.state === 'mimetired' ? ENEMIES[e.type].mime.frail : 1)   // Передразница out of breath after the dance
@@ -8659,6 +8664,7 @@ function killEnemy(s, e) {
   if (e.bub) { const B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
   if (s.giant && (e.rollV > 0 || (s.giant.st === 'doze' && e.dazeT > 0))) { s.giantDown++; e.rollV = 0; }   // «Спящий великан»: rolling, or laid out after it
+  if (e.gildT > 0) gildCrack(s, e);   // Змеёвка: a golden one flies to pieces
   if (e.fernT > 0) { e.fernT = 0; s.fernQ.push({ x: e.x, y: e.y, t: CONFIG.props.fern.fuse }); }   // Цвет папоротника: felled in the ferns, the flower bursts all the same
   if (e.trait === 'matry' && e.matN > 0) { matryOpen(s, e); return; }   // Элита-матрёшка: only a shell of hers
   const rise = ENEMIES[e.type].rise;
@@ -10987,10 +10993,11 @@ function snakeStep(s, w, ws, S, dt) {
     S.n = L.length;
     if (S.t < ws.beat * (S.k + 1)) return;
     S.k++;
-    const k0 = s.kills, dmg = ws.dmg * (1 + ws.each * Math.min(ws.crowd, Math.max(0, L.length - 1)));
+    const k0 = s.kills, dmg = ws.dmg * (1 + ws.each * Math.min(ws.crowd, Math.max(0, L.length - 1))), gold = L.filter(e => e.gildT > 0);
     for (const e of L) damageEnemy(s, e, dmg, 0, 0, 0);
     const got = s.kills - k0;
-    s.snakeKills += got; w.ate = (w.ate || 0) + got;
+    const rich = gold.filter(e => e.dead).length;   // Змеёвка: a golden one is two meals
+    s.snakeKills += got; w.ate = (w.ate || 0) + got + rich; s.gildFed += rich;
     addFx(s, { type: 'snakesqueeze', x: S.cx, y: S.cy, r: S.rr, n: S.k, t: 0, life: 0.3 });
     s.events.push('snakecrunch' + (S.k - 1) % 3);
     if (S.k >= ws.squeeze || L.length === got) snakeOff(s, w, ws, S);
@@ -11202,6 +11209,76 @@ function taleAim(s, B, a0, swing) {
   }
 }
 function taleWolfAt(s, B) { const A = s.stats.area; B.x = s.hero.x + Math.cos(B.a) * B.d * A; B.y = s.hero.y + Math.sin(B.a) * B.d * A; }
+// Змеёвка: s.gild, the little snake she is now {t s since she turned, n foes gilded, x0, y0 where, way the last points of her way, x, y, x, y…}; s.gildT
+// s till she can again. A golden foe has e.gildT s left of gildD: a statue. Felled, it lies in s.gildQ {x, y, t, dmg} till it flies to pieces, so one
+// sets off the next
+const gildFit = o => irisFit(o) && !(o.gildT > 0);
+const gildBusy = s => { const h = s.hero; return h.hp <= 0 || s.over || h.dashT > 0 || h.fly || h.pullT > 0 || h.tumT > 0 || s.swap || (s.sail && s.sail.ride && !s.sail.end) || (s.shaft && s.shaft.ride); };
+function gildSystem(s, dt) {
+  const K = CONFIG.hero.gild, h = s.hero;
+  for (const q of s.gildQ) if ((q.t -= dt) <= 0) gildBurst(s, q);
+  if (s.gildQ.some(q => q.t <= 0)) s.gildQ = s.gildQ.filter(q => q.t > 0);
+  const G = s.gild;
+  if (!G) {
+    if (s.gildT > 0) { s.gildT -= dt; if (s.gildT <= 0) s.events.push('gildready'); return; }
+    if (!(s.stats.gild > 0) || gildBusy(s)) return;
+    let n = 0;
+    forEnemiesNear(s, h.x, h.y, K.near + 20, e => { if (swordFair(e) && !e.prop && !e.illusion && e.dmg > 0 && !(e.gildT > 0) && Math.hypot(e.x - h.x, e.y - h.y) < K.near + e.r) n++; });
+    s.gildNear = n;
+    if (n < K.need && !(h.hurt > 0)) return;   // three about her, or a wound
+    s.gildNear = 0; s.gild = { t: 0, n: 0, x0: h.x, y0: h.y, way: [h.x, h.y] }; s.gildN++; h.iframes = Math.max(h.iframes, 0.1); h.snareT = 0;
+    addFx(s, { type: 'gildslip', x: h.x, y: h.y, flip: h.facing < 0, t: 0, life: 0.45 });
+    s.events.push('gildslip');
+    gildSweep(s, s.gild, h.x, h.y, K.near);   // those who pressed her, all at once
+    return;
+  }
+  G.t += dt; h.iframes = Math.max(h.iframes, 0.1);
+  const W = G.way, l = W.length;
+  if (Math.hypot(h.x - W[l - 2], h.y - W[l - 1]) > 1) { W.push(h.x, h.y); if (l > 80) W.splice(0, 2); }
+  gildSweep(s, G, h.x, h.y, K.r);
+  for (let i = W.length - 12; i >= 0 && i >= W.length - 44; i -= 10) gildSweep(s, G, W[i], W[i + 1], K.r);   // …and all along her tail
+  if (G.t < K.t) return;
+  s.gild = null; s.gildT = K.every; s.gildBest = Math.max(s.gildBest, G.n); h.iframes = Math.max(h.iframes, K.after);
+  addFx(s, { type: 'gildup', x: h.x, y: h.y, t: 0, life: 0.4 });
+  s.events.push('gildup');
+}
+function gildSweep(s, G, x, y, r) { forEnemiesNear(s, x, y, r + 20, e => { if (Math.hypot(e.x - x, e.y - y) < r + e.r && gildFit(e)) gildTouch(s, G, e); }); }
+function gildTouch(s, G, e) {
+  const K = CONFIG.hero.gild;
+  e.gildD = e.gildT = K.hold * (e.elite ? K.elite : 1); e.state = null; e.kbx = e.kby = 0; e.gildF = s.hero.x < e.x;
+  G.n++; s.gildG++;
+  addFx(s, { type: 'gildtouch', x: e.x, y: e.y, r: e.r, t: 0, life: 0.35 });
+  if (s.t - s.gildSnd > 0.07) { s.gildSnd = s.t; s.events.push('gildtouch' + s.gildG % 3); }
+}
+function gildHold(s, e, dt) {   // no steps, no bites, no spells; gold is heavy, no blow moves it
+  e.kbx = e.kby = 0;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (s.freezeT > 0) return;   // Ледяная печать
+  if ((e.gildT -= dt) <= 0) { e.gildT = 0; e.stateT = 0; addFx(s, { type: 'gildoff', x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); if (s.t - s.gildSnd > 0.07) { s.gildSnd = s.t; s.events.push('gildoff'); } }
+}
+function gildCrack(s, e) {   // felled
+  const K = CONFIG.hero.gild, h = s.hero, hp0 = h.hp;
+  e.gildT = 0; s.gildBroke++;
+  if (h.hp > 0) h.hp = Math.min(h.maxHp, h.hp + K.mend);
+  if (h.hp > hp0) { s.gildMend += h.hp - hp0; addFx(s, { type: 'gildmend', x: e.x, y: e.y, k: s.gildBroke % 7, t: 0, life: 0.55 }); }
+  s.gildQ.push({ x: e.x, y: e.y, t: K.fuse, dmg: K.dmg + e.maxHp * K.share });
+  if (s.gildBroke % K.coin === 0) s.pickups.push({ kind: 'coin', x: e.x, y: e.y, v: 1 });
+}
+function gildBurst(s, q) {
+  const K = CONFIG.hero.gild, k0 = s.kills, src = s.dmgSrc; let n = 0;
+  s.dmgSrc = null;
+  forEnemiesNear(s, q.x, q.y, K.burst + 20, e => {
+    if (!swordFair(e) || e.prop || e.state === 'hide' || e.state === 'sky') return;
+    const x = e.x - q.x, y = e.y - q.y, d = Math.hypot(x, y) || 1;
+    if (d >= K.burst + e.r) return;
+    n++; damageEnemy(s, e, q.dmg, x / d, y / d, K.kb);
+  });
+  s.dmgSrc = src; s.gildHit += n; s.gildKills += s.kills - k0;
+  addFx(s, { type: 'gildburst', x: q.x, y: q.y, r: K.burst, k: s.gildBroke % 7, t: 0, life: 0.45 });
+  if (s.t - s.gildSnd > 0.05) { s.gildSnd = s.t; s.events.push('gildburst' + s.gildBroke % 3); }
+}
 function taleSystem(s, dt) {
   const C = CONFIG.hero.tale, B = s.tale, K = C[B.k], h = s.hero, A = s.stats.area;
   B.t += dt;
@@ -11397,7 +11474,7 @@ function gusliReek(s, w, ws, dt) {   // Дым коромыслом
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
-const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && (!o.state || o.state === 'latch');
+const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && (!o.state || o.state === 'latch');
 function quiltSystem(s, dt) {
   const Q = CONFIG.hero.quilt, h = s.hero, end = Q.fly + Q.lie;
   for (const q of s.quilts) {
@@ -15014,6 +15091,7 @@ function loadRun(json) {
   s.luchSnd = s.luchSnd ?? -9;
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
+  s.gild = s.gild || null; s.gildQ = s.gildQ || []; s.gildT = s.gildT ?? CONFIG.hero.gild.first; s.gildSnd = s.gildSnd ?? -9; for (const k of ['gildN', 'gildG', 'gildBest', 'gildBroke', 'gildHit', 'gildKills', 'gildFed', 'gildMend', 'gildNear']) s[k] = s[k] || 0;   // before Змеёвка (C329)
   s.tale = s.tale || null; for (const k of ['taleN', 'taleBites', 'taleBit', 'taleBest', 'taleBlown', 'taleLured', 'taleBonk', 'taleKills']) s[k] = s[k] || 0;   // before Сказочница (C320)
   for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)
   for (const k of ['needleN', 'needleStitch', 'needlePulls', 'needlePulled', 'needleKills', 'needleBest', 'needleHid']) s[k] = s[k] || 0;   // saves from before the needle (C301)

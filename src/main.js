@@ -2160,6 +2160,7 @@ function heroStats() {
     ...(st.crownSplit ? [['iDiadem', 'Раскол осколка', 'на ' + st.crownSplit, st.crownSplit]] : []),
     ...(st.tumbleMore ? [['iTumble', 'Кусты', '+' + st.tumbleMore, st.tumbleMore]] : []),
     ...(st.tumbleHead ? [['iDryrush', 'Куст подрос', 'как после ' + st.tumbleHead, st.tumbleHead]] : []),
+    ...(st.gild ? [['iGild', 'Позолотила врагов', String(g.gildG), st.gild]] : []),
     ...(st.tale ? [['iTale', 'Звери из теней сразили', String(g.taleKills), st.tale]] : []),
     ...(st.solo ? [['iGusli', 'Плясун раскидал', String(g.soloHit), st.solo]] : []),
     ...(st.quilt ? [['iNeedle', 'Лоскуты', g.scraps + ' из ' + CONFIG.hero.quilt.need, st.quilt]] : []),

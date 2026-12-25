@@ -108,10 +108,11 @@ namespace Twilight.Core
             S.n = L.Count;
             if (S.t < ws.beat * (S.k + 1)) return;
             S.k++;
-            double k0 = s.kills, dmg = ws.dmg * (1 + ws.each * Min(ws.crowd, Max(0, L.Count - 1)));
+            double k0 = s.kills, dmg = ws.dmg * (1 + ws.each * Min(ws.crowd, Max(0, L.Count - 1))); var gold = L.FindAll(e => e.gildT > 0);
             foreach (var e in L) damageEnemy(s, e, dmg, 0, 0, 0);
             double got = s.kills - k0;
-            s.snakeKills += got; w.ate = Or(w.ate, 0) + got;
+            int rich = gold.FindAll(e => e.dead).Count;   // Змеёвка: a golden one is two meals
+            s.snakeKills += got; w.ate = Or(w.ate, 0) + got + rich; s.gildFed += rich;
             addFx(s, new Fx { type = "snakesqueeze", x = S.cx, y = S.cy, r = S.rr, n = S.k, t = 0, life = 0.3 });
             s.events.Add("snakecrunch" + (int)((S.k - 1) % 3));
             if (S.k >= ws.squeeze || L.Count == got) snakeOff(s, w, ws, S);

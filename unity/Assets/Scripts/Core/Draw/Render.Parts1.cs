@@ -1228,7 +1228,7 @@ namespace Twilight.Core
         static SpriteImg spr(string name, double frame, double x, double y, bool flip = false, string white = null, double alpha = double.NaN)
         {
           var list = SP[name]; var s = list[(int)(((frame % list.Count) + list.Count) % list.Count)];
-          var img = white == "ice" ? icy(flip ? s.f : s.n) : white == "frost" ? frosty(flip ? s.f : s.n) : white == "wax" ? waxy(flip ? s.f : s.n) : T(white) ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+          var img = white == "ice" ? icy(flip ? s.f : s.n) : white == "frost" ? frosty(flip ? s.f : s.n) : white == "wax" ? waxy(flip ? s.f : s.n) : white == "gild" ? gildy(flip ? s.f : s.n) : T(white) ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
           if (!double.IsNaN(alpha)) l.globalAlpha = alpha;
           l.drawImage(img, Round(x - (double)s.w / 2), Round(y - (double)s.h / 2));
           if (!double.IsNaN(alpha)) l.globalAlpha = 1;

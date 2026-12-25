@@ -113,6 +113,7 @@ namespace Twilight.Core
               if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
               return;
             }
+            if (s.gild != null) { gildSnake(s, X, Y); return; }   // Змеёвка: a little snake for a moment
             if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
               var im = SP[heroSprite(s)][4];
               l.save(); l.translate(sx, sy + 3 - Round(Abs(Sin(h.tumA)) * 4)); l.rotate(Round(h.tumA / PI * 4) * PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Floor(im.w / 2.0), -Floor(im.h / 2.0)); l.restore();
@@ -139,6 +140,7 @@ namespace Twilight.Core
             if (!T(sail) && !aloft) rushWind(s, sx, sy, h);
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
+            if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
             if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
             double veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
             if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
@@ -152,6 +154,7 @@ namespace Twilight.Core
             if (s.fern != null && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
             if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
             poiseRing(s, sx, sy, false);
+            if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
             wardBerries(s, X, Y, false);
             if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
               double k = Min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)); var R = 10 + (1 - k) * 5;
@@ -532,6 +535,7 @@ namespace Twilight.Core
           {   // a foe (or a prop): its own scope, so the names above can be used again
           if (a.irisT > 0) return;   // Радуга: on its way over (irisAir)
           if (a.frogT > 0) { irisFrog(s, a, X, Y); return; }   // …and a frog
+          if (a.gildT > 0) { gildFoe(s, a, X, Y); return; }   // Змеёвка: a golden statue
           if (a.feastT == 4) return;   // Скатерть-самобранка: rolled up in it
           if (a.pile > 0 && s.piles.Exists(P => P.id == a.pile && P.st == "mill")) return;   // Просыпанная соль: drawn with the free-for-all
           var d = T(a.spr) ? spreadSprite(a.type, a.spr) : ENEMIES[a.type];   // Рудоед grows into bigger sprites

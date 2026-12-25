@@ -489,6 +489,7 @@ namespace Twilight.Core
                 glasses = new List<Glass>(), glassT = 1, glassN = 0, glassEchoes = 0, glassHits = 0, glassKills = 0, glassBroke = 0,
                 vankaCd = CONFIG.hero.vanka.first, vankaN = 0, vankaSlaps = 0, vankaHits = 0, vankaKills = 0, vankaBest = 0, vankaShoves = 0,
                 beads = new List<Bead>(), beadCd = 0, beadRow = 0, beadN = 0, beadTrips = 0, beadFell = 0, beadKills = 0, beadBest = 0, beadGot = 0, beadMend = 0, beadEased = 0,
+                gild = null, gildT = CONFIG.hero.gild.first, gildQ = new List<GildPiece>(), gildN = 0, gildG = 0, gildBest = 0, gildBroke = 0, gildHit = 0, gildKills = 0, gildFed = 0, gildMend = 0, gildNear = 0, gildSnd = -9,
                 taleN = 0, taleBites = 0, taleBit = 0, taleBest = 0, taleBlown = 0, taleLured = 0, taleBonk = 0, taleKills = 0,
                 soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,
                 snakeSeq = 0, snakeN = 0, snakeRings = 0, snakeIn = 0, snakeKills = 0, snakeBest = 0, snakeGrazed = 0, snakeFlew = 0, snakeSnd = -9,

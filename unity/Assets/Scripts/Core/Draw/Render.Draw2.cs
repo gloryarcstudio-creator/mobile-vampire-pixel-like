@@ -625,6 +625,7 @@ namespace Twilight.Core
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
         if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
         if (T(s.dorN)) foreach (var f in s.fx) doorFx(s, f, X, Y);   // Элита-привратница
+        if (T(s.gildN)) foreach (var f in s.fx) if (f.type.StartsWith("gild", StringComparison.Ordinal)) gildFx(s, f, X, Y);   // Змеёвка
         if (T(s.taleN) && !s.over) drawTale(s, X, Y);   // Сказочница
         drawKites(s, X, Y);   // Воздушный змей, over the crowd too
         if (s.bubbles.Count > 0 || s.bubbleCaught > 0) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
@@ -823,6 +824,8 @@ namespace Twilight.Core
             foreach (var w in s.weapons) if (w.tune != null) light(gusliX(s, X), gusliY(s, Y), 26, 0.6);   // Гусли-самогуды
             foreach (var w in s.weapons) if (w.snakes != null) snakeLight(s, w, X, Y, light);   // Золотой полоз
             foreach (var w in s.weapons) if (WEAPONS[w.id].kind == "luchina") luchLight(s, w, X, Y, light);   // Лучина
+            if (s.gild != null) light(X(s.hero.x), Y(s.hero.y) + 4, 40, 0.8);   // Змеёвка: the little snake shines, and so does gold
+            if (T(s.gildN)) foreach (var e in s.enemies) if (e.gildT > 0) light(X(e.x), Y(e.y), 22, 0.6);
             if (s.tale != null) taleLight(s, X, Y, light);   // Сказочница
             foreach (var b in s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
             foreach (var k in s.doors) { bool o = k.t > CONFIG.elite.traits["door"].knock; light(X(k.ax), Y(k.ay) - 14, o ? 40 : 26, o ? 0.7 : 0.4); light(X(k.bx), Y(k.by) - 14, o ? 52 : 30, o ? 0.85 : 0.5); }   // Элита-привратница

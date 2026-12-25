@@ -548,6 +548,8 @@ namespace Twilight.Core
         public List<Bead> beads; public bool beadOff;   // Стеклянные бусы (C321): the beads on the ground, the string is not whole; s until it is, down from this string, times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended, harm the string took
         public double beadCd = double.NaN, beadRow = double.NaN, beadN = double.NaN, beadTrips = double.NaN, beadFell = double.NaN, beadKills = double.NaN, beadBest = double.NaN, beadGot = double.NaN, beadMend = double.NaN, beadEased = double.NaN;
         public Tale tale;   // Сказочница (C320): the beast that is out; beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
+        public GildSnake gild; public List<GildPiece> gildQ;   // Змеёвка: the snake she is now, golden foes about to fly apart
+        public double gildT = double.NaN, gildN = double.NaN, gildG = double.NaN, gildBest = double.NaN, gildBroke = double.NaN, gildHit = double.NaN, gildKills = double.NaN, gildFed = double.NaN, gildMend = double.NaN, gildNear = double.NaN, gildSnd = double.NaN;   // …s till she can be one, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
         public double taleN = double.NaN, taleBites = double.NaN, taleBit = double.NaN, taleBest = double.NaN, taleBlown = double.NaN, taleLured = double.NaN, taleBonk = double.NaN, taleKills = double.NaN;
         public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
         public double vankaCd = double.NaN, vankaN = double.NaN, vankaSlaps = double.NaN, vankaHits = double.NaN, vankaKills = double.NaN, vankaBest = double.NaN, vankaShoves = double.NaN;
@@ -1293,6 +1295,7 @@ namespace Twilight.Core
         public double pile = double.NaN, pileT = double.NaN;   // Просыпанная соль: the free-for-all it is in, since when
         public double solo = double.NaN, soloA = double.NaN;   // Гусляр: the tune it is the soloist of, which way it last hopped
         public double topT = double.NaN, topG = double.NaN, topX = double.NaN, topY = double.NaN, downT = double.NaN, downL = double.NaN, beadAt = double.NaN;   // Стеклянные бусы: s until it is knocked over, how far down the row, which way; s it lies on its back yet, of how many; when it last fell
+        public double gildT = double.NaN, gildD = double.NaN; public bool gildF;   // Змеёвка: s it is a golden statue yet, of how many, which way it looks
         public double snakeG = double.NaN;                 // Золотой полоз: the number of the snake that grazed it last
         public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
@@ -2297,6 +2300,10 @@ namespace Twilight.Core
     }
 
     // s.weapons[].hares (Солнечный зайчик): its hop from x0, y0 to x1, y1
+    // s.gild: s since she turned, foes gilded, where, the last points of her way (x, y, x, y…)
+    public sealed partial class GildSnake { public double t = double.NaN, n = double.NaN, x0 = double.NaN, y0 = double.NaN; public List<double> way; }
+    // s.gildQ: a golden foe felled, s till it flies to pieces, how hard they strike
+    public sealed partial class GildPiece { public double x = double.NaN, y = double.NaN, t = double.NaN, dmg = double.NaN; }
     // w.snakes: a number, go (to the ring) → ring (laying it) → squeeze → dive, s in that; where it came out, the middle of the ring, how wide it lies, where on it the
     // head comes in, which way round, how long the way there is, how far the head has gone, how wide the ring is now, squeezes done, how many are in it
     public sealed partial class Snake
