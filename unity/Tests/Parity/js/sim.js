@@ -46,6 +46,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     for (const G of s.gaggles) if (G.id % 3 && G.st !== 'flee' && G.st !== 'rest') for (const e of s.enemies) if (e.gan === G.id && !e.dead) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
     if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
   }
+  if (s.salt && !h.fly) for (const P of s.piles) {   // Просыпанная соль: he runs at two free-for-alls of three to kick them on
+    const d = Math.hypot(P.x - h.x, P.y - h.y);
+    if (P.id % 3 && P.st === 'mill' && s.t >= P.boot && d < 120) return { x: (P.x - h.x) / (d || 1), y: (P.y - h.y) / (d || 1) };
+  }
   if (s.fern && !h.fly) {   // Цвет папоротника: he keeps his way, winding; of four flowers he glances back with one (not for long enough) and turns right round with another
     const F = s.fern, a = Math.atan2(F.dy, F.dx) + Math.sin(s.t * 0.9) * 0.5, k = (F.id % 4 === 1 && F.t > 3 && F.t < 3.25) || (F.id % 4 === 3 && F.t > 4) ? -1 : 1;
     return { x: Math.cos(a) * k, y: Math.sin(a) * k };

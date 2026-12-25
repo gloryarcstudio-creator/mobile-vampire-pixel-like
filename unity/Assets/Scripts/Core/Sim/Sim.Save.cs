@@ -66,6 +66,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.veilShots)) { s.veilShots = 0; s.veilHits = 0; }   // C238
             if (double.IsNaN(s.strewN)) { s.strewN = 0; s.strewFoes = 0; s.strewKills = 0; }   // C239
             if (double.IsNaN(s.forkN)) { s.fork = null; s.forkAt = 0; s.forkMight = 0; s.forkWeak = 0; s.forkN = 0; s.forkTook = 0; s.forkM = 0; s.forkG = 0; s.forkH = 0; s.forkToll = 0; s.forkHeal = 0; s.forkCoins = 0; s.forkHot = 0; }   // C300
+            if (s.piles == null) s.piles = new List<Pile>(); if (double.IsNaN(s.saltN)) { s.salt = null; s.pileSeq = 0; s.saltN = 0; s.saltMiss = 0; s.saltTook = 0; s.pileN = 0; s.pileIn = 0; s.pileKills = 0; s.pileKicks = 0; s.pileBest = 0; s.pileDmg = 0; s.pileBig = 0; s.pileFelled = 0; s.pileShots = 0; s.pileSnd = -9; }   // C318
             if (double.IsNaN(s.cometN)) { s.comet = null; s.cometN = 0; s.cometFelled = 0; s.cometHits = 0; s.cometKills = 0; s.cometBest = 0; s.cometLit = 0; s.cometBlows = 0; }   // C309
             if (double.IsNaN(s.zodN)) { s.zodiac = null; s.zodN = 0; s.zodStars = 0; s.zodHits = 0; s.zodKills = 0; s.zodDmg = 0; s.zodBest = 0; s.zodGems = 0; }   // C291
             if (double.IsNaN(s.debtN)) { s.debt = null; s.debtN = 0; s.debtSum = 0; s.debtCut = 0; s.debtPaid = 0; s.debtHalves = 0; s.debtCalled = 0; }   // C281

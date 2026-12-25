@@ -46,6 +46,7 @@ namespace Twilight.Core
           var W = s.sword; double sn = Sin(W.a); bool own = W.st == "up" || W.st == "hold";
           if (!own || !(h.fly != null || (s.shaft != null && s.shaft.ride != null))) actors.Add(new Foe { swordS = W, x = W.x, y = own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Max(0, sn) * W.len) : W.st == "fly" ? W.y + W.len * 0.4 : W.y });
         }
+        foreach (var P in s.piles) if (P.st == "mill") actors.Add(new Foe { pileP = P, x = P.x, y = P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
         foreach (var p in s.fernPots) actors.Add(new Foe { fernP = p, x = p.x, y = p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
         if (s.seine != null) actors.Add(new Foe { seineS = s.seine, x = s.seine.x, y = s.seine.st == "cast" ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
         if (T(s.mirage)) actors.Add(new Foe { mirageD = s.mirage, x = s.mirage.x, y = s.mirage.y });
@@ -481,6 +482,7 @@ namespace Twilight.Core
           if (a.seineS != null) { drawSeine(s, a.seineS, X, Y); return; }
           if (a.salS != null) { drawRocket(s, a.salS, X, Y); return; }
           if (a.fernP != null) { fernPot(s, a.fernP, X, Y); return; }   // Цвет папоротника
+          if (a.pileP != null) { drawPile(s, a.pileP, X, Y); return; }   // Просыпанная соль
           if (a.swordS != null) { drawSword(s, a.swordS, X, Y); return; }
           if (T(a.mirageD)) { drawMirage(s, a.mirageD, X, Y); return; }
           if (a.beltS != null) { drawBelt(s, a.beltS, X, Y); return; }
@@ -519,6 +521,7 @@ namespace Twilight.Core
             return;
           }
           {   // a foe (or a prop): its own scope, so the names above can be used again
+          if (a.pile > 0 && s.piles.Exists(P => P.id == a.pile && P.st == "mill")) return;   // Просыпанная соль: drawn with the free-for-all
           var d = T(a.spr) ? spreadSprite(a.type, a.spr) : ENEMIES[a.type];   // Рудоед grows into bigger sprites
           var sx = X(a.x); var sy = Y(a.y);
           if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) return;

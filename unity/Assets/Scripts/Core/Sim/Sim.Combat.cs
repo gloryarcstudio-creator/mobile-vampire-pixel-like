@@ -484,6 +484,7 @@ namespace Twilight.Core
         internal static void killEnemy(Game s, Foe e)
         {
           if (e.net) { e.net = false; s.seineFelled++; }   // Невод: felled in the net
+          if (e.pile > 0) { e.pile = 0; s.pileKills++; }   // Просыпанная соль: felled in the free-for-all
           if (e.bub != null) { var B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
           if (T(e.illusion)) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
           if (s.giant != null && (e.rollV > 0 || (s.giant.st == "doze" && e.dazeT > 0))) { s.giantDown++; e.rollV = 0; }   // «Спящий великан»: rolling, or laid out after it

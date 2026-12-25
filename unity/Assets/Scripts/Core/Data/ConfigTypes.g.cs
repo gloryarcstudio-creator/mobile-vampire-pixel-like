@@ -2075,6 +2075,7 @@ namespace Twilight.Core
         public CfgOmenZodiac zodiac;
         public CfgOmenFork fork;
         public CfgOmenComet comet;
+        public CfgOmenSalt salt;
         public CfgOmenCat cat;
         public CfgOmenYear year;
         public CfgOmenPlace place;
@@ -2264,6 +2265,51 @@ namespace Twilight.Core
         public double dmg = double.NaN;
         public double kb = double.NaN;
         public double rest = double.NaN;
+    }
+
+    public sealed partial class CfgOmenSalt
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double again = double.NaN;
+        public double need = double.NaN;
+        public double reach = double.NaN;
+        public double edge = double.NaN;
+        public double turn = double.NaN;
+        public double side = double.NaN;
+        public double r = double.NaN;
+        public double wind = double.NaN;
+        public double fly = double.NaN;
+        public double spat = double.NaN;
+        public double big = double.NaN;
+        public double speed = double.NaN;
+        public double seek = double.NaN;
+        public double hunt = double.NaN;
+        public double near = double.NaN;
+        public double rush = double.NaN;
+        public double wait = double.NaN;
+        public double fist = double.NaN;
+        public double call = double.NaN;
+        public double most = double.NaN;
+        public double r0 = double.NaN;
+        public double grow = double.NaN;
+        public double squash = double.NaN;
+        public double beat = double.NaN;
+        public double dmg = double.NaN;
+        public double each = double.NaN;
+        public double count = double.NaN;
+        public double life = double.NaN;
+        public double more = double.NaN;
+        public double cap = double.NaN;
+        public double lost = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double boot = double.NaN;
+        public double push = double.NaN;
+        public double roll = double.NaN;
+        public double kick = double.NaN;
+        public double rest = double.NaN;
+        public double huge = double.NaN;
     }
 
     public sealed partial class CfgOmenCat

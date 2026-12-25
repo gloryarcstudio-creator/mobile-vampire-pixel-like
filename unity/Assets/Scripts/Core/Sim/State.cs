@@ -553,6 +553,8 @@ namespace Twilight.Core
         public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
         public Fork fork;   // Распутье (C300): the stone with its three roads, while it stands
         public double forkAt = double.NaN, forkMight = double.NaN, forkWeak = double.NaN, forkN = double.NaN, forkTook = double.NaN, forkM = double.NaN, forkG = double.NaN, forkH = double.NaN, forkToll = double.NaN, forkHeal = double.NaN, forkCoins = double.NaN, forkHot = double.NaN;
+        public Salt salt; public System.Collections.Generic.List<Pile> piles;   // Просыпанная соль (C318): the pinch (null without the omen), the free-for-alls
+        public double pileSeq = double.NaN, saltN = double.NaN, saltMiss = double.NaN, saltTook = double.NaN, pileN = double.NaN, pileIn = double.NaN, pileKills = double.NaN, pileKicks = double.NaN, pileBest = double.NaN, pileDmg = double.NaN, pileBig = double.NaN, pileFelled = double.NaN, pileShots = double.NaN, pileSnd = double.NaN;   // the last one's number, pinches, on nobody, foes salted; free-for-alls, foes in them, felled there, kicks, merged, the most in one, damage, when one more was last heard
         public Comet comet;   // Хвостатая звезда (C309): or null without the omen
         public double cometN = double.NaN, cometFelled = double.NaN, cometHits = double.NaN, cometKills = double.NaN, cometBest = double.NaN, cometLit = double.NaN, cometBlows = double.NaN;   // lashes, foes felled in her light, struck and felled by the lashes, most by one, blows in her light, all blows
         public Zodiac zodiac;   // Созвездие (C291): the stars lit so far, or null without the omen
@@ -1254,6 +1256,7 @@ namespace Twilight.Core
         public double swapCd = double.NaN, swapT = double.NaN;   // Элита-подменыш: s to its next try, what is left of its winding up
         public double swordN = double.NaN;   // Меч-кладенец: the sweep that struck it last
         public double cometN = double.NaN;   // Хвостатая звезда: the lash that struck it last
+        public double pile = double.NaN, pileT = double.NaN;   // Просыпанная соль: the free-for-all it is in, since when
         public double solo = double.NaN, soloA = double.NaN;   // Гусляр: the tune it is the soloist of, which way it last hopped
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
         public double fernA = double.NaN, fernN = double.NaN, fernT = double.NaN, fernD = double.NaN, fernW = double.NaN;   // Цвет папоротника: the flower it was ahead of him with, the one that has caught it, s the ferns hold it yet, of how many, when they let go
@@ -2448,6 +2451,13 @@ namespace Twilight.Core
         public double x = double.NaN, y = double.NaN, a = double.NaN, t = double.NaN, got = double.NaN, gt = double.NaN;
         public string[] kinds;
     }
+
+    // s.salt (Просыпанная соль): at rest, his hand up, or the pinch in the air, and how long; when he may next throw one, where it is to
+    // fall, the foe there, where it left his hand
+    public sealed partial class Salt { public string st; public double t = double.NaN, at = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, to = double.NaN; }
+    // s.piles, the free-for-alls: they glare at each other ("spat"), then "mill"; how long, its life, how many in it now, all who ever were,
+    // its size, how it rolls, when he may kick it again, till when it rolls from his kick, s to the next blows, how many so far
+    public sealed partial class Pile : LureSpot { public double id = double.NaN, t = double.NaN, life = double.NaN, n = double.NaN, all = double.NaN, vx = double.NaN, vy = double.NaN, boot = double.NaN, roll = double.NaN, beat = double.NaN, low = double.NaN, hits = double.NaN; public string st; public bool dead; }
 
     // s.comet (Хвостатая звезда): the way her tail lies, the same as a vector, which way she turns, foes felled in the light, s till
     // the lash, s into it (−1: none), where it began, its number, kills by it, when she rose, till when no foe counts

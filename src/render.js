@@ -4705,6 +4705,101 @@ function createRenderer(canvas) {
   }
   // a jinxed foe: a small black cat's head with yellow eyes bobbing over it, rimmed in violet so it reads on any ground;
   // it blinks out over the last second
+  // Просыпанная соль. On the ground: where the pinch will fall, the salt that lies there, the shadow of a free-for-all
+  function saltGround(s, X, Y) {
+    const C = CONFIG.omen.salt, k = s.salt;
+    for (const f of s.fx) if (f.type === 'saltfall') {
+      const q = f.t / f.life, x = X(f.x), y = Y(f.y) + 6, R = f.r * PPU, al = q < 0.6 ? 1 : (1 - q) / 0.4;
+      for (let i = 0; i < 46; i++) {
+        const a = i * 2.39996, d = Math.sqrt((i + 0.5) / 46) * R * Math.min(1, 0.45 + f.t * 5), z = i % 4 ? 1 : 2, gx = Math.round(x + Math.cos(a) * d), gy = Math.round(y + Math.sin(a) * d * C.squash);
+        l.fillStyle = `rgba(24,20,44,${(0.5 * al).toFixed(3)})`; l.fillRect(gx, gy + 1, z + 1, 1);
+        l.fillStyle = `rgba(${(i + Math.floor(s.t * 5)) % 9 ? '236,242,255' : '255,255,255'},${al.toFixed(3)})`; l.fillRect(gx, gy, z, z);
+      }
+    }
+    if (k && k.st !== 'rest') {
+      const u = k.st === 'up' ? Math.min(1, k.t / 0.2) : 1, x = X(k.x), y = Y(k.y) + 6, R = C.r * PPU;
+      for (let i = 0; i < 30; i++) {
+        const a = i / 30 * Math.PI * 2 + s.t * 0.7, gx = Math.round(x + Math.cos(a) * R), gy = Math.round(y + Math.sin(a) * R * C.squash);
+        l.fillStyle = `rgba(20,16,40,${(0.5 * u).toFixed(3)})`; l.fillRect(gx, gy + 1, 2, 1); l.fillStyle = `rgba(240,246,255,${(0.9 * u).toFixed(3)})`; l.fillRect(gx, gy, 2, 1);
+      }
+    }
+    for (const P of s.piles) if (P.st === 'mill') for (let w = 0; w < 2; w++) {   // the noise of it: broken rings that run out as far as it is heard
+      const z = (P.t / 1.3 + w / 2) % 1, R = (P.r + (C.call - P.r) * z) * PPU, m = 72;
+      if (P.t < w * 0.65) continue;
+      l.fillStyle = `rgba(255,238,176,${((1 - z) * 0.9).toFixed(3)})`;
+      for (let i = 0; i < m; i++) if (i % 9 < 5) { const a = i / m * Math.PI * 2 + w * 0.35; l.fillRect(Math.round(X(P.x) + Math.cos(a) * R), Math.round(Y(P.y) + 6 + Math.sin(a) * R), 2, 1); }
+    }
+    for (const P of s.piles) if (P.st === 'mill') { const u = Math.min(1, P.t / 0.2); pxEllipse(l, X(P.x), Y(P.y) + 7, Math.round((P.r * PPU + 4) * u), Math.max(1, Math.round((P.r * PPU * C.squash + 2) * u)), 'rgba(12,8,22,0.42)'); }
+  }
+  // the pinch in his hand and in the air; those the salt has set at odds
+  function saltAir(s, X, Y) {
+    const C = CONFIG.omen.salt, k = s.salt, h = s.hero;
+    if (k.st === 'up' || (k.st === 'rest' && s.t >= k.at && !s.piles.length)) {   // over his left shoulder; a glint there when he is ready
+      const n = Math.hypot(h.dirX, h.dirY) || 1, x = Math.round(X(h.x) + h.dirY / n * 7), y = Math.round(Y(h.y) - 9 - h.dirX / n * 4), up = k.st === 'up', q = up ? k.t / C.wind : (s.t % 1.1) / 1.1;
+      if (up) { spr('saltpinch', 0, x, y - Math.round(q * 4)); for (let i = 0; i < 4; i++) { const z = (s.t * 2.4 + i / 4) % 1; l.fillStyle = i % 2 ? '#ffffff' : '#c8d6f4'; l.fillRect(x - 3 + i * 2, y + Math.round(z * 12), 1, 1); } }
+      else if (q < 0.3) { const z = q < 0.1 || q > 0.2 ? 1 : 2; l.fillStyle = '#ffffff'; l.fillRect(x - z, y, z * 2 + 1, 1); l.fillRect(x, y - z, 1, z * 2 + 1); }
+    } else if (k.st === 'fly') {
+      const at = q => [X(k.x0 + (k.x - k.x0) * q), Y(k.y0 + (k.y - k.y0) * q) - 8 + 12 * q - Math.sin(Math.PI * q) * 26], q = Math.min(1, k.t / C.fly);
+      for (let i = 9; i >= 1; i--) { const [x, y] = at(Math.max(0, q - i * 0.05)); l.fillStyle = i < 4 ? '#ffffff' : i < 7 ? '#c8d6f4' : '#8fa0c8'; l.fillRect(Math.round(x + (hash(i, 3) - 0.5) * i), Math.round(y + (hash(i, 5) - 0.5) * i + i * 0.4), i < 5 ? 2 : 1, i < 5 ? 2 : 1); }
+      const [x, y] = at(q); spr('saltpinch', 0, x, y);
+    }
+    for (const f of s.fx) if (f.type === 'saltfall' && f.t < 0.35) {   // it patters down
+      const q = f.t / 0.35;
+      for (let i = 0; i < 26; i++) { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / 26) * f.r * PPU * (0.5 + q * 0.5), z = Math.max(0, Math.sin(Math.PI * Math.min(1, q * 0.9 + 0.1)) * (6 + hash(i, 9) * 10)); l.fillStyle = i % 3 ? '#ffffff' : '#c8d6f4'; l.fillRect(Math.round(X(f.x) + Math.cos(a) * d), Math.round(Y(f.y) + 6 + Math.sin(a) * d * C.squash - z), i % 4 ? 1 : 2, i % 4 ? 1 : 2); }
+    }
+    for (const P of s.piles) {
+      if (P.st !== 'spat') {
+        if (P.n >= 8) digits(X(P.x), Y(P.y) - P.r * PPU - 16, '×' + P.n, s.t - s.pileSnd < 0.1 ? '#ffffff' : P.n >= C.huge ? '#ff9a3c' : '#ffd54a', P.n >= C.huge ? 2 : 1);   // how many
+        continue;
+      }
+      const q = Math.min(1, P.t / 0.12);
+      for (const e of s.enemies) {   // a red vein over each head, and a look that sparks
+        if (e.pile !== P.id || e.dead) continue;
+        const sp = SP[e.spr || ENEMIES[e.type].sprite], x = Math.round(X(e.x)), y = Math.round(Y(e.y) - (sp ? sp[0].h : 12) / 2 - 6 * q);
+        spr('pilebit', 6, x, y - (Math.floor(s.t * 14 + e.id) % 2));
+        const cx = X(P.x), cy = Y(P.y), ey = Y(e.y) - 3;
+        for (let i = 2; i < 9; i++) { const u = i / 10, w = (hash(i + e.id, Math.floor(s.t * 24)) - 0.5) * 7; l.fillStyle = i % 2 ? '#fff6b8' : '#ffb42a'; l.fillRect(Math.round(x + (cx - x) * u + w * 0.5), Math.round(ey + (cy - ey) * u + w), 2, 1); }
+      }
+    }
+  }
+  // the free-for-all itself: whoever shows of them tumbling, dust before and behind, fists and boots out of it, a burst at each blow
+  function drawPile(s, P, X, Y) {
+    const C = CONFIG.omen.salt, ice = s.freezeT > 0, T = P.t, R = P.r * PPU, x = X(P.x), y = Y(P.y), up = Math.min(1, T / 0.18), hop = Math.round(Math.abs(Math.sin(T * 10)) * 3);
+    if (x < -70 || y < -70 || x > W + 70 || y > H + 70) return;
+    const np = 8 + Math.floor(R / 5), puffs = front => {
+      for (let rim = 1; rim >= 0; rim--) {   // all the rims first: one cloud, not a heap of stones
+        for (let i = 0; i < np; i++) {
+          const a = i / np * Math.PI * 2 + T * 2.1, sn = Math.sin(a), d = R * (0.72 + 0.14 * Math.sin(T * 9 + i * 2.3)) * up;
+          if ((sn > -0.1) !== front) continue;
+          spr('pilepuff', rim * 6 + (R > 23 && i % 3 ? 0 : 2) + i % 2, x + Math.cos(a) * d, y + sn * d * C.squash + (front ? 3 : -5) - hop * 0.5);
+        }
+        if (front) for (let i = 0; i < 2; i++) spr('pilepuff', rim * 6 + (R > 23 ? 0 : 2), x + (i ? 3 : -3), y + 2 + i * 6 - hop);
+        if (front) for (let i = 0; i < 5; i++) spr('pilepuff', rim * 6 + 2 + i % 4, x + Math.cos(T * 4 + i * 1.3) * R * 0.42, y + 2 - hop + Math.sin(T * 5 + i * 1.3) * R * 0.22);
+      }
+    };
+    puffs(false);
+    let n = 0;
+    for (const e of s.enemies) {
+      if (e.pile !== P.id || e.dead) continue;
+      const i = n++; if (i >= 8 && s.t - e.pileT > 0.3) continue;
+      const fl = SP[e.spr || ENEMIES[e.type].sprite], fs = fl[i % fl.length], left = i % 2 === 0, ang = ice ? i * 0.8 : T * (7 + i % 3) * (left ? -1 : 1) + i * 1.3, lift = 4 + Math.abs(Math.sin(T * 8 + i * 1.9)) * (7 + R * 0.16);
+      const img = ice ? icy(left ? fs.f : fs.n) : left ? fs.f : fs.n;
+      l.save(); l.translate(Math.round(X(e.x)), Math.round(Y(e.y) - lift)); l.rotate(Math.round(ang / Math.PI * 4) * Math.PI / 4); l.drawImage(img, -Math.floor(fs.w / 2), -Math.floor(fs.h / 2)); l.restore();
+    }
+    for (let j = 0; j < Math.min(R > 24 ? 5 : 4, P.n * 2); j++) {   // limbs thrust out all round
+      const c = T * 3.4 + j * 0.27, m = Math.floor(c), q = c - m, a = -Math.PI / 2 + (hash(m * 7 + j, P.id) - 0.5) * 3.9, out = Math.sin(Math.PI * q), d = R * 0.62 + out * 11;
+      if (q > 0.85) continue;
+      const S = SP.pilebit[Math.floor(hash(m + j * 13, P.id + 5) * 6)];
+      l.save(); l.translate(Math.round(x + Math.cos(a) * d), Math.round(y - 5 - hop + Math.sin(a) * d * 0.85)); l.rotate(Math.round((a + Math.PI / 2) / Math.PI * 4) * Math.PI / 4); l.drawImage(m % 2 ? S.f : S.n, -7, -7); l.restore();
+    }
+    puffs(true);
+    const b = C.beat - P.beat;
+    if (P.hits && P.n > 1 && b < 0.17 && !ice) for (let j = 0; j < (P.n > 9 ? 2 : 1); j++) spr('pilebam', Math.floor(b / 0.057), x + (hash(P.hits, j) - 0.5) * R * 1.2, y - 6 - hash(P.hits, j + 7) * R * 0.7);
+    for (let i = 0; i < 5; i++) {   // dust kicked up behind as it rolls
+      const q = (T * 2 + i / 5) % 1, v = Math.hypot(P.vx, P.vy); if (v < 12) break;
+      l.fillStyle = `rgba(218,200,162,${(0.7 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(x - P.vx / v * (R * 0.8 + q * 16) + (hash(i, 3) - 0.5) * R), Math.round(y + 8 - P.vy / v * (R * 0.6 + q * 12) - q * 6), 3, 2);
+    }
+  }
   function drawJinx(s, X, Y) {
     for (const e of s.enemies) {
       if (!(e.jinxT > 0) || e.dead || e.under) continue;
@@ -7506,6 +7601,7 @@ function createRenderer(canvas) {
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
+    if (s.salt && !s.over) saltGround(s, X, Y);   // Просыпанная соль
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometTail(s, X, Y);   // Хвостатая звезда
     if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
     if (s.fork && !s.over) forkGround(s, X, Y);   // Распутье: the three roads
@@ -7699,6 +7795,7 @@ function createRenderer(canvas) {
       const W = s.sword, sn = Math.sin(W.a), own = W.st === 'up' || W.st === 'hold';
       if (!own || !(h.fly || (s.shaft && s.shaft.ride))) actors.push({ swordS: W, x: W.x, y: own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Math.max(0, sn) * W.len) : W.st === 'fly' ? W.y + W.len * 0.4 : W.y });
     }
+    for (const P of s.piles) if (P.st === 'mill') actors.push({ pileP: P, x: P.x, y: P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
     for (const p of s.fernPots) actors.push({ fernP: p, x: p.x, y: p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
@@ -8184,6 +8281,7 @@ function createRenderer(canvas) {
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
       if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
+      if (a.pileP) { drawPile(s, a.pileP, X, Y); continue; }   // Просыпанная соль
       if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.beltS) { drawBelt(s, a.beltS, X, Y); continue; }
@@ -8222,6 +8320,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
+      if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
       const sx = X(a.x), sy = Y(a.y);
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
@@ -9526,6 +9625,7 @@ function createRenderer(canvas) {
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
+        for (const P of s.piles) light(X(P.x), Y(P.y) - 6, P.r * PPU + 22, P.hits && CONFIG.omen.salt.beat - P.beat < 0.12 ? 0.8 : 0.55);   // Просыпанная соль: blows spark in the dust
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
@@ -9689,6 +9789,7 @@ function createRenderer(canvas) {
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
+    if (s.salt && !s.over) saltAir(s, X, Y);   // Просыпанная соль
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometStar(s, X, Y);   // Хвостатая звезда
     if (s.zodiac && !s.over) zodiacStars(s, X, Y);   // Созвездие
@@ -10172,6 +10273,14 @@ function createRenderer(canvas) {
           if (t === 0) l.fillRect(gx - 1, gy, 3, 1); else if (t === 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t === 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'pilekick') {   // Просыпанная соль: his boot
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y);
+        for (let i = -2; i <= 2; i++) { const a = Math.atan2(f.dy, f.dx) + i * 0.42, d0 = 4 + k * 14, d1 = d0 + 7 * (1 - k); l.fillStyle = i % 2 ? '#ffd54a' : '#ffffff'; for (let d = d0; d < d1; d += 1) l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); }
+      } else if (f.type === 'pileend') {   // …and they fly apart
+        const k = f.t / f.life, q = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y), R = f.r * PPU, m = 10 + Math.min(8, Math.floor(f.n / 3));
+        for (let rim = 6; rim >= 0; rim -= 6) for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2 + 0.3, d = R * 0.6 + q * (16 + 12 * hash(i, 2)); spr('pilepuff', rim + Math.min(2, Math.floor(k * 3.2)) * 2 + i % 2, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - q * 7, false, false, 1 - k * k); }
+        for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.55, d = R * 0.5 + q * 34; spr('pilebit', i % 2 ? 5 : [2, 0, 3][i >> 1], x + Math.cos(a) * d, y - 6 + Math.sin(a) * d + k * k * 26, i > 2, false, k > 0.7 ? (1 - k) / 0.3 : 1); }
+        if (f.n >= 8) { const big = f.n >= CONFIG.omen.salt.huge, z = Math.round(Math.min(1, k * 4) * 8); l.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4; digits(x, y - R - 18 - z, '×' + f.n, f.t < 0.08 ? '#ffffff' : big ? '#ff9a3c' : '#ffd54a', big ? 3 : 2); l.globalAlpha = 1; }
       } else if (f.type === 'cometmote') {   // Хвостатая звезда: a light goes up from the felled to the star
         const k = f.t / f.life, q = k * k * (3 - 2 * k), x1 = X(s.hero.x), y1 = Y(s.hero.y) + 4 - COMET_UP, x0 = X(f.x), y0 = Y(f.y);
         for (let j = 0; j < 5; j++) { const v = Math.max(0, q - j * 0.05), x = x0 + (x1 - x0) * v, y = y0 + (y1 - y0) * v - Math.sin(v * Math.PI) * 14; l.fillStyle = `rgba(${j ? '150,205,255' : '255,246,200'},${(1 - j * 0.2).toFixed(3)})`; l.fillRect(Math.round(x) - (j ? 0 : 1), Math.round(y) - (j ? 0 : 1), j ? 1 : 3, j ? 1 : 3); }

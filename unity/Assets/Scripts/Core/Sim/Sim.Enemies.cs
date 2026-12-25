@@ -35,6 +35,7 @@ namespace Twilight.Core
                 if (e.lasso != null) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
                 if (e.bub != null) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
                 if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
+                if (e.pile > 0) { pileHold(s, e, dt); continue; }   // Просыпанная соль: in a free-for-all
                 if (T(e.ride)) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
                 if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
                 if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
@@ -163,7 +164,7 @@ namespace Twilight.Core
                     (vx, vy) = mothAct(s, e, dt, dx, dy, d, spd);
                     if (e.dead) continue;
                 }
-                else if (T(def.ranged))
+                else if (T(def.ranged) && lure == null)
                 {
                     // keep at range, strafe, stop to cast an orb aimed where the hero stands
                     var R = def.ranged;
@@ -380,7 +381,7 @@ namespace Twilight.Core
                     for (int j = 0; j < a.Count; j++)
                     {
                         var o = a[j];
-                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || o.net || (T(e.chain) && o.chain == e.chain) || (e.state == "swarm") != (o.state == "swarm")) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
+                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || o.net || o.pile > 0 || (T(e.chain) && o.chain == e.chain) || (e.state == "swarm") != (o.state == "swarm")) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
                         double ox = e.x - o.x, oy = e.y - o.y;
                         double rr = e.r + o.r - 1;
                         double dd = ox * ox + oy * oy;
@@ -409,7 +410,7 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+                else if (e.dmg > 0 && h.iframes <= 0 && !(lure != null && lure.brawl) && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run

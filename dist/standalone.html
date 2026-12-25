@@ -1660,6 +1660,23 @@ const CONFIG = {
           // tail right round him in `whip` s: everyone the tail passes takes `dmg` × might × the night's toll and is thrown off
           // (`kb`). Then it turns the other way, and for `rest` s no foe counts
           comet: { turn: 40, half: 0.7, reach: 190, might: 0.5, boss: 0.5, need: 50, flare: 0.45, whip: 1.1, dmg: 18, kb: 170, rest: 4 },
+          // Просыпанная соль (spilt salt brings a quarrel): `every` s apart (the first `first` s after the omen), the hero throws
+          // a pinch of salt over his left shoulder: at the thickest knot of plain foes behind him (within `reach`, no further than
+          // `side` rad from the line `turn` rad to the left of straight behind, `edge` in from the rim of the screen), once there
+          // are `need` of them within `r`: `wind` s to reach for it, `fly` s in the air. Those it falls on glare at each other for
+          // `spat` s and close in a free-for-all that tumbles after the hero (`rush`) till it is `near` him, then rolls (`speed`)
+          // at the nearest plain foe within `seek` (none bigger than `big`) and takes in all it meets, `most` at most; plain
+          // walkers and shooters within `call` drop the hero and run to join the brawl, biting nobody on their way; as it begins
+          // the spells in their hands and their shots in the air go out as far as `call`. An elite or a guardian within `hunt` is
+          // what it rolls at first (`rush`; not if the hero is further off than that), and whichever of them it touches gets
+          // `fist` of a blow from each one in it. Its size `r0` + `grow` × √(how many). Every `beat` s each one in it gets `dmg` +
+          // `each` of it for every other (`count` counted at most) × the foes' health growth. They bite nobody meanwhile. It lasts
+          // `life` s, `more` for each newcomer, never over `cap`, and ends early when for `wait` s there were not two in it to
+          // fight, or it is `lost` behind: they fly apart (`kb`) and lie dazed `daze` s. The hero running into it (within `boot`)
+          // kicks it on: `push` fast for `roll` s, `kick` s more to live, once in `rest` s. `again`: the wait when the salt fell
+          // on nobody. One brawl at a time
+          salt: { first: 2, every: 10, again: 3, need: 4, reach: 105, edge: 24, turn: 0.35, side: 1.35, r: 28, wind: 0.4, fly: 0.32, spat: 0.5, big: 10, speed: 34, seek: 80, hunt: 110, near: 50, rush: 70, wait: 4, fist: 0.3, call: 160, most: 40, r0: 8, grow: 2.1, squash: 0.75,
+                  beat: 0.35, dmg: 3, each: 0.08, count: 12, life: 5, more: 0.3, cap: 9, lost: 260, kb: 90, daze: 1, boot: 6, push: 150, roll: 0.9, kick: 0.6, rest: 1, huge: 12 },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -3459,6 +3476,7 @@ const OMENS = {
   zodiac: { name: 'Созвездие', icon: 'iOmenZodiac', text: 'Раз в 1,5 секунды сражённый враг оставляет звезду. Пятая замыкает созвездие: оно вспыхивает, ранит всех внутри и отдаёт тебе все кристаллы из него' },
   fork:  { name: 'Распутье', icon: 'iOmenFork', text: 'Раз в 45 секунд впереди встаёт камень и три дороги. К мечу: урон +50% на 20 секунд за 12% здоровья. К монетам: клад и толпа врагов. К сердцу: +30 здоровья, но 10 секунд удары слабее' },
   comet: { name: 'Хвостатая звезда', icon: 'iOmenComet', text: 'Над тобой встаёт комета, её хвост медленно метёт поле по кругу. В его свете удары по врагам сильнее на 50%. Срази там 50 врагов, и звезда хлестнёт хвостом вокруг тебя' },
+  salt:  { name: 'Просыпанная соль', icon: 'iOmenSalt', text: 'Раз в 10 секунд бросаешь соль через левое плечо: враги сцепляются в кучу-малу, и она катится следом. Все вокруг, даже шаманы, забывают о тебе и бегут в драку. Элиту куча лупит всей толпой' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 
@@ -12197,6 +12215,40 @@ function mkCometStar(f) {
   PF.px(p, 9, 9, '#ffffff'); PF.px(p, 10, 9, '#ffffff'); PF.px(p, 9, 10, '#ffffff');
   return p;
 }
+// Просыпанная соль. Dust of the free-for-all: three sizes, two shapes of each; then (6 on) the dark rim to lay under each, so that
+// many together make one cloud
+const BRAWL = ['#a88c68', '#ccb48c', '#e8d8b4', '#fbf5e2'];
+function mkPilePuff(f) {
+  const rim = f > 5, i = f % 6, r = [9, 7, 5][i >> 1] + (rim ? 1.1 : 0), p = PF.create(25, 23), m = i % 2 ? -1 : 1, x = 12.5, y = 11.5, col = rim ? ['#4a3830'] : BRAWL;
+  const lump = (dx, dy, k, bias) => PF.ellipse(p, x + m * dx * r, y + dy * r, r * k + (rim ? 0.4 : 0), r * k * 0.94 + (rim ? 0.4 : 0), col, { rim: false, bias, contrast: 0.55 });
+  lump(0.52, 0.3, 0.52, 0.42); lump(-0.5, 0.34, 0.5, 0.42); lump(0, 0, 0.74, 0.56); lump(0.3, -0.42, 0.4, 0.7);
+  return p;
+}
+// what sticks out of it, pointing up: a green fist, a bony hand, a boot, a club, a tail, a star; and a red vein that stands out over an angry head
+function mkPileBit(f) {
+  const p = PF.create(15, 15), G = ['#2c4a22', '#4f7a34', '#86b054', '#c2dc86'], N = ['#6a6050', '#b8ab90', '#e8dfc6', '#ffffff'], W = ['#3a2416', '#6a4426', '#96683a', '#c89a5e'];
+  if (f === 0) { PF.capsule(p, 7.5, 14, 7.5, 7, 1.7, 1.9, G); PF.ellipse(p, 7.5, 5, 3.6, 3.2, G, { bias: 0.5 }); for (const x of [5, 7, 9]) PF.px(p, x, 3, G[0]); PF.px(p, 10, 6, G[0]); }
+  else if (f === 1) { PF.capsule(p, 7.5, 14, 7.5, 8, 1.1, 1.1, N); PF.ellipse(p, 7.5, 6.6, 2.4, 1.8, N); for (const [x, y] of [[5, 2], [7, 1], [9, 2]]) PF.line(p, x, y, x, 5, N[2]); PF.px(p, 11, 5, N[2]); PF.px(p, 10, 6, N[2]); }
+  else if (f === 2) { PF.capsule(p, 7, 14, 7, 6, 1.8, 2, ['#3c3660', '#5a528c', '#8078b8']); PF.capsule(p, 6.6, 4.2, 11, 3.4, 2.3, 1.7, W); PF.line(p, 5, 1, 11, 1, W[0]); }
+  else if (f === 3) { PF.capsule(p, 7, 14, 8, 4.4, 1, 2.8, W); PF.px(p, 7, 3, W[3]); PF.px(p, 10, 5, N[1]); PF.px(p, 6, 6, N[1]); }
+  else if (f === 4) { for (const [x, y] of [[7, 14], [6, 12], [6, 10], [7, 8], [8, 6], [8, 4]]) PF.ellipse(p, x + 0.5, y, 1.3, 1.5, ['#5a2a3a', '#9a4a5a', '#d88a8a']); PF.poly(p, [[8.5, 0], [11, 4.4], [6, 4.4]], ['#9a4a5a', '#d88a8a']); }
+  else if (f === 5) PF.poly(p, starPts(7.5, 7.5, 6, 2.6, 5, -Math.PI / 2), ['#c88a1a', '#ffd84a', '#fff6b8'], { bias: 0.55, rim: false });
+  else for (const [i, j] of [[3, 0], [3, 1], [3, 2], [2, 3], [1, 3], [0, 3]]) for (const mx of [0, 1]) for (const my of [0, 1]) { const x = 3 + (mx ? 8 - i : i), y = 3 + (my ? 8 - j : j); PF.px(p, x, y, '#ff4a3a'); }   // the vein of a temper lost
+  return PF.outline(p, { color: '#1e1420' });
+}
+function mkPileBam(f) {   // a blow told: a burst with a white heart, large at once and gone
+  const p = PF.create(27, 27), r = [12.5, 11, 8.5][f], c = 13.5;
+  PF.poly(p, starPts(c, c, r, r * 0.5, 9, f * 0.35), ['#b03018']);
+  PF.poly(p, starPts(c, c, r * 0.82, r * 0.42, 9, f * 0.35), ['#ffb42a']);
+  if (f < 2) PF.poly(p, starPts(c, c, r * 0.58, r * 0.32, 9, f * 0.35), ['#fffbe0']);
+  return p;
+}
+function mkSaltPinch() {   // a pinch of salt in the air
+  const p = PF.create(9, 8);
+  PF.ellipse(p, 4.5, 4.2, 3, 2.4, ['#8fa0c8', '#d6e2f6', '#ffffff'], { bias: 0.6 });
+  for (const [x, y] of [[1, 1], [7, 1], [4, 0], [1, 6], [8, 5]]) PF.px(p, x, y, '#ffffff');
+  return p;
+}
 // Отсрочка: the bill for a wound, a strip of parchment curled at the top with four lines of ink and a red wax seal; `f` lines
 // are struck off already (none left at 4: the seal has turned green)
 const BILL = ['#7a5a34', '#c9a870', '#ecd9a8', '#fff4d2'];
@@ -13139,6 +13191,7 @@ const SPRITES = {
   chalk:    { n: 1, make: () => mkChalk() },
   zodStar:  { n: 4, make: mkZodStar },
   cometStar: { n: 4, make: mkCometStar },
+  pilepuff: { n: 12, make: mkPilePuff }, pilebit: { n: 7, make: mkPileBit }, pilebam: { n: 3, make: mkPileBam }, saltpinch: { n: 1, make: mkSaltPinch },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
   fern:      { n: 2, make: mkFern },
@@ -13455,6 +13508,12 @@ Object.assign(ICON_MAKERS, {
     for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
     PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
     for (const [x, y, c] of [[7, 9, 0], [9, 9, 0], [7, 11, 1], [8, 11, 1], [9, 11, 1], [7, 13, 2], [9, 13, 2]]) PF.px(p, x, y, ['#c02a20', '#a86a10', '#1f7a3a'][c]); },
+  iOmenSalt: p => { omenSky(p);   // Просыпанная соль: a salt cellar lying on its side, the salt run out of it, two sparks of a quarrel over it
+    PF.box(p, 8, 7, 6, 6, ['#3a2416', '#7a4a24', '#b87a3c', '#e8b468'], { r: 2 });
+    for (let y = 8; y <= 12; y++) PF.px(p, 8, y, y % 2 ? '#e8b468' : '#7a4a24');
+    for (const [y, a, b] of [[9, 6, 7], [10, 5, 7], [11, 3, 7], [12, 2, 8], [13, 2, 9]]) for (let x = a; x <= b; x++) PF.px(p, x, y, y === 13 || x === b ? '#b8c8ea' : '#ffffff');
+    PF.px(p, 1, 11, '#ffffff'); PF.px(p, 3, 9, '#d6e2f6'); PF.px(p, 1, 13, '#d6e2f6');
+    for (const [x, y] of [[4, 4], [10, 3]]) { for (const [i, j] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) PF.px(p, x + i, y + j, '#ff5a3a'); PF.px(p, x, y, '#ffe08a'); } },
   iOmenCat: p => { omenSky(p);   // Чёрная кошка: a black cat sitting against a full moon, yellow eyes, her tail curled round her paws
     PF.ellipse(p, 8.4, 7, 4.4, 4.4, ['#b8a878', '#e0d4a4', '#fff4cc'], { bias: 0.6, rim: false });
     const K = '#08060c';
@@ -13571,7 +13630,7 @@ function createGame(seed, opts = {}) {
     hero: { x: 0, y: 0, r: CONFIG.hero.radius, hp: CONFIG.hero.maxHp, maxHp: CONFIG.hero.maxHp,
             facing: 1, dirX: 1, dirY: 0, moving: false, iframes: 0, hurt: 0, chill: 0, chillT: 0, dashT: 0, dashX: 1, dashY: 0, vx: 0, vy: 0, slip: 0, tumT: 0, tumA: 0 },
     level: 1, xp: 0, xpNext: CONFIG.xpForLevel(1),
-    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, comet: null, cometN: 0, cometFelled: 0, cometHits: 0, cometKills: 0, cometBest: 0, cometLit: 0, cometBlows: 0, fork: null, forkAt: 0, forkMight: 0, forkWeak: 0, forkN: 0, forkTook: 0, forkM: 0, forkG: 0, forkH: 0, forkToll: 0, forkHeal: 0, forkCoins: 0, forkHot: 0, zodiac: null, zodN: 0, zodStars: 0, zodHits: 0, zodKills: 0, zodDmg: 0, zodBest: 0, zodGems: 0, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
+    weapons: [], passives: {}, boons: {}, omens: [], omenOffer: null, omenN: 0, lampFinds: 0, omenKills: 0, stormT: 0, trophies: 0, poiseT: 0, poise: 0, poiseBest: 0, poiseBreaks: 0, thickT: 0, thick: 0, thickBest: 0, thickFulls: 0, thickFullAt: -1e9, thickSum: 0, thickHeld: 0, rimeT: 0, rimes: 0, rimeSlowed: 0, rushT: 0, rush: 0, rushBest: 0, rushFulls: 0, rushDrops: 0, rushSum: 0, rushHeld: 0, place: null, placeAt: 0, placeIn: false, placeLeft: 0, placeGold: 0, placeN: 0, placeTime: 0, placeEnter: 0, debt: null, salt: null, piles: [], pileSeq: 0, saltN: 0, saltMiss: 0, saltTook: 0, pileN: 0, pileIn: 0, pileKills: 0, pileKicks: 0, pileBest: 0, pileDmg: 0, pileBig: 0, pileFelled: 0, pileShots: 0, pileSnd: -9, comet: null, cometN: 0, cometFelled: 0, cometHits: 0, cometKills: 0, cometBest: 0, cometLit: 0, cometBlows: 0, fork: null, forkAt: 0, forkMight: 0, forkWeak: 0, forkN: 0, forkTook: 0, forkM: 0, forkG: 0, forkH: 0, forkToll: 0, forkHeal: 0, forkCoins: 0, forkHot: 0, zodiac: null, zodN: 0, zodStars: 0, zodHits: 0, zodKills: 0, zodDmg: 0, zodBest: 0, zodGems: 0, debtN: 0, debtSum: 0, debtCut: 0, debtPaid: 0, debtHalves: 0, debtCalled: 0, umbraPath: [], umbraHits: 0, umbraKills: 0, umbraDmg: 0, umbraCue: -1e9, moonUp: false, moonWarn: -1, moons: 0, moonXp: 0, stats: { ...BASE_STATS },
     enemies: [], projectiles: [], hazards: [], gems: [], pickups: [], fx: [],
     risers: [],                        // beaten drowned, about to get up again
     thiefT: CONFIG.thief.first, thievesCaught: 0,   // Сорока-воровка
@@ -14409,7 +14468,7 @@ const shackleable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song ||
 const rewindable = d => shadeable(d) && !d.thief && !d.rise && !d.egg;
 const taborable = d => !(d.thief || d.egg || d.burrow || d.dive || d.latch || d.song);   // Элита с бубном: one that stays above the ground
 // who keeps time with it: a plain foe in the open that walks at the hero of its own accord (no thief, egg, singing face, crawler, flier on the dive, elk)
-const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub && !o.net
+const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile
   && !d.thief && !d.egg && !d.song && !d.chain && !d.dive && !d.elk && !d.final; };
 const toyable = d => shackleable(d) && !(d.charge || d.float || d.ranged || d.rides || d.jab || d.elk || d.gaze || d.toss || d.moth || d.howl || d.rank);   // Заводная элита: one that simply walks at the hero, so her pace is seen
 const matryable = d => toyable(d) && !(d.rise || d.split || d.mimic || d.gaggle || d.plague);   // Элита-матрёшка: a walker that falls once and for all
@@ -14421,7 +14480,7 @@ const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || 
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
-const edible = o => !o.dead && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net
+const edible = o => !o.dead && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net && !o.pile
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
   const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)));
@@ -14994,7 +15053,7 @@ function toyBreak(s, e, T) {
   s.events.push('toyburst');
 }
 // whom her whirl strikes: a plain foe in the open
-const toyHits = o => !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.thrall && !o.calm && !o.hurl && !o.net && !o.bub;
+const toyHits = o => !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.thrall && !o.calm && !o.hurl && !o.net && !o.pile && !o.bub;
 // which way (of 16) the most of them stand; she stays on the screen
 function toyAim(s, e, T) {
   const h = s.hero, len = T.speed * T.leg * 0.7, near = [];
@@ -15377,7 +15436,7 @@ function iceSystem(s, dt) {
   }
   if (s.ice.some(o => o.open && o.t >= C.open)) s.ice = s.ice.filter(o => !(o.open && o.t >= C.open));   // frozen over again
   for (const e of s.enemies) {
-    if (e.dead || e.boss || e.prop || e.sleep || e.illusion || e.under || e.riseT > 0 || e.hurl || e.lasso || e.bub || e.net || e.swimT > 0) continue;
+    if (e.dead || e.boss || e.prop || e.sleep || e.illusion || e.under || e.riseT > 0 || e.hurl || e.lasso || e.bub || e.net || e.pile || e.swimT > 0) continue;
     const d = ENEMIES[e.type];
     if (d.float || d.wobble || d.ghost || d.dive) continue;
     const b = iceAt(s, e.x, e.y + e.r * 0.6);
@@ -15407,7 +15466,7 @@ function toadSnap(s, z) {
   forEnemiesNear(s, z.x, z.y, TONGUE_R + 4, e => {
     if (e.prop || e.dead) return;
     const T = ENEMIES[e.type].tongue;
-    if (!T || e.state || e.tongueCd > 0 || e.riseT > 0 || e.fearT > 0 || e.lost || e.thrall || e.under || e.sleep || e.hurl || e.lasso || e.bub || e.net || e.swimT > 0) return;
+    if (!T || e.state || e.tongueCd > 0 || e.riseT > 0 || e.fearT > 0 || e.lost || e.thrall || e.under || e.sleep || e.hurl || e.lasso || e.bub || e.net || e.pile || e.swimT > 0) return;
     const q = Math.hypot(z.x - (e.x + (z.x > e.x ? 3 : -3)), z.y - (e.y - 2));
     if (q < T.reach && q < bd) { bd = q; best = e; }
   });
@@ -15500,7 +15559,7 @@ function dreadSystem(s) {
 // Волчий капкан: a trap is set behind the running hero now and then; a walker stepping on an armed one springs it, is
 // wounded (not through a weapon: stays out of the damage report) and held fast (enemySystem: no steps while e.trapT
 // lasts; a guardian only wounded). A sprung trap stays shut on its foe and opens once the foe is free, fallen or knocked out
-const trapWalker = (e, d) => !e.dead && !e.prop && !e.sleep && !e.under && !e.illusion && !e.blink && !e.bub && !e.net && !(e.riseT > 0) && !d.float && !d.wobble && !d.ghost && !d.dive && !d.egg;
+const trapWalker = (e, d) => !e.dead && !e.prop && !e.sleep && !e.under && !e.illusion && !e.blink && !e.bub && !e.net && !e.pile && !(e.riseT > 0) && !d.float && !d.wobble && !d.ghost && !d.dive && !d.egg;
 function trapSystem(s, dt) {
   const C = CONFIG.hero.trap, S = CONFIG.snares, h = s.hero, lv = s.stats.trap, fy = h.y + CONFIG.bog.foot;
   if (lv > 0 && h.moving && !h.fly && s.t >= s.trapAt) {
@@ -15594,6 +15653,7 @@ function enemySystem(s, dt) {
     if (e.lasso) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
     if (e.bub) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
     if (e.net) { seineHold(s, e, dt); continue; }   // Невод: tangled in the net
+    if (e.pile) { pileHold(s, e, dt); continue; }   // Просыпанная соль: in a free-for-all
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
@@ -15705,7 +15765,7 @@ function enemySystem(s, dt) {
     } else if (def.moth) {
       [vx, vy] = mothAct(s, e, dt, dx, dy, d, spd);
       if (e.dead) continue;
-    } else if (def.ranged) {
+    } else if (def.ranged && !lure) {
       // keep at range, strafe, stop to cast an orb aimed where the hero stands
       const R = def.ranged;
       if (d < R.keep * 0.75) { vx = -vx; vy = -vy; }
@@ -15902,7 +15962,7 @@ function enemySystem(s, dt) {
     const k = gkey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL));
     const a = s.grid.get(k);
     if (a) for (const o of a) {
-      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.lasso || o.bub || o.net || (e.chain && o.chain === e.chain) || (e.state === 'swarm') !== (o.state === 'swarm')) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
+      if (o === e || o.prop || o.sleep || o.illusion || o.hurl || o.lasso || o.bub || o.net || o.pile || (e.chain && o.chain === e.chain) || (e.state === 'swarm') !== (o.state === 'swarm')) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
@@ -15927,7 +15987,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -18084,7 +18144,7 @@ function longshadeSystem(s, dt) {
   if (!S || S.L < 2 || h.fly || !(h.hp > 0)) return;
   const x0 = Math.min(S.x, S.x + S.ux * S.L) - 12, x1 = Math.max(S.x, S.x + S.ux * S.L) + 12, y0 = Math.min(S.y, S.y + S.uy * S.L) - 12, y1 = Math.max(S.y, S.y + S.uy * S.L) + 12;
   for (const e of s.enemies) {
-    if (e.dead || e.prop || e.sleep || e.illusion || e.under || e.hurl || e.lasso || e.bub || e.net || e.riseT > 0) continue;
+    if (e.dead || e.prop || e.sleep || e.illusion || e.under || e.hurl || e.lasso || e.bub || e.net || e.pile || e.riseT > 0) continue;
     const def = ENEMIES[e.type], fy = e.y + e.r * 0.6;
     if (def.float || def.wobble || def.ghost || def.dive || e.x < x0 || e.x > x1 || fy < y0 || fy > y1) continue;   // bats, gnats and spirits have no feet on the ground
     if (!onShade(S, e.x, fy, e.r * 0.4)) continue;
@@ -19984,7 +20044,7 @@ function leopardAct(s, e, dt, dx, dy, d, spd, slow) {
   return [vx, vy];
 }
 // Седая волчица (ENEMIES.shewolf.howl). A wolf may run with her: a plain snow wolf with its wits about it
-const packFit = (o, K) => o.type === K.kin && !o.dead && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.elite && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0);
+const packFit = (o, K) => o.type === K.kin && !o.dead && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.elite && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0);
 function packLeave(o) {   // on its own again
   o.den = 0;
   if (o.state === 'ringset' || o.state === 'ringrush' || o.state === 'ringdown') o.state = null;
@@ -19994,7 +20054,7 @@ function packLeave(o) {   // on its own again
 function packLead(s, L, dt) {
   const K = ENEMIES[L.type].howl, h = s.hero, pk = [];
   for (const o of s.enemies) if (o.den === L.id && !o.dead) { if (packFit(o, K)) pk.push(o); else packLeave(o); }
-  const off = L.fearT > 0 || !!L.lost || !!L.thrall || L.dazeT > 0 || !!L.hurl || !!L.lasso || !!L.bub || !!L.net || L.riseT > 0;
+  const off = L.fearT > 0 || !!L.lost || !!L.thrall || L.dazeT > 0 || !!L.hurl || !!L.lasso || !!L.bub || !!L.net || !!L.pile || L.riseT > 0;
   if (off) {   // she has other cares: the howl breaks off
     if (L.state === 'howl') { L.state = null; L.howlSet = false; L.howlCd = K.every * 0.5; for (const o of pk) if (o.state === 'ringset') o.state = null; }
   } else if (!L.howlSet && !(L.rushT > 0)) {
@@ -20104,7 +20164,7 @@ function packAct(s, e, dt, dx, dy, d, slow) {
 // `s.plague`: the one swarm there may be: `st` 'stir' (dark, shivering, the lane follows the hero till `lock`) or 'fly', `t` s
 // left of it, (x, y) its middle, (ux, uy) and `len` its lane, `n` of them, `hit`: it has struck him. Its locusts carry its
 // id in `plg`; `calmT`: spent, not to be counted. One with its wits about it can be counted:
-const plagueFit = o => !o.dead && !(o.quiltN > 0) && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
+const plagueFit = o => !o.dead && !(o.quiltN > 0) && !o.illusion && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.blink && !(o.fearT > 0) && !o.lost && !o.thrall && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
 function plagueLeave(s, o) {   // on its own again, green and spent
   const K = ENEMIES[o.type].plague;
   o.plg = 0; o.calmT = K.calm[0] + s.rng() * (K.calm[1] - K.calm[0]); o.hopT = 0; o.sitT = 0;
@@ -20484,14 +20544,14 @@ function heronAct(s, e, dt, dx, dy, d, spd) {
 function heronSpearable(o) {
   if (o.prop) return false;
   const od = ENEMIES[o.type];
-  return !(o.sleep || o.riseT > 0 || o.under || o.illusion || o.hurl || o.lasso || o.bub || o.net || od.float || od.ghost || od.wobble || od.dive || od.jab || o.state === 'hide' || o.state === 'sky');
+  return !(o.sleep || o.riseT > 0 || o.under || o.illusion || o.hurl || o.lasso || o.bub || o.net || o.pile || od.float || od.ghost || od.wobble || od.dive || od.jab || o.state === 'hide' || o.state === 'sky');
 }
 // ---------- Шальной ковёр (ENEMIES.carpet.rides) ----------
 // The carpet: `state` null (hovers round the hero, `rideCd` s to its next go), 'seek' (slides to the foe `pick`), 'load', 'fly',
 // 'land' (the place `landX`, `landY` is set) or 'off' (they hop down). A foe it has taken: `ride` (the carpet's id), `rideP`
 // 'up' (hopping on), 'on', 'off' (hopping down) or 'fall' (it was shot down under them), `rideT` s left of that, its seat
 // `rideI` of `rideN`, and `rideX`, `rideY` where it will stand. All that while it is `under`: out of reach and of the crowd
-const rideFit = (o, K) => !!K.kin[o.type] && !o.dead && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.elite && !o.sleep && !o.illusion && !o.under && !o.blink && !o.state && !o.ride && !o.hurl && !o.lasso && !o.bub && !o.net && !o.thrall && !o.lost
+const rideFit = (o, K) => !!K.kin[o.type] && !o.dead && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.elite && !o.sleep && !o.illusion && !o.under && !o.blink && !o.state && !o.ride && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.thrall && !o.lost
   && !(o.fearT > 0) && !(o.riseT > 0) && !(o.dazeT > 0) && !(o.trapT > 0);
 const rideSeat = o => (o.rideI - (o.rideN - 1) / 2) * (o.rideN === 2 ? 11 : 8.5);
 // the knot of walkers it goes for: the most seats filled, those behind the hero's back first, then the nearest to it
@@ -20530,7 +20590,7 @@ function rideSystem(s, dt) {
     if (!o.ride || o.dead) continue;
     if (o.rideP === 'up' || o.rideP === 'on') {
       const c = s.enemies.find(q => q.id === o.ride && !q.dead);
-      if (!c || !c.state || c.hurl || c.lasso || c.bub || c.net) { rideFree(o); s.rugShed++; continue; }   // it let them go
+      if (!c || !c.state || c.hurl || c.lasso || c.bub || c.net || c.pile) { rideFree(o); s.rugShed++; continue; }   // it let them go
       if (ice) continue;
       const tx = c.x + rideSeat(o), ty = c.y + 0.5;
       if (o.rideP === 'on') { o.x = tx; o.y = ty; continue; }
@@ -21751,6 +21811,7 @@ function hornBlow(s) {
 
 function killEnemy(s, e) {
   if (e.net) { e.net = false; s.seineFelled++; }   // Невод: felled in the net
+  if (e.pile) { e.pile = 0; s.pileKills++; }   // Просыпанная соль: felled in the free-for-all
   if (e.bub) { const B = e.bub; e.bub = null; bubblePop(s, e.x, e.y, B, e); }   // Зачарованные пузыри: felled in its bubble: it bursts
   if (e.illusion) { popTwin(s, e); return; }   // Двоящаяся элита: whatever got a double, only haze was there
   if (s.giant && (e.rollV > 0 || (s.giant.st === 'doze' && e.dazeT > 0))) { s.giantDown++; e.rollV = 0; }   // «Спящий великан»: rolling, or laid out after it
@@ -22890,7 +22951,7 @@ function lassoLand(s, o) {
 // Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
 // for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
 const thrallable = (o, big) => lassoable(o, big) && !o.thrall;
-const thrallFree = o => !o.dead && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.blink;
+const thrallFree = o => !o.dead && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.blink;
 const PIPE = { min: 26, scan: 0.25, daze: 0.5, kb: 25, reach: 1 };   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
 function pipeAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
@@ -23375,6 +23436,7 @@ function runeLures(s) {
   if (v && v.st === 'sway') { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (out || (out = [])).push(v); }
   const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
   if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
+  for (const P of s.piles) if (P.st === 'mill' && !P.dead) { P.lureR = CONFIG.omen.salt.call; P.pull = 1; P.stop = 1; P.brawl = true; P.lured = 0; (out || (out = [])).push(P); }   // Просыпанная соль: everyone wants to join a brawl, even the shooters
   return out;
 }
 // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
@@ -23506,9 +23568,10 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.ranged || def.lob || def.sap || def.siege || def.rank || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.rides || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.lob || def.sap || def.siege || def.rank || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.rides || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
+    if (def.ranged && !p.brawl) continue;   // a shooter keeps his distance from any other bait
     const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy;
     if (d2 < bd && d2 < p.lureR * p.lureR) { bd = d2; best = p; }
   }
@@ -26711,6 +26774,7 @@ function omenSystem(s, dt) {
   if (s.zodiac && !s.over) zodiacStep(s);   // Созвездие
   if (hasOmen(s, 'fork') && !s.over) forkStep(s, dt);   // Распутье
   if (s.comet && !s.over) cometStep(s, dt);   // Хвостатая звезда
+  if (s.salt && !s.over) saltStep(s, dt);   // Просыпанная соль
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
     let best = null;
@@ -26841,6 +26905,173 @@ function cometLash(s, k) {   // whom the tail passes: thrown on with it and outw
   s.dmgSrc = src;
   if (hit.length) s.events.push('comethit');
 }
+// Просыпанная соль (CONFIG.omen.salt). `s.salt`: st 'rest' → 'up' (he reaches for a pinch) → 'fly', t how long in it, at when he may
+// next throw one, x, y where it is to fall, `to` the foe there, x0, y0 where it left his hand. `s.piles`, the free-for-alls: {id, x, y, st 'spat' (they
+// glare at each other) → 'mill', t how long in it, life, n in it now, all who ever were, r, vx, vy, boot when he may kick it again,
+// roll till when it rolls from his kick, beat s to the next blows, hits so far}. A foe in one carries its id (e.pile) and since when
+// (e.pileT)
+const saltFit = o => lassoable(o, CONFIG.omen.salt.big) && fernFit(o) && !(o.fernT > 0) && !o.calm;
+const pileRival = e => (e.elite || e.boss) && !(e.dead || e.prop || e.sleep || e.under || e.riseT > 0 || e.state === 'hide' || e.state === 'sky');   // too big to be drawn in: they beat it up
+const inPile = (P, x, y) => Math.hypot(x - P.x, (y - P.y) / CONFIG.omen.salt.squash);
+function saltSpot(s, k) {   // the thickest knot behind his left shoulder: true if it is worth a pinch
+  const C = CONFIG.omen.salt, h = s.hero, l = Math.hypot(h.dirX, h.dirY) || 1, dx = h.dirX / l, dy = h.dirY / l, ca = Math.cos(C.turn), sa = Math.sin(C.turn), bx = dy * sa - dx * ca, by = -dx * sa - dy * ca, lim = Math.cos(C.side), L = [];
+  forEnemiesNear(s, h.x, h.y, C.reach, e => {
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y);
+    if (d < C.reach && x * bx + y * by > d * lim && inSight(s, e) && saltFit(e)) L.push(e);
+  });
+  let best = C.need - 1;
+  for (let i = 0; i < L.length; i += Math.ceil(L.length / 30)) {
+    let n = 0;
+    if (Math.abs(L[i].x - h.x) > s.view.w / 2 - C.edge || Math.abs(L[i].y - h.y) > s.view.h / 2 - C.edge) continue;   // he should see the brawl he starts
+    for (const o of L) if (Math.hypot(o.x - L[i].x, (o.y - L[i].y) / C.squash) < C.r) n++;
+    if (n > best) { best = n; k.x = L[i].x; k.y = L[i].y; k.to = L[i].id; }
+  }
+  return best >= C.need;
+}
+function saltNear(s, x, y, r) {
+  const L = [];
+  forEnemiesNear(s, x, y, r + 10, e => { if (saltFit(e) && Math.hypot(e.x - x, (e.y - y) / CONFIG.omen.salt.squash) < r) L.push(e); });
+  return L;
+}
+function saltStep(s, dt) {
+  const C = CONFIG.omen.salt, k = s.salt, h = s.hero;
+  if (s.piles.length) pileSystem(s, dt);
+  k.t += dt;
+  if (k.st === 'rest') {
+    if (s.t < k.at || k.t < 0.1 || s.piles.length || saluteAway(s)) return;
+    k.t = 0;
+    if (saltSpot(s, k)) { k.st = 'up'; s.events.push('saltup'); }
+  } else if (k.st === 'up') {   // the spot goes with the foe in the middle till he throws
+    for (const e of s.enemies) if (e.id === k.to && !e.dead) { k.x = e.x; k.y = e.y; break; }
+    if (k.t < C.wind) return;
+    const L = saltNear(s, k.x, k.y, C.r * 1.4);
+    if (L.length) { let x = 0, y = 0; for (const e of L) { x += e.x; y += e.y; } k.x = x / L.length; k.y = y / L.length; }
+    k.st = 'fly'; k.t = 0; k.x0 = h.x; k.y0 = h.y; s.saltN++; s.events.push('salttoss');
+  } else if (k.t >= C.fly) { k.st = 'rest'; k.t = 0; saltFall(s, k); }
+}
+function pileTake(s, P, e) {
+  e.pile = P.id; e.pileT = s.t; e.kbx = e.kby = 0; P.n++; P.all++; s.pileIn++;
+}
+function saltFall(s, k) {   // it comes down: whoever it falls on is ready for a fight
+  const C = CONFIG.omen.salt, L = saltNear(s, k.x, k.y, C.r);
+  addFx(s, { type: 'saltfall', x: k.x, y: k.y, r: C.r, n: L.length, t: 0, life: 2.4 });
+  s.events.push('saltfall');
+  if (L.length < 2) { s.saltMiss++; k.at = s.t + C.again; return; }
+  k.at = s.t + C.every; s.pileN++; s.saltTook += L.length;
+  const P = { id: ++s.pileSeq, x: k.x, y: k.y, st: 'spat', t: 0, life: C.life, n: 0, all: 0, r: 0, vx: 0, vy: 0, boot: 0, roll: 0, beat: 0, low: 0, hits: 0, dead: false };
+  for (const e of L) if (P.n < C.most) pileTake(s, P, e);
+  s.piles.push(P);
+}
+// in the free-for-all it does nothing else: pileSystem moves it
+function pileHold(s, e, dt) {
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (e.dazeT > 0) e.dazeT -= dt;
+  e.kbx = e.kby = 0;
+  if (!s.piles.some(P => P.id === e.pile)) e.pile = 0;
+}
+function pileSystem(s, dt) {
+  if (s.freezeT > 0) return;   // Ледяная печать: the whole heap of them stands frozen
+  for (const P of s.piles) {
+    if (P.dead) continue;
+    const own = [];
+    for (const e of s.enemies) if (e.pile === P.id && !e.dead) own.push(e);
+    pileStep(s, P, own, dt);
+  }
+  if (s.piles.some(P => P.dead)) s.piles = s.piles.filter(P => !P.dead);
+}
+function pileStep(s, P, own, dt) {
+  const C = CONFIG.omen.salt, h = s.hero;
+  P.t += dt; P.n = own.length;
+  if (P.n > 1) P.low = 0;
+  else if (P.st === 'spat') { s.salt.at = Math.min(s.salt.at, s.t + C.again); pileEnd(s, P, own); return; }   // felled before they came to blows
+  else if ((P.low += dt) > C.wait) { pileEnd(s, P, own); return; }   // the dust hangs a while: others are on their way
+  if (P.st === 'spat') {
+    if (P.t < C.spat) return;
+    P.st = 'mill'; P.t = 0; P.r = C.r0; P.beat = C.beat;
+    for (const e of own) e.pileT = s.t;
+    s.events.push('pilestart');
+    pileHush(s, P);
+  }
+  if (P.t >= P.life || Math.hypot(P.x - h.x, P.y - h.y) > C.lost) { pileEnd(s, P, own); return; }
+  const free = s.t >= P.roll;
+  const hd = Math.hypot(h.x - P.x, h.y - P.y);
+  let bx = 0, by = 0, bd = C.hunt, big = null;
+  if (free && hd <= C.hunt) forEnemiesNear(s, P.x, P.y, C.hunt, e => { if (!pileRival(e)) return; const d = Math.hypot(e.x - P.x, e.y - P.y); if (d < bd) { bd = d; big = e; } });
+  if (big && bd > P.r * 0.4) { bx = (big.x - P.x) / bd; by = (big.y - P.y) / bd; }
+  const after = free && !big && hd > C.near;   // it keeps up with him and picks up all who are at his heels
+  if (after) { bx = (h.x - P.x) / hd; by = (h.y - P.y) / hd; }
+  bd = C.seek;
+  if (free && !big && !after && P.n < C.most) forEnemiesNear(s, P.x, P.y, C.seek, e => { if (e.pile || !saltFit(e)) return; const d = Math.hypot(e.x - P.x, e.y - P.y); if (d < bd) { bd = d; bx = (e.x - P.x) / (d || 1); by = (e.y - P.y) / (d || 1); } });
+  const v = big || after ? C.rush : free ? C.speed : 0, k = Math.min(1, (free ? 4 : 1.6) * dt);   // after whoever is nearest, or where he has kicked it
+  P.vx += (bx * v - P.vx) * k; P.vy += (by * v - P.vy) * k;
+  P.x += P.vx * dt; P.y += P.vy * dt;
+  P.r += (C.r0 + C.grow * Math.sqrt(P.n) - P.r) * Math.min(1, dt * 6);
+  if (s.t >= P.boot && !h.fly && inPile(P, h.x, h.y) < P.r + C.boot) {   // the hero's boot
+    let dx = P.x - h.x, dy = P.y - h.y;
+    if (h.moving) { dx = h.dirX; dy = h.dirY; }
+    const l = Math.hypot(dx, dy) || 1;
+    P.vx = dx / l * C.push; P.vy = dy / l * C.push; P.boot = s.t + C.rest; P.roll = s.t + C.roll; P.life = Math.min(C.cap, P.life + C.kick);
+    s.pileKicks++; s.events.push('pilekick');
+    addFx(s, { type: 'pilekick', x: h.x + dx / l * 6, y: h.y + CONFIG.bog.foot + dy / l * 6, dx: dx / l, dy: dy / l, t: 0, life: 0.3 });
+  }
+  let got = 0;
+  if (P.n < C.most) forEnemiesNear(s, P.x, P.y, P.r + 12, e => {
+    if (P.n >= C.most || e.pile || !saltFit(e) || inPile(P, e.x, e.y) > P.r + e.r * 0.6) return;
+    pileTake(s, P, e); own.push(e); got++;
+  });
+  if (got) {
+    P.life = Math.min(C.cap, P.life + C.more * got);
+    if (s.t - s.pileSnd >= 0.12) { s.pileSnd = s.t; s.events.push('pilemore'); }
+  }
+  s.pileBest = Math.max(s.pileBest, P.all);
+  const n = own.length, m = Math.min(1, dt * 9);
+  for (let i = 0; i < n; i++) {   // round and round each other
+    const e = own[i], q = Math.sqrt((i + 0.5) / n) * 0.75 * P.r, a = i * 2.39996 + P.t * 2.6;
+    e.x += P.vx * dt; e.y += P.vy * dt;
+    e.x += (P.x + Math.cos(a) * q - e.x) * m; e.y += (P.y + Math.sin(a) * q * C.squash - e.y) * m;
+  }
+  if ((P.beat -= dt) <= 0) { P.beat += C.beat; if (own.length > 1) { P.hits++; pileBeat(s, P, own); } }
+}
+function pileHush(s, P) {   // everybody turns to look: spells half cast and shots in the air come to nothing
+  const C = CONFIG.omen.salt;
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - P.x, z.y - P.y) < C.call) {
+    z.dead = true; s.pileShots++;
+    addFx(s, { type: 'chalkshot', x: z.x, y: z.y, t: 0, life: 0.4 });
+  }
+  for (const e of s.enemies) if (!e.dead && e.state === 'cast' && ENEMIES[e.type].ranged && Math.hypot(e.x - P.x, e.y - P.y) < C.call) { e.state = null; e.actCd = ENEMIES[e.type].ranged.every; }
+}
+function pileBeat(s, P, own) {   // everyone gets it from everyone
+  const C = CONFIG.omen.salt, src = s.dmgSrc, soft = s.softHit, dmg = C.dmg * (1 + C.each * (Math.min(C.count, own.length) - 1)) * enemyHpMul(s), m = s.fx.length;
+  let sum = 0;
+  s.dmgSrc = null; s.softHit = true;   // not a weapon: stays out of the damage report
+  for (const e of own) { if (e.dead) continue; const hp0 = e.hp; damageEnemy(s, e, dmg, 0, 0, 0); sum += Math.max(0, hp0 - Math.max(0, e.hp)); }
+  s.fx = s.fx.filter((f, i) => i < m || f.type !== 'num');   // one number for the lot of them
+  const hit = [];
+  forEnemiesNear(s, P.x, P.y, P.r + 20, e => { if (pileRival(e) && inPile(P, e.x, e.y) < P.r + e.r) hit.push(e); });
+  for (const e of hit) {
+    const hp0 = e.hp;
+    damageEnemy(s, e, dmg * own.length * C.fist, 0, 0, 0);
+    s.pileBig += Math.max(0, hp0 - Math.max(0, e.hp)); if (e.dead) s.pileFelled++;
+  }
+  s.dmgSrc = src; s.softHit = soft;
+  s.pileDmg += sum;
+  if (sum >= 1) addFx(s, { type: 'num', x: P.x + (P.hits % 3 - 1) * 5, y: P.y - P.r - 17, v: Math.round(sum), t: 0, life: 0.5 });
+  s.events.push('pilehit' + P.hits % 3);
+}
+function pileEnd(s, P, own) {   // out of breath: they fly apart and lie where they fall
+  const C = CONFIG.omen.salt;
+  P.dead = true; s.pileBest = Math.max(s.pileBest, P.all);
+  for (const e of own) {
+    const dx = e.x - P.x, dy = e.y - P.y, l = Math.hypot(dx, dy) || 1;
+    e.pile = 0; e.kbx = dx / l * C.kb; e.kby = dy / l * C.kb; e.kbSrc = null; e.kbHit = 0; e.bowl = 0;
+    e.dazeT = Math.max(e.dazeT || 0, C.daze);
+  }
+  if (P.st === 'spat') return;
+  addFx(s, { type: 'pileend', x: P.x, y: P.y, r: P.r, n: P.all, t: 0, life: 0.7 });
+  s.events.push(P.all >= C.huge ? 'pileendbig' : 'pileend');
+}
 // Созвездие (CONFIG.omen.zodiac): `s.zodiac.stars` {x, y, t born}, `next` when a kill may light the next one, `shut` when the
 // full figure flares (0: not full yet)
 function zodiacStar(s, e) {
@@ -26952,6 +27183,7 @@ function takeOmen(s, i) {
   if (id === 'place') s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
   if (id === 'zodiac') s.zodiac = { stars: [], next: s.t + CONFIG.omen.zodiac.first, shut: 0 };   // Созвездие
   if (id === 'comet') { const h = s.hero, a = Math.atan2(-h.dirY, -h.dirX); s.comet = { a, ux: Math.cos(a), uy: Math.sin(a), dir: 1, n: 0, full: 0, whip: -1, a0: 0, id: 0, kills: 0, at: s.t, rest: s.t }; s.events.push('cometup'); }   // Хвостатая звезда: her tail starts behind him
+  if (id === 'salt') s.salt = { st: 'rest', t: 0, at: s.t + CONFIG.omen.salt.first, x: 0, y: 0, x0: 0, y0: 0, to: 0 };   // Просыпанная соль
   if (id === 'fork') s.forkAt = s.t + CONFIG.omen.fork.first;   // Распутье: the first stone soon after
   if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
   if (id === 'year') { s.yearT = 0; s.yearSeason = 0; s.yearTurns++; s.events.push('yearturn'); addFx(s, { type: 'yearturn', x: s.hero.x, y: s.hero.y, n: 0, t: 0, life: 0.8 }); }   // Колесо года: spring first
@@ -27244,6 +27476,7 @@ function loadRun(json) {
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.fork = s.fork || null; for (const k of ['forkAt', 'forkMight', 'forkWeak', 'forkN', 'forkTook', 'forkM', 'forkG', 'forkH', 'forkToll', 'forkHeal', 'forkCoins', 'forkHot']) s[k] = s[k] || 0;   // Распутье (C300)
+  s.salt = s.salt || null; s.piles = s.piles || []; s.pileSnd = s.pileSnd ?? -9; for (const k of ['pileSeq', 'saltN', 'saltMiss', 'saltTook', 'pileN', 'pileIn', 'pileKills', 'pileKicks', 'pileBest', 'pileDmg', 'pileBig', 'pileFelled', 'pileShots']) s[k] = s[k] || 0;   // Просыпанная соль (C318)
   s.comet = s.comet || null; for (const k of ['cometN', 'cometFelled', 'cometHits', 'cometKills', 'cometBest', 'cometLit', 'cometBlows']) s[k] = s[k] || 0;   // Хвостатая звезда (C309)
   s.zodiac = s.zodiac || null; for (const k of ['zodN', 'zodStars', 'zodHits', 'zodKills', 'zodDmg', 'zodBest', 'zodGems']) s[k] = s[k] || 0;   // Созвездие (C291)
   s.debt = s.debt || null; for (const k of ['debtN', 'debtSum', 'debtCut', 'debtPaid', 'debtHalves', 'debtCalled']) s[k] = s[k] || 0;   // Отсрочка (C281)
@@ -32354,6 +32587,101 @@ function createRenderer(canvas) {
   }
   // a jinxed foe: a small black cat's head with yellow eyes bobbing over it, rimmed in violet so it reads on any ground;
   // it blinks out over the last second
+  // Просыпанная соль. On the ground: where the pinch will fall, the salt that lies there, the shadow of a free-for-all
+  function saltGround(s, X, Y) {
+    const C = CONFIG.omen.salt, k = s.salt;
+    for (const f of s.fx) if (f.type === 'saltfall') {
+      const q = f.t / f.life, x = X(f.x), y = Y(f.y) + 6, R = f.r * PPU, al = q < 0.6 ? 1 : (1 - q) / 0.4;
+      for (let i = 0; i < 46; i++) {
+        const a = i * 2.39996, d = Math.sqrt((i + 0.5) / 46) * R * Math.min(1, 0.45 + f.t * 5), z = i % 4 ? 1 : 2, gx = Math.round(x + Math.cos(a) * d), gy = Math.round(y + Math.sin(a) * d * C.squash);
+        l.fillStyle = `rgba(24,20,44,${(0.5 * al).toFixed(3)})`; l.fillRect(gx, gy + 1, z + 1, 1);
+        l.fillStyle = `rgba(${(i + Math.floor(s.t * 5)) % 9 ? '236,242,255' : '255,255,255'},${al.toFixed(3)})`; l.fillRect(gx, gy, z, z);
+      }
+    }
+    if (k && k.st !== 'rest') {
+      const u = k.st === 'up' ? Math.min(1, k.t / 0.2) : 1, x = X(k.x), y = Y(k.y) + 6, R = C.r * PPU;
+      for (let i = 0; i < 30; i++) {
+        const a = i / 30 * Math.PI * 2 + s.t * 0.7, gx = Math.round(x + Math.cos(a) * R), gy = Math.round(y + Math.sin(a) * R * C.squash);
+        l.fillStyle = `rgba(20,16,40,${(0.5 * u).toFixed(3)})`; l.fillRect(gx, gy + 1, 2, 1); l.fillStyle = `rgba(240,246,255,${(0.9 * u).toFixed(3)})`; l.fillRect(gx, gy, 2, 1);
+      }
+    }
+    for (const P of s.piles) if (P.st === 'mill') for (let w = 0; w < 2; w++) {   // the noise of it: broken rings that run out as far as it is heard
+      const z = (P.t / 1.3 + w / 2) % 1, R = (P.r + (C.call - P.r) * z) * PPU, m = 72;
+      if (P.t < w * 0.65) continue;
+      l.fillStyle = `rgba(255,238,176,${((1 - z) * 0.9).toFixed(3)})`;
+      for (let i = 0; i < m; i++) if (i % 9 < 5) { const a = i / m * Math.PI * 2 + w * 0.35; l.fillRect(Math.round(X(P.x) + Math.cos(a) * R), Math.round(Y(P.y) + 6 + Math.sin(a) * R), 2, 1); }
+    }
+    for (const P of s.piles) if (P.st === 'mill') { const u = Math.min(1, P.t / 0.2); pxEllipse(l, X(P.x), Y(P.y) + 7, Math.round((P.r * PPU + 4) * u), Math.max(1, Math.round((P.r * PPU * C.squash + 2) * u)), 'rgba(12,8,22,0.42)'); }
+  }
+  // the pinch in his hand and in the air; those the salt has set at odds
+  function saltAir(s, X, Y) {
+    const C = CONFIG.omen.salt, k = s.salt, h = s.hero;
+    if (k.st === 'up' || (k.st === 'rest' && s.t >= k.at && !s.piles.length)) {   // over his left shoulder; a glint there when he is ready
+      const n = Math.hypot(h.dirX, h.dirY) || 1, x = Math.round(X(h.x) + h.dirY / n * 7), y = Math.round(Y(h.y) - 9 - h.dirX / n * 4), up = k.st === 'up', q = up ? k.t / C.wind : (s.t % 1.1) / 1.1;
+      if (up) { spr('saltpinch', 0, x, y - Math.round(q * 4)); for (let i = 0; i < 4; i++) { const z = (s.t * 2.4 + i / 4) % 1; l.fillStyle = i % 2 ? '#ffffff' : '#c8d6f4'; l.fillRect(x - 3 + i * 2, y + Math.round(z * 12), 1, 1); } }
+      else if (q < 0.3) { const z = q < 0.1 || q > 0.2 ? 1 : 2; l.fillStyle = '#ffffff'; l.fillRect(x - z, y, z * 2 + 1, 1); l.fillRect(x, y - z, 1, z * 2 + 1); }
+    } else if (k.st === 'fly') {
+      const at = q => [X(k.x0 + (k.x - k.x0) * q), Y(k.y0 + (k.y - k.y0) * q) - 8 + 12 * q - Math.sin(Math.PI * q) * 26], q = Math.min(1, k.t / C.fly);
+      for (let i = 9; i >= 1; i--) { const [x, y] = at(Math.max(0, q - i * 0.05)); l.fillStyle = i < 4 ? '#ffffff' : i < 7 ? '#c8d6f4' : '#8fa0c8'; l.fillRect(Math.round(x + (hash(i, 3) - 0.5) * i), Math.round(y + (hash(i, 5) - 0.5) * i + i * 0.4), i < 5 ? 2 : 1, i < 5 ? 2 : 1); }
+      const [x, y] = at(q); spr('saltpinch', 0, x, y);
+    }
+    for (const f of s.fx) if (f.type === 'saltfall' && f.t < 0.35) {   // it patters down
+      const q = f.t / 0.35;
+      for (let i = 0; i < 26; i++) { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / 26) * f.r * PPU * (0.5 + q * 0.5), z = Math.max(0, Math.sin(Math.PI * Math.min(1, q * 0.9 + 0.1)) * (6 + hash(i, 9) * 10)); l.fillStyle = i % 3 ? '#ffffff' : '#c8d6f4'; l.fillRect(Math.round(X(f.x) + Math.cos(a) * d), Math.round(Y(f.y) + 6 + Math.sin(a) * d * C.squash - z), i % 4 ? 1 : 2, i % 4 ? 1 : 2); }
+    }
+    for (const P of s.piles) {
+      if (P.st !== 'spat') {
+        if (P.n >= 8) digits(X(P.x), Y(P.y) - P.r * PPU - 16, '×' + P.n, s.t - s.pileSnd < 0.1 ? '#ffffff' : P.n >= C.huge ? '#ff9a3c' : '#ffd54a', P.n >= C.huge ? 2 : 1);   // how many
+        continue;
+      }
+      const q = Math.min(1, P.t / 0.12);
+      for (const e of s.enemies) {   // a red vein over each head, and a look that sparks
+        if (e.pile !== P.id || e.dead) continue;
+        const sp = SP[e.spr || ENEMIES[e.type].sprite], x = Math.round(X(e.x)), y = Math.round(Y(e.y) - (sp ? sp[0].h : 12) / 2 - 6 * q);
+        spr('pilebit', 6, x, y - (Math.floor(s.t * 14 + e.id) % 2));
+        const cx = X(P.x), cy = Y(P.y), ey = Y(e.y) - 3;
+        for (let i = 2; i < 9; i++) { const u = i / 10, w = (hash(i + e.id, Math.floor(s.t * 24)) - 0.5) * 7; l.fillStyle = i % 2 ? '#fff6b8' : '#ffb42a'; l.fillRect(Math.round(x + (cx - x) * u + w * 0.5), Math.round(ey + (cy - ey) * u + w), 2, 1); }
+      }
+    }
+  }
+  // the free-for-all itself: whoever shows of them tumbling, dust before and behind, fists and boots out of it, a burst at each blow
+  function drawPile(s, P, X, Y) {
+    const C = CONFIG.omen.salt, ice = s.freezeT > 0, T = P.t, R = P.r * PPU, x = X(P.x), y = Y(P.y), up = Math.min(1, T / 0.18), hop = Math.round(Math.abs(Math.sin(T * 10)) * 3);
+    if (x < -70 || y < -70 || x > W + 70 || y > H + 70) return;
+    const np = 8 + Math.floor(R / 5), puffs = front => {
+      for (let rim = 1; rim >= 0; rim--) {   // all the rims first: one cloud, not a heap of stones
+        for (let i = 0; i < np; i++) {
+          const a = i / np * Math.PI * 2 + T * 2.1, sn = Math.sin(a), d = R * (0.72 + 0.14 * Math.sin(T * 9 + i * 2.3)) * up;
+          if ((sn > -0.1) !== front) continue;
+          spr('pilepuff', rim * 6 + (R > 23 && i % 3 ? 0 : 2) + i % 2, x + Math.cos(a) * d, y + sn * d * C.squash + (front ? 3 : -5) - hop * 0.5);
+        }
+        if (front) for (let i = 0; i < 2; i++) spr('pilepuff', rim * 6 + (R > 23 ? 0 : 2), x + (i ? 3 : -3), y + 2 + i * 6 - hop);
+        if (front) for (let i = 0; i < 5; i++) spr('pilepuff', rim * 6 + 2 + i % 4, x + Math.cos(T * 4 + i * 1.3) * R * 0.42, y + 2 - hop + Math.sin(T * 5 + i * 1.3) * R * 0.22);
+      }
+    };
+    puffs(false);
+    let n = 0;
+    for (const e of s.enemies) {
+      if (e.pile !== P.id || e.dead) continue;
+      const i = n++; if (i >= 8 && s.t - e.pileT > 0.3) continue;
+      const fl = SP[e.spr || ENEMIES[e.type].sprite], fs = fl[i % fl.length], left = i % 2 === 0, ang = ice ? i * 0.8 : T * (7 + i % 3) * (left ? -1 : 1) + i * 1.3, lift = 4 + Math.abs(Math.sin(T * 8 + i * 1.9)) * (7 + R * 0.16);
+      const img = ice ? icy(left ? fs.f : fs.n) : left ? fs.f : fs.n;
+      l.save(); l.translate(Math.round(X(e.x)), Math.round(Y(e.y) - lift)); l.rotate(Math.round(ang / Math.PI * 4) * Math.PI / 4); l.drawImage(img, -Math.floor(fs.w / 2), -Math.floor(fs.h / 2)); l.restore();
+    }
+    for (let j = 0; j < Math.min(R > 24 ? 5 : 4, P.n * 2); j++) {   // limbs thrust out all round
+      const c = T * 3.4 + j * 0.27, m = Math.floor(c), q = c - m, a = -Math.PI / 2 + (hash(m * 7 + j, P.id) - 0.5) * 3.9, out = Math.sin(Math.PI * q), d = R * 0.62 + out * 11;
+      if (q > 0.85) continue;
+      const S = SP.pilebit[Math.floor(hash(m + j * 13, P.id + 5) * 6)];
+      l.save(); l.translate(Math.round(x + Math.cos(a) * d), Math.round(y - 5 - hop + Math.sin(a) * d * 0.85)); l.rotate(Math.round((a + Math.PI / 2) / Math.PI * 4) * Math.PI / 4); l.drawImage(m % 2 ? S.f : S.n, -7, -7); l.restore();
+    }
+    puffs(true);
+    const b = C.beat - P.beat;
+    if (P.hits && P.n > 1 && b < 0.17 && !ice) for (let j = 0; j < (P.n > 9 ? 2 : 1); j++) spr('pilebam', Math.floor(b / 0.057), x + (hash(P.hits, j) - 0.5) * R * 1.2, y - 6 - hash(P.hits, j + 7) * R * 0.7);
+    for (let i = 0; i < 5; i++) {   // dust kicked up behind as it rolls
+      const q = (T * 2 + i / 5) % 1, v = Math.hypot(P.vx, P.vy); if (v < 12) break;
+      l.fillStyle = `rgba(218,200,162,${(0.7 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(x - P.vx / v * (R * 0.8 + q * 16) + (hash(i, 3) - 0.5) * R), Math.round(y + 8 - P.vy / v * (R * 0.6 + q * 12) - q * 6), 3, 2);
+    }
+  }
   function drawJinx(s, X, Y) {
     for (const e of s.enemies) {
       if (!(e.jinxT > 0) || e.dead || e.under) continue;
@@ -35155,6 +35483,7 @@ function createRenderer(canvas) {
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
+    if (s.salt && !s.over) saltGround(s, X, Y);   // Просыпанная соль
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometTail(s, X, Y);   // Хвостатая звезда
     if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
     if (s.fork && !s.over) forkGround(s, X, Y);   // Распутье: the three roads
@@ -35348,6 +35677,7 @@ function createRenderer(canvas) {
       const W = s.sword, sn = Math.sin(W.a), own = W.st === 'up' || W.st === 'hold';
       if (!own || !(h.fly || (s.shaft && s.shaft.ride))) actors.push({ swordS: W, x: W.x, y: own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Math.max(0, sn) * W.len) : W.st === 'fly' ? W.y + W.len * 0.4 : W.y });
     }
+    for (const P of s.piles) if (P.st === 'mill') actors.push({ pileP: P, x: P.x, y: P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
     for (const p of s.fernPots) actors.push({ fernP: p, x: p.x, y: p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
@@ -35833,6 +36163,7 @@ function createRenderer(canvas) {
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
       if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
+      if (a.pileP) { drawPile(s, a.pileP, X, Y); continue; }   // Просыпанная соль
       if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
       if (a.mirageD) { drawMirage(s, a.mirageD, X, Y); continue; }
       if (a.beltS) { drawBelt(s, a.beltS, X, Y); continue; }
@@ -35871,6 +36202,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
+      if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
       const sx = X(a.x), sy = Y(a.y);
       if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
@@ -37175,6 +37507,7 @@ function createRenderer(canvas) {
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
+        for (const P of s.piles) light(X(P.x), Y(P.y) - 6, P.r * PPU + 22, P.hits && CONFIG.omen.salt.beat - P.beat < 0.12 ? 0.8 : 0.55);   // Просыпанная соль: blows spark in the dust
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
         for (const p of s.pickups) light(X(p.x), Y(p.y), p.kind === 'chest' ? 26 : p.kind === 'coin' || p.kind === 'potion' ? 10 : 18, p.kind === 'chest' ? 0.85 : 0.5);
@@ -37338,6 +37671,7 @@ function createRenderer(canvas) {
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
+    if (s.salt && !s.over) saltAir(s, X, Y);   // Просыпанная соль
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometStar(s, X, Y);   // Хвостатая звезда
     if (s.zodiac && !s.over) zodiacStars(s, X, Y);   // Созвездие
@@ -37821,6 +38155,14 @@ function createRenderer(canvas) {
           if (t === 0) l.fillRect(gx - 1, gy, 3, 1); else if (t === 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t === 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'pilekick') {   // Просыпанная соль: his boot
+        const k = f.t / f.life, x = X(f.x), y = Y(f.y);
+        for (let i = -2; i <= 2; i++) { const a = Math.atan2(f.dy, f.dx) + i * 0.42, d0 = 4 + k * 14, d1 = d0 + 7 * (1 - k); l.fillStyle = i % 2 ? '#ffd54a' : '#ffffff'; for (let d = d0; d < d1; d += 1) l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); }
+      } else if (f.type === 'pileend') {   // …and they fly apart
+        const k = f.t / f.life, q = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y), R = f.r * PPU, m = 10 + Math.min(8, Math.floor(f.n / 3));
+        for (let rim = 6; rim >= 0; rim -= 6) for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2 + 0.3, d = R * 0.6 + q * (16 + 12 * hash(i, 2)); spr('pilepuff', rim + Math.min(2, Math.floor(k * 3.2)) * 2 + i % 2, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - q * 7, false, false, 1 - k * k); }
+        for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.55, d = R * 0.5 + q * 34; spr('pilebit', i % 2 ? 5 : [2, 0, 3][i >> 1], x + Math.cos(a) * d, y - 6 + Math.sin(a) * d + k * k * 26, i > 2, false, k > 0.7 ? (1 - k) / 0.3 : 1); }
+        if (f.n >= 8) { const big = f.n >= CONFIG.omen.salt.huge, z = Math.round(Math.min(1, k * 4) * 8); l.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4; digits(x, y - R - 18 - z, '×' + f.n, f.t < 0.08 ? '#ffffff' : big ? '#ff9a3c' : '#ffd54a', big ? 3 : 2); l.globalAlpha = 1; }
       } else if (f.type === 'cometmote') {   // Хвостатая звезда: a light goes up from the felled to the star
         const k = f.t / f.life, q = k * k * (3 - 2 * k), x1 = X(s.hero.x), y1 = Y(s.hero.y) + 4 - COMET_UP, x0 = X(f.x), y0 = Y(f.y);
         for (let j = 0; j < 5; j++) { const v = Math.max(0, q - j * 0.05), x = x0 + (x1 - x0) * v, y = y0 + (y1 - y0) * v - Math.sin(v * Math.PI) * 14; l.fillStyle = `rgba(${j ? '150,205,255' : '255,246,200'},${(1 - j * 0.2).toFixed(3)})`; l.fillRect(Math.round(x) - (j ? 0 : 1), Math.round(y) - (j ? 0 : 1), j ? 1 : 3, j ? 1 : 3); }
@@ -41844,6 +42186,19 @@ function createAudio() {
     forkgone: [500, () => { scrape(0.4, 0.02); tone(147, 98, 0.5, 'triangle', 0.018); }],
     forkend: [500, () => { tone(330, 220, 0.3, 'triangle', 0.014); tone(165, 110, 0.35, 'sine', 0.014, 0.05); }],
     forkfree: [500, () => { tone(330, 440, 0.16, 'triangle', 0.011); tone(587, 587, 0.2, 'sine', 0.008, 0.1); }],
+    // Просыпанная соль: his hand in the pouch, the pinch thrown, it patters down; they go for each other; three blows, one more
+    // drawn in, his boot, and they fly apart (many of them: with a whistle and a gong)
+    saltup: [300, () => { for (let i = 0; i < 4; i++) hiss(i * 0.07, 0.05, 'highpass', 5200, 0.012); tone(880, 1175, 0.16, 'sine', 0.006); }],
+    salttoss: [300, () => { hiss(0, 0.3, 'highpass', 4600, 0.02); tone(520, 1040, 0.2, 'triangle', 0.007); }],
+    saltfall: [300, () => { for (let i = 0; i < 7; i++) hiss(i * 0.035, 0.03, 'highpass', 6000 - i * 300, 0.016); tone(311, 294, 0.3, 'square', 0.004, 0.1); tone(330, 311, 0.3, 'square', 0.004, 0.1); }],
+    pilestart: [250, () => { tone(200, 520, 0.16, 'sawtooth', 0.012); tone(150, 60, 0.18, 'square', 0.016, 0.12); hiss(0.1, 0.25, 'lowpass', 900, 0.05); tone(700, 500, 0.12, 'square', 0.005, 0.2); }],
+    pilehit0: [90, () => { tone(190, 70, 0.09, 'square', 0.013); hiss(0, 0.06, 'lowpass', 1400, 0.03); }],
+    pilehit1: [90, () => { tone(260, 90, 0.08, 'square', 0.011); hiss(0, 0.05, 'bandpass', 1800, 0.028); }],
+    pilehit2: [90, () => { tone(150, 60, 0.1, 'triangle', 0.024); tone(620, 480, 0.05, 'square', 0.005, 0.03); }],
+    pilemore: [120, () => { tone(320, 760, 0.1, 'triangle', 0.013); hiss(0.02, 0.07, 'lowpass', 1200, 0.02); }],
+    pilekick: [200, () => { tone(120, 45, 0.16, 'sine', 0.05); tone(300, 900, 0.22, 'triangle', 0.01, 0.03); hiss(0, 0.08, 'lowpass', 800, 0.05); }],
+    pileend: [250, () => { hiss(0, 0.35, 'lowpass', 1100, 0.05); tone(500, 160, 0.3, 'triangle', 0.013); [0.12, 0.2, 0.27].forEach(d => tone(140, 60, 0.07, 'square', 0.008, d)); }],
+    pileendbig: [400, () => { hiss(0, 0.5, 'lowpass', 1000, 0.07); tone(900, 200, 0.55, 'sine', 0.014); [0.14, 0.22, 0.3, 0.37].forEach(d => tone(130, 55, 0.08, 'square', 0.01, d)); tone(196, 194, 0.9, 'triangle', 0.022, 0.34); tone(294, 291, 0.7, 'sine', 0.01, 0.34); }],
     cometup: [500, () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f * 1.01, 0.5 - i * 0.05, 'sine', 0.014, i * 0.09)); tone(2093, 1568, 0.7, 'triangle', 0.004, 0.4); }],   // Хвостатая звезда
     cometmote: [90, () => { tone(1760, 2349, 0.09, 'sine', 0.007); }],
     cometfull: [500, () => { tone(392, 1568, 0.42, 'sine', 0.022); tone(784, 3136, 0.42, 'triangle', 0.006); hiss(0.05, 0.4, 'highpass', 4200, 0.012); }],
@@ -41980,9 +42335,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -44510,6 +44865,7 @@ function heroStats() {
     ...((g.omens || []).includes('lamps') ? [['iOmenLamps', 'Находки из фонарей', String(g.lampFinds || 0), g.lampFinds || 0]] : []),
     ...((g.omens || []).includes('strew') ? [['iOmenStrew', 'Вспышки россыпи', String(g.strewN || 0), g.strewN || 0]] : []),
     ...((g.omens || []).includes('debt') ? [['iOmenDebt', 'Списано с ран', String(Math.round(g.debtCut || 0)), g.debtCut || 0]] : []),
+    ...(g.salt ? [['iOmenSalt', 'Самая большая куча-мала', String(g.pileBest || 0), g.pileN || 0]] : []),
     ...(g.comet ? [['iOmenComet', 'Взмахи хвоста кометы', String(g.cometN || 0), g.cometN || 0]] : []),
     ...((g.omens || []).includes('zodiac') ? [['iOmenZodiac', 'Урон созвездий', fmtNum(Math.round(g.zodDmg || 0)), g.zodN || 0]] : []),
     ...((g.omens || []).includes('fork') ? [['iOmenFork', 'Пройдено дорог', `${g.forkTook || 0} из ${g.forkN || 0}`, g.forkTook || 0]] : []),
@@ -44919,7 +45275,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],

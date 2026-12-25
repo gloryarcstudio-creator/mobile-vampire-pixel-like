@@ -33,6 +33,7 @@ namespace Twilight.Core
         internal Mirage mirageD;
         internal Seine seineS;
         internal Sword swordS;   // Меч-кладенец
+        internal Pile pileP;   // Просыпанная соль
         internal FernPot fernP;   // Цвет папоротника
         internal SalRocket salS;   // Потешные огни
         internal Fork forkS;   // Распутье

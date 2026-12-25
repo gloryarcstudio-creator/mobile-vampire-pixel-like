@@ -515,6 +515,7 @@ namespace Twilight.Core
               if (t == 0) l.fillRect(gx - 1, gy, 3, 1); else if (t == 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t == 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
             }
             l.globalAlpha = 1;
+          } else if (f.type == "pilekick" || f.type == "pileend") { saltFx(f, X, Y);   // Просыпанная соль
           } else if (f.type == "cometmote") {   // Хвостатая звезда: a light goes up from the felled to the star
             cometMote(s, f, X, Y);
           } else if (f.type == "zodiac") {   // Созвездие: the figure flares white-blue, star dust rises inside it, a ray stands up at each star

@@ -55,7 +55,7 @@ namespace Twilight.Core
           s.events.Add("toyburst");
         }
         // whom her whirl strikes: a plain foe in the open
-        static bool toyHits(Foe o) => !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !T(o.illusion) && !o.under && o.thrall == null && !o.calm && !T(o.hurl) && !T(o.net) && o.bub == null;
+        static bool toyHits(Foe o) => !o.dead && !o.boss && !o.elite && !o.prop && !o.sleep && !T(o.illusion) && !o.under && o.thrall == null && !o.calm && !T(o.hurl) && !T(o.net) && !(o.pile > 0) && o.bub == null;
         // which way (of 16) the most of them stand; she stays on the screen
         static double toyAim(Game s, Foe e, TraitDef Tr)
         {

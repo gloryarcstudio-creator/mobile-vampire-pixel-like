@@ -853,7 +853,7 @@ namespace Twilight.Core
           if (S == null || S.L < 2 || h.fly != null || !(h.hp > 0)) return;
           double x0 = Min(S.x, S.x + S.ux * S.L) - 12, x1 = Max(S.x, S.x + S.ux * S.L) + 12, y0 = Min(S.y, S.y + S.uy * S.L) - 12, y1 = Max(S.y, S.y + S.uy * S.L) + 12;
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
-            if (e.dead || e.prop || e.sleep || T(e.illusion) || e.under || e.hurl != null || e.lasso != null || e.bub != null || e.net || e.riseT > 0) continue;
+            if (e.dead || e.prop || e.sleep || T(e.illusion) || e.under || e.hurl != null || e.lasso != null || e.bub != null || e.net || e.pile > 0 || e.riseT > 0) continue;
             var def = ENEMIES[e.type]; double fy = e.y + e.r * 0.6;
             if (T(def.@float) || T(def.wobble) || T(def.ghost) || T(def.dive) || e.x < x0 || e.x > x1 || fy < y0 || fy > y1) continue;   // bats, gnats and spirits have no feet on the ground
             if (!onShade(S, e.x, fy, e.r * 0.4)) continue;

@@ -8244,6 +8244,40 @@ function mkCometStar(f) {
   PF.px(p, 9, 9, '#ffffff'); PF.px(p, 10, 9, '#ffffff'); PF.px(p, 9, 10, '#ffffff');
   return p;
 }
+// Просыпанная соль. Dust of the free-for-all: three sizes, two shapes of each; then (6 on) the dark rim to lay under each, so that
+// many together make one cloud
+const BRAWL = ['#a88c68', '#ccb48c', '#e8d8b4', '#fbf5e2'];
+function mkPilePuff(f) {
+  const rim = f > 5, i = f % 6, r = [9, 7, 5][i >> 1] + (rim ? 1.1 : 0), p = PF.create(25, 23), m = i % 2 ? -1 : 1, x = 12.5, y = 11.5, col = rim ? ['#4a3830'] : BRAWL;
+  const lump = (dx, dy, k, bias) => PF.ellipse(p, x + m * dx * r, y + dy * r, r * k + (rim ? 0.4 : 0), r * k * 0.94 + (rim ? 0.4 : 0), col, { rim: false, bias, contrast: 0.55 });
+  lump(0.52, 0.3, 0.52, 0.42); lump(-0.5, 0.34, 0.5, 0.42); lump(0, 0, 0.74, 0.56); lump(0.3, -0.42, 0.4, 0.7);
+  return p;
+}
+// what sticks out of it, pointing up: a green fist, a bony hand, a boot, a club, a tail, a star; and a red vein that stands out over an angry head
+function mkPileBit(f) {
+  const p = PF.create(15, 15), G = ['#2c4a22', '#4f7a34', '#86b054', '#c2dc86'], N = ['#6a6050', '#b8ab90', '#e8dfc6', '#ffffff'], W = ['#3a2416', '#6a4426', '#96683a', '#c89a5e'];
+  if (f === 0) { PF.capsule(p, 7.5, 14, 7.5, 7, 1.7, 1.9, G); PF.ellipse(p, 7.5, 5, 3.6, 3.2, G, { bias: 0.5 }); for (const x of [5, 7, 9]) PF.px(p, x, 3, G[0]); PF.px(p, 10, 6, G[0]); }
+  else if (f === 1) { PF.capsule(p, 7.5, 14, 7.5, 8, 1.1, 1.1, N); PF.ellipse(p, 7.5, 6.6, 2.4, 1.8, N); for (const [x, y] of [[5, 2], [7, 1], [9, 2]]) PF.line(p, x, y, x, 5, N[2]); PF.px(p, 11, 5, N[2]); PF.px(p, 10, 6, N[2]); }
+  else if (f === 2) { PF.capsule(p, 7, 14, 7, 6, 1.8, 2, ['#3c3660', '#5a528c', '#8078b8']); PF.capsule(p, 6.6, 4.2, 11, 3.4, 2.3, 1.7, W); PF.line(p, 5, 1, 11, 1, W[0]); }
+  else if (f === 3) { PF.capsule(p, 7, 14, 8, 4.4, 1, 2.8, W); PF.px(p, 7, 3, W[3]); PF.px(p, 10, 5, N[1]); PF.px(p, 6, 6, N[1]); }
+  else if (f === 4) { for (const [x, y] of [[7, 14], [6, 12], [6, 10], [7, 8], [8, 6], [8, 4]]) PF.ellipse(p, x + 0.5, y, 1.3, 1.5, ['#5a2a3a', '#9a4a5a', '#d88a8a']); PF.poly(p, [[8.5, 0], [11, 4.4], [6, 4.4]], ['#9a4a5a', '#d88a8a']); }
+  else if (f === 5) PF.poly(p, starPts(7.5, 7.5, 6, 2.6, 5, -Math.PI / 2), ['#c88a1a', '#ffd84a', '#fff6b8'], { bias: 0.55, rim: false });
+  else for (const [i, j] of [[3, 0], [3, 1], [3, 2], [2, 3], [1, 3], [0, 3]]) for (const mx of [0, 1]) for (const my of [0, 1]) { const x = 3 + (mx ? 8 - i : i), y = 3 + (my ? 8 - j : j); PF.px(p, x, y, '#ff4a3a'); }   // the vein of a temper lost
+  return PF.outline(p, { color: '#1e1420' });
+}
+function mkPileBam(f) {   // a blow told: a burst with a white heart, large at once and gone
+  const p = PF.create(27, 27), r = [12.5, 11, 8.5][f], c = 13.5;
+  PF.poly(p, starPts(c, c, r, r * 0.5, 9, f * 0.35), ['#b03018']);
+  PF.poly(p, starPts(c, c, r * 0.82, r * 0.42, 9, f * 0.35), ['#ffb42a']);
+  if (f < 2) PF.poly(p, starPts(c, c, r * 0.58, r * 0.32, 9, f * 0.35), ['#fffbe0']);
+  return p;
+}
+function mkSaltPinch() {   // a pinch of salt in the air
+  const p = PF.create(9, 8);
+  PF.ellipse(p, 4.5, 4.2, 3, 2.4, ['#8fa0c8', '#d6e2f6', '#ffffff'], { bias: 0.6 });
+  for (const [x, y] of [[1, 1], [7, 1], [4, 0], [1, 6], [8, 5]]) PF.px(p, x, y, '#ffffff');
+  return p;
+}
 // Отсрочка: the bill for a wound, a strip of parchment curled at the top with four lines of ink and a red wax seal; `f` lines
 // are struck off already (none left at 4: the seal has turned green)
 const BILL = ['#7a5a34', '#c9a870', '#ecd9a8', '#fff4d2'];
@@ -9186,6 +9220,7 @@ const SPRITES = {
   chalk:    { n: 1, make: () => mkChalk() },
   zodStar:  { n: 4, make: mkZodStar },
   cometStar: { n: 4, make: mkCometStar },
+  pilepuff: { n: 12, make: mkPilePuff }, pilebit: { n: 7, make: mkPileBit }, pilebam: { n: 3, make: mkPileBam }, saltpinch: { n: 1, make: mkSaltPinch },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
   fern:      { n: 2, make: mkFern },
@@ -9502,6 +9537,12 @@ Object.assign(ICON_MAKERS, {
     for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
     PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
     for (const [x, y, c] of [[7, 9, 0], [9, 9, 0], [7, 11, 1], [8, 11, 1], [9, 11, 1], [7, 13, 2], [9, 13, 2]]) PF.px(p, x, y, ['#c02a20', '#a86a10', '#1f7a3a'][c]); },
+  iOmenSalt: p => { omenSky(p);   // Просыпанная соль: a salt cellar lying on its side, the salt run out of it, two sparks of a quarrel over it
+    PF.box(p, 8, 7, 6, 6, ['#3a2416', '#7a4a24', '#b87a3c', '#e8b468'], { r: 2 });
+    for (let y = 8; y <= 12; y++) PF.px(p, 8, y, y % 2 ? '#e8b468' : '#7a4a24');
+    for (const [y, a, b] of [[9, 6, 7], [10, 5, 7], [11, 3, 7], [12, 2, 8], [13, 2, 9]]) for (let x = a; x <= b; x++) PF.px(p, x, y, y === 13 || x === b ? '#b8c8ea' : '#ffffff');
+    PF.px(p, 1, 11, '#ffffff'); PF.px(p, 3, 9, '#d6e2f6'); PF.px(p, 1, 13, '#d6e2f6');
+    for (const [x, y] of [[4, 4], [10, 3]]) { for (const [i, j] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) PF.px(p, x + i, y + j, '#ff5a3a'); PF.px(p, x, y, '#ffe08a'); } },
   iOmenCat: p => { omenSky(p);   // Чёрная кошка: a black cat sitting against a full moon, yellow eyes, her tail curled round her paws
     PF.ellipse(p, 8.4, 7, 4.4, 4.4, ['#b8a878', '#e0d4a4', '#fff4cc'], { bias: 0.6, rim: false });
     const K = '#08060c';

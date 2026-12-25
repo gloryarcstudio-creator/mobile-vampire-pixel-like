@@ -142,6 +142,7 @@ namespace Twilight.Core
           if (v != null && v.st == "sway") { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (@out ??= new List<LureSpot>()).Add(v); }
           var b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
           if (b != null && b.st == "lie" && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (@out ??= new List<LureSpot>()).Add(b); }
+          foreach (var P in s.piles) if (P.st == "mill" && !P.dead) { P.lureR = CONFIG.omen.salt.call; P.pull = 1; P.stop = 1; P.brawl = true; P.lured = 0; (@out ??= new List<LureSpot>()).Add(P); }   // Просыпанная соль: everyone wants to join a brawl, even the shooters
           return @out;
         }
         // the rune that draws this foe, if any: plain walkers only (not guardians, casters, burrowers, nor anyone mid-charge)
@@ -283,9 +284,10 @@ namespace Twilight.Core
         }
         internal static LureSpot lureOf(Game s, Foe e, EnemyDef def, List<LureSpot> lures)
         {
-          if (!T(lures) || e.boss || T(e.state) || T(def.ranged) || T(def.lob) || T(def.sap) || T(def.siege) || T(def.rank) || T(def.lens) || T(def.jet) || T(def.skate) || T(def.prowl) || T(def.hear) || T(def.gaze) || T(def.jab) || T(def.rides) || T(def.burrow) || T(def.raise) || T(def.roll) || T(def.hook) || T(def.muck) || T(def.ring) || T(def.blow) || T(def.lord) || def.thief) return null;
+          if (!T(lures) || e.boss || T(e.state) || T(def.lob) || T(def.sap) || T(def.siege) || T(def.rank) || T(def.lens) || T(def.jet) || T(def.skate) || T(def.prowl) || T(def.hear) || T(def.gaze) || T(def.jab) || T(def.rides) || T(def.burrow) || T(def.raise) || T(def.roll) || T(def.hook) || T(def.muck) || T(def.ring) || T(def.blow) || T(def.lord) || def.thief) return null;
           LureSpot best = null; double bd = Infinity;
           for (var (l_p, i_p) = (lures, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p];
+            if (T(def.ranged) && !p.brawl) continue;   // a shooter keeps his distance from any other bait
             var dx = p.x - e.x; var dy = p.y - e.y; var d2 = dx * dx + dy * dy;
             if (d2 < bd && d2 < p.lureR * p.lureR) { bd = d2; best = p; }
           }

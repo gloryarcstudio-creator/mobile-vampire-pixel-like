@@ -7438,6 +7438,33 @@ const META = {
     zodT.off.ev === '' && zodT.off.hit === '000000' && !zodT.off.err && zodT.on.early === 0 && zodT.on.first === 1 && zodT.on.soon === 1 && zodT.on.near === 1 && zodT.on.far === 1 && zodT.on.two === 2 && zodT.on.saved === 2
       && zodT.on.four === 4 && zodT.on.five === 5 && zodT.on.shut && zodT.on.wait === 1000 && zodT.on.hit === '111001' && zodT.on.rest === 2 && zodT.on.gems === '2/2' && zodT.on.fx && zodT.on.n === '0,1,5,4' && zodT.on.next === 1
       && zodT.on.lives === 1 && zodT.on.gone === 0 && zodT.on.ev === 'zodstar1 zodstar2 zodstar3 zodstar4 zodshut zodflare zodstar1' && zodT.icon && zodT.star === 17 && !zodT.on.err, JSON.stringify(zodT));
+  // Просыпанная соль, the twenty-seventh omen: 2 s after it is taken three foes behind the hero's back are not worth a pinch, a
+  // fourth is; 0.72 s later the salt falls on all four (neither on the elite and the guardian among them nor on the one before
+  // him: the elite and the guardian get 0.3 of a blow from each of the four instead), 0.5 s after that they are at it. A blow each for all four every 0.35 s; a shaman 90 off turns from the hero to them; a fifth comes running and is taken in; a
+  // saved run keeps it; the hero runs into it, is not bitten, and it rolls on; its time up, all lie dazed and are free
+  const saltT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.omen.salt;
+    const run = on => {
+      const g = createGame(11, {}), h = g.hero, r = { err: '' }, ev = [];
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.omenN = 9; g.xpNext = 1e9; h.dirX = 1; h.dirY = 0; h.hp = h.maxHp = 1000;
+      if (on) { g.omenOffer = ['salt']; takeOmen(g, 0); } g.stats.crit = -1;
+      const step = (n, x = 0) => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y: 0 }); g.stats.crit = -1; ev.push(...g.events.filter(v => /^salt|^pile(?!hit)/.test(v))); } };
+      const put = (x, y, type = 'skeleton') => { const e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.speed = 0; e.dmg = 5; e.hp = e.maxHp = 1000; return e; };
+      const see = () => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } }, till = (v, m = 200) => { let k = 0; while (!ev.includes(v) && k++ < m) step(1); return k; };
+      const four = [put(-60, -8), put(-70, 4), put(-52, 6)], el = put(-60, 10), big = put(-58, 18, 'golem'), front = put(60, 0), P = () => g.piles[0]; el.elite = true; big.boss = true;
+      step(200); r.three = ev.length; four.push(put(-66, -4)); r.up = till('saltup'); see(); r.toss = till('salttoss'); see(); r.fall = till('saltfall'); see(); r.start = till('pilestart'); see();
+      r.who = [...four, el, big, front].map(e => +!!e.pile).join(''); const D = 3 * (1 + 0.08 * 3) * enemyHpMul(g); step(24); see(); r.blow = four.map(e => +(Math.abs(1000 - e.hp - D) <= D * 0.12 + 0.6)).join('') + '/' + (front.hp === 1000); r.big = [el, big].map(e => +((1000 - e.hp) / D / 4).toFixed(1)).join(); el.dead = big.dead = true;
+      const w = put((P() ? P().x : h.x - 60) - h.x, (P() ? P().y : h.y) - h.y - 90, 'shaman'); w.speed = 40; const wx = w.x, wy = w.y; step(6); r.call = [Math.round((w.x - wx) * 10), +(w.y - wy > 1)].join(); w.dead = true;
+      const five = put((P() ? P().x : h.x - 60) - h.x, (P() ? P().y : h.y) - h.y + 45); five.speed = 30; step(100); five.speed = 0; see(); r.more = [+!!five.pile, P() ? P().n : 0].join(); r.saved = (o => o.piles.length ? o.piles[0].n + '/' + o.enemies.filter(e => e.pile).length : '')(loadRun(saveRun(g)));
+      front.dead = true; if (P()) { h.x = P().x - 28; h.y = P().y; } h.hp = 1000; step(12, 1); r.kick = [g.pileKicks, +!!(P() && P().vx > 90)].join(); see(); const hp = h.hp; step(6); r.bite = h.hp === hp && h.hp === 1000; h.x -= 60;
+      till('pileend', 600); see(); r.end = [g.piles.length, ...[...four, five].map(e => +(!e.pile && e.dazeT > 0.8))].join(''); step(8); see(); r.ev = ev.filter((v, i) => v !== ev[i - 1]).join(' '); r.best = g.pileBest;
+      return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenSalt', 2)), puff: S.renderer.sprite('pilepuff', 0).width, bit: S.renderer.sprite('pilebit', 6).width };
+  });
+  check('Просыпанная соль: щепотка летит за спину, когда там четверо; они ссорятся и сцепляются в кучу-малу, бьют друг друга, катятся и затягивают новых, а шаман по соседству идёт к ним, не к герою; толкнёшь её — катится дальше и не кусает; элиту и стража бьют всей кучей; потом все лежат оглушённые; без знамения ничего',
+    JSON.stringify(saltT) === '{"off":{"err":"","three":0,"up":201,"toss":201,"fall":201,"start":201,"who":"0000000","blow":"0000/true","big":"0,0","call":"22,1","more":"0,0","saved":"","kick":"0,0","bite":true,"end":"000000","ev":"","best":0},"on":{"err":"","three":0,"up":5,"toss":25,"fall":20,"start":31,"who":"1111000","blow":"1111/true","big":"0.3,0.3","call":"0,1","more":"1,5","saved":"5/5","kick":"1,1","bite":true,"end":"011111","ev":"saltup salttoss saltfall pilestart pilemore pilekick pileend","best":5},"icon":true,"puff":25,"bit":15}', JSON.stringify(saltT));
   // Хвостатая звезда, the twenty-sixth omen: her tail starts behind the hero and turns a quarter in 10 s; a blow on a foe in its
   // light is half as strong again (a guardian a quarter), one beside it is not. Fifty foes felled there (one felled outside does
   // not count), and 0.45 s later the tail goes right round in 1.1 s: eight foes all about him are struck once each and thrown

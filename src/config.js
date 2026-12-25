@@ -894,6 +894,23 @@ const CONFIG = {
           // tail right round him in `whip` s: everyone the tail passes takes `dmg` × might × the night's toll and is thrown off
           // (`kb`). Then it turns the other way, and for `rest` s no foe counts
           comet: { turn: 40, half: 0.7, reach: 190, might: 0.5, boss: 0.5, need: 50, flare: 0.45, whip: 1.1, dmg: 18, kb: 170, rest: 4 },
+          // Просыпанная соль (spilt salt brings a quarrel): `every` s apart (the first `first` s after the omen), the hero throws
+          // a pinch of salt over his left shoulder: at the thickest knot of plain foes behind him (within `reach`, no further than
+          // `side` rad from the line `turn` rad to the left of straight behind, `edge` in from the rim of the screen), once there
+          // are `need` of them within `r`: `wind` s to reach for it, `fly` s in the air. Those it falls on glare at each other for
+          // `spat` s and close in a free-for-all that tumbles after the hero (`rush`) till it is `near` him, then rolls (`speed`)
+          // at the nearest plain foe within `seek` (none bigger than `big`) and takes in all it meets, `most` at most; plain
+          // walkers and shooters within `call` drop the hero and run to join the brawl, biting nobody on their way; as it begins
+          // the spells in their hands and their shots in the air go out as far as `call`. An elite or a guardian within `hunt` is
+          // what it rolls at first (`rush`; not if the hero is further off than that), and whichever of them it touches gets
+          // `fist` of a blow from each one in it. Its size `r0` + `grow` × √(how many). Every `beat` s each one in it gets `dmg` +
+          // `each` of it for every other (`count` counted at most) × the foes' health growth. They bite nobody meanwhile. It lasts
+          // `life` s, `more` for each newcomer, never over `cap`, and ends early when for `wait` s there were not two in it to
+          // fight, or it is `lost` behind: they fly apart (`kb`) and lie dazed `daze` s. The hero running into it (within `boot`)
+          // kicks it on: `push` fast for `roll` s, `kick` s more to live, once in `rest` s. `again`: the wait when the salt fell
+          // on nobody. One brawl at a time
+          salt: { first: 2, every: 10, again: 3, need: 4, reach: 105, edge: 24, turn: 0.35, side: 1.35, r: 28, wind: 0.4, fly: 0.32, spat: 0.5, big: 10, speed: 34, seek: 80, hunt: 110, near: 50, rush: 70, wait: 4, fist: 0.3, call: 160, most: 40, r0: 8, grow: 2.1, squash: 0.75,
+                  beat: 0.35, dmg: 3, each: 0.08, count: 12, life: 5, more: 0.3, cap: 9, lost: 260, kb: 90, daze: 1, boot: 6, push: 150, roll: 0.9, kick: 0.6, rest: 1, huge: 12 },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -2693,6 +2710,7 @@ const OMENS = {
   zodiac: { name: 'Созвездие', icon: 'iOmenZodiac', text: 'Раз в 1,5 секунды сражённый враг оставляет звезду. Пятая замыкает созвездие: оно вспыхивает, ранит всех внутри и отдаёт тебе все кристаллы из него' },
   fork:  { name: 'Распутье', icon: 'iOmenFork', text: 'Раз в 45 секунд впереди встаёт камень и три дороги. К мечу: урон +50% на 20 секунд за 12% здоровья. К монетам: клад и толпа врагов. К сердцу: +30 здоровья, но 10 секунд удары слабее' },
   comet: { name: 'Хвостатая звезда', icon: 'iOmenComet', text: 'Над тобой встаёт комета, её хвост медленно метёт поле по кругу. В его свете удары по врагам сильнее на 50%. Срази там 50 врагов, и звезда хлестнёт хвостом вокруг тебя' },
+  salt:  { name: 'Просыпанная соль', icon: 'iOmenSalt', text: 'Раз в 10 секунд бросаешь соль через левое плечо: враги сцепляются в кучу-малу, и она катится следом. Все вокруг, даже шаманы, забывают о тебе и бегут в драку. Элиту куча лупит всей толпой' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 

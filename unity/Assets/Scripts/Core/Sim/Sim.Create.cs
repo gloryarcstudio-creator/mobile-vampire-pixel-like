@@ -500,6 +500,7 @@ namespace Twilight.Core
                 strewFoes = 0,
                 strewKills = 0,
                 fork = null, forkAt = 0, forkMight = 0, forkWeak = 0, forkN = 0, forkTook = 0, forkM = 0, forkG = 0, forkH = 0, forkToll = 0, forkHeal = 0, forkCoins = 0, forkHot = 0,
+                salt = null, piles = new List<Pile>(), pileSeq = 0, saltN = 0, saltMiss = 0, saltTook = 0, pileN = 0, pileIn = 0, pileKills = 0, pileKicks = 0, pileBest = 0, pileDmg = 0, pileBig = 0, pileFelled = 0, pileShots = 0, pileSnd = -9,
                 comet = null, cometN = 0, cometFelled = 0, cometHits = 0, cometKills = 0, cometBest = 0, cometLit = 0, cometBlows = 0,
                 zodiac = null, zodN = 0, zodStars = 0, zodHits = 0, zodKills = 0, zodDmg = 0, zodBest = 0, zodGems = 0,
                 debt = null, debtN = 0, debtSum = 0, debtCut = 0, debtPaid = 0, debtHalves = 0, debtCalled = 0,
