@@ -75,7 +75,7 @@ namespace Twilight.Core
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
                 // enemies left far behind wrap around to the front
-                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && (Abs(dx) > farX || Abs(dy) > farY))
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && (Abs(dx) > farX || Abs(dy) > farY))
                 {   // (a statue head stays put)
                     e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
                     dx = h.x - e.x; dy = h.y - e.y;
@@ -145,6 +145,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jab) && T(e.state)) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.elk) && T(e.state)) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rank) && T(e.state)) { e.state = null; e.ckA = 0; e.rankCd = def.rank.every; }   // a stone tower scared off, lost or charmed leaves its line
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.mime) && T(e.state)) { e.state = null; e.mimeCd = def.mime.every; }   // a crystal dancer scared off, lost or charmed forgets the dance
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.toss) && e.state == "wind") { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rides) && T(e.state)) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
                 if (T(e.den) && !packLed(leads, e.den)) packLeave(e);   // its leader is gone
@@ -226,6 +227,11 @@ namespace Twilight.Core
                 {
                     (vx, vy) = castleAct(s, e, dt, spd, slow);
                     if (e.dead) continue;   // split against another tower
+                }
+                else if (T(def.mime))
+                {
+                    (vx, vy) = mimeAct(s, e, dt, dx, dy, d, vx, vy, slow);
+                    if (e.dead) continue;   // shattered
                 }
                 else if (T(def.siege)) (vx, vy) = arbalistAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.lens)) (vx, vy) = lensmanAct(s, e, dt, dx, dy, d, spd);
@@ -391,7 +397,7 @@ namespace Twilight.Core
                     for (int j = 0; j < a.Count; j++)
                     {
                         var o = a[j];
-                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || o.net || o.pile > 0 || (T(e.chain) && o.chain == e.chain) || (e.state == "swarm") != (o.state == "swarm")) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
+                        if (o == e || o.prop || o.sleep || T(o.illusion) || o.hurl != null || o.lasso != null || o.bub != null || o.net || o.pile > 0 || (T(e.chain) && o.chain == e.chain) || e.state == "mime" || o.state == "mime" || (e.state == "swarm") != (o.state == "swarm")) continue;   // a crawler's parts don't shove each other; a double is haze; a thrown foe is up in the air, and so is a swarm
                         double ox = e.x - o.x, oy = e.y - o.y;
                         double rr = e.r + o.r - 1;
                         double dd = ox * ox + oy * oy;

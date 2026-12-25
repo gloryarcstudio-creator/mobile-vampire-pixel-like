@@ -290,7 +290,7 @@ function createRenderer(canvas) {
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
   const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', bloater: 'scorch', imp: 'scorch', ashgolem: 'scorch',
-    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', castle: 'rubble', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
+    frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', mime: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', castle: 'rubble', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
   function chunksOf(name) {   // the sprite cut into small blocks that have something in them
     if (chunkCache[name]) return chunkCache[name];
@@ -761,6 +761,38 @@ function createRenderer(canvas) {
       g.fillStyle = 'rgba(150,215,255,0.6)'; g.fillRect(0, 0, c.width, c.height);
       g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(0, 0, c.width, Math.ceil(c.height * 0.3));
       iceCache.set(img, c);
+    }
+    return c;
+  }
+
+  // Передразница in the dance: the hero's own picture gone to rose quartz, lit from above, a glint slanting across it
+  const glassCache = new WeakMap(), roseCache = new WeakMap();
+  function roseOf(img) {   // its outline, all of one bright rose
+    let c = roseCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffb4e0'; g.fillRect(0, 0, c.width, c.height);
+      roseCache.set(img, c);
+    }
+    return c;
+  }
+  function glassy(img) {
+    let c = glassCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'), b = document.createElement('canvas'), q = b.getContext('2d');
+      b.width = img.width; b.height = img.height;
+      q.drawImage(img, 0, 0);
+      q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(0,0,0,0.4)'; q.fillRect(0, 0, b.width, b.height);   // his colours sink…
+      q.globalCompositeOperation = 'lighter'; q.fillStyle = 'rgb(138,10,92)'; q.fillRect(0, 0, b.width, b.height);   // …into rose light
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-in'; g.drawImage(b, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 0, c.width, Math.ceil(c.height * 0.4));
+      g.fillStyle = 'rgba(70,14,92,0.34)'; g.fillRect(0, Math.ceil(c.height * 0.7), c.width, c.height);
+      g.fillStyle = 'rgba(255,255,255,0.4)'; for (let y = 0; y < c.height; y++) g.fillRect(Math.round(c.width * 0.72 - y * 0.45), y, 2, 1);
+      glassCache.set(img, c);
     }
     return c;
   }
@@ -2582,6 +2614,88 @@ function createRenderer(canvas) {
         l.globalAlpha = al * 0.35; l.fillStyle = light ? '#ffffff' : '#120a1c';   // a bevel, so that each reads as a slab
         l.fillRect(px, py, w, 1); l.fillRect(px, py, 1, hh);
       }
+    }
+    l.globalAlpha = 1;
+  }
+
+  // Передразница (ENEMIES.mime.mime). On the floor: the line she is his reflection across, brightest where he is, and a thread of
+  // sparks from each of the two to it; it blushes red when he is about to step on it
+  const MIME_HUE = ['#ffffff', '#ffd0e6', '#8ff0ff', '#ffd0e6'], MIME_CRACKS = [[-1, -6, 2, 3], [2, -2, -2, 3], [-3, 1, 2, 3], [1, 4, -2, 3], [-2, -3, -2, 4], [3, -7, -1, 4], [0, 0, 3, 4], [-3, 6, 2, 3]];
+  function mimeLineOn(s, e, X, Y) {
+    const K = ENEMIES[e.type].mime, h = s.hero, bow = e.state === 'mimebow', k = bow ? 1 - e.stateT / K.bow : 1;
+    if (!bow && e.state !== 'mime') return;
+    const off = (h.x - e.mx) * e.mnx + (h.y - e.my) * e.mny, cx = X(h.x - off * e.mnx), cy = Y(h.y - off * e.mny) + 10, tx = -e.mny, ty = e.mnx, half = Math.round(74 * Math.min(1, k * 1.4) * PPU / 4);
+    const end = !bow && e.stateT < 1.5 && Math.floor(s.t * 10) % 2 ? 0.45 : 1, hot = !bow && off < 20 ? 1 - off / 20 : 0;
+    for (let i = -half; i <= half; i++) {
+      const u = Math.abs(i) / (half + 1), x = Math.round(cx + tx * i * 4), y = Math.round(cy + ty * i * 4), al = (1 - u * u) * (bow ? 0.4 + 0.4 * k : 0.95) * end * (0.8 + 0.2 * Math.sin(s.t * 6 - Math.abs(i) * 0.7));
+      if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+      l.globalAlpha = al * 0.7; l.fillStyle = '#5a1c5c'; l.fillRect(x - 1, y - 1, 5, 5);
+      l.globalAlpha = al; l.fillStyle = hot > 0.25 && i % 2 ? '#ff5a6a' : MIME_HUE[((i % 4) + 4) % 4]; l.fillRect(x, y, 3, 3);
+      if (i % 5 === 0) for (const e2 of [-1, 1]) {   // a pattern, the same on both sides
+        const px = x + Math.round(e.mnx * e2 * 5), py = y + Math.round(e.mny * e2 * 5);
+        l.fillStyle = '#ffd0e6'; l.fillRect(px, py - 1, 1, 3); l.fillRect(px - 1, py, 3, 1);
+      }
+    }
+    if (!bow) for (const [ox, oy] of [[h.x, h.y], [e.x, e.y]]) {   // and the threads
+      const x0 = X(ox), y0 = Y(oy) + 10, dx = cx - x0, dy = cy - y0, n = Math.floor(Math.hypot(dx, dy) / 6);
+      l.fillStyle = '#ffd0e6';
+      for (let i = 0; i < n; i++) { const q = (i + (s.t * 2) % 1) / n; l.globalAlpha = 0.6 * end * Math.min(1, q * 3) * (0.4 + 0.6 * q); l.fillRect(Math.round(x0 + dx * q), Math.round(y0 + dy * q), 1, 1); }
+    }
+    l.globalAlpha = 1;
+  }
+  // in the dance: his picture in crystal, cracking as she cuts; splinters whirl about her, fast when she moves; over her head as many
+  // beads as it takes to break her
+  function mimeTwin(s, a, sx, sy) {
+    const K = ENEMIES[a.type].mime, h = s.hero, list = SP[heroSprite(s)], fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, sp = list[fr % list.length];
+    const turn = 1 - 2 * a.mnx * a.mnx, fl = Math.abs(turn) < 0.2 ? h.facing < 0 : h.facing * turn < 0, img = glassy(fl ? sp.f : sp.n), wh = fl ? sp.wf : sp.wn, x = Math.round(sx - sp.w / 2), y = Math.round(sy - sp.h / 2), age = K.dur - a.stateT, run = a.mimeV >= K.min;
+    glow(sx, sy, 22, 'rgba(255,120,200,A)', 0.34 + 0.08 * Math.sin(s.t * 6));
+    if (run) for (const [o, al] of [[14, 0.22], [7, 0.4]]) { l.globalAlpha = al; l.drawImage(roseOf(wh), Math.round(x - a.cdx * o), Math.round(y - a.cdy * o)); }
+    const R = (a.r + 3) * PPU, w = s.t * (run ? 13 : 3), blade = front => {
+      for (let i = 0; i < 4; i++) {
+        const b = w + i * Math.PI / 2, c = Math.cos(b), n = Math.sin(b); if ((n > 0) !== front) continue;
+        const bx = sx + c * R, by = sy + 3 + n * R * 0.55;
+        for (let j = -3; j <= 3; j++) { l.globalAlpha = (run ? 1 : 0.6) * (1 - Math.abs(j) * 0.12); l.fillStyle = j > 1 ? '#ffffff' : j > -2 ? '#ffd0e6' : '#bb5aa8'; l.fillRect(Math.round(bx - n * j), Math.round(by + c * j * 0.55), 2, Math.abs(j) < 2 ? 2 : 1); }
+      }
+    };
+    blade(false);
+    const rim = roseOf(wh);
+    l.globalAlpha = 0.85; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) l.drawImage(rim, x + ox, y + oy);
+    l.globalAlpha = 1; l.drawImage(img, x, y);
+    const fl2 = Math.max(age < 0.22 ? 1 - age / 0.22 : 0, a.flash > 0 ? 0.55 : 0);
+    if (fl2 > 0) { l.globalAlpha = fl2; l.drawImage(wh, x, y); }
+    l.globalAlpha = 1;
+    for (let i = 0; i < Math.min(MIME_CRACKS.length, a.mimeK); i++) {
+      const [cx, cy, d, n] = MIME_CRACKS[i];
+      for (let j = 0; j < n; j++) { const px = Math.round(sx + cx + (j % 2 ? d * 0.5 : 0) + j * Math.sign(d) * 0.6), py = Math.round(sy + cy + j); l.fillStyle = '#5a1c5c'; l.fillRect(px + 1, py, 1, 1); l.fillStyle = '#ffffff'; l.fillRect(px, py, 1, 1); }
+    }
+    blade(true);
+    if (a.shardT < K.shard.tell) {   // a splinter coming out between her palms, towards him
+      const k = 1 - a.shardT / K.shard.tell, gx = sx + a.mnx * 10, gy = sy + a.mny * 10;
+      l.globalCompositeOperation = 'lighter'; glow(gx, gy, 3 + 6 * k, 'rgba(255,190,230,A)', 0.4 + 0.5 * k); l.globalCompositeOperation = 'source-over';
+      glassShard(gx, gy, a.mnx, a.mny, 3 + 5 * k);
+    }
+    l.globalAlpha = 1;
+    for (let i = 0; i < K.need; i++) { const px = Math.round(sx - K.need * 1.5 + i * 3), py = y - 6; l.fillStyle = '#2a0c34'; l.fillRect(px - 1, py - 1, 4, 4); l.fillStyle = i < a.mimeK ? '#ffffff' : '#a8508e'; l.fillRect(px, py, 2, 2); }
+  }
+  function glassShard(x, y, ux, uy, len) {   // a splinter of rose quartz flying point first
+    for (let i = -len; i <= len; i++) {
+      const u = i / len, w = Math.round((1 - Math.abs(u - 0.2)) * 2.4);
+      l.fillStyle = u > 0.6 ? '#ffffff' : u > -0.2 ? '#ffd0e6' : '#ee98cc'; for (let j = -w; j <= w; j += 1) l.fillRect(Math.round(x + ux * i * 0.8 - uy * j * 0.7), Math.round(y + uy * i * 0.8 + ux * j * 0.7), 1, 1);
+    }
+  }
+  function mimeCutFx(f, X, Y) {   // a stroke across the foe she ran through, splinters off it
+    const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), c = Math.cos(f.a + 0.5), n = Math.sin(f.a + 0.5), L = 5 + 9 * Math.min(1, k * 3);
+    for (let i = -L; i <= L; i++) { l.globalAlpha = (1 - k) * (1 - Math.abs(i) / (L + 1)); l.fillStyle = Math.abs(i) < L * 0.5 ? '#ffffff' : '#ffb0dc'; l.fillRect(Math.round(cx + c * i), Math.round(cy + n * i), 2, 2); }
+    for (let i = 0; i < 4; i++) { const a = hash(i, 51 + f.n) * Math.PI * 2, v = 6 + 12 * hash(i, 53); l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#8ff0ff' : '#ffd0e6'; l.fillRect(Math.round(cx + Math.cos(a) * v * k), Math.round(cy + Math.sin(a) * v * k + 8 * k * k), 1, 2); }
+    l.globalAlpha = 1;
+  }
+  function mimeBurstFx(f, X, Y) {   // she shatters: a ring runs out, splinters fly to its edge and drop
+    const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), cx = X(f.x), cy = Y(f.y), R = f.r * PPU;
+    if (k < 0.35) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, 34, 'rgba(255,190,230,A)', 0.8 * (1 - k / 0.35)); l.globalCompositeOperation = 'source-over'; }
+    l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#ffd0e6'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 6, R * e, R * e * 0.7, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * Math.PI * 2 + hash(i, 61), v = R * (0.45 + 0.55 * hash(i, 63)) * e, z = 1 + Math.floor(hash(i, 65) * 3), up = Math.sin(k * Math.PI) * (8 + 10 * hash(i, 67));
+      l.globalAlpha = Math.min(1, (1 - k) * 2); l.fillStyle = MIME_HUE[i % 4]; l.fillRect(Math.round(cx + Math.cos(a) * v), Math.round(cy + Math.sin(a) * v * 0.7 - up), z, (i + Math.floor(k * 12)) % 2 ? z : 1);
     }
     l.globalAlpha = 1;
   }
@@ -7691,6 +7805,7 @@ function createRenderer(canvas) {
     }
 
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].rank && e.state) castleLane(s, e, X, Y);   // Каменная тура: the squares of her slide
+    for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mime && e.state) mimeLineOn(s, e, X, Y);   // Передразница: the line between them
 
     // the Dusk Lord fading into the dark: a pool of shadow gathers where he will step out, beside the hero
     for (const e of s.enemies) {
@@ -9090,7 +9205,7 @@ function createRenderer(canvas) {
       const flip = d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -9189,7 +9304,8 @@ function createRenderer(canvas) {
       const waxT = a.waxAt === undefined || ice ? 9 : s.t - a.waxAt;   // Восковая кукла: pricked, it goes waxen a moment
       const ferns = a.fernT > 0 || s.t - a.fernW < 0.5;   // Цвет папоротника
       if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, false);
-      spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      if (d.mime && a.state === 'mime' && !ice) mimeTwin(s, a, sx, sy);   // Передразница: his reflection
+      else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
       if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
       if (a.gan > 0 && !ice) gooseSigns(s, a, sx + jit, py, sz, flip);   // Гуси
@@ -10091,6 +10207,10 @@ function createRenderer(canvas) {
           else if (ed.sting && e.state === 'sting') light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
           else if (ed.eat && e.belly > 0) light(X(e.x), Y(e.y) - 4, Math.min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
           else if (ed.egg) { const k = Math.max(0, 1 - e.hatchT / ed.egg.hatch); light(X(e.x), Y(e.y), 12 + 10 * k, 0.4 + 0.4 * k); }   // Жаркое яйцо glows in the dark, hotter near hatching
+          else if (ed.mime && (e.state === 'mime' || e.state === 'mimebow')) {   // Передразница: the crystal glows, and the line
+            light(X(e.x), Y(e.y), 26, 0.7);
+            const off = (h.x - e.mx) * e.mnx + (h.y - e.my) * e.mny; for (const u of [-46, -23, 0, 23, 46]) light(X(h.x - off * e.mnx - e.mny * u), Y(h.y - off * e.mny + e.mnx * u) + 10, 16, 0.5);
+          }
           else if (ed.rank && (e.state === 'rankset' || e.state === 'rankrun')) {   // Каменная тура: her slits, and the squares ahead of her
             const left = e.lineL - ((e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy);
             light(X(e.x), Y(e.y) - 4, 18, 0.6);
@@ -10314,6 +10434,7 @@ function createRenderer(canvas) {
       if (z.veiled) glow(zx, zy, 11, 'rgba(200,220,244,A)', 0.28);   // caught in the mist: a pale haze round it
       if (z.arrow) { glow(zx, zy, 7, 'rgba(255,210,140,A)', 0.3); continue; }
       if (z.quill) continue;
+      if (z.glass) { glow(zx, zy, 7, 'rgba(255,150,215,A)', 0.45); continue; }   // Передразница's splinters
       if (z.drop) { glow(zx, zy, 5, 'rgba(150,225,255,A)', 0.3); continue; }   // Водомерка's spray
       if (z.numb) {   // Ледяная ворожея's hex: a cold glow, snow dust left hanging behind it
         glow(zx, zy, 13 + Math.sin(s.t * 9 + z.x) * 1.5, 'rgba(140,210,255,A)', 0.6);
@@ -10349,6 +10470,7 @@ function createRenderer(canvas) {
     for (const z of s.hazards) if (!z.dead && !z.kind) {
       if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
       else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
+      else if (z.glass) { const vl = Math.hypot(z.vx, z.vy) || 1; glassShard(X(z.x), Y(z.y), z.vx / vl, z.vy / vl, 8); }   // Передразница
       else if (z.drop) {   // a drop of marsh water: a pale streak behind it, a white glint on top
         const zx = Math.round(X(z.x)), zy = Math.round(Y(z.y)), vl = Math.hypot(z.vx, z.vy) || 1;
         l.fillStyle = 'rgba(160,214,236,0.45)'; l.fillRect(Math.round(zx - z.vx / vl * 2.5), Math.round(zy - z.vy / vl * 2.5), 1, 1);
@@ -11671,6 +11793,10 @@ function createRenderer(canvas) {
         l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, r + 2 + 12 * k, r + 2 + 12 * k, 0, 0, Math.PI * 2); l.stroke();
         l.strokeStyle = '#6fb4f0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r + 4 + 14 * k, r + 4 + 14 * k, 0, 0, Math.PI * 2); l.stroke();
         l.globalAlpha = 1;
+      } else if (f.type === 'mimecut') {   // Передразница
+        mimeCutFx(f, X, Y);
+      } else if (f.type === 'mimeburst') {
+        mimeBurstFx(f, X, Y);
       } else if (f.type === 'gateslam') {   // Ворота заставы: the bars strike home: a flash along the ground, dust rolling out both ways, sparks if it caught somebody
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - (1 - k) * (1 - k), w = CONFIG.gate.open * PPU;
         if (k < 0.2) { l.globalAlpha = 1 - k * 4; l.fillStyle = '#fff6d8'; l.fillRect(Math.round(cx - w), Math.round(cy - 1), Math.round(w * 2), 3); }

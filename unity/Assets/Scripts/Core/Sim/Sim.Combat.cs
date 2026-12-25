@@ -283,6 +283,7 @@ namespace Twilight.Core
             * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
             * (e.state == "dizzy" && T(ENEMIES[e.type].chainBall) ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
             * (e.state == "rankjam" ? ENEMIES[e.type].rank.frail : 1)   // Каменная тура stuck askew at the end of her slide
+            * (e.state == "mimetired" ? ENEMIES[e.type].mime.frail : 1)   // Передразница out of breath after the dance
             * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
           if (e.net && s.seine != null) { seineStore(s, e, dmg); return; }   // Невод: the strands take the blow and keep it
           if (e.huskHp > 0) { huskHit(s, e, dmg, nx, ny, kb, crit); return; }   // Элита-матрёшка: the shell it sits in takes the blow
@@ -292,6 +293,8 @@ namespace Twilight.Core
           if (cased) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["toy"].cut)); }
           bool stony = T(ENEMIES[e.type].rank) && e.state != "rankjam" && T(s.dmgSrc);   // Каменная тура: whole, she is stone all round
           if (stony) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * ENEMIES[e.type].rank.cut)); }
+          bool glassy = e.state == "mime" && T(s.dmgSrc);   // Передразница in the dance: blows glance off the crystal
+          if (glassy) { if (dmg > 1) s.events.Add("mimeting"); dmg = Max(1, Round(dmg * ENEMIES[e.type].mime.guard)); }
           bool guarded = e.gateT > 0 && T(s.dmgSrc);   // Ворота заставы: the garrison at the run, shields up
           if (guarded) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.gate.guard)); }
           var charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
@@ -323,8 +326,8 @@ namespace Twilight.Core
           }
           var tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
           var shown = bnd ? Max(1, Round(dmg)) : full; var wd = !bnd && dmg < full;   // chained: the number is what it kept
-          if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony, t = 0, life = 0.6, foe = e.id, tick = true, hot = crit ? s.t + 0.25 : 0 }); }
-          else addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, crit = crit, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony, jolt = pure, t = 0, life = crit ? 0.8 : 0.6 });
+          if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony || glassy, t = 0, life = 0.6, foe = e.id, tick = true, hot = crit ? s.t + 0.25 : 0 }); }
+          else addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, crit = crit, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony || glassy, jolt = pure, t = 0, life = crit ? 0.8 : 0.6 });
           s.events.Add(crit && !tick ? "crithit" : "hit");   // a double blow has its own crack; a scorch that crits only warms its number
           var rg = ENEMIES[e.type].ranged;
           if (T(rg) && !rg.arrow && e.state == "cast" && !tick) misfire(s, e, rg);   // Осечка: struck mid-spell, the caster loses it
@@ -539,6 +542,7 @@ namespace Twilight.Core
             }
           }
           if (T(ENEMIES[e.type].raise)) crumbleRaised(s, e);
+          if (T(ENEMIES[e.type].mime) && e.state == "mime") mimeBurst(s, e);   // Передразница felled in the dance: she bursts all the same
           if (e.trait == "burr") burrShed(s, e);
           if (T(ENEMIES[e.type].howl)) packLost(s, e);   // Седая волчица: her pack scatters
           if (T(ENEMIES[e.type].toss)) serpDrop(s, e);   // Жница: her sickle in the air drops where it is
@@ -658,7 +662,7 @@ namespace Twilight.Core
         }
 
         // the colour of a foe's sparks as it falls
-        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
+        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["mime"] = "#b9d4ff", ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
             ["convict"] = "#c9bfa6", ["brooder"] = "#ff7a24", ["bloater"] = "#ff8a3a", ["emberEgg"] = "#ff9a40", ["ringer"] = "#9a72e8",
             ["blower"] = "#d8b06a", ["kikimora"] = "#6f7a3e", ["beaver"] = "#8a5a34", ["bannerman"] = "#f6f0e1", ["shieldman"] = "#bfe8ff",
             ["slime"] = "#7be37f", ["bat"] = "#b07cff", ["skeleton"] = "#f6f0e1", ["wraith"] = "#9fe8ff", ["troll"] = "#9aa85a",

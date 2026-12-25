@@ -733,6 +733,10 @@ namespace Twilight.Core
               else if (T(ed.sting) && e.state == "sting") light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
               else if (T(ed.eat) && e.belly > 0) light(X(e.x), Y(e.y) - 4, Min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
               else if (T(ed.egg)) { var k = Max(0, 1 - e.hatchT / ed.egg.hatch); light(X(e.x), Y(e.y), 12 + 10 * k, 0.4 + 0.4 * k); }   // Жаркое яйцо glows in the dark, hotter near hatching
+              else if (T(ed.mime) && (e.state == "mime" || e.state == "mimebow")) {   // Передразница: the crystal glows, and the line
+                light(X(e.x), Y(e.y), 26, 0.7);
+                double off = (h.x - e.mx) * e.mnx + (h.y - e.my) * e.mny; for (double u = -46; u <= 46; u += 23) light(X(h.x - off * e.mnx - e.mny * u), Y(h.y - off * e.mny + e.mnx * u) + 10, 16, 0.5);
+              }
               else if (T(ed.rank) && (e.state == "rankset" || e.state == "rankrun")) {   // Каменная тура: her slits, and the squares ahead of her
                 double left = e.lineL - ((e.x - e.lineX) * e.cdx + (e.y - e.lineY) * e.cdy);
                 light(X(e.x), Y(e.y) - 4, 18, 0.6);
@@ -959,6 +963,7 @@ namespace Twilight.Core
           if (z.veiled) glow(zx, zy, 11, "rgba(200,220,244,A)", 0.28);   // caught in the mist: a pale haze round it
           if (z.arrow) { glow(zx, zy, 7, "rgba(255,210,140,A)", 0.3); continue; }
           if (z.quill) continue;
+          if (z.glass) { glow(zx, zy, 7, "rgba(255,150,215,A)", 0.45); continue; }   // Передразница's splinters
           if (z.drop) { glow(zx, zy, 5, "rgba(150,225,255,A)", 0.3); continue; }   // Водомерка's spray
           if (T(z.numb)) {   // Ледяная ворожея's hex: a cold glow, snow dust left hanging behind it
             glow(zx, zy, 13 + Sin(s.t * 9 + z.x) * 1.5, "rgba(140,210,255,A)", 0.6);
@@ -994,6 +999,7 @@ namespace Twilight.Core
         for (var (l_z, i_z) = (s.hazards, 0); i_z < l_z.Count; i_z++) { var z = l_z[i_z]; if (!z.dead && !T(z.kind)) {
           if (z.arrow) drawArrow(X(z.x), Y(z.y), z.vx, z.vy);
           else if (z.quill) drawQuill(X(z.x), Y(z.y), z.vx, z.vy);
+          else if (z.glass) { double vl = Or(Hypot(z.vx, z.vy), 1); glassShard(X(z.x), Y(z.y), z.vx / vl, z.vy / vl, 8); }   // Передразница
           else if (z.drop) {   // a drop of marsh water: a pale streak behind it, a white glint on top
             double zx = Round(X(z.x)), zy = Round(Y(z.y)), vl = Or(Hypot(z.vx, z.vy), 1);
             l.fillStyle = "rgba(160,214,236,0.45)"; l.fillRect(Round(zx - z.vx / vl * 2.5), Round(zy - z.vy / vl * 2.5), 1, 1);

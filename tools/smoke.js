@@ -7956,6 +7956,46 @@ const META = {
       && convT.hug.hits === 0 && convT.hug.lost === 0 && convT.out.hits === 0 && convT.out.lost === 0 && convT.out.whirls === 1
       && convT.kin.foes === 1 && convT.kin.kin === 35 && convT.ring.frail === 15
       && /^whirlup@0\.00,whirl@0\.90,.*dizzy@3\.1\d,whirlup@4\.0\d,whirl@4\.9\d/.test(convT.two.ev) && convT.two.whirls === 2 && convT.sprites === '28,28,28,10', JSON.stringify(convT));
+  // Передразница (mines): near him she curtsies 1.1 s, then for 8 s she is where his reflection across the line falls, whatever he does;
+  // the line keeps no farther than 33 from him. Moving, she cuts whoever is in her way; the eighth cut shatters her, with a burst and four
+  // gems. A splinter straight across every 1.5 s. Stepping on the line costs him 15 and her her life, in a dash only her. A blow does 0.3
+  // in the dance, 1.6 out of breath; an elite stands the shattering at 35% of her health; fear ends the dance; one dances at a time, two at most
+  const mimeT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.mime.mime, r = {};
+    const mk = () => { const g = createGame(5, { map: 'mines' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4; g.rng = () => 0.5; h.dirX = 1; h.dirY = 0; return g; };
+    const girl = (g, x, y) => { const e = S.spawnEnemy(g, 'mime', g.hero.x + x, g.hero.y + y); e.mimeCd = 0; return e; };
+    const run = (g, sec, each) => { const ev = []; for (let i = 0; i < sec * 60; i++) { S.stepGame(g, 1 / 60, each ? each(i) || { x: 0, y: 0 } : { x: 0, y: 0 }); for (const k of g.events) if (/^mime(?!waltz)/.test(k)) ev.push(k.slice(4) + '@' + (i / 60).toFixed(1)); g.events.length = 0; g.xp = 0; g.offer = null; } return ev.join(); };
+    const blow = (g, e) => { const hp = e.hp; g.dmgSrc = 'bolt'; S.damageEnemy(g, e, 10, 0, 0, 0); g.dmgSrc = null; return +(hp - e.hp).toFixed(1); };
+    { // the whole dance: down, left, away; how far she ever is from his reflection, once she has caught up
+      const g = mk(), h = g.hero, e = girl(g, 60, 0); e.hp = e.maxHp = 500; let far = 0, line = 0, draws = 0;
+      r.ev = run(g, 11, i => { if (i % 9 === 0) { S.renderer.draw(g, null, 0.5, 0); draws++; }
+        if (e.state === 'mime' && e.stateT < 7) { const off = (h.x - e.mx) * e.mnx + (h.y - e.my) * e.mny; line = Math.max(line, off); far = Math.max(far, Math.hypot(h.x - 2 * off * e.mnx - e.x, h.y - 2 * off * e.mny - e.y)); if (!r.glass) r.glass = blow(g, e); }
+        if (e.state === 'mimetired' && !r.frail) r.frail = blow(g, e);
+        const q = i / 60; return q < 2 ? null : q < 4 ? { x: 0, y: 1 } : q < 6 ? { x: -0.6, y: -0.8 } : { x: 0, y: -1 }; });
+      r.follow = [far < 0.01, +line.toFixed(2), g.mimeDances, g.mimeShards, g.mimeOver, draws > 60]; }
+    { // through a row of eight, and what the burst does to one standing by
+      const g = mk(), h = g.hero, e = girl(g, 60, 0), row = []; for (let i = 0; i < 8; i++) { const k = S.spawnEnemy(g, 'skeleton', h.x + 60, h.y + 30 + i * 12); k.speed = 0; k.dmg = 0; k.hp = k.maxHp = 100; row.push(k); }
+      const by = S.spawnEnemy(g, 'skeleton', h.x + 85, h.y + 118); by.speed = 0; by.dmg = 0; by.hp = by.maxHp = 1000; const n0 = g.gems.length;
+      run(g, 5, i => { e.shardT = 9; return i > 90 && !e.dead ? { x: 0, y: 1 } : null; }); r.row = [g.mimeCuts, g.mimeBroke, e.dead, g.gems.length - n0 >= 4, g.mimeBursts, 1000 - by.hp > 0, Math.round(100 - row[0].hp), g.mimeBumps, 1e4 - h.hp]; }
+    { // onto the line on foot, and in a dash
+      const walk = dash => { const g = mk(), h = g.hero, e = girl(g, 60, 0); run(g, 3, i => { e.shardT = 9; if (dash && i > 80) h.iframes = 0.2; return i > 80 && !e.dead ? { x: 1, y: 0 } : null; }); return [g.mimeBumps, g.mimeDashed, e.dead, +(1e4 - h.hp).toFixed(1)]; };
+      r.bump = walk(false); r.dash = walk(true); }
+    { const g = mk(), h = g.hero, e = girl(g, 60, 0); e.elite = true; e.hp = e.maxHp = 1000; run(g, 2.2, i => { e.shardT = 9; return i > 80 && e.state === 'mime' ? { x: 1, y: 0 } : null; }); r.elite = [e.dead, Math.round(e.hp), e.state]; }
+    { const g = mk(), e = girl(g, 60, 0); run(g, 2); const st = e.state; e.fearT = 2; run(g, 0.2); r.fear = [st, e.state]; }
+    { const g = mk(), a = girl(g, 60, 0), b = girl(g, -60, 0); run(g, 3); r.one = [a, b].filter(e => e.state === 'mime').length; }
+    { const g = mk(), h = g.hero, e = girl(g, 60, 0); run(g, 2.2); const z = g.hazards.find(o => o.glass); r.shard = z && [Math.abs(z.vy) < 0.01, z.vx < 0, z.by]; run(g, 1); r.hit = 1e4 - h.hp > 0; }
+    { const g = mk(); g.t = 600; g.rng = Math.random; g.spawnAcc = 0; const D = S.ENEMIES.mime, w = D.weight; D.weight = 1e6; for (let i = 0; i < 60 * 12; i++) { g.hero.hp = 1e4; g.spawnAcc += 1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; g.xp = 0; g.offer = null; } D.weight = w; r.cap = g.enemies.filter(o => !o.dead && o.type === 'mime').length; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('mime')).map(([id]) => id).join();
+    r.spr = [0, 1, 2, 3, 4].map(i => { const c = S.renderer.sprite('mime', i); return c.width + 'x' + c.height; }).join();
+    return r;
+  });
+  check('Передразница: приседает, чертит черту и восемь секунд стоит там, где отражение героя; режет тех, кто на пути, и на восьмом порезе разлетается; черта ранит шагом, но не рывком; в танце крепка, после него слаба; танцует одна, на поле не больше двух',
+    /^bow@0\.0,start@1\.1,shard@2\.0,(ting@\d\.\d,)?shard@3\.5,shard@5\.0,shard@6\.5,shard@8\.[01],tired@9\.1$/.test(mimeT.ev) && mimeT.glass === 3 && mimeT.frail === 16
+      && JSON.stringify(mimeT.follow) === '[true,33,1,5,1,true]' && JSON.stringify(mimeT.row) === '[8,1,true,true,1,true,48,0,0]' && JSON.stringify(mimeT.bump) === '[1,0,true,15]' && JSON.stringify(mimeT.dash) === '[0,1,true,0]'
+      && JSON.stringify(mimeT.elite) === '[false,650,"mimetired"]' && JSON.stringify(mimeT.fear) === '["mime",null]' && mimeT.one === 1 && JSON.stringify(mimeT.shard) === '[true,true,"mime"]' && mimeT.hit && mimeT.cap === 2
+      && mimeT.where === 'mines' && mimeT.spr === '23x27,23x27,23x27,23x27,23x27', JSON.stringify(mimeT));
   // Каменная тура (ruins): she hops a square of 15 at a time along one axis only, first onto the hero's row; on his line she
   // takes aim 0.85 s, then slides down it 55 past him: he is struck once if he stays (18), not if he steps off; a foe in the
   // way is crushed (36 + 35% of its health) and thrown aside, an elite loses 15%; she stands askew 1.7 s and takes 1.7 of a

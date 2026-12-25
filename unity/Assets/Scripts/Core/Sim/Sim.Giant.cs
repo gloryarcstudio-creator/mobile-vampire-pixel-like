@@ -16,7 +16,7 @@ namespace Twilight.Core
         // rollers lie dazed). `s.leanX/Y`: the slope just now, 0..1 along `a`; the hero's step adds it. A foe that has lost its feet
         // has `rollV` > 0, its speed, and `rollA`, how far it has turned over; the hero, `h.tumT` s left to roll and `h.tumA`
         internal static bool giantOn(Game s) => chMod(s, "giant", 0, Max) > 0;
-        static bool rollable(EnemyDef d) => !(d.@float || d.wobble || d.ghost || T(d.dive) || T(d.chain) || T(d.song) || T(d.elk) || d.thief || T(d.egg) || d.final || T(d.latch) || T(d.rides) || T(d.moth) || T(d.gaggle) || T(d.plague) || T(d.rank) || T(d.jab));
+        static bool rollable(EnemyDef d) => !(d.@float || d.wobble || d.ghost || T(d.dive) || T(d.chain) || T(d.song) || T(d.elk) || d.thief || T(d.egg) || d.final || T(d.latch) || T(d.rides) || T(d.moth) || T(d.gaggle) || T(d.plague) || T(d.rank) || T(d.mime) || T(d.jab));
         static bool rollFit(Foe o) => quiltFit(o) && !o.elite && !T(o.state) && !(o.huskTo > 0) && !(o.trapT > 0) && !(o.swimT > 0) && !(o.jigT > 0) && !(o.gazeT > 0) && rollable(ENEMIES[o.type]);
         // how far down the slope from the hero the screen reaches
         static double leanReach(Game s, double ux, double uy) => Min(s.view.w / 2 / Max(0.001, Abs(ux)), s.view.h / 2 / Max(0.001, Abs(uy)));

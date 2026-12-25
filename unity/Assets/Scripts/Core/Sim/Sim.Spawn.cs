@@ -72,6 +72,7 @@ namespace Twilight.Core
                 if (T(D.sap) && countAlive(s, type) >= D.sap.max) continue;   // so many sappers about at once
                 if (T(D.siege) && countAlive(s, type) >= D.siege.max) continue;   // so many crossbows on the walls at once
                 if (T(D.rank) && countAlive(s, type) >= D.rank.max) continue;   // so many stone towers on the board at once
+                if (T(D.mime) && countAlive(s, type) >= D.mime.max) continue;   // so many crystal dancers about at once
                 if (T(D.lens) && countAlive(s, type) >= D.lens.max) continue;   // so many lenses about at once
                 if (T(D.jet) && countAlive(s, type) >= D.jet.max) continue;   // so many nozzles about at once
                 if (T(D.skate) && countAlive(s, type) >= D.skate.max) continue;   // so many striders on the water at once
@@ -232,7 +233,7 @@ namespace Twilight.Core
             return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !T(o.illusion) && !o.under && o.blink == null && !(o.riseT > 0) && o.thrall == null && o.hurl == null && o.lasso == null && o.bub == null && !o.net && !(o.pile > 0)
                 && !T(d.thief) && !T(d.egg) && !T(d.song) && !T(d.chain) && !T(d.dive) && !T(d.elk) && !T(d.final);
         }
-        internal static bool toyable(EnemyDef d) => shackleable(d) && !(T(d.charge) || T(d.@float) || T(d.ranged) || T(d.rides) || T(d.jab) || T(d.elk) || T(d.gaze) || T(d.toss) || T(d.moth) || T(d.howl) || T(d.rank));   // Заводная элита: one that simply walks at the hero, so her pace is seen
+        internal static bool toyable(EnemyDef d) => shackleable(d) && !(T(d.charge) || T(d.@float) || T(d.ranged) || T(d.rides) || T(d.jab) || T(d.elk) || T(d.gaze) || T(d.toss) || T(d.moth) || T(d.howl) || T(d.rank) || T(d.mime));   // Заводная элита: one that simply walks at the hero, so her pace is seen
         internal static bool matryable(EnemyDef d) => toyable(d) && !(T(d.rise) || T(d.split) || T(d.mimic) || T(d.gaggle) || T(d.plague));   // Элита-матрёшка: a walker that falls once and for all
         internal static bool leechable(EnemyDef d) => !(T(d.thief) || T(d.egg));   // Элита-пиявка: not a magpie or an egg
         internal static bool burrable(EnemyDef d) => !(T(d.burrow) || T(d.thief) || T(d.egg));   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg

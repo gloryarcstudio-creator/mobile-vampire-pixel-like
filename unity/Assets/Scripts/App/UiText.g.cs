@@ -161,6 +161,7 @@ namespace Twilight.App
             ["bellows"] = "Пока Горнодув качает мехи, на пепле видно, где пройдёт струя: выйди за край веера или дальше струи. Рывок проносит сквозь огонь",
             ["firemoth"] = "Огнёвка загорается от огня и вспыхивает рядом с тобой. Сбивай горящую издали, лучше в толпе: сбитая вспыхивает там, где упала",
             ["arbalist"] = "Самострельщик бьёт болтом по красной линии: когда она замрёт, шагни вбок, а не назад. Убегая по линии, ты так и останешься под болтом",
+            ["mime"] = "Передразница повторяет твои шаги за светлой чертой: не наступай на черту и уходи вбок от осколков. Бегая вдоль черты, ты ведёшь её сквозь толпу, и о толпу она разобьётся",
             ["castle"] = "Каменная тура едет только прямо, по клеткам, что легли на землю: сойди с них вбок. Когда она застрянет и накренится, бей",
             ["convict"] = "Каторжник раскручивает ядро по красному кругу: отойди за круг или прижмись к нему вплотную, а когда он зашатается, бей",
             ["dusklord"] = "Владыка замирает перед броском напролом: отойди вбок с его пути",
@@ -169,7 +170,7 @@ namespace Twilight.App
         public static readonly (string name, string[] ids)[] ACH_GROUPS =
         {
             ("Забег", new[] { "survive5", "survive10", "nohit", "rich", "kills1000", "kills5000", "level30", "evolve", "evolve2", "boss", "win", "night20" }),
-            ("Карты", new[] { "winPass", "winAsh", "winMarsh", "winRuins", "winMines", "winDunes", "winField", "rainDry", "trample", "helmBowl", "caveCrush", "gasBlast", "veinHeart", "funnelFeast", "sailRam", "rugRide", "fairyRings", "wildfire", "alarmReap", "watchHeld", "castleMate", "gateBite", "tideDry", "dewBloom", "hutFace", "wispChains", "murkGhost", "windGems", "avalDry", "snowmen", "duneSong", "samTea", "gooseRun", "drakes" }),
+            ("Карты", new[] { "winPass", "winAsh", "winMarsh", "winRuins", "winMines", "winDunes", "winField", "rainDry", "trample", "helmBowl", "caveCrush", "gasBlast", "veinHeart", "funnelFeast", "sailRam", "rugRide", "fairyRings", "wildfire", "alarmReap", "watchHeld", "castleMate", "mimeBall", "gateBite", "tideDry", "dewBloom", "hutFace", "wispChains", "murkGhost", "windGems", "avalDry", "snowmen", "duneSong", "samTea", "gooseRun", "drakes" }),
             ("Враги и находки", new[] { "magpie3", "shookTicks", "untouched", "quiet", "bigSwing", "noLook", "firebird", "bigCatch", "mortarDrop", "unpricked", "headFirst", "offKey", "windEars", "calm", "elites4", "starfall", "vows3", "trader", "bestiary", "witness" }),
             ("Мастерство", new[] { "allHeroes", "armory4", "trial", "wonDark", "wonLone", "wonPowder", "wonMelt", "wonIce", "wonHeels", "wonHunger", "wonFate", "wonClosing", "wonMoon", "wonSeasoned", "wonRestless", "wonSnares", "wonPouch", "wonScars", "wonShy", "wonStare", "wonBelt", "wonGiant", "wonOdd", "daily3" }),
         };
@@ -179,18 +180,19 @@ namespace Twilight.App
             ["survive5"] = "iTome", ["survive10"] = "iOmenDusk", ["night20"] = "iOmenMoons", ["nohit"] = "iArmor", ["rich"] = "iCoin", ["kills1000"] = "iSkull",
             ["kills5000"] = "iSkull", ["level30"] = "iMight", ["evolve"] = "iLaurel", ["evolve2"] = "iLaurel", ["boss"] = "s:golem", ["win"] = "s:dusklord",
             ["winPass"] = "m:pass", ["winAsh"] = "m:ash", ["winMarsh"] = "m:marsh", ["winRuins"] = "m:ruins", ["winMines"] = "m:mines", ["winDunes"] = "m:dunes",
-            ["winField"] = "m:field", ["gateBite"] = "s:gateIcon", ["rainDry"] = "s:meteor", ["trample"] = "s:stag", ["helmBowl"] = "s:helmet", ["caveCrush"] = "s:caveheap",
-            ["gasBlast"] = "s:gasPuff", ["veinHeart"] = "s:vein", ["funnelFeast"] = "s:ripple", ["sailRam"] = "s:sailIcon", ["rugRide"] = "s:carpet", ["fairyRings"] = "s:fairyShroom",
-            ["wildfire"] = "s:thunderGrass", ["dewBloom"] = "s:sundew", ["samTea"] = "s:samovar", ["gooseRun"] = "s:goose", ["castleMate"] = "s:castle", ["drakes"] = "s:drakeling",
-            ["snowmen"] = "s:snowmanM", ["duneSong"] = "s:barkhanIcon", ["hutFace"] = "s:hutIcon", ["wispChains"] = "s:bogLight", ["murkGhost"] = "s:murkBank", ["alarmReap"] = "s:armored",
-            ["watchHeld"] = "s:watchFire", ["tideDry"] = "s:drowned", ["windGems"] = "s:gemBlue", ["avalDry"] = "s:crag", ["magpie3"] = "s:magpie", ["shookTicks"] = "s:tick",
-            ["untouched"] = "s:vulture", ["quiet"] = "s:sentry", ["bigSwing"] = "s:sword", ["firebird"] = "s:salute", ["noLook"] = "s:fern", ["bigCatch"] = "s:seine",
-            ["mortarDrop"] = "s:mortar", ["headFirst"] = "s:crawler", ["offKey"] = "s:face", ["windEars"] = "s:hex", ["elites4"] = "s:chestOpen", ["starfall"] = "s:starshard",
-            ["vows3"] = "s:altarGem", ["trader"] = "s:trader", ["bestiary"] = "iBook", ["allHeroes"] = "s:hero", ["armory4"] = "iPhoenix", ["trial"] = "iSeal",
-            ["wonDark"] = "iEclipse", ["wonLone"] = "iSickle", ["wonPowder"] = "s:flame", ["wonMelt"] = "s:gemRed", ["wonIce"] = "iIce", ["wonHeels"] = "s:heelShade",
-            ["wonClosing"] = "iClosing", ["wonMoon"] = "iBloodMoon", ["wonSeasoned"] = "iRank", ["wonRestless"] = "iRestless", ["wonSnares"] = "s:trap", ["wonPouch"] = "s:gemBlue",
-            ["wonScars"] = "iScar", ["wonShy"] = "iShy", ["wonStare"] = "iStare", ["wonBelt"] = "iBelt", ["wonGiant"] = "iGiant", ["wonOdd"] = "iOdd",
-            ["wonHunger"] = "iBread", ["wonFate"] = "iDice", ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily", ["witness"] = "g:frost",
+            ["winField"] = "m:field", ["mimeBall"] = "s:mime", ["gateBite"] = "s:gateIcon", ["rainDry"] = "s:meteor", ["trample"] = "s:stag", ["helmBowl"] = "s:helmet",
+            ["caveCrush"] = "s:caveheap", ["gasBlast"] = "s:gasPuff", ["veinHeart"] = "s:vein", ["funnelFeast"] = "s:ripple", ["sailRam"] = "s:sailIcon", ["rugRide"] = "s:carpet",
+            ["fairyRings"] = "s:fairyShroom", ["wildfire"] = "s:thunderGrass", ["dewBloom"] = "s:sundew", ["samTea"] = "s:samovar", ["gooseRun"] = "s:goose", ["castleMate"] = "s:castle",
+            ["drakes"] = "s:drakeling", ["snowmen"] = "s:snowmanM", ["duneSong"] = "s:barkhanIcon", ["hutFace"] = "s:hutIcon", ["wispChains"] = "s:bogLight", ["murkGhost"] = "s:murkBank",
+            ["alarmReap"] = "s:armored", ["watchHeld"] = "s:watchFire", ["tideDry"] = "s:drowned", ["windGems"] = "s:gemBlue", ["avalDry"] = "s:crag", ["magpie3"] = "s:magpie",
+            ["shookTicks"] = "s:tick", ["untouched"] = "s:vulture", ["quiet"] = "s:sentry", ["bigSwing"] = "s:sword", ["firebird"] = "s:salute", ["noLook"] = "s:fern",
+            ["bigCatch"] = "s:seine", ["mortarDrop"] = "s:mortar", ["headFirst"] = "s:crawler", ["offKey"] = "s:face", ["windEars"] = "s:hex", ["elites4"] = "s:chestOpen",
+            ["starfall"] = "s:starshard", ["vows3"] = "s:altarGem", ["trader"] = "s:trader", ["bestiary"] = "iBook", ["allHeroes"] = "s:hero", ["armory4"] = "iPhoenix",
+            ["trial"] = "iSeal", ["wonDark"] = "iEclipse", ["wonLone"] = "iSickle", ["wonPowder"] = "s:flame", ["wonMelt"] = "s:gemRed", ["wonIce"] = "iIce",
+            ["wonHeels"] = "s:heelShade", ["wonClosing"] = "iClosing", ["wonMoon"] = "iBloodMoon", ["wonSeasoned"] = "iRank", ["wonRestless"] = "iRestless", ["wonSnares"] = "s:trap",
+            ["wonPouch"] = "s:gemBlue", ["wonScars"] = "iScar", ["wonShy"] = "iShy", ["wonStare"] = "iStare", ["wonBelt"] = "iBelt", ["wonGiant"] = "iGiant",
+            ["wonOdd"] = "iOdd", ["wonHunger"] = "iBread", ["wonFate"] = "iDice", ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily",
+            ["witness"] = "g:frost",
         };
         // what a weapon card's numbers are called: shared, then by weapon (an empty name leaves the number out)
         public static readonly Dictionary<string, string> W_NUM = new Dictionary<string, string>

@@ -1371,6 +1371,8 @@ namespace Twilight.Core
             rugFx(s, f, X, Y);
           } else if (f.type == "gfeather") {   // Гуси
             gooseFx(f, X, Y);
+          } else if (f.type == "mimecut") { mimeCutFx(f, X, Y);   // Передразница
+          } else if (f.type == "mimeburst") { mimeBurstFx(f, X, Y);
           } else if (f.type == "gateslam") {   // Ворота заставы
             gateSlamFx(f, X, Y);
           } else if (f.type == "gatechip") {

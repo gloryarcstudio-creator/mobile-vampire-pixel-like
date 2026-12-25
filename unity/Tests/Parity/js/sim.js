@@ -62,6 +62,16 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     for (const p of s.props) if (!p.dead) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
     if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
   }
+  if (!h.fly) for (const e of s.enemies) {   // Передразница: he walks up to one that is ready; in the dance now along the line, now to and fro before it; every fifth he steps onto the line
+    if (e.dead || e.mimeCd === undefined) continue;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (!e.state && e.mimeCd < 1 && d > 70 && d < 170) return { x: dx / d, y: dy / d };
+    if (e.state !== 'mime') continue;
+    const off = (h.x - e.mx) * e.mnx + (h.y - e.my) * e.mny, k = s.mimeDances % 5, q = Math.floor(s.t / 1.3) % 4;
+    if (k === 0 && e.stateT < 5) return { x: -e.mnx, y: -e.mny };
+    if (q === 3 && off > 24) return { x: -e.mnx, y: -e.mny };
+    const sg = q === 1 ? -1 : 1; return { x: -e.mny * sg, y: e.mnx * sg };
+  }
   if (!h.fly) for (const e of s.enemies) {   // Каменная тура: of three he steps off the lane of two and stands in the way of the third; he walks onto the line of one ready to slide
     if (e.dead || e.rankCd === undefined) continue;
     const dx = e.x - h.x, dy = e.y - h.y;

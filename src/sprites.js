@@ -5749,6 +5749,48 @@ function mkCrawler(f) {
   return PF.outline(p, { color: '#05090a' });
 }
 // Мёртвый рудокоп: a skeleton miner in a dented helmet with its lamp still lit, a torn leather apron, a pick over his shoulder
+// Передразница (Crystal mines): a mine-village girl gone to rose quartz: a crown of points, a braid with a ribbon over her shoulder, a
+// faceted bell of a sarafan. 0–1 skipping along with her hands on her hips, 2 the curtsy, 3–4 out of breath after the dance
+const MIMEQ = ['#3a1440', '#7a2f78', '#bb5aa8', '#ee98cc', '#ffd0e6', '#ffffff'];
+function mkMime(f) {
+  const p = PF.create(23, 27), Q = MIMEQ, bow = f === 2, puff = f > 2, b = bow ? 5 : puff ? 3 + (f - 3) : f % 2, lean = puff ? 1.6 : 0, sw = f === 1 ? 1 : f === 0 ? -1 : 0;
+  const FACE = ['#a8608c', '#e4a4c4', '#fbd6e6', '#fff2f8'], x0 = 11, hem = 24.6, wd = bow ? 10 : 7.4;
+  // little boots under the hem
+  if (!bow) for (const e of [-1, 1]) PF.capsule(p, x0 + e * 2.4, 22, x0 + e * 2.4 + (e === sw ? e * 0.8 : 0), 25.2 - (e === sw ? 1.2 : 0), 1.2, 1.3, Q.slice(0, 3));
+  // the sarafan: facets, each its own flat shade, lit from the left
+  const top = 13.4 + b, n = 6, cols = [Q[4], Q[3], Q[5], Q[3], Q[2], Q[1]];
+  for (let i = 0; i < n; i++) {
+    const u0 = i / n * 2 - 1, u1 = (i + 1) / n * 2 - 1, a = [x0 + lean + u0 * 2.6, top], c = [x0 + lean + u1 * 2.6, top], sk = sw * 0.8, y0 = hem - Math.abs(u0) * 1.4, y1 = hem - Math.abs(u1) * 1.4;
+    PF.poly(p, [a, c, [x0 + u1 * wd + sk, y1], [x0 + u0 * wd + sk, y0]], [cols[i], cols[i]], { rim: false });
+  }
+  for (let i = 1; i < n; i++) { const u = i / n * 2 - 1; PF.line(p, x0 + lean + u * 2.6, top + 1, x0 + u * wd + sw * 0.8, hem - Math.abs(u) * 1.4, i === 2 || i === 3 ? '#ffffff' : Q[2]); }
+  for (let x = -wd; x <= wd; x += 1) PF.px(p, x0 + x + sw * 0.8, hem - Math.abs(x / wd) * 1.4, Math.round(x + 20) % 3 ? Q[4] : '#8ff0ff');   // the hem's band, aquamarine beads
+  // bodice and sleeves; hands on her hips, holding the skirt out, or one on her knee
+  PF.poly(p, [[x0 + lean - 2.8, top + 1.6], [x0 + lean - 2.4, top - 2.6], [x0 + lean + 2.4, top - 2.6], [x0 + lean + 2.8, top + 1.6]], Q.slice(1, 5));
+  const el = bow ? [[-6, 3], [-9, 6.4]] : puff ? [[-4.4, 2.6], [-3, 7]] : [[-5.6, 1.6], [-2.8, 3.4]];
+  for (const e of [-1, 1]) {
+    const q = e > 0 && puff ? [[4.6, 1.8], [3, 5.6]] : el, sh = [x0 + lean + e * 2.4, top - 1.6], m = [x0 + lean + e * Math.abs(q[0][0]), top - 1.6 + q[0][1]], h = [x0 + lean + e * Math.abs(q[1][0]), top - 1.6 + q[1][1]];
+    PF.capsule(p, sh[0], sh[1], m[0], m[1], 1.3, 1.1, Q.slice(2)); PF.capsule(p, m[0], m[1], h[0], h[1], 1, 0.9, FACE.slice(1));
+  }
+  // head: a round face, two dark eyes, a sly smile; hair parted under the crown, the braid over the near shoulder
+  const hx = x0 + lean * 1.6, hy = 8.6 + b * 1.05;
+  PF.ellipse(p, hx, hy - 0.2, 4.7, 4.3, Q.slice(0, 3));
+  PF.ellipse(p, hx + 0.5, hy + 0.9, 3.5, 3, FACE.slice(1), { rim: false });
+  for (const e of [-1, 1]) { const ex = hx + 0.7 + e * 1.6; if (puff) PF.line(p, ex - 0.5, hy + 0.9, ex + 0.5, hy + 0.9, '#7a2f78'); else { PF.px(p, ex, hy + 0.2, '#2a0c34'); PF.px(p, ex, hy + 1.2, '#2a0c34'); } }
+  PF.px(p, hx + 0.6, hy + 2.8, '#b8306c'); PF.px(p, hx + 1.6, hy + 2.8, '#b8306c'); PF.px(p, hx + 2.5, hy + 2.1, '#b8306c');   // the sly smile, up at one corner
+  const br = [[-3.4, 1.4], [-4.2, 3.6], [-3.6, 5.8], [-4.4, 8]];
+  for (let i = 0; i < br.length; i++) PF.ellipse(p, hx + br[i][0] - sw * i * 0.25, hy + br[i][1], 1.5 - i * 0.12, 1.4, Q.slice(0, 4));
+  PF.px(p, hx - 4.6 - sw * 0.8, hy + 9.4, '#8ff0ff'); PF.px(p, hx - 3.6 - sw * 0.8, hy + 9.8, '#8ff0ff'); PF.px(p, hx - 5.4 - sw * 0.8, hy + 10, '#8ff0ff');   // the ribbon
+  // the crown: five points of clear crystal
+  const CR = ['#1c6f96', '#46b8d8', '#a4f4ff', '#ffffff'];
+  for (const [o, h] of [[-3.6, 1.6], [3.6, 1.6], [-1.9, 2.8], [1.9, 2.8], [0, 4.4]]) {
+    const cx = Math.round(hx + o) + 0.5, cy = hy - 3.2 + Math.abs(o) * 0.35;
+    PF.line(p, cx, cy - h, cx, cy + 0.6, CR[2]); PF.px(p, cx, cy - h, CR[3]); PF.px(p, cx + 1, cy, CR[0]); PF.px(p, cx + 1, cy - h * 0.5, CR[1]);
+  }
+  for (let x = -4; x <= 4; x++) PF.px(p, hx + x, hy - 2.4 + Math.abs(x) * 0.3, Math.abs(x) % 2 ? CR[1] : CR[2]);
+  return PF.outline(p);
+}
+
 function mkMiner(f) {
   const p = PF.create(22, 29);
   const ph = f / 4 * Math.PI * 2, sw = Math.sin(ph) * 1.6, b = f % 2 ? -1 : 0;
@@ -9539,6 +9581,7 @@ const SPRITES = {
   squirrel: { n: 4, make: f => mkSquirrel(f) },
   squirrelAim: { n: 1, make: () => mkSquirrel(0, true) },
   sapper: { n: 4, make: f => mkSapper(f) },
+  mime: { n: 5, make: mkMime },          // Передразница: 0–1 on the move, 2 her curtsy, 3–4 out of breath
   mole: { n: 5, make: mkMole },          // Слепыш: 0–1 on the move, 2 listening, 3–4 sniffing
   sapperCarry: { n: 4, make: f => mkSapper(f, 'carry') },
   sapperPlant: { n: 2, make: f => mkSapper(f, 'plant') },

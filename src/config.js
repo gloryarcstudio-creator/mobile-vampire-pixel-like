@@ -2268,6 +2268,18 @@ const ENEMIES = {
   // than `max` about at once
   mole:     { name: 'Слепыш', sprite: 'mole', hp: 32, speed: 20, dmg: 8, r: 6, xp: 5, from: 300, weight: 1,
               hear: { r: 90, hush: 0.25, loud: 1.5, run: 70, bite: 1.3, still: 0.3, listen: 1.4, creep: 0.7, wander: 36, sniff: 1.6, ring: 0.3, max: 3 } },
+  // Передразница (mines): within `near` of the hero she curtsies for `bow` s while a line of light settles on the floor
+  // midway between them, square to the way from one to the other; then for `dur` s she wears his shape in crystal and is his
+  // reflection across that line: he goes along it and so does she, he comes nearer and so does she. The line lets him no
+  // further than `lead` off: it is drawn after him. She catches up at `pace` (and hums a waltz, a note a `beat`); moving at `min` or faster she cuts whoever is in
+  // her way (`foe` + `part` of their health, an elite `elite`, each again after `again` s, thrown `kb`), and every cut is a
+  // crack: at `need` of them she shatters. So she does if they meet on the line (`bump` × her bite, nothing in a dash). The
+  // splinters strike all within `boomR` for `boom`. Every `shard.every` s she flings a splinter straight across at him. In the
+  // dance blows do only `guard`; `tired` for as long after it, they do `frail`. An elite loses `whole` of her health instead
+  mime:     { name: 'Передразница', sprite: 'mime', hp: 46, speed: 27, dmg: 10, r: 6, xp: 7, from: 240, weight: 1,
+              mime: { near: 100, first: 1, every: 4.5, bow: 1.1, dur: 8, lead: 33, gap: 26, pace: 330, min: 16, beat: 0.3, foe: 14, part: 0.34, elite: 0.05, again: 0.5, kb: 95, need: 8,
+                      bump: 1.5, boom: 24, boomR: 46, boomKb: 160, gems: 4, guard: 0.3, frail: 1.6, tired: 1.6, whole: 0.35, far: 175, max: 2,
+                      shard: { first: 0.9, every: 1.5, tell: 0.45, dmg: 6, speed: 98, r: 3, life: 2.4 } } },
   // Singing sands
   sandling: { name: 'Пыльник',          sprite: 'sandling', hp: 9,   speed: 30, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10, wobble: true, whirl: true },   // `whirl`: wobbles like a bat but stays on the sand, so a funnel takes it
   // `sting`: closer than `near` he stops and rears his tail (`windup` s), then it comes down where the hero stood
@@ -2484,6 +2496,7 @@ const LORE = {
   crawler: 'Живёт в кристальных жилах и ползёт сквозь камень, как по воде. Все его кольца сами по себе живые: отруби голову, и следующее кольцо отрастит новую. Разрубленный посередине расползается на двух.',
   sapper: 'Гоблин с мешком пороховых зарядов и очками на лбу. Держится поодаль, а потом поджигает фитиль, забегает наперёд и ставит заряд у тебя на пути. Фитиль тлеет, пока не подойдёшь: тогда вспыхивает, и через миг взрыв. Взрыв рвёт и своих: заманивай толпу на его заряды.',
   mole: 'Роет ходы в глубине копей, куда свет не доходил никогда, и глаз у него давно нет. Зато уши как у летучей мыши: он слышит, как в соседней штольне сыплется песок. Услышит твои шаги — бросится на звук быстрее, чем ты бежишь. Замри, и он растеряется: постоит, прислушиваясь, и начнёт рыскать вокруг, водя носом по земле.',
+  mime: 'Девчонка из рудничного посёлка, что передразнивала всякого, кто пройдёт мимо. Спустилась в копи подразнить эхо, а эхо в хрустальной штольне её и оставило. Присядет в поклоне, на полу между вами ляжет светлая черта, и вот она уже стоит по ту сторону с твоим лицом и повторяет каждый твой шаг. Руки у неё острые, как сколы, и кого заденет на бегу, того режет. Только сама она из хрусталя: от каждого пореза на ней трещина.',
   ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
   bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
   arbalist: 'Стоял на стене заставы у станкового самострела и не ушёл с поста, когда застава пала. Теперь таскает самострел с собой, а завидев живого, ставит его на рогатину и целится: красная линия показывает, куда полетит болт. За миг до выстрела линия замирает. Тяжёлый болт пробивает всех на своём пути, и мертвецы на линии тоже падают.',
@@ -2541,9 +2554,9 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
-  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Слепыш не видит, зато слышит шаги: замри, и он тебя потеряет. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт. Из пола встают самоцветные жилы: бей их или копай.',
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Слепыш не видит, зато слышит шаги: замри, и он тебя потеряет. Передразница повторяет каждый твой шаг по ту сторону светлой черты: веди её сквозь толпу. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт. Из пола встают самоцветные жилы: бей их или копай.',
     cost: 550, unlockAt: 900,
-    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer', 'sapper', 'mole'], from: { wraith: 160, troll: 250 },
+    roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer', 'sapper', 'mole', 'mime'], from: { wraith: 160, troll: 250 },
     swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true, vein: true, shaft: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
@@ -2910,6 +2923,7 @@ const TIPS = {
   scarecrow: { run: true, text: 'Пугало движется, только пока оно у тебя за спиной: тогда у него горят глаза и оно скачет быстрее тебя. Повернись к нему или беги вбок, и оно замрёт' },
   harvester: { run: true, text: 'Жница подняла серп — на земле легла петля, по которой он полетит и вернётся к ней в руку. Не стой на петле и не перебегай её, пока серп летит: внутри петли или в стороне от неё безопасно. Заведи врагов на петлю — серп порежет и их.' },
   mole: { run: true, text: 'Слепыш услышал твои шаги и бежит на звук: он быстрее тебя. Замри на миг, и он потеряет тебя: встанет послушать, а потом начнёт рыскать вокруг. Крадучись, едва наклонив стик, ты слышен только вблизи, а рывок слышно в полтора раза дальше' },
+  mime: { run: true, text: 'Передразница повторяет твои шаги по ту сторону светлой черты. Беги вдоль черты, и она прорежет собой толпу, а потом разлетится сама. На черту не наступай, разве что рывком: рывок разобьёт её без вреда для тебя' },
   ringer: { run: true, text: 'Кварцевый звонарь поднял камертон: от него бегут светлые дорожки. Встань на дорожку, и звенящее кольцо пройдёт мимо, в просвет. Или проскочи кольцо рывком' },
   cavein: { run: true, text: 'Обвал: свод трескается. Беги из тёмного круга, пока не рухнули камни. Врагов под ними задавит, а завал придётся обходить' },
   gas:    { run: true, text: 'Гремучий газ: ударь врага в жёлтом облаке, и оно вспыхнет, а через миг рванёт. Заманивай толпу в облако, но сам из него выйди' },
@@ -3065,6 +3079,7 @@ const ACHIEVEMENTS = {
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150, maps: ['ruins'] },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150, maps: ['marsh'] },
+  mimeBall: { name: 'Белый танец', text: 'Води Передразниц сквозь толпу: пусть за один забег четыре разобьются о врагов', stat: 'mimeBroke', goal: 4, gold: 150, maps: ['mines'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },
   hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },

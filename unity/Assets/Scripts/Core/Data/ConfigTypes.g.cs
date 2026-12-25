@@ -3388,6 +3388,7 @@ namespace Twilight.Core
         public EnemyDefRing ring;
         public EnemyDefSap sap;
         public EnemyDefHear hear;
+        public EnemyDefMime mime;
         public bool whirl;
         public EnemyDefDive dive;
         public EnemyDefSong song;
@@ -4075,6 +4076,49 @@ namespace Twilight.Core
         public double sniff = double.NaN;
         public double ring = double.NaN;
         public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefMime
+    {
+        public double near = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double bow = double.NaN;
+        public double dur = double.NaN;
+        public double lead = double.NaN;
+        public double gap = double.NaN;
+        public double pace = double.NaN;
+        public double min = double.NaN;
+        public double beat = double.NaN;
+        public double foe = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double again = double.NaN;
+        public double kb = double.NaN;
+        public double need = double.NaN;
+        public double bump = double.NaN;
+        public double boom = double.NaN;
+        public double boomR = double.NaN;
+        public double boomKb = double.NaN;
+        public double gems = double.NaN;
+        public double guard = double.NaN;
+        public double frail = double.NaN;
+        public double tired = double.NaN;
+        public double whole = double.NaN;
+        public double far = double.NaN;
+        public double max = double.NaN;
+        public EnemyDefMimeShard shard;
+    }
+
+    public sealed partial class EnemyDefMimeShard
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double tell = double.NaN;
+        public double dmg = double.NaN;
+        public double speed = double.NaN;
+        public double r = double.NaN;
+        public double life = double.NaN;
     }
 
     public sealed partial class EnemyDefDive

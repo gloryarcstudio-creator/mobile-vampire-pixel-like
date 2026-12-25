@@ -769,8 +769,8 @@ namespace Twilight.Core
                 state = null, stateT = 0, cdx = 1, cdy = 0,          // ranged / charge behaviour
                 actCd = 1 + s.rng() * 2,
             };
-            double shot = d.ranged != null ? d.ranged.dmg : d.lord != null ? d.lord.dmg : d.quills != null ? d.quills.dmg : d.lob != null ? d.lob.dmg : d.sap != null ? d.sap.dmg : d.siege != null ? d.siege.dmg : d.lens != null ? d.lens.dmg : d.jet != null ? d.jet.dmg : d.skate != null && d.skate.spray != null ? d.skate.spray.dmg : d.toss != null ? d.toss.dmg : double.NaN;
-            bool hasShot = d.ranged != null || d.lord != null || d.quills != null || d.lob != null || d.sap != null || d.siege != null || d.lens != null || d.jet != null || (d.skate != null && d.skate.spray != null) || d.toss != null;
+            double shot = d.ranged != null ? d.ranged.dmg : d.lord != null ? d.lord.dmg : d.quills != null ? d.quills.dmg : d.lob != null ? d.lob.dmg : d.sap != null ? d.sap.dmg : d.siege != null ? d.siege.dmg : d.lens != null ? d.lens.dmg : d.jet != null ? d.jet.dmg : d.skate != null && d.skate.spray != null ? d.skate.spray.dmg : d.toss != null ? d.toss.dmg : d.mime != null ? d.mime.shard.dmg : double.NaN;
+            bool hasShot = d.ranged != null || d.lord != null || d.quills != null || d.lob != null || d.sap != null || d.siege != null || d.lens != null || d.jet != null || (d.skate != null && d.skate.spray != null) || d.toss != null || (d.mime != null && d.mime.shard != null);
             if (hasShot) e.shotDmg = shot * dmgMul;
             if (T(d.burrow)) { e.state = "under"; e.under = true; e.stateT = d.burrow.under[0]; }   // a worm arrives under the ash
             if (T(d.banner)) s.events.Add("bannerup");   // a drum: the banner is up
@@ -778,6 +778,7 @@ namespace Twilight.Core
             if (T(d.shield)) e.shield = d.shield.hits;   // Ледяной щитоносец: shots left before the slab bursts
             if (T(d.egg)) e.hatchT = d.egg.hatch;   // Жаркое яйцо: seconds until it hatches
             if (T(d.rank)) s.castleSeen++;
+            if (T(d.mime)) s.mimeSeen++;
             if (T(d.elk)) e.calm = true;   // Сохатый: minding nobody until something strikes it
             s.enemies.Add(e);
             return e;
