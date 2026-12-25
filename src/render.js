@@ -4851,6 +4851,115 @@ function createRenderer(canvas) {
     shadow(gx, g, Math.round(8 + 6 * u)); spr('chest', 0, gx, y);
   }
   const gateTall = (k, x, y, sx, sy) => Math.abs(x - sx) < GATE.wall + 6 && y > sy - 2 && y < sy + (Math.abs(x - sx) < GATE.tower ? 66 : 36);   // the hero behind it
+  // Хрустальный орган: how much of a pipe stands out of the floor (0..1: they come up, and go down, one after another), how
+  // brightly it sings, how bright its string is
+  function orgUp(o, k) {
+    const C = CONFIG.organ;
+    if (o.st === 'up') { const q = Math.max(0, Math.min(1, (o.stT / C.rise - k * 0.09) / 0.64)); return 1 - (1 - q) * (1 - q); }
+    if (o.st === 'fall') { const q = Math.max(0, Math.min(1, (o.stT / C.fall - (4 - k) * 0.08) / 0.68)); return 1 - q * q; }
+    return 1;
+  }
+  const orgSong = (s, o, k) => Math.max(0, 1 - (s.t - o.lit[k]) / 0.55);
+  function orgCue(o, k) {   // the pipe draws breath before its note
+    if (o.st !== 'play' || o.next >= o.tune.length || o.tune[o.next] !== k) return 0;
+    return Math.max(0, 1 - ((o.next + 1) * o.beat - o.stT) / Math.min(0.5, o.beat));
+  }
+  function orgString(s, o, k) {
+    if (o.st === 'up') return 0;
+    if (o.st === 'fall') return Math.max(0, 1 - o.stT / 0.35);
+    if (o.st === 'coda') return Math.max(0.35, 1 - o.stT * 0.5);
+    return o.st === 'count' && o.lit[k] < 0 ? 0 : 1;
+  }
+  function orgGround(s, X, Y) {   // five strings of light down the floor, trembling where a note has run; the one he stands on is brighter
+    const o = s.organ, C = CONFIG.organ, h = s.hero, y0 = Math.round(Y(o.y + 2)), len = Math.round(C.len * PPU), hx = (h.x - o.x) / C.lane + 2, on = Math.round(hx), near = h.y + CONFIG.bog.foot > o.y && h.y + CONFIG.bog.foot < o.y + C.len + 10;
+    if (y0 > H + 60 || y0 + len < -40) return;
+    for (let k = 0; k < 5; k++) {
+      const x = Math.round(X(organX(o, k))), up = orgUp(o, k), c = ORGAN_HUE[k];
+      if (x < -30 || x > W + 30) continue;
+      if (up > 0) { l.globalAlpha = 0.5 * up; pxEllipse(l, x, y0 - 2, 13, 5, '#0a0714'); l.globalAlpha = 1; }
+      const a = orgString(s, o, k); if (a <= 0) continue;
+      const mine = near && on === k && !s.over, amp = 2.4 * Math.exp(-(s.t - o.lit[k]) * 2.6), down = o.st === 'count' ? Math.min(1, (s.t - o.lit[k]) / 0.35) : 1, end = Math.round(len * down);
+      for (let y = 4; y < end; y += 4) {
+        const fade = Math.min(1, (len - y) / 46), w = amp * Math.sin(y * 0.09) * Math.sin(s.t * 46 + k);
+        l.globalAlpha = a * fade * (mine ? 0.26 : 0.11); l.fillStyle = c[2]; l.fillRect(Math.round(x + w) - 3, y0 + y, 7, 4);
+        l.globalAlpha = a * fade * (mine ? 0.95 : 0.55); l.fillStyle = mine ? c[3] : c[2]; l.fillRect(Math.round(x + w), y0 + y, 1, 4);
+      }
+      if (down >= 1) { l.globalAlpha = a * 0.7; l.fillStyle = c[2]; l.fillRect(x - 2, y0 + len - 1, 5, 1); l.fillRect(x - 1, y0 + len - 2, 3, 3); }   // its end: a note gets no further
+      l.globalAlpha = 1;
+    }
+    for (const z of o.notes) {   // the light a note throws on the floor
+      const x = X(organX(o, z.k)), y = Y(z.y), g = z.i === o.tune.length - 1;
+      l.globalCompositeOperation = 'lighter'; glow(x, y, g ? 20 : 14, g ? 'rgba(255,200,70,A)' : ORG_GLOW[z.k], g ? 0.6 : 0.5); l.globalCompositeOperation = 'source-over';
+    }
+  }
+  const ORG_GLOW = ['rgba(90,130,255,A)', 'rgba(70,205,235,A)', 'rgba(90,225,155,A)', 'rgba(255,120,210,A)', 'rgba(255,180,75,A)'];
+  function drawOrgPipe(s, o, k, X, Y) {
+    const h = s.hero, G = ORGAN, up = orgUp(o, k), x = Math.round(X(organX(o, k))), y = Math.round(Y(o.y)) + 3;
+    if (x < -30 || x > W + 30 || y < -4 || y > H + 80 || up <= 0) return;
+    const sing = orgSong(s, o, k), cue = orgCue(o, k), lit = sing > 0.25 || (cue > 0.55 && Math.floor(s.t * 24) % 2 === 0), late = o.st === 'fall', shake = o.st === 'up' && up < 1 || late ? Math.round(Math.sin(s.t * 55 + k)) : sing > 0.6 ? Math.round(Math.sin(s.t * 70)) : 0;
+    const see = Math.abs(h.x - organX(o, k)) < 10 && h.y + CONFIG.bog.foot < o.y && h.y > o.y - 50 ? 0.5 : 1, im = SP.orgpipe[k * 2 + (lit ? 1 : 0)], vis = Math.round(im.h * up);
+    if (sing > 0 || cue > 0) { l.globalCompositeOperation = 'lighter'; glow(x, y - G.tall[k] * 0.5, 30, ORG_GLOW[k], Math.max(sing * 0.6, cue * 0.35) * see); l.globalCompositeOperation = 'source-over'; }
+    l.globalAlpha = see; l.drawImage(im.n, 0, 0, im.w, vis, x + shake - G.cx, y - vis, im.w, vis); l.globalAlpha = 1;
+    if (up < 1) for (let i = 0; i < 6; i++) {   // the grit it comes up in, the splinters it goes down in
+      const u = (s.t * 1.7 + i * 0.37 + k * 0.21) % 1, a = hash(i, k + 61) * 2 - 1;
+      l.globalAlpha = (1 - u) * 0.8; l.fillStyle = late ? ORGAN_HUE[k][2 + i % 2] : i % 2 ? '#6a6480' : '#4c475e';
+      l.fillRect(Math.round(x + a * (8 + u * 12)), Math.round(y - 4 - Math.sin(u * Math.PI) * (10 + 10 * hash(i, 3))), 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
+  function orgNoteAir(x, y, k, a = 1) { const im = SP.orgnote[k]; l.globalAlpha = a; l.drawImage(im.n, Math.round(x - (k === 5 ? 7 : 5)), Math.round(y - (k === 5 ? 17 : 14))); l.globalAlpha = 1; }
+  // over the crowd, so that he sees them coming: the notes with a tail of light behind; small ones over those who listen; the chest
+  function orgAir(s, X, Y) {
+    const o = s.organ, C = CONFIG.organ;
+    for (const z of o.notes) {
+      const g = z.i === o.tune.length - 1, k = g ? 5 : z.k, x = X(organX(o, z.k)), y = Y(z.y) - 7 + Math.sin(s.t * 7 + z.i) * 1.5, c = ORGAN_HUE[k], n = g ? 12 : 8, late = o.y + C.len - z.y;
+      if (x < -20 || x > W + 20 || y < -20 || y > H + 30) continue;
+      for (let i = 1; i <= n; i++) { const u = i / n; l.globalAlpha = 0.7 * (1 - u) * Math.min(1, (z.y - o.y) / 14); l.fillStyle = c[u < 0.3 ? 3 : 2]; const w = Math.max(1, Math.round((g ? 5 : 4) * (1 - u))); l.fillRect(Math.round(x + Math.sin(s.t * 9 + i * 0.7) * u * 2 - w / 2), Math.round(y - 3 - i * 3), w, 3); }
+      l.globalCompositeOperation = 'lighter'; glow(x, y, g ? 15 : 11, g ? 'rgba(255,210,90,A)' : ORG_GLOW[z.k], 0.55); l.globalCompositeOperation = 'source-over';
+      orgNoteAir(x, y + 2, k, late < 16 && Math.floor(s.t * 14) % 2 ? 0.45 : 1);
+    }
+    if (o.streak >= 3 && !s.over) {   // the crowd is listening
+      let n = 0;
+      for (const e of s.enemies) {
+        if (n >= 10) break;
+        if (e.dead || e.prop || e.boss || e.riseT > 0 || (e.id * 7) % 3 || Math.hypot(e.x - s.hero.x, e.y - s.hero.y) > C.hear) continue;
+        const x = X(e.x), y = Y(e.y); if (x < -10 || x > W + 10 || y < -10 || y > H + 20) continue;
+        const u = (s.t * 0.9 + (e.id * 0.618) % 1) % 1, k = e.id % 5, nx = Math.round(x + Math.sin(u * 5 + e.id) * 4), ny = Math.round(y - e.r * PPU - 8 - u * 11), a = Math.min(1, u * 5, (1 - u) * 3); n++;
+        for (const [d, col] of [[1, '#0a0616'], [0, ORGAN_HUE[k][3]]]) { l.globalAlpha = a * (d ? 0.6 : 1); l.fillStyle = col; l.fillRect(nx - 1 + d, ny + d, 3, 2); l.fillRect(nx + 1 + d, ny - 4 + d, 1, 4); l.fillRect(nx + 2 + d, ny - 4 + d, 2, 1); }
+      }
+      l.globalAlpha = 1;
+    }
+    if (o.prize) {   // the chest comes up out of the floor in a shaft of light
+      const q = Math.min(1, o.prize.t / C.show), e = 1 - (1 - q) * (1 - q), cx = Math.round(X(o.prize.x)), py = Math.round(Y(o.prize.y)), top = Math.round(54 * e);
+      l.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 3; j++) for (let m = 0; m < top; m += 3) { l.fillStyle = `rgba(190,170,255,${(0.2 * e * (1 - m / 54)).toFixed(3)})`; l.fillRect(cx - 4 - j * 4, py + 4 - m, 8 + j * 8, 3); }
+      glow(cx, py, 22, 'rgba(190,170,255,A)', 0.5 * e); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 0.8; pxEllipse(l, cx, py + 7, 13, 4, '#14121c'); l.globalAlpha = 1;
+      l.save(); l.beginPath(); l.rect(cx - 16, py - 30, 32, 38); l.clip(); spr('chest', 0, cx, py + (1 - e) * 15); l.restore();
+    }
+  }
+  // a note caught rings out: two rings in its colour and one white, notes thrown off along them; a tune without a miss: five rings, one a pipe
+  function orgRingFx(f, X, Y) {
+    const t = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - (1 - t) * (1 - t), full = f.type === 'orgfull', gold = f.k === 5;
+    const ring = (r, col, w, a) => { if (r <= 0 || a <= 0) return; l.globalAlpha = Math.min(1, a); l.strokeStyle = col; l.lineWidth = w; l.beginPath(); l.ellipse(cx, cy, r, r, 0, 0, Math.PI * 2); l.stroke(); };
+    if (full) for (let k = 0; k < 5; k++) { const q = t * 1.7 - k * 0.15; if (q <= 0 || q >= 1) continue; const r = f.r * PPU * (1 - (1 - q) * (1 - q)); ring(r, ORGAN_HUE[k][2], 4, 1.1 * (1 - q)); ring(r - 1, '#ffffff', 1, 1 - q); }
+    else {
+      const c = ORGAN_HUE[f.k], R = f.r * PPU;
+      if (t < 0.4) { l.globalCompositeOperation = 'lighter'; glow(cx, cy, Math.round(R * 0.75), gold ? 'rgba(255,205,80,A)' : ORG_GLOW[f.k], 0.4 * (1 - t / 0.4)); l.globalCompositeOperation = 'source-over'; }
+      ring(R * e, c[1], 5, 0.7 * (1 - t)); ring(R * e, c[2], 3, 1.2 * (1 - t)); ring(R * e, '#ffffff', 1, 1.3 * (1 - t)); ring(R * e * 0.72, c[3], gold ? 2 : 1, 0.8 * (1 - t));
+    }
+    const n = full ? 20 : gold ? 12 : 6;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + (f.k || 0) + t * 0.6, r = f.r * PPU * e * (0.86 + 0.1 * (i % 2)), k = full ? i % 5 : f.k, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
+      l.globalAlpha = Math.min(1, 2 * (1 - t)); l.fillStyle = '#0a0616'; l.fillRect(x - 2, y - 1, 5, 4); l.fillRect(x + 1, y - 6, 3, 6); l.fillStyle = ORGAN_HUE[k][3]; l.fillRect(x - 1, y, 3, 2); l.fillRect(x + 1, y - 5, 1, 5); l.fillRect(x + 2, y - 5, 2, 1);
+    }
+    l.globalAlpha = 1;
+  }
+  function orgMissFx(f, X, Y) {   // a note breaks at the end of its string: grey splinters, a crossed ring
+    const t = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 5, c = ORGAN_HUE[f.k];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + hash(i, 71), v = (10 + 14 * hash(i, 73)) * (1 - (1 - t) * (1 - t)), z = i % 3 ? 2 : 3; l.globalAlpha = 1 - t; l.fillStyle = i % 2 ? c[2] : '#9a94b0'; l.fillRect(Math.round(cx + Math.cos(a) * v), Math.round(cy + Math.sin(a) * v * 0.7 + 14 * t * t), z, z); }
+    l.globalAlpha = 0.7 * (1 - t); l.strokeStyle = '#8a84a0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy + 5, 5 + 12 * t, 3 + 7 * t, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+  }
   // Росянка: where its head is, in screen pixels: swaying over the leaves, leaning to its prey, darting out to it and back
   const DEW = { neck: 26, out: 0.1, back: 0.28, bulge: 0.4 };
   function dewHead(s, k, X, Y) {
@@ -8801,6 +8910,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.organ) orgGround(s, X, Y);   // Хрустальный орган: its strings of light
     if (s.gate) gateGround(s, X, Y);   // Ворота заставы: its shade, the way through
     if (s.hut) hutGround(s, X, Y);   // Избушка на курьих ножках: its shadow, the way round to its door
     if (s.bkh) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
@@ -8992,6 +9102,7 @@ function createRenderer(canvas) {
     for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
+    if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
@@ -9397,6 +9508,7 @@ function createRenderer(canvas) {
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
+      if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
@@ -10356,6 +10468,7 @@ function createRenderer(canvas) {
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
         if (actors[i].vankaS) { const v = actors[i]; if (v.vankaS.st !== 'hop' && Math.abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
+        if (a.orgS) continue;   // Хрустальный орган: a pipe before him is half clear
         if (a.gateS) { if (gateTall(a.gateS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
@@ -10834,6 +10947,7 @@ function createRenderer(canvas) {
         if (s.drake) { const k = s.drake, C = CONFIG.drake, q = Math.min(1, k.heat / C.need); if (k.st === 'held') light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st === 'fly') { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Math.cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Math.sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st !== 'gone') light(X(k.x), Y(k.y) - 10, k.st === 'hatch' ? 50 : 26, (k.st === 'hatch' ? 0.85 : 0.6) * (k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
         if (s.bkh) light(X(s.bkh.x), Y(s.bkh.y), CONFIG.barkhan.r * PPU * 1.25, 0.42 * bkhShow(s.bkh));   // Бархан: the pale sand shows in the dark
         if (s.sman && s.sman.st !== 'gone' && s.sman.st !== 'lost') { const k = s.sman, L = k.st === 'man' && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
+        if (s.organ) { const o = s.organ; for (let k = 0; k < 5; k++) light(X(organX(o, k)), Y(o.y) - ORGAN.tall[k] * 0.5, 34, orgUp(o, k) * (0.4 + 0.5 * Math.max(orgSong(s, o, k), orgCue(o, k)))); for (const z of o.notes) light(X(organX(o, z.k)), Y(z.y) - 6, z.i === o.tune.length - 1 ? 30 : 22, 0.8); }   // Хрустальный орган: its pipes and notes glow
         if (s.gate) { const k = s.gate, q = gateUp(k), x = X(k.x), y = Y(k.y + CONFIG.gate.deep); light(x, y - 24, 62 * q, 0.5 * q); if (q >= 1) for (const e of [-1, 1]) light(x + e * 36, y - 74, 54, 0.8); }   // Ворота заставы: the torches on its tower
         if (s.hut) { const k = s.hut, P = hutPose(s, k), ca = Math.cos(k.a), sa = Math.sin(k.a), x = X(k.x), y = Y(k.y) - P.z; light(x, y - 14, 40, 0.55); light(x + ca * 20, y - 6 + sa * 11, k.st === 'sit' ? 58 : 26, k.st === 'sit' ? 0.95 : 0.7); for (const p of k.air) light(X(p.x), Y(p.y), 12, 0.5); }   // Избушка на курьих ножках: its windows and its oven
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
@@ -11059,6 +11173,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
     if (s.smanBalls.length) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
+    if (s.organ) orgAir(s, X, Y);   // Хрустальный орган: its notes
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
     if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
@@ -12469,6 +12584,10 @@ function createRenderer(canvas) {
         mimeCutFx(f, X, Y);
       } else if (f.type === 'mimeburst') {
         mimeBurstFx(f, X, Y);
+      } else if (f.type === 'orgring' || f.type === 'orgfull') {   // Хрустальный орган
+        orgRingFx(f, X, Y);
+      } else if (f.type === 'orgmiss') {
+        orgMissFx(f, X, Y);
       } else if (f.type === 'gateslam') {   // Ворота заставы: the bars strike home: a flash along the ground, dust rolling out both ways, sparks if it caught somebody
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - (1 - k) * (1 - k), w = CONFIG.gate.open * PPU;
         if (k < 0.2) { l.globalAlpha = 1 - k * 4; l.fillStyle = '#fff6d8'; l.fillRect(Math.round(cx - w), Math.round(cy - 1), Math.round(w * 2), 3); }
@@ -14070,6 +14189,7 @@ function createRenderer(canvas) {
       for (const c of s.caravan.camels) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
       if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
     }
+    if (s.organ && s.organ.st !== 'fall' && !s.over) edgeArrow(s.organ.x, s.organ.y + CONFIG.organ.len * 0.5, '#9fd8ff', 28);   // the crystal organ's strings off screen
     if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
     if (s.bkh && s.bkh.st === 'up' && !s.over) edgeArrow(s.bkh.x, s.bkh.y, '#ffe0a0', 24);   // Бархан off screen

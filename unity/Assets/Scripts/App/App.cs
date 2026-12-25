@@ -264,7 +264,7 @@ namespace Twilight.App
         static readonly Dictionary<string, double> SHAKE = new Dictionary<string, double>
         {
             ["clothshake"] = 1.3, ["clothtie"] = 0.3, ["mimebreak"] = 0.9, ["mimebump"] = 1.1, ["mimeburst"] = 0.7, ["doorslam"] = 1.1, ["lapout"] = 1, ["lapback0"] = 0.3, ["lapback1"] = 0.5, ["doorknock2"] = 0.2, ["beadsnap"] = 0.5, ["talebite"] = 0.4, ["talebonk"] = 0.5, ["pilestart"] = 0.5, ["pilekick"] = 0.8, ["pileend"] = 0.6, ["pileendbig"] = 1.6, ["fernpot"] = 0.8, ["fernbig"] = 1.4, ["castlehop"] = 0.25, ["castlerun"] = 0.6, ["castlecrush"] = 0.45, ["castlejam"] = 1.2, ["castlecrack"] = 2.4, ["castlehit"] = 1.4,
-            ["gateslam"] = 1.5, ["gateshut"] = 0.8, ["gatestand"] = 0.6, ["gatefall"] = 1.6, ["gatebreach"] = 1.4,
+            ["orgup"] = 0.6, ["orggold"] = 0.8, ["orgfull"] = 1.6, ["orgfall"] = 0.7, ["gateslam"] = 1.5, ["gateshut"] = 0.8, ["gatestand"] = 0.6, ["gatefall"] = 1.6, ["gatebreach"] = 1.4,
             ["hutstep"] = 0.45, ["hutkick"] = 0.5, ["hutsit"] = 2.6,
             ["apthome"] = 0.8, ["aptout"] = 0.4, ["aptbite"] = 0.4,
             ["oddburn0"] = 0.7, ["oddburn1"] = 0.7, ["oddhit"] = 0.8,

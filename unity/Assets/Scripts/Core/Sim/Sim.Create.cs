@@ -453,6 +453,7 @@ namespace Twilight.Core
                 tabBeats = 0, tabSurged = 0, tabBites = 0, tabFalls = 0, tabDazed = 0,
                 leechXp = 0, leechT = 0, leechAt = -1e9, leechSpills = 0, leechBack = 0,
                 dwT = 1e9, dw = null, dwN = 0, dwHits = 0, dwFelled = 0, dwCrushed = 0, dwKills = 0, dwHero = 0, dwGone = 0, dwBest = 0,
+                organT = 1e9, organ = null, organN = 0, organNotes = 0, organMiss = 0, organBest = 0, organHits = 0, organKills = 0, organRich = 0, organFull = 0, organLost = 0,   // Хрустальный орган
                 gateT = 1e9, gate = null, gateN = 0, gateRuns = 0, gateSlams = 0, gateCrushed = 0, gateKills = 0, gateBest = 0, gateRich = 0, gateLost = 0, gateBreach = 0, gateShots = 0, gateStones = 0, gateSndT = -9,   // Ворота заставы
                 hutT = 1e9, hut = null, hutN = 0, hutSat = 0, hutLost = 0, hutTrod = 0, hutKicks = 0, hutThumps = 0, hutKills = 0, hutPies = 0, hutBest = 0,   // Избушка на курьих ножках
                 bkhT = 1e9, bkh = null, bkhN = 0, bkhCuts = 0, bkhHits = 0, bkhKills = 0, bkhBest = 0, bkhGot = 0, bkhWhole = 0, bkhRich = 0, bkhLost = 0,   // Бархан
@@ -773,6 +774,7 @@ namespace Twilight.Core
             if (M.gas) s.gasT = CONFIG.gas.first;
             if (M.vein) s.veinT = CONFIG.vein.first;
             if (M.shaft) s.shaftT = CONFIG.shaft.first;
+            if (M.organ) s.organT = CONFIG.organ.first;
             if (M.geyser) s.geyserT = CONFIG.geyser.first;
             if (M.hotspring) s.springT = CONFIG.hotspring.first;
             if (M.funnel) s.funnelT = CONFIG.funnel.first;

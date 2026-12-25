@@ -74,6 +74,7 @@ namespace Twilight.Core
         public CfgGas gas;
         public CfgVein vein;
         public CfgShaft shaft;
+        public CfgOrgan organ;
         public CfgHotspring hotspring;
         public CfgGeyser geyser;
         public CfgFairy fairy;
@@ -1674,6 +1675,51 @@ namespace Twilight.Core
         public double boss = double.NaN;
         public double kb = double.NaN;
         public double crowd = double.NaN;
+    }
+
+    public sealed partial class CfgOrgan
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double up = double.NaN;
+        public double lane = double.NaN;
+        public double r = double.NaN;
+        public double squash = double.NaN;
+        public double rise = double.NaN;
+        public double count = double.NaN;
+        public double n = double.NaN;
+        public double more = double.NaN;
+        public double most = double.NaN;
+        public double beat = double.NaN;
+        public double quick = double.NaN;
+        public double least = double.NaN;
+        public double mouth = double.NaN;
+        public double speed = double.NaN;
+        public double len = double.NaN;
+        public double grab = double.NaN;
+        public double reach = double.NaN;
+        public double ring = double.NaN;
+        public double grow = double.NaN;
+        public double wide = double.NaN;
+        public double dmg = double.NaN;
+        public double per = double.NaN;
+        public double perMin = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double xp = double.NaN;
+        public double gold = double.NaN;
+        public double loud = double.NaN;
+        public double hear = double.NaN;
+        public double lull = double.NaN;
+        public double lullMost = double.NaN;
+        public double need = double.NaN;
+        public double show = double.NaN;
+        public double full = double.NaN;
+        public double fullDmg = double.NaN;
+        public double fullMin = double.NaN;
+        public double coda = double.NaN;
+        public double fall = double.NaN;
+        public double far = double.NaN;
     }
 
     public sealed partial class CfgHotspring
@@ -4718,6 +4764,7 @@ namespace Twilight.Core
         public bool gas;
         public bool vein;
         public bool shaft;
+        public bool organ;
         public bool funnel;
         public bool sail;
         public bool caravan;

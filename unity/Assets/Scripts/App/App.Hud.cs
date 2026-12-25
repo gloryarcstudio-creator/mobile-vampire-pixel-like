@@ -205,7 +205,7 @@ namespace Twilight.App
         // the colours of the event bars (#evbar.tide … in the CSS: --ev)
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
-            ["gate"] = "#e8d8b0", ["cloth"] = "#ffc8b8", ["cloth tie"] = "#ff8a7a", ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
+            ["gate"] = "#e8d8b0", ["organ"] = "#9fd8ff", ["organ full"] = "#ffd76a", ["cloth"] = "#ffc8b8", ["cloth tie"] = "#ff8a7a", ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["apart"] = "#a8e4ff", ["apart all"] = "#ffd45a", ["apart cold"] = "#ff8a9a", ["apart lack"] = "#ff8a9a", ["odd"] = "#f2eedf", ["odd sun"] = "#ffc23c", ["odd moon"] = "#8ab4ff", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
@@ -228,6 +228,7 @@ namespace Twilight.App
                 : g.alarmOn ? new EvRow("alarm", "Набат", g.alarmEnd, C.alarm.dur)
                 : g.raining ? new EvRow("rain", "Огненный дождь", g.rainEnd, C.meteor.dur)
                 : g.watch != null && g.watch.end == null ? new EvRow("watch", "Костёр", g.t - g.watch.t + C.watch.hold, C.watch.hold)
+                : g.organ != null && g.organ.st != "fall" ? organBar(g)   // Хрустальный орган
                 : g.gate != null && g.gate.st == "stand" ? new EvRow("gate", g.gate.gs == "arm" || g.gate.gs == "drop" ? "Жди: сейчас рухнет" : g.gate.runs != 0 ? "Ворота · " + JsNum.ToString(g.gate.got) + (g.gate.rich ? "" : "/" + JsNum.ToString(C.gate.need)) : "Беги сквозь ворота", g.t - g.gate.stT + C.gate.life, C.gate.life)   // Ворота заставы: foes crushed, how long it stands yet
                 : g.mill != null ? new EvRow("mill", "Жернов", g.t - g.mill.t + C.mill.life, C.mill.life)   // Жернов: how long before it cracks
                 : g.pend != null && g.pend.t >= C.pendulum.warn ? new EvRow("pendulum", "Маятник", g.t - g.pend.t + C.pendulum.warn + C.pendulum.life, C.pendulum.life)   // Маятник: how long it swings yet
@@ -296,6 +297,12 @@ namespace Twilight.App
             if (k.st == "lay") return new EvRow("cloth", "Беги: скатерть стелется", g.t + C.lay * Math.Max(0, 1 - k.L / C.len), C.lay);
             if (k.st == "feast") return new EvRow("cloth", $"Гостей {k.seats.FindAll(S => S.e != 0).Count} · сыты {k.fed}/{C.need}", g.t + C.t - k.t, C.t);
             return new EvRow("cloth tie", $"В узле {k.got}", g.t, 1);
+        }
+        static EvRow organBar(Game g)   // Хрустальный орган: notes caught, how long the tune goes on yet
+        {
+            var C = CONFIG.organ; var o = g.organ; double len = o.tune.Count, dur = len * o.beat + (C.len - C.mouth) / C.speed;
+            if (o.st == "coda") return new EvRow(o.full ? "organ full" : "organ", o.full ? "Ни одной мимо!" : $"Поймано {o.got} из {len}", g.t + C.coda - o.stT, C.coda);
+            return new EvRow("organ", $"Лови ноты · {o.got}/{len}", g.t + dur - (o.st == "play" ? o.stT : 0), dur);
         }
         static EvRow fernBar(Game g)   // Цвет папоротника: how many the ferns have caught; looking back, the warning
         {

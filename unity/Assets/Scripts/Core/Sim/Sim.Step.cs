@@ -147,6 +147,7 @@ namespace Twilight.Core
             if (s.gate != null && !under && !air) gatePush(s, h, CONFIG.bog.foot, h.r, dt);   // Ворота заставы: solid wall, not even a dash goes through it
             if (s.hut != null && !under && !air && !riding) hutPush(s, h, CONFIG.bog.foot, h.r, dt);   // Избушка на курьих ножках: round it, not through it
             if (s.mounds.Count > 0 && !under && !air && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
+            if (s.organ != null && !under && !air) organPush(s, h, CONFIG.bog.foot, h.r, dt);   // Хрустальный орган: between its pipes, not through them
             if (s.vein != null && !under && !air) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
             h.moving = il > 0.05 || riding || under;
             s.stillT = h.moving || h.dashT > 0 || (T(grip) && Hypot(h.vx, h.vy) > 5) ? 0 : Or(s.stillT, 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
@@ -208,6 +209,7 @@ namespace Twilight.Core
             caveSystem(s, dt);
             if (s.gas.Count > 0 || s.t >= s.gasT) gasSystem(s, dt);
             if (s.vein != null || s.t >= s.veinT) veinSystem(s, dt);
+            if (s.organ != null || s.t >= s.organT) organSystem(s, dt);   // Хрустальный орган
             if (s.shaft != null || s.t >= s.shaftT) shaftSystem(s, dt);
             if (inMortar(s)) mortarSystem(s);   // Летучая ступа
             if (s.swap != null) swapSystem(s, dt);   // Элита-подменыш: they fly past each other

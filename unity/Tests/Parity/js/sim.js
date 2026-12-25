@@ -130,6 +130,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.belt && s.belt.st === 'lie' && s.belt.t > 1.2 && s.belts % 3 && !h.fly) {   // «Дырявый пояс»: he goes back for two fallen weapons of three
     const b = s.belt, dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
   }
+  if (s.organ && (s.organ.st === 'play' || s.organ.st === 'count') && !h.fly && s.organ.n % 4 !== 0) {   // Хрустальный орган: he plays the first without a miss, lets every fifth note of the second go and every other one of the third, and walks away from the fourth
+    const o = s.organ, gap = [0, 1e9, 5, 2][o.n % 4], z = o.notes.find(z => z.y < h.y + 14 && z.i % gap !== gap - 1), k = z ? z.k : o.next < o.tune.length ? o.tune[o.next] : 2, dx = o.x + (k - 2) * 22 - h.x, dy = o.y + 80 - h.y, m = Math.hypot(dx, dy) || 1;
+    return m > 3 ? { x: dx / m, y: dy / m } : { x: 0, y: 0 };
+  }
+  if (s.organ && s.organ.n % 4 === 0 && !h.fly) return { x: 0, y: 1 };
   if (s.gate && s.gate.st === 'stand' && !h.fly && (s.gate.n + Math.floor(s.gate.seed * 3)) % 3 && Math.hypot(h.x - s.gate.x, h.y + 5 - s.gate.y) < 200) {   // Ворота заставы: of three gates he runs through two, time and again, and waits for the garrison on the far side
     const k = s.gate, dx = h.x - k.x, dy = h.y + 5 - k.y, ax = Math.abs(dx), go = (x, y) => { const m = Math.hypot(x, y) || 1; return { x: x / m, y: y / m }; };
     if (k.gs === 'open') return go(-dx, ax < 9 || k.into ? -k.side * 40 : k.side * 16 - dy);

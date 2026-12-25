@@ -685,6 +685,21 @@ const CONFIG = {
   // 20 / 20 wins (--seed0 48), shafts with the plain bot 21, --shaft bot 20 / 17: neutral for the bot, an escape for a player
   shaft: { first: 175, every: 105, near: [34, 46], far: [120, 140], turn: 0.6, r: 8, squash: 0.6, rise: 0.6, life: 30, fall: 1,
            trips: 4, speed: 320, step: 12, again: 0.8, burst: 26, dmg: 30, perMin: 4, elite: 0.5, boss: 0.15, kb: 140, crowd: 110 },
+  // Хрустальный орган (maps with `organ`): from `first`, every `every` s, five crystal pipes `r` thick grow out of the floor
+  // `up` above the hero, `lane` apart, the deepest on the left. They rise over `rise` s, call their strings one by one over
+  // `count` s and play a tune of `n` notes (each later organ `more` longer, `most` at most), one every `beat` s (`quick` less
+  // with every organ, `least` at least). A note runs down the string of its pipe from `mouth` at `speed` till `len`; the
+  // hero whose feet come within `grab` of its string and `reach` of it along the string catches it: it rings out round him,
+  // a wave `ring` wide (`grow` more for every note in a row before it, `wide` at most) that strikes the foes in it for `dmg`
+  // + `per` a note in a row + `perMin` a minute (a guardian × `boss`, not thrown) and throws them off by `kb`, and falls as a
+  // crystal of `xp` of the level's need. The last note is golden: its wave is `gold` wide and × `loud`. While he misses none,
+  // foes within `hear` of him listen: `lull` slower for every note in a row, `lullMost` at most. A tune of which he caught
+  // `need` leaves a chest (`show` s on its way up out of the floor); one without a miss sings out in all its pipes: a wave
+  // `full` wide for `fullDmg` (and `fullMin` a minute). Then (`coda` s) the pipes crumble over `fall` s; so they do if he goes
+  // `far` away. While they stand or wait for room, the map's other events wait. Placed and tuned by a hash of the run's seed
+  organ: { first: 100, every: 150, up: 72, lane: 22, r: 6, squash: 0.7, rise: 1, count: 1.5, n: 10, more: 2, most: 16, beat: 0.85, quick: 0.05, least: 0.65,
+           mouth: 9, speed: 62, len: 158, grab: 10.5, reach: 9, ring: 30, grow: 2.5, wide: 54, dmg: 9, per: 1.2, perMin: 1.6, boss: 0.3, kb: 120, xp: 0.03,
+           gold: 76, loud: 2, hear: 120, lull: 0.06, lullMost: 0.42, need: 0.8, show: 0.9, full: 130, fullDmg: 40, fullMin: 5, coda: 1.7, fall: 0.9, far: 190 },
   // Горячий источник (maps with `hotspring`): every `every` s (from `first`) a hot spring breaks out of the snow `dist` from
   // the hero's feet (placed by a hash of the run's seed). It opens over `open` s and steams for `life` s, the last `fade`
   // of them icing over. The hero standing in it (within `r`, the ellipse squashed by `squash`) warms up fast: `heal`
@@ -2597,7 +2612,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan', 'hut'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan', 'hut'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
@@ -2637,10 +2652,10 @@ const MAPS = {
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
               ['stone', 1], ['rubble', 0], ['column', 0]], preview: ['armored', 'archer', 'rat'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,150,90', night: '14,10,26' } },
-  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Слепыш не видит, зато слышит шаги: замри, и он тебя потеряет. Передразница повторяет каждый твой шаг по ту сторону светлой черты: веди её сквозь толпу. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт. Из пола встают самоцветные жилы: бей их или копай.',
+  mines: { name: 'Хрустальные копи', dawn: 'в штольни тянет рассветом', difficulty: 3, desc: 'Брошенные копи, где из камня растут кристаллы. Стаи осколышей, мёртвые рудокопы в касках, летучие мыши под сводами. Жильный многоног ползёт цепью: разрубишь посередине, и ползут уже двое. Звонарь пускает по полу звенящее кольцо: ищи в нём просвет. Гоблин-подрывник ставит у тебя на пути тлеющий заряд: не подходи, он вспыхнет и рванёт. Слепыш не видит, зато слышит шаги: замри, и он тебя потеряет. Передразница повторяет каждый твой шаг по ту сторону светлой черты: веди её сквозь толпу. Страж копей выбивает из пола осколышей. В штольнях копится гремучий газ: ударь врага в облаке, и оно рванёт. Из пола встают самоцветные жилы: бей их или копай. А порой вырастает хрустальный орган: лови его ноты, и каждая ударит волной по толпе.',
     cost: 550, unlockAt: 900,
     roster: ['shardling', 'bat', 'skeleton', 'miner', 'wraith', 'troll', 'gemeater', 'shaman', 'boar', 'crawler', 'ringer', 'sapper', 'mole', 'mime'], from: { wraith: 160, troll: 250 },
-    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true, vein: true, shaft: true,
+    swarm: ['shardling', 'bat'], boss: 'crystalgolem', cavein: true, gas: true, vein: true, shaft: true, organ: true,
     look: { ambient: 'dust', glowLife: 'glints', ground: '#2a2733', blades: [['#25222e', 140], ['#302c3a', 120], ['#38344a', 70], ['#211e29', 90], ['#4a4560', 25]], specks: '#9a72e8',
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -2999,6 +3014,7 @@ const TIPS = {
   necro:  { run: true, text: 'Костяной жрец поднимает мёртвых. Прорвись к нему, и все поднятые им рассыплются' },
   meteor: { run: true, text: 'Огненный дождь: уходи из тёмных кругов, туда упадут камни. Врагам от них тоже достаётся' },
   rift:   { run: true, text: 'Земля трескается! Сойди с трещины, сейчас в ней поднимется лава. Враги, что полезут через разлом, сгорят' },
+  organ:  { run: true, text: 'Хрустальный орган! Ноты бегут от труб вниз по светлым струнам. Встань на струну и поймай ноту: она ударит волной по толпе. Чем дольше без промаха, тем сильнее волна и тем медленнее враги' },
   shaft:  { run: true, text: 'Старая штольня! Ступи в одну из двух ям: под землёй тебя не достать, а выскочишь из другой, далеко от толпы. Камни на выходе раскидают тех, кто рядом' },
   vein: { run: true, text: 'Самоцветная жила! Бей её оружием или встань вплотную и копай: каждый удар выбивает кристалл опыта, последний — её сердце. Через полминуты она уйдёт под землю' },
   hotspring: { run: true, text: 'Горячий источник! Пробеги через него: вода быстро лечит, пока не остынет, и отогревает замёрзшие руки. Враги в воде вязнут, а ледяные твари тают' },
@@ -3157,6 +3173,7 @@ const ACHIEVEMENTS = {
   helmBowl: { name: 'Кегли',            text: 'Сбей 10 врагов одним шлемом ржавого латника', stat: 'helmBest', goal: 10, gold: 120, maps: ['ruins'] },
   caveCrush: { name: 'Под завалом',      text: 'Пусть обвал задавит 20 врагов разом',     stat: 'caveBest',   goal: 20,   gold: 120, maps: ['mines'] },
   gasBlast:  { name: 'Гремучая смесь',   text: 'Пусть один взрыв газа унесёт 12 врагов',  stat: 'gasBest',    goal: 12,   gold: 120, maps: ['mines'] },
+  organFull: { name: 'Абсолютный слух',  text: 'Доиграй за один забег три мелодии Хрустального органа, не упустив ни ноты', stat: 'organFull', goal: 3, gold: 150, maps: ['mines'] },
   veinHeart: { name: 'Старатель',        text: 'Выработай до сердца три самоцветные жилы за один забег', stat: 'veinDone', goal: 3, gold: 120, maps: ['mines'] },
   fairyRings: { name: 'Хоровод',       text: 'Разбуди три ведьминых круга за один забег', stat: 'fairies', goal: 3, gold: 150, maps: ['forest'] },
   wildfire:  { name: 'Лесной пал',       text: 'Пусть одна сухая гроза сожжёт 70 врагов', stat: 'thunderBest', goal: 70, gold: 120, maps: ['forest'] },

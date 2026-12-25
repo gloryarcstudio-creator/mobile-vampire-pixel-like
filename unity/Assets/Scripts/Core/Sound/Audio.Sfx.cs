@@ -76,23 +76,23 @@ namespace Twilight.Core.Sound
         };
         static readonly Dictionary<string, double> CUE = new Dictionary<string, double>
         {
-            ["irisrise"] = 700, ["irispass"] = 700, ["cloth"] = 700, ["clothroll"] = 700, ["clothshake"] = 500, ["clothprize"] = 900,
-            ["mimebow"] = 500, ["mimestart"] = 500, ["mimebreak"] = 700, ["mimebump"] = 400, ["gateup"] = 700, ["gatearm"] = 500,
-            ["gateslam"] = 500, ["gatechest"] = 500, ["gatefall"] = 500, ["gatebreach"] = 500, ["oddsun"] = 500, ["oddmoon"] = 500,
-            ["oddpair"] = 700, ["oddburn0"] = 500, ["oddburn1"] = 500, ["oddhit"] = 300, ["fern"] = 600, ["fernback"] = 300,
-            ["fernout"] = 500, ["fernpot"] = 600, ["fernbig"] = 900, ["castleset"] = 600, ["castlerun"] = 400, ["castlecrack"] = 500,
-            ["castlehit"] = 400, ["giantup"] = 700, ["giantset"] = 400, ["giantlean"] = 700, ["giantbump"] = 400, ["giantthud"] = 700,
-            ["matopen0"] = 350, ["matopen1"] = 350, ["matopen2"] = 350, ["beltland"] = 400, ["beltgrab"] = 500, ["toyburst"] = 500,
-            ["yokeheal"] = 300, ["quilt"] = 300, ["stareopen"] = 500, ["starebeat"] = 300, ["starelook"] = 500, ["stareturn"] = 500,
-            ["hurt"] = 250, ["heal"] = 200, ["levelup"] = 450, ["pick"] = 250, ["chest"] = 350, ["chestopen"] = 700,
-            ["evoopen"] = 900, ["evolve"] = 700, ["elite"] = 450, ["elitedown"] = 600, ["boss"] = 700, ["bossin"] = 600,
-            ["bossdown"] = 900, ["starshard"] = 500, ["magnet"] = 400, ["freeze"] = 450, ["drum"] = 450, ["flies"] = 400,
-            ["ward"] = 400, ["salute"] = 500, ["salbird"] = 900, ["sword"] = 500, ["seinecast"] = 400, ["seineburstbig"] = 450,
-            ["mortarup"] = 500, ["mortarland"] = 500, ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450, ["revive"] = 600,
-            ["omen"] = 600, ["vowkept"] = 600, ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300, ["lorddown"] = 900,
-            ["enrage"] = 600, ["guardrage"] = 600, ["dewbloom"] = 500, ["samboil"] = 450, ["drakehatch"] = 500, ["finale"] = 900,
-            ["cavein"] = 500, ["gasboom"] = 350, ["avalhit"] = 450, ["siegelock"] = 250, ["shackle"] = 300, ["gameover"] = 900,
-            ["victory"] = 1000
+            ["orgup"] = 600, ["orggold"] = 400, ["orgfull"] = 900, ["orgend"] = 600, ["irisrise"] = 700, ["irispass"] = 700,
+            ["cloth"] = 700, ["clothroll"] = 700, ["clothshake"] = 500, ["clothprize"] = 900, ["mimebow"] = 500, ["mimestart"] = 500,
+            ["mimebreak"] = 700, ["mimebump"] = 400, ["gateup"] = 700, ["gatearm"] = 500, ["gateslam"] = 500, ["gatechest"] = 500,
+            ["gatefall"] = 500, ["gatebreach"] = 500, ["oddsun"] = 500, ["oddmoon"] = 500, ["oddpair"] = 700, ["oddburn0"] = 500,
+            ["oddburn1"] = 500, ["oddhit"] = 300, ["fern"] = 600, ["fernback"] = 300, ["fernout"] = 500, ["fernpot"] = 600,
+            ["fernbig"] = 900, ["castleset"] = 600, ["castlerun"] = 400, ["castlecrack"] = 500, ["castlehit"] = 400, ["giantup"] = 700,
+            ["giantset"] = 400, ["giantlean"] = 700, ["giantbump"] = 400, ["giantthud"] = 700, ["matopen0"] = 350, ["matopen1"] = 350,
+            ["matopen2"] = 350, ["beltland"] = 400, ["beltgrab"] = 500, ["toyburst"] = 500, ["yokeheal"] = 300, ["quilt"] = 300,
+            ["stareopen"] = 500, ["starebeat"] = 300, ["starelook"] = 500, ["stareturn"] = 500, ["hurt"] = 250, ["heal"] = 200,
+            ["levelup"] = 450, ["pick"] = 250, ["chest"] = 350, ["chestopen"] = 700, ["evoopen"] = 900, ["evolve"] = 700,
+            ["elite"] = 450, ["elitedown"] = 600, ["boss"] = 700, ["bossin"] = 600, ["bossdown"] = 900, ["starshard"] = 500,
+            ["magnet"] = 400, ["freeze"] = 450, ["drum"] = 450, ["flies"] = 400, ["ward"] = 400, ["salute"] = 500,
+            ["salbird"] = 900, ["sword"] = 500, ["seinecast"] = 400, ["seineburstbig"] = 450, ["mortarup"] = 500, ["mortarland"] = 500,
+            ["mirage"] = 400, ["chalk"] = 400, ["scroll"] = 450, ["revive"] = 600, ["omen"] = 600, ["vowkept"] = 600,
+            ["vowbroken"] = 450, ["thiefdown"] = 450, ["wardbreak"] = 300, ["lorddown"] = 900, ["enrage"] = 600, ["guardrage"] = 600,
+            ["dewbloom"] = 500, ["samboil"] = 450, ["drakehatch"] = 500, ["finale"] = 900, ["cavein"] = 500, ["gasboom"] = 350,
+            ["avalhit"] = 450, ["siegelock"] = 250, ["shackle"] = 300, ["gameover"] = 900, ["victory"] = 1000
         };
 
         Dictionary<string, (double ms, Action fn)> SFX;
@@ -596,6 +596,25 @@ namespace Twilight.Core.Sound
                 ["shaftin"] = (250, () => { tone(520, 140, 0.22, "triangle", 0.03); tone(120, 50, 0.35, "sawtooth", 0.03, 0.04); puff(0.3, 0.02); }),   // he drops in: a falling whoop and the earth closing over
                 ["shaftout"] = (250, () => { tone(70, 160, 0.16, "square", 0.04); puff(0.28, 0.035); tone(110, 40, 0.3, "sawtooth", 0.035, 0.03); Each(new double[] { 1320, 1760 }, (f, i) => tone(f, f, 0.06, "triangle", 0.008, 0.08 + i * 0.05)); }),   // rock bursts out after him, a glint of crystal in it
                 ["shaftfall"] = (500, () => { tone(100, 30, 0.8, "square", 0.04); tone(65, 22, 0.9, "sawtooth", 0.03, 0.05); puff(0.6, 0.02); }),   // the timbers give and the mouths fall in
+                ["orgup"] = (900, () => { tone(58, 88, 1.1, "sawtooth", 0.03); puff(0.5, 0.02); Each(new[] { new double[] { 587, 0.2 }, new double[] { 698, 0.36 }, new double[] { 784, 0.52 }, new double[] { 880, 0.68 }, new double[] { 1047, 0.84 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 1.003, 0.4, "triangle", 0.009, d); }); }),   // Хрустальный орган: crystal grinds up out of the floor, five pipes chime as they come
+                ["orgcall0"] = (120, () => { Each(new[] { new double[] { 1, 0.5, 0.02 }, new double[] { 2, 0.3, 0.009 }, new double[] { 3, 0.16, 0.004 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(294 * m, 294 * m, d, "sine", v); }); }),   // it calls its strings, one by one
+                ["orgcall1"] = (120, () => { Each(new[] { new double[] { 1, 0.5, 0.02 }, new double[] { 2, 0.3, 0.009 }, new double[] { 3, 0.16, 0.004 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(349 * m, 349 * m, d, "sine", v); }); }),
+                ["orgcall2"] = (120, () => { Each(new[] { new double[] { 1, 0.5, 0.02 }, new double[] { 2, 0.3, 0.009 }, new double[] { 3, 0.16, 0.004 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(392 * m, 392 * m, d, "sine", v); }); }),
+                ["orgcall3"] = (120, () => { Each(new[] { new double[] { 1, 0.5, 0.02 }, new double[] { 2, 0.3, 0.009 }, new double[] { 3, 0.16, 0.004 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(440 * m, 440 * m, d, "sine", v); }); }),
+                ["orgcall4"] = (120, () => { Each(new[] { new double[] { 1, 0.5, 0.02 }, new double[] { 2, 0.3, 0.009 }, new double[] { 3, 0.16, 0.004 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(523 * m, 523 * m, d, "sine", v); }); }),
+                ["orgn0"] = (120, () => { Each(new[] { new double[] { 0.5, 0.9, 0.026 }, new double[] { 1, 0.85, 0.036 }, new double[] { 2, 0.6, 0.019 }, new double[] { 3, 0.4, 0.009 }, new double[] { 4, 0.26, 0.006 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(294 * m, 294 * m, d, "sine", v); }); tone(1764, 1764, 0.05, "triangle", 0.008); tone(120, 60, 0.12, "sine", 0.03); }),   // a note caught: the pipe answers with its whole voice
+                ["orgn1"] = (120, () => { Each(new[] { new double[] { 0.5, 0.9, 0.026 }, new double[] { 1, 0.85, 0.036 }, new double[] { 2, 0.6, 0.019 }, new double[] { 3, 0.4, 0.009 }, new double[] { 4, 0.26, 0.006 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(349 * m, 349 * m, d, "sine", v); }); tone(2094, 2094, 0.05, "triangle", 0.008); tone(120, 60, 0.12, "sine", 0.03); }),
+                ["orgn2"] = (120, () => { Each(new[] { new double[] { 0.5, 0.9, 0.026 }, new double[] { 1, 0.85, 0.036 }, new double[] { 2, 0.6, 0.019 }, new double[] { 3, 0.4, 0.009 }, new double[] { 4, 0.26, 0.006 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(392 * m, 392 * m, d, "sine", v); }); tone(2352, 2352, 0.05, "triangle", 0.008); tone(120, 60, 0.12, "sine", 0.03); }),
+                ["orgn3"] = (120, () => { Each(new[] { new double[] { 0.5, 0.9, 0.026 }, new double[] { 1, 0.85, 0.036 }, new double[] { 2, 0.6, 0.019 }, new double[] { 3, 0.4, 0.009 }, new double[] { 4, 0.26, 0.006 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(440 * m, 440 * m, d, "sine", v); }); tone(2640, 2640, 0.05, "triangle", 0.008); tone(120, 60, 0.12, "sine", 0.03); }),
+                ["orgn4"] = (120, () => { Each(new[] { new double[] { 0.5, 0.9, 0.026 }, new double[] { 1, 0.85, 0.036 }, new double[] { 2, 0.6, 0.019 }, new double[] { 3, 0.4, 0.009 }, new double[] { 4, 0.26, 0.006 } }, z => { double m = z[0]; double d = z[1]; double v = z[2]; tone(523 * m, 523 * m, d, "sine", v); }); tone(3138, 3138, 0.05, "triangle", 0.008); tone(120, 60, 0.12, "sine", 0.03); }),
+                ["orggold"] = (300, () => { Each(new[] { new double[] { 294, 0 }, new double[] { 440, 0.02 }, new double[] { 587, 0.05 }, new double[] { 880, 0.09 } }, z => { double f = z[0]; double d = z[1]; tone(f, f, 1.1, "sine", 0.026, d); }); Each(new[] { new double[] { 1175, 0.12 }, new double[] { 1760, 0.18 }, new double[] { 2349, 0.24 } }, z => { double f = z[0]; double d = z[1]; tone(f, f, 0.4, "triangle", 0.009, d); }); tone(110, 46, 0.3, "sine", 0.06); }),   // the last, golden one
+                ["orgpuff"] = (90, () => { hiss(0, 0.09, "bandpass", 1500, 0.012, 1.2, 0.02); }),   // a pipe breathes out
+                ["orgmiss"] = (160, () => { tone(233, 207, 0.32, "square", 0.008); tone(247, 220, 0.32, "square", 0.008); hiss(0.02, 0.1, "highpass", 4200, 0.018, 0.8); tone(2100, 1500, 0.06, "triangle", 0.007, 0.03); }),   // a note breaks: two sour voices, a tinkle of glass
+                ["orgfull"] = (900, () => { Each(new[] { new double[] { 147, 0 }, new double[] { 220, 0.03 }, new double[] { 294, 0.06 }, new double[] { 349, 0.1 }, new double[] { 440, 0.14 }, new double[] { 587, 0.2 }, new double[] { 698, 0.26 }, new double[] { 880, 0.32 } }, z => { double f = z[0]; double d = z[1]; tone(f, f, 1.9, "sine", 0.021, d); tone(f * 2, f * 2, 1.1, "triangle", 0.005, d); }); tone(90, 34, 0.7, "sine", 0.08); }),   // not one missed: the whole organ sings out
+                ["orgend"] = (900, () => { Each(new[] { new double[] { 392, 0 }, new double[] { 349, 0.16 }, new double[] { 440, 0.32 }, new double[] { 587, 0.5 } }, z => { double f = z[0]; double d = z[1]; tone(f, f, 0.8, "sine", 0.026, d); tone(f * 2, f * 2, 0.5, "triangle", 0.007, d); }); tone(147, 147, 1.2, "sine", 0.03, 0.5); }),   // played well enough
+                ["orgpoor"] = (900, () => { Each(new[] { new double[] { 349, 0 }, new double[] { 330, 0.18 }, new double[] { 277, 0.36 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 0.96, 0.6, "sine", 0.022, d); tone(f * 1.5, f * 1.42, 0.4, "triangle", 0.005, d); }); }),   // …or not
+                ["orghush"] = (900, () => { Each(new[] { new double[] { 440, 0 }, new double[] { 349, 0.2 }, new double[] { 294, 0.4 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 0.98, 0.5, "sine", 0.013, d); }); puff(0.6, 0.012); }),   // nobody stayed to listen
+                ["orgfall"] = (600, () => { Each(new[] { new double[] { 1760, 0 }, new double[] { 1397, 0.07 }, new double[] { 1175, 0.13 }, new double[] { 1568, 0.2 }, new double[] { 880, 0.27 }, new double[] { 1047, 0.36 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 0.9, 0.16, "triangle", 0.009, d); }); tone(96, 48, 0.6, "sawtooth", 0.02); puff(0.5, 0.018); }),   // the pipes come down in a tinkle
                 ["veinup"] = (900, () => { tone(70, 50, 0.7, "sawtooth", 0.03); puff(0.4, 0.02); Each(new double[] { 1320, 1580, 1980, 2350 }, (f, i) => tone(f, f, 0.12, "triangle", 0.006, 0.35 + i * 0.09)); }),   // Самоцветная жила: rock grinding up, then crystals chiming
                 ["veinchip"] = (90, () => { double f = 1700 + Rand() * 900; tone(f, f * 1.05, 0.05, "triangle", 0.012); tone(f * 1.5, f * 1.5, 0.03, "sine", 0.005, 0.02); tone(240, 160, 0.03, "square", 0.006); }),   // a crystal knocked out: a bright tink and a knock
                 ["veinheart"] = (300, () => { Each(new double[] { 1050, 1320, 1580, 2100, 2640 }, (f, i) => tone(f, f, 0.16, "triangle", 0.012, i * 0.06)); tone(110, 50, 0.4, "square", 0.03, 0.05); puff(0.3, 0.025); }),   // its heart: a run of chimes, the rock falling apart

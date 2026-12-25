@@ -382,6 +382,9 @@ namespace Twilight.Core
         public double ploughT = double.NaN;   // Обережная борозда (C246): the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
         public Plough plough;
         public double ploughN = double.NaN, ploughTaken = double.NaN, ploughGone = double.NaN, ploughRings = double.NaN, ploughHits = double.NaN, ploughKills = double.NaN, ploughBest = double.NaN;
+        public double organT = double.NaN;   // Хрустальный орган (C333): the next, the one now, counters
+        public Organ organ;
+        public double organN = double.NaN, organNotes = double.NaN, organMiss = double.NaN, organBest = double.NaN, organHits = double.NaN, organKills = double.NaN, organRich = double.NaN, organFull = double.NaN, organLost = double.NaN;
         public double gateT = double.NaN;   // Ворота заставы (C324): the next, the one now, counters
         public Gate gate;
         public double gateN = double.NaN, gateRuns = double.NaN, gateSlams = double.NaN, gateCrushed = double.NaN, gateKills = double.NaN, gateBest = double.NaN, gateRich = double.NaN, gateLost = double.NaN, gateBreach = double.NaN, gateShots = double.NaN, gateStones = double.NaN, gateSndT = double.NaN;
@@ -1622,6 +1625,24 @@ namespace Twilight.Core
         public double t = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, len = double.NaN, n = double.NaN;
         public bool hit;
     }
+    // s.organ (Хрустальный орган): its middle pipe's foot at x, y; `st` up, count (it calls its strings), play, coda, fall; `tune` the
+    // pipe of each note (0 the deepest), one every `beat` s, `next` the note to come, `notes` those on their way; `got`, `miss`,
+    // `streak` caught in a row; `lit` when each pipe last sang; `full` not one missed; `prize` the chest on its way up
+    public sealed partial class Organ
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN;
+        public string st;
+        public double stT = double.NaN;
+        public List<double> tune;
+        public double beat = double.NaN, next = double.NaN;
+        public List<OrganNote> notes;
+        public double got = double.NaN, miss = double.NaN, streak = double.NaN;
+        public List<double> lit;
+        public bool full;
+        public GatePrize prize;
+        public double seed = double.NaN;
+    }
+    public sealed partial class OrganNote { public double i = double.NaN, k = double.NaN, y = double.NaN; }   // which note, on which string, how far down
     // s.gate (Ворота заставы): `st` up, stand, fall; `gs` what the portcullis does: open, arm, drop, shut, lift; `side` the hero's
     // side of the wall, `into` he is in the gateway; `runs` his runs through, `got` foes crushed; `prize` the chest on its way down
     public sealed partial class Gate

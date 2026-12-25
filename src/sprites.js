@@ -8156,6 +8156,63 @@ function mkGateIcon() {   // for the bestiary and the achievement: the tower and
   return p;
 }
 
+// Хрустальный орган: a pipe of crystal, six-sided and pointed, an organ pipe's mouth cut into its foot over a copper hoop,
+// growing out of a knuckle of rock. Its foot on the lower edge. Frames: pipe × 2 + (1: it sings). Pipe 0 is the deepest
+const ORGAN_HUE = [
+  ['#141a5a', '#2c44b4', '#5c84ff', '#b0caff', '#ffffff'], ['#0c3a54', '#1c80a4', '#4acce8', '#baf6ff', '#ffffff'], ['#0e4632', '#219264', '#5ae09c', '#ccffe0', '#ffffff'],
+  ['#561450', '#ac3898', '#ff78d0', '#ffccf0', '#ffffff'], ['#562a0a', '#b86c18', '#ffb44a', '#ffe8a8', '#ffffff'], ['#6a3c06', '#d08c14', '#ffd23a', '#fff4a8', '#ffffff'],
+];   // the last one is the golden note's
+const ORGAN = { w: 32, h: 74, cx: 14, tall: [70, 61, 52, 45, 39], half: [7.5, 7, 6.5, 6, 5.6] };
+function mkOrgPipe(f) {
+  const k = f >> 1, lit = f % 2, G = ORGAN, C = ORGAN_HUE[k], p = PF.create(G.w, G.h), cx = G.cx, base = G.h - 1, w = G.half[k];
+  // a six-sided crystal: its foot at `x0`, `hw` to each side, `tall`, leaning by `lean`, cut slantwise at the top (`side`: where its point is)
+  const column = (x0, hw, tall, lean, side, dim) => {
+    const top = base - tall, cut = hw * 1.5, hue = (n, x, y) => PF.px(p, x, y, C[Math.max(0, Math.min(4, Math.round(n + PF.dither(x, y) * 0.5)))]);
+    const face = (x, y) => {   // 0 the lit side, 1 the middle, 2 the shaded one, 3 and 4 the two cuts of its top
+      const dx = (x + 0.5 - x0 - (base - y) / tall * lean) / hw; if (Math.abs(dx) > 1) return -1;
+      const edge = dx < side ? (side - dx) / (1 + side) * cut * 0.8 : (dx - side) / (1 - side) * cut * 1.5;
+      if (y < top + edge) return -1;
+      return y < top + edge * 0.55 + cut * 0.85 ? (dx < side + (y - top) * 0.012 ? 3 : 4) : dx < -0.4 ? 0 : dx < 0.45 ? 1 : 2;
+    };
+    for (let y = Math.floor(top); y < base - 3; y++) for (let x = 0; x < G.w; x++) {
+      const a = face(x, y); if (a < 0) continue;
+      const l = face(x - 1, y);
+      hue([2.6, 1.8, 0.9, 3.4, 1.5][a] - (a < 3 ? (y - top) / tall * 0.6 : 0) + lit * 0.9 - dim + (l !== a && l >= 0 ? 1 : 0) + Math.sin(x * 0.7 + y * 0.45 + k * 2) * 0.3, x, y);
+    }
+    for (let y = Math.floor(top + cut * 1.6); y < base - 20; y++) PF.px(p, Math.round(x0 - hw * 0.66 + (base - y) / tall * lean), y, C[lit ? 4 : 3]);   // a long gleam
+  };
+  column(cx + w + 4.5, 3.6, G.tall[k] * 0.46, 3, 0.35, 0.7);   // smaller ones grown to it
+  column(cx - w - 2.6, 2.7, G.tall[k] * 0.28, -2.6, -0.3, 0.4);
+  column(cx, w, G.tall[k], 0, -0.25, 0);
+  const my = base - 15;   // the mouth: a dark slit under an arched lip
+  for (let y = my - 5; y <= my; y++) for (let x = 0; x < G.w; x++) {
+    const dx = Math.abs(x + 0.5 - cx), up = (my - y) / 5.5, hw = w * 0.6 * Math.sqrt(Math.max(0, 1 - up * up));
+    if (dx < hw) PF.px(p, x, y, lit ? C[y > my - 3 ? 4 : 3] : y === my ? C[1] : '#0a0714');
+    else if (dx < hw + 1.2) PF.px(p, x, y, C[lit ? 4 : 3]);
+  }
+  for (let x = Math.ceil(cx - w - 0.6); x < cx + w + 0.6; x++) for (let y = 0; y < 3; y++) PF.px(p, x, base - 11 + y, R.gold[y === 0 ? 3 : y === 1 ? (x > cx + w * 0.4 ? 1 : 2) : 0]);   // the hoop
+  PF.poly(p, [[1, base], [3, base - 4.6], [7, base - 7], [14, base - 6], [21, base - 7.4], [27, base - 5], [30, base]], CAVE.slice(1), { bias: 0.42, sideShade: 0.5 });   // the rock it grows from
+  for (const [x, y] of [[6, 3], [12, 2], [18, 4], [24, 2]]) { PF.px(p, x, base - y, CAVE[0]); PF.px(p, x + 2, base - y - 2, CAVE[4]); }
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkOrgNote(k) {   // a note: a cut gem for its head, a stem and a flag. 0–4 the pipes' colours, 5 the golden one (bigger)
+  const g = k === 5, C = ORGAN_HUE[k], p = PF.create(g ? 19 : 15, g ? 23 : 19), cx = g ? 6.5 : 5, cy = g ? 17 : 14, a = g ? 5.6 : 4.4, b = g ? 4.6 : 3.7;
+  const sx = Math.round(cx + a - 1.4), top = g ? 2 : 2;
+  for (let y = top; y < cy; y++) { PF.px(p, sx, y, C[3]); PF.px(p, sx + 1, y, C[2]); }
+  for (let i = 0; i < (g ? 6 : 5); i++) for (let j = 0; j < 3; j++) PF.px(p, sx + 2 + i, top + Math.round(i * 0.9 + i * i * 0.12) + j, C[j === 0 ? 4 : j === 1 ? 3 : 2]);   // the flag
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const dx = (x + 0.5 - cx) / a, dy = (y + 0.5 - cy) / b; if (Math.abs(dx) + Math.abs(dy) > 1.12 || Math.abs(dx) > 0.95) continue;
+    PF.px(p, x, y, C[Math.abs(dx) + Math.abs(dy) < 0.36 ? 4 : dy < 0 ? (dx < 0 ? 4 : 3) : dx < 0 ? 3 : 2]);   // four facets and a bright heart
+  }
+  return PF.outline(p, { color: '#0a0616' });
+}
+function mkOrgIcon() {   // for the bestiary and the achievement: the five pipes close together, a golden note over the small ones
+  const p = PF.create(96, 76), put = (s, x0, y0) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const c = PF.get(s, x, y); if (c) PF.px(p, x0 + x, y0 + y, c); } };
+  for (const k of [4, 3, 2, 1, 0]) put(mkOrgPipe(k * 2 + (k === 1 || k === 3 ? 1 : 0)), k * 15, 1 + (k % 2));
+  put(mkOrgNote(5), 70, 5);
+  return p;
+}
+
 function mkMillstone(v) {
   const p = PF.create(36, 35), cx = 17, cy = 16.5, Rr = 15;
   PF.fill(p, cx - Rr, cy - Rr, cx + Rr + 3, cy + Rr + 3, (x, y) => Math.hypot(x - cx - 1.8, y - cy - 1.5) <= Rr ? [0.5, 0.6, 0.5] : null, GRANITE.slice(0, 3), { rim: false });   // the tread
@@ -10104,6 +10161,9 @@ const SPRITES = {
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
   millstone: { n: 4, make: v => mkMillstone(v) },
   pendBlade: { n: 2, make: v => mkPendBlade(v) },
+  orgpipe:   { n: 10, make: mkOrgPipe },   // Хрустальный орган: a pipe silent and singing, five of them; its notes and the golden one; its picture
+  orgnote:   { n: 6, make: mkOrgNote },
+  orgIcon:   { n: 1, make: mkOrgIcon },
   gatewall:  { n: 2, make: mkGateWall },   // Ворота заставы: the wall and its tower, cracked; the portcullis; a torch; its picture
   grate:     { n: 1, make: mkGrate },
   gatefire:  { n: 4, make: mkGateFire },

@@ -102,6 +102,7 @@ namespace Twilight.Core
                     * (e.trait == "toy" ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
                     * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
+                    * (s.organ != null && s.organ.streak > 0 ? organLull(s, e) : 1)   // Хрустальный орган: they listen
                     * (s.bkh != null && bkhSlows(s, e, def) ? CONFIG.barkhan.slow : 1)   // Бархан: wading through the loose sand of its hollow
                     * (s.yearSeason == 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
                 if (e.slowT > 0) e.slowT -= dt;
@@ -416,6 +417,7 @@ namespace Twilight.Core
                 if (s.gate != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.prop) gateFoe(s, e, def, dt);   // Ворота заставы
                 if (s.hut != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) hutPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // Избушка на курьих ножках
                 if (s.mounds.Count > 0 && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
+                if (s.organ != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) organPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // round the pipes of a crystal organ
                 if (s.vein != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost)) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
                 if (s.caravan != null && !s.caravan.end && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !T(def.dive) && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && !Eq(e.caravanHeld, s.caravan.n)) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
                 if (s.chalk != null && !e.boss && !T(def.thief) && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)

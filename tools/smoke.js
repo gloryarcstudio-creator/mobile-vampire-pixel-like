@@ -133,11 +133,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, organ: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 58' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 59' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 34,Дары элиты · 1 из 24' && evCodex.cards === 34 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 35,Дары элиты · 1 из 24' && evCodex.cards === 35 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -6359,6 +6359,49 @@ const META = {
   });
   check('Снеговик: ком катится перед героем, растёт, гасит выстрелы и липнет к кому йети; оставленный встаёт снеговиком, и тот кидает снежки сперва в колдунов',
     JSON.stringify(smanCk) === '{"first":75,"up":"true:true:ball:0","roll":"true:true:true:true:true:true","turn":"true:true:true","off":"false:true","bank":true,"shove":"true:true:true:true:true","shot":"true:1:0:true:true","yeti":"true:true:true","full":"up:1:true","man":"man:true","small":"up:0:1","aim":"true:true:true:0:1:1","pace":5,"near":true,"boss":true,"bye":"gone:true:6","gone":true,"thaw":true,"tiny":"ball","lost":"lost:true:1","lost2":true,"finale":null,"forest":1000000000,"save":"man:1:1","pic":"34x38,44x52,58x68"}', JSON.stringify(smanCk));
+  // Хрустальный орган: from 1:40 on the mines five crystal pipes rise 72 above the hero, 22 apart. They are solid, but there is
+  // room between them. They call their five strings one by one, then play a tune of ten notes (two more every next time, and
+  // quicker), each a string or two from the last. A note runs down its string; the hero on it catches it: the foes in the wave
+  // round him are struck and thrown off, a crystal falls, and with every note in a row the wave is wider and stronger and the
+  // crowd slower. Off its string he misses it, and the row is broken. The last note strikes twice as hard. Eight of ten caught:
+  // a chest; none missed: a wave over the whole screen. Fewer: nothing. If he walks away the pipes fall silent. The organ waits
+  // for room, and the map's other events wait for it. None in the finale nor in the forest; a saved run keeps it
+  const organCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.organ, foot = S.CONFIG.bog.foot, r = {}, near = (a, b, e) => Math.abs(a - b) < e;
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'organT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.stats.magnet = 0; g.xpNext = 1e9; g.props.length = 0; g.hero.hp = g.hero.maxHp = 1e4; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y, still = true) => { const e = S.spawnEnemy(g, t, x, y); e.riseT = 0; e.dmg = 0; if (still) e.speed = 0; e.hp = e.maxHp = 1e5; e.wob = 0; return e; }, lost = e => Math.round((1e5 - e.hp) * 10) / 10;
+    const put = (g, x, y) => { g.hero.x = x; g.hero.y = y - foot; }, X = (o, k) => o.x + (k - 2) * C.lane, till = (g, ev, name, most) => { let n = 0; while (!ev.includes(name) && n < most) { step(g, 1, ev); n++; } return n / 60; };
+    const up = (nth = 0) => { const g = mk('mines'); g.organN = nth; g.organT = g.t; step(g, 1); return g; }, play = g => { step(g, Math.ceil((C.rise + C.count) * 60) + 2); return g.organ; };
+    // the hero is put on the string of every note but those of `skip`, a little below the pipes, till the tune is over
+    const run = (g, ev, skip = []) => { const o = g.organ; let n = 0; while (o.st !== 'coda' && n++ < 2400) { const z = o.notes.find(z => !skip.includes(z.i)); put(g, z ? X(o, z.k) : o.x + 11, o.y + 60); step(g, 1, ev); } return o; };
+    const g0 = mk('mines'), e0 = []; r.first = g0.organT; g0.organT = g0.t; step(g0, 1, e0); const o0 = g0.organ; r.up = [e0.includes('orgup'), near(o0.x, g0.hero.x, 0.01), near(o0.y, g0.hero.y + foot - C.up, 0.01), o0.st, o0.tune.length].join(':');
+    const ec = []; step(g0, 60 * (C.rise + C.count) + 2, ec); r.call = ec.filter(v => /^orgcall/.test(v)).map(v => v.slice(7)).join('') + ':' + o0.st;
+    r.tune = o0.tune.every((k, i) => k >= 0 && k <= 4 && (!i || Math.abs(k - o0.tune[i - 1]) <= 2)) && new Set(o0.tune).size >= 3; const o1 = up(1).organ, o9 = up(9).organ; r.next = [o1.tune.length, o9.tune.length, near(o1.beat, C.beat - C.quick, 1e-9), o9.beat].join(':');
+    const gp = up(); step(gp, 70); const op = gp.organ; put(gp, op.x, op.y + 20); step(gp, 60, null, 0, -1); r.solid = near(gp.hero.y + foot - op.y, (C.r + gp.hero.r) * C.squash, 0.4); put(gp, op.x + 11, op.y + 20); step(gp, 60, null, 0, -1); r.gap = gp.hero.y + foot < op.y - 8;
+    const w = foe(gp, 'skeleton', op.x + 1, op.y - 30, false); put(gp, op.x, op.y + 60); step(gp, 200); r.walk = Math.hypot(w.x - op.x, (w.y + w.r * 0.6 - op.y) / C.squash) > C.r && w.y > op.y;
+    // two notes caught, the third let go
+    const g = up(), o = play(g), ev = []; const at = () => { put(g, X(o, o.tune[o.got + o.miss]), o.y + 60); }; at(); step(g, 1); const h = g.hero, by = foe(g, 'skeleton', h.x + 22, h.y), far = foe(g, 'skeleton', h.x, h.y + 60); let n = 0; while (o.got < 1 && n++ < 300) step(g, 1, ev);
+    r.first1 = [ev.includes('orgn' + o.tune[0]), lost(by), near(lost(by), C.dmg + C.perMin * g.t / 60, 2.2), lost(far), by.kbx > 0, g.xp > 0 || g.gems.length > 0, g.organHits];
+    const w0 = foe(g, 'skeleton', h.x - 90, h.y, false), pace = () => { const x = w0.x; w0.kbx = w0.kby = 0; step(g, 1); return Math.abs(w0.x - x); }; o.streak = 0; const p0 = pace(); o.streak = 5; const p5 = pace(); o.streak = 20; const p20 = pace(); o.streak = 1; r.lull = [near(p5 / p0, 1 - 5 * C.lull, 0.03), near(p20 / p0, 1 - C.lullMost, 0.03)].join(); w0.dead = true;
+    at(); by.x = h.x + 22; by.y = h.y; by.kbx = by.kby = 0; const b1 = lost(by); n = 0; while (o.got < 2 && n++ < 300) step(g, 1, ev); r.second = near(lost(by) - b1, C.dmg + C.per + C.perMin * g.t / 60, 2.4) && o.streak === 2; const rr = g.fx.filter(f => f.type === 'orgring').pop().r; r.wide = near(rr, C.ring + C.grow, 1e-9);
+    put(g, X(o, o.tune[2] > 2 ? 0 : 4), o.y + 60); const em = []; r.miss = [near(till(g, em, 'orgmiss', 300), 0, 5), o.miss, o.streak, g.organMiss].join(':');
+    // the whole tune, not one missed; eight of ten; five of ten
+    const g2 = up(); play(g2); const e2 = [], a2 = foe(g2, 'skeleton', g2.hero.x, g2.hero.y + 110); const o2 = run(g2, e2); r.full = [o2.got, o2.miss, o2.full, e2.includes('orggold'), e2.includes('orgfull'), g2.organFull, g2.organRich, near(lost(a2), C.fullDmg + C.fullMin * g2.t / 60, 9)].join(':');
+    r.bar = organBar(g2).slice(0, 2).join('|'); step(g2, 60 * C.show + 2); r.chest = g2.pickups.filter(p => p.kind === 'chest').length; const l2 = loadRun(saveRun(g2)); r.save = l2 ? [l2.organ.st, l2.organ.got, l2.organ.tune.length, l2.organFull].join(':') : 'none'; const e3 = []; step(g2, 60 * 3, e3); r.gone = e3.includes('orgfall') && g2.organ === null && g2.organT > g2.t + 60;
+    const g4 = up(); play(g4); const e4 = [], o4 = run(g4, e4, [2, 5]); r.eight = [o4.got, o4.full, e4.includes('orgend'), !!o4.prize, g4.organFull, g4.organBest].join(':'); const g5 = up(); play(g5); const e5 = [], o5 = run(g5, e5, [0, 2, 4, 6, 8]); r.five = [o5.got, e5.includes('orgpoor'), !!o5.prize, g5.organRich].join(':');
+    const g6 = up(), e6 = []; play(g6); r.live = organBar(g6).slice(0, 2).join('|'); g6.hero.x += C.far + 5; step(g6, 1, e6); r.left = [g6.organ.st, e6.includes('orghush'), g6.organLost].join(':');
+    const g7 = mk('mines'); g7.organT = g7.caveT = g7.veinT = g7.shaftT = g7.gasT = g7.t; g7.mounds.push({ x: g7.hero.x + 20, y: g7.hero.y, r: 15, t: 0, life: 30 }); organSystem(g7, 1 / 60); const w7 = [g7.organN, g7.caveT > g7.t + 1, g7.shaftT > g7.t + 10]; g7.mounds.length = 0; g7.organT = g7.t; organSystem(g7, 1 / 60); r.wait = w7.concat(g7.organN, g7.gasT > g7.t + 7).join(':');
+    const g8 = mk('mines'); g8.finale = true; g8.organT = g8.t; step(g8, 2); r.finale = g8.organ; r.forest = mk('forest').organT;
+    const sz = (n, f) => S.renderer.sprite(n, f).width + 'x' + S.renderer.sprite(n, f).height; r.pic = [sz('orgpipe', 0), sz('orgpipe', 9), sz('orgnote', 5), sz('orgIcon', 0)].join();
+    return r;
+  });
+  check('Хрустальный орган: пять труб над героем, между ними можно пройти; мелодия из 10 нот (дальше длиннее и быстрее); пойманная нота бьёт волной, роняет кристалл и усиливает следующую, толпа слушает и замедляется; мимо — счёт сначала; 8 из 10 — сундук, все 10 — волна на весь экран; ушёл — замолк; ждёт места, а другие события ждут его; в финале его нет',
+    organCk.first === 100 && organCk.up === 'true:true:true:up:10' && organCk.call === '01234:play' && organCk.tune && organCk.next === '12:16:true:0.65' && organCk.solid && organCk.gap && organCk.walk
+      && organCk.first1[0] && organCk.first1[2] && organCk.first1[3] === 0 && organCk.first1[4] && organCk.first1[5] && organCk.first1[6] === 1 && organCk.lull === 'true,true' && organCk.second && organCk.wide && organCk.miss === 'true:1:0:1'
+      && organCk.full === '10:0:true:true:true:1:1:true' && organCk.bar === 'organ full|Ни одной мимо!' && organCk.chest === 1 && organCk.save === 'coda:10:10:1' && organCk.gone && organCk.eight === '8:false:true:true:0:4' && organCk.five === '5:true:false:0'
+      && organCk.live === 'organ|Лови ноты · 0/10' && organCk.left === 'fall:true:1' && organCk.wait === '0:true:true:1:true' && organCk.finale === null && organCk.forest === 1e9 && organCk.pic === '32x74,32x74,19x23,96x76', JSON.stringify(organCk));
   // Ворота заставы (Павшая застава, C324): from 2:10 a stretch of the fort's wall comes up over 1.3 s, 54–64 above or below the
   // hero: ahead of him if he walks that way, else on the side with fewer foes. The hero and the walkers do not go through it: they
   // turn for the gateway or round its ends; a bat flies over, a foe's shot breaks on it, but not in the open gateway. The hero run

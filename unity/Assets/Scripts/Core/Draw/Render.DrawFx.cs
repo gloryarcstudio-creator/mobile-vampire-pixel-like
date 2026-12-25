@@ -1375,6 +1375,10 @@ namespace Twilight.Core
             gooseFx(f, X, Y);
           } else if (f.type == "mimecut") { mimeCutFx(f, X, Y);   // Передразница
           } else if (f.type == "mimeburst") { mimeBurstFx(f, X, Y);
+          } else if (f.type == "orgring" || f.type == "orgfull") {   // Хрустальный орган
+            orgRingFx(f, X, Y);
+          } else if (f.type == "orgmiss") {
+            orgMissFx(f, X, Y);
           } else if (f.type == "gateslam") {   // Ворота заставы
             gateSlamFx(f, X, Y);
           } else if (f.type == "gatechip") {

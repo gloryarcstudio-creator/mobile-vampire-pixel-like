@@ -220,6 +220,7 @@ namespace Twilight.Core
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
             if (actors[i].vankaS != null) { var v = actors[i]; if (v.vankaS.st != "hop" && Abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
             var a = actors[i]; if (a.smanS != null) { if (a.smanS.st != "gone" && a.smanS.st != "lost" && Abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
+            if (a.orgS != null) continue;   // Хрустальный орган: a pipe before him is half clear
             if (a.gateS != null) { if (gateTall(X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
             if (a.hutS != null) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
             if (a.doorS != null) { if (a.doorS.t > CONFIG.elite.traits["door"].knock && Abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
@@ -710,6 +711,7 @@ namespace Twilight.Core
             if (s.bkh != null) light(X(s.bkh.x), Y(s.bkh.y), CONFIG.barkhan.r * PPU * 1.25, 0.42 * bkhShow(s.bkh));   // Бархан: the pale sand shows in the dark
             if (s.sman != null && s.sman.st != "gone" && s.sman.st != "lost") { var k = s.sman; bool L = k.st == "man" && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
             if (s.drake != null) { var k = s.drake; var C = CONFIG.drake; double q = Min(1, k.heat / C.need); if (k.st == "held") light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st == "fly") { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st != "gone") light(X(k.x), Y(k.y) - 10, k.st == "hatch" ? 50 : 26, (k.st == "hatch" ? 0.85 : 0.6) * (k.st == "lost" ? Max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
+            if (s.organ != null) orgLights(s, X, Y, light);   // Хрустальный орган
             if (s.gate != null) gateLights(s, X, Y, light);   // Ворота заставы
             if (s.hut != null) hutLights(s, X, Y, light);   // Избушка на курьих ножках
             if (s.samovar != null && s.samovar.st != "gone") { var k = s.samovar; bool hot = k.st == "whistle" || k.st == "boil"; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); foreach (var c in k.cones) if (c.ft < 0 && k.st == "cold") light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
@@ -938,6 +940,7 @@ namespace Twilight.Core
         if (T(s.rick) && s.rick.embers.Count > 0) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
         if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
         if (s.smanBalls.Count > 0) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
+        if (s.organ != null) orgAir(s, X, Y);   // Хрустальный орган: its notes
         if (s.gate != null) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
         if (s.hut != null) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
         if (s.bkh != null) bkhOver(s, X, Y);   // Бархан: its dust

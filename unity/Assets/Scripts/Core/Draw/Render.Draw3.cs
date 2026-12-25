@@ -252,6 +252,7 @@ namespace Twilight.Core
           foreach (var c in s.caravan.camels) { var d = Hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
           if (best != null && !s.caravan.camels.Exists(c => { var x = X(c.x); var y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, "#9fe8d8", 30, "camelPack");
         }
+        if (s.organ != null && s.organ.st != "fall" && !s.over) edgeArrow(s.organ.x, s.organ.y + CONFIG.organ.len * 0.5, "#9fd8ff", 28);   // the crystal organ's strings off screen
         if (s.gate != null && s.gate.st != "fall" && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, "#d8c8a8", 28);   // the fort's gate off screen
         if (s.hut != null && s.hut.st != "go" && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, "#ffd27a", 26, "pie");   // Избушка на курьих ножках off screen
         if (s.bkh != null && s.bkh.st == "up" && !s.over) edgeArrow(s.bkh.x, s.bkh.y, "#ffe0a0", 24);   // Бархан off screen

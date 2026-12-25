@@ -130,6 +130,7 @@ function createGame(seed, opts = {}) {
     cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+    organT: 1e9, organ: null, organN: 0, organNotes: 0, organMiss: 0, organBest: 0, organHits: 0, organKills: 0, organRich: 0, organFull: 0, organLost: 0,   // Хрустальный орган: the next, the one now, how many grew, notes caught and missed, the most in a row, foes struck by the notes, felled, chests, tunes without a miss, left unheard
     gateT: 1e9, gate: null, gateN: 0, gateRuns: 0, gateSlams: 0, gateCrushed: 0, gateKills: 0, gateBest: 0, gateRich: 0, gateLost: 0, gateBreach: 0, gateShots: 0, gateStones: 0, gateSndT: -9,   // Ворота заставы: the next, the one now, how many stood, the hero's runs through, drops of the portcullis, foes under it, felled by it, the most at once, chests, never run through, broken by a guardian, shots stopped, foes struck by the falling stones, when a shot was last heard on it
     hutT: 1e9, hut: null, hutN: 0, hutSat: 0, hutLost: 0, hutTrod: 0, hutKicks: 0, hutThumps: 0, hutKills: 0, hutPies: 0, hutBest: 0,   // Избушка на курьих ножках: the next, the one now, how many came, how many he got before the door of, how many left unfaced; foes trodden on, kicked, struck by the thump, felled; pies eaten, the most foes one has kicked
     bkhT: 1e9, bkh: null, bkhN: 0, bkhCuts: 0, bkhHits: 0, bkhKills: 0, bkhBest: 0, bkhGot: 0, bkhWhole: 0, bkhRich: 0, bkhLost: 0,   // Бархан: the next, the one now, how many came, pieces of crest brought down, blows dealt, foes felled, most felled by one, foes struck, whole crests down, chests, blown away
@@ -221,6 +222,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].gas) s.gasT = CONFIG.gas.first;
   if (MAPS[s.mapId].vein) s.veinT = CONFIG.vein.first;
   if (MAPS[s.mapId].shaft) s.shaftT = CONFIG.shaft.first;
+  if (MAPS[s.mapId].organ) s.organT = CONFIG.organ.first;
   if (MAPS[s.mapId].geyser) s.geyserT = CONFIG.geyser.first;
   if (MAPS[s.mapId].hotspring) s.springT = CONFIG.hotspring.first;
   if (MAPS[s.mapId].funnel) s.funnelT = CONFIG.funnel.first;
@@ -529,6 +531,7 @@ function stepGame(s, dt, input) {
   if (s.gate && !under && !air) gatePush(s, h, CONFIG.bog.foot, h.r, dt);   // Ворота заставы: solid wall, not even a dash goes through it
   if (s.hut && !under && !air && !riding) hutPush(s, h, CONFIG.bog.foot, h.r, dt);   // Избушка на курьих ножках: round it, not through it
   if (s.mounds.length && !under && !air && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
+  if (s.organ && !under && !air) organPush(s, h, CONFIG.bog.foot, h.r, dt);   // Хрустальный орган: between its pipes, not through them
   if (s.vein && !under && !air) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
   h.moving = il > 0.05 || riding || under;
   s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
@@ -589,6 +592,7 @@ function stepGame(s, dt, input) {
   caveSystem(s, dt);
   if (s.gas.length || s.t >= s.gasT) gasSystem(s, dt);
   if (s.vein || s.t >= s.veinT) veinSystem(s, dt);
+  if (s.organ || s.t >= s.organT) organSystem(s, dt);   // Хрустальный орган
   if (s.shaft || s.t >= s.shaftT) shaftSystem(s, dt);
   if (inMortar(s)) mortarSystem(s);   // Летучая ступа
   if (s.swap) swapSystem(s, dt);   // Элита-подменыш: they fly past each other
@@ -2351,6 +2355,7 @@ function enemySystem(s, dt) {
       * (e.trait === 'toy' ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
       * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
+      * (s.organ && s.organ.streak > 0 ? organLull(s, e) : 1)   // Хрустальный орган: they listen
       * (s.bkh && bkhSlows(s, e, def) ? CONFIG.barkhan.slow : 1)   // Бархан: wading through the loose sand of its hollow
       * (s.yearSeason === 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
     if (e.slowT > 0) e.slowT -= dt;
@@ -2631,6 +2636,7 @@ function enemySystem(s, dt) {
     if (s.gate && !def.float && !def.wobble && !def.ghost && !e.prop) gateFoe(s, e, def, dt);   // Ворота заставы
     if (s.hut && !def.float && !def.wobble && !def.ghost && !e.boss) hutPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // Избушка на курьих ножках
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
+    if (s.organ && !def.float && !def.wobble && !def.ghost && !e.boss) organPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // round the pipes of a crystal organ
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
     if (s.caravan && !s.caravan.end && !def.float && !def.wobble && !def.ghost && !def.dive && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && e.caravanHeld !== s.caravan.n) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
     if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;
@@ -3752,6 +3758,121 @@ function shaftSystem(s, dt) {
   h.x = x0; h.y = y0 - foot; h.dashT = 0; h.vx = h.vy = 0; h.slip = 0;
   addFx(s, { type: 'shaftdive', x: x0, y: y0, t: 0, life: 0.45 });
   s.events.push('shaftin');
+}
+// Хрустальный орган (maps with `organ`): `s.organ` {n, x, y (the foot of its middle pipe), st: 'up', 'count' (it calls its
+// strings), 'play', 'coda', 'fall', stT, tune: the pipe of each note (0 the deepest), beat, next: the note to come, notes: those
+// on their way down {i, k: its string, y}, got, miss, streak: caught in a row, lit: when each pipe last sang (run seconds), prize: the chest, seed}.
+// Notes run down five strings of light and the hero catches them by standing on the string: each rings out in a wave round him
+const organX = (o, k) => o.x + (k - 2) * CONFIG.organ.lane;
+function organPush(s, z, foot, pad, dt) {   // keeps `z` (its feet `foot` below its middle, `pad` across) out of the five pipes
+  const o = s.organ, C = CONFIG.organ;
+  if (o.st === 'fall' || (o.st === 'up' && o.stT < C.rise * 0.3)) return;
+  const R = C.r + pad, dy = (z.y + foot - o.y) / C.squash;
+  if (Math.abs(dy) >= R || Math.abs(z.x - o.x) >= C.lane * 2 + R) return;
+  const px = organX(o, Math.max(0, Math.min(4, Math.round((z.x - o.x) / C.lane) + 2))), dx = z.x - px, d = Math.hypot(dx, dy);
+  if (d >= R) return;
+  const m = Math.min(R - d, o.st === 'up' ? 130 * dt : 1e9), ux = d > 1e-3 ? dx / d : 0, uy = d > 1e-3 ? dy / d : 1;   // growing, a pipe nudges them aside
+  z.x += ux * m; z.y += uy * m * C.squash;
+}
+function organLull(s, e) {   // the crowd listens while he misses nothing
+  const C = CONFIG.organ;
+  return e.boss || Math.hypot(e.x - s.hero.x, e.y - s.hero.y) > C.hear ? 1 : 1 - Math.min(C.lullMost, C.lull * s.organ.streak);
+}
+function organTune(n, len, u) {   // a phrase of four steps, its answer upside down, and so on; the last note is the golden one
+  const steps = [-1, 1, 2, -2, 1, -1, 0], m = [0, 1, 2, 3].map(j => steps[Math.floor(u(10 + j) * steps.length)]), tune = [];
+  for (let i = 0, p = Math.floor(u(9) * 3) + 1; i < len; i++) {
+    tune.push(p);
+    let d = m[i % 4] * (Math.floor(i / 4) % 2 ? -1 : 1);
+    if (i % 4 === 3 && !d) d = p < 2 ? 1 : -1;
+    if (p + d < 0 || p + d > 4) d = -d;
+    p += d;
+  }
+  return tune;
+}
+function organClear(s, x, y) {   // is the floor under its strings free of rock, pits and gas?
+  const C = CONFIG.organ, by = (z, r) => Math.abs(z.x - x) < C.lane * 2.5 + r && z.y > y - 14 - r && z.y < y + C.len + r;
+  return !(s.cave && by(s.cave, CONFIG.cavein.r)) && !s.mounds.some(m => by(m, m.r)) && !(s.vein && by(s.vein, CONFIG.vein.r)) && !s.gas.some(c => by(c, c.r))
+    && !(s.shaft && (by({ x: s.shaft.ax, y: s.shaft.ay }, CONFIG.shaft.r) || by({ x: s.shaft.bx, y: s.shaft.by }, CONFIG.shaft.r)));
+}
+function organWave(s, x, y, r, dmg) {   // a note rings out: every foe in the wave struck and thrown off
+  const C = CONFIG.organ, hit = [], src = s.dmgSrc; let n = 0;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, x, y, r + 8, e => { if (smanPrey(e) && Math.hypot(e.x - x, e.y - y) < r + e.r * 0.5) hit.push(e); });
+  for (const e of hit) {
+    if (e.dead) continue;
+    const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy) || 1;
+    n++; s.organHits++;
+    damageEnemy(s, e, dmg * (e.boss ? C.boss : 1), dx / d, dy / d, e.boss ? 0 : C.kb);
+    if (e.dead && !e.illusion) s.organKills++;
+  }
+  s.dmgSrc = src;
+  return n;
+}
+function organCatch(s, o, z) {
+  const C = CONFIG.organ, h = s.hero, gold = z.i === o.tune.length - 1;
+  const r = gold ? C.gold : Math.min(C.wide, C.ring + C.grow * o.streak), dmg = (C.dmg + C.per * o.streak + C.perMin * s.t / 60) * (gold ? C.loud : 1);
+  o.got++; o.streak++; o.lit[z.k] = s.t; s.organNotes++; s.organBest = Math.max(s.organBest, o.streak);
+  const n = organWave(s, h.x, h.y, r, dmg);
+  dropGem(s, organX(o, z.k), z.y - CONFIG.bog.foot, Math.max(1, Math.round(CONFIG.xpForLevel(s.level) * C.xp)));
+  addFx(s, { type: 'orgring', x: h.x, y: h.y, r, k: gold ? 5 : z.k, n, t: 0, life: gold ? 0.75 : 0.5 });
+  s.events.push(gold ? 'orggold' : 'orgn' + z.k);
+}
+function organEnd(s, o) {   // the last note is gone: what was his playing worth?
+  const C = CONFIG.organ, full = o.miss === 0, rich = o.got >= Math.ceil(o.tune.length * C.need);
+  o.st = 'coda'; o.stT = 0; o.full = full;
+  if (rich) { s.organRich++; o.prize = { x: o.x, y: o.y + 20 - CONFIG.bog.foot, t: 0 }; }
+  if (full) {   // all five pipes sing out at once
+    s.organFull++;
+    for (let k = 0; k < 5; k++) o.lit[k] = s.t;
+    organWave(s, s.hero.x, s.hero.y, C.full, C.fullDmg + C.fullMin * s.t / 60);
+    addFx(s, { type: 'orgfull', x: s.hero.x, y: s.hero.y, r: C.full, t: 0, life: 1.1 });
+  }
+  s.events.push(full ? 'orgfull' : rich ? 'orgend' : 'orgpoor');
+}
+function organSystem(s, dt) {
+  const C = CONFIG.organ, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.organ && s.t >= s.organT) {
+    s.organT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const x = h.x, y = h.y + foot - C.up;
+    if (!organClear(s, x, y)) { s.organT = s.t + 1; organHold(s, 1.1); return; }   // it waits for room
+    const n = ++s.organN, u = j => bogHash(s.bogSeed, 5900 + n, j), len = Math.min(C.most, C.n + (n - 1) * C.more);
+    s.organ = { n, x, y, st: 'up', stT: 0, tune: organTune(n, len, u), beat: Math.max(C.least, C.beat - (n - 1) * C.quick), next: 0, notes: [], got: 0, miss: 0, streak: 0, lit: [-9, -9, -9, -9, -9], full: false, prize: null, seed: u(0) };
+    s.events.push('orgup');
+  }
+  const o = s.organ;
+  if (!o) return;
+  o.stT += dt;
+  if (o.prize && (o.prize.t += dt) >= C.show) { s.pickups.push({ kind: 'chest', x: o.prize.x, y: o.prize.y }); o.prize = null; }
+  if (o.st === 'fall') { if (o.stT >= C.fall && !o.prize) s.organ = null; return; }
+  organHold(s, 0.5);
+  if (o.st !== 'coda' && Math.hypot(h.x - o.x, h.y + foot - o.y - C.up) > C.far) { s.organLost++; o.st = 'fall'; o.stT = 0; o.notes = []; o.streak = 0; s.events.push('orghush'); return; }   // nobody listens
+  if (o.st === 'up') { if (o.stT >= C.rise) { o.st = 'count'; o.stT = 0; } return; }
+  if (o.st === 'count') {   // it calls its strings, from the deepest to the highest
+    const k = Math.floor(o.stT / C.count * 5), was = Math.floor((o.stT - dt) / C.count * 5);
+    if ((k !== was || o.stT <= dt) && k < 5) { o.lit[k] = s.t; s.events.push('orgcall' + k); }
+    if (o.stT >= C.count) { o.st = 'play'; o.stT = 0; }
+    return;
+  }
+  if (o.st === 'coda') { if (o.stT >= C.coda) { o.st = 'fall'; o.stT = 0; o.streak = 0; s.events.push('orgfall'); } return; }
+  if (o.next < o.tune.length && o.stT >= (o.next + 1) * o.beat) {   // a pipe breathes out its note
+    const k = o.tune[o.next];
+    o.notes.push({ i: o.next++, k, y: o.y + C.mouth }); o.lit[k] = s.t; s.events.push('orgpuff');
+  }
+  const deaf = h.hp <= 0 || s.over || !!h.fly || !!(s.shaft && s.shaft.ride);
+  for (const z of o.notes.slice()) {
+    z.y += C.speed * dt;
+    if (!deaf && Math.abs(h.x - organX(o, z.k)) < C.grab && Math.abs(h.y + foot - z.y) < C.reach) { o.notes.splice(o.notes.indexOf(z), 1); organCatch(s, o, z); }
+    else if (z.y >= o.y + C.len) {   // past him: it breaks, and the crowd shakes itself awake
+      o.notes.splice(o.notes.indexOf(z), 1); o.miss++; o.streak = 0; s.organMiss++;
+      addFx(s, { type: 'orgmiss', x: organX(o, z.k), y: z.y, k: z.i === o.tune.length - 1 ? 5 : z.k, t: 0, life: 0.6 });
+      s.events.push('orgmiss');
+    }
+  }
+  if (o.next >= o.tune.length && !o.notes.length) organEnd(s, o);
+}
+function organHold(s, t) {   // the map's other events wait for the end of the music, and then come one after another
+  s.caveT = Math.max(s.caveT, s.t + t); s.veinT = Math.max(s.veinT, s.t + t + 3); s.gasT = Math.max(s.gasT, s.t + t + 7); s.shaftT = Math.max(s.shaftT, s.t + t + 11);
 }
 // Призрачный караван (maps with `caravan`): a ghost caravan walks past the hero on a level lane, from beyond one edge of
 // the view to beyond the other. The ghosts let the hero through but not the crowd. The hero walking into a laden camel
@@ -15379,6 +15500,7 @@ function loadRun(json) {
   s.smanT = s.smanT ?? (MAPS[s.mapId].snowman ? s.t + 30 : 1e9); s.sman = s.sman || null; s.smanBalls = s.smanBalls || []; for (const k of ['smanN', 'smanRolled', 'smanUp', 'smanBig', 'smanLost', 'smanShots', 'smanYeti', 'smanNudge', 'smanThrows', 'smanHits', 'smanKills', 'smanSpoilt', 'smanBest']) s[k] = s[k] || 0;   // and before the snowman (C297)
   s.drakeT = s.drakeT ?? (MAPS[s.mapId].drake ? s.t + 30 : 1e9); s.drake = s.drake || null; for (const k of ['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips']) s[k] = s[k] || 0;   // and before the dragon's egg (C288)
   s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
+  s.organT = s.organT ?? (MAPS[s.mapId].organ ? s.t + 30 : 1e9); s.organ = s.organ || null; for (const k of ['organN', 'organNotes', 'organMiss', 'organBest', 'organHits', 'organKills', 'organRich', 'organFull', 'organLost']) s[k] = s[k] || 0;   // and before the crystal organ (C333)
   s.gateT = s.gateT ?? (MAPS[s.mapId].gate ? s.t + 30 : 1e9); s.gate = s.gate || null; s.gateSndT = s.gateSndT ?? -9; for (const k of ['gateN', 'gateRuns', 'gateSlams', 'gateCrushed', 'gateKills', 'gateBest', 'gateRich', 'gateLost', 'gateBreach', 'gateShots', 'gateStones']) s[k] = s[k] || 0;   // and before the fort's gates (C324)
   s.hutT = s.hutT ?? (MAPS[s.mapId].hut ? s.t + 30 : 1e9); s.hut = s.hut || null; for (const k of ['hutN', 'hutSat', 'hutLost', 'hutTrod', 'hutKicks', 'hutThumps', 'hutKills', 'hutPies', 'hutBest']) s[k] = s[k] || 0;   // and before the hut (C315)
   s.bkhT = s.bkhT ?? (MAPS[s.mapId].barkhan ? s.t + 30 : 1e9); s.bkh = s.bkh || null; for (const k of ['bkhN', 'bkhCuts', 'bkhHits', 'bkhKills', 'bkhBest', 'bkhGot', 'bkhWhole', 'bkhRich', 'bkhLost']) s[k] = s[k] || 0;   // and before the barkhan (C306)
@@ -15420,7 +15542,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    castleBest: s.castleBest || 0, mimeBroke: s.mimeBroke || 0, gateBest: s.gateBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, clothBest: s.clothBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    castleBest: s.castleBest || 0, mimeBroke: s.mimeBroke || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, clothBest: s.clothBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
