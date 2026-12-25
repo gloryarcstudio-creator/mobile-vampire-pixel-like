@@ -130,6 +130,12 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.belt && s.belt.st === 'lie' && s.belt.t > 1.2 && s.belts % 3 && !h.fly) {   // «Дырявый пояс»: he goes back for two fallen weapons of three
     const b = s.belt, dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
   }
+  for (const e of s.enemies) {   // Печь-погорелица: he backs off slowly from one, stands before the next, steps aside from the third, runs from the fourth; half her rings and coals he takes
+    if (e.dead || e.type !== 'stove' || !e.state || h.fly) continue;
+    const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1, k = e.id % 4;
+    if (e.state === 'stovetell' || e.state === 'stovepull') return k === 0 ? { x: dx / d * 0.45, y: dy / d * 0.45 } : k === 1 ? { x: 0, y: 0 } : k === 2 ? { x: -dy / d * 0.7, y: dx / d * 0.7 } : { x: dx / d, y: dy / d };
+    if ((e.state === 'stovefull' || e.state === 'stovecoal') && k % 2) return { x: 0, y: 0 };
+  }
   if (s.organ && (s.organ.st === 'play' || s.organ.st === 'count') && !h.fly && s.organ.n % 4 !== 0) {   // Хрустальный орган: he plays the first without a miss, lets every fifth note of the second go and every other one of the third, and walks away from the fourth
     const o = s.organ, gap = [0, 1e9, 5, 2][o.n % 4], z = o.notes.find(z => z.y < h.y + 14 && z.i % gap !== gap - 1), k = z ? z.k : o.next < o.tune.length ? o.tune[o.next] : 2, dx = o.x + (k - 2) * 22 - h.x, dy = o.y + 80 - h.y, m = Math.hypot(dx, dy) || 1;
     return m > 3 ? { x: dx / m, y: dy / m } : { x: 0, y: 0 };

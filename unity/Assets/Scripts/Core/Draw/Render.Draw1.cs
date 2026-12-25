@@ -381,6 +381,7 @@ namespace Twilight.Core
             l.fillStyle = "#ffe48a";
             for (int i = 0; i < 5; i++) { var a = s.t * 1.4 + i * 1.2566; var rr = 17; l.fillRect(Round(px + Cos(a) * rr), Round(py + 2 + Sin(a) * rr * 0.45), 1, 1); }
           }
+          if (p.kind == "loaf") { drawLoaf(s, p, px, py); continue; }   // Печь-погорелица
           if (p.kind == "pie") { drawPie(s, p, px, py); continue; }   // Избушка на курьих ножках
           if (p.kind == "magnet") glow(px, py, 18, "rgba(120,190,255,A)", 0.4 + Sin(s.t * 5) * 0.15);
           if (p.kind == "scroll") glow(px, py, 18, "rgba(150,200,255,A)", 0.4 + Sin(s.t * 7) * 0.15);
@@ -1075,6 +1076,8 @@ namespace Twilight.Core
         }
 
         for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].rank) && T(e.state)) castleLane(s, e, X, Y); }   // Каменная тура: the squares of her slide
+        for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].stove) && T(e.state)) stoveGround(s, e, X, Y); }   // Печь-погорелица: the draught
+        if (s.stoveAir.Count > 0) stoveAirDraw(s, X, Y, true);
         for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].mime) && T(e.state)) mimeLineOn(s, e, X, Y); }   // Передразница: the line between them
 
         // the Dusk Lord fading into the dark: a pool of shadow gathers where he will step out, beside the hero

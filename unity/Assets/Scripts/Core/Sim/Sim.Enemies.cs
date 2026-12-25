@@ -80,7 +80,7 @@ namespace Twilight.Core
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
                 // enemies left far behind wrap around to the front
-                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && (Abs(dx) > farX || Abs(dy) > farY))
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && !(T(ENEMIES[e.type].stove) && T(e.state)) && (Abs(dx) > farX || Abs(dy) > farY))
                 {   // (a statue head stays put)
                     e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
                     dx = h.x - e.x; dy = h.y - e.y;
@@ -151,6 +151,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jab) && T(e.state)) { e.state = null; e.actCd = 0.5; }   // a heron scared off, lost or charmed leaves her pool
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.elk) && T(e.state)) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rank) && T(e.state)) { e.state = null; e.ckA = 0; e.rankCd = def.rank.every; }   // a stone tower scared off, lost or charmed leaves its line
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.stove) && T(e.state) && e.state != "stovefull") { e.state = null; e.stoveCd = def.stove.every; }   // a stove scared off, lost or charmed shuts her door (choking, she has other cares)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.mime) && T(e.state)) { e.state = null; e.mimeCd = def.mime.every; }   // a crystal dancer scared off, lost or charmed forgets the dance
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.toss) && e.state == "wind") { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rides) && T(e.state)) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
@@ -238,6 +239,11 @@ namespace Twilight.Core
                 {
                     (vx, vy) = mimeAct(s, e, dt, dx, dy, d, vx, vy, slow);
                     if (e.dead) continue;   // shattered
+                }
+                else if (T(def.stove))
+                {
+                    (vx, vy) = stoveAct(s, e, dt, dx, dy, d, spd);
+                    if (e.dead) continue;   // burst
                 }
                 else if (T(def.siege)) (vx, vy) = arbalistAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.lens)) (vx, vy) = lensmanAct(s, e, dt, dx, dy, d, spd);
@@ -410,7 +416,7 @@ namespace Twilight.Core
                         if (dd < rr * rr && dd > 0.0001)
                         {
                             double dl = Sqrt(dd), push = (rr - dl) * 0.5;
-                            double wE = o.boss || T(ENEMIES[o.type].song) || T(ENEMIES[o.type].elk) || T(ENEMIES[o.type].rank) || heronHeld(o) ? 1 : (e.boss || T(def.song) || T(def.elk) || T(def.rank) || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
+                            double wE = o.boss || T(ENEMIES[o.type].song) || T(ENEMIES[o.type].elk) || T(ENEMIES[o.type].rank) || T(ENEMIES[o.type].stove) || heronHeld(o) ? 1 : (e.boss || T(def.song) || T(def.elk) || T(def.rank) || T(def.stove) || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
                             e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
                         }
                     }

@@ -2213,6 +2213,19 @@ const ENEMIES = {
   // through `arc` radians, centred where the hero stood, from one edge to the other in `sweep` s, and lowers the nozzle
   // (`cool`). The jet burns the hero it passes over once a sweep (`dmg`, `w` its width; dashing or flying, not), and every
   // foe in its way once (`foe`). No more than `max` of them alive
+  // Печь-погорелица: a stove that outlived its village and got up on its brick feet. Within `near` she opens her door (`tell`), and
+  // for `draw` s draws in whatever is before her: a cone `len` long, `half` to each side, turning after the hero at `turn` rad/s.
+  // It pulls him at pull[0]–pull[1] units/s (the more the nearer), the crowd at foe[0]–foe[1]. A plain foe that gets to her mouth
+  // is eaten: a mouthful, two if its radius is `big` or more. The door shut, she bakes (`bake`) and tosses out a loaf for each
+  // `per` mouthfuls, `loaves` at most, `heal` health each, with the crystals of those eaten × `back`. Nothing eaten: she spits
+  // `coal.n` coals at the hero instead. He himself, drawn in, is burnt (`bite` × hers) and spat out, `far` units in `spit` s.
+  // Fed `need` mouthfuls in her life she chokes (`choke` s, a ring on the ground) and bursts: `boom` to all within `boomR`, the
+  // hero `hurt` × her bite, `feast` loaves. An elite loses `whole` of her health instead and is hungry again. Behind the shut
+  // door blows do `closed`, into the open one `opened`
+  stove:    { name: 'Печь-погорелица', sprite: 'stove', hp: 130, speed: 15, dmg: 11, r: 10, xp: 14, from: 210, weight: 0.35,
+              stove: { near: 104, least: 34, first: 1.4, every: 4.5, gap: 1.5, look: 2.4, tell: 0.9, draw: 3.2, ramp: 0.4, len: 122, half: 0.46, turn: 0.55, pull: [14, 40], foe: [44, 110],
+                       mouth: 11, grab: 7, big: 7, need: 14, per: 3, loaves: 4, heal: 5, back: 1.2, bake: 1.3, toss: 0.18, fly: 0.6, land: [24, 46], bite: 1.6, spit: 0.32, far: 66,
+                       coal: { n: 4, gap: 0.16, fly: 0.95, r: 9, dmg: 8, foe: 16, wide: 26 }, choke: 1.3, boom: 48, boomR: 62, boomKb: 170, hurt: 1.5, feast: 5, whole: 0.4, closed: 0.7, opened: 1.5, max: 2 } },
   bellows:  { name: 'Горнодув', sprite: 'bellows', hp: 56, speed: 22, dmg: 6, r: 6, xp: 6, from: 320, weight: 1.1,
               jet: { near: 84, first: 2.5, every: 6.5, gap: 2.5, set: 0.9, sweep: 1.2, cool: 0.8, arc: 1.3, start: 6, len: 80, w: 4, dmg: 10, foe: 16, max: 2 } },
   // Огнёвка: a grey ash moth, come in flocks (`pack`), fluttering side to side (`flut`). Every `scan` s an unlit one looks
@@ -2557,6 +2570,7 @@ const LORE = {
   brooder: 'Чешуйчатая тварь пустоши с горячим зобом. Ходит медленно и вразвалку, а время от времени присаживается и оставляет позади жаркое яйцо.',
   bloater: 'Раздутая тварь пустоши: в брюхе у неё, как в горне, тлеют угли, и шкура на нём потрескалась от жара. Подобравшись, замирает, раздувается и лопается огнём, обжигая всех вокруг, и своих тоже. Срази его раньше, и огонь достанется только тем, кто стоит рядом с ним.',
   bellows: 'Коренастый кузнец пустоши, чёрный от сажи. За спиной у него кузнечные мехи, в руках железное сопло. Говорят, он раздувал горн, в котором ковали ворота заставы, и с тех пор не может остановиться. Подойдя, упирается ногами в пепел и качает мехи, а потом ведёт огненную струю веером. Где она пройдёт, видно на земле заранее. Враги в веере горят тоже.',
+  stove: 'От деревни на краю пустоши остались одни печи. Семь лет эта стояла на пепелище и ждала своих, а потом встала на кирпичные ножки и пошла искать, кого накормить. Распахнёт дверцу и тянет к себе всё, что перед ней: врагов глотает и печёт из них караваи, а тебя обожжёт и выплюнет. Накормишь её досыта, лопнет по швам. Не накормишь, рассердится и плюнет углями.',
   firemoth: 'Серая ночная бабочка пустоши, мохнатая, как хлопок золы. Летает стайками и летит на любой огонь: на тлеющий пепел, на горящего врага, на загоревшуюся подругу. Загоревшись, мчится к герою, поджигая всех, мимо кого пролетает, и вспыхивает. Сбитая на лету, вспыхивает там, где упала: лучше бы среди врагов, а не рядом с тобой.',
   emberEgg: 'Кладка пепельной наседки. Пока цело, просто греется, но с каждой секундой горячее, а под конец трескается. Не разбил вовремя, и из него выкатятся три уголька.',
   ashgolem: 'Страж пустоши, внутри у него течёт лава. От его удара оземь остаются тлеющие пятна. Приходит раз в три минуты и роняет сундук.',
@@ -2630,7 +2644,7 @@ const MAPS = {
             sunset: '255,150,170', night: '6,14,42' } },
   ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Горнодув ведёт огненную струю веером: выйди из веера, пока он качает мехи. Огнёвки летят на огонь и, загоревшись, несут его к тебе. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу. А в пепле попадается драконье яйцо: согрей его у лавы, и вылупится дракончик.',
     cost: 400, unlockAt: 720,
-    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater', 'bellows', 'firemoth'], from: { wraith: 160, troll: 230 },
+    roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater', 'bellows', 'firemoth', 'stove'], from: { wraith: 160, troll: 230 },
     swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true, drake: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
@@ -3002,6 +3016,7 @@ const TIPS = {
   salamander: { run: true, text: 'Огненная саламандра бежит вокруг тебя, а позади неё горит след. Не наступай на огоньки: они скоро погаснут' },
   brooder: { run: true, text: 'Пепельная наседка кладёт жаркие яйца. Разбей яйцо, пока не треснуло, иначе из него выкатятся три уголька' },
   bellows: { run: true, text: 'Горнодув качает мехи: на пепле видно, где пройдёт огненная струя. Выйди из веера или отойди дальше струи, а рывок проносит сквозь огонь' },
+  stove: { run: true, text: 'Печь-погорелица открыла дверцу и тянет к себе всё, что перед ней. Держись подальше и води её за собой, чтобы между вами была толпа: она наглотается врагов и раздаст караваи, а перекормишь, лопнет' },
   firemoth: { run: true, text: 'Огнёвки летят на огонь и загораются. Горящая мчится к тебе и вспыхивает: сбей её издали, лучше в толпе, тогда огонь достанется врагам, а не тебе' },
   bloater: { run: true, text: 'Жаробрюх раздувается и лопается огнём: выйди из красного круга. Убитый раньше, он взорвётся среди врагов, а тебя не тронет' },
   worm:   { run: true, text: 'Пепельный червь вынырнет там, где загорелись трещины. Отойди, а потом бей, пока он наверху' },
@@ -3193,6 +3208,7 @@ const ACHIEVEMENTS = {
   // the other maps' own events: beat a crowd while the bell tolls, keep out of the swelling mire, catch the crystals in the wind
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150, maps: ['ruins'] },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150, maps: ['marsh'] },
+  stoveFull: { name: 'Сыта по горло', text: 'Перекорми за один забег трёх Печей-погорелиц, чтобы лопнули', stat: 'stoveFull', goal: 3, gold: 150, maps: ['ash'] },
   mimeBall: { name: 'Белый танец', text: 'Води Передразниц сквозь толпу: пусть за один забег четыре разобьются о врагов', stat: 'mimeBroke', goal: 4, gold: 150, maps: ['mines'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },

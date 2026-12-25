@@ -8195,6 +8195,41 @@ const META = {
   // the line keeps no farther than 33 from him. Moving, she cuts whoever is in her way; the eighth cut shatters her, with a burst and four
   // gems. A splinter straight across every 1.5 s. Stepping on the line costs him 15 and her her life, in a dash only her. A blow does 0.3
   // in the dance, 1.6 out of breath; an elite stands the shattering at 35% of her health; fear ends the dance; one dances at a time, two at most
+  const stoveCk = await game(() => {
+    const S = window.__sr, D = S.ENEMIES.stove, K = D.stove, r = {};
+    const mk = () => { const g = createGame(5, { map: 'ash' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.props.length = 0; h.hp = h.maxHp = 1e4; g.rng = () => 0.5; h.dirX = 1; h.dirY = 0; return g; };
+    const oven = (g, x, y) => { const e = S.spawnEnemy(g, 'stove', g.hero.x + x, g.hero.y + y); e.stoveCd = 0; e.hp = e.maxHp = 5000; return e; };
+    const prey = (g, t, x, y) => { const k = S.spawnEnemy(g, t, g.hero.x + x, g.hero.y + y); k.speed = 0; k.dmg = 0; k.hp = k.maxHp = 1e4; k.xp = 2; return k; };
+    const run = (g, sec, each) => { const ev = []; for (let i = 0; i < sec * 60; i++) { S.stepGame(g, 1 / 60, each ? each(i) || { x: 0, y: 0 } : { x: 0, y: 0 }); for (const k of g.events) if (/^(stove(?!gulp)|coal|loaf)/.test(k)) ev.push(k.replace('stove', '') + '@' + (i / 60).toFixed(1)); g.events.length = 0; g.gone = (g.gone || 0) + g.xp; g.xp = 0; g.offer = null; } return ev.join(); };
+    const blow = (g, e) => { const hp = e.hp; g.dmgSrc = 'bolt'; S.damageEnemy(g, e, 100, 0, 0, 0); g.dmgSrc = null; return +(hp - e.hp).toFixed(1); };
+    const back = { x: 0.35, y: 0 };   // he holds his own against the draught
+    { // four before her door, a troll that counts for two, one behind her back; the hero backing off: four loaves' worth… and their crystals
+      const g = mk(), e = oven(g, -80, 0), P = [prey(g, 'cinder', -40, 6), prey(g, 'cinder', -44, -8), prey(g, 'cinder', -30, 0), prey(g, 'troll', -36, -2)], off = prey(g, 'cinder', -120, 0); let draws = 0;
+      r.ev = run(g, 7.5, i => { if (i % 9 === 0) { S.renderer.draw(g, null, 0.5, 0); draws++; } if (!r.shut) r.shut = blow(g, e); if (e.state === 'stovepull' && !r.open) r.open = blow(g, e); return back; });
+      r.fed = [e.fed, P.every(k => k.dead), off.dead, g.kills, g.stoveBaked, g.pickups.filter(p => p.kind === 'loaf').length + g.stoveLoaves, 1e4 - g.hero.hp, draws > 40];
+      r.gems = +(g.gems.reduce((n, q) => n + q.v, 0)).toFixed(2); }
+    { const g = mk(), e = oven(g, -80, 0); run(g, 4.5); r.bite = [g.stoveBites, Math.round(1e4 - g.hero.hp), Math.round(g.hero.x - e.x), e.state]; }   // standing still: drawn in, burnt, spat out
+    { const g = mk(), e = oven(g, -80, 0); r.hungry = run(g, 7.2, i => i < 330 ? back : null); r.coals = [g.stoveCoals, g.stoveBurns, e.fed]; }   // nothing eaten: coals
+    { // overfed: she bursts, and the crowd round her gets it
+      const g = mk(), e = oven(g, -80, 0), by = prey(g, 'troll', -130, 0); e.fed = K.need - 2; prey(g, 'cinder', -40, 0); prey(g, 'cinder', -44, 4); r.full = run(g, 4, () => back);
+      r.burst = [e.dead, g.stoveFull, 1e4 - by.hp > K.boom * 0.8, g.stoveBaked, g.stoveBurns]; }
+    { const g = mk(), e = oven(g, -80, 0); e.elite = true; e.hp = e.maxHp = 1000; e.fed = K.need - 1; prey(g, 'cinder', -40, 0); run(g, 4, () => back); r.elite = [e.dead, Math.round(e.hp), e.fed, g.stoveBaked]; }
+    { const g = mk(), e = oven(g, -80, 0); prey(g, 'cinder', -40, 0); prey(g, 'cinder', -44, 4); run(g, 2, () => back); const n = e.fedN; e.hp = 1; blow(g, e); run(g, 0.1); r.spill = [n, e.dead, g.stoveAir.length]; }   // felled with foes in her
+    { const g = mk(), e = oven(g, -80, 0); run(g, 1.5, () => back); const st = e.state; e.fearT = 2; run(g, 0.2); r.fear = [st, e.state]; }
+    { const g = mk(), a = oven(g, -80, 0), b = oven(g, 80, 0); run(g, 1.6); r.one = [a, b].filter(e => e.state === 'stovepull' || e.state === 'stovetell').length; }
+    { const g = mk(); g.t = 600; g.rng = Math.random; g.spawnAcc = 0; const w = D.weight; D.weight = 1e6; for (let i = 0; i < 60 * 12; i++) { g.hero.hp = 1e4; g.spawnAcc += 1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; g.xp = 0; g.offer = null; } D.weight = w; r.cap = g.enemies.filter(o => !o.dead && o.type === 'stove').length; }
+    { const g = mk(), e = oven(g, -80, 0); prey(g, 'cinder', -40, 0); run(g, 6.2, () => back); const o = loadRun(JSON.parse(JSON.stringify(saveRun(g)))); r.save = [o.stoveEaten, o.stoveBaked, o.enemies.find(q => q.type === 'stove').fed]; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('stove')).map(([id]) => id).join();
+    r.spr = [0, 5, 47, 95].map(i => { const c = S.renderer.sprite('stove', i); return c.width + 'x' + c.height; }).join();
+    return r;
+  });
+  check('Печь-погорелица: распахивает дверцу и тянет к себе всё перед собой; съеденных печёт в караваи с их кристаллами, тролль идёт за двоих; того, кто за спиной, не трогает; героя обжигает и выплёвывает; голодная плюёт углями; перекормленная лопается и бьёт толпу; за дверцей кирпич, в открытую топку больнее; дышит одна, на поле не больше двух, только в пустоши; сохраняется',
+    stoveCk.ev === 'open@0.0,draw@0.9,shut@4.1,loaf@5.6,loaf@5.8,loafland@6.2,loafland@6.4' && stoveCk.shut === 70 && stoveCk.open === 150 && JSON.stringify(stoveCk.fed) === '[5,true,false,4,2,2,0,true]' && stoveCk.gems === 9.6
+      && stoveCk.bite[0] === 1 && stoveCk.bite[1] === 18 && stoveCk.bite[2] > 70 && /spit@.*,spit@.*,spit@.*,spit@.*coalhit@/.test(stoveCk.hungry) && JSON.stringify(stoveCk.coals) === '[4,1,0]'
+      && /full@1\.3,burst@2\.6/.test(stoveCk.full) && JSON.stringify(stoveCk.burst) === '[true,1,true,5,0]' && JSON.stringify(stoveCk.elite) === '[false,600,0,1]' && JSON.stringify(stoveCk.spill) === '[2,true,1]'
+      && JSON.stringify(stoveCk.fear) === '["stovepull",null]' && stoveCk.one === 1 && stoveCk.cap === 2 && JSON.stringify(stoveCk.save) === '[1,1,1]' && stoveCk.where === 'ash' && stoveCk.spr === '54x68,54x68,54x68,54x68', JSON.stringify(stoveCk));
   const mimeT = await game(() => {
     const S = window.__sr, K = S.ENEMIES.mime.mime, r = {};
     const mk = () => { const g = createGame(5, { map: 'mines' }), h = g.hero;

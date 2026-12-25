@@ -740,6 +740,7 @@ namespace Twilight.Core
               else if (T(ed.sting) && e.state == "sting") light(X(e.stx), Y(e.sty) + 4, 22, 0.6);   // the mark on the sand shows in the dark
               else if (T(ed.eat) && e.belly > 0) light(X(e.x), Y(e.y) - 4, Min(30, 12 + e.belly), 0.6);   // and a full sac lights the dark round him
               else if (T(ed.egg)) { var k = Max(0, 1 - e.hatchT / ed.egg.hatch); light(X(e.x), Y(e.y), 12 + 10 * k, 0.4 + 0.4 * k); }   // Жаркое яйцо glows in the dark, hotter near hatching
+              else if (T(ed.stove)) stoveLights(e, X, Y, light);   // Печь-погорелица: her eyes and her mouth, and the way the draught runs
               else if (T(ed.mime) && (e.state == "mime" || e.state == "mimebow")) {   // Передразница: the crystal glows, and the line
                 light(X(e.x), Y(e.y), 26, 0.7);
                 double off = (h.x - e.mx) * e.mnx + (h.y - e.my) * e.mny; for (double u = -46; u <= 46; u += 23) light(X(h.x - off * e.mnx - e.mny * u), Y(h.y - off * e.mny + e.mnx * u) + 10, 16, 0.5);
@@ -754,6 +755,7 @@ namespace Twilight.Core
             }
             if (T(s.funnel) && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
             if (T(s.watch) && s.watch.end != "out") light(X(s.watch.x), Y(s.watch.y) - 10, T(s.watch.end) ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, T(s.watch.end) ? 1 : 0.8);   // the watch fire lights the ruins round it
+            foreach (var p in s.stoveAir) { double q = Min(1, p.t / p.life); light(X(p.x0 + (p.x - p.x0) * q), Y(p.y0 + (p.y - p.y0) * q) - Sin(q * PI) * 30, 18, 0.7); if (p.k == "coal") light(X(p.x), Y(p.y) + 8, 20, 0.6); }   // Печь-погорелица: coals and loaves on their way
             if (s.apart != null && !s.over) apartLights(s, X, Y, light);   // «Душа нараспашку»
             if (T(s.oddN)) oddLights(s, X, Y, light);   // «Чёт и нечет»
             if (s.giant != null) giantLights(s, X, Y, light);   // «Спящий великан»
@@ -942,6 +944,7 @@ namespace Twilight.Core
         if (s.smanBalls.Count > 0) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
         if (s.organ != null) orgAir(s, X, Y);   // Хрустальный орган: its notes
         if (s.gate != null) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
+        if (s.stoveAir.Count > 0) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
         if (s.hut != null) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
         if (s.bkh != null) bkhOver(s, X, Y);   // Бархан: its dust
         if (s.drake != null) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire

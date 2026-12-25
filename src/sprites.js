@@ -6494,13 +6494,16 @@ function hutPaint(id, n, u, v, z, open) {   // the ramp and the lightness (added
   }
   return [HUT_WOOD, 0];
 }
-function mkHut(f) {
-  const p = PF.create(HUT.w, HUT.h), a = f % 24 * Math.PI / 12, open = f >= 24, EL = 33 * Math.PI / 180, ce = Math.cos(EL), se = Math.sin(EL), fx = Math.cos(a), fy = Math.sin(a), L = [-0.5, 0.5, 0.707];
-  const V = [ce * fx, ce * fy, se];   // towards us, seen from the hut: across the door, out of it, up
-  for (let j = 1; j < HUT.h - 1; j++) for (let i = 1; i < HUT.w - 1; i++) {
-    const X = i + 0.5 - HUT.x, Y = j + 0.5 - HUT.y, by = Y * se, b = [X * -fy + by * fx, X * fx + by * fy, -Y * ce];
+function mkHut(f) { return castBlocks(HUT, HUT_BLOCKS, f % 24 * Math.PI / 12, (id, n, u, v, z) => hutPaint(id, n, u, v, z, f >= 24)); }
+// a picture `S` {w, h, x, y: where the middle of the floor lies, k: pixels a unit (1), grain: of the dither (1)} of a few convex blocks turned so that their front looks at angle
+// `a`, by casting a ray through each pixel; `paint` gives the ramp and the lightness of the spot it meets
+function castBlocks(S, blocks, a, paint) {
+  const p = PF.create(S.w, S.h), k = S.k || 1, grain = (S.grain || 1) * 0.09, EL = 33 * Math.PI / 180, ce = Math.cos(EL), se = Math.sin(EL), fx = Math.cos(a), fy = Math.sin(a), L = [-0.5, 0.5, 0.707];
+  const V = [ce * fx, ce * fy, se];   // towards us, seen from the house: across the door, out of it, up
+  for (let j = 1; j < S.h - 1; j++) for (let i = 1; i < S.w - 1; i++) {
+    const X = (i + 0.5 - S.x) / k, Y = (j + 0.5 - S.y) / k, by = Y * se, b = [X * -fy + by * fx, X * fx + by * fy, -Y * ce];
     let D = -1e9, hit = null, face = null;
-    for (const B of HUT_BLOCKS) {
+    for (const B of blocks) {
       let hi = 1e9, lo = -1e9, F = null;
       for (const q of B.p) {
         const nv = q[0] * V[0] + q[1] * V[1] + q[2] * V[2], r = q[3] - (q[0] * b[0] + q[1] * b[1] + q[2] * b[2]);
@@ -6510,10 +6513,74 @@ function mkHut(f) {
     }
     if (!hit) continue;
     const u = b[0] + D * V[0], v = b[1] + D * V[1], z = b[2] + D * V[2], wx = face[0] * -fy + face[1] * fx, wy = face[0] * fx + face[1] * fy;
-    const [ramp, add] = hutPaint(hit, face, u, v, z, open), t = Math.max(0, Math.min(0.999, 0.42 + 0.42 * (wx * L[0] + wy * L[1] + face[2] * L[2]) + add + PF.dither(i, j) * 0.09));
+    const [ramp, add] = paint(hit, face, u, v, z), t = Math.max(0, Math.min(0.999, 0.42 + 0.42 * (wx * L[0] + wy * L[1] + face[2] * L[2]) + add + PF.dither(i, j) * grain));
     PF.px(p, i, j, ramp[Math.floor(t * ramp.length)]);
   }
   return PF.outline(p, { ink: '#1a0a14', amount: 0.75 });
+}
+// Печь-погорелица: an old whitewashed stove, sooty and flaking down to the brick, on four stubby brick feet: the arch of its mouth
+// in front with an iron door, two little niches over it that glow like eyes, a stub of chimney, a border of painted flowers.
+// Six pictures for each sixteenth of a turn, the first way down to the right: 0 and 1 on the walk, 2 the door ajar, 3 and 4 wide open,
+// 5 cracked and aglow
+const STOVE = { w: 54, h: 68, x: 27, y: 51, k: 1.27, grain: 0.35 };
+const STOVE_LIME = ['#4c4048', '#7a6a6c', '#a89a92', '#cfc3b2', '#ece2cc', '#fff8e6'], STOVE_BRICK = ['#3c1c1e', '#6a302a', '#96483a', '#bc6a4c', '#dc9068'], STOVE_IRON = ['#14121a', '#262430', '#403e4c', '#646272', '#9896a4'];
+const STOVE_FIRE = ['#8a1e08', '#d8480e', '#ff8a1e', '#ffc84a', '#fff2a8'], STOVE_PAINT = { r: ['#7c2030', '#c23a40', '#e86a58'], b: ['#24406c', '#3a6ea6', '#74a8d4'], g: ['#2c5030', '#4a8048', '#80b468'] };
+function stoveBlocks(step) {
+  const box = (id, u0, u1, v0, v1, z0, z1) => ({ id, p: [[1, 0, 0, u1], [-1, 0, 0, -u0], [0, 1, 0, v1], [0, -1, 0, -v0], [0, 0, 1, z1], [0, 0, -1, -z0]] });
+  const up = i => step < 0 ? 0 : (i + step) % 2 ? 2.2 : 0;   // the feet lift crosswise
+  return [box('body', -11.5, 11.5, -10, 10, 4, 22), box('shelf', -9, 9, 10, 13, 7, 9), box('chest', -8.5, 8.5, -10, 2, 22, 28), box('ledge', -12.3, 12.3, -10.8, 10.8, 21, 22.6), box('flue', 0.5, 6.5, -8.5, -3, 28, 39),
+    box('foot', -10.5, -5, 4, 9, up(0), 5), box('foot', 5, 10.5, 4, 9, up(1), 5), box('foot', -10.5, -5, -9, -4, up(1), 5), box('foot', 5, 10.5, -9, -4, up(0), 5)];
+}
+const stoveNoise = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return q - Math.floor(q); };
+function stoveBrick(o, z, wet) { const row = Math.floor(z / 2.6), k = (o + (row % 2) * 2.6 + 60) % 5.2; return [STOVE_BRICK, z % 2.6 < 0.6 || k < 0.7 ? -0.34 : stoveNoise(Math.floor((o + (row % 2) * 2.6 + 60) / 5.2), row) * 0.3 - 0.08 + wet]; }
+function stovePaint(id, n, u, v, z, pose) {
+  const o = Math.abs(n[0]) > 0.5 ? v : u, open = pose === 3 || pose === 4, cracked = pose === 5;
+  const crack = cracked && n[2] < 0.5 && Math.abs(((o * 0.9 + Math.sin(z * 0.9 + o * 0.5) * 2.4 + 60) % 8.6) - 4.3) < 0.75;   // the fire shows between the bricks
+  if (crack && id !== 'foot') return [STOVE_FIRE, 0.25 + (1 - z / 30) * 0.3];
+  if (id === 'foot') return n[2] > 0.5 ? [STOVE_BRICK, 0] : stoveBrick(o, z + 0.4, cracked ? 0.2 : -0.05);
+  if (id === 'flue') { if (n[2] > 0.5) return Math.abs(u - 3.5) < 1.9 && Math.abs(v + 5.7) < 1.7 ? cracked || open ? [STOVE_FIRE, 0] : [['#120c12'], 0] : [STOVE_BRICK, 0.2]; return z > 35 && stoveNoise(Math.floor(o / 2.6), Math.floor(z / 1.6)) > 0.7 ? [STOVE_IRON, -0.2] : stoveBrick(o, z, z > 34 ? -0.2 : 0); }
+  if (id === 'shelf') return n[2] > 0.5 ? open || cracked ? [STOVE_FIRE, 0.05 - Math.abs(u) * 0.05] : [STOVE_IRON, 0.1] : [STOVE_BRICK, 0];
+  if (id === 'ledge') return [STOVE_LIME, stoveNoise(Math.floor(o / 2), 3) > 0.82 ? -0.5 : 0.1];
+  if (n[2] > 0.5) return [STOVE_LIME, id === 'body' ? -0.25 : -0.1 - stoveNoise(Math.floor(u / 2), Math.floor(v / 2)) * 0.2];   // the sleeping shelf, ash on it
+  if (id === 'body' && n[1] > 0.5) {   // the front
+    const arch = (w, h) => Math.abs(u) < w && z > 8.6 && (z < h - w ? true : Math.hypot(u, z - (h - w)) < w), eye = Math.hypot(Math.abs(u) - 8, z - 17.4);
+    if (arch(5.6, 17.6)) {
+      if (open) return [STOVE_FIRE, 0.62 - Math.hypot(u, (z - 11) * 0.8) * 0.13 + (pose === 4 ? Math.sin(u * 2.1 + z) * 0.1 : Math.sin(u * 1.7 - z * 1.3) * 0.1)];
+      if (cracked) return [STOVE_FIRE, 0.7 - Math.hypot(u, z - 11) * 0.06];
+      if (pose === 2 && u > 2.6 - (z - 8) * 0.1) return [STOVE_FIRE, 0.35];
+      if (Math.abs(u - (pose === 2 ? -3.2 : 2.6)) < 0.9 && Math.abs(z - 12.5) < 1.7) return [['#d8a84a', '#ffe08a'], 0.2];   // the handle
+      return [STOVE_IRON, Math.abs(z - 10.4) < 0.5 || Math.abs(z - 14.8) < 0.5 ? 0.3 : 0.06];
+    }
+    if (arch(7, 19)) return stoveBrick(u * 1.2, z, -0.06);
+    if (eye < 1.9) return [STOVE_FIRE, (open || cracked ? 0.6 : pose === 2 ? 0.45 : 0.22) - eye * 0.12]; if (eye < 2.8) return [STOVE_BRICK, -0.2];
+    if (open && u < -6.6 && u > -11.2 && z > 8.6 && z < 15) return [STOVE_IRON, 0.12];   // the door swung aside
+    const soot = Math.max(0, 1 - Math.hypot(u * 0.7, z - 20.5) / 6);
+    if (stoveNoise(Math.floor((u + 40) / 2.4), Math.floor(z / 2.2)) > 0.86) return stoveBrick(u, z, 0);
+    return [STOVE_LIME, 0.02 - soot * 0.6];
+  }
+  const zz = z - (id === 'chest' ? 22 : 4), W = id === 'chest' ? 6 : Math.abs(n[0]) > 0.5 ? 10 : 11.5;   // the sides and the back
+  if (id === 'body') {
+    const q = ((o + 60) % 7) - 3.5, r = Math.hypot(q, z - 12.5);   // painted flowers
+    if (r < 0.9) return [['#ffd05a'], 0]; if (r < 2.4 && Math.cos(Math.atan2(z - 12.5, q) * 5) > -0.2) return [Math.floor((o + 60) / 7) % 2 ? STOVE_PAINT.r : STOVE_PAINT.b, 0.1];
+    if (Math.abs(z - 8.2 - Math.sin(o * 0.9) * 0.7) < 0.55) return [STOVE_PAINT.g, 0];
+    if (Math.abs(z - 17.2) < 0.5) return [STOVE_PAINT.r, -0.05];
+  }
+  if (stoveNoise(Math.floor((o + 40) / 2.6), Math.floor(z / 2.4) + (id === 'chest' ? 9 : 0)) > 0.84 || Math.abs(o) > W - 1.2 && stoveNoise(5, Math.floor(z / 2.6)) > 0.5) return stoveBrick(o, z, -0.04);
+  return [STOVE_LIME, -0.02 - Math.max(0, 1 - zz / 5) * 0.2];
+}
+function mkStove(f) { const pose = f % 6; return castBlocks(STOVE, stoveBlocks(pose < 2 ? pose : -1), Math.floor(f / 6) * Math.PI / 8 + Math.PI / 4, (id, n, u, v, z) => stovePaint(id, n, u, v, z, pose)); }
+function mkLoaf(f) {   // a round loaf from her oven, a cross cut in its crust
+  const p = PF.create(17, 13);
+  PF.ellipse(p, 8.5, 7, 7, 4.6, ['#5e2a14', '#8e4a1c', '#c07a2c', '#e4a648', '#ffd888'], { bias: 0.5 });
+  for (let i = -4; i <= 4; i++) { const y = 6 + Math.round(i * 0.25); PF.px(p, 8 + i, y, '#7c3a16'); PF.px(p, 8 + i, y - 1, '#fff0c4'); }
+  for (let i = -2; i <= 3; i++) { const x = 8 - Math.round(i * 0.6); PF.px(p, x, 6 + i, '#7c3a16'); PF.px(p, x + 1, 6 + i, '#fff0c4'); }
+  return PF.outline(p, { ink: '#2a1010', amount: 0.8 });
+}
+function mkStoveCoal(f) {   // a coal on the fly, flaring and dimming
+  const p = PF.create(11, 11);
+  PF.ellipse(p, 5.5, 5.5, 3.6 + (f % 2) * 0.3, 3.4, [['#3a1410', '#7c220e', '#d8480e', '#ff9a2a', '#fff0a0'], ['#4c1a10', '#a8300e', '#f0641a', '#ffc04a', '#ffffd0']][f % 2], { bias: 0.45 });
+  PF.px(p, 3 + f % 3, 7, '#2a1014'); PF.px(p, 7, 4 + f % 2, '#2a1014');
+  return PF.outline(p, { ink: '#1a0808', amount: 0.8 });
 }
 function mkPie(f) {   // a baked pie from its oven, golden, pinched along the top
   const p = PF.create(15, 12);
@@ -10258,6 +10325,9 @@ const SPRITES = {
   duneShade: { n: 2, make: mkDuneShade },
   barkhan:   { n: 6, make: mkBarkhan },
   barkhanIcon: { n: 1, make: mkBarkhanIcon },
+  stove:     { n: 96, make: mkStove },   // Печь-погорелица
+  loaf:      { n: 1, make: mkLoaf },
+  stovecoal: { n: 4, make: mkStoveCoal },
   hut:       { n: 48, make: mkHut },
   hutIcon:   { n: 1, make: mkHutIcon },
   pie:       { n: 1, make: mkPie },

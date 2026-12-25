@@ -287,6 +287,7 @@ namespace Twilight.Core
             * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
             * (e.state == "dizzy" && T(ENEMIES[e.type].chainBall) ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
             * (e.state == "rankjam" ? ENEMIES[e.type].rank.frail : 1)   // Каменная тура stuck askew at the end of her slide
+            * (e.state == "stovepull" ? ENEMIES[e.type].stove.opened : 1)   // Печь-погорелица: straight into the fire
             * (e.state == "mimetired" ? ENEMIES[e.type].mime.frail : 1)   // Передразница out of breath after the dance
             * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
           if (e.net && s.seine != null) { seineStore(s, e, dmg); return; }   // Невод: the strands take the blow and keep it
@@ -298,6 +299,8 @@ namespace Twilight.Core
           if ((e.lapK > 0 || e.lapId > 0) && T(s.dmgSrc)) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["lapta"].guard)); }   // Элита с лаптой: she fends it off with the bat
           bool stony = T(ENEMIES[e.type].rank) && e.state != "rankjam" && T(s.dmgSrc);   // Каменная тура: whole, she is stone all round
           if (stony) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * ENEMIES[e.type].rank.cut)); }
+          bool bricky = T(ENEMIES[e.type].stove) && e.state != "stovepull" && e.state != "stovefull" && T(s.dmgSrc);   // Печь-погорелица, her door shut: brick all round
+          if (bricky) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * ENEMIES[e.type].stove.closed)); }
           bool glassy = e.state == "mime" && T(s.dmgSrc);   // Передразница in the dance: blows glance off the crystal
           if (glassy) { if (dmg > 1) s.events.Add("mimeting"); dmg = Max(1, Round(dmg * ENEMIES[e.type].mime.guard)); }
           bool guarded = e.gateT > 0 && T(s.dmgSrc);   // Ворота заставы: the garrison at the run, shields up
@@ -327,13 +330,13 @@ namespace Twilight.Core
           if (T(s.gas.Count)) gasSpark(s, e);   // Гремучий газ: the blow lights the cloud the foe stands in
           if (!s.softHit || !(e.flash > 0)) { e.flash = 0.1; e.soft = !!s.softHit; }   // a scorch (flame tick, burn) only washes pale; a blow still flashes white
           if (T(kb) && !e.boss) {
-            var k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1) * (1 + CONFIG.hero.paw.kb * s.stats.shove);   // Медвежья лапа throws harder
+            var k = (crit ? kb * 1.8 : kb) * (e.elite ? 0.3 : 1) * (T(ENEMIES[e.type].stove) ? 0.15 : 1) * (1 + CONFIG.hero.paw.kb * s.stats.shove);   // Медвежья лапа throws harder
             e.kbx += nx * k; e.kby += ny * k; e.kbSrc = s.dmgSrc; e.kbHit = raw; e.bowl = 0;   // whose blow sent it flying, and how hard: what it knocks over counts for that weapon
           }
           var tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
           var shown = bnd ? Max(1, Round(dmg)) : full; var wd = !bnd && dmg < full;   // chained: the number is what it kept
-          if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony || glassy, t = 0, life = 0.6, foe = e.id, tick = true, hot = crit ? s.t + 0.25 : 0 }); }
-          else addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, crit = crit, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony || glassy, jolt = pure, t = 0, life = crit ? 0.8 : 0.6 });
+          if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony || glassy || bricky, t = 0, life = 0.6, foe = e.id, tick = true, hot = crit ? s.t + 0.25 : 0 }); }
+          else addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, crit = crit, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony || glassy || bricky, jolt = pure, t = 0, life = crit ? 0.8 : 0.6 });
           s.events.Add(crit && !tick ? "crithit" : "hit");   // a double blow has its own crack; a scorch that crits only warms its number
           var rg = ENEMIES[e.type].ranged;
           if (T(rg) && !rg.arrow && e.state == "cast" && !tick) misfire(s, e, rg);   // Осечка: struck mid-spell, the caster loses it
@@ -550,6 +553,7 @@ namespace Twilight.Core
             }
           }
           if (T(ENEMIES[e.type].raise)) crumbleRaised(s, e);
+          if (T(ENEMIES[e.type].stove)) stoveSpill(s, e);   // Печь-погорелица broken up: what she has eaten comes out baked
           if (T(ENEMIES[e.type].mime) && e.state == "mime") mimeBurst(s, e);   // Передразница felled in the dance: she bursts all the same
           if (e.trait == "burr") burrShed(s, e);
           if (T(ENEMIES[e.type].howl)) packLost(s, e);   // Седая волчица: her pack scatters
@@ -569,7 +573,7 @@ namespace Twilight.Core
           if (ENEMIES[e.type].final) { winRun(s, e); return; }
           var marked = e.marked;
           if (marked) markFell(s, e);
-          if (!e.restless) dropGem(s, e.x, e.y, (s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp) * (marked ? 1 + CONFIG.hero.mark.xp : 1));   // Знак ловчего: twice the crystals; «Неупокоенные»: a shade leaves none
+          if (!e.restless && !e.baked) dropGem(s, e.x, e.y, (s.alarmOn ? e.xp * CONFIG.alarm.xp : e.xp) * (marked ? 1 + CONFIG.hero.mark.xp : 1));   // Знак ловчего: twice the crystals; «Неупокоенные»: a shade leaves none
           var eat = ENEMIES[e.type].eat;
           if (T(eat) && e.belly > 0) {   // Рудоед bursts: all he swallowed comes back, and more, scattered round him
             var tot = e.belly * eat.back; double n = Min(8, Max(2, Ceil(e.belly / 3)));
@@ -584,7 +588,7 @@ namespace Twilight.Core
           }
           var sp = ENEMIES[e.type].split; var fr = ENEMIES[e.type].frost; var bu = ENEMIES[e.type].burn;
           if (T(fr)) s.hazards.Add(new Hazard { kind = "frost", x = e.x, y = e.y + 2, vx = 0, vy = 0, r = fr.r, dmg = 0, t = 0, life = fr.life, slow = fr.slow });
-          if (T(bu)) s.hazards.Add(new Hazard { kind = "ember", x = e.x, y = e.y + 2, vx = 0, vy = 0, r = bu.r, dmg = bu.dmg, t = 0, life = bu.life, seed = s.rng(), by = e.type });
+          if (T(bu) && !e.baked) s.hazards.Add(new Hazard { kind = "ember", x = e.x, y = e.y + 2, vx = 0, vy = 0, r = bu.r, dmg = bu.dmg, t = 0, life = bu.life, seed = s.rng(), by = e.type });
           if (T(sp)) for (int i = 0; i < sp.n; i++) {
             var a = (i / sp.n) * PI * 2 + s.rng(); var c = spawnEnemy(s, sp.into, e.x + Cos(a) * 3, e.y + Sin(a) * 3);
             c.kbx = Cos(a) * 140; c.kby = Sin(a) * 140; c.flash = 0.15;
@@ -626,7 +630,7 @@ namespace Twilight.Core
             s.pickups.Add(new Pickup { kind = "magnet", x = e.x, y = e.y });
           }
           bool apart = ENEMIES[e.type].plates && helmFall(s, e);   // Ржавый латник: falls apart, his helmet rolls aside
-          if (!tame) addFx(s, new Fx { type = "die", how = e.swallowed ? "sink" : null, apart = apart, x = e.x, y = e.y, sprite = T(mi) ? mimicSprite(s) : Or(e.spr, ENEMIES[e.type].sprite), flip = s.hero.x < e.x, t = 0, life = e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite = e.elite });   // a funnel's catch goes under
+          if (!tame && !e.baked) addFx(s, new Fx { type = "die", how = e.swallowed ? "sink" : null, apart = apart, x = e.x, y = e.y, sprite = T(mi) ? mimicSprite(s) : Or(e.spr, ENEMIES[e.type].sprite), flip = s.hero.x < e.x, t = 0, life = e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite = e.elite });   // a funnel's catch goes under
           if (e.elite) addFx(s, new Fx { type = "crown", x = e.x, y = e.y, sprite = Or(e.spr, ENEMIES[e.type].sprite), trait = e.trait, t = 0, life = 0.9 });   // its crown pops off
           addFx(s, new Fx { type = "puff", x = e.x, y = e.y + e.r * 0.6, r = e.r * (e.boss ? 2.5 : 1.4), t = 0, life = e.boss ? 0.7 : 0.4 });
           if (e.boss) {   // a guardian falls: light breaks out of it in its own colour, and the screen flashes
@@ -670,7 +674,7 @@ namespace Twilight.Core
         }
 
         // the colour of a foe's sparks as it falls
-        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["mime"] = "#b9d4ff", ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
+        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["stove"] = "#c8674a", ["mime"] = "#b9d4ff", ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
             ["convict"] = "#c9bfa6", ["brooder"] = "#ff7a24", ["bloater"] = "#ff8a3a", ["emberEgg"] = "#ff9a40", ["ringer"] = "#9a72e8",
             ["blower"] = "#d8b06a", ["kikimora"] = "#6f7a3e", ["beaver"] = "#8a5a34", ["bannerman"] = "#f6f0e1", ["shieldman"] = "#bfe8ff",
             ["slime"] = "#7be37f", ["bat"] = "#b07cff", ["skeleton"] = "#f6f0e1", ["wraith"] = "#9fe8ff", ["troll"] = "#9aa85a",

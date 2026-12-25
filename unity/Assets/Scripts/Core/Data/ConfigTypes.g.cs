@@ -3602,6 +3602,7 @@ namespace Twilight.Core
         public EnemyDefLay lay;
         public EnemyDefEgg egg;
         public EnemyDefBlast blast;
+        public EnemyDefStove stove;
         public EnemyDefJet jet;
         public EnemyDefMoth moth;
         public EnemyDefTongue tongue;
@@ -3940,6 +3941,61 @@ namespace Twilight.Core
         public double boss = double.NaN;
         public double kb = double.NaN;
         public double late = double.NaN;
+    }
+
+    public sealed partial class EnemyDefStove
+    {
+        public double near = double.NaN;
+        public double least = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double gap = double.NaN;
+        public double look = double.NaN;
+        public double tell = double.NaN;
+        public double draw = double.NaN;
+        public double ramp = double.NaN;
+        public double len = double.NaN;
+        public double half = double.NaN;
+        public double turn = double.NaN;
+        public double[] pull;
+        public double[] foe;
+        public double mouth = double.NaN;
+        public double grab = double.NaN;
+        public double big = double.NaN;
+        public double need = double.NaN;
+        public double per = double.NaN;
+        public double loaves = double.NaN;
+        public double heal = double.NaN;
+        public double back = double.NaN;
+        public double bake = double.NaN;
+        public double toss = double.NaN;
+        public double fly = double.NaN;
+        public double[] land;
+        public double bite = double.NaN;
+        public double spit = double.NaN;
+        public double far = double.NaN;
+        public EnemyDefStoveCoal coal;
+        public double choke = double.NaN;
+        public double boom = double.NaN;
+        public double boomR = double.NaN;
+        public double boomKb = double.NaN;
+        public double hurt = double.NaN;
+        public double feast = double.NaN;
+        public double whole = double.NaN;
+        public double closed = double.NaN;
+        public double opened = double.NaN;
+        public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefStoveCoal
+    {
+        public double n = double.NaN;
+        public double gap = double.NaN;
+        public double fly = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double foe = double.NaN;
+        public double wide = double.NaN;
     }
 
     public sealed partial class EnemyDefJet

@@ -1373,6 +1373,9 @@ namespace Twilight.Core
             rugFx(s, f, X, Y);
           } else if (f.type == "gfeather") {   // Гуси
             gooseFx(f, X, Y);
+          } else if (f.type == "stovegulp") { stoveGulpFx(f, X, Y);   // Печь-погорелица
+          } else if (f.type == "stoveburst") { stoveBurstFx(f, X, Y);
+          } else if (f.type == "stovecinder") { stoveCinderFx(f, X, Y);
           } else if (f.type == "mimecut") { mimeCutFx(f, X, Y);   // Передразница
           } else if (f.type == "mimeburst") { mimeBurstFx(f, X, Y);
           } else if (f.type == "orgring" || f.type == "orgfull") {   // Хрустальный орган

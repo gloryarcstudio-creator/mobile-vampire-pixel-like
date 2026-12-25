@@ -271,6 +271,12 @@ namespace Twilight.App
             if (d.numb != null) traits.Add(("Обморожение", JsNum.ToString(d.numb.t) + " секунды всё оружие бьёт в " + (1 / d.numb.rate).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " раза реже"));
             if (d.chainBall != null) traits.Add(("Ядро", "кружит на " + JsNum.ToString(d.chainBall.R) + " шагов, бьёт на " + JsNum.ToString(JsMath.Round(d.dmg * d.chainBall.mul)) + ", задевает и своих"));
             if (d.rank != null) { traits.Add(("Ход", "только прямо; рывок до " + JsNum.ToString(d.rank.far) + " шагов бьёт на " + JsNum.ToString(JsMath.Round(d.dmg * d.rank.bite)) + " и давит своих")); traits.Add(("Камень", "целая держит " + JsNum.ToString(JsMath.Round((1 - d.rank.cut) * 100)) + "% удара, а застряв, получает на " + JsNum.ToString(JsMath.Round((d.rank.frail - 1) * 100)) + "% больше")); }
+            if (d.stove != null) {
+                traits.Add(("Тяга", JsNum.ToString(d.stove.draw).Replace('.', ',') + " с тянет в топку всё перед собой: врагов глотает, тебя обожжёт на " + JsNum.ToString(JsMath.Round(d.dmg * d.stove.bite)) + " и выплюнет"));
+                traits.Add(("Караваи", "один за каждых " + JsNum.ToString(d.stove.per) + " съеденных, лечит " + JsNum.ToString(d.stove.heal) + " здоровья; голодная плюёт углями"));
+                traits.Add(("Перекормишь", "на " + JsNum.ToString(d.stove.need) + "-м враге лопнет и ударит всех вокруг"));
+                traits.Add(("Кирпич", "за закрытой дверцей удары слабее на " + JsNum.ToString(JsMath.Round((1 - d.stove.closed) * 100)) + "%, в открытую топку сильнее на " + JsNum.ToString(JsMath.Round((d.stove.opened - 1) * 100)) + "%"));
+            }
             if (d.mime != null) { traits.Add(("Танец", JsNum.ToString(d.mime.dur) + " секунд повторяет твои шаги за чертой; кого заденет, режет, а после " + JsNum.ToString(d.mime.need) + " порезов разбивается")); traits.Add(("Черта", "наступишь — потеряешь " + JsNum.ToString(JsMath.Round(d.dmg * d.mime.bump)) + ", а рывок разобьёт её даром")); }
             if (d.lay != null) traits.Add(("Кладка", "яйцо раз в " + JsNum.ToString(d.lay.every) + " секунд, не больше " + JsNum.ToString(d.lay.max) + " сразу"));
             if (d.egg != null) traits.Add(("Вылупится", "через " + JsNum.ToString(d.egg.hatch) + " секунд, " + JsNum.ToString(d.egg.n) + " уголька"));

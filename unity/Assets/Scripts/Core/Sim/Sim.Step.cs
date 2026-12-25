@@ -226,6 +226,7 @@ namespace Twilight.Core
             if (s.sman != null || s.smanBalls.Count > 0 || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
             if (s.bkh != null || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан
             if (s.gate != null || s.t >= s.gateT) gateSystem(s, dt);   // Ворота заставы
+            if (s.stoveAir.Count > 0 || s.stoveSpit != null) stoveSystem(s, dt);   // Печь-погорелица: what she has tossed out
             if (s.hut != null || s.t >= s.hutT) hutSystem(s, dt);   // Избушка на курьих ножках
             if (s.dw != null || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
             if (s.sundew != null || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка

@@ -71,7 +71,7 @@ namespace Twilight.Core
           s.events.Add("fork" + kind);
         }
         // the foes the coins' road brings are plain ones of the hour: none of those that come only on their own terms
-        internal static bool forkOdd(EnemyDef d) => (T(d.latch) || T(d.dive) || T(d.watch) || T(d.banner) || T(d.lob) || T(d.sap) || T(d.siege) || T(d.rank) || T(d.mime) || T(d.lens) || T(d.jet) || T(d.skate) || T(d.prowl) || T(d.howl) || T(d.rides) || T(d.hear) || T(d.gaze) || T(d.jab) || T(d.moth) || T(d.toss) || T(d.plague) || T(d.gaggle) || T(d.elk) || T(d.song) || T(d.chain) || T(d.burrow) || T(d.egg) || T(d.lay) || T(d.pack));
+        internal static bool forkOdd(EnemyDef d) => (T(d.latch) || T(d.dive) || T(d.watch) || T(d.banner) || T(d.lob) || T(d.sap) || T(d.siege) || T(d.rank) || T(d.mime) || T(d.stove) || T(d.lens) || T(d.jet) || T(d.skate) || T(d.prowl) || T(d.howl) || T(d.rides) || T(d.hear) || T(d.gaze) || T(d.jab) || T(d.moth) || T(d.toss) || T(d.plague) || T(d.gaggle) || T(d.elk) || T(d.song) || T(d.chain) || T(d.burrow) || T(d.egg) || T(d.lay) || T(d.pack));
         internal static string forkFoe(Game s) {
           string type = pickEnemyType(s);
           for (int n = 0; n < 12 && forkOdd(ENEMIES[type]); n++) type = pickEnemyType(s);
