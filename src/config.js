@@ -620,6 +620,15 @@ const CONFIG = {
   // more a minute; not within `edge` of the tile's rim), the foes in sight (`pad` past the screen) for that share of their health
   // (`foe`, `elite`, `boss`), stand hopping for `hop` s, then run `rush` as fast for `hot` s, their heels on fire
   odd: { first: 16, every: 7, everyLate: 4.6, warn: 1.9, warnLate: 1.35, late: 600, cell: [50, 40], roll: 0.9, burn: 0.45, second: 1.15, edge: 3, dmg: 13, perMin: 0.9, foe: 0.1, elite: 0.04, boss: 0.012, hop: 0.3, rush: 1.65, hot: 4, pad: 20 },
+  // Испытание «Душа нараспашку»: `first` s into the run and `every` s after each homecoming the hero's breast opens (`open` s) and his soul
+  // flies out (`out` s) to the far side of a line drawn `line` from him, to the left or the right. From then on it is his
+  // reflection in that line: up when he goes up, but left when he goes right. `n` sparks fell out with it: they lie on its side, `near`–`far`
+  // from the line, a `step` (± `sway`) apart up the field, and only the soul can take them (`get`). Every one it lacks takes `weak`
+  // off his blows, till the soul flies out again. The line keeps within `rope` of him, the sparks within `tall` above and
+  // below. Plain walkers within `lure` of the soul go for it, and whoever touches it (`touch`) bites him, `bite` as hard. Once he steps up to the line
+  // (`join`) the two are one again; with all the sparks home a wave of light strikes everyone within `r`: `dmg` (growing with the
+  // foes' health), a push `kb` and a daze of `daze` s. Apart for longer than `cold` s he freezes: `chill` of his greatest health every `tick` s
+  apart: { first: 18, every: 15, open: 1.1, out: 0.5, line: 22, n: 3, near: 15, far: 35, step: 44, sway: 10, get: 11, weak: 0.12, rope: 38, tall: 66, lure: 30, touch: 1, bite: 0.4, join: 4, r: 58, dmg: 14, kb: 190, daze: 0.9, cold: 10, chill: 0.03, tick: 1 },
   // Испытание «Спящий великан»: the field is the back of a sleeping giant. Every `every` s (from the end of the last time) he
   // stirs: `warn` s of groaning while arrows show which way the ground will lean, a gully sagging under the hero's feet and following
   // him till `set` s before the end. Then for `lean` s the ground slopes that way (`ramp` s to tip and to come back). Plain walkers
@@ -2968,6 +2977,7 @@ const TIPS = {
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
+  apart:  { run: true, text: 'Душа нараспашку: она вылетела из груди и ходит, как отражение в зеркале. Пойдёшь влево, она вправо. Собери ею три искры и подойди к черте, там вы сольётесь. Без искр удары слабее, а кто укусит душу, ранит и тебя' },
   odd:    { run: true, text: 'Поле в клетку: солнце, луна, солнце, луна. Кости над тобой решают, что загорится: чёт, и вспыхнут солнца, нечет, и вспыхнут луны, а дубль зажжёт и те и другие, по очереди. Успей перешагнуть на соседнюю клетку. Врагов огонь тоже не щадит, но с горящими пятками они бегут быстрее' },
   giant:  { run: true, text: 'Ты идёшь по спине спящего великана, и он ворочается! Под тобой проседает лощина, и стрелки показывают, куда всё покатится. Отойди с неё вбок, а то собьют с ног: враги скатятся кубарем и лягут кучей рядом, а встанут злыми' },
   shy:    { run: true, text: 'Кристаллы отрастили ножки и бегут от тебя! Ты быстрее: догони, пока они не выдохлись, или гони их туда, где нет врагов' },
@@ -3131,6 +3141,7 @@ const ACHIEVEMENTS = {
   wonBelt:   { name: 'Затяни пояс', text: 'Победи Владыку в испытании «Дырявый пояс»', stat: 'wonBelt', goal: 1, gold: 200, chal: 'belt' },
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
+  wonApart:  { name: 'Душа на месте', text: 'Победи Владыку в испытании «Душа нараспашку»', stat: 'wonApart', goal: 1, gold: 200, chal: 'apart' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
@@ -3244,5 +3255,7 @@ const CHALLENGES = {
   giant:  { name: 'Спящий великан',   text: 'Великан ворочается, и враги катятся по лощине: уйди с дороги', gold: 0.2, mods: { giant: 1 } },
   // `odd`: the field is a chequered board; two dice tell which tiles burn next, the suns or the moons (CONFIG.odd)
   odd:    { name: 'Чёт и нечет',      text: 'Поле в клетку: кости решают, какие клетки сгорят', gold: 0.3, mods: { odd: 1 } },
+  // `apart`: now and then his soul flies out and walks as his reflection in a line on the ground; he gathers its sparks with it (CONFIG.apart)
+  apart:  { name: 'Душа нараспашку',  text: 'Душа ходит зеркально: собери ею искры и верни её', gold: 0.3, mods: { apart: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

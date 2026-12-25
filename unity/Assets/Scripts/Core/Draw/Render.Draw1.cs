@@ -771,6 +771,7 @@ namespace Twilight.Core
         }
 
         if (s.stare != null) drawStare(s, X, Y, false);   // «Око сумрака»
+        if (s.apart != null && s.apart.st == "out" && !s.over) apartGround(s, X, Y);   // «Душа нараспашку»
         if (T(s.oddN) || Sim.oddOn(s)) oddGround(s, X, Y);   // «Чёт и нечет»: the board
         if (s.giant != null) giantGround(s, X, Y);   // «Спящий великан»
         if (s.belt != null) beltGround(s, X, Y);   // «Дырявый пояс»

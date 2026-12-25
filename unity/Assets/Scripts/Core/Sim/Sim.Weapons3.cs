@@ -142,6 +142,8 @@ namespace Twilight.Core
           if (v != null && v.st == "sway") { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (@out ??= new List<LureSpot>()).Add(v); }
           var b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
           if (b != null && b.st == "lie" && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (@out ??= new List<LureSpot>()).Add(b); }
+          var ap = s.apart;   // «Душа нараспашку»: they go for the soul
+          if (ap != null && ap.st == "out") { ap.soul.lureR = CONFIG.apart.lure; ap.soul.pull = 1; ap.soul.lured = 0; (@out ??= new List<LureSpot>()).Add(ap.soul); }
           var z = s.tale;   // Сказочница's hare: they run after it
           if (z != null && z.k == "hare" && z.n > 0 && z.n < CONFIG.hero.tale.hare.beats) { z.lureR = CONFIG.hero.tale.hare.call * st.area; z.pull = 1; z.stop = CONFIG.hero.tale.hare.stop; z.lured = 0; (@out ??= new List<LureSpot>()).Add(z); }
           foreach (var P in s.piles) if (P.st == "mill" && !P.dead) { P.lureR = CONFIG.omen.salt.call; P.pull = 1; P.stop = 1; P.brawl = true; P.lured = 0; (@out ??= new List<LureSpot>()).Add(P); }   // Просыпанная соль: everyone wants to join a brawl, even the shooters

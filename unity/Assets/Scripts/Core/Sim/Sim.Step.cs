@@ -180,6 +180,7 @@ namespace Twilight.Core
             if (beltOn(s)) beltSystem(s, dt);   // «Дырявый пояс»
             if (giantOn(s)) giantSystem(s, dt);   // «Спящий великан»
             if (oddOn(s)) oddSystem(s, dt);   // «Чёт и нечет»
+            if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
             if (s.challenges.Count > 0 && seasonedOn(s)) seasonSystem(s, dt);
             hungerSystem(s, dt);
             if (s.kitLeft > 0) kitSystem(s);

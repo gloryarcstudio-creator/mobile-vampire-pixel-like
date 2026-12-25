@@ -24,6 +24,7 @@ namespace Twilight.Core
         if (T(s.rick) && s.rick.end != "gone") actors.Add(new Foe { rickS = s.rick, x = s.rick.x, y = s.rick.y - CONFIG.bog.foot });   // Скирда
         if (s.sman != null) actors.Add(new Foe { smanS = s.sman, x = s.sman.x, y = s.sman.y - CONFIG.bog.foot });   // Снеговик
         if (s.drake != null && (s.drake.st == "egg" || s.drake.st == "lost" || s.drake.st == "hatch")) actors.Add(new Foe { eggS = s.drake, x = s.drake.x, y = s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
+        if (s.apart != null && s.apart.st == "out" && !s.over) actors.Add(new Foe { apartS = true, x = s.apart.soul.x, y = s.apart.soul.y + 0.01 });   // «Душа нараспашку»: the soul
         if (T(s.oddFires)) oddFlames(s, X, Y, actors);   // «Чёт и нечет»: the fire on the tiles
         foreach (var k in s.doors) { actors.Add(new Foe { doorS = k, doorI = 0, x = k.ax, y = k.ay }); actors.Add(new Foe { doorS = k, doorI = 1, x = k.bx, y = k.by }); }   // Элита-привратница: her two doors
         foreach (var k in s.husks) actors.Add(new Foe { huskS = k, x = k.x, y = k.y });   // Элита-матрёшка: her empty shells
@@ -147,7 +148,7 @@ namespace Twilight.Core
             if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
             if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
             if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
-            else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+            else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0 ? "white" : s.apart != null && s.apart.st == "out" ? "hollow" : null);
             if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr("quiltPile", quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Sin(s.t * 12) > 0.6);   // Лоскутница's scraps
             if (aloft) mortarTub(s, sx, sy, true);
             if (veil < 0.5) heroCrown(s, sx, sy);
@@ -389,6 +390,7 @@ namespace Twilight.Core
           if (T(a.rickS)) { drawRick(s, a.rickS, X, Y); return; }   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
           if (a.smanS != null) { drawSman(s, a.smanS, X, Y); return; }   // Снеговик
           if (a.doorS != null) { drawDoor(s, a.doorS, a.doorI, X, Y); return; }   // Элита-привратница
+          if (a.apartS) { drawSoul(s, X, Y); return; }   // «Душа нараспашку»
           if (a.oddF != 0) { drawOddFire(s, a, X, Y); return; }   // «Чёт и нечет»
           if (a.huskS != null) { drawHusk(s, a.huskS, X, Y); return; }   // Элита-матрёшка
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька

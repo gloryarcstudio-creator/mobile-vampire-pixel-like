@@ -8662,6 +8662,37 @@ const META = {
   // 1.65 as fast for 4 s,
   // those on the other tiles nothing. A double burns the suns, then the moons 1.15 s later. The next throw comes 7 s after, sooner
   // and with less warning later on; saves, the head-up row, the achievement
+  // «Душа нараспашку»: on time, not while he is carried; the soul his reflection in the line; the sparks and what they lack costs; home whole and
+  // short; the line and the sparks come along; bitten through it; the cold; carried off; the save; no trial, no soul
+  const apartCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.apart, r = {}, f1 = v => +v.toFixed(1);
+    const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'apartT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.enemies.length = 0; g.xpNext = 1e9; g.hero.hp = 500; g.hero.maxHp = 500; g.stats.maxHp = 500; return g; };
+    const step = (g, n, x = 0, y = 0) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); for (const v of g.events) if (/^apt/.test(v)) ev.push(v); g.events.length = 0; g.enemies = g.enemies.filter(e => e.mine); } return ev.join(); };
+    const foe = (g, t, x, y) => { const e = S.spawnEnemy(g, t, x, y); e.hp = e.maxHp = 1000; e.speed = 0; e.riseT = 0; e.mine = true; return e; };
+    const out = (g, side) => { g.t = g.apartT; let ev = step(g, 1); g.apart.side = side; ev += '|' + step(g, 66); g.apart.marks.forEach((m, i) => { m.a = 34; m.b = (i - 1) * 44; }); return ev; };
+    const go = (g, i) => { const w = g.apart, m = w.marks[i]; g.hero.x = w.x - w.side * m.a; g.hero.y = w.y + m.b; return step(g, 1); };
+    { const g = mk(['apart']); r.early = [step(g, 1070), g.apart === null].join(); g.hero.fly = { t0: g.t, air: 9, end: 1e9 }; g.t = C.first; apartSystem(g, 1 / 60); r.held = g.apart === null; }
+    { const g = mk(['apart']), m0 = g.stats.might; r.out = out(g, 1); const w = g.apart; r.side = [f1(w.x - g.hero.x), g.apartLack, f1(g.stats.might / m0)].join(); step(g, 31); r.soul = [f1(w.soul.x - g.hero.x), w.soul.y === g.hero.y].join();
+      const hx = g.hero.x, sx = w.soul.x; step(g, 12, -1, 0); r.mirror = Math.abs(w.soul.x - sx + g.hero.x - hx) < 0.01 && g.hero.x < hx - 5;
+      r.take = [go(g, 1), g.apartLack, go(g, 0), go(g, 2), g.apartLack, f1(g.stats.might / m0)].join('|');
+      const e = foe(g, 'skeleton', w.x, g.hero.y + 40), far = foe(g, 'skeleton', w.x, g.hero.y + 90); step(g, 1); g.hero.x = w.x - C.join; r.home = [step(g, 1), g.apart === null, Math.round(1000 - e.hp) > 0, far.hp === 1000, e.dazeT > 0.5, f1(g.apartT - g.t)].join(); r.n = [g.apartN, g.apartFull, g.apartHalf, g.apartSparks, g.apartHits].join(); }
+    { const g = mk(['apart']); out(g, -1); step(g, 31); go(g, 1); const e = foe(g, 'skeleton', g.apart.x, g.hero.y + 30); step(g, 1); g.hero.x = g.apart.x; r.half = [step(g, 1), g.apartLack, e.hp, g.apartHalf, apartHud(g, true)[1]].join(); }
+    { const g = mk(['apart']); out(g, 1); step(g, 31); g.hero.x -= 200; g.hero.y -= 150; step(g, 1); r.rope = [f1(g.apart.x - g.hero.x), f1(g.apart.y - g.hero.y)].join(); }
+    { const g = mk(['apart']); out(g, 1); step(g, 31); const e = foe(g, 'skeleton', g.apart.soul.x + 5, g.hero.y); e.dmg = 20; g.hero.iframes = 9; step(g, 2); g.hero.iframes = 0; const h0 = g.hero.hp; r.bite = [step(g, 1), f1(h0 - g.hero.hp), g.apartBites, step(g, 5)].join(); e.dazeT = 9; g.hero.iframes = 0; r.dazed = step(g, 3); }
+    { const g = mk(['apart']); out(g, 1); const h0 = g.hero.hp; r.cold = [step(g, 595), step(g, 10), f1(h0 - g.hero.hp), step(g, 60), f1(g.hurtBy.apart), apartHud(g)[1]].join(); g.hero.maxHp = 85; g.fx.length = 0; step(g, 60); r.whole = g.fx.find(f => f.starve).v; g.hero.fly = { t0: g.t, air: 1, end: g.t + 1 }; g.freezeT = 0; g.events.length = 0; apartSystem(g, 1 / 60); r.back = [g.events.join(), g.apart, g.apartLack].join(); }
+    { const g = mk(['apart']); out(g, 1); step(g, 40); go(g, 0); const L = loadRun(saveRun(g)); r.save = L ? [L.apart.st, L.apart.got, L.apartLack, L.apart.marks.length].join() : 'no'; for (const q of [g, L]) step(q, 120, 1, 0); r.same = L && Math.abs(L.hero.x - g.hero.x) < 1e-6 && L.apartHalf === g.apartHalf; }
+    { const g = mk([]); r.none = [step(g, 1500), g.apart, g.apartN].join(); }
+    { const g = mk(['apart']), H = []; g.t = g.apartT; step(g, 1); H.push(apartHud(g)[1]); step(g, 66); H.push(apartHud(g)[1]); g.apart.all = 1; H.push(apartHud(g)[1]); r.hud = H.join(); }
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['apart'] }), { won: true }), { ach: [], gold: 0 }).includes('wonApart');
+    r.icon = /^data:image/.test(S.renderer.iconURL('iApart', 3));
+    return r;
+  });
+  check('Душа нараспашку: на 18-й секунде душа вылетает из груди и ходит отражением героя в черте; три искры берёт только она, без искр удары слабее; у черты они сливаются, и свет бьёт толпу; укус в душу ранит героя, врозь дольше десяти секунд он мёрзнет; унесло героя, и душа вернулась сама',
+    apartCk.early === ',true' && apartCk.held && apartCk.out === 'aptopen|aptout' && apartCk.side === '22,3,0.6' && apartCk.soul === '44,true' && apartCk.mirror && apartCk.take === '|2|aptspark1|aptspark2,aptready|0|1'
+      && apartCk.home === 'apthome,true,true,true,true,15' && apartCk.n === '1,1,0,3,1' && apartCk.half === 'apthalf,2,1000,1,Не хватает искр: 2' && apartCk.rope === '38,66' && apartCk.bite === 'aptbite,8,1,' && apartCk.dazed === ''
+      && apartCk.cold === ',aptcold,3,aptcold,6,Холодно без души!' && apartCk.whole === 3 && apartCk.back === 'aptback,,0' && apartCk.save === 'out,1,2,3' && apartCk.same && apartCk.none === ',,0'
+      && apartCk.hud === 'Душа рвётся на волю,Искры души 0/3,Душа цела: к черте!' && apartCk.won && apartCk.icon, JSON.stringify(apartCk));
   const oddCk = await game(() => {
     const S = window.__sr, C = S.CONFIG.odd, r = {}, foot = S.CONFIG.bog.foot;
     const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'oddT') g[k] = 1e9;

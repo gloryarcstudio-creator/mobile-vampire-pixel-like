@@ -4290,6 +4290,11 @@ const ICON_MAKERS = {
     PF.line(p, 10, 6, 10, 13, R.ice[4]); PF.line(p, 11, 6, 11, 13, R.ice[2]); PF.px(p, 10, 14, '#ffffff'); PF.px(p, 9, 13, '#120a1c'); PF.px(p, 12, 13, '#120a1c');
     for (const y of [7, 9, 11]) { PF.px(p, 9, y, '#120a1c'); PF.px(p, 12, y, '#120a1c'); }
     PF.line(p, 8, 2, 13, 2, R.gold[2]); PF.line(p, 10, 0, 10, 1, R.wood[2]); PF.line(p, 11, 0, 11, 1, R.wood[1]); },
+  iApart: p => {   // Испытание «Душа нараспашку»: a dark figure and, across a golden line, his reflection all of light; a heart between them
+    const man = (x, A, B) => { PF.ellipse(p, x, 4.4, 2.1, 2.2, A, { rim: false, bias: 0.4 }); PF.poly(p, [[x - 2.6, 7], [x + 2.6, 7], [x + 3, 12.6], [x - 3, 12.6]], A, { rim: false, bias: 0.35 }); PF.px(p, x - 2, 13.4, B); PF.px(p, x + 1, 13.4, B); PF.px(p, x - 2, 14.4, B); PF.px(p, x + 1, 14.4, B); };
+    man(3.6, R.blue, '#1a2450'); man(12.4, ['#5ab8f0', '#9ae0ff', '#d0f6ff', '#ffffff'], '#9ae0ff');
+    for (let y = 0; y < 16; y++) if (y < 6 || y > 11) PF.px(p, 8, y, y % 3 === 2 ? '#fff6c8' : '#ffc83c');
+    for (const [x, y, c] of [[6, 7, '#ff7a8c'], [7, 7, '#ff9aa0'], [9, 7, '#ff7a8c'], [10, 7, '#d63a6a'], [6, 8, '#ff5a78'], [7, 8, '#ff5a78'], [8, 8, '#ff5a78'], [9, 8, '#ff5a78'], [10, 8, '#d63a6a'], [7, 9, '#e8446a'], [8, 9, '#e8446a'], [9, 9, '#c02a58'], [8, 10, '#c02a58']]) PF.px(p, x, y, c); },
   iOdd: p => {   // Испытание «Чёт и нечет»: four tiles, a sun and a moon burning, a die thrown over them
     for (const [x, y, c, d] of [[0, 0, '#ffc23c', '#e06a1a'], [8, 0, '#22305e', '#141c3c'], [0, 8, '#22305e', '#141c3c'], [8, 8, '#8ab8ff', '#3a62d0']]) for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) PF.px(p, x + i, y + j, i === 0 || j === 0 || i === 7 || j === 7 ? d : c);
     PF.ellipse(p, 3.5, 3.5, 1.6, 1.6, ['#ffffff', '#ffffff'], { rim: false }); for (const [x, y] of [[12, 10], [13, 11], [13, 12], [12, 13], [11, 13], [13, 13]]) PF.px(p, x, y, '#ffffff');
@@ -9335,6 +9340,29 @@ function mkLapBall(f) {
   PF.px(p, C - 2, C - 2, '#ffffff');
   return PF.outline(p, { ink: '#2a0a10', amount: 0.9 });
 }
+// Испытание «Душа нараспашку»: aptheart 0 and 1, the two halves of a heart torn down the middle, 2 the whole one; aptspark, the three
+// sparks of a soul, coral, gold and blue (four pictures each): a little tongue of flame round a white star
+function mkAptHeart(f) {
+  const W = 19, H = 17, p = PF.create(W, H), COL = ['#8a1c4c', '#d63a6a', '#ff7a8c', '#ffc4b8'], tear = y => 9 + [0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 0, 0, 0, 0, 0, 0][y];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const u = (x - 9) / 6.6, v = (8.6 - y) / 6.6, q = Math.pow(u * u + v * v - 1, 3) - u * u * v * v * v;
+    if (q > 0 || (f === 0 && x >= tear(y)) || (f === 1 && x < tear(y))) continue;
+    const k = u * 0.5 - v * 0.8 + (q > -0.12 ? 0.35 : 0);
+    PF.px(p, x, y, COL[k < -0.55 ? 3 : k < 0 ? 2 : k < 0.55 ? 1 : 0]);
+  }
+  if (f !== 1) { PF.px(p, 6, 5, '#ffffff'); PF.px(p, 5, 6, '#ffffff'); }
+  return PF.outline(p, { ink: '#2a0818', amount: 0.9 });
+}
+function mkAptSpark(f) {
+  const W = 13, H = 17, p = PF.create(W, H), C = [['#a02838', '#f0604a', '#ffa07a', '#ffe0c8'], ['#a86a10', '#f0b020', '#ffdc5a', '#fff8d0'], ['#1a5aa8', '#2ea4e8', '#7ae0ff', '#e0fbff']][Math.floor(f / 4)], a = f % 4 * Math.PI / 2;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const up = (11 - y) / 9.5, sway = Math.sin(a + up * 2.6) * 1.5 * Math.max(0, up), half = up < 0 ? Math.sqrt(Math.max(0, 1 - Math.pow((y - 11) / 4, 2))) * 4.4 : 4.4 * Math.pow(Math.max(0, 1 - up), 0.8), d = Math.abs(x - 6 - sway);
+    if (d > half || half < 0.45) continue;
+    PF.px(p, x, y, C[d < half * 0.34 ? 3 : d < half * 0.62 ? 2 : d < half * 0.85 ? 1 : 0]);
+  }
+  for (const [x, y] of [[6, 11], [5, 11], [7, 11], [6, 10], [6, 12]]) PF.px(p, x, y, '#ffffff');
+  return PF.outline(p, { ink: C[0], amount: 0.7 });
+}
 // Элита-привратница: a painted door in an arched frame with a sun carved over it, frames 0–3 from shut to wide open, blue where
 // the crowd goes in (0–3), red where it comes out (4–7). doorvoid is what stands in the doorway: a night sky, or an evening one
 const DOOR_W = 30, DOOR_H = 46;
@@ -10122,6 +10150,7 @@ const SPRITES = {
   vanka: { n: 33, make: mkVanka },
   matry: { n: 3, make: mkMatry },
   lapbat: { n: 16, make: mkLapBat }, lapball: { n: 8, make: mkLapBall },
+  aptheart: { n: 3, make: mkAptHeart }, aptspark: { n: 12, make: mkAptSpark },
   folkdoor: { n: 8, make: mkDoor }, doorvoid: { n: 8, make: mkDoorVoid },
   goose: { n: 4, make: f => mkGoose('walk', f, false) },
   gooseRush: { n: 2, make: f => mkGoose('rush', f, false) },

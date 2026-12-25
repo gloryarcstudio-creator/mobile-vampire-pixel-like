@@ -682,6 +682,8 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public Apart apart;   // «Душа нараспашку» (C332): the soul out of him; when it flies out next, the sparks it lacks; times out, home whole and not, sparks taken, bites it got, s apart, health the cold took, foes its homecoming struck, felled
+        public double apartT = double.NaN, apartLack = double.NaN, apartN = double.NaN, apartFull = double.NaN, apartHalf = double.NaN, apartSparks = double.NaN, apartBites = double.NaN, apartTime = double.NaN, apartCold = double.NaN, apartHits = double.NaN, apartKills = double.NaN;
         public OddRoll odd;   // «Чёт и нечет» (C323): the roll of the dice now on; when the next is, when the suns and the moons last burned; rolls, doubles, fires, his burns, foes burnt, felled, the most in one fire
         public double oddT = double.NaN, oddSun = double.NaN, oddMoon = double.NaN, oddN = double.NaN, oddPairs = double.NaN, oddFires = double.NaN, oddHits = double.NaN, oddFoes = double.NaN, oddKills = double.NaN, oddBest = double.NaN;
         public Giant giant;   // «Спящий великан» (C314): how he lies now, when he stirs next, how the ground leans; times he stirred, foes set rolling, the hero run over, the most in one heap, foes felled as they rolled or lay
@@ -1859,6 +1861,18 @@ namespace Twilight.Core
         public double t = double.NaN, a = double.NaN, b = double.NaN, k = double.NaN, warn = double.NaN, beat = double.NaN;
         public bool more, hit;
     }
+
+    // s.apart: «Душа нараспашку»: st open → out; which side of the line it is, the line, the height the sparks hang from, the sparks {how far
+    // from the line, how high, when taken}, how many it has, when it had them all, s till the next bite of the cold; the soul itself, a bait
+    public sealed partial class Apart
+    {
+        public string st;
+        public double t = double.NaN, side = double.NaN, x = double.NaN, y = double.NaN, got = double.NaN, all = double.NaN, tick = double.NaN;
+        public List<ApartMark> marks;
+        public Soul soul;
+    }
+    public sealed partial class ApartMark { public double a = double.NaN, b = double.NaN, at = double.NaN; }
+    public sealed partial class Soul : LureSpot { }
 
     // s.giant: «Спящий великан»: st warn → lean → doze; which way the ground leans, how hard, a point of the gully's middle line
     public sealed partial class Giant

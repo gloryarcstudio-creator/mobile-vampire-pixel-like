@@ -212,6 +212,7 @@ namespace Twilight.Core
             st.might += chMod(s, "might", 0, (a, v) => a + v);
             st.might += Or(s.whets, 0) * CONFIG.trader.wares["whet"].per;   // Точильные камни from the merchant
             if (s.forkWeak > 0) st.might *= CONFIG.omen.fork.mend.weak;   // Распутье: the price of the heart's road
+            if (s.apartLack > 0) st.might *= 1 - CONFIG.apart.weak * s.apartLack;   // «Душа нараспашку»: a soul short of its sparks
             st.maxHp = Round(st.maxHp * chMod(s, "hpMul", 1, (a, v) => a * v) * omenHp);
             st.cd = Max(0.4, st.cd);
             s.stats = st;

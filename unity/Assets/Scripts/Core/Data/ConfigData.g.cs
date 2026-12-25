@@ -1071,6 +1071,34 @@ namespace Twilight.Core
                     hot = 4.0,
                     pad = 20.0,
                 },
+                apart = new CfgApart
+                {
+                    first = 18.0,
+                    every = 15.0,
+                    open = 1.1,
+                    @out = 0.5,
+                    line = 22.0,
+                    n = 3.0,
+                    near = 15.0,
+                    far = 35.0,
+                    step = 44.0,
+                    sway = 10.0,
+                    get = 11.0,
+                    weak = 0.12,
+                    rope = 38.0,
+                    tall = 66.0,
+                    lure = 30.0,
+                    touch = 1.0,
+                    bite = 0.4,
+                    join = 4.0,
+                    r = 58.0,
+                    dmg = 14.0,
+                    kb = 190.0,
+                    daze = 0.9,
+                    cold = 10.0,
+                    chill = 0.03,
+                    tick = 1.0,
+                },
                 giant = new CfgGiant
                 {
                     first = 24.0,
@@ -7654,6 +7682,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще",
                 } },
+                { "apart", new TipDef
+                {
+                    run = true,
+                    text = "Душа нараспашку: она вылетела из груди и ходит, как отражение в зеркале. Пойдёшь влево, она вправо. Собери ею три искры и подойди к черте, там вы сольётесь. Без искр удары слабее, а кто укусит душу, ранит и тебя",
+                } },
                 { "odd", new TipDef
                 {
                     run = true,
@@ -8490,6 +8523,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "odd",
                 } },
+                { "wonApart", new AchDef
+                {
+                    name = "Душа на месте",
+                    text = "Победи Владыку в испытании «Душа нараспашку»",
+                    stat = "wonApart",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "apart",
+                } },
                 { "wonScars", new AchDef
                 {
                     name = "Меченый",
@@ -9013,6 +9055,13 @@ namespace Twilight.Core
                     text = "Поле в клетку: кости решают, какие клетки сгорят",
                     gold = 0.3,
                     mods = new ChalDefMods { odd = 1.0 },
+                } },
+                { "apart", new ChalDef
+                {
+                    name = "Душа нараспашку",
+                    text = "Душа ходит зеркально: собери ею искры и верни её",
+                    gold = 0.3,
+                    mods = new ChalDefMods { apart = 1.0 },
                 } },
             };
         }

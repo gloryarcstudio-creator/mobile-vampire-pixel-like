@@ -207,7 +207,7 @@ namespace Twilight.App
         {
             ["gate"] = "#e8d8b0", ["cloth"] = "#ffc8b8", ["cloth tie"] = "#ff8a7a", ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
-            ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["odd"] = "#f2eedf", ["odd sun"] = "#ffc23c", ["odd moon"] = "#8ab4ff", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
+            ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["apart"] = "#a8e4ff", ["apart all"] = "#ffd45a", ["apart cold"] = "#ff8a9a", ["apart lack"] = "#ff8a9a", ["odd"] = "#f2eedf", ["odd sun"] = "#ffc23c", ["odd moon"] = "#8ab4ff", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
         sealed class EvRow { public string id, name; public double end, dur; public EvRow(string i, string n, double e, double d) { id = i; name = n; end = e; dur = d; } }
         string evShown = "";
@@ -215,7 +215,7 @@ namespace Twilight.App
         void evHud(Game g)
         {
             var C = CONFIG;
-            EvRow ev = (stareHud(g) ?? oddHud(g) ?? giantHud(g) ?? beltHud(g, false)) is EvRow eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
+            EvRow ev = (stareHud(g) ?? oddHud(g) ?? apartHud(g, false) ?? giantHud(g) ?? beltHud(g, false)) is EvRow eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
                 : Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
                 : g.fern != null ? fernBar(g)
                 : g.cloth != null ? clothBar(g)   // Скатерть-самобранка
@@ -256,7 +256,7 @@ namespace Twilight.App
                 : g.chalk != null ? new EvRow("chalk", "Меловой круг", g.t + g.chalk.t, C.props.chalk.t)   // Обережный мел: how long the circle holds yet
                 : g.cache != null ? new EvRow("cache", "Тайник", g.t + g.cache.t, C.props.key.t)   // Ржавый ключ: how long the cache waits yet
                 : g.sman != null && g.sman.st == "ball" ? new EvRow("snowman", "Снежный ком", g.t - g.sman.idle + C.snowman.life, C.snowman.life)   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
-                : moonHud(g) ?? closeHud(g) ?? forkHud(g) ?? beltHud(g, true);   // Распутье, last of all
+                : moonHud(g) ?? closeHud(g) ?? forkHud(g) ?? beltHud(g, true) ?? apartHud(g, true);   // Распутье, last of all
             Show(evbar, ev != null);
             if (ev == null) return;
             double left = Math.Max(0, ev.end - g.t);
@@ -307,6 +307,16 @@ namespace Twilight.App
             var C = CONFIG.props.salute; var row = g.salRows.Find(r => r.lit) ?? g.salRows[0]; var last = row.pts[row.pts.Count - 1]; double all = last.d / C.cord + C.rise + C.fall;
             if (row.bird != null) return new EvRow("salute bird", "Жар-птица", g.t + (row.bird.end > 0 ? row.bird.end : C.bird.away + Math.Max(0, row.bird.i + 1) * C.gap / C.bird.speed), C.bird.away + C.n * C.gap / C.bird.speed);
             return new EvRow("salute", row.seen < C.need && row.pts.Count >= C.n ? $"Зрители {row.seen}/{C.need}" : $"Зрители · {row.seen}", g.t + Math.Max(0, last.t < 0 ? (last.d - row.at) / C.cord + C.rise + C.fall : C.rise + C.fall - last.t), all);
+        }
+        // Испытание «Душа нараспашку»: the row while the soul is out: the sparks it has, the seconds till he freezes; last of all the rows (`rest`), what
+        // the sparks left behind cost him
+        static EvRow apartHud(Game g, bool rest)
+        {
+            var w = g.apart; var C = CONFIG.apart;
+            if (rest) return w == null && g.apartLack > 0 ? new EvRow("apart lack", $"Не хватает искр: {g.apartLack}", g.apartT, C.every) : null;
+            if (w == null) return null;
+            if (w.st == "open") return new EvRow("apart", "Душа рвётся на волю", g.t - w.t + C.open, C.open);
+            return w.t > C.cold ? new EvRow("apart cold", "Холодно без души!", g.t, 1) : T(w.all) ? new EvRow("apart all", "Душа цела: к черте!", g.t - w.t + C.cold, C.cold) : new EvRow("apart", $"Искры души {w.got}/{C.n}", g.t - w.t + C.cold, C.cold);
         }
         // Испытание «Чёт и нечет»: the row while the dice tumble and till the lit tiles burn
         static EvRow oddHud(Game g)

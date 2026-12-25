@@ -839,6 +839,40 @@ function createRenderer(canvas) {
     return c;
   }
 
+  // «Душа нараспашку»: `soulful`, the hero's own sprite gone to blue light, melting away at the feet, a bright rim round it (the picture is
+  // a pixel bigger each way); `hollow`, he himself with no soul in him, all grey
+  const soulCache = new Map(), hollowCache = new Map();
+  function soulful(img) {
+    let c = soulCache.get(img);
+    if (!c) {
+      const w = img.width, h = img.height, layer = () => { const k = document.createElement('canvas'); k.width = w + 2; k.height = h + 2; return k; };
+      c = layer(); const g = c.getContext('2d'), b = layer(), q = b.getContext('2d');
+      for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(img, x, y);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#e6fbff'; g.fillRect(0, 0, w + 2, h + 2);
+      q.drawImage(img, 1, 1);
+      q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(70,180,255,0.62)'; q.fillRect(0, 0, w + 2, h + 2);
+      q.globalCompositeOperation = 'lighter'; q.fillStyle = 'rgb(38,70,84)'; q.fillRect(0, 0, w + 2, h + 2);
+      const m = layer(), o = m.getContext('2d'); o.drawImage(img, 1, 1); o.globalCompositeOperation = 'source-in'; o.drawImage(b, 0, 0);
+      g.globalCompositeOperation = 'source-over'; g.drawImage(m, 0, 0);
+      g.globalCompositeOperation = 'destination-out';
+      for (let y = Math.floor(h * 0.55); y < h + 2; y++) { g.fillStyle = `rgba(0,0,0,${Math.min(0.95, (y - h * 0.55) / (h * 0.45)).toFixed(3)})`; g.fillRect(0, y, w + 2, 1); }
+      soulCache.set(img, c);
+    }
+    return c;
+  }
+  function hollow(img) {
+    let c = hollowCache.get(img);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(120,120,142,0.62)'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = 'rgba(16,10,30,0.3)'; g.fillRect(0, Math.ceil(c.height * 0.5), c.width, c.height);
+      hollowCache.set(img, c);
+    }
+    return c;
+  }
   // Морок: the hero's double, his sprite washed lilac (cached per image)
   const hazeCache = new WeakMap();
   function hazy(img) {
@@ -2133,7 +2167,7 @@ function createRenderer(canvas) {
 
   function spr(name, frame, x, y, flip, white, alpha) {
     const list = SP[name], s = list[((frame % list.length) + list.length) % list.length];
-    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white === 'wax' ? waxy(flip ? s.f : s.n) : white === 'gild' ? gildy(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white === 'wax' ? waxy(flip ? s.f : s.n) : white === 'gild' ? gildy(flip ? s.f : s.n) : white === 'soul' ? soulful(flip ? s.f : s.n) : white === 'hollow' ? hollow(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
     if (alpha !== undefined) l.globalAlpha = alpha;
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
@@ -7153,6 +7187,95 @@ function createRenderer(canvas) {
     l.fillStyle = `rgba(${ODD_RGB[f.k]},${(1 - q).toFixed(3)})`;
     for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + 0.3, R = 8 + 20 * Math.sqrt(q); l.fillRect(Math.round(x + Math.cos(a) * R) - 1, Math.round(y - 4 + Math.sin(a) * R * 0.6 - q * 10) - 1, 2, 2); }
   }
+  // Испытание «Душа нараспашку». On the ground (`apartGround`) the line, light running along it, gold once all the sparks are home, and a ring
+  // under each spark, with its reflection on his side: where he has to stand; the soul is an actor among the crowd (`drawSoul`); over the
+  // night (`apartOver`) the sparks, the thread from breast to breast and the two halves of the heart; `apartFx` the rest
+  const APART_RGB = ['255,122,92', '255,214,92', '110,226,255'];
+  const apartFoot = () => CONFIG.bog.foot * PPU;
+  function apartGround(s, X, Y) {
+    const C = CONFIG.apart, w = s.apart, lx = Math.round(X(w.x)), hy = Y(s.hero.y) + apartFoot(), all = w.all > 0, grow = Math.min(1, w.t / 0.45) * H, beat = 0.5 + 0.5 * Math.sin(s.t * 9);
+    const y0 = Math.max(0, Math.round(hy - grow)), y1 = Math.min(H, Math.round(hy + grow));
+    l.fillStyle = all ? `rgba(255,206,80,${(0.16 + 0.12 * beat).toFixed(3)})` : 'rgba(120,226,255,0.1)'; l.fillRect(lx - 7, y0, 15, y1 - y0); l.fillRect(lx - 3, y0, 7, y1 - y0);
+    for (let y = y0; y < y1; y += 2) {   // two threads of light twined round each other, as on water
+      const a = y * 0.085 - s.t * 3, u = Math.sin(a) * 3;
+      l.fillStyle = all ? '#ffe9a0' : 'rgba(226,250,255,0.85)'; l.fillRect(lx + Math.round(u), y, 1, 2);
+      l.fillStyle = all ? '#ffb030' : 'rgba(150,170,255,0.8)'; l.fillRect(lx - Math.round(u), y, 1, 2);
+    }
+    for (let y = y0 + 17 - y0 % 34; y < y1; y += 34) { const k = Math.sin(s.t * 5 + y * 0.7); if (k > 0) lapStars(lx, y, 1, 0, '#ffffff', all ? '#fff6c8' : '#eafcff', 0); }
+    if (w.t < C.out) return;
+    const R = C.get * PPU;
+    w.marks.forEach((m, i) => {
+      if (m.at) return;
+      const x = Math.round(X(w.x + w.side * m.a)), x2 = Math.round(X(w.x - w.side * m.a)), y = Math.round(Y(w.y + m.b) + apartFoot()), c = APART_RGB[i];
+      pxEllipse(l, x, y, R, R * 0.6, `rgba(${c},${(0.2 + 0.08 * beat).toFixed(3)})`); lapRing(x, y, R, 0.6, 18, s.t * 1.2 * w.side, `rgb(${c})`);
+      pxEllipse(l, x2, y, R, R * 0.6, `rgba(${c},0.13)`); lapRing(x2, y, R, 0.6, 18, -s.t * 1.2 * w.side, `rgba(${c},0.7)`);
+    });
+    if (all) for (const d of [-1, 1]) for (let n = 0; n < 2; n++) {   // up to the line, both of them
+      const u = (s.t * 1.6 + n / 2) % 1; l.globalAlpha = Math.sin(u * Math.PI); l.drawImage(SP.giantChev[d > 0 ? 4 : 0].n, lx + Math.round(d * (28 - u * 20)) - 8, Math.round(hy) - 8);
+    }
+    l.globalAlpha = 1;
+  }
+  function drawSoul(s, X, Y) {
+    const h = s.hero, w = s.apart, x = X(w.soul.x), y = Y(w.soul.y) - 3 + Math.round(Math.sin(s.t * 4) * 1.5), flip = h.facing > 0, fr = h.moving ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, go = h.moving ? 1 : 0.35;
+    glow(x, y + 2, 24, 'rgba(120,214,255,A)', 0.36 + 0.08 * Math.sin(s.t * 5));
+    for (let n = 2; n >= 1; n--) spr(heroSprite(s), fr, x + h.dirX * n * 6 * go, y - h.dirY * n * 6 * go + (go < 1 ? n * 2 : 0), flip, 'soul', 0.34 / n);
+    spr(heroSprite(s), fr, x, y, flip, 'soul', w.t < CONFIG.apart.out ? 0.6 : 0.92);
+    for (let n = 0; n < 6; n++) { const u = (s.t * 1.3 + n / 6) % 1, k = hash(n, 5) - 0.5; l.fillStyle = `rgba(200,244,255,${(0.8 * (1 - u)).toFixed(3)})`; l.fillRect(Math.round(x + k * 14 + Math.sin(s.t * 6 + n) * 2), Math.round(y + 9 + u * 8), 2, 2); }
+  }
+  function apartOpen(s, X, Y) {   // the light in his breast leans to the side it will fly to, and the heart over him trembles and comes in two
+    const w = s.apart, q = Math.min(1, w.t / CONFIG.apart.open), x = Math.round(X(s.hero.x)), y = Math.round(Y(s.hero.y)) - 1, lean = w.side * q * q * (5 + 2 * Math.sin(s.t * 26));
+    glow(x + lean, y, 10 + q * 14, 'rgba(120,214,255,A)', 0.3 + 0.5 * q);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + s.t * 1.7, r0 = 6 + q * 3, r1 = r0 + 4 + q * 12 * (0.6 + 0.4 * Math.sin(s.t * 15 + i * 2)); l.fillStyle = `rgba(214,246,255,${(0.75 * q).toFixed(3)})`; for (let r = r0; r < r1; r += 3) l.fillRect(Math.round(x + lean + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 2, 2); }
+    spr(heroSprite(s), 4, x + lean * 1.8, y + 1, w.side > 0, 'soul', 0.75 * q);
+    const tear = Math.max(0, (q - 0.45) / 0.55), jig = q < 0.45 ? Math.round(Math.sin(s.t * 60) * 1.2) : 0;
+    for (const d of [-1, 1]) spr('aptheart', d < 0 ? 0 : 1, x + jig + d * tear * 9, y - 36 + Math.round(tear * tear * 2), false, false, Math.min(1, q * 6));
+  }
+  function apartOver(s, X, Y) {
+    const C = CONFIG.apart, h = s.hero, w = s.apart, o = w.soul, hx = X(h.x), hy = Y(h.y), ox = X(o.x), n = Math.floor(Math.abs(ox - hx) / 5), all = w.all > 0, cold = w.t > C.cold;
+    if (w.st === 'open') { apartOpen(s, X, Y); return; }
+    for (let i = 1; i < n; i++) {   // the thread
+      const u = i / n, run = (s.t * 1.8 + (u < 0.5 ? -u : u)) % 0.25 < 0.06; l.fillStyle = cold ? 'rgba(170,220,255,0.55)' : run ? '#ffffff' : all ? 'rgba(255,214,92,0.9)' : 'rgba(255,214,130,0.5)';
+      l.fillRect(Math.round(hx + (ox - hx) * u), Math.round(hy - 1 + Math.sin(u * Math.PI) * 5 + Math.sin(u * 14 - s.t * 8) * 1.5), run ? 2 : 1, run ? 2 : 1);
+    }
+    if (w.t < C.out) return;
+    let j = 0;
+    w.marks.forEach((m, i) => {
+      if (!m.at) {
+        const x = X(w.x + w.side * m.a), y = Y(w.y + m.b) - 2 + Math.sin(s.t * 5 + i * 2) * 2;
+        glow(x, y, 13, `rgba(${APART_RGB[i]},A)`, 0.5); spr('aptspark', i * 4 + Math.floor(s.t * 10 + i) % 4, x, y);
+        return;
+      }
+      const u = Math.min(1, (s.t - m.at) / 0.4), a = s.t * 3.4 + j++ * Math.PI * 2 / Math.max(1, w.got);   // round the soul
+      spr('aptspark', i * 4 + Math.floor(s.t * 10 + i) % 4, ox + Math.cos(a) * 15 * u, hy - 4 + Math.sin(a) * 7 * u, false, false, Math.sin(a) < 0 ? 0.6 : 1);
+    });
+    const d = Math.sign(ox - hx) || w.side, y = Math.round(hy - 37 + Math.sin(s.t * 6) * 1.5), pull = all ? Math.abs(Math.sin(s.t * 5)) * 4 : 0;   // the two halves of the heart, each over its own
+    spr('aptheart', d > 0 ? 0 : 1, hx + d * pull, y); spr('aptheart', d > 0 ? 1 : 0, ox - d * pull, y);
+    if (cold) for (let i = 0; i < 8; i++) { const u = (s.t * 0.9 + i / 8) % 1, k = hash(i, 9); l.fillStyle = `rgba(214,240,255,${Math.sin(u * Math.PI).toFixed(3)})`; l.fillRect(Math.round(hx + (k - 0.5) * 26 + Math.sin(s.t * 3 + i) * 2), Math.round(hy + 14 - u * 34), 2, 2); }
+  }
+  function apartLights(s, X, Y, light) {
+    const w = s.apart, hy = Y(s.hero.y);
+    if (w.st === 'open') { light(X(s.hero.x), hy, 60, 0.5); return; }
+    light(X(w.soul.x), hy, 52, 0.9);
+    for (let d = -4; d <= 4; d++) light(X(w.x), hy + d * 40, 24, w.all ? 0.6 : 0.4);
+    for (const m of w.marks) if (!m.at) { light(X(w.x + w.side * m.a), Y(w.y + m.b), 30, 0.85); light(X(w.x - w.side * m.a), Y(w.y + m.b) + 8, 24, 0.5); }
+  }
+  function apartFx(f, X, Y) {
+    const x = X(f.x), y = Y(f.y), q = f.t / f.life, e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'aptget') {
+      l.globalAlpha = 1 - q; lapStars(x, y - 2, 7, 5 + e * 20, `rgb(${APART_RGB[f.k]})`, '#ffffff', 0.3); l.strokeStyle = `rgb(${APART_RGB[f.k]})`; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + 6, 6 + e * 22, (6 + e * 22) * 0.6, 0, 0, Math.PI * 2); l.stroke();
+    } else if (f.type === 'aptbite') {   // it cracks
+      l.globalAlpha = 1 - q; glow(x, y, 20, 'rgba(255,70,80,A)', 0.8 * (1 - q)); l.globalAlpha = 1 - q; lapStars(x, y, 6, 4 + e * 16, '#ff5a6a', '#ffd0d4', 0.8);
+    } else if (f.k > 0) {   // home, whole
+      const R = CONFIG.apart.r * PPU, u = Math.min(1, q / 0.55), g = 1 - (1 - u) * (1 - u);
+      if (u < 1) { l.globalAlpha = 1 - u; pxEllipse(l, x, y, R * g, R * g * 0.8, 'rgba(255,236,170,0.3)'); for (let k = 0; k < 3; k++) lapRing(x, y, R * g * (1 - k * 0.1), 0.8, 34, k * 0.4 + g, `rgb(${APART_RGB[k]})`); }
+      for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + 0.2, r0 = 8 + g * 26, r1 = r0 + 16 * (1 - u); l.globalAlpha = 1 - u; l.fillStyle = i % 2 ? '#ffffff' : '#ffe08a'; for (let r = r0; r < r1; r += 3) l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * 0.8) - 1, 2, 2); }
+      const im = SP.aptheart[2], k = q < 0.12 ? 3 : 2; l.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4; l.drawImage(im.n, 0, 0, im.w, im.h, Math.round(x - im.w * k / 2), Math.round(y - 40 - e * 10 - im.h * k / 2), im.w * k, im.h * k);
+    } else {   // home, but not all of it
+      l.globalAlpha = 1 - q; for (const d of [-1, 1]) spr('aptheart', d < 0 ? 0 : 1, x + d * (2 + q * 12), y - 36 + q * q * 26, false, false, 1 - q);
+      l.globalAlpha = 1 - q; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; l.fillStyle = i % 2 ? '#8a90b0' : '#c8d0e8'; l.fillRect(Math.round(x + Math.cos(a) * (5 + e * 20)), Math.round(y + Math.sin(a) * (5 + e * 20) * 0.7), 2, 2); }
+    }
+    l.globalAlpha = 1;
+  }
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
   const ELITE_GLOW = { lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
@@ -8013,6 +8136,7 @@ function createRenderer(canvas) {
     }
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
+    if (s.apart && s.apart.st === 'out' && !s.over) apartGround(s, X, Y);   // «Душа нараспашку»
     if (s.oddN || oddOn(s)) oddGround(s, X, Y);   // «Чёт и нечет»: the board
     if (s.giant) giantGround(s, X, Y);   // «Спящий великан»
     if (s.belt) beltGround(s, X, Y);   // «Дырявый пояс»
@@ -8863,6 +8987,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
     if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
+    if (s.apart && s.apart.st === 'out' && !s.over) actors.push({ apart: true, x: s.apart.soul.x, y: s.apart.soul.y + 0.01 });   // «Душа нараспашку»: the soul
     if (s.oddFires) oddFlames(s, X, Y, actors);   // «Чёт и нечет»: the fire on the tiles
     for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
@@ -8980,7 +9105,7 @@ function createRenderer(canvas) {
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
         if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
         if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
-        else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0);
+        else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0 || (s.apart && s.apart.st === 'out' ? 'hollow' : false));
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
@@ -9267,6 +9392,7 @@ function createRenderer(canvas) {
       }
       if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
       if (a.doorS) { drawDoor(s, a.doorS, a.i, X, Y); continue; }   // Элита-привратница
+      if (a.apart) { drawSoul(s, X, Y); continue; }   // «Душа нараспашку»
       if (a.oddF) { drawOddFire(s, a, X, Y); continue; }   // «Чёт и нечет»
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
@@ -10233,7 +10359,7 @@ function createRenderer(canvas) {
         if (a.gateS) { if (gateTall(a.gateS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
-        if (a.oddF) continue;   // «Чёт и нечет»
+        if (a.oddF || a.apart) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
@@ -10750,6 +10876,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.apart && !s.over) apartLights(s, X, Y, light);   // «Душа нараспашку»
         if (s.oddN) oddLights(s, X, Y, light);   // «Чёт и нечет»
         if (s.giant) giantLights(s, X, Y, light);   // «Спящий великан»
         if (s.belt && s.belt.st === 'lie') light(X(s.belt.x), Y(s.belt.y), 46, 0.8);   // «Дырявый пояс»: the weapon gleams in the dark
@@ -10919,6 +11046,8 @@ function createRenderer(canvas) {
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
+    if (s.apart && !s.over) apartOver(s, X, Y);   // «Душа нараспашку»
+    if (s.apartN) for (const f of s.fx) if (f.type.startsWith('apt')) apartFx(f, X, Y);
     if (s.oddN && !s.over) oddOver(s, X, Y);   // «Чёт и нечет»
     if (s.giant && !s.over) giantOver(s, X, Y);   // «Спящий великан»
     if (s.giantN) drawRiled(s, X, Y);
