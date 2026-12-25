@@ -133,11 +133,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 56' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 57' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 33,Дары элиты · 1 из 23' && evCodex.cards === 33 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 34,Дары элиты · 1 из 23' && evCodex.cards === 34 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -6235,6 +6235,46 @@ const META = {
   });
   check('Снеговик: ком катится перед героем, растёт, гасит выстрелы и липнет к кому йети; оставленный встаёт снеговиком, и тот кидает снежки сперва в колдунов',
     JSON.stringify(smanCk) === '{"first":75,"up":"true:true:ball:0","roll":"true:true:true:true:true:true","turn":"true:true:true","off":"false:true","bank":true,"shove":"true:true:true:true:true","shot":"true:1:0:true:true","yeti":"true:true:true","full":"up:1:true","man":"man:true","small":"up:0:1","aim":"true:true:true:0:1:1","pace":5,"near":true,"boss":true,"bye":"gone:true:6","gone":true,"thaw":true,"tiny":"ball","lost":"lost:true:1","lost2":true,"finale":null,"forest":1000000000,"save":"man:1:1","pic":"34x38,44x52,58x68"}', JSON.stringify(smanCk));
+  // Ворота заставы (Павшая застава, C324): from 2:10 a stretch of the fort's wall comes up over 1.3 s, 54–64 above or below the
+  // hero: ahead of him if he walks that way, else on the side with fewer foes. The hero and the walkers do not go through it: they
+  // turn for the gateway or round its ends; a bat flies over, a foe's shot breaks on it, but not in the open gateway. The hero run
+  // through, 7 skeletons climb out where he came from and run for the gateway, a weapon doing 0.12 of its blow to them; the bars
+  // come down on them: the plain ones die, an elite loses 0.3 of its health, whoever stands by is dazed. Shut for 2.4 s, then
+  // up again. Ten crushed: a chest off the tower, on his side. Nobody there: it falls empty after 5 s. A guardian breaks the wall,
+  // its stones strike whoever hugs it. It stands 30 s. None in the finale nor in the forest; a saved run keeps it
+  const gateCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.gate, foot = S.CONFIG.bog.foot, r = {}, near = (a, b, e) => Math.abs(a - b) < e;
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'gateT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.stats.magnet = 0; g.xpNext = 1e9; g.props.length = 0; g.hero.hp = g.hero.maxHp = 1e4; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y, still = true) => { const e = S.spawnEnemy(g, t, x, y); e.riseT = 0; e.dmg = 0; if (still) e.speed = 0; e.hp = e.maxHp = 1e4; e.wob = 0; e.y = y - e.r * 0.6; return e; }, lost = e => Math.round(1e4 - e.hp);
+    const put = (g, x, y) => { g.hero.x = x; g.hero.y = y - foot; }, cnt = (ev, n) => ev.filter(v => v === n).length, till = (g, ev, name, most) => { let n = 0; while (!ev.includes(name) && n < most) { step(g, 1, ev); n++; } return n / 60; };
+    const up = (y = -60) => { const g = mk('ruins'); g.gateT = g.t; step(g, 1); const k = g.gate; k.x = k.y = 0; k.side = Math.sign(y); put(g, 0, y); step(g, Math.ceil(C.rise * 60)); return g; };
+    const g0 = mk('ruins'), e0 = []; r.first = g0.gateT; g0.gateT = g0.t; for (const x of [-30, 0, 30]) foe(g0, 'skeleton', x, -80); step(g0, 1, e0); const k0 = g0.gate, d0 = k0.y - g0.hero.y - foot;
+    r.up = [e0.includes('gateup'), d0 >= C.dist[0] - 0.1 && d0 <= C.dist[1] + 0.1, Math.abs(k0.x - g0.hero.x) <= C.side + 0.1, k0.st, near(till(g0, e0, 'gatestand', 200), C.rise, 0.05), k0.st].join(':');
+    const g1 = mk('ruins'); foe(g1, 'skeleton', 0, -80); step(g1, 2, null, 0, -1); g1.gateT = g1.t; step(g1, 1, null, 0, -1); r.ahead = g1.gate.y < g1.hero.y;
+    const g = up(-20), h = g.hero, k = g.gate; put(g, 40, -20); step(g, 60, null, 0, 1); r.solid = [near(h.y + foot, -C.deep - h.r, 0.3), near(h.x, 40, 0.1)].join(':'); put(g, 30, -8); step(g, 30, null, -1, 0.4); r.slide = h.y + foot > -8 && h.x < C.open;
+    put(g, 40, 50); k.into = false; k.side = 1; const w = foe(g, 'skeleton', 30, -40, false), o = foe(g, 'skeleton', 62, -30, false), bat = foe(g, 'bat', 46, -30, false); w.speed = o.speed = 45; bat.speed = 30; let bad = 0, gx = 0, ox = 0, over = 0;
+    for (let i = 0; i < 130; i++) { step(g, 1); for (const e of [w, o]) { const y = e.y + e.r * 0.6, ax = Math.abs(e.x); if (Math.abs(y) < C.deep - 0.5 && ax > C.open && ax < C.half) bad++; } if (Math.abs(w.y + w.r * 0.6) < 2) gx = w.x; if (Math.abs(o.y + o.r * 0.6) < 2) ox = o.x; if (Math.abs(bat.y + bat.r * 0.6) < 2) over = bat.x; }
+    r.way = [bad, Math.abs(gx) < C.open, w.y > 0, ox > C.half, o.y > 0, over > C.open && over < C.half].join(':');
+    const shot = (g, x, y, vy) => { const z = { x, y: y - foot, vx: 0, vy, r: 2, dmg: 1, t: 0, life: 9, dead: false }; g.hazards.push(z); step(g, 20); return z.dead; };
+    const gs = up(-60); put(gs, 60, -120); r.shots = [shot(gs, 40, -20, 90), shot(gs, 0, -20, 90), gs.gateShots].join(':');
+    const run = (g, ev) => { const h = g.hero, sy = Math.sign(h.y + foot); put(g, 0, sy * 14); let n = 0; while (!ev.includes('gatearm') && n++ < 90) step(g, 1, ev, 0, -sy); put(g, 0, -sy * 40); };
+    const g2 = up(-60), k2 = g2.gate, ev = []; run(g2, ev); const band = g2.enemies.slice(), M = g2.stats.might; r.chase = [k2.gs, k2.runs, k2.side, band.length, band.every(e => e.type === 'skeleton' && e.riseT > 0 && e.y < -C.from + 4 && Math.abs(e.x) <= C.gap)].join(':');
+    const a = band[6], hp0 = 1e4; a.hp = a.maxHp = hp0; g2.dmgSrc = 'bolt'; damageEnemy(g2, a, 1000, 0, 0, 0); g2.dmgSrc = null; r.guard = [near(lost(a), 1000 * M * C.guard, 1000 * M * C.guard * 0.11), ev.includes('clank') || g2.events.includes('clank')].join(':'); a.hp = a.maxHp = 20;
+    const el = foe(g2, 'skeleton', 8, 0), by = foe(g2, 'skeleton', 24, -20); el.elite = true; const t2 = till(g2, ev, 'gateslam', 400); r.slam = [t2 > C.wait && t2 < C.late + 0.6, k2.got > 5, g2.gateBest === k2.got, g2.gateKills === k2.got - 1, near(lost(el) / 3000, 1, 0.12), el.dazeT > 0.3, lost(by), by.dazeT > 0.6, k2.gs, g2.fx.some(f => f.type === 'gateslam')].join(':');
+    for (const e of g2.enemies) e.dead = true; step(g2, 1); const p = foe(g2, 'skeleton', 0, -30, false); p.speed = 40; step(g2, 60); r.bars = [k2.gs, p.y + p.r * 0.6 < -C.deep, Math.abs(p.x) < C.open].join(':'); r.lift = near(till(g2, ev, 'gatelift', 300) + 1 + 1 / 60, C.shut, 0.1); step(g2, 55); r.open = [k2.gs, p.y > -C.deep - 8].join(':'); step(g2, 60); r.past = p.y > 0;
+    const g3 = up(60), k3 = g3.gate, e3 = []; k3.got = C.need - 2; run(g3, e3); till(g3, e3, 'gateslam', 400); r.chest = [k3.rich, e3.includes('gatechest'), g3.gateRich, !!k3.prize].join(':'); step(g3, 60); const c = g3.pickups.find(q => q.kind === 'chest'); r.loot = c ? [c.y < -10, Math.abs(c.x) > C.open].join(':') : 'none';
+    const g4 = up(-60), e4 = []; run(g4, e4); for (const e of g4.enemies) e.dead = true; r.empty = [near(till(g4, e4, 'gateshut', 500), C.hold + C.drop, 0.1), g4.gate.got, g4.gateSlams].join(':');
+    const g5 = up(-60), e5 = [], hug = foe(g5, 'skeleton', 40, 14), off = foe(g5, 'skeleton', 40, 40), bs = foe(g5, 'skeleton', -40, 7); put(g5, 0, -90); bs.boss = true; step(g5, 1, e5); r.breach = [e5.includes('gatebreach'), g5.gateBreach, g5.gate.st].join(':'); step(g5, 60, e5); r.stones = [near(lost(hug), C.stone * enemyHpMul(g5), 3), hug.dazeT > 0, lost(off), e5.includes('gatefall'), g5.gate === null, g5.gateLost].join(':');
+    const g6 = up(-60), e6 = []; g6.gate.stT = C.life - 0.02; step(g6, 4, e6); r.late = [g6.gate.st, e6.includes('gatecrumble'), g6.gateLost].join(':');
+    const g7 = mk('ruins'); g7.finale = true; g7.gateT = g7.t; step(g7, 2); r.finale = g7.gate; r.forest = mk('forest').gateT;
+    const g8 = up(-60), e8 = []; run(g8, e8); step(g8, 20); const L = loadRun(saveRun(g8)); r.save = L ? [L.gate.st, L.gate.gs, L.gate.runs, L.enemies.filter(e => e.gateT > 0).length, L.gateN].join(':') : 'none';
+    const sz = (n, f) => S.renderer.sprite(n, f).width + 'x' + S.renderer.sprite(n, f).height; r.pic = [sz('gatewall', 0), sz('gatewall', 1), sz('grate', 0), sz('gatefire', 3), sz('gateshield', 1), sz('gateIcon', 0)].join();
+    return r;
+  });
+  check('Ворота заставы: стена держит толпу и стрелы, за героем бросается караул, решётка рушится на погоню, за десятерых сундук',
+    JSON.stringify(gateCk) === '{"first":130,"up":"true:true:true:up:true:stand","ahead":true,"solid":"true:true","slide":true,"way":"0:true:true:true:true:true","shots":"true:false:1","chase":"arm:1:1:7:true","guard":"true:true","slam":"true:true:true:true:true:true:0:true:shut:true","bars":"shut:true:true","lift":true,"open":"open:true","past":true,"chest":"true:true:1:true","loot":"true:true","empty":"true:0:1","breach":"true:1:fall","stones":"true:true:0:true:true:1","late":"fall:true:1","finale":null,"forest":1000000000,"save":"stand:arm:1:7:1","pic":"206x78,206x78,54x40,13x22,13x15,90x74"}', JSON.stringify(gateCk));
   // Избушка на курьих ножках (Сумеречный лес, C315): from 1:25 a hut strides up from 130 further off and stops 58–72 from the
   // hero; each foot strikes the foes within 13 of it, the hero never. It stands solid for 30 s (nobody walks through it, a bat
   // flies over) and turns its door away from him at 1.2 a second, raking the foes within 36 at every 0.8 turned (an elite takes
@@ -8895,15 +8935,16 @@ const META = {
     const y = S.spawnEnemy(g, 'yeti', h.x + 60, h.y); y.speed = 0; y.hp = y.maxHp = 1e4; y.rollCd = 0;
     const t = S.spawnEnemy(g, 'troll', h.x + 30, h.y); t.speed = 0; t.hp = t.maxHp = 1e4;
     const seen = { heave: false, aimLeft: false, roll: false, r0: 0, r1: 0, crushed: false, self: false, hit: false };
+    const acc = g.spawnAcc, xn = g.xpNext, arms = g.weapons.slice(), yx = y.x, yy = y.y; g.spawnAcc = -1e9; g.xpNext = 1e9; g.gems.length = 0; g.weapons.length = 0;   // no newcomer, no blow to shift him mid-heave (the ball would roll wide of a still hero), no level-up to clear it away
     for (let i = 0; i < 400 && !seen.hit; i++) {
-      S.stepGame(g, 1 / 60, { x: 0, y: 0 });
+      S.stepGame(g, 1 / 60, { x: 0, y: 0 }); y.x = yx; y.y = yy;
       if (y.state === 'heave') { seen.heave = true; seen.aimLeft = y.cdx < -0.9; }
       const z = g.hazards.find(z => z.kind === 'snowball' && !z.dead);
       if (z) { seen.roll = true; seen.r0 = seen.r0 || z.r; seen.r1 = z.r; seen.crushed = z.hit.includes(t.id); seen.self = z.hit.includes(y.id); }
       if (g.events.includes('snowhit')) seen.hit = true;
       g.events.length = 0; t.x = h.x + 30; t.y = h.y;   // the troll stays put in the lane
     }
-    y.dead = true; t.dead = true;
+    y.dead = true; t.dead = true; g.spawnAcc = acc; g.xpNext = xn; g.weapons.push(...arms);
     return seen; });
   check('Снежный йети катит ком: тот растёт, давит врагов на пути и сбивает героя', yeti.heave && yeti.aimLeft && yeti.roll && yeti.r1 > yeti.r0 + 1 && yeti.crushed && !yeti.self && yeti.hit,
     JSON.stringify(yeti));

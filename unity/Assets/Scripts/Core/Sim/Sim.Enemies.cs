@@ -92,6 +92,7 @@ namespace Twilight.Core
                     * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits["tabor"].still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
                     * (e.rileT > 0 ? CONFIG.giant.mad : 1)   // «Спящий великан»: up again after the tumble, and angry
                     * (e.hotT > 0 ? CONFIG.odd.rush : 1)   // «Чёт и нечет»: its heels are on fire
+                    * (e.gateT > 0 ? CONFIG.gate.run : 1)   // Ворота заставы: the garrison at the double
                     * (e.huskHp > 0 ? CONFIG.elite.traits["matry"].trot : 1)   // Элита-матрёшка: a foe in one of her shells
                     * (e.trait == "toy" ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
@@ -107,6 +108,7 @@ namespace Twilight.Core
                 if (e.surgeT > 0) e.surgeT -= dt;
                 if (e.rileT > 0) e.rileT -= dt;
                 if (e.hotT > 0) e.hotT -= dt;
+                if (e.gateT > 0) e.gateT -= dt;
                 double vx = dx / d * spd, vy = dy / d * spd;
                 var lure = lureOf(s, e, def, lures);
                 if (lure != null)
@@ -370,6 +372,7 @@ namespace Twilight.Core
                         e.state = "windup"; e.stateT = C.windup; e.cdx = dx / d; e.cdy = dy / d;
                     }
                 }
+                if (s.gate != null && lure == null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss && !T(def.rank) && !(e.fearT > 0) && e.lost == null && e.thrall == null && !(T(def.charge) && e.state == "dash")) (vx, vy) = gateWay(s, e, vx, vy);   // Ворота заставы: for the gateway, or round the wall
                 e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
                 e.kbx *= 0.86; e.kby *= 0.86;
                 if (s.stats.shove > 0 && !e.boss && !e.dead && e.kbx * e.kbx + e.kby * e.kby > CONFIG.hero.paw.min * CONFIG.hero.paw.min)
@@ -399,6 +402,7 @@ namespace Twilight.Core
                             e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
                         }
                     }
+                if (s.gate != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.prop) gateFoe(s, e, def, dt);   // Ворота заставы
                 if (s.hut != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) hutPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // Избушка на курьих ножках
                 if (s.mounds.Count > 0 && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
                 if (s.vein != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost)) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein

@@ -180,6 +180,7 @@ namespace Twilight.Core
         // They aimed at the whole circle round the view: on a narrow phone screen that reaches far past its sides, so a bolt
         // flew off at nothing to be seen while a foe came on in plain sight, and the crowd was shot down before it showed up
         internal const double AIM_EDGE = 8;
+        internal static bool inSight(Game s, double x, double y) => Abs(x - s.hero.x) <= s.view.w / 2 + AIM_EDGE && Abs(y - s.hero.y) <= s.view.h / 2 + AIM_EDGE;
         internal static bool inSight(Game s, Foe e)
         {
           return Abs(e.x - s.hero.x) <= s.view.w / 2 + AIM_EDGE && Abs(e.y - s.hero.y) <= s.view.h / 2 + AIM_EDGE;

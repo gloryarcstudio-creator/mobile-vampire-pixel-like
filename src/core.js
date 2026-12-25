@@ -122,6 +122,7 @@ function createGame(seed, opts = {}) {
     cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+    gateT: 1e9, gate: null, gateN: 0, gateRuns: 0, gateSlams: 0, gateCrushed: 0, gateKills: 0, gateBest: 0, gateRich: 0, gateLost: 0, gateBreach: 0, gateShots: 0, gateStones: 0, gateSndT: -9,   // Ворота заставы: the next, the one now, how many stood, the hero's runs through, drops of the portcullis, foes under it, felled by it, the most at once, chests, never run through, broken by a guardian, shots stopped, foes struck by the falling stones, when a shot was last heard on it
     hutT: 1e9, hut: null, hutN: 0, hutSat: 0, hutLost: 0, hutTrod: 0, hutKicks: 0, hutThumps: 0, hutKills: 0, hutPies: 0, hutBest: 0,   // Избушка на курьих ножках: the next, the one now, how many came, how many he got before the door of, how many left unfaced; foes trodden on, kicked, struck by the thump, felled; pies eaten, the most foes one has kicked
     bkhT: 1e9, bkh: null, bkhN: 0, bkhCuts: 0, bkhHits: 0, bkhKills: 0, bkhBest: 0, bkhGot: 0, bkhWhole: 0, bkhRich: 0, bkhLost: 0,   // Бархан: the next, the one now, how many came, pieces of crest brought down, blows dealt, foes felled, most felled by one, foes struck, whole crests down, chests, blown away
     smanT: 1e9, sman: null, smanBalls: [], smanN: 0, smanRolled: 0, smanUp: 0, smanBig: 0, smanLost: 0, smanShots: 0, smanYeti: 0, smanNudge: 0, smanThrows: 0, smanHits: 0, smanKills: 0, smanSpoilt: 0, smanBest: 0,   // Снеговик: the next, the ball or the snowman, his snowballs in flight; how many lay, how far rolled, stood up, of them full size, left; shots buried, yetis' balls stuck on, foes shoved; thrown, struck, felled, casters put off, the most felled by one
@@ -195,6 +196,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
   if (MAPS[s.mapId].mill) s.millT = CONFIG.mill.first;
   if (MAPS[s.mapId].pendulum) s.pendT = CONFIG.pendulum.first;
+  if (MAPS[s.mapId].gate) s.gateT = CONFIG.gate.first;
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
   if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
@@ -513,6 +515,7 @@ function stepGame(s, dt, input) {
     }
     h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt + s.leanX * CONFIG.giant.hero * dt; h.y += vy * dt + s.leanY * CONFIG.giant.hero * dt;   // Метель blows the hero along
   } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
+  if (s.gate && !under && !air) gatePush(s, h, CONFIG.bog.foot, h.r, dt);   // Ворота заставы: solid wall, not even a dash goes through it
   if (s.hut && !under && !air && !riding) hutPush(s, h, CONFIG.bog.foot, h.r, dt);   // Избушка на курьих ножках: round it, not through it
   if (s.mounds.length && !under && !air && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
   if (s.vein && !under && !air) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
@@ -588,6 +591,7 @@ function stepGame(s, dt, input) {
   if (s.drake || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
   if (s.sman || s.smanBalls.length || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
   if (s.bkh || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан
+  if (s.gate || s.t >= s.gateT) gateSystem(s, dt);   // Ворота заставы
   if (s.hut || s.t >= s.hutT) hutSystem(s, dt);   // Избушка на курьих ножках
   if (s.dw || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
   if (s.sundew || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
@@ -2224,6 +2228,7 @@ function enemySystem(s, dt) {
       * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits.tabor.still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
       * (e.rileT > 0 ? CONFIG.giant.mad : 1)   // «Спящий великан»: up again after the tumble, and angry
       * (e.hotT > 0 ? CONFIG.odd.rush : 1)   // «Чёт и нечет»: its heels are on fire
+      * (e.gateT > 0 ? CONFIG.gate.run : 1)   // Ворота заставы: the garrison at the double
       * (e.huskHp > 0 ? CONFIG.elite.traits.matry.trot : 1)   // Элита-матрёшка: a foe in one of her shells
       * (e.trait === 'toy' ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
@@ -2239,6 +2244,7 @@ function enemySystem(s, dt) {
     if (e.surgeT > 0) e.surgeT -= dt;
     if (e.rileT > 0) e.rileT -= dt;
     if (e.hotT > 0) e.hotT -= dt;
+    if (e.gateT > 0) e.gateT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
     if (lure) {   // turned aside towards the glowing rune
@@ -2474,6 +2480,7 @@ function enemySystem(s, dt) {
         e.state = 'windup'; e.stateT = C.windup; e.cdx = dx / d; e.cdy = dy / d;
       }
     }
+    if (s.gate && !lure && !def.float && !def.wobble && !def.ghost && !e.boss && !def.rank && !(e.fearT > 0) && !e.lost && !e.thrall && !(def.charge && e.state === 'dash')) [vx, vy] = gateWay(s, e, vx, vy);   // Ворота заставы: for the gateway, or round the wall
     e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
     e.kbx *= 0.86; e.kby *= 0.86;
     if (s.stats.shove > 0 && !e.boss && !e.dead && e.kbx * e.kbx + e.kby * e.kby > CONFIG.hero.paw.min * CONFIG.hero.paw.min) {   // Медвежья лапа
@@ -2499,6 +2506,7 @@ function enemySystem(s, dt) {
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
+    if (s.gate && !def.float && !def.wobble && !def.ghost && !e.prop) gateFoe(s, e, def, dt);   // Ворота заставы
     if (s.hut && !def.float && !def.wobble && !def.ghost && !e.boss) hutPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // Избушка на курьих ножках
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
@@ -4062,6 +4070,138 @@ function pendSystem(s, dt) {
       s.events.push('pendhurt');
     }
   }
+}
+
+// Ворота заставы (maps with `gate`): `s.gate` {n, x, y (the middle of the gateway on the ground), st: 'up', 'stand', 'fall', stT, gs: what
+// the portcullis does ('open', 'arm' it shudders, 'drop', 'shut', 'lift'), gt, side: which side of the wall the hero is on (-1
+// above it), into: he is in the gateway, runs, got: foes crushed, jolt: seconds since it struck, prize: the chest off the tower, seed}
+const gateShut = k => k.gs === 'shut' || (k.gs === 'lift' && k.gt < CONFIG.gate.lift * 0.6);
+const gateDown = k => k.st === 'fall' && k.stT > CONFIG.gate.fall * 0.6;   // a heap by now: it stops nobody
+// keeps `o` (its feet `foot` below its middle, `pad` across) out of the wall, by the shortest way; true if it leant on it
+function gatePush(s, o, foot, pad, dt) {
+  const k = s.gate, C = CONFIG.gate;
+  if (gateDown(k)) return false;
+  const dx = o.x - k.x, dy = o.y + foot - k.y, ax = Math.abs(dx), py = C.deep + pad - Math.abs(dy), px = C.half + pad - ax;
+  if (py <= 0 || px <= 0) return false;
+  const pin = gateShut(k) ? 1e9 : ax - C.open + pad;   // how far it is into the gatepost
+  if (pin <= 0) return false;   // in the gateway
+  const m = k.st === 'up' ? 130 * dt : 1e9;   // coming up, the wall nudges them aside
+  if (pin < py && pin < px) o.x -= (dx < 0 ? -1 : 1) * Math.min(pin, m);
+  else if (px < py) o.x += (dx < 0 ? -1 : 1) * Math.min(px, m);
+  else o.y += (dy < 0 ? -1 : 1) * Math.min(py, m);
+  return true;
+}
+function gateFoe(s, e, def, dt) {
+  const k = s.gate, C = CONFIG.gate;
+  if (e.boss) {   // no wall holds a guardian: it comes down where he walks into it
+    if (k.st === 'stand' && Math.abs(e.x - k.x) < C.half + e.r * 0.6 && Math.abs(e.y + e.r * 0.6 - k.y) < C.deep + e.r * 0.6) { s.gateBreach++; gateFall(s, k); s.events.push('gatebreach'); }
+    return;
+  }
+  if (!gatePush(s, e, e.r * 0.6, e.r * 0.6, dt)) return;
+  if (def.rank && e.state === 'rankrun') castleJam(s, e, def.rank);   // a stone tower on its line runs into it
+  else if (def.charge && e.state === 'dash') { e.state = 'rest'; e.stateT = def.charge.rest; e.dazeT = Math.max(e.dazeT || 0, C.daze); addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: 5, t: 0, life: 0.4 }); s.events.push('gatebonk'); }   // a boar at the charge too
+}
+// a walker whose way to the hero lies through the wall: for the gateway, or round one of its ends, whichever is shorter
+function gateWay(s, e, vx, vy) {
+  const k = s.gate, C = CONFIG.gate, h = s.hero, dy = e.y + e.r * 0.6 - k.y, hy = h.y + CONFIG.bog.foot - k.y;
+  if (dy * hy >= 0 || vy * dy >= 0 || Math.abs(dy) > C.steer || k.st === 'fall') return [vx, vy];
+  const dx = e.x - k.x, hx = h.x - k.x, cx = dx + (hx - dx) * dy / (dy - hy), shut = gateShut(k), w = C.open - e.r * 0.6;
+  if (Math.abs(cx) > C.half + e.r || (!shut && Math.abs(cx) < w && Math.abs(dx) < w)) return [vx, vy];   // clear of it already
+  const out = C.half + e.r + 3, gx = Math.max(-w, Math.min(w, dx));
+  const a = e.gateT > 0 && !shut ? 0 : Math.hypot(gx - dx, dy) + Math.hypot(hx - gx, hy) + (shut ? C.bars : 0), b = Math.hypot(-out - dx, dy) + Math.hypot(hx + out, hy), c = Math.hypot(out - dx, dy) + Math.hypot(hx - out, hy);
+  const ux = (a <= b && a <= c ? gx : b < c ? -out : out) - dx, ul = Math.hypot(ux, dy) || 1, v = Math.hypot(vx, vy);
+  return [ux / ul * v, -dy / ul * v];
+}
+function gateStops(s, z) {   // a foe's shot against the wall (or the bars)
+  const k = s.gate, C = CONFIG.gate, fy = z.y + CONFIG.bog.foot, ax = Math.abs(z.x - k.x);
+  if (k.st !== 'stand' || Math.abs(fy - k.y) > C.deep + 1 || ax > C.half || (!gateShut(k) && ax < C.open - z.r)) return false;
+  z.dead = true; s.gateShots++;
+  addFx(s, { type: 'gatechip', x: z.x, y: z.y, a: Math.atan2(-z.vy, -z.vx), t: 0, life: 0.35 });
+  if (inSight(s, z) && !(s.t - s.gateSndT < 0.12)) { s.gateSndT = s.t; s.events.push('gatechip'); }
+  return true;
+}
+function gateFall(s, k) {   // it begins to crumble
+  if (!k.runs) s.gateLost++;
+  k.st = 'fall'; k.stT = 0;
+}
+function gateSlam(s, k) {
+  const C = CONFIG.gate, src = s.dmgSrc, near = []; let n = 0;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, k.x, k.y, C.boom + 8, e => { const D = ENEMIES[e.type]; if (smanPrey(e) && !e.boss && !D.float && !D.ghost && !D.wobble) near.push(e); });
+  for (const e of near) {
+    if (e.dead) continue;
+    const dx = e.x - k.x, dy = e.y + e.r * 0.6 - k.y, d = Math.hypot(dx, dy) || 1, sy = dy < 0 ? -1 : 1;
+    if (Math.abs(dx) < C.open + e.r * 0.3 && Math.abs(dy) < C.reach) {
+      n++; s.gateCrushed++;
+      damageEnemy(s, e, e.elite ? e.maxHp * C.elite : e.hp * 2 + 50, 0, sy, C.kb);
+      if (e.dead) { if (!e.illusion) s.gateKills++; continue; }
+    } else if (d > C.boom + e.r * 0.5) continue;
+    e.dazeT = Math.max(e.dazeT || 0, C.daze * (e.elite ? 0.5 : 1)); e.kby += sy * C.kb * 0.5;
+  }
+  s.dmgSrc = src;
+  k.gs = 'shut'; k.gt = 0; k.jolt = 0; k.got += n; s.gateSlams++; s.gateBest = Math.max(s.gateBest, n);
+  addFx(s, { type: 'gateslam', x: k.x, y: k.y, r: C.boom, n, t: 0, life: 0.7 });
+  s.events.push(n ? 'gateslam' : 'gateshut');
+  if (k.got >= C.need && !k.rich) {   // the garrison's chest comes off the tower, on his side
+    k.rich = true; s.gateRich++;
+    k.prize = { x: k.x + (s.hero.x < k.x ? -1 : 1) * (C.open + 9), y: k.y + k.side * 20 - CONFIG.bog.foot, t: 0 };
+    s.events.push('gatechest');
+  }
+}
+function gateChase(s, k) {   // the dead garrison climbs out of the ground in rows on the side he came from, and runs for the gateway
+  const C = CONFIG.gate, n = Math.min(C.most, Math.floor(C.squad + C.perMin * s.t / 60));
+  for (let i = 0; i < n; i++) {
+    const e = spawnEnemy(s, 'skeleton', k.x + (i % C.abreast - (C.abreast - 1) / 2) * C.gap, k.y - k.side * (C.from + Math.floor(i / C.abreast) * C.gap) - 3);
+    e.riseT = e.riseMax = C.climb; e.gateN = k.n; e.gateT = C.chase;
+  }
+}
+function gateSystem(s, dt) {
+  const C = CONFIG.gate, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.gate && s.t >= s.gateT) {
+    s.gateT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.gateN, u = j => bogHash(s.bogSeed, 5800 + n, j), d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    let more = 0;   // walkers below him over walkers above him
+    for (const e of s.enemies) if (!e.dead && !e.prop && Math.abs(e.x - h.x) < 90 && Math.abs(e.y - h.y) < 120) more += e.y > h.y ? 1 : -1;
+    let way = h.moving && Math.abs(h.dirY) > 0.4 ? h.dirY : more || u(1) - 0.5; way = way < 0 ? -1 : 1;
+    if (!(h.moving && Math.abs(h.dirY) > 0.4) && more) way = -way;
+    const x = h.x + (u(3) - 0.5) * 2 * C.side;
+    if (s.watch && Math.abs(s.watch.x - x) < C.half + 14 && Math.abs(s.watch.y - (h.y + foot + way * d)) < 26) way = -way;   // not over the watch fire
+    s.gate = { n, x, y: h.y + foot + way * d, st: 'up', stT: 0, gs: 'open', gt: 0, side: -way, into: false, runs: 0, got: 0, rich: false, jolt: 9, prize: null, seed: u(0) };
+    s.events.push('gateup');
+  }
+  const k = s.gate;
+  if (!k) return;
+  k.stT += dt; k.gt += dt; k.jolt += dt;
+  if (k.prize && (k.prize.t += dt) >= C.show) { s.pickups.push({ kind: 'chest', x: k.prize.x, y: k.prize.y }); k.prize = null; }
+  if (k.st === 'up') { if (k.stT >= C.rise) { k.st = 'stand'; k.stT = 0; s.events.push('gatestand'); } return; }
+  if (k.st === 'fall') {
+    if (k.stT >= C.fall * 0.5 && k.stT - dt < C.fall * 0.5) {   // the stones come down on whoever hugs the wall
+      const src = s.dmgSrc, near = []; s.dmgSrc = null;
+      forEnemiesNear(s, k.x, k.y, C.half + C.near + 8, e => { if (smanPrey(e) && !e.boss && Math.abs(e.x - k.x) < C.half + C.near * 0.5 && Math.abs(e.y + e.r * 0.6 - k.y) < C.near + e.r * 0.6) near.push(e); });
+      for (const e of near) if (!e.dead) {
+        s.gateStones++; damageEnemy(s, e, C.stone * enemyHpMul(s) * (e.elite ? 0.6 : 1), 0, e.y < k.y ? -1 : 1, C.kb);
+        if (!e.dead) e.dazeT = Math.max(e.dazeT || 0, C.stun * (e.elite ? 0.5 : 1));
+      }
+      s.dmgSrc = src; s.events.push('gatefall');
+    }
+    if (k.stT >= C.fall && !k.prize) s.gate = null;
+    return;
+  }
+  const dx = h.x - k.x, dy = h.y + foot - k.y, side = dy < 0 ? -1 : 1, away = Math.hypot(dx, dy) > C.far;
+  if (away || (k.stT >= C.life && (k.gs === 'open' || k.gs === 'shut'))) { gateFall(s, k); if (!away) s.events.push('gatecrumble'); return; }
+  if (Math.abs(dy) < C.deep + 2 && Math.abs(dx) < C.open) k.into = true;   // the hero in the gateway
+  else if (Math.abs(dy) >= C.clear || Math.abs(dx) > C.open + 6) {
+    if (k.into && side !== k.side && k.gs === 'open') { k.gs = 'arm'; k.gt = 0; k.runs++; s.gateRuns++; k.side = side; gateChase(s, k); s.events.push('gatearm'); }   // through it: the garrison is after him, the old chain gives
+    k.into = false; k.side = side;
+  }
+  if (k.gs === 'arm') {
+    let n = 0;
+    forEnemiesNear(s, k.x, k.y, C.open + 10, e => { const D = ENEMIES[e.type]; if (smanPrey(e) && !D.float && !D.ghost && !D.wobble && Math.abs(e.x - k.x) < C.open && Math.abs(e.y + e.r * 0.6 - k.y) < C.reach) n++; });
+    if ((n >= (k.gt < C.wait ? C.full * 2 : k.gt < C.late ? C.full : 1) || k.gt >= C.hold) && !k.into) { k.gs = 'drop'; k.gt = 0; }
+  } else if (k.gs === 'drop') { if (k.gt >= C.drop) gateSlam(s, k); }
+  else if (k.gs === 'shut') { if (k.gt >= C.shut) { k.gs = 'lift'; k.gt = 0; s.events.push('gatelift'); } }
+  else if (k.gs === 'lift' && k.gt >= C.lift) { k.gs = 'open'; k.gt = 0; }
 }
 
 // Обережная борозда (maps with `plough`): a ghost plough stands in the rye near the hero; taking its handles, he drags it
@@ -8000,7 +8140,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
     if (z.kind === 'snowball') { if (!(s.sman && smanCatch(s, z))) rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
-    if (z.kind === 'quarrel') { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
+    if (z.kind === 'quarrel') { if (s.gate && gateStops(s, z)) continue; quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
     if (z.kind === 'sun') { sunStep(s, z, dt); continue; }   // Солнцелов's spot of sunlight, creeping after the hero
     if (z.kind === 'jet') { jetStep(s, z, dt); continue; }   // Горнодув's jet of flame, sweeping its fan
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
@@ -8017,6 +8157,7 @@ function hazardSystem(s, dt) {
     if (z.t >= z.life) { z.dead = true; continue; }
     if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
     if (s.sman && !z.kind && (z.vx || z.vy) && smanStops(s, z)) { buryShot(s, z, true); continue; }   // Снеговик: buried in the ball or in him
+    if (s.gate && !z.kind && (z.vx || z.vy) && gateStops(s, z)) continue;   // Ворота заставы: broken on the wall
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
     if (tongues && !z.kind && !z.arrow && !z.quill && !z.drop && (z.vx || z.vy) && toadSnap(s, z)) continue;   // Жабий язык: a toad snapped it up
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
@@ -8140,6 +8281,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (cased) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * CONFIG.elite.traits.toy.cut)); }
   const stony = !!ENEMIES[e.type].rank && e.state !== 'rankjam' && s.dmgSrc;   // Каменная тура: whole, she is stone all round
   if (stony) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * ENEMIES[e.type].rank.cut)); }
+  const guarded = e.gateT > 0 && !!s.dmgSrc;   // Ворота заставы: the garrison at the run, shields up
+  if (guarded) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * CONFIG.gate.guard)); }
   const charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
   if (charmed) {
     const kept = dmg - Math.max(1, Math.round(dmg * CONFIG.elite.traits.charm.cut));
@@ -14407,6 +14550,7 @@ function loadRun(json) {
   s.smanT = s.smanT ?? (MAPS[s.mapId].snowman ? s.t + 30 : 1e9); s.sman = s.sman || null; s.smanBalls = s.smanBalls || []; for (const k of ['smanN', 'smanRolled', 'smanUp', 'smanBig', 'smanLost', 'smanShots', 'smanYeti', 'smanNudge', 'smanThrows', 'smanHits', 'smanKills', 'smanSpoilt', 'smanBest']) s[k] = s[k] || 0;   // and before the snowman (C297)
   s.drakeT = s.drakeT ?? (MAPS[s.mapId].drake ? s.t + 30 : 1e9); s.drake = s.drake || null; for (const k of ['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips']) s[k] = s[k] || 0;   // and before the dragon's egg (C288)
   s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
+  s.gateT = s.gateT ?? (MAPS[s.mapId].gate ? s.t + 30 : 1e9); s.gate = s.gate || null; s.gateSndT = s.gateSndT ?? -9; for (const k of ['gateN', 'gateRuns', 'gateSlams', 'gateCrushed', 'gateKills', 'gateBest', 'gateRich', 'gateLost', 'gateBreach', 'gateShots', 'gateStones']) s[k] = s[k] || 0;   // and before the fort's gates (C324)
   s.hutT = s.hutT ?? (MAPS[s.mapId].hut ? s.t + 30 : 1e9); s.hut = s.hut || null; for (const k of ['hutN', 'hutSat', 'hutLost', 'hutTrod', 'hutKicks', 'hutThumps', 'hutKills', 'hutPies', 'hutBest']) s[k] = s[k] || 0;   // and before the hut (C315)
   s.bkhT = s.bkhT ?? (MAPS[s.mapId].barkhan ? s.t + 30 : 1e9); s.bkh = s.bkh || null; for (const k of ['bkhN', 'bkhCuts', 'bkhHits', 'bkhKills', 'bkhBest', 'bkhGot', 'bkhWhole', 'bkhRich', 'bkhLost']) s[k] = s[k] || 0;   // and before the barkhan (C306)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
@@ -14447,7 +14591,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    castleBest: s.castleBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    castleBest: s.castleBest || 0, gateBest: s.gateBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

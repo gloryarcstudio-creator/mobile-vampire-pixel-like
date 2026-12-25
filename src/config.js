@@ -723,6 +723,22 @@ const CONFIG = {
   // run's seed (no s.rng). Not in the finale
   pendulum: { first: 240, every: 170, dist: [28, 40], turn: 0.35, amp: 50, period: 2.6, warn: 2, life: 22, rise: 1, fast: 0.3, r: 7,
               elite: 0.25, boss: 0.05, kb: 150, hurt: 14, far: 300 },
+  // Ворота заставы (maps with `gate`): every `every` s (from `first`) a stretch of the fortress wall, `half` to each side of
+  // its gateway (`open` to each side), `deep` through from its middle, comes up over `rise` s `dist` above or below the hero
+  // (ahead of him if he walks that way, else on the side with fewer foes), up to `side` off to a side. It is solid: walkers
+  // whose way to the hero lies through it turn, from `steer` off, for the gateway or round the nearer end; shots of foes
+  // break on it, the hero's own weapons strike over it. Once he has run through the gateway and is `clear` past its middle,
+  // the dead garrison is after him: `squad` skeletons (and `perMin` more a minute, `most` at most) climb out of the ground in
+  // `climb` s where he came from, `from` off the wall, `abreast` in a row, rows `gap` apart, and for `chase` s run for the
+  // gateway at `run` times their pace, shields up: a weapon's blow does `guard` of itself to them. The portcullis shudders and drops (over `drop` s) as soon as `full` foes are under it (twice as
+  // many in the first `wait` s: the garrison is still on its way), or any at all after `late` s, or empty after `hold` s: the plain ones within `reach` of it are crushed, elites lose `elite` of their health, and whoever is within `boom` lies dazed `daze` s.
+  // It stays down `shut` s (those near it press against the bars rather than go round: `bars` is how much longer a way round
+  // they put up with), rises in `lift` s, and can be dropped again. `need` foes crushed, a chest comes off the tower (`show`
+  // s in the air). After `life` s, or when a guardian walks into it, the wall crumbles over `fall` s: its stones strike the
+  // walkers within `near` of it for `stone` (× their health growth), dazed for `stun` s. Placed by a hash of the run's seed
+  // (no s.rng). Not in the finale
+  gate: { first: 130, every: 165, dist: [54, 64], side: 16, rise: 1.3, half: 58, open: 15, deep: 5, steer: 130, bars: 45, clear: 9, squad: 7, perMin: 0.4, most: 12, climb: 0.5, from: 56, abreast: 3, gap: 10, run: 2.2, chase: 3.2, guard: 0.12, full: 5, wait: 1.3, late: 2.6, hold: 5, drop: 0.16,
+          reach: 14, elite: 0.3, boom: 34, kb: 60, daze: 0.9, shut: 2.4, lift: 0.8, need: 10, show: 0.9, life: 30, fall: 0.9, near: 14, stone: 14, stun: 1.2, far: 260 },
   // Песчаная ладья (maps with `sail`): every `every` s (from `first`) the wind beaches a sand yacht `dist` from the hero; it
   // waits `wait` s. A hero whose feet come within `board` of it steps aboard, and for `ride` s it carries him at `speed`
   // (filling its sail over `hoist` s): it keeps its course and turns toward the stick at `turn` rad/s; it cannot stop and
@@ -2485,7 +2501,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan', 'hut'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan', 'hut'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
@@ -2517,8 +2533,8 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Каменная тура ездит только прямо и давит всех на своей линии. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов.',
-    cost: 500, unlockAt: 840, alarm: true, watch: true, mill: true, pendulum: true,
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Каменная тура ездит только прямо и давит всех на своей линии. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов. Встретятся старые ворота, пробеги в них: решётка рухнет прямо на погоню.',
+    cost: 500, unlockAt: 840, alarm: true, watch: true, mill: true, pendulum: true, gate: true,
     roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict', 'arbalist', 'castle'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
@@ -2938,6 +2954,7 @@ const TIPS = {
   rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
+  gate:   { run: true, text: 'Ворота заставы! Пробеги в них, и следом из земли бросится мёртвый караул со щитами: оружие его почти не берёт. Стой за воротами, и решётка рухнет прямо на погоню. Стена держит пешую толпу и чужие стрелы, а твоё оружие бьёт поверх неё' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
@@ -3049,6 +3066,7 @@ const ACHIEVEMENTS = {
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150, maps: ['ruins'] },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150, maps: ['marsh'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
+  gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },
   hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },
   duneSong:  { name: 'Голос песков',     text: 'Открой под барханами два сундука за один забег', stat: 'bkhRich', goal: 2, gold: 150, maps: ['dunes'] },
   avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150, maps: ['pass'] },

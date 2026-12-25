@@ -379,6 +379,9 @@ namespace Twilight.Core
         public double ploughT = double.NaN;   // Обережная борозда (C246): the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
         public Plough plough;
         public double ploughN = double.NaN, ploughTaken = double.NaN, ploughGone = double.NaN, ploughRings = double.NaN, ploughHits = double.NaN, ploughKills = double.NaN, ploughBest = double.NaN;
+        public double gateT = double.NaN;   // Ворота заставы (C324): the next, the one now, counters
+        public Gate gate;
+        public double gateN = double.NaN, gateRuns = double.NaN, gateSlams = double.NaN, gateCrushed = double.NaN, gateKills = double.NaN, gateBest = double.NaN, gateRich = double.NaN, gateLost = double.NaN, gateBreach = double.NaN, gateShots = double.NaN, gateStones = double.NaN, gateSndT = double.NaN;
         public double hutT = double.NaN;   // Избушка на курьих ножках (C315): the next, the one now, counters
         public Hut hut;
         public double hutN = double.NaN, hutSat = double.NaN, hutLost = double.NaN, hutTrod = double.NaN, hutKicks = double.NaN, hutThumps = double.NaN, hutKills = double.NaN, hutPies = double.NaN, hutBest = double.NaN;
@@ -1258,7 +1261,7 @@ namespace Twilight.Core
         public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
         public double matN = double.NaN, matHp = double.NaN, matR = double.NaN, matSp = double.NaN, matDmg = double.NaN, matT = double.NaN, matX = double.NaN, matY = double.NaN, matTx = double.NaN, matTy = double.NaN;   // Элита-матрёшка: shells she still has on, what she came with, s of her leap left, from where to where
         public double rankCd = double.NaN, rankN = double.NaN, rankK = double.NaN, ckT = double.NaN, ckA = double.NaN, ckV = double.NaN, lineX = double.NaN, lineY = double.NaN, lineL = double.NaN; public bool rankBit;   // Каменная тура: s to the next slide, the slide that last went over this one, foes it has felled; s to the next hop, s left in the air, its speed; where the slide began and how long it is; the hero struck
-        public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
+        public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN, gateT = double.NaN, gateN = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
         public double dorCd = double.NaN, dorK = double.NaN, dorId = double.NaN, dorTo = double.NaN, dorT = double.NaN, dorAt = double.NaN, dorX = double.NaN, dorY = double.NaN;   // Элита-привратница: s till she knocks, of the knocking left, her pair; a foe: the pair it makes for; between two doors: s left, which pair, where it comes out
         public double huskTo = double.NaN, huskHp = double.NaN, huskMax = double.NaN, huskL = double.NaN, huskOf = double.NaN, huskR = double.NaN, huskAt = double.NaN;   // …a foe: the empty shell it makes for; in one: what the shell can take yet, which it is, whose, the foe's own size, when it climbed in
         public string toySt;   // Заводная элита: what she does: rest, run, spin, done
@@ -1586,6 +1589,23 @@ namespace Twilight.Core
         public double t = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, len = double.NaN, n = double.NaN;
         public bool hit;
     }
+    // s.gate (Ворота заставы): `st` up, stand, fall; `gs` what the portcullis does: open, arm, drop, shut, lift; `side` the hero's
+    // side of the wall, `into` he is in the gateway; `runs` his runs through, `got` foes crushed; `prize` the chest on its way down
+    public sealed partial class Gate
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN;
+        public string st;
+        public double stT = double.NaN;
+        public string gs;
+        public double gt = double.NaN, side = double.NaN;
+        public bool into;
+        public double runs = double.NaN, got = double.NaN;
+        public bool rich;
+        public double jolt = double.NaN;
+        public GatePrize prize;
+        public double seed = double.NaN;
+    }
+    public sealed partial class GatePrize { public double x = double.NaN, y = double.NaN, t = double.NaN; }
     // s.hut (Избушка на курьих ножках): `st` come, stand, down, sit, up, go; `a` the way its door looks; `feet` where they are
     // planted, `leg` which one is in the air (or kicked last); `spin` radians turned since the last hop; `air` pies in flight
     public sealed partial class Hut

@@ -118,6 +118,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.leechAt)) s.leechAt = -1e9;   // and before Элита-пиявка (C272)
             if (double.IsNaN(s.dwT)) s.dwT = MAPS[s.mapId].deadwood ? s.t + 30 : 1e9;   // and before the dead trees (C270)
             if (double.IsNaN(s.dwN)) { s.dwN = 0; s.dwHits = 0; s.dwFelled = 0; s.dwCrushed = 0; s.dwKills = 0; s.dwHero = 0; s.dwGone = 0; s.dwBest = 0; }
+            if (double.IsNaN(s.gateT)) s.gateT = MAPS[s.mapId].gate ? s.t + 30 : 1e9;   // and before the fort's gates (C324)
+            if (double.IsNaN(s.gateN)) { s.gateN = 0; s.gateRuns = 0; s.gateSlams = 0; s.gateCrushed = 0; s.gateKills = 0; s.gateBest = 0; s.gateRich = 0; s.gateLost = 0; s.gateBreach = 0; s.gateShots = 0; s.gateStones = 0; s.gateSndT = -9; }
             if (double.IsNaN(s.hutT)) s.hutT = MAPS[s.mapId].hut ? s.t + 30 : 1e9;   // and before the hut (C315)
             if (double.IsNaN(s.hutN)) { s.hutN = 0; s.hutSat = 0; s.hutLost = 0; s.hutTrod = 0; s.hutKicks = 0; s.hutThumps = 0; s.hutKills = 0; s.hutPies = 0; s.hutBest = 0; }
             if (double.IsNaN(s.bkhT)) s.bkhT = MAPS[s.mapId].barkhan ? s.t + 30 : 1e9;   // and before the barkhan (C306)

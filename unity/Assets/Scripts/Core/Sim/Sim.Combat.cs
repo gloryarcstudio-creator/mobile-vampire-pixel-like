@@ -171,7 +171,7 @@ namespace Twilight.Core
             if (z.kind == "meteor") { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
             if (z.kind == "snowball") { if (!(s.sman != null && smanCatch(s, z))) rollSnowball(s, z); continue; }
             if (z.kind == "hook") { hookStep(s, z, dt); continue; }
-            if (z.kind == "quarrel") { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
+            if (z.kind == "quarrel") { if (s.gate != null && gateStops(s, z)) continue; quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
             if (z.kind == "sun") { sunStep(s, z, dt); continue; }   // Солнцелов's spot of sunlight, creeping after the hero
             if (z.kind == "jet") { jetStep(s, z, dt); continue; }   // Горнодув's jet of flame, sweeping its fan
             if (z.kind == "roots") { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
@@ -188,6 +188,7 @@ namespace Twilight.Core
             if (z.t >= z.life) { z.dead = true; continue; }
             if (banks && !T(z.kind) && (T(z.vx) || T(z.vy)) && bankAt(s, z.x, z.y + CONFIG.bog.foot) != null) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
             if (s.sman != null && !T(z.kind) && (T(z.vx) || T(z.vy)) && smanStops(s, z)) { buryShot(s, z, true); continue; }   // Снеговик: buried in the ball or in him
+            if (s.gate != null && !T(z.kind) && (T(z.vx) || T(z.vy)) && gateStops(s, z)) continue;   // Ворота заставы: broken on the wall
             if (z.stick != null && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
             if (tongues && !T(z.kind) && !z.arrow && !z.quill && !z.drop && (T(z.vx) || T(z.vy)) && toadSnap(s, z)) continue;   // Жабий язык: a toad snapped it up
             var dx = z.x - h.x; var dy = z.y - h.y; var rr = z.r + h.r;
@@ -291,6 +292,8 @@ namespace Twilight.Core
           if (cased) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["toy"].cut)); }
           bool stony = T(ENEMIES[e.type].rank) && e.state != "rankjam" && T(s.dmgSrc);   // Каменная тура: whole, she is stone all round
           if (stony) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * ENEMIES[e.type].rank.cut)); }
+          bool guarded = e.gateT > 0 && T(s.dmgSrc);   // Ворота заставы: the garrison at the run, shields up
+          if (guarded) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.gate.guard)); }
           var charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
           if (charmed) {
             var kept = dmg - Max(1, Round(dmg * CONFIG.elite.traits["charm"].cut));

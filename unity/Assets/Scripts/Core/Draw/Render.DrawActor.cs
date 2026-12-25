@@ -28,6 +28,7 @@ namespace Twilight.Core
         foreach (var k in s.doors) { actors.Add(new Foe { doorS = k, doorI = 0, x = k.ax, y = k.ay }); actors.Add(new Foe { doorS = k, doorI = 1, x = k.bx, y = k.by }); }   // Элита-привратница: her two doors
         foreach (var k in s.husks) actors.Add(new Foe { huskS = k, x = k.x, y = k.y });   // Элита-матрёшка: her empty shells
         if (s.vanka != null) actors.Add(new Foe { vankaS = s.vanka, x = s.vanka.x, y = s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
+        if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
         if (s.hut != null) actors.Add(new Foe { hutS = s.hut, x = s.hut.x, y = s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
         if (s.samovar != null) actors.Add(new Foe { samS = s.samovar, x = s.samovar.x, y = s.samovar.y - CONFIG.bog.foot });   // Самовар
         if (s.caravan != null) foreach (var c in s.caravan.camels) actors.Add(new Foe { camelS = c, x = c.x, y = c.y - CONFIG.bog.foot });   // Призрачный караван
@@ -386,6 +387,7 @@ namespace Twilight.Core
           if (a.huskS != null) { drawHusk(s, a.huskS, X, Y); return; }   // Элита-матрёшка
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
           if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо
+          if (a.gateS != null) { drawGate(s, a.gateS, X, Y, fdt); return; }   // Ворота заставы
           if (a.hutS != null) { drawHut(s, a.hutS, X, Y); return; }   // Избушка на курьих ножках
           if (a.samS != null) { drawSamovar(s, a.samS, X, Y); return; }   // Самовар
           if (T(a.veinS)) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -953,6 +955,7 @@ namespace Twilight.Core
             double ey = py - (double)sz.h / 2 + 7 + (pfr == 1 || pfr == 3 ? 1 : 0);
             l.globalCompositeOperation = "lighter"; glow(sx + jit, ey, 5, "rgba(255,150,50,A)", 0.28 + Sin(s.t * 12 + a.phase) * 0.08); l.globalCompositeOperation = "source-over";
           }
+          if (a.gateT > 0 && !ice) spr("gateshield", Floor(s.t * 8 + a.id) % 5 == 0 ? 1 : 0, sx + (h.x < a.x ? -4 : 4), sy + 3 - Round(Abs(Sin(s.t * 16 + a.id)) * 1.5), false, false, Min(1, a.gateT * 4));   // Ворота заставы: the garrison at the run, behind its shields
           if (a.trapT > 0) {   // Волчий капкан, «Забытые капканы»: the shut jaws on its feet, in front of it; else Ловчий аркан's rope round it
             Trap jaw = null;
             foreach (var k in s.traps) if (k.foe == a.id && !k.armed && !T(k.open) && !k.dead) { jaw = k; break; }

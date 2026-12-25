@@ -84,6 +84,7 @@ namespace Twilight.Core
         public double aimNear = double.NaN;
         public CfgHelm helm;
         public CfgPendulum pendulum;
+        public CfgGate gate;
         public CfgSail sail;
         public CfgCaravan caravan;
         public CfgPlough plough;
@@ -1764,6 +1765,51 @@ namespace Twilight.Core
         public double boss = double.NaN;
         public double kb = double.NaN;
         public double hurt = double.NaN;
+        public double far = double.NaN;
+    }
+
+    public sealed partial class CfgGate
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double side = double.NaN;
+        public double rise = double.NaN;
+        public double half = double.NaN;
+        public double open = double.NaN;
+        public double deep = double.NaN;
+        public double steer = double.NaN;
+        public double bars = double.NaN;
+        public double clear = double.NaN;
+        public double squad = double.NaN;
+        public double perMin = double.NaN;
+        public double most = double.NaN;
+        public double climb = double.NaN;
+        public double from = double.NaN;
+        public double abreast = double.NaN;
+        public double gap = double.NaN;
+        public double run = double.NaN;
+        public double chase = double.NaN;
+        public double guard = double.NaN;
+        public double full = double.NaN;
+        public double wait = double.NaN;
+        public double late = double.NaN;
+        public double hold = double.NaN;
+        public double drop = double.NaN;
+        public double reach = double.NaN;
+        public double elite = double.NaN;
+        public double boom = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double shut = double.NaN;
+        public double lift = double.NaN;
+        public double need = double.NaN;
+        public double show = double.NaN;
+        public double life = double.NaN;
+        public double fall = double.NaN;
+        public double near = double.NaN;
+        public double stone = double.NaN;
+        public double stun = double.NaN;
         public double far = double.NaN;
     }
 
@@ -4432,6 +4478,7 @@ namespace Twilight.Core
         public bool watch;
         public bool mill;
         public bool pendulum;
+        public bool gate;
         public bool cavein;
         public bool gas;
         public bool vein;

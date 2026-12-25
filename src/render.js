@@ -45,7 +45,7 @@ function createRenderer(canvas) {
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
   let thumpAt = -1e9;
   function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
-  let beatAt = -1e9, danger = 0, fellAt = 0, heroHid = 0;   // heroHid: how far a crowd covers the hero (0..1, eased)
+  let beatAt = -1e9, danger = 0, fellAt = 0, heroHid = 0, gateSee = 0;   // gateSee: how far the fort's wall is seen through, the hero behind it; heroHid: how far a crowd covers the hero (0..1, eased)
   // Подорожник: while the wound mends, small green leaves rise round the hero and fade, a soft green glow at his chest
   function leafRise(s, sx, sy) {
     l.globalCompositeOperation = 'lighter';
@@ -4303,6 +4303,77 @@ function createRenderer(canvas) {
     });
   }
   const hutTall = (k, x, y, sx, sy) => Math.abs(x - sx) < 24 && y > sy + 4 && y < sy + (k.st === 'sit' ? 62 : 82);   // the hero behind it
+  // Ворота заставы: how much of the wall stands out of the ground (0..1), how far up the portcullis is
+  function gateUp(k) {
+    const C = CONFIG.gate;
+    if (k.st === 'up') { const q = Math.min(1, k.stT / C.rise); return 1 - (1 - q) * (1 - q); }
+    if (k.st === 'fall') { const q = Math.max(0, Math.min(1, (k.stT - C.fall * 0.35) / (C.fall * 0.6))); return 1 - q * q; }
+    return 1;
+  }
+  function gateBars(k) {
+    const C = CONFIG.gate;
+    if (k.gs === 'drop') { const q = Math.min(1, k.gt / C.drop); return 1 - q * q; }
+    if (k.gs === 'lift') { const n = Math.min(1, k.gt / C.lift) * 5, i = Math.floor(n); return (i + Math.min(1, (n - i) * 2.2)) / 5; }   // by jerks, a turn of the winch each
+    return k.gs === 'shut' ? 0 : 1;
+  }
+  // on the ground: the wall's shade, the dark of the gateway; the way through it while it is open, and what lies under the bars once they shake
+  function gateGround(s, X, Y) {
+    const k = s.gate, C = CONFIG.gate, G = GATE, q = gateUp(k), cx = Math.round(X(k.x)), base = Math.round(Y(k.y + C.deep)), back = Math.round(Y(k.y - C.deep));
+    if (cx < -130 || cx > W + 130 || base < -40 || base > H + 110 || q <= 0) return;
+    l.fillStyle = 'rgba(14,8,24,0.32)';
+    l.fillRect(cx - G.wall, base - 2, G.wall - G.open, Math.round(7 * q)); l.fillRect(cx + G.open, base - 2, G.wall - G.open + 3, Math.round(7 * q));
+    l.fillRect(cx - G.open, back, G.open * 2, Math.round((base - back) * q)); l.fillRect(cx - G.open, back, G.open * 2, Math.round((base - back) * 0.4 * q));
+    if (k.st !== 'stand' || s.over) return;
+    if (k.gs === 'open') {   // arrowheads marching through, from his side
+      const w = -k.side;
+      for (let j = 0; j < 5; j++) {
+        const u = (j + (s.t * 1.6) % 1) / 5, y = Math.round(Y(k.y - w * 36 + w * 72 * u)), a = Math.min(1, u * 5, (1 - u) * 5) * (0.75 + 0.25 * Math.sin(s.t * 5));
+        for (const [c, o] of [['#2a1608', 1], [k.runs ? '#ffd27a' : '#ffe9a0', 0]]) { l.globalAlpha = a * (o ? 0.6 : 1); l.fillStyle = c; for (let i = 0; i < 7; i++) for (const e of [-1, 1]) l.fillRect(cx + e * i * 2 - 1, y - w * i + o, 2, 3); }
+      }
+    } else if (k.gs === 'arm' || k.gs === 'drop') {   // whoever is in here will be under it
+      const x = Math.round(C.open * PPU), y0 = Math.round(Y(k.y - C.reach)), y1 = Math.round(Y(k.y + C.reach)), on = Math.floor(s.t * 10) % 2;
+      l.globalAlpha = 0.16 + 0.1 * on; l.fillStyle = '#ffb03a'; l.fillRect(cx - x, y0, x * 2, y1 - y0);
+      l.globalAlpha = 0.7 + 0.3 * on; l.fillStyle = '#ffe9a0';
+      for (const [ex, ey] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { const px = cx + ex * x, py = ey ? y1 : y0; l.fillRect(ex < 0 ? px : px - 9, py - (ey ? 2 : 0), 9, 2); l.fillRect(ex < 0 ? px : px - 2, ey ? py - 7 : py, 2, 7); }
+    }
+    l.globalAlpha = 1;
+  }
+  function drawGate(s, k, X, Y, fdt) {
+    const C = CONFIG.gate, G = GATE, h = s.hero, q = gateUp(k), sx = Math.round(X(k.x)), base = Math.round(Y(k.y + C.deep)), ax = Math.abs(h.x - k.x), dy = h.y + CONFIG.bog.foot - k.y;
+    gateSee += ((dy < 2 && dy > (ax < C.open + 12 ? -40 : -26) && ax < C.half + 6 && !(ax < C.open - 4 && dy > -14) ? 1 : 0) - gateSee) * Math.min(1, fdt * 8);
+    if (sx < -130 || sx > W + 130 || base < -10 || base > H + 110 || q <= 0) return;
+    const shake = k.st !== 'stand' ? Math.round(Math.sin(s.t * 47) * 1.4) : k.jolt < 0.22 ? Math.round(Math.sin(s.t * 70)) : 0, x0 = sx + shake - G.cx, vis = Math.round(76 * q), sink = 76 - vis, see = 1 - 0.45 * gateSee;
+    // the garrison's chest up on the tower, the portcullis in its slot, and the wall over them
+    l.globalAlpha = see;
+    if (!k.rich && q >= 1) spr('chest', 0, sx + shake, base - 71, false, false, see);
+    const tip = base - 6 - Math.round(gateBars(k) * 26), im = SP.grate[0], jig = k.gs === 'arm' ? Math.round(Math.sin(s.t * 60)) : 0, cut = Math.max(0, base - 54 - (tip - im.h)), rows = Math.min(im.h, im.h - (tip + sink - base)) - cut;
+    l.globalAlpha = see;
+    if (rows > 0) l.drawImage(im.n, 0, cut, im.w, rows, sx + shake + jig - Math.round(im.w / 2), tip - im.h + sink + cut, im.w, rows);
+    const wall = SP.gatewall[k.st === 'fall' || (k.st === 'stand' && k.stT > C.life - 5) ? 1 : 0];
+    l.drawImage(wall.n, 0, 0, wall.w, vis, x0, base - vis, wall.w, vis);
+    if (q >= 1) for (const e of [-1, 1]) spr('gatefire', (Math.floor(s.t * 9) + (e > 0 ? 2 : 0)) % 4, sx + shake + e * 36, base - 80, e > 0, false, see);
+    l.globalAlpha = 1;
+    if (k.gs === 'arm') for (let i = 0; i < 6; i++) { const u = (s.t * 2.3 + i * 0.37) % 1; l.globalAlpha = 0.8 * (1 - u); l.fillStyle = i % 2 ? '#c4b9a8' : '#8a8088'; l.fillRect(sx - 22 + i * 9 - (i % 2) * 3, Math.round(base - 34 + u * 26), 2, 2); }   // grit out of the slot
+    if (k.st !== 'stand') for (let i = 0; i < 14; i++) {   // the dust it comes up in, or goes down in
+      const u = (s.t * 1.5 + i * 0.618) % 1, x = sx - G.wall + (i + 0.5) / 14 * G.wall * 2;
+      l.globalAlpha = 0.6 * (1 - u) * Math.min(1, (1 - q) * 6 + 0.25); pxEllipse(l, Math.round(x + Math.sin(i * 7) * 6), Math.round(base + 2 - u * 16), Math.round(5 + u * 6), Math.round(3 + u * 4), i % 2 ? '#a89a8c' : '#8a7e78');
+    }
+    if (k.st === 'fall') for (let i = 0; i < 18; i++) {   // and its stones
+      const t0 = 0.1 + 0.4 * hash(i, 3), u = (k.stT - t0) / 0.45; if (u < 0 || u > 1) continue;
+      const x = sx + (hash(i, 7) - 0.5) * 2 * G.wall, d = hash(i, 9) < 0.5 ? -1 : 1, y = base - 30 - 20 * hash(i, 11) + (34 + 20 * hash(i, 11)) * u * u, z = 2 + Math.floor(hash(i, 13) * 3);
+      l.globalAlpha = 1; l.fillStyle = GATEST[1]; l.fillRect(Math.round(x + d * u * 16) - 1, Math.round(y) - 1, z + 2, z + 2); l.fillStyle = GATEST[3 + i % 2]; l.fillRect(Math.round(x + d * u * 16), Math.round(y), z, z);
+    }
+    l.globalAlpha = 1;
+  }
+  // in the air: the glow of its torches, the chest on its way down
+  function gateAir(s, X, Y) {
+    const k = s.gate, C = CONFIG.gate, x = Math.round(X(k.x)), base = Math.round(Y(k.y + C.deep));
+    if (gateUp(k) >= 1) { l.globalCompositeOperation = 'lighter'; for (const e of [-1, 1]) glow(x + e * 36, base - 84, 17, 'rgba(255,150,60,A)', (0.34 + 0.06 * Math.sin(s.t * 11 + e)) * (1 - 0.45 * gateSee)); l.globalCompositeOperation = 'source-over'; }
+    if (!k.prize) return;
+    const u = Math.min(1, k.prize.t / C.show), gx = X(k.x + (k.prize.x - k.x) * u), g = Y(k.prize.y + CONFIG.bog.foot), y = base - 71 + (g - 6 - base + 71) * u * u - Math.sin(u * Math.PI) * 22;
+    shadow(gx, g, Math.round(8 + 6 * u)); spr('chest', 0, gx, y);
+  }
+  const gateTall = (k, x, y, sx, sy) => Math.abs(x - sx) < GATE.wall + 6 && y > sy - 2 && y < sy + (Math.abs(x - sx) < GATE.tower ? 66 : 36);   // the hero behind it
   // Росянка: where its head is, in screen pixels: swaying over the leaves, leaning to its prey, darting out to it and back
   const DEW = { neck: 26, out: 0.1, back: 0.28, bulge: 0.4 };
   function dewHead(s, k, X, Y) {
@@ -7983,6 +8054,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.gate) gateGround(s, X, Y);   // Ворота заставы: its shade, the way through
     if (s.hut) hutGround(s, X, Y);   // Избушка на курьих ножках: its shadow, the way round to its door
     if (s.bkh) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
     if (s.sman) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
@@ -8171,6 +8243,7 @@ function createRenderer(canvas) {
     for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
+    if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
@@ -8568,6 +8641,7 @@ function createRenderer(canvas) {
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
+      if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -9145,6 +9219,7 @@ function createRenderer(canvas) {
         const ey = py - sz.h / 2 + 7 + (pfr === 1 || pfr === 3 ? 1 : 0);
         l.globalCompositeOperation = 'lighter'; glow(sx + jit, ey, 5, 'rgba(255,150,50,A)', 0.28 + Math.sin(s.t * 12 + a.phase) * 0.08); l.globalCompositeOperation = 'source-over';
       }
+      if (a.gateT > 0 && !ice) spr('gateshield', Math.floor(s.t * 8 + a.id) % 5 === 0 ? 1 : 0, sx + (h.x < a.x ? -4 : 4), sy + 3 - Math.round(Math.abs(Math.sin(s.t * 16 + a.id)) * 1.5), false, false, Math.min(1, a.gateT * 4));   // Ворота заставы: the garrison at the run, behind its shields
       if (a.trapT > 0) {   // Волчий капкан, «Забытые капканы»: the shut jaws on its feet, in front of it; else Ловчий аркан's rope round it
         let jaw = null;
         for (const k of s.traps) if (k.foe === a.id && !k.armed && !k.open && !k.dead) { jaw = k; break; }
@@ -9515,6 +9590,7 @@ function createRenderer(canvas) {
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
         if (actors[i].vankaS) { const v = actors[i]; if (v.vankaS.st !== 'hop' && Math.abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
+        if (a.gateS) { if (gateTall(a.gateS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
         if (a.oddF) continue;   // «Чёт и нечет»
@@ -9522,7 +9598,7 @@ function createRenderer(canvas) {
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
-        if (ay > sy + 30) { if (s.hut) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut is tall)
+        if (ay > sy + 30) { if (s.hut || s.gate) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
       }
       heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Math.min(1, fdt * 9);
@@ -9987,6 +10063,7 @@ function createRenderer(canvas) {
         if (s.drake) { const k = s.drake, C = CONFIG.drake, q = Math.min(1, k.heat / C.need); if (k.st === 'held') light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st === 'fly') { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Math.cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Math.sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st !== 'gone') light(X(k.x), Y(k.y) - 10, k.st === 'hatch' ? 50 : 26, (k.st === 'hatch' ? 0.85 : 0.6) * (k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
         if (s.bkh) light(X(s.bkh.x), Y(s.bkh.y), CONFIG.barkhan.r * PPU * 1.25, 0.42 * bkhShow(s.bkh));   // Бархан: the pale sand shows in the dark
         if (s.sman && s.sman.st !== 'gone' && s.sman.st !== 'lost') { const k = s.sman, L = k.st === 'man' && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
+        if (s.gate) { const k = s.gate, q = gateUp(k), x = X(k.x), y = Y(k.y + CONFIG.gate.deep); light(x, y - 24, 62 * q, 0.5 * q); if (q >= 1) for (const e of [-1, 1]) light(x + e * 36, y - 74, 54, 0.8); }   // Ворота заставы: the torches on its tower
         if (s.hut) { const k = s.hut, P = hutPose(s, k), ca = Math.cos(k.a), sa = Math.sin(k.a), x = X(k.x), y = Y(k.y) - P.z; light(x, y - 14, 40, 0.55); light(x + ca * 20, y - 6 + sa * 11, k.st === 'sit' ? 58 : 26, k.st === 'sit' ? 0.95 : 0.7); for (const p of k.air) light(X(p.x), Y(p.y), 12, 0.5); }   // Избушка на курьих ножках: its windows and its oven
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
@@ -10195,6 +10272,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
     if (s.smanBalls.length) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
+    if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
     if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
@@ -11592,6 +11670,16 @@ function createRenderer(canvas) {
         const k = f.t / f.life, r = f.r * PPU, K = s.sman, cx = K ? X(K.x) : X(f.x), cy = (K ? Y(K.y) : Y(f.y)) - r * 0.8;
         l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, r + 2 + 12 * k, r + 2 + 12 * k, 0, 0, Math.PI * 2); l.stroke();
         l.strokeStyle = '#6fb4f0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r + 4 + 14 * k, r + 4 + 14 * k, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'gateslam') {   // Ворота заставы: the bars strike home: a flash along the ground, dust rolling out both ways, sparks if it caught somebody
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - (1 - k) * (1 - k), w = CONFIG.gate.open * PPU;
+        if (k < 0.2) { l.globalAlpha = 1 - k * 4; l.fillStyle = '#fff6d8'; l.fillRect(Math.round(cx - w), Math.round(cy - 1), Math.round(w * 2), 3); }
+        for (let i = 0; i < 16; i++) { const d = i % 2 ? 1 : -1, u = 0.4 + 0.6 * hash(i, 21); l.globalAlpha = 0.6 * (1 - k); pxEllipse(l, Math.round(cx + (i / 15 - 0.5) * 2 * w * (1 + 0.25 * e)), Math.round(cy + d * (5 + 20 * e * u)), Math.round(3 + 5 * e * u), Math.round(2 + 3 * e * u), i % 3 ? '#b0a294' : '#8a7e78'); }
+        if (f.n) for (let i = 0; i < 6 + Math.min(10, f.n * 2); i++) { const a = hash(i, 31) * Math.PI * 2, v = 10 + 26 * hash(i, 33); l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#ffe08a' : '#ffffff'; l.fillRect(Math.round(cx + Math.cos(a) * v * e * 1.3), Math.round(cy - 8 + Math.sin(a) * v * e - Math.sin(k * Math.PI) * 8), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'gatechip') {   // a shot broken on its stones
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 5; i++) { const a = f.a + (i - 2) * 0.5, v = 5 + 9 * hash(i, 41); l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#fff0c0' : '#c4b9a8'; l.fillRect(Math.round(cx + Math.cos(a) * v * k), Math.round(cy + Math.sin(a) * v * k + 9 * k * k), 2, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'hutstep') {   // Избушка на курьих ножках: its foot comes down: a ring, clods and dust
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = CONFIG.hut.foot * PPU * (1 - (1 - k) * (1 - k));
@@ -13184,6 +13272,7 @@ function createRenderer(canvas) {
       for (const c of s.caravan.camels) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
       if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
     }
+    if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
     if (s.bkh && s.bkh.st === 'up' && !s.over) edgeArrow(s.bkh.x, s.bkh.y, '#ffe0a0', 24);   // Бархан off screen
     if (s.sman && s.sman.st === 'ball' && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, '#dff0ff', 24);   // the ball of snow off screen

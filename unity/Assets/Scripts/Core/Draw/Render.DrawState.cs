@@ -22,6 +22,7 @@ namespace Twilight.Core
         internal Husk huskS;   // Элита-матрёшка: an empty shell of hers
         internal Vanka vankaS;   // Ванька-встанька
         internal Samovar samS;   // Самовар
+        internal Gate gateS;   // Ворота заставы
         internal Hut hutS;   // Избушка на курьих ножках
         internal Sundew dewS, dewH;   // Росянка: its leaves, and its head over the crowd
         internal bool hatS;   // Шапка-невидимка: his likeness where they last saw him

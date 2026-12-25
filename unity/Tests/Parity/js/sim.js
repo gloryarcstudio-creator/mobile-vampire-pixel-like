@@ -101,6 +101,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.belt && s.belt.st === 'lie' && s.belt.t > 1.2 && s.belts % 3 && !h.fly) {   // «Дырявый пояс»: he goes back for two fallen weapons of three
     const b = s.belt, dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
   }
+  if (s.gate && s.gate.st === 'stand' && !h.fly && (s.gate.n + Math.floor(s.gate.seed * 3)) % 3 && Math.hypot(h.x - s.gate.x, h.y + 5 - s.gate.y) < 200) {   // Ворота заставы: of three gates he runs through two, time and again, and waits for the garrison on the far side
+    const k = s.gate, dx = h.x - k.x, dy = h.y + 5 - k.y, ax = Math.abs(dx), go = (x, y) => { const m = Math.hypot(x, y) || 1; return { x: x / m, y: y / m }; };
+    if (k.gs === 'open') return go(-dx, ax < 9 || k.into ? -k.side * 40 : k.side * 16 - dy);
+    if (Math.hypot(dx, k.side * 40 - dy) > 6) return go(-dx, k.side * 40 - dy);
+  }
   if (s.hut && !h.fly && (s.hut.n + Math.floor(s.hut.seed * 2)) % 2 && Math.hypot(h.x - s.hut.x, h.y + 5 - s.hut.y) < 160) {   // Избушка на курьих ножках: of two huts he runs round one, and then to its pies
     const k = s.hut, dx = h.x - k.x, dy = h.y + 5 - k.y, d = Math.hypot(dx, dy) || 1, p = s.pickups.find(p => p.kind === 'pie');
     if (k.st === 'stand') { const r = d > 40 ? -0.8 : d < 30 ? 0.6 : 0, mx = (-dy + dx * r) / d, my = (dx + dy * r) / d, m = Math.hypot(mx, my) || 1; return { x: mx / m, y: my / m }; }

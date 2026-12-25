@@ -143,6 +143,7 @@ namespace Twilight.Core
                 h.x += vx * dt + Or(s.wind, 0) * CONFIG.blizzard.push * dt + s.leanX * CONFIG.giant.hero * dt; h.y += vy * dt + s.leanY * CONFIG.giant.hero * dt;   // Метель blows the hero along
             }
             else if (T(grip)) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
+            if (s.gate != null && !under && !air) gatePush(s, h, CONFIG.bog.foot, h.r, dt);   // Ворота заставы: solid wall, not even a dash goes through it
             if (s.hut != null && !under && !air && !riding) hutPush(s, h, CONFIG.bog.foot, h.r, dt);   // Избушка на курьих ножках: round it, not through it
             if (s.mounds.Count > 0 && !under && !air && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
             if (s.vein != null && !under && !air) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
@@ -219,6 +220,7 @@ namespace Twilight.Core
             if (s.drake != null || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
             if (s.sman != null || s.smanBalls.Count > 0 || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
             if (s.bkh != null || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан
+            if (s.gate != null || s.t >= s.gateT) gateSystem(s, dt);   // Ворота заставы
             if (s.hut != null || s.t >= s.hutT) hutSystem(s, dt);   // Избушка на курьих ножках
             if (s.dw != null || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
             if (s.sundew != null || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка

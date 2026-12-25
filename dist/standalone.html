@@ -174,7 +174,7 @@ body{font:16px/1.4 "Rubik",system-ui,sans-serif}
 #evbar span{font:8px/1 "Press Start 2P",monospace;color:var(--ev);text-shadow:1px 1px 0 var(--edge)}
 #evbar div{height:8px;margin:4px auto 0;max-width:160px;background:var(--edge);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ev)}
 #evfill{display:block;height:100%;background:var(--ev)}
-#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.fern{--ev:#8be06a}#evbar.fern.bad{--ev:#ff5a5a}#evbar.salute{--ev:#ffb0d8}#evbar.salute.bird{--ev:#ffb03a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.odd{--ev:#f2eedf}#evbar.odd.sun{--ev:#ffc23c}#evbar.odd.moon{--ev:#8ab4ff}#evbar.giant{--ev:#b8e07a}#evbar.giant.set{--ev:#ffd54a}#evbar.giant.lean{--ev:#ff8a4a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.barkhan{--ev:#ffd488}#evbar.hut{--ev:#ffc86a}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
+#evbar.fork{--ev:#c8d0f0}#evbar.fork.might{--ev:#ff8a6a}#evbar.fork.mend{--ev:#7fe08a}#evbar.fern{--ev:#8be06a}#evbar.fern.bad{--ev:#ff5a5a}#evbar.salute{--ev:#ffb0d8}#evbar.salute.bird{--ev:#ffb03a}#evbar.sword{--ev:#8cf0e0}#evbar.seine{--ev:#ffe2a0}#evbar.belt{--ev:#e0b07a}#evbar.odd{--ev:#f2eedf}#evbar.odd.sun{--ev:#ffc23c}#evbar.odd.moon{--ev:#8ab4ff}#evbar.giant{--ev:#b8e07a}#evbar.giant.set{--ev:#ffd54a}#evbar.giant.lean{--ev:#ff8a4a}#evbar.belt.lost{--ev:#ff9a6a}#evbar.belt.eager{--ev:#ffe08a}#evbar.stare{--ev:#c9a0ff}#evbar.stare.look{--ev:#ffcf5a}#evbar.stare.seen{--ev:#ff7a6a}#evbar.mortar{--ev:#9ff58c}#evbar.blizzard{--ev:#bfe6ff}#evbar.alarm{--ev:#ff9a6a}#evbar.watch{--ev:#ffc04a}#evbar.sail{--ev:#ffe08a}#evbar.barkhan{--ev:#ffd488}#evbar.hut{--ev:#ffc86a}#evbar.gate{--ev:#e8d8b0}#evbar.plough{--ev:#cddcff}#evbar.longshade{--ev:#ffa860}#evbar.rick{--ev:#ffb84a}#evbar.sundew{--ev:#ff8aa4}#evbar.samovar{--ev:#ffc85a}#evbar.drake{--ev:#6fe8d8}#evbar.snowman{--ev:#dff0ff}#evbar.deadtree{--ev:#c8b89a}#evbar.mill{--ev:#d8ccb4}#evbar.pendulum{--ev:#e0705a}#evbar.shaft{--ev:#ffd27a}#evbar.geyser{--ev:#cfe8f2}#evbar.hotspring{--ev:#6fe0d6}#evbar.caravan{--ev:#9fe8d8}#evbar.vein{--ev:#b89cff}#evbar.closing{--ev:#c88cff}#evbar.moon{--ev:#ff5a6a}#evbar.cache{--ev:#ffd54a}#evbar.chalk{--ev:#f2eedf}#evbar.rain{--ev:#ffb347}
 #overlay{position:absolute;inset:0;display:grid;justify-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));background:rgba(12,7,24,.55);overflow-y:auto}
 .panel{width:min(420px,100%);margin:auto;background:var(--stone);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--gold2),inset 0 0 0 6px var(--edge),6px 6px 0 rgba(0,0,0,.45);padding:26px 20px 22px;text-align:center}
 .panel.menu{background:rgba(35,24,64,.92)}
@@ -1489,6 +1489,22 @@ const CONFIG = {
   // run's seed (no s.rng). Not in the finale
   pendulum: { first: 240, every: 170, dist: [28, 40], turn: 0.35, amp: 50, period: 2.6, warn: 2, life: 22, rise: 1, fast: 0.3, r: 7,
               elite: 0.25, boss: 0.05, kb: 150, hurt: 14, far: 300 },
+  // Ворота заставы (maps with `gate`): every `every` s (from `first`) a stretch of the fortress wall, `half` to each side of
+  // its gateway (`open` to each side), `deep` through from its middle, comes up over `rise` s `dist` above or below the hero
+  // (ahead of him if he walks that way, else on the side with fewer foes), up to `side` off to a side. It is solid: walkers
+  // whose way to the hero lies through it turn, from `steer` off, for the gateway or round the nearer end; shots of foes
+  // break on it, the hero's own weapons strike over it. Once he has run through the gateway and is `clear` past its middle,
+  // the dead garrison is after him: `squad` skeletons (and `perMin` more a minute, `most` at most) climb out of the ground in
+  // `climb` s where he came from, `from` off the wall, `abreast` in a row, rows `gap` apart, and for `chase` s run for the
+  // gateway at `run` times their pace, shields up: a weapon's blow does `guard` of itself to them. The portcullis shudders and drops (over `drop` s) as soon as `full` foes are under it (twice as
+  // many in the first `wait` s: the garrison is still on its way), or any at all after `late` s, or empty after `hold` s: the plain ones within `reach` of it are crushed, elites lose `elite` of their health, and whoever is within `boom` lies dazed `daze` s.
+  // It stays down `shut` s (those near it press against the bars rather than go round: `bars` is how much longer a way round
+  // they put up with), rises in `lift` s, and can be dropped again. `need` foes crushed, a chest comes off the tower (`show`
+  // s in the air). After `life` s, or when a guardian walks into it, the wall crumbles over `fall` s: its stones strike the
+  // walkers within `near` of it for `stone` (× their health growth), dazed for `stun` s. Placed by a hash of the run's seed
+  // (no s.rng). Not in the finale
+  gate: { first: 130, every: 165, dist: [54, 64], side: 16, rise: 1.3, half: 58, open: 15, deep: 5, steer: 130, bars: 45, clear: 9, squad: 7, perMin: 0.4, most: 12, climb: 0.5, from: 56, abreast: 3, gap: 10, run: 2.2, chase: 3.2, guard: 0.12, full: 5, wait: 1.3, late: 2.6, hold: 5, drop: 0.16,
+          reach: 14, elite: 0.3, boom: 34, kb: 60, daze: 0.9, shut: 2.4, lift: 0.8, need: 10, show: 0.9, life: 30, fall: 0.9, near: 14, stone: 14, stun: 1.2, far: 260 },
   // Песчаная ладья (maps with `sail`): every `every` s (from `first`) the wind beaches a sand yacht `dist` from the hero; it
   // waits `wait` s. A hero whose feet come within `board` of it steps aboard, and for `ride` s it carries him at `speed`
   // (filling its sail over `hoist` s): it keeps its course and turns toward the stick at `turn` rad/s; it cannot stop and
@@ -3251,7 +3267,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan', 'hut'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan', 'hut'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
@@ -3283,8 +3299,8 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Каменная тура ездит только прямо и давит всех на своей линии. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов.',
-    cost: 500, unlockAt: 840, alarm: true, watch: true, mill: true, pendulum: true,
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Каменная тура ездит только прямо и давит всех на своей линии. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов. Встретятся старые ворота, пробеги в них: решётка рухнет прямо на погоню.',
+    cost: 500, unlockAt: 840, alarm: true, watch: true, mill: true, pendulum: true, gate: true,
     roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict', 'arbalist', 'castle'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
@@ -3704,6 +3720,7 @@ const TIPS = {
   rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
+  gate:   { run: true, text: 'Ворота заставы! Пробеги в них, и следом из земли бросится мёртвый караул со щитами: оружие его почти не берёт. Стой за воротами, и решётка рухнет прямо на погоню. Стена держит пешую толпу и чужие стрелы, а твоё оружие бьёт поверх неё' },
   altar:  { run: true, text: 'Постой на алтаре и дай обет: победи сколько велено, пока не вышло время, и получишь сундук' },
   choice: { panel: true, text: 'Слотов 4 под оружие и 4 под предметы. Подпись внизу карточки подскажет, как оружие переродится. Не нравятся карточки? Переброс сдаст новые, Изгнание уберёт одну до конца забега' },
   chest:  { panel: true, text: 'Эволюция: оружие на максимуме + предмет из подписи. Тогда сундук предложит перерождение' },
@@ -3815,6 +3832,7 @@ const ACHIEVEMENTS = {
   alarmReap: { name: 'Под набат',        text: 'Победи 250 врагов за один набат',          stat: 'alarmBest',  goal: 250,  gold: 150, maps: ['ruins'] },
   tideDry:   { name: 'Сухие ноги',       text: 'Переживи за один забег три прилива и ни разу не ступи в трясину, пока прилив идёт', stat: 'tidesDry', goal: 3, gold: 150, maps: ['marsh'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
+  gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },
   hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },
   duneSong:  { name: 'Голос песков',     text: 'Открой под барханами два сундука за один забег', stat: 'bkhRich', goal: 2, gold: 150, maps: ['dunes'] },
   avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150, maps: ['pass'] },
@@ -11926,6 +11944,100 @@ function mkPendBlade(v) {
   return PF.outline(p, { ink: '#120c0e' });
 }
 
+// Ворота заставы (maps with `gate`): a stretch of the fortress wall with its gate tower, seen from the south, its foot on
+// the lower edge. The gateway is see-through. Frame 1: cracked through, soon to crumble. GATE: where things are in it, px
+const GATE = { w: 206, h: 78, cx: 103, wall: 98, open: 25, arch: 38, tower: 41, face: 27, walk: 11, top: 58 };
+const GATEST = ['#211c29', '#453f4b', '#6e6770', '#9a9190', '#c4b9a8', '#e6dcc2'];
+function mkGateWall(v) {
+  const G = GATE, T = GATEST, p = PF.create(G.w, G.h), base = G.h - 2, rnd = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
+  // a face of coursed stone: x from a to b, y from t down to u; `own` picks the stones' jitter
+  const face = (a, b, t, u, own, hide) => {
+    for (let y = t; y < u; y++) {
+      const c = Math.floor((base - y) / 6), yy = (base - y) % 6, off = Math.floor(rnd(c, own) * 9);
+      for (let x = a; x < b; x++) {
+        if (hide && hide(x, y)) continue;
+        const k = Math.floor((x + off + 400) / 11), xx = (x + off + 400) % 11, j = rnd(k, c + own * 7);
+        let s = 2.6 + j * 1.1 + (yy === 5 ? 0.9 : 0) + (xx === 0 ? 0.4 : 0) - (y - t) / (u - t) * 0.5;   // each stone its own shade, lit along its upper edge
+        if (yy === 0 || xx === 10) s = 1.1;   // mortar
+        else if (j > 0.9 && (x + y) % 3 === 0) s -= 1;   // a pitted one
+        if (y > u - 6) s -= (y - u + 6) * 0.16;
+        PF.px(p, x, y, T[Math.max(0, Math.min(5, Math.round(s + ((x + y) % 2 ? 0.18 : -0.18))))]);
+      }
+    }
+  };
+  const slab = (a, b, t, u, lit) => { for (let y = t; y < u; y++) for (let x = a; x < b; x++) PF.px(p, x, y, T[Math.max(0, Math.min(5, Math.round(lit - (y === u - 1 ? 1.4 : 0) + (rnd(x >> 2, y >> 1) - 0.5) * 0.8)))]); };
+  const merlon = (x, y, w, h) => { slab(x, x + w, y, y + 3, 4.8); for (let j = y + 3; j < y + h; j++) for (let i = x; i < x + w; i++) PF.px(p, i, j, T[i === x ? 4 : i === x + w - 1 ? 1 : 3 - (j === y + h - 1 ? 1 : 0)]); };
+  // the wings: broken off in steps at their outer ends
+  for (const sd of [-1, 1]) {
+    const x0 = sd < 0 ? G.cx - G.wall : G.cx + G.tower, x1 = sd < 0 ? G.cx - G.tower : G.cx + G.wall, far = x => sd < 0 ? x - x0 : x1 - 1 - x;
+    const step = x => far(x) < 5 ? 15 : far(x) < 11 ? 9 : far(x) < 18 ? 4 : 0, top = base - G.face - G.walk;
+    for (let x = x0; x < x1; x++) for (let y = top + step(x); y < base - G.face + step(x); y++) {   // the walk along its top
+      const e = y - top - step(x);
+      PF.px(p, x, y, T[e === 0 ? 2 : (x + 200 + (e >> 2) * 5) % 13 === 0 || e % 4 === 3 ? 2 : 4 - (rnd(x >> 3, (e >> 2) + 3) > 0.6 ? 1 : 0)]);
+    }
+    face(x0, x1, base - G.face, base, sd + 2, (x, y) => y < base - G.face + step(x));
+    for (let i = 0; i < 4; i++) { const x = sd < 0 ? x0 + 19 + i * 10 : x1 - 26 - i * 10; if (!(sd > 0 && i === 2)) merlon(x, base - G.face - 5, 7, 8); }   // the near battlements, one missing
+  }
+  // the gate tower
+  const a = G.cx - G.tower, b = G.cx + G.tower, tt = base - G.top, spring = base - G.arch + 14, ow = G.open + 0.5;
+  const hole = (x, y) => { const dx = Math.abs(x + 0.5 - G.cx), up = spring - y; return dx < ow && (up <= 0 || (dx / ow) ** 2 + (up / 14.5) ** 2 < 1); };
+  for (let y = tt - 9; y < tt; y++) for (let x = a - 2; x < b + 2; x++) PF.px(p, x, y, T[y === tt - 9 ? 2 : x < a || x > b ? 2 : 1 + (rnd(x >> 2, y) > 0.7 ? 1 : 0)]);   // its roof, in the shade of the battlements
+  for (let i = 0; i < 7; i++) slab(a + 1 + i * 12, a + 8 + i * 12, tt - 13, tt - 8, 3);
+  face(a, b, tt, base, 9, hole);
+  slab(a - 2, b + 2, tt - 1, tt + 3, 4.6);   // the string course
+  for (let i = 0; i < 7; i++) merlon(a - 2 + i * 13, tt - 9, 8, 9);
+  // voussoirs round the arch, a keystone with the tower of the banner on it
+  for (let y = base - G.arch - 6; y < base; y++) for (let x = G.cx - 32; x < G.cx + 32; x++) {
+    if (hole(x, y)) continue;
+    const dx = x + 0.5 - G.cx, up = spring - y, r = up <= 0 ? Math.abs(dx) / ow : Math.hypot(dx / ow, up / 14.5);
+    if (r >= 1 + 5 / 20 || (up <= 0 && Math.abs(dx) > ow + 4.5)) continue;
+    const k = up <= 0 ? Math.floor(-up / 7) + 20 : Math.floor((Math.atan2(up / 14.5, dx / ow) + 0.12) / 0.29), e = up <= 0 ? (-up % 7 < 1) : ((Math.atan2(up / 14.5, dx / ow) + 0.12) / 0.29) % 1 < 0.12;
+    PF.px(p, x, y, T[e ? 1 : r < 1.06 ? 2 : 4 + (k % 2 ? 1 : 0) - (dx > 8 ? 1 : 0)]);
+  }
+  for (let y = 0; y < 11; y++) for (let x = -4 + (y > 5 ? 1 : 0); x <= 4 - (y > 5 ? 1 : 0); x++) PF.px(p, G.cx + x, base - G.arch - 8 + y, T[y === 0 || x < -2 ? 5 : x > 2 ? 2 : 4]);
+  for (const [x, y] of [[-2, 2], [0, 2], [2, 2], [-2, 3], [-1, 3], [0, 3], [1, 3], [2, 3], [-1, 4], [0, 4], [1, 4], [-1, 5], [1, 5], [0, 5], [-1, 6], [0, 6], [1, 6], [-2, 7], [-1, 7], [0, 7], [1, 7], [2, 7]]) PF.px(p, G.cx + x, base - G.arch - 8 + y, '#8a2a2c');
+  // two torn banners of the garrison, an iron ring for a torch over each
+  for (const sd of [-1, 1]) {
+    const x0 = G.cx + sd * 34 - 5, y0 = base - 41, C = ['#3e1018', '#6e1a22', '#9c2a2c', '#c84a3c'];
+    PF.line(p, x0 - 1, y0 - 1, x0 + 11, y0 - 1, '#2a1a14');
+    for (let x = 0; x < 11; x++) { const len = [19, 22, 21, 24, 23, 17, 22, 25, 23, 24, 20][(x + (sd > 0 ? 4 : 0)) % 11]; for (let y = 0; y < len; y++) PF.px(p, x0 + x, y0 + y, C[Math.max(0, Math.min(3, (x === 0 ? 3 : x > 8 ? 1 : 2) - (y > len - 3 ? 1 : 0) + ((x + (y >> 2)) % 5 === 0 ? -1 : 0)))]); }
+    for (const [x, y] of [[3, 6], [5, 6], [7, 6], [3, 7], [4, 7], [5, 7], [6, 7], [7, 7], [4, 8], [5, 8], [6, 8], [4, 9], [5, 9], [6, 9], [4, 10], [6, 10], [4, 11], [5, 11], [6, 11], [3, 12], [4, 12], [5, 12], [6, 12], [7, 12]]) PF.px(p, x0 + x, y0 + y, '#e8dcc0');
+  }
+  // arrow slits in the wings, moss at the foot
+  for (const x of [-72, -56, 56, 72]) for (let y = 0; y < 11; y++) { PF.px(p, G.cx + x, base - 20 + y, T[0]); PF.px(p, G.cx + x + 1, base - 20 + y, '#15111c'); if (y === 5) { PF.px(p, G.cx + x - 1, base - 15, T[0]); PF.px(p, G.cx + x + 2, base - 15, T[0]); } PF.px(p, G.cx + x + 2, base - 20 + y, y === 5 ? T[0] : T[4]); }
+  for (let x = G.cx - G.wall; x < G.cx + G.wall; x++) { const n = Math.floor(rnd(x >> 2, 77) * 5) - 1; for (let y = 0; y < n; y++) if (PF.get(p, x, base - 1 - y)) PF.px(p, x, base - 1 - y, (x + y) % 3 === 0 ? '#5d7a3c' : y === n - 1 ? '#7f9a4e' : '#46602f'); }
+  if (v) for (const [x, y, n, w] of [[-80, 24, 22, 1], [-50, 30, 26, -1], [-33, 54, 40, 1], [33, 50, 44, -1], [54, 30, 26, 1], [84, 20, 18, -1], [0, 56, 12, 1]]) {   // cracks
+    let q = G.cx + x; for (let i = 0; i < n; i++) { if (i % 3 !== 2) q += (rnd(i, x + 90) > 0.45 ? 1 : -1) * w; for (const [c, o] of [[T[0], 0], ['#0f0c14', 1]]) if (PF.get(p, q + o, base - y + i)) PF.px(p, q + o, base - y + i, c); }
+  }
+  return PF.outline(p, { ink: '#140e1c' });
+}
+// the portcullis: oak and iron, spikes below; its lower edge is where the spikes end
+function mkGrate() {
+  const w = 54, h = 40, p = PF.create(w, h), I = ['#17131c', '#3a3440', '#6a6470', '#a8a4ae'];
+  for (let i = 0; i < 6; i++) { const x = 2 + i * 9; for (let y = 0; y < h - 7; y++) for (let j = 0; j < 4; j++) PF.px(p, x + j, y, I[j === 0 ? 2 : j === 3 ? 0 : 1 + (j === 1 && y % 8 < 2 ? 2 : 0)]); for (let y = 0; y < 6; y++) for (let j = Math.floor(y / 3); j < 4 - Math.floor((y + 1) / 3); j++) PF.px(p, x + j, h - 7 + y, y > 3 ? '#e8e8f0' : I[3 - (j > 1 ? 1 : 0)]); }
+  for (const y of [4, 14, 24]) for (let x = 1; x < w - 2; x++) for (let j = 0; j < 4; j++) PF.px(p, x, y + j, (x - 2) % 9 === 1 && (j === 1 || j === 2) ? (j === 1 ? '#f0e0b0' : '#a07838') : ['#8a5a34', '#6a4228', '#4c2e1e', '#2c1a14'][j]);
+  return PF.outline(p, { ink: '#0c0810' });
+}
+function mkGateFire(f) {   // a torch on the tower
+  const p = PF.create(13, 22), s = [0, 1, 0, -1][f], u = [0, 1, 2, 1][f];
+  PF.line(p, 5, 14, 5, 21, '#4a2c1a'); PF.line(p, 6, 14, 6, 21, '#7a4c2a'); PF.line(p, 3, 14, 8, 14, '#2c2630'); PF.line(p, 4, 15, 7, 15, '#5a5460');
+  PF.ellipse(p, 6 + s * 0.3, 9 - u * 0.4, 4.2, 5 + u * 0.4, ['#c83a14', '#f0761e', '#ffb03a'], { rim: false }); PF.line(p, 6 + s, 1 + (2 - u), 6, 6, '#f0761e'); PF.line(p, 5 + s, 3 + (2 - u), 5, 7, '#ffb03a');
+  PF.ellipse(p, 6 + s * 0.2, 11, 2.4, 3, ['#ffc84a', '#ffe88a', '#fffbe0'], { rim: false });
+  return p;
+}
+function mkGateShield(f) {   // the garrison's shield: its banner's red, the pale tower; frame 1 catches the light
+  const p = PF.create(13, 15), C = ['#4a1218', '#7c2024', '#a83430', '#d05a48'];
+  for (let y = 0; y < 13; y++) { const w = y < 7 ? 5 : 5 - (y - 6) * 0.8; for (let x = -5; x <= 5; x++) if (Math.abs(x) <= w) { const rim = Math.abs(x) > w - 1 || y === 0; PF.px(p, 6 + x, 1 + y, rim ? (x < 0 || y === 0 ? '#d8d4dc' : '#77727e') : f && Math.abs(x + 4 - y * 0.8) < 1.2 ? '#ffe8d8' : C[x < -1 ? 3 : x < 2 ? 2 : 1]); } }
+  for (const [x, y] of [[-2, 3], [0, 3], [2, 3], [-2, 4], [-1, 4], [0, 4], [1, 4], [2, 4], [-1, 5], [0, 5], [1, 5], [-1, 6], [0, 6], [1, 6], [-1, 7], [0, 7], [1, 7], [-2, 8], [-1, 8], [0, 8], [1, 8], [2, 8]]) PF.px(p, 6 + x, 1 + y, '#f0e6cc');
+  return PF.outline(p, { ink: '#140a10' });
+}
+function mkGateIcon() {   // for the bestiary and the achievement: the tower and its gateway, the portcullis half down
+  const p = PF.create(90, 74), g = mkGateWall(0), r = mkGrate();
+  for (let y = 0; y < 26; y++) for (let x = 0; x < r.w; x++) { const c = PF.get(r, x, y + 14); if (c) PF.px(p, x + 18, 34 + y, c); }
+  for (let y = 0; y < 74; y++) for (let x = 0; x < 90; x++) { const c = PF.get(g, x + GATE.cx - 45, y + 4); if (c) PF.px(p, x, y, c); }
+  return p;
+}
+
 function mkMillstone(v) {
   const p = PF.create(36, 35), cx = 17, cy = 16.5, Rr = 15;
   PF.fill(p, cx - Rr, cy - Rr, cx + Rr + 3, cy + Rr + 3, (x, y) => Math.hypot(x - cx - 1.8, y - cy - 1.5) <= Rr ? [0.5, 0.6, 0.5] : null, GRANITE.slice(0, 3), { rim: false });   // the tread
@@ -13678,6 +13790,11 @@ const SPRITES = {
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
   millstone: { n: 4, make: v => mkMillstone(v) },
   pendBlade: { n: 2, make: v => mkPendBlade(v) },
+  gatewall:  { n: 2, make: mkGateWall },   // Ворота заставы: the wall and its tower, cracked; the portcullis; a torch; its picture
+  grate:     { n: 1, make: mkGrate },
+  gatefire:  { n: 4, make: mkGateFire },
+  gateshield: { n: 2, make: mkGateShield },
+  gateIcon:  { n: 1, make: mkGateIcon },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
   blower: { n: 4, make: f => mkBlower(f) },
@@ -14141,6 +14258,7 @@ function createGame(seed, opts = {}) {
     cuckT: CONFIG.hero.cuckoo.first, cuckLeft: 0, cuckBeat: 0, cuckRush: 0, cuckTk: 0, cuckAt: -1e9, cuckN: 0, cuckCalls: 0,   // Часы с кукушкой: s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
     hornN: 0, hornAt: -1e9, hornBlows: 0, hornFoes: 0, hornFrights: 0, hornBest: 0,   // Охотничий рог: foes of this streak since the horn last sounded, when it last sounded, how often it sounded, foes it threw back, foes it scared off, most in one blow
     dwT: 1e9, dw: null, dwN: 0, dwHits: 0, dwFelled: 0, dwCrushed: 0, dwKills: 0, dwHero: 0, dwGone: 0, dwBest: 0,   // Сухостой: the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+    gateT: 1e9, gate: null, gateN: 0, gateRuns: 0, gateSlams: 0, gateCrushed: 0, gateKills: 0, gateBest: 0, gateRich: 0, gateLost: 0, gateBreach: 0, gateShots: 0, gateStones: 0, gateSndT: -9,   // Ворота заставы: the next, the one now, how many stood, the hero's runs through, drops of the portcullis, foes under it, felled by it, the most at once, chests, never run through, broken by a guardian, shots stopped, foes struck by the falling stones, when a shot was last heard on it
     hutT: 1e9, hut: null, hutN: 0, hutSat: 0, hutLost: 0, hutTrod: 0, hutKicks: 0, hutThumps: 0, hutKills: 0, hutPies: 0, hutBest: 0,   // Избушка на курьих ножках: the next, the one now, how many came, how many he got before the door of, how many left unfaced; foes trodden on, kicked, struck by the thump, felled; pies eaten, the most foes one has kicked
     bkhT: 1e9, bkh: null, bkhN: 0, bkhCuts: 0, bkhHits: 0, bkhKills: 0, bkhBest: 0, bkhGot: 0, bkhWhole: 0, bkhRich: 0, bkhLost: 0,   // Бархан: the next, the one now, how many came, pieces of crest brought down, blows dealt, foes felled, most felled by one, foes struck, whole crests down, chests, blown away
     smanT: 1e9, sman: null, smanBalls: [], smanN: 0, smanRolled: 0, smanUp: 0, smanBig: 0, smanLost: 0, smanShots: 0, smanYeti: 0, smanNudge: 0, smanThrows: 0, smanHits: 0, smanKills: 0, smanSpoilt: 0, smanBest: 0,   // Снеговик: the next, the ball or the snowman, his snowballs in flight; how many lay, how far rolled, stood up, of them full size, left; shots buried, yetis' balls stuck on, foes shoved; thrown, struck, felled, casters put off, the most felled by one
@@ -14214,6 +14332,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].watch) s.watchT = CONFIG.watch.first;
   if (MAPS[s.mapId].mill) s.millT = CONFIG.mill.first;
   if (MAPS[s.mapId].pendulum) s.pendT = CONFIG.pendulum.first;
+  if (MAPS[s.mapId].gate) s.gateT = CONFIG.gate.first;
   if (MAPS[s.mapId].sail) s.sailT = CONFIG.sail.first;
   if (MAPS[s.mapId].caravan) s.caravanT = CONFIG.caravan.first;
   if (MAPS[s.mapId].plough) s.ploughT = CONFIG.plough.first;
@@ -14532,6 +14651,7 @@ function stepGame(s, dt, input) {
     }
     h.x += vx * dt + (s.wind || 0) * CONFIG.blizzard.push * dt + s.leanX * CONFIG.giant.hero * dt; h.y += vy * dt + s.leanY * CONFIG.giant.hero * dt;   // Метель blows the hero along
   } else if (grip) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
+  if (s.gate && !under && !air) gatePush(s, h, CONFIG.bog.foot, h.r, dt);   // Ворота заставы: solid wall, not even a dash goes through it
   if (s.hut && !under && !air && !riding) hutPush(s, h, CONFIG.bog.foot, h.r, dt);   // Избушка на курьих ножках: round it, not through it
   if (s.mounds.length && !under && !air && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
   if (s.vein && !under && !air) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
@@ -14607,6 +14727,7 @@ function stepGame(s, dt, input) {
   if (s.drake || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
   if (s.sman || s.smanBalls.length || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
   if (s.bkh || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан
+  if (s.gate || s.t >= s.gateT) gateSystem(s, dt);   // Ворота заставы
   if (s.hut || s.t >= s.hutT) hutSystem(s, dt);   // Избушка на курьих ножках
   if (s.dw || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
   if (s.sundew || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
@@ -16243,6 +16364,7 @@ function enemySystem(s, dt) {
       * (e.surgeT > 0 ? e.surge : e.hushT > 0 ? CONFIG.elite.traits.tabor.still : 1)   // Элита с бубном: bounding on its beat, or holding still before it
       * (e.rileT > 0 ? CONFIG.giant.mad : 1)   // «Спящий великан»: up again after the tumble, and angry
       * (e.hotT > 0 ? CONFIG.odd.rush : 1)   // «Чёт и нечет»: its heels are on fire
+      * (e.gateT > 0 ? CONFIG.gate.run : 1)   // Ворота заставы: the garrison at the double
       * (e.huskHp > 0 ? CONFIG.elite.traits.matry.trot : 1)   // Элита-матрёшка: a foe in one of her shells
       * (e.trait === 'toy' ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
@@ -16258,6 +16380,7 @@ function enemySystem(s, dt) {
     if (e.surgeT > 0) e.surgeT -= dt;
     if (e.rileT > 0) e.rileT -= dt;
     if (e.hotT > 0) e.hotT -= dt;
+    if (e.gateT > 0) e.gateT -= dt;
     let vx = dx / d * spd, vy = dy / d * spd;
     const lure = lureOf(s, e, def, lures);
     if (lure) {   // turned aside towards the glowing rune
@@ -16493,6 +16616,7 @@ function enemySystem(s, dt) {
         e.state = 'windup'; e.stateT = C.windup; e.cdx = dx / d; e.cdy = dy / d;
       }
     }
+    if (s.gate && !lure && !def.float && !def.wobble && !def.ghost && !e.boss && !def.rank && !(e.fearT > 0) && !e.lost && !e.thrall && !(def.charge && e.state === 'dash')) [vx, vy] = gateWay(s, e, vx, vy);   // Ворота заставы: for the gateway, or round the wall
     e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
     e.kbx *= 0.86; e.kby *= 0.86;
     if (s.stats.shove > 0 && !e.boss && !e.dead && e.kbx * e.kbx + e.kby * e.kby > CONFIG.hero.paw.min * CONFIG.hero.paw.min) {   // Медвежья лапа
@@ -16518,6 +16642,7 @@ function enemySystem(s, dt) {
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
       }
     }
+    if (s.gate && !def.float && !def.wobble && !def.ghost && !e.prop) gateFoe(s, e, def, dt);   // Ворота заставы
     if (s.hut && !def.float && !def.wobble && !def.ghost && !e.boss) hutPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // Избушка на курьих ножках
     if (s.mounds.length && !def.float && !def.wobble && !def.ghost && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
@@ -18081,6 +18206,138 @@ function pendSystem(s, dt) {
       s.events.push('pendhurt');
     }
   }
+}
+
+// Ворота заставы (maps with `gate`): `s.gate` {n, x, y (the middle of the gateway on the ground), st: 'up', 'stand', 'fall', stT, gs: what
+// the portcullis does ('open', 'arm' it shudders, 'drop', 'shut', 'lift'), gt, side: which side of the wall the hero is on (-1
+// above it), into: he is in the gateway, runs, got: foes crushed, jolt: seconds since it struck, prize: the chest off the tower, seed}
+const gateShut = k => k.gs === 'shut' || (k.gs === 'lift' && k.gt < CONFIG.gate.lift * 0.6);
+const gateDown = k => k.st === 'fall' && k.stT > CONFIG.gate.fall * 0.6;   // a heap by now: it stops nobody
+// keeps `o` (its feet `foot` below its middle, `pad` across) out of the wall, by the shortest way; true if it leant on it
+function gatePush(s, o, foot, pad, dt) {
+  const k = s.gate, C = CONFIG.gate;
+  if (gateDown(k)) return false;
+  const dx = o.x - k.x, dy = o.y + foot - k.y, ax = Math.abs(dx), py = C.deep + pad - Math.abs(dy), px = C.half + pad - ax;
+  if (py <= 0 || px <= 0) return false;
+  const pin = gateShut(k) ? 1e9 : ax - C.open + pad;   // how far it is into the gatepost
+  if (pin <= 0) return false;   // in the gateway
+  const m = k.st === 'up' ? 130 * dt : 1e9;   // coming up, the wall nudges them aside
+  if (pin < py && pin < px) o.x -= (dx < 0 ? -1 : 1) * Math.min(pin, m);
+  else if (px < py) o.x += (dx < 0 ? -1 : 1) * Math.min(px, m);
+  else o.y += (dy < 0 ? -1 : 1) * Math.min(py, m);
+  return true;
+}
+function gateFoe(s, e, def, dt) {
+  const k = s.gate, C = CONFIG.gate;
+  if (e.boss) {   // no wall holds a guardian: it comes down where he walks into it
+    if (k.st === 'stand' && Math.abs(e.x - k.x) < C.half + e.r * 0.6 && Math.abs(e.y + e.r * 0.6 - k.y) < C.deep + e.r * 0.6) { s.gateBreach++; gateFall(s, k); s.events.push('gatebreach'); }
+    return;
+  }
+  if (!gatePush(s, e, e.r * 0.6, e.r * 0.6, dt)) return;
+  if (def.rank && e.state === 'rankrun') castleJam(s, e, def.rank);   // a stone tower on its line runs into it
+  else if (def.charge && e.state === 'dash') { e.state = 'rest'; e.stateT = def.charge.rest; e.dazeT = Math.max(e.dazeT || 0, C.daze); addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: 5, t: 0, life: 0.4 }); s.events.push('gatebonk'); }   // a boar at the charge too
+}
+// a walker whose way to the hero lies through the wall: for the gateway, or round one of its ends, whichever is shorter
+function gateWay(s, e, vx, vy) {
+  const k = s.gate, C = CONFIG.gate, h = s.hero, dy = e.y + e.r * 0.6 - k.y, hy = h.y + CONFIG.bog.foot - k.y;
+  if (dy * hy >= 0 || vy * dy >= 0 || Math.abs(dy) > C.steer || k.st === 'fall') return [vx, vy];
+  const dx = e.x - k.x, hx = h.x - k.x, cx = dx + (hx - dx) * dy / (dy - hy), shut = gateShut(k), w = C.open - e.r * 0.6;
+  if (Math.abs(cx) > C.half + e.r || (!shut && Math.abs(cx) < w && Math.abs(dx) < w)) return [vx, vy];   // clear of it already
+  const out = C.half + e.r + 3, gx = Math.max(-w, Math.min(w, dx));
+  const a = e.gateT > 0 && !shut ? 0 : Math.hypot(gx - dx, dy) + Math.hypot(hx - gx, hy) + (shut ? C.bars : 0), b = Math.hypot(-out - dx, dy) + Math.hypot(hx + out, hy), c = Math.hypot(out - dx, dy) + Math.hypot(hx - out, hy);
+  const ux = (a <= b && a <= c ? gx : b < c ? -out : out) - dx, ul = Math.hypot(ux, dy) || 1, v = Math.hypot(vx, vy);
+  return [ux / ul * v, -dy / ul * v];
+}
+function gateStops(s, z) {   // a foe's shot against the wall (or the bars)
+  const k = s.gate, C = CONFIG.gate, fy = z.y + CONFIG.bog.foot, ax = Math.abs(z.x - k.x);
+  if (k.st !== 'stand' || Math.abs(fy - k.y) > C.deep + 1 || ax > C.half || (!gateShut(k) && ax < C.open - z.r)) return false;
+  z.dead = true; s.gateShots++;
+  addFx(s, { type: 'gatechip', x: z.x, y: z.y, a: Math.atan2(-z.vy, -z.vx), t: 0, life: 0.35 });
+  if (inSight(s, z) && !(s.t - s.gateSndT < 0.12)) { s.gateSndT = s.t; s.events.push('gatechip'); }
+  return true;
+}
+function gateFall(s, k) {   // it begins to crumble
+  if (!k.runs) s.gateLost++;
+  k.st = 'fall'; k.stT = 0;
+}
+function gateSlam(s, k) {
+  const C = CONFIG.gate, src = s.dmgSrc, near = []; let n = 0;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  forEnemiesNear(s, k.x, k.y, C.boom + 8, e => { const D = ENEMIES[e.type]; if (smanPrey(e) && !e.boss && !D.float && !D.ghost && !D.wobble) near.push(e); });
+  for (const e of near) {
+    if (e.dead) continue;
+    const dx = e.x - k.x, dy = e.y + e.r * 0.6 - k.y, d = Math.hypot(dx, dy) || 1, sy = dy < 0 ? -1 : 1;
+    if (Math.abs(dx) < C.open + e.r * 0.3 && Math.abs(dy) < C.reach) {
+      n++; s.gateCrushed++;
+      damageEnemy(s, e, e.elite ? e.maxHp * C.elite : e.hp * 2 + 50, 0, sy, C.kb);
+      if (e.dead) { if (!e.illusion) s.gateKills++; continue; }
+    } else if (d > C.boom + e.r * 0.5) continue;
+    e.dazeT = Math.max(e.dazeT || 0, C.daze * (e.elite ? 0.5 : 1)); e.kby += sy * C.kb * 0.5;
+  }
+  s.dmgSrc = src;
+  k.gs = 'shut'; k.gt = 0; k.jolt = 0; k.got += n; s.gateSlams++; s.gateBest = Math.max(s.gateBest, n);
+  addFx(s, { type: 'gateslam', x: k.x, y: k.y, r: C.boom, n, t: 0, life: 0.7 });
+  s.events.push(n ? 'gateslam' : 'gateshut');
+  if (k.got >= C.need && !k.rich) {   // the garrison's chest comes off the tower, on his side
+    k.rich = true; s.gateRich++;
+    k.prize = { x: k.x + (s.hero.x < k.x ? -1 : 1) * (C.open + 9), y: k.y + k.side * 20 - CONFIG.bog.foot, t: 0 };
+    s.events.push('gatechest');
+  }
+}
+function gateChase(s, k) {   // the dead garrison climbs out of the ground in rows on the side he came from, and runs for the gateway
+  const C = CONFIG.gate, n = Math.min(C.most, Math.floor(C.squad + C.perMin * s.t / 60));
+  for (let i = 0; i < n; i++) {
+    const e = spawnEnemy(s, 'skeleton', k.x + (i % C.abreast - (C.abreast - 1) / 2) * C.gap, k.y - k.side * (C.from + Math.floor(i / C.abreast) * C.gap) - 3);
+    e.riseT = e.riseMax = C.climb; e.gateN = k.n; e.gateT = C.chase;
+  }
+}
+function gateSystem(s, dt) {
+  const C = CONFIG.gate, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.gate && s.t >= s.gateT) {
+    s.gateT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const n = ++s.gateN, u = j => bogHash(s.bogSeed, 5800 + n, j), d = C.dist[0] + u(2) * (C.dist[1] - C.dist[0]);
+    let more = 0;   // walkers below him over walkers above him
+    for (const e of s.enemies) if (!e.dead && !e.prop && Math.abs(e.x - h.x) < 90 && Math.abs(e.y - h.y) < 120) more += e.y > h.y ? 1 : -1;
+    let way = h.moving && Math.abs(h.dirY) > 0.4 ? h.dirY : more || u(1) - 0.5; way = way < 0 ? -1 : 1;
+    if (!(h.moving && Math.abs(h.dirY) > 0.4) && more) way = -way;
+    const x = h.x + (u(3) - 0.5) * 2 * C.side;
+    if (s.watch && Math.abs(s.watch.x - x) < C.half + 14 && Math.abs(s.watch.y - (h.y + foot + way * d)) < 26) way = -way;   // not over the watch fire
+    s.gate = { n, x, y: h.y + foot + way * d, st: 'up', stT: 0, gs: 'open', gt: 0, side: -way, into: false, runs: 0, got: 0, rich: false, jolt: 9, prize: null, seed: u(0) };
+    s.events.push('gateup');
+  }
+  const k = s.gate;
+  if (!k) return;
+  k.stT += dt; k.gt += dt; k.jolt += dt;
+  if (k.prize && (k.prize.t += dt) >= C.show) { s.pickups.push({ kind: 'chest', x: k.prize.x, y: k.prize.y }); k.prize = null; }
+  if (k.st === 'up') { if (k.stT >= C.rise) { k.st = 'stand'; k.stT = 0; s.events.push('gatestand'); } return; }
+  if (k.st === 'fall') {
+    if (k.stT >= C.fall * 0.5 && k.stT - dt < C.fall * 0.5) {   // the stones come down on whoever hugs the wall
+      const src = s.dmgSrc, near = []; s.dmgSrc = null;
+      forEnemiesNear(s, k.x, k.y, C.half + C.near + 8, e => { if (smanPrey(e) && !e.boss && Math.abs(e.x - k.x) < C.half + C.near * 0.5 && Math.abs(e.y + e.r * 0.6 - k.y) < C.near + e.r * 0.6) near.push(e); });
+      for (const e of near) if (!e.dead) {
+        s.gateStones++; damageEnemy(s, e, C.stone * enemyHpMul(s) * (e.elite ? 0.6 : 1), 0, e.y < k.y ? -1 : 1, C.kb);
+        if (!e.dead) e.dazeT = Math.max(e.dazeT || 0, C.stun * (e.elite ? 0.5 : 1));
+      }
+      s.dmgSrc = src; s.events.push('gatefall');
+    }
+    if (k.stT >= C.fall && !k.prize) s.gate = null;
+    return;
+  }
+  const dx = h.x - k.x, dy = h.y + foot - k.y, side = dy < 0 ? -1 : 1, away = Math.hypot(dx, dy) > C.far;
+  if (away || (k.stT >= C.life && (k.gs === 'open' || k.gs === 'shut'))) { gateFall(s, k); if (!away) s.events.push('gatecrumble'); return; }
+  if (Math.abs(dy) < C.deep + 2 && Math.abs(dx) < C.open) k.into = true;   // the hero in the gateway
+  else if (Math.abs(dy) >= C.clear || Math.abs(dx) > C.open + 6) {
+    if (k.into && side !== k.side && k.gs === 'open') { k.gs = 'arm'; k.gt = 0; k.runs++; s.gateRuns++; k.side = side; gateChase(s, k); s.events.push('gatearm'); }   // through it: the garrison is after him, the old chain gives
+    k.into = false; k.side = side;
+  }
+  if (k.gs === 'arm') {
+    let n = 0;
+    forEnemiesNear(s, k.x, k.y, C.open + 10, e => { const D = ENEMIES[e.type]; if (smanPrey(e) && !D.float && !D.ghost && !D.wobble && Math.abs(e.x - k.x) < C.open && Math.abs(e.y + e.r * 0.6 - k.y) < C.reach) n++; });
+    if ((n >= (k.gt < C.wait ? C.full * 2 : k.gt < C.late ? C.full : 1) || k.gt >= C.hold) && !k.into) { k.gs = 'drop'; k.gt = 0; }
+  } else if (k.gs === 'drop') { if (k.gt >= C.drop) gateSlam(s, k); }
+  else if (k.gs === 'shut') { if (k.gt >= C.shut) { k.gs = 'lift'; k.gt = 0; s.events.push('gatelift'); } }
+  else if (k.gs === 'lift' && k.gt >= C.lift) { k.gs = 'open'; k.gt = 0; }
 }
 
 // Обережная борозда (maps with `plough`): a ghost plough stands in the rye near the hero; taking its handles, he drags it
@@ -22019,7 +22276,7 @@ function hazardSystem(s, dt) {
     if (z.kind === 'meteor') { if (z.t >= z.life) { z.dead = true; meteorLand(s, z); } continue; }   // still falling
     if (z.kind === 'snowball') { if (!(s.sman && smanCatch(s, z))) rollSnowball(s, z); continue; }
     if (z.kind === 'hook') { hookStep(s, z, dt); continue; }
-    if (z.kind === 'quarrel') { quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
+    if (z.kind === 'quarrel') { if (s.gate && gateStops(s, z)) continue; quarrelStep(s, z, dt); continue; }   // Самострельщик's quarrel, through everyone on its line
     if (z.kind === 'sun') { sunStep(s, z, dt); continue; }   // Солнцелов's spot of sunlight, creeping after the hero
     if (z.kind === 'jet') { jetStep(s, z, dt); continue; }   // Горнодув's jet of flame, sweeping its fan
     if (z.kind === 'roots') { rootsStep(s, z); if (z.t >= z.life) z.dead = true; continue; }
@@ -22036,6 +22293,7 @@ function hazardSystem(s, dt) {
     if (z.t >= z.life) { z.dead = true; continue; }
     if (banks && !z.kind && (z.vx || z.vy) && bankAt(s, z.x, z.y + CONFIG.bog.foot)) { buryShot(s, z); continue; }   // Сугробы: buried in the snow
     if (s.sman && !z.kind && (z.vx || z.vy) && smanStops(s, z)) { buryShot(s, z, true); continue; }   // Снеговик: buried in the ball or in him
+    if (s.gate && !z.kind && (z.vx || z.vy) && gateStops(s, z)) continue;   // Ворота заставы: broken on the wall
     if (z.stick && arrowStick(s, z, dt * k)) continue;   // Мёртвый стрелок: it stuck in a foe on its way
     if (tongues && !z.kind && !z.arrow && !z.quill && !z.drop && (z.vx || z.vy) && toadSnap(s, z)) continue;   // Жабий язык: a toad snapped it up
     const dx = z.x - h.x, dy = z.y - h.y, rr = z.r + h.r;
@@ -22159,6 +22417,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (cased) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * CONFIG.elite.traits.toy.cut)); }
   const stony = !!ENEMIES[e.type].rank && e.state !== 'rankjam' && s.dmgSrc;   // Каменная тура: whole, she is stone all round
   if (stony) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * ENEMIES[e.type].rank.cut)); }
+  const guarded = e.gateT > 0 && !!s.dmgSrc;   // Ворота заставы: the garrison at the run, shields up
+  if (guarded) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * CONFIG.gate.guard)); }
   const charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
   if (charmed) {
     const kept = dmg - Math.max(1, Math.round(dmg * CONFIG.elite.traits.charm.cut));
@@ -28426,6 +28686,7 @@ function loadRun(json) {
   s.smanT = s.smanT ?? (MAPS[s.mapId].snowman ? s.t + 30 : 1e9); s.sman = s.sman || null; s.smanBalls = s.smanBalls || []; for (const k of ['smanN', 'smanRolled', 'smanUp', 'smanBig', 'smanLost', 'smanShots', 'smanYeti', 'smanNudge', 'smanThrows', 'smanHits', 'smanKills', 'smanSpoilt', 'smanBest']) s[k] = s[k] || 0;   // and before the snowman (C297)
   s.drakeT = s.drakeT ?? (MAPS[s.mapId].drake ? s.t + 30 : 1e9); s.drake = s.drake || null; for (const k of ['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips']) s[k] = s[k] || 0;   // and before the dragon's egg (C288)
   s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
+  s.gateT = s.gateT ?? (MAPS[s.mapId].gate ? s.t + 30 : 1e9); s.gate = s.gate || null; s.gateSndT = s.gateSndT ?? -9; for (const k of ['gateN', 'gateRuns', 'gateSlams', 'gateCrushed', 'gateKills', 'gateBest', 'gateRich', 'gateLost', 'gateBreach', 'gateShots', 'gateStones']) s[k] = s[k] || 0;   // and before the fort's gates (C324)
   s.hutT = s.hutT ?? (MAPS[s.mapId].hut ? s.t + 30 : 1e9); s.hut = s.hut || null; for (const k of ['hutN', 'hutSat', 'hutLost', 'hutTrod', 'hutKicks', 'hutThumps', 'hutKills', 'hutPies', 'hutBest']) s[k] = s[k] || 0;   // and before the hut (C315)
   s.bkhT = s.bkhT ?? (MAPS[s.mapId].barkhan ? s.t + 30 : 1e9); s.bkh = s.bkh || null; for (const k of ['bkhN', 'bkhCuts', 'bkhHits', 'bkhKills', 'bkhBest', 'bkhGot', 'bkhWhole', 'bkhRich', 'bkhLost']) s[k] = s[k] || 0;   // and before the barkhan (C306)
   s.rickT = s.rickT ?? (MAPS[s.mapId].rick ? s.t + 30 : 1e9); s.rick = s.rick || null; for (const k of ['rickN', 'rickLit', 'rickByFoe', 'rickGone', 'rickSet', 'rickKills', 'rickEmbers', 'rickBest']) s[k] = s[k] || 0;   // and before the hay rick (C262)
@@ -28466,7 +28727,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    castleBest: s.castleBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    castleBest: s.castleBest || 0, gateBest: s.gateBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -28778,7 +29039,7 @@ function createRenderer(canvas) {
   function shake(amp) { if (amp >= shakeAmp * (shakeT / 0.3)) { shakeAmp = amp; shakeT = 0.3; } }
   let thumpAt = -1e9;
   function thump() { thumpAt = performance.now(); }   // a guardian's footfall off screen: its edge arrow jumps
-  let beatAt = -1e9, danger = 0, fellAt = 0, heroHid = 0;   // heroHid: how far a crowd covers the hero (0..1, eased)
+  let beatAt = -1e9, danger = 0, fellAt = 0, heroHid = 0, gateSee = 0;   // gateSee: how far the fort's wall is seen through, the hero behind it; heroHid: how far a crowd covers the hero (0..1, eased)
   // Подорожник: while the wound mends, small green leaves rise round the hero and fade, a soft green glow at his chest
   function leafRise(s, sx, sy) {
     l.globalCompositeOperation = 'lighter';
@@ -33036,6 +33297,77 @@ function createRenderer(canvas) {
     });
   }
   const hutTall = (k, x, y, sx, sy) => Math.abs(x - sx) < 24 && y > sy + 4 && y < sy + (k.st === 'sit' ? 62 : 82);   // the hero behind it
+  // Ворота заставы: how much of the wall stands out of the ground (0..1), how far up the portcullis is
+  function gateUp(k) {
+    const C = CONFIG.gate;
+    if (k.st === 'up') { const q = Math.min(1, k.stT / C.rise); return 1 - (1 - q) * (1 - q); }
+    if (k.st === 'fall') { const q = Math.max(0, Math.min(1, (k.stT - C.fall * 0.35) / (C.fall * 0.6))); return 1 - q * q; }
+    return 1;
+  }
+  function gateBars(k) {
+    const C = CONFIG.gate;
+    if (k.gs === 'drop') { const q = Math.min(1, k.gt / C.drop); return 1 - q * q; }
+    if (k.gs === 'lift') { const n = Math.min(1, k.gt / C.lift) * 5, i = Math.floor(n); return (i + Math.min(1, (n - i) * 2.2)) / 5; }   // by jerks, a turn of the winch each
+    return k.gs === 'shut' ? 0 : 1;
+  }
+  // on the ground: the wall's shade, the dark of the gateway; the way through it while it is open, and what lies under the bars once they shake
+  function gateGround(s, X, Y) {
+    const k = s.gate, C = CONFIG.gate, G = GATE, q = gateUp(k), cx = Math.round(X(k.x)), base = Math.round(Y(k.y + C.deep)), back = Math.round(Y(k.y - C.deep));
+    if (cx < -130 || cx > W + 130 || base < -40 || base > H + 110 || q <= 0) return;
+    l.fillStyle = 'rgba(14,8,24,0.32)';
+    l.fillRect(cx - G.wall, base - 2, G.wall - G.open, Math.round(7 * q)); l.fillRect(cx + G.open, base - 2, G.wall - G.open + 3, Math.round(7 * q));
+    l.fillRect(cx - G.open, back, G.open * 2, Math.round((base - back) * q)); l.fillRect(cx - G.open, back, G.open * 2, Math.round((base - back) * 0.4 * q));
+    if (k.st !== 'stand' || s.over) return;
+    if (k.gs === 'open') {   // arrowheads marching through, from his side
+      const w = -k.side;
+      for (let j = 0; j < 5; j++) {
+        const u = (j + (s.t * 1.6) % 1) / 5, y = Math.round(Y(k.y - w * 36 + w * 72 * u)), a = Math.min(1, u * 5, (1 - u) * 5) * (0.75 + 0.25 * Math.sin(s.t * 5));
+        for (const [c, o] of [['#2a1608', 1], [k.runs ? '#ffd27a' : '#ffe9a0', 0]]) { l.globalAlpha = a * (o ? 0.6 : 1); l.fillStyle = c; for (let i = 0; i < 7; i++) for (const e of [-1, 1]) l.fillRect(cx + e * i * 2 - 1, y - w * i + o, 2, 3); }
+      }
+    } else if (k.gs === 'arm' || k.gs === 'drop') {   // whoever is in here will be under it
+      const x = Math.round(C.open * PPU), y0 = Math.round(Y(k.y - C.reach)), y1 = Math.round(Y(k.y + C.reach)), on = Math.floor(s.t * 10) % 2;
+      l.globalAlpha = 0.16 + 0.1 * on; l.fillStyle = '#ffb03a'; l.fillRect(cx - x, y0, x * 2, y1 - y0);
+      l.globalAlpha = 0.7 + 0.3 * on; l.fillStyle = '#ffe9a0';
+      for (const [ex, ey] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { const px = cx + ex * x, py = ey ? y1 : y0; l.fillRect(ex < 0 ? px : px - 9, py - (ey ? 2 : 0), 9, 2); l.fillRect(ex < 0 ? px : px - 2, ey ? py - 7 : py, 2, 7); }
+    }
+    l.globalAlpha = 1;
+  }
+  function drawGate(s, k, X, Y, fdt) {
+    const C = CONFIG.gate, G = GATE, h = s.hero, q = gateUp(k), sx = Math.round(X(k.x)), base = Math.round(Y(k.y + C.deep)), ax = Math.abs(h.x - k.x), dy = h.y + CONFIG.bog.foot - k.y;
+    gateSee += ((dy < 2 && dy > (ax < C.open + 12 ? -40 : -26) && ax < C.half + 6 && !(ax < C.open - 4 && dy > -14) ? 1 : 0) - gateSee) * Math.min(1, fdt * 8);
+    if (sx < -130 || sx > W + 130 || base < -10 || base > H + 110 || q <= 0) return;
+    const shake = k.st !== 'stand' ? Math.round(Math.sin(s.t * 47) * 1.4) : k.jolt < 0.22 ? Math.round(Math.sin(s.t * 70)) : 0, x0 = sx + shake - G.cx, vis = Math.round(76 * q), sink = 76 - vis, see = 1 - 0.45 * gateSee;
+    // the garrison's chest up on the tower, the portcullis in its slot, and the wall over them
+    l.globalAlpha = see;
+    if (!k.rich && q >= 1) spr('chest', 0, sx + shake, base - 71, false, false, see);
+    const tip = base - 6 - Math.round(gateBars(k) * 26), im = SP.grate[0], jig = k.gs === 'arm' ? Math.round(Math.sin(s.t * 60)) : 0, cut = Math.max(0, base - 54 - (tip - im.h)), rows = Math.min(im.h, im.h - (tip + sink - base)) - cut;
+    l.globalAlpha = see;
+    if (rows > 0) l.drawImage(im.n, 0, cut, im.w, rows, sx + shake + jig - Math.round(im.w / 2), tip - im.h + sink + cut, im.w, rows);
+    const wall = SP.gatewall[k.st === 'fall' || (k.st === 'stand' && k.stT > C.life - 5) ? 1 : 0];
+    l.drawImage(wall.n, 0, 0, wall.w, vis, x0, base - vis, wall.w, vis);
+    if (q >= 1) for (const e of [-1, 1]) spr('gatefire', (Math.floor(s.t * 9) + (e > 0 ? 2 : 0)) % 4, sx + shake + e * 36, base - 80, e > 0, false, see);
+    l.globalAlpha = 1;
+    if (k.gs === 'arm') for (let i = 0; i < 6; i++) { const u = (s.t * 2.3 + i * 0.37) % 1; l.globalAlpha = 0.8 * (1 - u); l.fillStyle = i % 2 ? '#c4b9a8' : '#8a8088'; l.fillRect(sx - 22 + i * 9 - (i % 2) * 3, Math.round(base - 34 + u * 26), 2, 2); }   // grit out of the slot
+    if (k.st !== 'stand') for (let i = 0; i < 14; i++) {   // the dust it comes up in, or goes down in
+      const u = (s.t * 1.5 + i * 0.618) % 1, x = sx - G.wall + (i + 0.5) / 14 * G.wall * 2;
+      l.globalAlpha = 0.6 * (1 - u) * Math.min(1, (1 - q) * 6 + 0.25); pxEllipse(l, Math.round(x + Math.sin(i * 7) * 6), Math.round(base + 2 - u * 16), Math.round(5 + u * 6), Math.round(3 + u * 4), i % 2 ? '#a89a8c' : '#8a7e78');
+    }
+    if (k.st === 'fall') for (let i = 0; i < 18; i++) {   // and its stones
+      const t0 = 0.1 + 0.4 * hash(i, 3), u = (k.stT - t0) / 0.45; if (u < 0 || u > 1) continue;
+      const x = sx + (hash(i, 7) - 0.5) * 2 * G.wall, d = hash(i, 9) < 0.5 ? -1 : 1, y = base - 30 - 20 * hash(i, 11) + (34 + 20 * hash(i, 11)) * u * u, z = 2 + Math.floor(hash(i, 13) * 3);
+      l.globalAlpha = 1; l.fillStyle = GATEST[1]; l.fillRect(Math.round(x + d * u * 16) - 1, Math.round(y) - 1, z + 2, z + 2); l.fillStyle = GATEST[3 + i % 2]; l.fillRect(Math.round(x + d * u * 16), Math.round(y), z, z);
+    }
+    l.globalAlpha = 1;
+  }
+  // in the air: the glow of its torches, the chest on its way down
+  function gateAir(s, X, Y) {
+    const k = s.gate, C = CONFIG.gate, x = Math.round(X(k.x)), base = Math.round(Y(k.y + C.deep));
+    if (gateUp(k) >= 1) { l.globalCompositeOperation = 'lighter'; for (const e of [-1, 1]) glow(x + e * 36, base - 84, 17, 'rgba(255,150,60,A)', (0.34 + 0.06 * Math.sin(s.t * 11 + e)) * (1 - 0.45 * gateSee)); l.globalCompositeOperation = 'source-over'; }
+    if (!k.prize) return;
+    const u = Math.min(1, k.prize.t / C.show), gx = X(k.x + (k.prize.x - k.x) * u), g = Y(k.prize.y + CONFIG.bog.foot), y = base - 71 + (g - 6 - base + 71) * u * u - Math.sin(u * Math.PI) * 22;
+    shadow(gx, g, Math.round(8 + 6 * u)); spr('chest', 0, gx, y);
+  }
+  const gateTall = (k, x, y, sx, sy) => Math.abs(x - sx) < GATE.wall + 6 && y > sy - 2 && y < sy + (Math.abs(x - sx) < GATE.tower ? 66 : 36);   // the hero behind it
   // Росянка: where its head is, in screen pixels: swaying over the leaves, leaning to its prey, darting out to it and back
   const DEW = { neck: 26, out: 0.1, back: 0.28, bulge: 0.4 };
   function dewHead(s, k, X, Y) {
@@ -36716,6 +37048,7 @@ function createRenderer(canvas) {
     if (s.lshade) longShade(s, X, Y);   // Долгая тень: the hero's shadow over the rye, and the walkers it holds
     if (s.sundew) dewGround(s, X, Y);   // Росянка: its reach, what it has eaten, whom it leans to
     if (s.rick) rickGround(s, X, Y);   // Скирда: the rye scorched round it while it burns
+    if (s.gate) gateGround(s, X, Y);   // Ворота заставы: its shade, the way through
     if (s.hut) hutGround(s, X, Y);   // Избушка на курьих ножках: its shadow, the way round to its door
     if (s.bkh) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
     if (s.sman) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
@@ -36904,6 +37237,7 @@ function createRenderer(canvas) {
     for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
+    if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
@@ -37301,6 +37635,7 @@ function createRenderer(canvas) {
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
+      if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -37878,6 +38213,7 @@ function createRenderer(canvas) {
         const ey = py - sz.h / 2 + 7 + (pfr === 1 || pfr === 3 ? 1 : 0);
         l.globalCompositeOperation = 'lighter'; glow(sx + jit, ey, 5, 'rgba(255,150,50,A)', 0.28 + Math.sin(s.t * 12 + a.phase) * 0.08); l.globalCompositeOperation = 'source-over';
       }
+      if (a.gateT > 0 && !ice) spr('gateshield', Math.floor(s.t * 8 + a.id) % 5 === 0 ? 1 : 0, sx + (h.x < a.x ? -4 : 4), sy + 3 - Math.round(Math.abs(Math.sin(s.t * 16 + a.id)) * 1.5), false, false, Math.min(1, a.gateT * 4));   // Ворота заставы: the garrison at the run, behind its shields
       if (a.trapT > 0) {   // Волчий капкан, «Забытые капканы»: the shut jaws on its feet, in front of it; else Ловчий аркан's rope round it
         let jaw = null;
         for (const k of s.traps) if (k.foe === a.id && !k.armed && !k.open && !k.dead) { jaw = k; break; }
@@ -38248,6 +38584,7 @@ function createRenderer(canvas) {
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
         if (actors[i].vankaS) { const v = actors[i]; if (v.vankaS.st !== 'hop' && Math.abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
+        if (a.gateS) { if (gateTall(a.gateS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
         if (a.oddF) continue;   // «Чёт и нечет»
@@ -38255,7 +38592,7 @@ function createRenderer(canvas) {
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
-        if (ay > sy + 30) { if (s.hut) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut is tall)
+        if (ay > sy + 30) { if (s.hut || s.gate) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
       }
       heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Math.min(1, fdt * 9);
@@ -38720,6 +39057,7 @@ function createRenderer(canvas) {
         if (s.drake) { const k = s.drake, C = CONFIG.drake, q = Math.min(1, k.heat / C.need); if (k.st === 'held') light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st === 'fly') { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Math.cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Math.sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st !== 'gone') light(X(k.x), Y(k.y) - 10, k.st === 'hatch' ? 50 : 26, (k.st === 'hatch' ? 0.85 : 0.6) * (k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
         if (s.bkh) light(X(s.bkh.x), Y(s.bkh.y), CONFIG.barkhan.r * PPU * 1.25, 0.42 * bkhShow(s.bkh));   // Бархан: the pale sand shows in the dark
         if (s.sman && s.sman.st !== 'gone' && s.sman.st !== 'lost') { const k = s.sman, L = k.st === 'man' && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
+        if (s.gate) { const k = s.gate, q = gateUp(k), x = X(k.x), y = Y(k.y + CONFIG.gate.deep); light(x, y - 24, 62 * q, 0.5 * q); if (q >= 1) for (const e of [-1, 1]) light(x + e * 36, y - 74, 54, 0.8); }   // Ворота заставы: the torches on its tower
         if (s.hut) { const k = s.hut, P = hutPose(s, k), ca = Math.cos(k.a), sa = Math.sin(k.a), x = X(k.x), y = Y(k.y) - P.z; light(x, y - 14, 40, 0.55); light(x + ca * 20, y - 6 + sa * 11, k.st === 'sit' ? 58 : 26, k.st === 'sit' ? 0.95 : 0.7); for (const p of k.air) light(X(p.x), Y(p.y), 12, 0.5); }   // Избушка на курьих ножках: its windows and its oven
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
@@ -38928,6 +39266,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.embers.length) drawRickEmbers(s, X, Y);   // Скирда: burning tufts in the air
     if (s.stats.cuckoo > 0) drawCuckoo(s, X, Y);   // Часы с кукушкой
     if (s.smanBalls.length) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
+    if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
     if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
@@ -40325,6 +40664,16 @@ function createRenderer(canvas) {
         const k = f.t / f.life, r = f.r * PPU, K = s.sman, cx = K ? X(K.x) : X(f.x), cy = (K ? Y(K.y) : Y(f.y)) - r * 0.8;
         l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy, r + 2 + 12 * k, r + 2 + 12 * k, 0, 0, Math.PI * 2); l.stroke();
         l.strokeStyle = '#6fb4f0'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, r + 4 + 14 * k, r + 4 + 14 * k, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'gateslam') {   // Ворота заставы: the bars strike home: a flash along the ground, dust rolling out both ways, sparks if it caught somebody
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), e = 1 - (1 - k) * (1 - k), w = CONFIG.gate.open * PPU;
+        if (k < 0.2) { l.globalAlpha = 1 - k * 4; l.fillStyle = '#fff6d8'; l.fillRect(Math.round(cx - w), Math.round(cy - 1), Math.round(w * 2), 3); }
+        for (let i = 0; i < 16; i++) { const d = i % 2 ? 1 : -1, u = 0.4 + 0.6 * hash(i, 21); l.globalAlpha = 0.6 * (1 - k); pxEllipse(l, Math.round(cx + (i / 15 - 0.5) * 2 * w * (1 + 0.25 * e)), Math.round(cy + d * (5 + 20 * e * u)), Math.round(3 + 5 * e * u), Math.round(2 + 3 * e * u), i % 3 ? '#b0a294' : '#8a7e78'); }
+        if (f.n) for (let i = 0; i < 6 + Math.min(10, f.n * 2); i++) { const a = hash(i, 31) * Math.PI * 2, v = 10 + 26 * hash(i, 33); l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#ffe08a' : '#ffffff'; l.fillRect(Math.round(cx + Math.cos(a) * v * e * 1.3), Math.round(cy - 8 + Math.sin(a) * v * e - Math.sin(k * Math.PI) * 8), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'gatechip') {   // a shot broken on its stones
+        const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
+        for (let i = 0; i < 5; i++) { const a = f.a + (i - 2) * 0.5, v = 5 + 9 * hash(i, 41); l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#fff0c0' : '#c4b9a8'; l.fillRect(Math.round(cx + Math.cos(a) * v * k), Math.round(cy + Math.sin(a) * v * k + 9 * k * k), 2, 2); }
         l.globalAlpha = 1;
       } else if (f.type === 'hutstep') {   // Избушка на курьих ножках: its foot comes down: a ring, clods and dust
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y), R = CONFIG.hut.foot * PPU * (1 - (1 - k) * (1 - k));
@@ -41917,6 +42266,7 @@ function createRenderer(canvas) {
       for (const c of s.caravan.camels) { const d = Math.hypot(c.x - h.x, c.y - h.y); if (c.packs > 0 && d < bd) { bd = d; best = c; } }
       if (best && !s.caravan.camels.some(c => { const x = X(c.x), y = Y(c.y); return x >= 0 && x <= W && y >= top && y <= H; })) edgeArrow(best.x, best.y - 16, '#9fe8d8', 30, 'camelPack');
     }
+    if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
     if (s.bkh && s.bkh.st === 'up' && !s.over) edgeArrow(s.bkh.x, s.bkh.y, '#ffe0a0', 24);   // Бархан off screen
     if (s.sman && s.sman.st === 'ball' && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, '#dff0ff', 24);   // the ball of snow off screen
@@ -43217,6 +43567,18 @@ function createAudio() {
     dewfed:        [600, () => { tone(110, 240, 0.45, 'sine', 0.045); tone(330, 620, 0.42, 'triangle', 0.012); }],   // fed, it swells
     dewbloom:      [900, () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.018, i * 0.08)); puff(0.5, 0.025); }],   // and bursts into flower
     dewgone:       [600, () => { [494, 415, 330, 262].forEach((f, i) => tone(f, f * 0.94, 0.3, 'triangle', 0.009, i * 0.13)); scrape(0.5, 0.01); }],   // not fed, it withers
+    gateup:        [900, () => { roar(1.2, 0.05, 0.5); scrape(0.5, 0.03); tone(46, 74, 1.2, 'sine', 0.07); for (let i = 0; i < 6; i++) hiss(0.1 + i * 0.18, 0.05, 'lowpass', 700 + i * 60, 0.03, 0.8); }],   // Ворота заставы: stone grinds up out of the ground
+    gatestand:     [500, () => { tone(92, 36, 0.4, 'sine', 0.08); hiss(0, 0.14, 'lowpass', 600, 0.05, 0.7); [196, 294].forEach((f, i) => tone(f, f * 1.005, 0.5, 'sawtooth', 0.009, 0.12 + i * 0.16)); }],   // it stands; a far horn on the wall
+    gatearm:       [500, () => { for (let i = 0; i < 7; i++) hiss(i * 0.09, 0.03, 'bandpass', 1500 + (i % 3) * 420, 0.022, 3); tone(140, 104, 0.7, 'sawtooth', 0.012); [147, 147, 220].forEach((f, i) => tone(f, f * 1.01, i > 1 ? 0.5 : 0.14, 'square', 0.013, 0.05 + i * 0.17)); }],   // the chain rattles, the dead horn blows for the chase
+    gateslam:      [300, () => { tone(150, 32, 0.45, 'sine', 0.1); anvil(0, 0.7); hiss(0, 0.2, 'lowpass', 900, 0.08, 0.7); hiss(0.05, 0.09, 'bandpass', 420, 0.06, 1); [0.08, 0.13, 0.2].forEach((t, i) => tone(1300 - i * 260, 900 - i * 200, 0.07, 'square', 0.008, t)); }],   // down it comes on them
+    gateshut:      [300, () => { tone(130, 44, 0.3, 'sine', 0.06); anvil(0, 0.85); hiss(0, 0.1, 'lowpass', 800, 0.03, 0.7); }],   // …on nobody
+    gatelift:      [400, () => { for (let i = 0; i < 5; i++) { hiss(i * 0.16, 0.03, 'bandpass', 1100 + i * 130, 0.03, 4); tone(110 + i * 14, 124 + i * 14, 0.1, 'sawtooth', 0.01, i * 0.16); } }],   // the winch, turn by turn
+    gatechest:     [600, () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.026, i * 0.08)); tone(120, 60, 0.16, 'sine', 0.05, 0.9); }],   // the garrison's chest off the tower
+    gatechip:      [120, () => { hiss(0, 0.03, 'highpass', 3600, 0.02, 0.8); tone(1700, 900, 0.04, 'triangle', 0.01); }],   // a shot breaks on the wall
+    gatebonk:      [300, () => { tone(170, 60, 0.2, 'sine', 0.06); hiss(0, 0.06, 'lowpass', 900, 0.03, 0.8); tone(700, 520, 0.18, 'sine', 0.008, 0.06); }],   // a boar runs its head into it
+    gatecrumble:   [600, () => { for (let i = 0; i < 6; i++) hiss(i * 0.07 + (i % 2) * 0.03, 0.05, 'bandpass', 800 - i * 70, 0.03, 1.2); tone(70, 52, 0.5, 'sine', 0.04); }],   // cracks run through it
+    gatebreach:    [600, () => { tone(120, 28, 0.6, 'sine', 0.1); roar(0.6, 0.06, 0.05); hiss(0, 0.25, 'lowpass', 700, 0.07, 0.7); }],   // a guardian walks through it
+    gatefall:      [600, () => { roar(0.9, 0.07, 0.06); tone(84, 28, 0.8, 'sine', 0.08); for (let i = 0; i < 7; i++) { hiss(0.05 + i * 0.09, 0.06, 'lowpass', 900 - i * 80, 0.045, 0.8); tone(190 - i * 14, 90, 0.07, 'triangle', 0.02, 0.05 + i * 0.09); } }],   // down it goes, stone after stone
     hutup:         [900, () => { [294, 349, 440, 349].forEach((f, i) => tone(f, f * 1.01, 0.13, 'square', 0.014, i * 0.13)); tone(520, 900, 0.09, 'sawtooth', 0.012, 0.56); tone(900, 420, 0.22, 'sawtooth', 0.014, 0.65); tone(74, 52, 0.4, 'sine', 0.05); }],   // Избушка на курьих ножках: somewhere in the wood a hen the size of a house clucks
     hutstep:       [90, () => { tone(96, 38, 0.18, 'sine', 0.05); scrape(0.09, 0.014); tone(300, 210, 0.05, 'triangle', 0.01, 0.03); }],   // a footfall, its logs creak
     hutstand:      [500, () => { tone(180, 128, 0.3, 'sawtooth', 0.012); tone(92, 60, 0.25, 'sine', 0.04); [523, 440].forEach((f, i) => tone(f, f * 0.98, 0.08, 'square', 0.012, 0.1 + i * 0.1)); }],   // it stops, settling on its legs
@@ -43643,10 +44005,10 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const WOBBLE = { gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const CUE = { gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -44515,7 +44877,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'castleMate', 'tideDry', 'dewBloom', 'hutFace', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'gooseRun', 'drakes']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'castleMate', 'gateBite', 'tideDry', 'dewBloom', 'hutFace', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'gooseRun', 'drakes']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'noLook', 'firebird', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'wonGiant', 'wonOdd', 'daily3']],
 ];
@@ -44523,7 +44885,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
-  rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', gooseRun: 's:goose', castleMate: 's:castle', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', hutFace: 's:hutIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  gateBite: 's:gateIcon', rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', gooseRun: 's:goose', castleMate: 's:castle', drakes: 's:drakeling', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', hutFace: 's:hutIcon', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', bigSwing: 's:sword', firebird: 's:salute', noLook: 's:fern', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonGiant: 'iGiant', wonOdd: 'iOdd', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -44879,6 +45241,9 @@ const MAP_EVENTS = {
   caravan:  { name: 'Призрачный караван', map: 'dunes', sprite: 'camel', ev: 'caravanup',
               text: 'Мимо тебя по дюнам бредёт призрачный караван: четыре верблюда, на каждом пять тюков. Иди сквозь верблюдов, и тюки посыплются: из тюка выпадает кристалл, монета или зелье. Оружие проходит сквозь призраков. Тебя они пропускают, а пешие враги упираются в караван и обходят его.',
               tip: 'Перейди караван, и толпа застрянет по ту сторону. Иди рядом, пока сыплются тюки' },
+  gate:     { name: 'Ворота заставы', map: 'ruins', sprite: 'gateIcon', ev: 'gateup',
+              text: 'Почти раз в три минуты из земли встаёт кусок крепостной стены с воротами и стоит полминуты. Пешие враги обходят стену или лезут в ворота, чужие стрелы об неё ломаются, а твоё оружие бьёт поверх. Пробеги сквозь ворота, и там, откуда ты прибежал, из земли поднимется мёртвый караул и бросится следом. Щиты берегут его от любого оружия, но не от решётки: она рухнет, как только погоня набьётся в ворота. Через пару секунд решётка поднимется, и можно бежать снова. За десятерых раздавленных с башни упадёт сундук. Страж сквозь стену проломится, а под конец она осыпается на всех, кто к ней жмётся.',
+              tip: 'Пробежал? Стой напротив ворот шагах в тридцати, чтобы погоня бежала прямо, а не в обход' },
   hut:      { name: 'Избушка на курьих ножках', map: 'forest', sprite: 'hutIcon', ev: 'hutup',
               text: 'Раз в две с половиной минуты через лес шагает избушка, и её куриные лапы топчут врагов. Рядом с тобой она останавливается на полминуты и всё время поворачивается к тебе спиной, а при каждом повороте раскидывает когтями всех, кто рядом. Обеги её быстрее, чем она поворачивается, и встань перед дверью. Тогда избушка плюхнется на землю, оглушит толпу, а из печи вылетят от трёх до восьми пирожков: чем больше врагов она распинала, тем больше. Каждый пирожок лечит 8 здоровья. Потом она встанет и уйдёт прямо по самой густой толпе.',
               tip: 'Бегай почти вплотную к избушке: чем короче круг, тем легче её обогнать. Толпа тянется за тобой и сама попадает под когти. Золотые стрелки ведут к двери' },
@@ -46472,6 +46837,7 @@ function updateHud() {
     : g.tideOn ? ['tide', 'Прилив', g.tideEnd, CONFIG.tide.dur] : g.windOn ? ['blizzard', 'Метель', g.windEnd, CONFIG.blizzard.dur]
     : g.alarmOn ? ['alarm', 'Набат', g.alarmEnd, CONFIG.alarm.dur] : g.raining ? ['rain', 'Огненный дождь', g.rainEnd, CONFIG.meteor.dur]
     : g.watch && !g.watch.end ? ['watch', 'Костёр', g.t - g.watch.t + CONFIG.watch.hold, CONFIG.watch.hold]
+    : g.gate && g.gate.st === 'stand' ? ['gate', g.gate.gs === 'arm' || g.gate.gs === 'drop' ? 'Жди: сейчас рухнет' : g.gate.runs ? `Ворота · ${g.gate.got}${g.gate.rich ? '' : '/' + CONFIG.gate.need}` : 'Беги сквозь ворота', g.t - g.gate.stT + CONFIG.gate.life, CONFIG.gate.life]   // Ворота заставы: foes crushed, how long it stands yet
     : g.mill ? ['mill', 'Жернов', g.t - g.mill.t + CONFIG.mill.life, CONFIG.mill.life]   // Жернов: how long before it cracks
     : g.pend && g.pend.t >= CONFIG.pendulum.warn ? ['pendulum', 'Маятник', g.t - g.pend.t + CONFIG.pendulum.warn + CONFIG.pendulum.life, CONFIG.pendulum.life]   // Маятник: how long it swings yet
     : g.geysers && g.geysers.length ? ['geyser', 'Гейзеры', g.t - g.geysers[0].t + CONFIG.geyser.life, CONFIG.geyser.life]   // Гейзеры: how long they blow yet
@@ -46600,7 +46966,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { gateslam: 1.5, gateshut: 0.8, gatestand: 0.6, gatefall: 1.6, gatebreach: 1.4, oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -46677,6 +47043,8 @@ const BANNERS = {
   dewup: ['Раскрылась росянка: накорми её врагами, но не собой', 'good'],
   dewbloom: ['Росянка сыта и расцвела!', 'good'],
   dewgone: ['Росянка увяла', ''],
+  gateup: ['Встают ворота заставы! Пробеги сквозь них', 'good'],
+  gatechest: ['С башни упал сундук гарнизона!', 'good'],
   hutup: ['Избушка на курьих ножках! Обеги её и встань перед дверью', 'good'],
   hutsit: ['Избушка села передом к тебе! Лови пирожки', 'good'],
   bkhup: ['Бархан! Пробеги по гребню: песок засыплет врагов', 'good'],
@@ -46903,6 +47271,7 @@ function handleEvents() {
     else if (ev === 'caravanup') wantTip('caravan', 0.6);
     else if (ev === 'caravanfull') showBanner('Караван опустел: все тюки твои', 'good');
     else if (ev === 'yearturn' && game.yearSeason >= 0) showBanner(`${YEAR_NAMES[game.yearSeason]}: ${YEAR_GIFTS[game.yearSeason]}`, 'good');   // Колесо года
+    else if (ev === 'gateup') wantTip('gate', 0.6);
     else if (ev === 'millup') wantTip('mill', 0.6);
     else if (ev === 'helmfall') wantTip('helm', 0.5);
     else if (ev === 'pendup') wantTip('pendulum', 0.6);

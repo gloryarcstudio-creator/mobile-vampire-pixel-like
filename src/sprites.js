@@ -7876,6 +7876,100 @@ function mkPendBlade(v) {
   return PF.outline(p, { ink: '#120c0e' });
 }
 
+// Ворота заставы (maps with `gate`): a stretch of the fortress wall with its gate tower, seen from the south, its foot on
+// the lower edge. The gateway is see-through. Frame 1: cracked through, soon to crumble. GATE: where things are in it, px
+const GATE = { w: 206, h: 78, cx: 103, wall: 98, open: 25, arch: 38, tower: 41, face: 27, walk: 11, top: 58 };
+const GATEST = ['#211c29', '#453f4b', '#6e6770', '#9a9190', '#c4b9a8', '#e6dcc2'];
+function mkGateWall(v) {
+  const G = GATE, T = GATEST, p = PF.create(G.w, G.h), base = G.h - 2, rnd = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
+  // a face of coursed stone: x from a to b, y from t down to u; `own` picks the stones' jitter
+  const face = (a, b, t, u, own, hide) => {
+    for (let y = t; y < u; y++) {
+      const c = Math.floor((base - y) / 6), yy = (base - y) % 6, off = Math.floor(rnd(c, own) * 9);
+      for (let x = a; x < b; x++) {
+        if (hide && hide(x, y)) continue;
+        const k = Math.floor((x + off + 400) / 11), xx = (x + off + 400) % 11, j = rnd(k, c + own * 7);
+        let s = 2.6 + j * 1.1 + (yy === 5 ? 0.9 : 0) + (xx === 0 ? 0.4 : 0) - (y - t) / (u - t) * 0.5;   // each stone its own shade, lit along its upper edge
+        if (yy === 0 || xx === 10) s = 1.1;   // mortar
+        else if (j > 0.9 && (x + y) % 3 === 0) s -= 1;   // a pitted one
+        if (y > u - 6) s -= (y - u + 6) * 0.16;
+        PF.px(p, x, y, T[Math.max(0, Math.min(5, Math.round(s + ((x + y) % 2 ? 0.18 : -0.18))))]);
+      }
+    }
+  };
+  const slab = (a, b, t, u, lit) => { for (let y = t; y < u; y++) for (let x = a; x < b; x++) PF.px(p, x, y, T[Math.max(0, Math.min(5, Math.round(lit - (y === u - 1 ? 1.4 : 0) + (rnd(x >> 2, y >> 1) - 0.5) * 0.8)))]); };
+  const merlon = (x, y, w, h) => { slab(x, x + w, y, y + 3, 4.8); for (let j = y + 3; j < y + h; j++) for (let i = x; i < x + w; i++) PF.px(p, i, j, T[i === x ? 4 : i === x + w - 1 ? 1 : 3 - (j === y + h - 1 ? 1 : 0)]); };
+  // the wings: broken off in steps at their outer ends
+  for (const sd of [-1, 1]) {
+    const x0 = sd < 0 ? G.cx - G.wall : G.cx + G.tower, x1 = sd < 0 ? G.cx - G.tower : G.cx + G.wall, far = x => sd < 0 ? x - x0 : x1 - 1 - x;
+    const step = x => far(x) < 5 ? 15 : far(x) < 11 ? 9 : far(x) < 18 ? 4 : 0, top = base - G.face - G.walk;
+    for (let x = x0; x < x1; x++) for (let y = top + step(x); y < base - G.face + step(x); y++) {   // the walk along its top
+      const e = y - top - step(x);
+      PF.px(p, x, y, T[e === 0 ? 2 : (x + 200 + (e >> 2) * 5) % 13 === 0 || e % 4 === 3 ? 2 : 4 - (rnd(x >> 3, (e >> 2) + 3) > 0.6 ? 1 : 0)]);
+    }
+    face(x0, x1, base - G.face, base, sd + 2, (x, y) => y < base - G.face + step(x));
+    for (let i = 0; i < 4; i++) { const x = sd < 0 ? x0 + 19 + i * 10 : x1 - 26 - i * 10; if (!(sd > 0 && i === 2)) merlon(x, base - G.face - 5, 7, 8); }   // the near battlements, one missing
+  }
+  // the gate tower
+  const a = G.cx - G.tower, b = G.cx + G.tower, tt = base - G.top, spring = base - G.arch + 14, ow = G.open + 0.5;
+  const hole = (x, y) => { const dx = Math.abs(x + 0.5 - G.cx), up = spring - y; return dx < ow && (up <= 0 || (dx / ow) ** 2 + (up / 14.5) ** 2 < 1); };
+  for (let y = tt - 9; y < tt; y++) for (let x = a - 2; x < b + 2; x++) PF.px(p, x, y, T[y === tt - 9 ? 2 : x < a || x > b ? 2 : 1 + (rnd(x >> 2, y) > 0.7 ? 1 : 0)]);   // its roof, in the shade of the battlements
+  for (let i = 0; i < 7; i++) slab(a + 1 + i * 12, a + 8 + i * 12, tt - 13, tt - 8, 3);
+  face(a, b, tt, base, 9, hole);
+  slab(a - 2, b + 2, tt - 1, tt + 3, 4.6);   // the string course
+  for (let i = 0; i < 7; i++) merlon(a - 2 + i * 13, tt - 9, 8, 9);
+  // voussoirs round the arch, a keystone with the tower of the banner on it
+  for (let y = base - G.arch - 6; y < base; y++) for (let x = G.cx - 32; x < G.cx + 32; x++) {
+    if (hole(x, y)) continue;
+    const dx = x + 0.5 - G.cx, up = spring - y, r = up <= 0 ? Math.abs(dx) / ow : Math.hypot(dx / ow, up / 14.5);
+    if (r >= 1 + 5 / 20 || (up <= 0 && Math.abs(dx) > ow + 4.5)) continue;
+    const k = up <= 0 ? Math.floor(-up / 7) + 20 : Math.floor((Math.atan2(up / 14.5, dx / ow) + 0.12) / 0.29), e = up <= 0 ? (-up % 7 < 1) : ((Math.atan2(up / 14.5, dx / ow) + 0.12) / 0.29) % 1 < 0.12;
+    PF.px(p, x, y, T[e ? 1 : r < 1.06 ? 2 : 4 + (k % 2 ? 1 : 0) - (dx > 8 ? 1 : 0)]);
+  }
+  for (let y = 0; y < 11; y++) for (let x = -4 + (y > 5 ? 1 : 0); x <= 4 - (y > 5 ? 1 : 0); x++) PF.px(p, G.cx + x, base - G.arch - 8 + y, T[y === 0 || x < -2 ? 5 : x > 2 ? 2 : 4]);
+  for (const [x, y] of [[-2, 2], [0, 2], [2, 2], [-2, 3], [-1, 3], [0, 3], [1, 3], [2, 3], [-1, 4], [0, 4], [1, 4], [-1, 5], [1, 5], [0, 5], [-1, 6], [0, 6], [1, 6], [-2, 7], [-1, 7], [0, 7], [1, 7], [2, 7]]) PF.px(p, G.cx + x, base - G.arch - 8 + y, '#8a2a2c');
+  // two torn banners of the garrison, an iron ring for a torch over each
+  for (const sd of [-1, 1]) {
+    const x0 = G.cx + sd * 34 - 5, y0 = base - 41, C = ['#3e1018', '#6e1a22', '#9c2a2c', '#c84a3c'];
+    PF.line(p, x0 - 1, y0 - 1, x0 + 11, y0 - 1, '#2a1a14');
+    for (let x = 0; x < 11; x++) { const len = [19, 22, 21, 24, 23, 17, 22, 25, 23, 24, 20][(x + (sd > 0 ? 4 : 0)) % 11]; for (let y = 0; y < len; y++) PF.px(p, x0 + x, y0 + y, C[Math.max(0, Math.min(3, (x === 0 ? 3 : x > 8 ? 1 : 2) - (y > len - 3 ? 1 : 0) + ((x + (y >> 2)) % 5 === 0 ? -1 : 0)))]); }
+    for (const [x, y] of [[3, 6], [5, 6], [7, 6], [3, 7], [4, 7], [5, 7], [6, 7], [7, 7], [4, 8], [5, 8], [6, 8], [4, 9], [5, 9], [6, 9], [4, 10], [6, 10], [4, 11], [5, 11], [6, 11], [3, 12], [4, 12], [5, 12], [6, 12], [7, 12]]) PF.px(p, x0 + x, y0 + y, '#e8dcc0');
+  }
+  // arrow slits in the wings, moss at the foot
+  for (const x of [-72, -56, 56, 72]) for (let y = 0; y < 11; y++) { PF.px(p, G.cx + x, base - 20 + y, T[0]); PF.px(p, G.cx + x + 1, base - 20 + y, '#15111c'); if (y === 5) { PF.px(p, G.cx + x - 1, base - 15, T[0]); PF.px(p, G.cx + x + 2, base - 15, T[0]); } PF.px(p, G.cx + x + 2, base - 20 + y, y === 5 ? T[0] : T[4]); }
+  for (let x = G.cx - G.wall; x < G.cx + G.wall; x++) { const n = Math.floor(rnd(x >> 2, 77) * 5) - 1; for (let y = 0; y < n; y++) if (PF.get(p, x, base - 1 - y)) PF.px(p, x, base - 1 - y, (x + y) % 3 === 0 ? '#5d7a3c' : y === n - 1 ? '#7f9a4e' : '#46602f'); }
+  if (v) for (const [x, y, n, w] of [[-80, 24, 22, 1], [-50, 30, 26, -1], [-33, 54, 40, 1], [33, 50, 44, -1], [54, 30, 26, 1], [84, 20, 18, -1], [0, 56, 12, 1]]) {   // cracks
+    let q = G.cx + x; for (let i = 0; i < n; i++) { if (i % 3 !== 2) q += (rnd(i, x + 90) > 0.45 ? 1 : -1) * w; for (const [c, o] of [[T[0], 0], ['#0f0c14', 1]]) if (PF.get(p, q + o, base - y + i)) PF.px(p, q + o, base - y + i, c); }
+  }
+  return PF.outline(p, { ink: '#140e1c' });
+}
+// the portcullis: oak and iron, spikes below; its lower edge is where the spikes end
+function mkGrate() {
+  const w = 54, h = 40, p = PF.create(w, h), I = ['#17131c', '#3a3440', '#6a6470', '#a8a4ae'];
+  for (let i = 0; i < 6; i++) { const x = 2 + i * 9; for (let y = 0; y < h - 7; y++) for (let j = 0; j < 4; j++) PF.px(p, x + j, y, I[j === 0 ? 2 : j === 3 ? 0 : 1 + (j === 1 && y % 8 < 2 ? 2 : 0)]); for (let y = 0; y < 6; y++) for (let j = Math.floor(y / 3); j < 4 - Math.floor((y + 1) / 3); j++) PF.px(p, x + j, h - 7 + y, y > 3 ? '#e8e8f0' : I[3 - (j > 1 ? 1 : 0)]); }
+  for (const y of [4, 14, 24]) for (let x = 1; x < w - 2; x++) for (let j = 0; j < 4; j++) PF.px(p, x, y + j, (x - 2) % 9 === 1 && (j === 1 || j === 2) ? (j === 1 ? '#f0e0b0' : '#a07838') : ['#8a5a34', '#6a4228', '#4c2e1e', '#2c1a14'][j]);
+  return PF.outline(p, { ink: '#0c0810' });
+}
+function mkGateFire(f) {   // a torch on the tower
+  const p = PF.create(13, 22), s = [0, 1, 0, -1][f], u = [0, 1, 2, 1][f];
+  PF.line(p, 5, 14, 5, 21, '#4a2c1a'); PF.line(p, 6, 14, 6, 21, '#7a4c2a'); PF.line(p, 3, 14, 8, 14, '#2c2630'); PF.line(p, 4, 15, 7, 15, '#5a5460');
+  PF.ellipse(p, 6 + s * 0.3, 9 - u * 0.4, 4.2, 5 + u * 0.4, ['#c83a14', '#f0761e', '#ffb03a'], { rim: false }); PF.line(p, 6 + s, 1 + (2 - u), 6, 6, '#f0761e'); PF.line(p, 5 + s, 3 + (2 - u), 5, 7, '#ffb03a');
+  PF.ellipse(p, 6 + s * 0.2, 11, 2.4, 3, ['#ffc84a', '#ffe88a', '#fffbe0'], { rim: false });
+  return p;
+}
+function mkGateShield(f) {   // the garrison's shield: its banner's red, the pale tower; frame 1 catches the light
+  const p = PF.create(13, 15), C = ['#4a1218', '#7c2024', '#a83430', '#d05a48'];
+  for (let y = 0; y < 13; y++) { const w = y < 7 ? 5 : 5 - (y - 6) * 0.8; for (let x = -5; x <= 5; x++) if (Math.abs(x) <= w) { const rim = Math.abs(x) > w - 1 || y === 0; PF.px(p, 6 + x, 1 + y, rim ? (x < 0 || y === 0 ? '#d8d4dc' : '#77727e') : f && Math.abs(x + 4 - y * 0.8) < 1.2 ? '#ffe8d8' : C[x < -1 ? 3 : x < 2 ? 2 : 1]); } }
+  for (const [x, y] of [[-2, 3], [0, 3], [2, 3], [-2, 4], [-1, 4], [0, 4], [1, 4], [2, 4], [-1, 5], [0, 5], [1, 5], [-1, 6], [0, 6], [1, 6], [-1, 7], [0, 7], [1, 7], [-2, 8], [-1, 8], [0, 8], [1, 8], [2, 8]]) PF.px(p, 6 + x, 1 + y, '#f0e6cc');
+  return PF.outline(p, { ink: '#140a10' });
+}
+function mkGateIcon() {   // for the bestiary and the achievement: the tower and its gateway, the portcullis half down
+  const p = PF.create(90, 74), g = mkGateWall(0), r = mkGrate();
+  for (let y = 0; y < 26; y++) for (let x = 0; x < r.w; x++) { const c = PF.get(r, x, y + 14); if (c) PF.px(p, x + 18, 34 + y, c); }
+  for (let y = 0; y < 74; y++) for (let x = 0; x < 90; x++) { const c = PF.get(g, x + GATE.cx - 45, y + 4); if (c) PF.px(p, x, y, c); }
+  return p;
+}
+
 function mkMillstone(v) {
   const p = PF.create(36, 35), cx = 17, cy = 16.5, Rr = 15;
   PF.fill(p, cx - Rr, cy - Rr, cx + Rr + 3, cy + Rr + 3, (x, y) => Math.hypot(x - cx - 1.8, y - cy - 1.5) <= Rr ? [0.5, 0.6, 0.5] : null, GRANITE.slice(0, 3), { rim: false });   // the tread
@@ -9628,6 +9722,11 @@ const SPRITES = {
   trap: { n: 4, make: mkTrap },   // Волчий капкан; frames 2–3 old ones («Забытые капканы»)
   millstone: { n: 4, make: v => mkMillstone(v) },
   pendBlade: { n: 2, make: v => mkPendBlade(v) },
+  gatewall:  { n: 2, make: mkGateWall },   // Ворота заставы: the wall and its tower, cracked; the portcullis; a torch; its picture
+  grate:     { n: 1, make: mkGrate },
+  gatefire:  { n: 4, make: mkGateFire },
+  gateshield: { n: 2, make: mkGateShield },
+  gateIcon:  { n: 1, make: mkGateIcon },
   ringer: { n: 4, make: f => mkRinger(f, false) },
   ringerTell: { n: 1, make: () => mkRinger(0, true) },
   blower: { n: 4, make: f => mkBlower(f) },
