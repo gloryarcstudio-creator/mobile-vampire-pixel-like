@@ -48,6 +48,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     for (const G of s.gaggles) if (G.id % 3 && G.st !== 'flee' && G.st !== 'rest') for (const e of s.enemies) if (e.gan === G.id && !e.dead) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
     if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
   }
+  if (s.iris && s.iris.st !== 'rest' && !s.iris.passed && s.iris.id % 3 && !h.fly) {   // Радуга: he runs under two of three
+    const k = s.iris, x = (k.ax + k.bx) / 2 - h.x, y = (k.ay + k.by) / 2 - h.y, d = Math.hypot(x, y), dx = k.bx - k.ax, dy = k.by - k.ay, l = Math.hypot(dx, dy);
+    if (d < 100) return d < 6 ? { x: dy / l * k.side, y: -dx / l * k.side } : { x: x / d, y: y / d };
+  }
   if (s.salt && !h.fly) for (const P of s.piles) {   // Просыпанная соль: he runs at two free-for-alls of three to kick them on
     const d = Math.hypot(P.x - h.x, P.y - h.y);
     if (P.id % 3 && P.st === 'mill' && s.t >= P.boot && d < 120) return { x: (P.x - h.x) / (d || 1), y: (P.y - h.y) / (d || 1) };

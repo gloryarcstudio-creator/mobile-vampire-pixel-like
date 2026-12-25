@@ -5182,6 +5182,104 @@ function createRenderer(canvas) {
   }
   // a jinxed foe: a small black cat's head with yellow eyes bobbing over it, rimmed in violet so it reads on any ground;
   // it blinks out over the last second
+  // Радуга (OMENS). `irisAt`: a spot q (0 … 1) of the way over it, `b` bands in from the outer one; `irisGround`: the pool that drinks, the
+  // one that pours, and between them the way under; `irisAir`: the bow, those on their way over; `irisFrog`: a foe as a frog
+  const IRIS_BAND = 2.6;
+  const irisArc = (k, X, Y) => { const x0 = X(k.ax), y0 = Y(k.ay), x1 = X(k.bx), y1 = Y(k.by), hw = Math.max(12, Math.abs(x1 - x0) / 2); return { x0, y0, x1, y1, cx: (x0 + x1) / 2, hw, H: 34 + hw * 0.62, m: x1 < x0 ? -1 : 1 }; };
+  function irisSpan(k) {   // from where to where it stands: it grows out of the foot that drinks, and goes the same way
+    const C = CONFIG.omen.iris;
+    return k.st === 'rise' ? [0, 1 - (1 - k.t / C.rise) ** 2] : k.st === 'fade' && k.t > C.ride ? [Math.min(1, (k.t - C.ride) / C.fade), 1] : [0, 1];
+  }
+  function irisGround(s, X, Y) {
+    const k = s.iris, C = CONFIG.omen.iris;
+    if (k.st === 'rest') return;
+    const A = irisArc(k, X, Y), [q0, q1] = irisSpan(k), sq = C.squash, live = k.st === 'drink';
+    if (q0 < 0.05) {   // the pool under the foot that drinks, whirling in
+      const R = C.r * PPU * (k.st === 'rise' ? k.t / C.rise : k.st === 'fade' ? Math.max(0, 1 - k.t / C.ride) : 1);
+      l.fillStyle = 'rgba(20,34,92,0.4)'; l.beginPath(); l.ellipse(A.x0, A.y0, R, R * sq, 0, 0, Math.PI * 2); l.fill();
+      for (let i = 0; i < 7; i++) {
+        const a = s.t * (live ? 4.4 : 2) + i * 0.9, r = R * (0.32 + i * 0.1);
+        l.strokeStyle = IRIS[i][1]; l.globalAlpha = 0.75; l.lineWidth = 1.5; l.beginPath(); l.ellipse(A.x0, A.y0, r, r * sq, 0, a, a + 2.1); l.stroke();
+      }
+      l.globalAlpha = 1;
+      if (live) for (let i = 0; i < 9; i++) { const q = (s.t * 0.9 + i / 9) % 1, a = i * 2.4 + q * 2.4, r = R * C.draw * (1 - q); l.globalAlpha = Math.min(1, q * 3) * 0.9; l.fillStyle = IRIS[i % 7][2]; l.fillRect(Math.round(A.x0 + Math.cos(a) * r), Math.round(A.y0 + Math.sin(a) * r * sq), 2, 1); }
+      l.globalAlpha = 1;
+    }
+    if (q1 > 0.97 && q0 < 1) {   // …and under the one that pours, rings running out
+      for (let i = 0; i < 3; i++) { const q = (s.t * 0.8 + i / 3) % 1, r = 8 + q * 26; l.globalAlpha = (1 - q) * 0.7 * (1 - q0); l.strokeStyle = IRIS[(i * 2 + 2) % 7][2]; l.lineWidth = 1.5; l.beginPath(); l.ellipse(A.x1, A.y1, r, r * sq, 0, 0, Math.PI * 2); l.stroke(); }
+      l.globalAlpha = 1;
+    }
+    if (!k.passed && k.st !== 'fade') {   // the way under it: coloured lights on the ground from foot to foot
+      const n = 15;
+      for (let i = 1; i < n; i++) { const q = i / n; if (q > q1) break; const on = Math.floor(s.t * 9) % n === i, x = Math.round(A.x0 + (A.x1 - A.x0) * q), y = Math.round(A.y0 + (A.y1 - A.y0) * q); l.globalAlpha = on ? 1 : 0.6; l.fillStyle = 'rgba(12,8,30,0.5)'; l.fillRect(x - 2, y + 1, 5, 1); l.fillStyle = on ? '#ffffff' : IRIS[i % 7][2]; l.fillRect(x - 1, y - 1, 3, 2); l.fillRect(x, y - 2, 1, 1); }
+      l.globalAlpha = 1;
+    }
+  }
+  function irisAir(s, X, Y) {
+    const k = s.iris, C = CONFIG.omen.iris;
+    if (k.st === 'rest') return;
+    const A = irisArc(k, X, Y), [q0, q1] = irisSpan(k), base = x => { const q = (x - A.x0) / (A.x1 - A.x0 || 1); return A.y0 + (A.y1 - A.y0) * Math.max(0, Math.min(1, q)); };
+    const top = (x, b) => { const hw = A.hw + 9 - b * IRIS_BAND, t = (x - A.cx) / hw; return Math.abs(t) >= 1 ? 1e9 : base(x) - (A.H + 9 - b * IRIS_BAND) * Math.sqrt(1 - t * t); };
+    const lo = Math.round(Math.max(-2, A.cx - A.hw - 9)), hi = Math.round(Math.min(W + 2, A.cx + A.hw + 9));
+    const hx = X(s.hero.x), hy = Y(s.hero.y) - 2, thin = (x, y) => Math.min(1, 0.28 + 0.72 * Math.max(0, (Math.hypot(x - hx, y - hy) - 12) / 12));   // thin where it stands before the hero
+    for (let b = 0; b < 7; b++) {
+      l.fillStyle = IRIS[b][1];
+      for (let x = lo; x < hi; x += 2) {
+        const q = Math.max(0, Math.min(1, (A.m > 0 ? x + 1 - (A.cx - A.hw) : A.cx + A.hw - x - 1) / (A.hw * 2)));
+        if (q < q0 || q > q1) continue;
+        const y = Math.round(top(x + 1, b)), y2 = Math.round(Math.min(base(x + 1), top(x + 1, b + 1)));
+        if (y2 > y) { l.globalAlpha = 0.62 * thin(x + 1, (y + y2) / 2); l.fillRect(x, y, 2, y2 - y); }
+      }
+    }
+    l.globalAlpha = 1;
+    for (let i = 0; i < 6; i++) {   // light running along it
+      const q = (s.t * 0.7 + i / 6) % 1; if (q < q0 || q > q1) continue;
+      const a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * (A.hw + 1), y = base(x) - Math.sin(a) * (A.H + 1) + (i % 3 - 1) * 5; l.fillStyle = '#ffffff'; l.globalAlpha = 0.8; l.fillRect(Math.round(x), Math.round(y), 2, 1); l.fillRect(Math.round(x), Math.round(y) - 1, 1, 3);
+    }
+    l.globalAlpha = 1;
+    for (const e of s.enemies) if (e.irisT > 0 && e.irisN === k.id && !e.dead) {   // up as they were, down as frogs
+      const q = Math.min(1, e.irisT / C.ride), a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw, y = base(x) - Math.sin(a) * A.H, c = e.irisK % 7;
+      if (q < 0.5) spr(e.spr || ENEMIES[e.type].sprite, 0, x, y, Math.floor(e.irisT * 14) % 2 === 0, false, thin(x, y));
+      else spr('frog', c * 4 + 2 + Math.floor(e.irisT * 12) % 2, x, y, A.m < 0, false, thin(x, y));
+      if (e.elite) spr('frogcrown', 0, x, y - 10);
+      if (Math.abs(q - 0.5) < 0.09) { l.globalCompositeOperation = 'lighter'; glow(x, y, 16, 'rgba(255,255,255,A)', 0.7 * (1 - Math.abs(q - 0.5) / 0.09)); l.globalCompositeOperation = 'source-over'; }
+    }
+    if (q1 > 0.97) for (let i = 0; i < 8; i++) { const q = (s.t * 1.7 + i / 8) % 1, x = A.x1 + (hash(i, 5) - 0.5) * 22; l.globalAlpha = 0.8 * (1 - q0); l.fillStyle = IRIS[i % 7][2]; l.fillRect(Math.round(x), Math.round(A.y1 - 42 * (1 - q)), 1, 3); }   // water falling off its end
+    l.globalAlpha = 1;
+  }
+  function irisFrog(s, e, X, Y) {
+    const C = CONFIG.omen.iris, air = e.frogH > C.hop / 2, u = air ? (e.frogH - C.hop / 2) / (C.hop / 2) : 0, up = air ? Math.sin(u * Math.PI) * 11 : 0, x = X(e.x), y = Y(e.y) + 4, late = e.frogT < 1 && Math.floor(s.t * 12) % 2 === 0;
+    if (x < -20 || y < -30 || x > W + 20 || y > H + 20) return;
+    const fr = air ? (u < 0.5 ? 2 : 3) : Math.sin(s.t * 6 + e.id) > 0.5 ? 1 : 0;
+    shadow(x, y + 6, 13 - up * 0.4);
+    spr('frog', e.frogC * 4 + fr, x, y - 1 - up, air && e.frogX < 0, e.flash > 0 || late ? 'white' : false);
+    if (e.elite) spr('frogcrown', 0, x + (air ? (e.frogX < 0 ? -4 : 4) : 0), y - 9 - up);
+  }
+  function irisAura(s, sx, sy) {   // he has run under it: seven lights going round him
+    const k = Math.min(1, s.irisMight / 1.2);
+    l.globalCompositeOperation = 'lighter'; glow(sx, sy + 2, 16, 'rgba(220,200,255,A)', (0.24 + 0.06 * Math.sin(s.t * 5)) * k); l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) { const a = s.t * 4.2 + i / 7 * Math.PI * 2 - j * 0.14, x = Math.round(sx + Math.cos(a) * 13), y = Math.round(sy + 5 + Math.sin(a) * 6 - i % 2 * 2); l.globalAlpha = k * (1 - j * 0.25); l.fillStyle = IRIS[i][j ? 1 : 2]; l.fillRect(x, y, j ? 1 : 2, j ? 1 : 2); }
+    l.globalAlpha = 1;
+  }
+  function irisFx(f, X, Y) {
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y);
+    if (f.type === 'irispass') {
+      const e = 1 - (1 - k) * (1 - k);
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 4, 20 + 30 * e, 'rgba(230,220,255,A)', 0.7 * (1 - k)); l.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 7; i++) { const R = (12 + 30 * e) - i * 2; if (R <= 0) continue; l.globalAlpha = 1 - k; l.strokeStyle = IRIS[i][1]; l.lineWidth = 1.5; l.beginPath(); l.ellipse(x, y + 6, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke(); }
+      for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, v = 10 + 26 * e; l.fillStyle = IRIS[i % 7][2]; l.fillRect(Math.round(x + Math.cos(a) * v), Math.round(y - 14 * e + Math.sin(a) * v * 0.6), 2, 2); }
+      l.globalAlpha = 1;
+      return;
+    }
+    const C = IRIS[f.n], back = f.type === 'irisback';
+    if (back) for (let i = 0; i < 6; i++) { const a = i * 1.05, d = 3 + k * 9, r = 4 * (1 - k); l.globalAlpha = 0.85 * (1 - k); l.fillStyle = i % 2 ? '#ffffff' : C[2]; l.fillRect(Math.round(x + Math.cos(a) * d - r / 2), Math.round(y - 3 + Math.sin(a) * d * 0.7 - r / 2), Math.ceil(r), Math.ceil(r)); }
+    else {   // a splash where it falls
+      l.globalAlpha = 1 - k; l.strokeStyle = C[2]; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + 8, 3 + 9 * k, (3 + 9 * k) * 0.5, 0, 0, Math.PI * 2); l.stroke();
+      for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.45; l.fillStyle = C[i % 2 + 1]; l.fillRect(Math.round(x + Math.cos(a) * 14 * k), Math.round(y + 7 + Math.sin(a) * 16 * k + 22 * k * k), 1, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+
   // Просыпанная соль. On the ground: where the pinch will fall, the salt that lies there, the shadow of a free-for-all
   function saltGround(s, X, Y) {
     const C = CONFIG.omen.salt, k = s.salt;
@@ -8266,6 +8364,7 @@ function createRenderer(canvas) {
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
+    if (s.iris && !s.over) irisGround(s, X, Y);   // Радуга
     if (s.salt && !s.over) saltGround(s, X, Y);   // Просыпанная соль
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometTail(s, X, Y);   // Хвостатая звезда
     if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
@@ -8589,6 +8688,7 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         for (const k of s.traps) if (k.hero && !k.open && !k.dead) spr('trap', 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
+        if (s.irisMight > 0) irisAura(s, sx, sy);   // Радуга
         if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
           const k = Math.min(1, s.placeLeft / CONFIG.omen.place.linger * 1.5);
           l.globalCompositeOperation = 'lighter'; glow(sx, sy + 2, 14, 'rgba(255,214,110,A)', (0.28 + 0.06 * Math.sin(s.t * 5)) * k); l.globalCompositeOperation = 'source-over';
@@ -8993,6 +9093,8 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
+      if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
+      if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
       if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
@@ -10317,6 +10419,8 @@ function createRenderer(canvas) {
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
+        if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
+        for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
         for (const P of s.piles) light(X(P.x), Y(P.y) - 6, P.r * PPU + 22, P.hits && CONFIG.omen.salt.beat - P.beat < 0.12 ? 0.8 : 0.55);   // Просыпанная соль: blows spark in the dust
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
@@ -10490,6 +10594,7 @@ function createRenderer(canvas) {
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
+    if (s.iris && !s.over) irisAir(s, X, Y);   // Радуга
     if (s.salt && !s.over) saltAir(s, X, Y);   // Просыпанная соль
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometStar(s, X, Y);   // Хвостатая звезда
@@ -10978,6 +11083,8 @@ function createRenderer(canvas) {
           if (t === 0) l.fillRect(gx - 1, gy, 3, 1); else if (t === 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t === 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'irispass' || f.type === 'irisplop' || f.type === 'irisback') {   // Радуга
+        irisFx(f, X, Y);
       } else if (f.type === 'pilekick') {   // Просыпанная соль: his boot
         const k = f.t / f.life, x = X(f.x), y = Y(f.y);
         for (let i = -2; i <= 2; i++) { const a = Math.atan2(f.dy, f.dx) + i * 0.42, d0 = 4 + k * 14, d1 = d0 + 7 * (1 - k); l.fillStyle = i % 2 ? '#ffd54a' : '#ffffff'; for (let d = d0; d < d1; d += 1) l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); }

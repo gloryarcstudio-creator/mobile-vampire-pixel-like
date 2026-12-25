@@ -981,6 +981,15 @@ const CONFIG = {
           // on nobody. One brawl at a time
           salt: { first: 2, every: 10, again: 3, need: 4, reach: 105, edge: 24, turn: 0.35, side: 1.35, r: 28, wind: 0.4, fly: 0.32, spat: 0.5, big: 10, speed: 34, seek: 80, hunt: 110, near: 50, rush: 70, wait: 4, fist: 0.3, call: 160, most: 40, r0: 8, grow: 2.1, squash: 0.75,
                   beat: 0.35, dmg: 3, each: 0.08, count: 12, life: 5, more: 0.3, cap: 9, lost: 260, kb: 90, daze: 1, boot: 6, push: 150, roll: 0.9, kick: 0.6, rest: 1, huge: 12 },
+          // Радуга: every `every` s (the first `first` s after the omen) a rainbow stands up over the field in `rise` s. One foot comes down on
+          // the thickest knot of foes within `reach` (`need` of them at least within `r`, `edge` in from the rim of the screen; none: look
+          // again in `again` s), the other `span` away, past the hero's side (`skew` off the line from the knot to him). For `drink` s the
+          // first foot drinks: foes within `r` × `draw` are drawn to it (`pull`), and each `gulp` s the nearest within `r` goes up the
+          // rainbow, `most` at most. In `ride` s it is over and falls out at the other end as a frog: `dmg` for the fall × the foes'
+          // health growth, and for `frog` s (an elite × `elite`) it hops about (every `hop` s, `leap` far), bites nobody and takes +`frail`
+          // from every blow. Guardians are too big for it. The hero running under the rainbow (once each) hits +`might` harder for `glow` s
+          iris: { first: 3, every: 15, again: 2, need: 4, reach: 110, edge: 24, r: 24, squash: 0.75, span: 125, lean: 0.7, off: 28, rise: 0.7, drink: 3.5, draw: 2.2, pull: 60, gulp: 0.13, most: 26, ride: 1.1,
+                  dmg: 5, frog: 5, elite: 0.5, hop: 0.6, leap: 15, frail: 0.5, might: 0.3, glow: 6, fade: 0.8, daze: 0.4 },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -2827,6 +2836,7 @@ const OMENS = {
   fork:  { name: 'Распутье', icon: 'iOmenFork', text: 'Раз в 45 секунд впереди встаёт камень и три дороги. К мечу: урон +50% на 20 секунд за 12% здоровья. К монетам: клад и толпа врагов. К сердцу: +30 здоровья, но 10 секунд удары слабее' },
   comet: { name: 'Хвостатая звезда', icon: 'iOmenComet', text: 'Над тобой встаёт комета, её хвост медленно метёт поле по кругу. В его свете удары по врагам сильнее на 50%. Срази там 50 врагов, и звезда хлестнёт хвостом вокруг тебя' },
   salt:  { name: 'Просыпанная соль', icon: 'iOmenSalt', text: 'Раз в 10 секунд бросаешь соль через левое плечо: враги сцепляются в кучу-малу, и она катится следом. Все вокруг, даже шаманы, забывают о тебе и бегут в драку. Элиту куча лупит всей толпой' },
+  iris:  { name: 'Радуга', icon: 'iOmenIris', text: 'Раз в 15 секунд встаёт радуга. Одним концом она пьёт врагов, из другого они сыплются лягушками: скачут, не кусают и ранятся сильнее. Пробеги под ней, и 6 секунд урон +30%' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 

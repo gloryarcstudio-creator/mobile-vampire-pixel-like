@@ -2272,6 +2272,7 @@ namespace Twilight.Core
         public CfgOmenFork fork;
         public CfgOmenComet comet;
         public CfgOmenSalt salt;
+        public CfgOmenIris iris;
         public CfgOmenCat cat;
         public CfgOmenYear year;
         public CfgOmenPlace place;
@@ -2506,6 +2507,38 @@ namespace Twilight.Core
         public double kick = double.NaN;
         public double rest = double.NaN;
         public double huge = double.NaN;
+    }
+
+    public sealed partial class CfgOmenIris
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double again = double.NaN;
+        public double need = double.NaN;
+        public double reach = double.NaN;
+        public double edge = double.NaN;
+        public double r = double.NaN;
+        public double squash = double.NaN;
+        public double span = double.NaN;
+        public double lean = double.NaN;
+        public double off = double.NaN;
+        public double rise = double.NaN;
+        public double drink = double.NaN;
+        public double draw = double.NaN;
+        public double pull = double.NaN;
+        public double gulp = double.NaN;
+        public double most = double.NaN;
+        public double ride = double.NaN;
+        public double dmg = double.NaN;
+        public double frog = double.NaN;
+        public double elite = double.NaN;
+        public double hop = double.NaN;
+        public double leap = double.NaN;
+        public double frail = double.NaN;
+        public double might = double.NaN;
+        public double glow = double.NaN;
+        public double fade = double.NaN;
+        public double daze = double.NaN;
     }
 
     public sealed partial class CfgOmenCat

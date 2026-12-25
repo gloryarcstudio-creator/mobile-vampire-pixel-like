@@ -280,6 +280,7 @@ namespace Twilight.Core
             * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
             * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
             * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits["toy"].frail : 1)   // Заводная элита: her spring broken, she's helpless
+            * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
             * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
             * (e.state == "dizzy" && T(ENEMIES[e.type].chainBall) ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
             * (e.state == "rankjam" ? ENEMIES[e.type].rank.frail : 1)   // Каменная тура stuck askew at the end of her slide
@@ -510,6 +511,7 @@ namespace Twilight.Core
             return;
           }
           e.dead = true; s.kills++; s.killsBy[e.type] = (Or(s.killsBy[e.type], 0)) + 1;
+          if (e.frogT > 0) s.frogKills++;   // Радуга: felled as a frog
           if (e.jinxT > 0) s.catKills++;   // Чёрная кошка: felled while its luck was out
           if (MAPS[s.mapId].carrion) {   // Падаль: a beast felled on the sands is left for the vultures; a vulture felled at its meal is counted
             if (!e.boss && !e.prop && Array.IndexOf(CONFIG.carrion.from, e.type) >= 0) leaveCarrion(s, e);

@@ -469,6 +469,7 @@ namespace Twilight.App
             if (omen("lamps")) row("iOmenLamps", "Находки из фонарей", JsNum.ToString(Or(g.lampFinds, 0)), Or(g.lampFinds, 0));
             if (omen("strew")) row("iOmenStrew", "Вспышки россыпи", JsNum.ToString(Or(g.strewN, 0)), Or(g.strewN, 0));
             if (omen("debt")) row("iOmenDebt", "Списано с ран", JsNum.ToString(JsMath.Round(Or(g.debtCut, 0))), Or(g.debtCut, 0));
+            if (g.iris != null) row("iOmenIris", "Лягушек с одной радуги", JsNum.ToString(Or(g.irisBest, 0)), Or(g.irisN, 0));
             if (g.salt != null) row("iOmenSalt", "Самая большая куча-мала", JsNum.ToString(Or(g.pileBest, 0)), Or(g.pileN, 0));
             if (g.comet != null) row("iOmenComet", "Взмахи хвоста кометы", JsNum.ToString(Or(g.cometN, 0)), Or(g.cometN, 0));
             if (omen("zodiac")) row("iOmenZodiac", "Урон созвездий", fmtNum(JsMath.Round(Or(g.zodDmg, 0))), Or(g.zodN, 0));

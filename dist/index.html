@@ -1746,6 +1746,15 @@ const CONFIG = {
           // on nobody. One brawl at a time
           salt: { first: 2, every: 10, again: 3, need: 4, reach: 105, edge: 24, turn: 0.35, side: 1.35, r: 28, wind: 0.4, fly: 0.32, spat: 0.5, big: 10, speed: 34, seek: 80, hunt: 110, near: 50, rush: 70, wait: 4, fist: 0.3, call: 160, most: 40, r0: 8, grow: 2.1, squash: 0.75,
                   beat: 0.35, dmg: 3, each: 0.08, count: 12, life: 5, more: 0.3, cap: 9, lost: 260, kb: 90, daze: 1, boot: 6, push: 150, roll: 0.9, kick: 0.6, rest: 1, huge: 12 },
+          // Радуга: every `every` s (the first `first` s after the omen) a rainbow stands up over the field in `rise` s. One foot comes down on
+          // the thickest knot of foes within `reach` (`need` of them at least within `r`, `edge` in from the rim of the screen; none: look
+          // again in `again` s), the other `span` away, past the hero's side (`skew` off the line from the knot to him). For `drink` s the
+          // first foot drinks: foes within `r` × `draw` are drawn to it (`pull`), and each `gulp` s the nearest within `r` goes up the
+          // rainbow, `most` at most. In `ride` s it is over and falls out at the other end as a frog: `dmg` for the fall × the foes'
+          // health growth, and for `frog` s (an elite × `elite`) it hops about (every `hop` s, `leap` far), bites nobody and takes +`frail`
+          // from every blow. Guardians are too big for it. The hero running under the rainbow (once each) hits +`might` harder for `glow` s
+          iris: { first: 3, every: 15, again: 2, need: 4, reach: 110, edge: 24, r: 24, squash: 0.75, span: 125, lean: 0.7, off: 28, rise: 0.7, drink: 3.5, draw: 2.2, pull: 60, gulp: 0.13, most: 26, ride: 1.1,
+                  dmg: 5, frog: 5, elite: 0.5, hop: 0.6, leap: 15, frail: 0.5, might: 0.3, glow: 6, fade: 0.8, daze: 0.4 },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -3592,6 +3601,7 @@ const OMENS = {
   fork:  { name: 'Распутье', icon: 'iOmenFork', text: 'Раз в 45 секунд впереди встаёт камень и три дороги. К мечу: урон +50% на 20 секунд за 12% здоровья. К монетам: клад и толпа врагов. К сердцу: +30 здоровья, но 10 секунд удары слабее' },
   comet: { name: 'Хвостатая звезда', icon: 'iOmenComet', text: 'Над тобой встаёт комета, её хвост медленно метёт поле по кругу. В его свете удары по врагам сильнее на 50%. Срази там 50 врагов, и звезда хлестнёт хвостом вокруг тебя' },
   salt:  { name: 'Просыпанная соль', icon: 'iOmenSalt', text: 'Раз в 10 секунд бросаешь соль через левое плечо: враги сцепляются в кучу-малу, и она катится следом. Все вокруг, даже шаманы, забывают о тебе и бегут в драку. Элиту куча лупит всей толпой' },
+  iris:  { name: 'Радуга', icon: 'iOmenIris', text: 'Раз в 15 секунд встаёт радуга. Одним концом она пьёт врагов, из другого они сыплются лягушками: скачут, не кусают и ранятся сильнее. Пробеги под ней, и 6 секунд урон +30%' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 
@@ -12785,6 +12795,33 @@ function mkPileBam(f) {   // a blow told: a burst with a white heart, large at o
   if (f < 2) PF.poly(p, starPts(c, c, r * 0.58, r * 0.32, 9, f * 0.35), ['#fffbe0']);
   return p;
 }
+// Радуга (OMENS). `frog`: a foe that has been over the rainbow, in its seven colours, 4 frames each: sitting, the throat blown out, off the ground,
+// at full stretch. `frogcrown`: an elite one wears it. IRIS: the seven colours, the outer one first (dark, body, light)
+const IRIS = [['#7a1024', '#e8364a', '#ff9a90'], ['#7e3408', '#f27a24', '#ffc078'], ['#7a5a08', '#f2c42c', '#fff0a0'], ['#125a24', '#3cc04c', '#b0f59a'], ['#0c5a6a', '#34b8d8', '#b4f4ff'], ['#1c2a7e', '#4a6cec', '#b0c8ff'], ['#4a1a72', '#a452dc', '#e6b8ff']];
+function mkFrog(f) {
+  const p = PF.create(19, 16), [d, m, h] = IRIS[f >> 2], k = f % 4, R = [d, m, m, h, '#ffffff'];
+  if (k < 2) {
+    for (const s of [-1, 1]) { PF.ellipse(p, 9 + s * 5.4, 11, 3, 3, R, { bias: -0.1 }); PF.line(p, 9 + s * 4, 14, 9 + s * 8, 14, m); }   // the folded hind legs
+    PF.ellipse(p, 9, 9.6, 5.6, 4.6, R, { bias: 0.2 });
+    if (k === 1) PF.ellipse(p, 9, 12, 4, 2.8, ['#e8e0b0', '#fff8d8', '#ffffff'], { bias: 0.4 }); else PF.ellipse(p, 9, 12, 3, 1.6, [h, '#fff8d8'], { bias: 0.4 });
+    for (const s of [-1, 1]) { PF.line(p, 9 + s * 3, 12, 9 + s * 4, 14, d); PF.ellipse(p, 9 + s * 3.6, 5, 2, 2, R, { bias: 0.4 }); PF.px(p, 9 + s * 4 - (s > 0 ? 1 : 0), 5, '#0c0818'); PF.px(p, 9 + s * 3 - (s > 0 ? 1 : 0), 4, '#ffffff'); }
+    PF.line(p, 7, 9, 11, 9, d);
+  } else {   // in the air, facing right
+    const y = k === 2 ? 8 : 7;
+    PF.line(p, 5, y + 2, 2, y + 5, m); PF.line(p, 2, y + 5, k === 2 ? 4 : 0, y + 7, m); PF.line(p, 6, y + 3, 4, y + 6, d);
+    PF.ellipse(p, 9, y, 5.6, 3.4, R, { bias: 0.2, tilt: -0.35 });
+    PF.line(p, 12, y + 2, 15, y + (k === 2 ? 5 : 3), m); PF.line(p, 11, y + 3, 13, y + 5, d);
+    PF.ellipse(p, 13.4, y - 3.4, 2.2, 2.2, R, { bias: 0.4 }); PF.px(p, 14, y - 4, '#0c0818'); PF.px(p, 13, y - 5, '#ffffff');
+    PF.line(p, 13, y, 15, y - 1, d);
+  }
+  return PF.outline(p);
+}
+function mkFrogCrown() {
+  const p = PF.create(11, 8);
+  for (let x = 1; x < 10; x++) for (let y = 7 - [2, 5, 3, 2, 6, 2, 3, 5, 2][x - 1]; y < 7; y++) PF.px(p, x, y, y > 5 ? '#c8862a' : x < 5 ? '#fff0a0' : '#ffc83a');
+  PF.px(p, 5, 5, '#e8364a'); PF.px(p, 3, 6, '#4a6cec'); PF.px(p, 7, 6, '#3cc04c');
+  return PF.outline(p);
+}
 function mkSaltPinch() {   // a pinch of salt in the air
   const p = PF.create(9, 8);
   PF.ellipse(p, 4.5, 4.2, 3, 2.4, ['#8fa0c8', '#d6e2f6', '#ffffff'], { bias: 0.6 });
@@ -13869,6 +13906,7 @@ const SPRITES = {
   chalk:    { n: 1, make: () => mkChalk() },
   zodStar:  { n: 4, make: mkZodStar },
   cometStar: { n: 4, make: mkCometStar },
+  frog: { n: 28, make: mkFrog }, frogcrown: { n: 1, make: mkFrogCrown },
   pilepuff: { n: 12, make: mkPilePuff }, pilebit: { n: 7, make: mkPileBit }, pilebam: { n: 3, make: mkPileBam }, saltpinch: { n: 1, make: mkSaltPinch },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
@@ -14202,6 +14240,10 @@ Object.assign(ICON_MAKERS, {
     for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
     PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
     for (const [x, y, c] of [[7, 9, 0], [9, 9, 0], [7, 11, 1], [8, 11, 1], [9, 11, 1], [7, 13, 2], [9, 13, 2]]) PF.px(p, x, y, ['#c02a20', '#a86a10', '#1f7a3a'][c]); },
+  iOmenIris: p => { omenSky(p);   // Радуга: a rainbow over the night, a green frog sitting under it
+    for (let i = 0; i < 5; i++) { const c = IRIS[[0, 2, 3, 5, 6][i]][1], R = 6.9 - i; for (let a = 0; a <= 40; a++) PF.px(p, Math.round(7.5 - Math.cos(a / 40 * Math.PI) * R), Math.round(9.4 - Math.sin(a / 40 * Math.PI) * R), c); }
+    PF.ellipse(p, 7.5, 12, 3, 1.9, IRIS[3], { bias: 0.4 }); for (const x of [5, 9]) { PF.px(p, x, 9, '#ffffff'); PF.px(p, x + 1, 9, '#0c0818'); PF.px(p, x, 10, IRIS[3][2]); PF.px(p, x + 1, 10, IRIS[3][2]); }
+    PF.line(p, 4, 14, 5, 13, IRIS[3][1]); PF.line(p, 11, 14, 10, 13, IRIS[3][1]); PF.px(p, 7, 12, IRIS[3][0]); PF.px(p, 8, 12, IRIS[3][0]); },
   iOmenSalt: p => { omenSky(p);   // Просыпанная соль: a salt cellar lying on its side, the salt run out of it, two sparks of a quarrel over it
     PF.box(p, 8, 7, 6, 6, ['#3a2416', '#7a4a24', '#b87a3c', '#e8b468'], { r: 2 });
     for (let y = 8; y <= 12; y++) PF.px(p, 8, y, y % 2 ? '#e8b468' : '#7a4a24');
@@ -14384,6 +14426,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    iris: null, irisSeq: 0, irisN: 0, irisMiss: 0, irisDrunk: 0, irisKills: 0, irisPass: 0, irisBest: 0, irisMight: 0, frogN: 0, frogKills: 0, irisSnd: -9, frogSnd: -9,   // Радуга (OMENS): the rainbow (see irisStep), how many stood, looked and found nobody, foes drunk up, felled by the fall, times he ran under one, the most drunk by one, s his blows are heavier yet, frogs made, frogs felled; when one last fell, last croaked
     cloth: null, clothSeq: 0, clothN: 0, clothSat: 0, clothFed: 0, clothAte: 0, clothRolled: 0, clothStruck: 0, clothKills: 0, clothChests: 0, clothGold: 0, clothBest: 0, clothBare: 0, clothSnd: -9,   // Скатерть-самобранка: the one that lies (see clothSystem), how many were laid, foes seated, fed their fill, dishes he ate himself, foes rolled up, struck as they were shaken out, felled, chests, gold, the most fed at one, how many ended with every dish empty, when one last sat down
     fern: null, fernPots: [], fernQ: [], fernSeq: 0, fernN: 0, fernTwined: 0, fernBlooms: 0, fernHits: 0, fernKills: 0, fernOuts: 0, fernDug: 0, fernGold: 0, fernChests: 0, fernBest: 0, fernSnd: -9,   // Цвет папоротника: the flower in his hand, the pots coming out of the earth, flowers about to burst on the felled, its number, flowers picked, foes caught by the ferns, flowers of fire, struck by them, felled, times he looked back, pots, gold in them, chests, the most caught with one flower, when the ferns last rustled
     salute: null, salRows: [], salSeq: 0, salN: 0, salSet: 0, salSeen: 0, salHits: 0, salKills: 0, salBirds: 0, salBirdHits: 0, salBest: 0, salOoh: -9,   // Потешные огни: the rockets in his hands, the rows of them on the ground, rows so far, bundles picked, rockets set, foes that stared, struck by sparks, felled, Firebirds called, struck by her, the most that stared at one row, when they last gasped
@@ -14682,6 +14725,7 @@ function recalcStats(s) {
   if (hasOmen(s, 'thick')) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
   if (hasOmen(s, 'rush')) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
   if (hasOmen(s, 'place') && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
+  if (s.irisMight > 0) st.might += CONFIG.omen.iris.might;   // Радуга: he has run under it
   if (hasOmen(s, 'fork') && s.forkMight > 0) st.might += CONFIG.omen.fork.might.might;   // Распутье: the sword's road
   if (hasOmen(s, 'year')) { const Y = CONFIG.omen.year, n = s.yearSeason;   // Колесо года: what the season gives
     if (n === 0) st.regen += Y.regen; else if (n === 1) st.might += Y.might; else if (n === 2) st.growth += Y.growth; }
@@ -16481,6 +16525,8 @@ function enemySystem(s, dt) {
     if (e.pile) { pileHold(s, e, dt); continue; }   // Просыпанная соль: in a free-for-all
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
+    if (e.irisT > 0) { irisRide(s, e, dt); continue; }   // Радуга: on its way over
+    if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
     if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
     if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
@@ -22667,6 +22713,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
     * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
+    * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (e.state === 'mimetired' ? ENEMIES[e.type].mime.frail : 1)   // Передразница out of breath after the dance
@@ -22963,6 +23010,7 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (e.frogT > 0) s.frogKills++;   // Радуга: felled as a frog
   if (e.jinxT > 0) s.catKills++;   // Чёрная кошка: felled while its luck was out
   if (MAPS[s.mapId].carrion) {   // Падаль: a beast felled on the sands is left for the vultures; a vulture felled at its meal is counted
     if (!e.boss && !e.prop && CONFIG.carrion.from.includes(e.type)) leaveCarrion(s, e);
@@ -25553,7 +25601,7 @@ function gusliReek(s, w, ws, dt) {   // Дым коромыслом
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
-const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && (!o.state || o.state === 'latch');
+const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && (!o.state || o.state === 'latch');
 function quiltSystem(s, dt) {
   const Q = CONFIG.hero.quilt, h = s.hero, end = Q.fly + Q.lie;
   for (const q of s.quilts) {
@@ -28289,6 +28337,7 @@ function omenSystem(s, dt) {
   if (s.zodiac && !s.over) zodiacStep(s);   // Созвездие
   if (hasOmen(s, 'fork') && !s.over) forkStep(s, dt);   // Распутье
   if (s.comet && !s.over) cometStep(s, dt);   // Хвостатая звезда
+  if (s.iris && !s.over) irisStep(s, dt);   // Радуга
   if (s.salt && !s.over) saltStep(s, dt);   // Просыпанная соль
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
@@ -28420,6 +28469,108 @@ function cometLash(s, k) {   // whom the tail passes: thrown on with it and outw
   s.dmgSrc = src;
   if (hit.length) s.events.push('comethit');
 }
+// Радуга (CONFIG.omen.iris). `s.iris`: st 'rest' → 'rise' → 'drink' → 'fade', t how long in it, at when the next may stand, id its number, ax, ay the
+// foot that drinks, bx, by the one that pours, n how many it has drunk, out how many of them are down again, gulp s to the next, side which side
+// of it the hero is on, passed: he has run under it. On a foe: `e.irisT` how long it has been on its way (`e.irisN` the rainbow, `e.irisK` which in turn),
+// `e.frogT` s it is a frog yet, `e.frogC` its colour (0 … 6), `e.frogH` how far into a hop, `e.frogX`, `e.frogY` where to
+const irisFit = o => feastFit(o) && !(o.feastT > 0) && !o.under;
+function irisSpot(s, k) {   // the thickest knot he can see; true if it is worth a rainbow
+  const C = CONFIG.omen.iris, h = s.hero, L = [];
+  forEnemiesNear(s, h.x, h.y, C.reach, e => { if (Math.hypot(e.x - h.x, e.y - h.y) < C.reach && irisFit(e) && !e.boss) L.push(e); });
+  let best = C.need - 1;
+  for (let i = 0; i < L.length; i += Math.ceil(L.length / 30)) {
+    let n = 0;
+    if (Math.abs(L[i].x - h.x) > s.view.w / 2 - C.edge || Math.abs(L[i].y - h.y) > s.view.h / 2 - C.edge) continue;
+    for (const o of L) if (Math.hypot(o.x - L[i].x, (o.y - L[i].y) / C.squash) < C.r) n++;
+    if (n > best) { best = n; k.ax = L[i].x; k.ay = L[i].y; }
+  }
+  if (best < C.need) return false;
+  // the other foot: across the screen on the side with more room, leaning so that the way under lies `off` ahead of him
+  const W = s.view.w / 2 - C.edge, H = s.view.h / 2 - C.edge, m = k.ax > h.x ? -1 : 1, X = Math.min(C.span, W + (h.x - k.ax) * m);
+  let low = 1e9;
+  for (let i = -4; i <= 4; i++) {
+    const Y = i / 4 * C.lean * X, l = Math.hypot(X, Y), nx = -Y / l, ny = X * m / l, d = (k.ax - h.x) * nx + (k.ay - h.y) * ny, v = h.dirX * nx + h.dirY * ny;
+    const q = ((h.x - k.ax) * X * m + (h.y - k.ay) * Y) / (l * l), p = Math.abs((Math.abs(v) < 0.2 ? Math.abs(d) : d * Math.sign(v)) - C.off) + (q < 0.2 || q > 0.8 ? 40 : 0) + Math.abs(i);
+    if (p < low && Math.abs(k.ay + Y - h.y) <= H) { low = p; k.bx = k.ax + X * m; k.by = k.ay + Y; }
+  }
+  return low < 1e9;
+}
+const irisSide = (k, h) => (k.bx - k.ax) * (h.y - k.ay) - (k.by - k.ay) * (h.x - k.ax) < 0 ? -1 : 1;
+function irisStep(s, dt) {
+  const C = CONFIG.omen.iris, k = s.iris, h = s.hero;
+  if (s.irisMight > 0 && (s.irisMight -= dt) <= 0) { s.irisMight = 0; recalcStats(s); s.events.push('irisdim'); }
+  k.t += dt;
+  if (k.st === 'rest') {
+    if (s.t < k.at) return;
+    if (!irisSpot(s, k)) { k.at = s.t + C.again; s.irisMiss++; return; }
+    k.st = 'rise'; k.t = 0; k.id = ++s.irisSeq; k.n = k.out = 0; k.gulp = 0; k.passed = false; k.side = irisSide(k, h); k.at = s.t + C.every; s.irisN++;
+    s.events.push('irisrise');
+    return;
+  }
+  if (!k.passed) {   // he runs under it: from one side of the line between its feet to the other
+    const a = irisSide(k, h), dx = k.bx - k.ax, dy = k.by - k.ay, q = ((h.x - k.ax) * dx + (h.y - k.ay) * dy) / (dx * dx + dy * dy);
+    if (a !== k.side && q > 0.06 && q < 0.94 && !(k.st === 'rise' && q > k.t / C.rise)) {
+      k.passed = true; s.irisPass++; s.irisMight = C.glow; recalcStats(s);
+      addFx(s, { type: 'irispass', x: h.x, y: h.y, t: 0, life: 0.8 }); s.events.push('irispass');
+    }
+    k.side = a;
+  }
+  if (k.st === 'rise') { if (k.t >= C.rise) { k.st = 'drink'; k.t = 0; } return; }
+  if (k.st === 'drink') {
+    let b = null, bd = C.r;
+    forEnemiesNear(s, k.ax, k.ay, C.r * C.draw + 8, e => {
+      if (e.boss || !irisFit(e)) return;
+      const x = k.ax - e.x, y = k.ay - e.y, d = Math.hypot(x, y / C.squash);
+      if (d < C.r * C.draw && d > 3) { const m = Math.min(d, C.pull * (e.elite ? 0.5 : 1) * dt) / d; e.x += x * m; e.y += y * m; }   // it draws them in
+      if (d < bd) { bd = d; b = e; }
+    });
+    if ((k.gulp -= dt) <= 0 && b && k.n < C.most) {
+      k.gulp = C.gulp; b.irisT = 1e-6; b.irisN = k.id; b.irisK = k.n++; b.under = true; b.state = null; b.kbx = b.kby = 0; s.irisDrunk++; s.irisBest = Math.max(s.irisBest, k.n);
+      s.events.push('irisgulp' + k.n % 3);
+    }
+    if (k.t >= C.drink || k.n >= C.most) { k.st = 'fade'; k.t = 0; }
+    return;
+  }
+  if (k.t >= C.ride + C.fade) { k.st = 'rest'; k.t = 0; s.events.push('irisfade'); }
+}
+function irisRide(s, e, dt) {   // up one side and down the other
+  const C = CONFIG.omen.iris, k = s.iris, on = k && k.id === e.irisN && k.st !== 'rest';
+  if (e.flash > 0) e.flash -= dt;
+  e.kbx = e.kby = 0; e.irisT += dt;
+  if (on && e.irisT < C.ride) { const q = e.irisT / C.ride; e.x = k.ax + (k.bx - k.ax) * q; e.y = k.ay + (k.by - k.ay) * q; return; }
+  const a = e.irisK * 2.39996 + e.irisN, d = 3 + 4.4 * Math.sqrt(e.irisK), src = s.dmgSrc;   // out it falls, a frog
+  if (on) { e.x = k.bx + Math.cos(a) * d; e.y = k.by + Math.sin(a) * d * C.squash; k.out++; }
+  e.irisT = 0; e.under = false; e.frogT = C.frog * (e.elite ? C.elite : 1); e.frogC = e.irisK % 7; e.frogH = -0.3 * s.rng(); e.frogX = Math.cos(a); e.frogY = Math.sin(a); s.frogN++;
+  addFx(s, { type: 'irisplop', x: e.x, y: e.y, n: e.frogC, t: 0, life: 0.45 });
+  if (s.t - s.irisSnd > 0.07) { s.irisSnd = s.t; s.events.push('irisplop' + e.irisK % 3); }
+  s.dmgSrc = null;   // not a weapon of his: stays out of the damage report
+  damageEnemy(s, e, C.dmg * enemyHpMul(s), 0, 0, 0);
+  s.dmgSrc = src;
+  if (e.dead) s.irisKills++;
+}
+function frogHold(s, e, dt) {   // hop, sit, hop
+  const C = CONFIG.omen.iris;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (e.jinxT > 0) e.jinxT -= dt;
+  e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+  if (s.freezeT > 0) return;   // Ледяная печать
+  if ((e.frogT -= dt) <= 0) {   // itself again, and none too sure of it
+    e.frogT = 0; e.dazeT = Math.max(e.dazeT || 0, C.daze);
+    addFx(s, { type: 'irisback', x: e.x, y: e.y, n: e.frogC, t: 0, life: 0.4 });
+    if (s.t - s.frogSnd > 0.12) { s.frogSnd = s.t; s.events.push('frogback'); }
+    return;
+  }
+  e.frogH += dt;
+  if (e.frogH > C.hop / 2) { const v = C.leap / (C.hop / 2) * dt; e.x += e.frogX * v; e.y += e.frogY * v * C.squash; }
+  if (e.frogH >= C.hop) {   // down: sit, and look where to next
+    const a = s.rng() * Math.PI * 2;
+    e.frogH = -0.35 * s.rng(); e.frogX = Math.cos(a); e.frogY = Math.sin(a);
+    if (s.t - s.frogSnd > 0.22 && inSight(s, e)) { s.frogSnd = s.t; s.events.push('frogcroak' + e.frogC % 3); }
+  }
+}
+
 // Просыпанная соль (CONFIG.omen.salt). `s.salt`: st 'rest' → 'up' (he reaches for a pinch) → 'fly', t how long in it, at when he may
 // next throw one, x, y where it is to fall, `to` the foe there, x0, y0 where it left his hand. `s.piles`, the free-for-alls: {id, x, y, st 'spat' (they
 // glare at each other) → 'mill', t how long in it, life, n in it now, all who ever were, r, vx, vy, boot when he may kick it again,
@@ -28698,6 +28849,7 @@ function takeOmen(s, i) {
   if (id === 'place') s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
   if (id === 'zodiac') s.zodiac = { stars: [], next: s.t + CONFIG.omen.zodiac.first, shut: 0 };   // Созвездие
   if (id === 'comet') { const h = s.hero, a = Math.atan2(-h.dirY, -h.dirX); s.comet = { a, ux: Math.cos(a), uy: Math.sin(a), dir: 1, n: 0, full: 0, whip: -1, a0: 0, id: 0, kills: 0, at: s.t, rest: s.t }; s.events.push('cometup'); }   // Хвостатая звезда: her tail starts behind him
+  if (id === 'iris') s.iris = { st: 'rest', t: 0, at: s.t + CONFIG.omen.iris.first, id: 0, ax: 0, ay: 0, bx: 0, by: 0, n: 0, out: 0, gulp: 0, side: 0, passed: false };   // Радуга
   if (id === 'salt') s.salt = { st: 'rest', t: 0, at: s.t + CONFIG.omen.salt.first, x: 0, y: 0, x0: 0, y0: 0, to: 0 };   // Просыпанная соль
   if (id === 'fork') s.forkAt = s.t + CONFIG.omen.fork.first;   // Распутье: the first stone soon after
   if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
@@ -28992,6 +29144,7 @@ function loadRun(json) {
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.fork = s.fork || null; for (const k of ['forkAt', 'forkMight', 'forkWeak', 'forkN', 'forkTook', 'forkM', 'forkG', 'forkH', 'forkToll', 'forkHeal', 'forkCoins', 'forkHot']) s[k] = s[k] || 0;   // Распутье (C300)
+  s.iris = s.iris || null; s.irisSnd = s.irisSnd ?? -9; s.frogSnd = s.frogSnd ?? -9; for (const k of ['irisSeq', 'irisN', 'irisMiss', 'irisDrunk', 'irisKills', 'irisPass', 'irisBest', 'irisMight', 'frogN', 'frogKills']) s[k] = s[k] || 0;   // and before Радуга (C327)
   s.salt = s.salt || null; s.piles = s.piles || []; s.pileSnd = s.pileSnd ?? -9; for (const k of ['pileSeq', 'saltN', 'saltMiss', 'saltTook', 'pileN', 'pileIn', 'pileKills', 'pileKicks', 'pileBest', 'pileDmg', 'pileBig', 'pileFelled', 'pileShots']) s[k] = s[k] || 0;   // Просыпанная соль (C318)
   s.comet = s.comet || null; for (const k of ['cometN', 'cometFelled', 'cometHits', 'cometKills', 'cometBest', 'cometLit', 'cometBlows']) s[k] = s[k] || 0;   // Хвостатая звезда (C309)
   s.zodiac = s.zodiac || null; for (const k of ['zodN', 'zodStars', 'zodHits', 'zodKills', 'zodDmg', 'zodBest', 'zodGems']) s[k] = s[k] || 0;   // Созвездие (C291)
@@ -34588,6 +34741,104 @@ function createRenderer(canvas) {
   }
   // a jinxed foe: a small black cat's head with yellow eyes bobbing over it, rimmed in violet so it reads on any ground;
   // it blinks out over the last second
+  // Радуга (OMENS). `irisAt`: a spot q (0 … 1) of the way over it, `b` bands in from the outer one; `irisGround`: the pool that drinks, the
+  // one that pours, and between them the way under; `irisAir`: the bow, those on their way over; `irisFrog`: a foe as a frog
+  const IRIS_BAND = 2.6;
+  const irisArc = (k, X, Y) => { const x0 = X(k.ax), y0 = Y(k.ay), x1 = X(k.bx), y1 = Y(k.by), hw = Math.max(12, Math.abs(x1 - x0) / 2); return { x0, y0, x1, y1, cx: (x0 + x1) / 2, hw, H: 34 + hw * 0.62, m: x1 < x0 ? -1 : 1 }; };
+  function irisSpan(k) {   // from where to where it stands: it grows out of the foot that drinks, and goes the same way
+    const C = CONFIG.omen.iris;
+    return k.st === 'rise' ? [0, 1 - (1 - k.t / C.rise) ** 2] : k.st === 'fade' && k.t > C.ride ? [Math.min(1, (k.t - C.ride) / C.fade), 1] : [0, 1];
+  }
+  function irisGround(s, X, Y) {
+    const k = s.iris, C = CONFIG.omen.iris;
+    if (k.st === 'rest') return;
+    const A = irisArc(k, X, Y), [q0, q1] = irisSpan(k), sq = C.squash, live = k.st === 'drink';
+    if (q0 < 0.05) {   // the pool under the foot that drinks, whirling in
+      const R = C.r * PPU * (k.st === 'rise' ? k.t / C.rise : k.st === 'fade' ? Math.max(0, 1 - k.t / C.ride) : 1);
+      l.fillStyle = 'rgba(20,34,92,0.4)'; l.beginPath(); l.ellipse(A.x0, A.y0, R, R * sq, 0, 0, Math.PI * 2); l.fill();
+      for (let i = 0; i < 7; i++) {
+        const a = s.t * (live ? 4.4 : 2) + i * 0.9, r = R * (0.32 + i * 0.1);
+        l.strokeStyle = IRIS[i][1]; l.globalAlpha = 0.75; l.lineWidth = 1.5; l.beginPath(); l.ellipse(A.x0, A.y0, r, r * sq, 0, a, a + 2.1); l.stroke();
+      }
+      l.globalAlpha = 1;
+      if (live) for (let i = 0; i < 9; i++) { const q = (s.t * 0.9 + i / 9) % 1, a = i * 2.4 + q * 2.4, r = R * C.draw * (1 - q); l.globalAlpha = Math.min(1, q * 3) * 0.9; l.fillStyle = IRIS[i % 7][2]; l.fillRect(Math.round(A.x0 + Math.cos(a) * r), Math.round(A.y0 + Math.sin(a) * r * sq), 2, 1); }
+      l.globalAlpha = 1;
+    }
+    if (q1 > 0.97 && q0 < 1) {   // …and under the one that pours, rings running out
+      for (let i = 0; i < 3; i++) { const q = (s.t * 0.8 + i / 3) % 1, r = 8 + q * 26; l.globalAlpha = (1 - q) * 0.7 * (1 - q0); l.strokeStyle = IRIS[(i * 2 + 2) % 7][2]; l.lineWidth = 1.5; l.beginPath(); l.ellipse(A.x1, A.y1, r, r * sq, 0, 0, Math.PI * 2); l.stroke(); }
+      l.globalAlpha = 1;
+    }
+    if (!k.passed && k.st !== 'fade') {   // the way under it: coloured lights on the ground from foot to foot
+      const n = 15;
+      for (let i = 1; i < n; i++) { const q = i / n; if (q > q1) break; const on = Math.floor(s.t * 9) % n === i, x = Math.round(A.x0 + (A.x1 - A.x0) * q), y = Math.round(A.y0 + (A.y1 - A.y0) * q); l.globalAlpha = on ? 1 : 0.6; l.fillStyle = 'rgba(12,8,30,0.5)'; l.fillRect(x - 2, y + 1, 5, 1); l.fillStyle = on ? '#ffffff' : IRIS[i % 7][2]; l.fillRect(x - 1, y - 1, 3, 2); l.fillRect(x, y - 2, 1, 1); }
+      l.globalAlpha = 1;
+    }
+  }
+  function irisAir(s, X, Y) {
+    const k = s.iris, C = CONFIG.omen.iris;
+    if (k.st === 'rest') return;
+    const A = irisArc(k, X, Y), [q0, q1] = irisSpan(k), base = x => { const q = (x - A.x0) / (A.x1 - A.x0 || 1); return A.y0 + (A.y1 - A.y0) * Math.max(0, Math.min(1, q)); };
+    const top = (x, b) => { const hw = A.hw + 9 - b * IRIS_BAND, t = (x - A.cx) / hw; return Math.abs(t) >= 1 ? 1e9 : base(x) - (A.H + 9 - b * IRIS_BAND) * Math.sqrt(1 - t * t); };
+    const lo = Math.round(Math.max(-2, A.cx - A.hw - 9)), hi = Math.round(Math.min(W + 2, A.cx + A.hw + 9));
+    const hx = X(s.hero.x), hy = Y(s.hero.y) - 2, thin = (x, y) => Math.min(1, 0.28 + 0.72 * Math.max(0, (Math.hypot(x - hx, y - hy) - 12) / 12));   // thin where it stands before the hero
+    for (let b = 0; b < 7; b++) {
+      l.fillStyle = IRIS[b][1];
+      for (let x = lo; x < hi; x += 2) {
+        const q = Math.max(0, Math.min(1, (A.m > 0 ? x + 1 - (A.cx - A.hw) : A.cx + A.hw - x - 1) / (A.hw * 2)));
+        if (q < q0 || q > q1) continue;
+        const y = Math.round(top(x + 1, b)), y2 = Math.round(Math.min(base(x + 1), top(x + 1, b + 1)));
+        if (y2 > y) { l.globalAlpha = 0.62 * thin(x + 1, (y + y2) / 2); l.fillRect(x, y, 2, y2 - y); }
+      }
+    }
+    l.globalAlpha = 1;
+    for (let i = 0; i < 6; i++) {   // light running along it
+      const q = (s.t * 0.7 + i / 6) % 1; if (q < q0 || q > q1) continue;
+      const a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * (A.hw + 1), y = base(x) - Math.sin(a) * (A.H + 1) + (i % 3 - 1) * 5; l.fillStyle = '#ffffff'; l.globalAlpha = 0.8; l.fillRect(Math.round(x), Math.round(y), 2, 1); l.fillRect(Math.round(x), Math.round(y) - 1, 1, 3);
+    }
+    l.globalAlpha = 1;
+    for (const e of s.enemies) if (e.irisT > 0 && e.irisN === k.id && !e.dead) {   // up as they were, down as frogs
+      const q = Math.min(1, e.irisT / C.ride), a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw, y = base(x) - Math.sin(a) * A.H, c = e.irisK % 7;
+      if (q < 0.5) spr(e.spr || ENEMIES[e.type].sprite, 0, x, y, Math.floor(e.irisT * 14) % 2 === 0, false, thin(x, y));
+      else spr('frog', c * 4 + 2 + Math.floor(e.irisT * 12) % 2, x, y, A.m < 0, false, thin(x, y));
+      if (e.elite) spr('frogcrown', 0, x, y - 10);
+      if (Math.abs(q - 0.5) < 0.09) { l.globalCompositeOperation = 'lighter'; glow(x, y, 16, 'rgba(255,255,255,A)', 0.7 * (1 - Math.abs(q - 0.5) / 0.09)); l.globalCompositeOperation = 'source-over'; }
+    }
+    if (q1 > 0.97) for (let i = 0; i < 8; i++) { const q = (s.t * 1.7 + i / 8) % 1, x = A.x1 + (hash(i, 5) - 0.5) * 22; l.globalAlpha = 0.8 * (1 - q0); l.fillStyle = IRIS[i % 7][2]; l.fillRect(Math.round(x), Math.round(A.y1 - 42 * (1 - q)), 1, 3); }   // water falling off its end
+    l.globalAlpha = 1;
+  }
+  function irisFrog(s, e, X, Y) {
+    const C = CONFIG.omen.iris, air = e.frogH > C.hop / 2, u = air ? (e.frogH - C.hop / 2) / (C.hop / 2) : 0, up = air ? Math.sin(u * Math.PI) * 11 : 0, x = X(e.x), y = Y(e.y) + 4, late = e.frogT < 1 && Math.floor(s.t * 12) % 2 === 0;
+    if (x < -20 || y < -30 || x > W + 20 || y > H + 20) return;
+    const fr = air ? (u < 0.5 ? 2 : 3) : Math.sin(s.t * 6 + e.id) > 0.5 ? 1 : 0;
+    shadow(x, y + 6, 13 - up * 0.4);
+    spr('frog', e.frogC * 4 + fr, x, y - 1 - up, air && e.frogX < 0, e.flash > 0 || late ? 'white' : false);
+    if (e.elite) spr('frogcrown', 0, x + (air ? (e.frogX < 0 ? -4 : 4) : 0), y - 9 - up);
+  }
+  function irisAura(s, sx, sy) {   // he has run under it: seven lights going round him
+    const k = Math.min(1, s.irisMight / 1.2);
+    l.globalCompositeOperation = 'lighter'; glow(sx, sy + 2, 16, 'rgba(220,200,255,A)', (0.24 + 0.06 * Math.sin(s.t * 5)) * k); l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) { const a = s.t * 4.2 + i / 7 * Math.PI * 2 - j * 0.14, x = Math.round(sx + Math.cos(a) * 13), y = Math.round(sy + 5 + Math.sin(a) * 6 - i % 2 * 2); l.globalAlpha = k * (1 - j * 0.25); l.fillStyle = IRIS[i][j ? 1 : 2]; l.fillRect(x, y, j ? 1 : 2, j ? 1 : 2); }
+    l.globalAlpha = 1;
+  }
+  function irisFx(f, X, Y) {
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y);
+    if (f.type === 'irispass') {
+      const e = 1 - (1 - k) * (1 - k);
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 4, 20 + 30 * e, 'rgba(230,220,255,A)', 0.7 * (1 - k)); l.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 7; i++) { const R = (12 + 30 * e) - i * 2; if (R <= 0) continue; l.globalAlpha = 1 - k; l.strokeStyle = IRIS[i][1]; l.lineWidth = 1.5; l.beginPath(); l.ellipse(x, y + 6, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke(); }
+      for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, v = 10 + 26 * e; l.fillStyle = IRIS[i % 7][2]; l.fillRect(Math.round(x + Math.cos(a) * v), Math.round(y - 14 * e + Math.sin(a) * v * 0.6), 2, 2); }
+      l.globalAlpha = 1;
+      return;
+    }
+    const C = IRIS[f.n], back = f.type === 'irisback';
+    if (back) for (let i = 0; i < 6; i++) { const a = i * 1.05, d = 3 + k * 9, r = 4 * (1 - k); l.globalAlpha = 0.85 * (1 - k); l.fillStyle = i % 2 ? '#ffffff' : C[2]; l.fillRect(Math.round(x + Math.cos(a) * d - r / 2), Math.round(y - 3 + Math.sin(a) * d * 0.7 - r / 2), Math.ceil(r), Math.ceil(r)); }
+    else {   // a splash where it falls
+      l.globalAlpha = 1 - k; l.strokeStyle = C[2]; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + 8, 3 + 9 * k, (3 + 9 * k) * 0.5, 0, 0, Math.PI * 2); l.stroke();
+      for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.45; l.fillStyle = C[i % 2 + 1]; l.fillRect(Math.round(x + Math.cos(a) * 14 * k), Math.round(y + 7 + Math.sin(a) * 16 * k + 22 * k * k), 1, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+
   // Просыпанная соль. On the ground: where the pinch will fall, the salt that lies there, the shadow of a free-for-all
   function saltGround(s, X, Y) {
     const C = CONFIG.omen.salt, k = s.salt;
@@ -37672,6 +37923,7 @@ function createRenderer(canvas) {
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
+    if (s.iris && !s.over) irisGround(s, X, Y);   // Радуга
     if (s.salt && !s.over) saltGround(s, X, Y);   // Просыпанная соль
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometTail(s, X, Y);   // Хвостатая звезда
     if (s.zodiac && !s.over) zodiacGround(s, X, Y);   // Созвездие: the threads between its stars
@@ -37995,6 +38247,7 @@ function createRenderer(canvas) {
           l.globalAlpha = 1;
         }
         for (const k of s.traps) if (k.hero && !k.open && !k.dead) spr('trap', 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
+        if (s.irisMight > 0) irisAura(s, sx, sy);   // Радуга
         if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
           const k = Math.min(1, s.placeLeft / CONFIG.omen.place.linger * 1.5);
           l.globalCompositeOperation = 'lighter'; glow(sx, sy + 2, 14, 'rgba(255,214,110,A)', (0.28 + 0.06 * Math.sin(s.t * 5)) * k); l.globalCompositeOperation = 'source-over';
@@ -38399,6 +38652,8 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
+      if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
+      if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
       if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
@@ -39723,6 +39978,8 @@ function createRenderer(canvas) {
         if (s.place) light(X(s.place.x), Y(s.place.y), CONFIG.omen.place.r * PPU * 1.3, (s.placeIn ? 0.6 : 0.45) * Math.max(0, Math.min(1, s.place.t / 0.6, (CONFIG.omen.place.life - s.place.t) / 0.5)));   // Место силы: the circle lights the night
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
+        if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
+        for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
         for (const P of s.piles) light(X(P.x), Y(P.y) - 6, P.r * PPU + 22, P.hits && CONFIG.omen.salt.beat - P.beat < 0.12 ? 0.8 : 0.55);   // Просыпанная соль: blows spark in the dust
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
@@ -39896,6 +40153,7 @@ function createRenderer(canvas) {
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
+    if (s.iris && !s.over) irisAir(s, X, Y);   // Радуга
     if (s.salt && !s.over) saltAir(s, X, Y);   // Просыпанная соль
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometStar(s, X, Y);   // Хвостатая звезда
@@ -40384,6 +40642,8 @@ function createRenderer(canvas) {
           if (t === 0) l.fillRect(gx - 1, gy, 3, 1); else if (t === 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t === 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'irispass' || f.type === 'irisplop' || f.type === 'irisback') {   // Радуга
+        irisFx(f, X, Y);
       } else if (f.type === 'pilekick') {   // Просыпанная соль: his boot
         const k = f.t / f.life, x = X(f.x), y = Y(f.y);
         for (let i = -2; i <= 2; i++) { const a = Math.atan2(f.dy, f.dx) + i * 0.42, d0 = 4 + k * 14, d1 = d0 + 7 * (1 - k); l.fillStyle = i % 2 ? '#ffd54a' : '#ffffff'; for (let d = d0; d < d1; d += 1) l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); }
@@ -44505,6 +44765,21 @@ function createAudio() {
     forkfree: [500, () => { tone(330, 440, 0.16, 'triangle', 0.011); tone(587, 587, 0.2, 'sine', 0.008, 0.1); }],
     // Просыпанная соль: his hand in the pouch, the pinch thrown, it patters down; they go for each other; three blows, one more
     // drawn in, his boot, and they fly apart (many of them: with a whistle and a gong)
+    // Радуга: a harp up the seven notes, gulps at the foot that drinks, frogs falling with a plop, croaks, his run under it, the bow gone, a frog no more
+    irisrise: [500, () => { [523, 587, 659, 784, 880, 1047, 1175].forEach((f, i) => { tone(f, f, 0.5, 'triangle', 0.024, i * 0.08); tone(f * 2, f * 2, 0.25, 'sine', 0.007, i * 0.08); }); hiss(0, 0.8, 'highpass', 5200, 0.012, 0.7, 0.3); }],
+    irisgulp0: [80, () => { tone(220, 620, 0.12, 'sine', 0.04); hiss(0, 0.07, 'bandpass', 900, 0.018, 1.6); }],
+    irisgulp1: [80, () => { tone(260, 740, 0.12, 'sine', 0.038); hiss(0, 0.07, 'bandpass', 1100, 0.018, 1.6); }],
+    irisgulp2: [80, () => { tone(190, 540, 0.13, 'sine', 0.042); hiss(0, 0.07, 'bandpass', 800, 0.018, 1.6); }],
+    irisplop0: [70, () => { tone(700, 190, 0.09, 'sine', 0.045); hiss(0.02, 0.1, 'bandpass', 1500, 0.022, 0.9); }],
+    irisplop1: [70, () => { tone(820, 230, 0.09, 'sine', 0.042); hiss(0.02, 0.1, 'bandpass', 1800, 0.022, 0.9); }],
+    irisplop2: [70, () => { tone(600, 160, 0.1, 'sine', 0.048); hiss(0.02, 0.1, 'bandpass', 1300, 0.022, 0.9); }],
+    frogcroak0: [160, () => { for (let i = 0; i < 5; i++) tone(150, 128, 0.035, 'sawtooth', 0.016, i * 0.042); }],
+    frogcroak1: [160, () => { for (let i = 0; i < 4; i++) tone(196, 170, 0.035, 'sawtooth', 0.015, i * 0.046); tone(240, 200, 0.09, 'sawtooth', 0.012, 0.22); }],
+    frogcroak2: [160, () => { tone(120, 180, 0.09, 'square', 0.012); tone(180, 110, 0.14, 'square', 0.013, 0.1); }],
+    irispass: [500, () => { [784, 988, 1175, 1319, 1568, 1976, 2349].forEach((f, i) => tone(f, f * 1.003, 0.32, 'triangle', 0.022, i * 0.035)); tone(392, 784, 0.35, 'sine', 0.03); hiss(0.1, 0.5, 'highpass', 6000, 0.014, 0.7, 0.1); }],
+    irisdim: [400, () => { [988, 784, 587].forEach((f, i) => tone(f, f * 0.98, 0.18, 'triangle', 0.014, i * 0.07)); }],
+    irisfade: [500, () => { [1175, 1047, 880, 784, 659, 587, 523].forEach((f, i) => tone(f, f * 0.995, 0.24, 'triangle', 0.012, i * 0.06)); }],
+    frogback: [90, () => { hiss(0, 0.12, 'bandpass', 1200, 0.03, 0.8, 0.02); tone(300, 480, 0.09, 'triangle', 0.014); }],
     saltup: [300, () => { for (let i = 0; i < 4; i++) hiss(i * 0.07, 0.05, 'highpass', 5200, 0.012); tone(880, 1175, 0.16, 'sine', 0.006); }],
     salttoss: [300, () => { hiss(0, 0.3, 'highpass', 4600, 0.02); tone(520, 1040, 0.2, 'triangle', 0.007); }],
     saltfall: [300, () => { for (let i = 0; i < 7; i++) hiss(i * 0.035, 0.03, 'highpass', 6000 - i * 300, 0.016); tone(311, 294, 0.3, 'square', 0.004, 0.1); tone(330, 311, 0.3, 'square', 0.004, 0.1); }],
@@ -44669,10 +44944,10 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const WOBBLE = { irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const CUE = { irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -47227,6 +47502,7 @@ function heroStats() {
     ...((g.omens || []).includes('lamps') ? [['iOmenLamps', 'Находки из фонарей', String(g.lampFinds || 0), g.lampFinds || 0]] : []),
     ...((g.omens || []).includes('strew') ? [['iOmenStrew', 'Вспышки россыпи', String(g.strewN || 0), g.strewN || 0]] : []),
     ...((g.omens || []).includes('debt') ? [['iOmenDebt', 'Списано с ран', String(Math.round(g.debtCut || 0)), g.debtCut || 0]] : []),
+    ...(g.iris ? [['iOmenIris', 'Лягушек с одной радуги', String(g.irisBest || 0), g.irisN || 0]] : []),
     ...(g.salt ? [['iOmenSalt', 'Самая большая куча-мала', String(g.pileBest || 0), g.pileN || 0]] : []),
     ...(g.comet ? [['iOmenComet', 'Взмахи хвоста кометы', String(g.cometN || 0), g.cometN || 0]] : []),
     ...((g.omens || []).includes('zodiac') ? [['iOmenZodiac', 'Урон созвездий', fmtNum(Math.round(g.zodDmg || 0)), g.zodN || 0]] : []),
@@ -47667,6 +47943,7 @@ const BANNERS = {
   cacheopen: ['Тайник открыт: сундук и монеты', 'good'],
   cachelost: ['Тайник ушёл в землю', ''],
   charmbreak: ['Камень разбит: заговор с элиты снят', 'good'],
+  irispass: ['Под радугой: 6 секунд урон +30%', 'good'],
   cloth: ['Скатерть-самобранка! Беги, она стелется следом', 'good'], clothprize: ['Пир на весь мир: сундук!', 'good'],
   fern: ['Цвет папоротника! Беги и не оглядывайся', 'good'], fernout: ['Оглянулся: цвет погас', ''], fernpot: ['Клад открылся!', 'good'], fernbig: ['Клад открылся: золото и сундук!', 'good'],
   salute: ['Потешные огни! Обойди толпу', 'good'], salbird: ['Жар-птица!', 'good'],

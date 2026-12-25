@@ -1865,6 +1865,37 @@ namespace Twilight.Core
                         rest = 1.0,
                         huge = 12.0,
                     },
+                    iris = new CfgOmenIris
+                    {
+                        first = 3.0,
+                        every = 15.0,
+                        again = 2.0,
+                        need = 4.0,
+                        reach = 110.0,
+                        edge = 24.0,
+                        r = 24.0,
+                        squash = 0.75,
+                        span = 125.0,
+                        lean = 0.7,
+                        off = 28.0,
+                        rise = 0.7,
+                        drink = 3.5,
+                        draw = 2.2,
+                        pull = 60.0,
+                        gulp = 0.13,
+                        most = 26.0,
+                        ride = 1.1,
+                        dmg = 5.0,
+                        frog = 5.0,
+                        elite = 0.5,
+                        hop = 0.6,
+                        leap = 15.0,
+                        frail = 0.5,
+                        might = 0.3,
+                        glow = 6.0,
+                        fade = 0.8,
+                        daze = 0.4,
+                    },
                     cat = new CfgOmenCat
                     {
                         first = 2.0,
@@ -7214,6 +7245,12 @@ namespace Twilight.Core
                     name = "Просыпанная соль",
                     icon = "iOmenSalt",
                     text = "Раз в 10 секунд бросаешь соль через левое плечо: враги сцепляются в кучу-малу, и она катится следом. Все вокруг, даже шаманы, забывают о тебе и бегут в драку. Элиту куча лупит всей толпой",
+                } },
+                { "iris", new OmenDef
+                {
+                    name = "Радуга",
+                    icon = "iOmenIris",
+                    text = "Раз в 15 секунд встаёт радуга. Одним концом она пьёт врагов, из другого они сыплются лягушками: скачут, не кусают и ранятся сильнее. Пробеги под ней, и 6 секунд урон +30%",
                 } },
                 { "cat", new OmenDef
                 {

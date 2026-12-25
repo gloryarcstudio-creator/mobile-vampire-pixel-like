@@ -87,6 +87,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    iris: null, irisSeq: 0, irisN: 0, irisMiss: 0, irisDrunk: 0, irisKills: 0, irisPass: 0, irisBest: 0, irisMight: 0, frogN: 0, frogKills: 0, irisSnd: -9, frogSnd: -9,   // Радуга (OMENS): the rainbow (see irisStep), how many stood, looked and found nobody, foes drunk up, felled by the fall, times he ran under one, the most drunk by one, s his blows are heavier yet, frogs made, frogs felled; when one last fell, last croaked
     cloth: null, clothSeq: 0, clothN: 0, clothSat: 0, clothFed: 0, clothAte: 0, clothRolled: 0, clothStruck: 0, clothKills: 0, clothChests: 0, clothGold: 0, clothBest: 0, clothBare: 0, clothSnd: -9,   // Скатерть-самобранка: the one that lies (see clothSystem), how many were laid, foes seated, fed their fill, dishes he ate himself, foes rolled up, struck as they were shaken out, felled, chests, gold, the most fed at one, how many ended with every dish empty, when one last sat down
     fern: null, fernPots: [], fernQ: [], fernSeq: 0, fernN: 0, fernTwined: 0, fernBlooms: 0, fernHits: 0, fernKills: 0, fernOuts: 0, fernDug: 0, fernGold: 0, fernChests: 0, fernBest: 0, fernSnd: -9,   // Цвет папоротника: the flower in his hand, the pots coming out of the earth, flowers about to burst on the felled, its number, flowers picked, foes caught by the ferns, flowers of fire, struck by them, felled, times he looked back, pots, gold in them, chests, the most caught with one flower, when the ferns last rustled
     salute: null, salRows: [], salSeq: 0, salN: 0, salSet: 0, salSeen: 0, salHits: 0, salKills: 0, salBirds: 0, salBirdHits: 0, salBest: 0, salOoh: -9,   // Потешные огни: the rockets in his hands, the rows of them on the ground, rows so far, bundles picked, rockets set, foes that stared, struck by sparks, felled, Firebirds called, struck by her, the most that stared at one row, when they last gasped
@@ -385,6 +386,7 @@ function recalcStats(s) {
   if (hasOmen(s, 'thick')) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
   if (hasOmen(s, 'rush')) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
   if (hasOmen(s, 'place') && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
+  if (s.irisMight > 0) st.might += CONFIG.omen.iris.might;   // Радуга: he has run under it
   if (hasOmen(s, 'fork') && s.forkMight > 0) st.might += CONFIG.omen.fork.might.might;   // Распутье: the sword's road
   if (hasOmen(s, 'year')) { const Y = CONFIG.omen.year, n = s.yearSeason;   // Колесо года: what the season gives
     if (n === 0) st.regen += Y.regen; else if (n === 1) st.might += Y.might; else if (n === 2) st.growth += Y.growth; }
@@ -2184,6 +2186,8 @@ function enemySystem(s, dt) {
     if (e.pile) { pileHold(s, e, dt); continue; }   // Просыпанная соль: in a free-for-all
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
+    if (e.irisT > 0) { irisRide(s, e, dt); continue; }   // Радуга: on its way over
+    if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
     if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
     if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
@@ -8370,6 +8374,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
     * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
+    * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
     * (e.state === 'dizzy' && ENEMIES[e.type].chainBall ? ENEMIES[e.type].chainBall.frail : 1)   // Каторжник reeling after a whirl
     * (e.state === 'mimetired' ? ENEMIES[e.type].mime.frail : 1)   // Передразница out of breath after the dance
@@ -8666,6 +8671,7 @@ function killEnemy(s, e) {
     return;
   }
   e.dead = true; s.kills++; s.killsBy[e.type] = (s.killsBy[e.type] || 0) + 1;
+  if (e.frogT > 0) s.frogKills++;   // Радуга: felled as a frog
   if (e.jinxT > 0) s.catKills++;   // Чёрная кошка: felled while its luck was out
   if (MAPS[s.mapId].carrion) {   // Падаль: a beast felled on the sands is left for the vultures; a vulture felled at its meal is counted
     if (!e.boss && !e.prop && CONFIG.carrion.from.includes(e.type)) leaveCarrion(s, e);
@@ -11256,7 +11262,7 @@ function gusliReek(s, w, ws, dt) {   // Дым коромыслом
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
-const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && (!o.state || o.state === 'latch');
+const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && (!o.state || o.state === 'latch');
 function quiltSystem(s, dt) {
   const Q = CONFIG.hero.quilt, h = s.hero, end = Q.fly + Q.lie;
   for (const q of s.quilts) {
@@ -13992,6 +13998,7 @@ function omenSystem(s, dt) {
   if (s.zodiac && !s.over) zodiacStep(s);   // Созвездие
   if (hasOmen(s, 'fork') && !s.over) forkStep(s, dt);   // Распутье
   if (s.comet && !s.over) cometStep(s, dt);   // Хвостатая звезда
+  if (s.iris && !s.over) irisStep(s, dt);   // Радуга
   if (s.salt && !s.over) saltStep(s, dt);   // Просыпанная соль
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
@@ -14123,6 +14130,108 @@ function cometLash(s, k) {   // whom the tail passes: thrown on with it and outw
   s.dmgSrc = src;
   if (hit.length) s.events.push('comethit');
 }
+// Радуга (CONFIG.omen.iris). `s.iris`: st 'rest' → 'rise' → 'drink' → 'fade', t how long in it, at when the next may stand, id its number, ax, ay the
+// foot that drinks, bx, by the one that pours, n how many it has drunk, out how many of them are down again, gulp s to the next, side which side
+// of it the hero is on, passed: he has run under it. On a foe: `e.irisT` how long it has been on its way (`e.irisN` the rainbow, `e.irisK` which in turn),
+// `e.frogT` s it is a frog yet, `e.frogC` its colour (0 … 6), `e.frogH` how far into a hop, `e.frogX`, `e.frogY` where to
+const irisFit = o => feastFit(o) && !(o.feastT > 0) && !o.under;
+function irisSpot(s, k) {   // the thickest knot he can see; true if it is worth a rainbow
+  const C = CONFIG.omen.iris, h = s.hero, L = [];
+  forEnemiesNear(s, h.x, h.y, C.reach, e => { if (Math.hypot(e.x - h.x, e.y - h.y) < C.reach && irisFit(e) && !e.boss) L.push(e); });
+  let best = C.need - 1;
+  for (let i = 0; i < L.length; i += Math.ceil(L.length / 30)) {
+    let n = 0;
+    if (Math.abs(L[i].x - h.x) > s.view.w / 2 - C.edge || Math.abs(L[i].y - h.y) > s.view.h / 2 - C.edge) continue;
+    for (const o of L) if (Math.hypot(o.x - L[i].x, (o.y - L[i].y) / C.squash) < C.r) n++;
+    if (n > best) { best = n; k.ax = L[i].x; k.ay = L[i].y; }
+  }
+  if (best < C.need) return false;
+  // the other foot: across the screen on the side with more room, leaning so that the way under lies `off` ahead of him
+  const W = s.view.w / 2 - C.edge, H = s.view.h / 2 - C.edge, m = k.ax > h.x ? -1 : 1, X = Math.min(C.span, W + (h.x - k.ax) * m);
+  let low = 1e9;
+  for (let i = -4; i <= 4; i++) {
+    const Y = i / 4 * C.lean * X, l = Math.hypot(X, Y), nx = -Y / l, ny = X * m / l, d = (k.ax - h.x) * nx + (k.ay - h.y) * ny, v = h.dirX * nx + h.dirY * ny;
+    const q = ((h.x - k.ax) * X * m + (h.y - k.ay) * Y) / (l * l), p = Math.abs((Math.abs(v) < 0.2 ? Math.abs(d) : d * Math.sign(v)) - C.off) + (q < 0.2 || q > 0.8 ? 40 : 0) + Math.abs(i);
+    if (p < low && Math.abs(k.ay + Y - h.y) <= H) { low = p; k.bx = k.ax + X * m; k.by = k.ay + Y; }
+  }
+  return low < 1e9;
+}
+const irisSide = (k, h) => (k.bx - k.ax) * (h.y - k.ay) - (k.by - k.ay) * (h.x - k.ax) < 0 ? -1 : 1;
+function irisStep(s, dt) {
+  const C = CONFIG.omen.iris, k = s.iris, h = s.hero;
+  if (s.irisMight > 0 && (s.irisMight -= dt) <= 0) { s.irisMight = 0; recalcStats(s); s.events.push('irisdim'); }
+  k.t += dt;
+  if (k.st === 'rest') {
+    if (s.t < k.at) return;
+    if (!irisSpot(s, k)) { k.at = s.t + C.again; s.irisMiss++; return; }
+    k.st = 'rise'; k.t = 0; k.id = ++s.irisSeq; k.n = k.out = 0; k.gulp = 0; k.passed = false; k.side = irisSide(k, h); k.at = s.t + C.every; s.irisN++;
+    s.events.push('irisrise');
+    return;
+  }
+  if (!k.passed) {   // he runs under it: from one side of the line between its feet to the other
+    const a = irisSide(k, h), dx = k.bx - k.ax, dy = k.by - k.ay, q = ((h.x - k.ax) * dx + (h.y - k.ay) * dy) / (dx * dx + dy * dy);
+    if (a !== k.side && q > 0.06 && q < 0.94 && !(k.st === 'rise' && q > k.t / C.rise)) {
+      k.passed = true; s.irisPass++; s.irisMight = C.glow; recalcStats(s);
+      addFx(s, { type: 'irispass', x: h.x, y: h.y, t: 0, life: 0.8 }); s.events.push('irispass');
+    }
+    k.side = a;
+  }
+  if (k.st === 'rise') { if (k.t >= C.rise) { k.st = 'drink'; k.t = 0; } return; }
+  if (k.st === 'drink') {
+    let b = null, bd = C.r;
+    forEnemiesNear(s, k.ax, k.ay, C.r * C.draw + 8, e => {
+      if (e.boss || !irisFit(e)) return;
+      const x = k.ax - e.x, y = k.ay - e.y, d = Math.hypot(x, y / C.squash);
+      if (d < C.r * C.draw && d > 3) { const m = Math.min(d, C.pull * (e.elite ? 0.5 : 1) * dt) / d; e.x += x * m; e.y += y * m; }   // it draws them in
+      if (d < bd) { bd = d; b = e; }
+    });
+    if ((k.gulp -= dt) <= 0 && b && k.n < C.most) {
+      k.gulp = C.gulp; b.irisT = 1e-6; b.irisN = k.id; b.irisK = k.n++; b.under = true; b.state = null; b.kbx = b.kby = 0; s.irisDrunk++; s.irisBest = Math.max(s.irisBest, k.n);
+      s.events.push('irisgulp' + k.n % 3);
+    }
+    if (k.t >= C.drink || k.n >= C.most) { k.st = 'fade'; k.t = 0; }
+    return;
+  }
+  if (k.t >= C.ride + C.fade) { k.st = 'rest'; k.t = 0; s.events.push('irisfade'); }
+}
+function irisRide(s, e, dt) {   // up one side and down the other
+  const C = CONFIG.omen.iris, k = s.iris, on = k && k.id === e.irisN && k.st !== 'rest';
+  if (e.flash > 0) e.flash -= dt;
+  e.kbx = e.kby = 0; e.irisT += dt;
+  if (on && e.irisT < C.ride) { const q = e.irisT / C.ride; e.x = k.ax + (k.bx - k.ax) * q; e.y = k.ay + (k.by - k.ay) * q; return; }
+  const a = e.irisK * 2.39996 + e.irisN, d = 3 + 4.4 * Math.sqrt(e.irisK), src = s.dmgSrc;   // out it falls, a frog
+  if (on) { e.x = k.bx + Math.cos(a) * d; e.y = k.by + Math.sin(a) * d * C.squash; k.out++; }
+  e.irisT = 0; e.under = false; e.frogT = C.frog * (e.elite ? C.elite : 1); e.frogC = e.irisK % 7; e.frogH = -0.3 * s.rng(); e.frogX = Math.cos(a); e.frogY = Math.sin(a); s.frogN++;
+  addFx(s, { type: 'irisplop', x: e.x, y: e.y, n: e.frogC, t: 0, life: 0.45 });
+  if (s.t - s.irisSnd > 0.07) { s.irisSnd = s.t; s.events.push('irisplop' + e.irisK % 3); }
+  s.dmgSrc = null;   // not a weapon of his: stays out of the damage report
+  damageEnemy(s, e, C.dmg * enemyHpMul(s), 0, 0, 0);
+  s.dmgSrc = src;
+  if (e.dead) s.irisKills++;
+}
+function frogHold(s, e, dt) {   // hop, sit, hop
+  const C = CONFIG.omen.iris;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (e.jinxT > 0) e.jinxT -= dt;
+  e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+  if (s.freezeT > 0) return;   // Ледяная печать
+  if ((e.frogT -= dt) <= 0) {   // itself again, and none too sure of it
+    e.frogT = 0; e.dazeT = Math.max(e.dazeT || 0, C.daze);
+    addFx(s, { type: 'irisback', x: e.x, y: e.y, n: e.frogC, t: 0, life: 0.4 });
+    if (s.t - s.frogSnd > 0.12) { s.frogSnd = s.t; s.events.push('frogback'); }
+    return;
+  }
+  e.frogH += dt;
+  if (e.frogH > C.hop / 2) { const v = C.leap / (C.hop / 2) * dt; e.x += e.frogX * v; e.y += e.frogY * v * C.squash; }
+  if (e.frogH >= C.hop) {   // down: sit, and look where to next
+    const a = s.rng() * Math.PI * 2;
+    e.frogH = -0.35 * s.rng(); e.frogX = Math.cos(a); e.frogY = Math.sin(a);
+    if (s.t - s.frogSnd > 0.22 && inSight(s, e)) { s.frogSnd = s.t; s.events.push('frogcroak' + e.frogC % 3); }
+  }
+}
+
 // Просыпанная соль (CONFIG.omen.salt). `s.salt`: st 'rest' → 'up' (he reaches for a pinch) → 'fly', t how long in it, at when he may
 // next throw one, x, y where it is to fall, `to` the foe there, x0, y0 where it left his hand. `s.piles`, the free-for-alls: {id, x, y, st 'spat' (they
 // glare at each other) → 'mill', t how long in it, life, n in it now, all who ever were, r, vx, vy, boot when he may kick it again,
@@ -14401,6 +14510,7 @@ function takeOmen(s, i) {
   if (id === 'place') s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
   if (id === 'zodiac') s.zodiac = { stars: [], next: s.t + CONFIG.omen.zodiac.first, shut: 0 };   // Созвездие
   if (id === 'comet') { const h = s.hero, a = Math.atan2(-h.dirY, -h.dirX); s.comet = { a, ux: Math.cos(a), uy: Math.sin(a), dir: 1, n: 0, full: 0, whip: -1, a0: 0, id: 0, kills: 0, at: s.t, rest: s.t }; s.events.push('cometup'); }   // Хвостатая звезда: her tail starts behind him
+  if (id === 'iris') s.iris = { st: 'rest', t: 0, at: s.t + CONFIG.omen.iris.first, id: 0, ax: 0, ay: 0, bx: 0, by: 0, n: 0, out: 0, gulp: 0, side: 0, passed: false };   // Радуга
   if (id === 'salt') s.salt = { st: 'rest', t: 0, at: s.t + CONFIG.omen.salt.first, x: 0, y: 0, x0: 0, y0: 0, to: 0 };   // Просыпанная соль
   if (id === 'fork') s.forkAt = s.t + CONFIG.omen.fork.first;   // Распутье: the first stone soon after
   if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
@@ -14695,6 +14805,7 @@ function loadRun(json) {
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.fork = s.fork || null; for (const k of ['forkAt', 'forkMight', 'forkWeak', 'forkN', 'forkTook', 'forkM', 'forkG', 'forkH', 'forkToll', 'forkHeal', 'forkCoins', 'forkHot']) s[k] = s[k] || 0;   // Распутье (C300)
+  s.iris = s.iris || null; s.irisSnd = s.irisSnd ?? -9; s.frogSnd = s.frogSnd ?? -9; for (const k of ['irisSeq', 'irisN', 'irisMiss', 'irisDrunk', 'irisKills', 'irisPass', 'irisBest', 'irisMight', 'frogN', 'frogKills']) s[k] = s[k] || 0;   // and before Радуга (C327)
   s.salt = s.salt || null; s.piles = s.piles || []; s.pileSnd = s.pileSnd ?? -9; for (const k of ['pileSeq', 'saltN', 'saltMiss', 'saltTook', 'pileN', 'pileIn', 'pileKills', 'pileKicks', 'pileBest', 'pileDmg', 'pileBig', 'pileFelled', 'pileShots']) s[k] = s[k] || 0;   // Просыпанная соль (C318)
   s.comet = s.comet || null; for (const k of ['cometN', 'cometFelled', 'cometHits', 'cometKills', 'cometBest', 'cometLit', 'cometBlows']) s[k] = s[k] || 0;   // Хвостатая звезда (C309)
   s.zodiac = s.zodiac || null; for (const k of ['zodN', 'zodStars', 'zodHits', 'zodKills', 'zodDmg', 'zodBest', 'zodGems']) s[k] = s[k] || 0;   // Созвездие (C291)

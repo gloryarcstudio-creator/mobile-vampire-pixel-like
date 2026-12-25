@@ -204,6 +204,7 @@ namespace Twilight.Core
             if (hasOmen(s, "thick")) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
             if (hasOmen(s, "rush")) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
             if (hasOmen(s, "place") && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
+            if (s.irisMight > 0) st.might += CONFIG.omen.iris.might;   // Радуга: he has run under it
             if (hasOmen(s, "fork") && s.forkMight > 0) st.might += CONFIG.omen.fork.might.might;   // Распутье: the sword's road
             if (hasOmen(s, "year")) { var Y = CONFIG.omen.year; var n = s.yearSeason;   // Колесо года: what the season gives
               if (n == 0) st.regen += Y.regen; else if (n == 1) st.might += Y.might; else if (n == 2) st.growth += Y.growth; }

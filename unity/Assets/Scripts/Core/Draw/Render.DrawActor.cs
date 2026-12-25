@@ -172,6 +172,7 @@ namespace Twilight.Core
             }
             forkHero(s, sx, sy);   // Распутье: the heat of the sword's road, or the falling green of the heart's
             foreach (var k in s.traps) if (k.hero && !T(k.open) && !k.dead) spr("trap", 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
+            if (s.irisMight > 0) irisAura(s, sx, sy);   // Радуга
             if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
               double gk = Min(1, s.placeLeft / CONFIG.omen.place.linger * 1.5);
               l.globalCompositeOperation = "lighter"; glow(sx, sy + 2, 14, "rgba(255,214,110,A)", (0.28 + 0.06 * Sin(s.t * 5)) * gk); l.globalCompositeOperation = "source-over";
@@ -529,6 +530,8 @@ namespace Twilight.Core
             return;
           }
           {   // a foe (or a prop): its own scope, so the names above can be used again
+          if (a.irisT > 0) return;   // Радуга: on its way over (irisAir)
+          if (a.frogT > 0) { irisFrog(s, a, X, Y); return; }   // …and a frog
           if (a.feastT == 4) return;   // Скатерть-самобранка: rolled up in it
           if (a.pile > 0 && s.piles.Exists(P => P.id == a.pile && P.st == "mill")) return;   // Просыпанная соль: drawn with the free-for-all
           var d = T(a.spr) ? spreadSprite(a.type, a.spr) : ENEMIES[a.type];   // Рудоед grows into bigger sprites

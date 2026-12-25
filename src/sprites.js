@@ -8688,6 +8688,33 @@ function mkPileBam(f) {   // a blow told: a burst with a white heart, large at o
   if (f < 2) PF.poly(p, starPts(c, c, r * 0.58, r * 0.32, 9, f * 0.35), ['#fffbe0']);
   return p;
 }
+// Радуга (OMENS). `frog`: a foe that has been over the rainbow, in its seven colours, 4 frames each: sitting, the throat blown out, off the ground,
+// at full stretch. `frogcrown`: an elite one wears it. IRIS: the seven colours, the outer one first (dark, body, light)
+const IRIS = [['#7a1024', '#e8364a', '#ff9a90'], ['#7e3408', '#f27a24', '#ffc078'], ['#7a5a08', '#f2c42c', '#fff0a0'], ['#125a24', '#3cc04c', '#b0f59a'], ['#0c5a6a', '#34b8d8', '#b4f4ff'], ['#1c2a7e', '#4a6cec', '#b0c8ff'], ['#4a1a72', '#a452dc', '#e6b8ff']];
+function mkFrog(f) {
+  const p = PF.create(19, 16), [d, m, h] = IRIS[f >> 2], k = f % 4, R = [d, m, m, h, '#ffffff'];
+  if (k < 2) {
+    for (const s of [-1, 1]) { PF.ellipse(p, 9 + s * 5.4, 11, 3, 3, R, { bias: -0.1 }); PF.line(p, 9 + s * 4, 14, 9 + s * 8, 14, m); }   // the folded hind legs
+    PF.ellipse(p, 9, 9.6, 5.6, 4.6, R, { bias: 0.2 });
+    if (k === 1) PF.ellipse(p, 9, 12, 4, 2.8, ['#e8e0b0', '#fff8d8', '#ffffff'], { bias: 0.4 }); else PF.ellipse(p, 9, 12, 3, 1.6, [h, '#fff8d8'], { bias: 0.4 });
+    for (const s of [-1, 1]) { PF.line(p, 9 + s * 3, 12, 9 + s * 4, 14, d); PF.ellipse(p, 9 + s * 3.6, 5, 2, 2, R, { bias: 0.4 }); PF.px(p, 9 + s * 4 - (s > 0 ? 1 : 0), 5, '#0c0818'); PF.px(p, 9 + s * 3 - (s > 0 ? 1 : 0), 4, '#ffffff'); }
+    PF.line(p, 7, 9, 11, 9, d);
+  } else {   // in the air, facing right
+    const y = k === 2 ? 8 : 7;
+    PF.line(p, 5, y + 2, 2, y + 5, m); PF.line(p, 2, y + 5, k === 2 ? 4 : 0, y + 7, m); PF.line(p, 6, y + 3, 4, y + 6, d);
+    PF.ellipse(p, 9, y, 5.6, 3.4, R, { bias: 0.2, tilt: -0.35 });
+    PF.line(p, 12, y + 2, 15, y + (k === 2 ? 5 : 3), m); PF.line(p, 11, y + 3, 13, y + 5, d);
+    PF.ellipse(p, 13.4, y - 3.4, 2.2, 2.2, R, { bias: 0.4 }); PF.px(p, 14, y - 4, '#0c0818'); PF.px(p, 13, y - 5, '#ffffff');
+    PF.line(p, 13, y, 15, y - 1, d);
+  }
+  return PF.outline(p);
+}
+function mkFrogCrown() {
+  const p = PF.create(11, 8);
+  for (let x = 1; x < 10; x++) for (let y = 7 - [2, 5, 3, 2, 6, 2, 3, 5, 2][x - 1]; y < 7; y++) PF.px(p, x, y, y > 5 ? '#c8862a' : x < 5 ? '#fff0a0' : '#ffc83a');
+  PF.px(p, 5, 5, '#e8364a'); PF.px(p, 3, 6, '#4a6cec'); PF.px(p, 7, 6, '#3cc04c');
+  return PF.outline(p);
+}
 function mkSaltPinch() {   // a pinch of salt in the air
   const p = PF.create(9, 8);
   PF.ellipse(p, 4.5, 4.2, 3, 2.4, ['#8fa0c8', '#d6e2f6', '#ffffff'], { bias: 0.6 });
@@ -9772,6 +9799,7 @@ const SPRITES = {
   chalk:    { n: 1, make: () => mkChalk() },
   zodStar:  { n: 4, make: mkZodStar },
   cometStar: { n: 4, make: mkCometStar },
+  frog: { n: 28, make: mkFrog }, frogcrown: { n: 1, make: mkFrogCrown },
   pilepuff: { n: 12, make: mkPilePuff }, pilebit: { n: 7, make: mkPileBit }, pilebam: { n: 3, make: mkPileBam }, saltpinch: { n: 1, make: mkSaltPinch },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
@@ -10105,6 +10133,10 @@ Object.assign(ICON_MAKERS, {
     for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
     PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
     for (const [x, y, c] of [[7, 9, 0], [9, 9, 0], [7, 11, 1], [8, 11, 1], [9, 11, 1], [7, 13, 2], [9, 13, 2]]) PF.px(p, x, y, ['#c02a20', '#a86a10', '#1f7a3a'][c]); },
+  iOmenIris: p => { omenSky(p);   // Радуга: a rainbow over the night, a green frog sitting under it
+    for (let i = 0; i < 5; i++) { const c = IRIS[[0, 2, 3, 5, 6][i]][1], R = 6.9 - i; for (let a = 0; a <= 40; a++) PF.px(p, Math.round(7.5 - Math.cos(a / 40 * Math.PI) * R), Math.round(9.4 - Math.sin(a / 40 * Math.PI) * R), c); }
+    PF.ellipse(p, 7.5, 12, 3, 1.9, IRIS[3], { bias: 0.4 }); for (const x of [5, 9]) { PF.px(p, x, 9, '#ffffff'); PF.px(p, x + 1, 9, '#0c0818'); PF.px(p, x, 10, IRIS[3][2]); PF.px(p, x + 1, 10, IRIS[3][2]); }
+    PF.line(p, 4, 14, 5, 13, IRIS[3][1]); PF.line(p, 11, 14, 10, 13, IRIS[3][1]); PF.px(p, 7, 12, IRIS[3][0]); PF.px(p, 8, 12, IRIS[3][0]); },
   iOmenSalt: p => { omenSky(p);   // Просыпанная соль: a salt cellar lying on its side, the salt run out of it, two sparks of a quarrel over it
     PF.box(p, 8, 7, 6, 6, ['#3a2416', '#7a4a24', '#b87a3c', '#e8b468'], { r: 2 });
     for (let y = 8; y <= 12; y++) PF.px(p, 8, y, y % 2 ? '#e8b468' : '#7a4a24');

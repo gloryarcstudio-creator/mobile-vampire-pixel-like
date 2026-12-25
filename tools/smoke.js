@@ -7656,6 +7656,37 @@ const META = {
     zodT.off.ev === '' && zodT.off.hit === '000000' && !zodT.off.err && zodT.on.early === 0 && zodT.on.first === 1 && zodT.on.soon === 1 && zodT.on.near === 1 && zodT.on.far === 1 && zodT.on.two === 2 && zodT.on.saved === 2
       && zodT.on.four === 4 && zodT.on.five === 5 && zodT.on.shut && zodT.on.wait === 1000 && zodT.on.hit === '111001' && zodT.on.rest === 2 && zodT.on.gems === '2/2' && zodT.on.fx && zodT.on.n === '0,1,5,4' && zodT.on.next === 1
       && zodT.on.lives === 1 && zodT.on.gone === 0 && zodT.on.ev === 'zodstar1 zodstar2 zodstar3 zodstar4 zodshut zodflare zodstar1' && zodT.icon && zodT.star === 17 && !zodT.on.err, JSON.stringify(zodT));
+  // Радуга, the twenty-eighth omen: 3 s after it is taken a rainbow looks for four foes in one knot, finds three and looks again in 2 s; with a fourth and
+  // an elite it stands up with one foot on them. That foot drinks one every 0.13 s, not the guardian beside it nor the foe across the field; on their way
+  // nothing hits them. 1.1 s later they fall out of the other foot, hurt by the fall, as frogs in seven colours: they do not bite, a blow on one is half as
+  // strong again, the elite is itself again in half the time. The hero runs under: +30% for 6 s, once. A saved run keeps it all; after 5 s they are foes again
+  const irisT = await game(() => {
+    const S = window.__sr;
+    const run = on => {
+      const g = createGame(11, {}), h = g.hero, r = { err: '' }, ev = [];
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.omenN = 9; g.xpNext = 1e9; h.dirX = 0; h.dirY = -1; h.hp = h.maxHp = 1000;
+      if (on) { g.omenOffer = ['iris']; takeOmen(g, 0); } g.stats.crit = -1; const m0 = g.stats.might;
+      const step = (n, y = 0) => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y }); g.stats.crit = -1; ev.push(...g.events.filter(v => /^iris|^frogback/.test(v)).map(v => v.replace(/\d$/, ''))); } };
+      const put = (x, y, type = 'skeleton') => { const e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.speed = 0; e.dmg = 5; e.hp = e.maxHp = 1000; return e; };
+      const see = () => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } }, till = (v, m = 200, y = 0) => { let k = 0; while (!ev.includes(v) && k++ < m) step(1, y); return k; };
+      const blow = e => { const hp = e.hp; let n = 0; for (let i = 0; i < 20; i++) { e.hp = 1000; damageEnemy(g, e, 40, 1, 0, 0); n += 1000 - e.hp; } e.hp = hp; return Math.round(n / 80) / 10; };
+      const L = [put(-50, -8), put(-60, 4), put(-46, 8)], far = put(70, 40), big = put(-52, -4, 'golem'); big.boss = true;
+      step(200); r.few = ev.length + '/' + g.irisMiss; L.push(put(-54, 14), put(-56, -2)); const el = put(-50, 2); el.elite = true; L.push(el); r.rise = till('irisrise'); step(20); see();
+      const k = g.iris || { ax: h.x, ay: h.y, bx: h.x, by: h.y }; r.feet = [k.ax < h.x - 40, k.bx - k.ax > 80, Math.hypot(k.ax - big.x, k.ay - big.y) < 24].map(Number).join('');
+      r.gulp = till('irisgulp'); step(6); see(); const u = L.find(e => e.irisT > 0) || far, hp0 = u.hp; damageEnemy(g, u, 100, 1, 0, 0); r.ride = [u.under, u === far || S.CONFIG.omen.iris.ride > u.irisT].map(Number).join(''); u.hp = hp0;
+      r.plop = till('irisplop'); see(); step(60); see(); r.drunk = [L.filter(e => e.irisT > 0 || e.frogT > 0).length, +!!(big.irisT || big.frogT), +!!(far.irisT || far.frogT), g.irisBest].join();
+      const f = L.find(e => e.frogT > 0 && !e.elite) || L[0]; r.fall = Math.round((1000 - f.hp) / enemyHpMul(g)) > 3; r.colours = new Set(L.map(e => e.frogC)).size; r.blow = [blow(f), blow(far)].join();
+      f.hp = 1000; const x = h.x, y = h.y, hp = h.hp; f.x = h.x; f.y = h.y; step(20); r.bite = h.hp === hp; f.x += 60; r.saved = (o => o.iris ? [o.iris.n, o.enemies.filter(e => e.frogT > 0).length].join('/') : '')(loadRun(saveRun(g)));
+      if (on) { h.x = (k.ax + k.bx) / 2; h.y = (k.ay + k.by) / 2 + 8; k.side = 1; } step(20, -1); see(); r.under = [g.irisPass, Math.round((g.stats.might - m0) * 100)].join(); step(24, 1); r.once = g.irisPass; h.x = x; h.y = y; h.hp = 1000;
+      r.fade = till('irisfade', 400); see(); r.elite = [+(el.frogT > 0), L.filter(e => e.frogT > 0).length].join(); r.dim = till('irisdim', 500); r.might = Math.round((g.stats.might - m0) * 100); step(120); see();
+      r.end = [L.filter(e => e.frogT > 0 || e.under).length, g.iris ? g.iris.st : '', g.irisN].join(); r.ev = ev.filter((v, i) => ev.indexOf(v) === i).join(' ');
+      return r;
+    };
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenIris', 2)), frog: S.renderer.sprite('frog', 27).width };
+  });
+  check('Радуга: встаёт одним концом на кучу из четырёх врагов, не меньше; пьёт их по одному, но не стража; на дуге их не достать, с другого конца падают лягушками семи цветов, не кусают и ранятся в полтора раза сильнее; пробежал под ней — 6 секунд урон +30%, один раз; потом все снова враги; без знамения ничего',
+    JSON.stringify(irisT) === '{"off":{"err":"","few":"0/0","rise":201,"feet":"000","gulp":201,"ride":"NaN1","plop":201,"drunk":"0,0,0,0","fall":false,"colours":1,"blow":"1,1","bite":false,"saved":"","under":"0,0","once":0,"fade":401,"elite":"0,0","dim":501,"might":0,"end":"0,,0","ev":""},"on":{"err":"","few":"0/1","rise":102,"feet":"111","gulp":23,"ride":"11","plop":59,"drunk":"6,0,0,6","fall":true,"colours":6,"blow":"1.5,1","bite":true,"saved":"6/6","under":"1,30","once":1,"fade":136,"elite":"0,5","dim":190,"might":0,"end":"0,rest,1","ev":"irisrise irisgulp irisplop irispass irisfade frogback irisdim"},"icon":true,"frog":19}', JSON.stringify(irisT));
   // Просыпанная соль, the twenty-seventh omen: 2 s after it is taken three foes behind the hero's back are not worth a pinch, a
   // fourth is; 0.72 s later the salt falls on all four (neither on the elite and the guardian among them nor on the one before
   // him: the elite and the guardian get 0.3 of a blow from each of the four instead), 0.5 s after that they are at it. A blow each for all four every 0.35 s; a shaman 90 off turns from the hero to them; a fifth comes running and is taken in; a
