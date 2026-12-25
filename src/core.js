@@ -87,6 +87,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    cloth: null, clothSeq: 0, clothN: 0, clothSat: 0, clothFed: 0, clothAte: 0, clothRolled: 0, clothStruck: 0, clothKills: 0, clothChests: 0, clothGold: 0, clothBest: 0, clothBare: 0, clothSnd: -9,   // Скатерть-самобранка: the one that lies (see clothSystem), how many were laid, foes seated, fed their fill, dishes he ate himself, foes rolled up, struck as they were shaken out, felled, chests, gold, the most fed at one, how many ended with every dish empty, when one last sat down
     fern: null, fernPots: [], fernQ: [], fernSeq: 0, fernN: 0, fernTwined: 0, fernBlooms: 0, fernHits: 0, fernKills: 0, fernOuts: 0, fernDug: 0, fernGold: 0, fernChests: 0, fernBest: 0, fernSnd: -9,   // Цвет папоротника: the flower in his hand, the pots coming out of the earth, flowers about to burst on the felled, its number, flowers picked, foes caught by the ferns, flowers of fire, struck by them, felled, times he looked back, pots, gold in them, chests, the most caught with one flower, when the ferns last rustled
     salute: null, salRows: [], salSeq: 0, salN: 0, salSet: 0, salSeen: 0, salHits: 0, salKills: 0, salBirds: 0, salBirdHits: 0, salBest: 0, salOoh: -9,   // Потешные огни: the rockets in his hands, the rows of them on the ground, rows so far, bundles picked, rockets set, foes that stared, struck by sparks, felled, Firebirds called, struck by her, the most that stared at one row, when they last gasped
     sword: null, swordSeq: 0, swordN: 0, swordSwings: 0, swordHits: 0, swordFelled: 0, swordShots: 0, swordBest: 0, swordLong: 0, swordThrown: 0,   // Меч-кладенец: in his hands or flying, swords drawn, sweeps, blows, felled by it, shots cut, the most one felled, the longest blade, struck by the last flight
@@ -624,6 +625,7 @@ function stepGame(s, dt, input) {
   if (s.seine) seineSystem(s, dt);   // Невод
   if (s.sword) swordSystem(s, dt);   // Меч-кладенец
   if (s.salute || s.salRows.length) saluteSystem(s, dt);   // Потешные огни
+  if (s.cloth) clothSystem(s, dt);   // Скатерть-самобранка
   if (s.fern || s.fernPots.length || s.fernQ.length) fernSystem(s, dt);   // Цвет папоротника
   if (st.mark > 0 || s.markId != null) markSystem(s);
   const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
@@ -2182,6 +2184,7 @@ function enemySystem(s, dt) {
     if (e.pile) { pileHold(s, e, dt); continue; }   // Просыпанная соль: in a free-for-all
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
+    if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
     if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
     if (e.jigT > 0) { jigHold(e, dt); continue; }   // Гусли-самогуды: dancing
@@ -11253,7 +11256,7 @@ function gusliReek(s, w, ws, dt) {   // Дым коромыслом
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
-const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && (!o.state || o.state === 'latch');
+const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && (!o.state || o.state === 'latch');
 function quiltSystem(s, dt) {
   const Q = CONFIG.hero.quilt, h = s.hero, end = Q.fly + Q.lie;
   for (const q of s.quilts) {
@@ -12510,6 +12513,7 @@ function pickupSystem(s, dt) {
       if (p.kind === 'seine') seineCast(s);   // Невод
       if (p.kind === 'sword') swordDraw(s);   // Меч-кладенец
       if (p.kind === 'salute') saluteTake(s);   // Потешные огни
+      if (p.kind === 'cloth') clothTake(s);   // Скатерть-самобранка
       if (p.kind === 'fern') fernTake(s);   // Цвет папоротника
       if (p.kind === 'mirage') {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now
         const M = CONFIG.props.mirage;
@@ -13036,6 +13040,149 @@ function mortarLand(s) {
   s.mortarLands++; s.mortarHits += n; s.mortarKills += k; s.mortarBest = Math.max(s.mortarBest, n);
   addFx(s, { type: 'mortarland', x: h.x, y: h.y + foot, r: M.r, n, t: 0, life: 0.9 });
   s.events.push('mortarland');
+}
+
+// ---------- Скатерть-самобранка: a table that lays itself behind him, guests, and a knot ----------
+// `s.cloth`: id its number, st 'lay' | 'feast' | 'roll' | 'tie', t how long in it, x, y the loose end that follows him, a its way, L how long it
+// is, pts the cloth {x, y, a} every `step`, seats the places {x, y (where a foe sits), tx, ty (where the dish stands), d how far along,
+// dish, left (1 full … 0 empty), e who has it (a foe's id), ate: the hero has eaten it, t0 when it was laid}, at how far it is rolled up, bx,
+// by, ba the roll, got how many are in it, fed how many ate their fill, more: another one waits. On a foe: `e.feastT` 1 on its way, 2 seated,
+// 3 full, 4 rolled up; `e.feastI` its place, `e.feastN` the cloth
+function clothTake(s) {
+  const h = s.hero, C = CONFIG.props.cloth, k = s.cloth;
+  s.clothN++;
+  if (k && (k.st === 'roll' || k.st === 'tie')) { k.more = true; return; }   // it will lie down again once these are out
+  if (k) {
+    for (const S of k.seats) if (!S.e) { S.left = 1; S.ate = false; S.t0 = s.t; }
+    k.t = 0; s.events.push('clothmore');
+    return;
+  }
+  const a = Math.atan2(h.dirY, h.dirX), x = h.x - h.dirX * 4, y = h.y + CONFIG.bog.foot - h.dirY * 4;
+  s.cloth = { id: ++s.clothSeq, st: 'lay', t: 0, x, y, a, L: 0, pts: [{ x, y, a }], seats: [], at: 0, bx: x, by: y, ba: a, got: 0, fed: 0, more: false };
+  s.events.push('cloth');
+}
+function clothGrow(s, k, m) {   // m more of it off the roll, the way it faces
+  const C = CONFIG.props.cloth, L0 = k.L;
+  k.x += Math.cos(k.a) * m; k.y += Math.sin(k.a) * m; k.L += m;
+  const P = k.pts;
+  if (k.L >= P.length * C.step) P.push({ x: k.x, y: k.y, a: k.a });
+  const n = Math.floor((k.L - 6) / C.seat);
+  if (n > Math.floor((L0 - 6) / C.seat) && k.L > 6) {   // the next two places, a dish on each
+    for (const m2 of [-1, 1]) {
+      const nx = -Math.sin(k.a) * m2, ny = Math.cos(k.a) * m2, j = k.seats.length;
+      k.seats.push({ x: k.x + nx * C.off, y: k.y + ny * C.off, tx: k.x + nx * 4.5, ty: k.y + ny * 4.5, d: k.L, dish: (j * 3 + k.id * 2) % 8, left: 1, e: 0, ate: false, t0: s.t });
+    }
+    s.events.push('clothdish' + n % 3);
+  }
+}
+const feastFit = o => gazeFit(o) && !(o.gazeT > 0) && !(o.jigT > 0) && !(o.fernT > 0) && !o.den && !(o.huskTo > 0) && !o.calm && !ENEMIES[o.type].thief;   // whom it can call to the table
+function clothCall(s, k) {   // the free places look for guests
+  const C = CONFIG.props.cloth, on = {};
+  for (const e of s.enemies) if (e.feastT > 0 && e.feastN === k.id && !e.dead) on[e.id] = 1;
+  for (const S of k.seats) if (S.e && !on[S.e]) S.e = 0;   // it was felled at the table: the place is free, and what is left on the dish
+  for (let i = 0; i < k.seats.length; i++) {
+    const S = k.seats[i];
+    if (S.e || S.left <= 0) continue;
+    let b = null, bd = C.call;
+    forEnemiesNear(s, S.x, S.y, C.call, e => { if (e.boss || e.feastT > 0 || !feastFit(e)) return; const d = Math.hypot(e.x - S.x, e.y - S.y); if (d < bd) { bd = d; b = e; } });
+    if (!b) continue;
+    S.e = b.id; b.feastT = 1; b.feastI = i; b.feastN = k.id; b.state = null;
+  }
+}
+function feastHold(s, e, dt) {   // off to its place, or at it: no bites, no spells
+  const k = s.cloth, C = CONFIG.props.cloth;
+  if (!k || k.id !== e.feastN) { feastFree(e); return; }
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (e.feastT === 4) { e.x = k.bx; e.y = k.by - e.r; e.kbx = e.kby = 0; return; }   // in the roll
+  const S = k.seats[e.feastI], tx = S.x, ty = S.y - e.r * 0.8, dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy), m = Math.max(C.rush, e.speed * C.run) * dt;
+  e.kbx *= 0.5; e.kby *= 0.5;
+  if (d > m) { e.x += dx / d * m + e.kbx * dt; e.y += dy / d * m + e.kby * dt; return; }
+  e.x = tx; e.y = ty;
+  if (e.feastT === 1) { e.feastT = 2; s.clothSat++; if (s.t - s.clothSnd > 0.08) { s.clothSnd = s.t; s.events.push('clothsit'); } }
+  if (e.feastT === 2) {
+    const l0 = S.left; S.left = Math.max(0, S.left - dt / C.eat * (e.elite ? 2 : 1));
+    if (Math.floor(S.left * 3) < Math.floor(l0 * 3 - 1e-9)) s.events.push('clothmunch' + e.id % 3);
+    if (S.left <= 0) { e.feastT = 3; k.fed++; s.clothFed++; s.clothBest = Math.max(s.clothBest, k.fed); }
+  }
+}
+function feastFree(e) { e.feastT = 0; if (e.under) e.under = false; }
+function clothRoll(s, k, dt) {   // from its first end to its last, and the guests in it
+  const C = CONFIG.props.cloth, i0 = Math.min(k.pts.length - 1, Math.floor(k.at / C.step));
+  k.at = Math.min(k.L, k.at + C.roll * Math.min(1, 0.25 + k.t * 1.6) * dt);
+  const i = Math.min(k.pts.length - 1, Math.floor(k.at / C.step)), P = k.pts[i];
+  k.bx = P.x; k.by = P.y; k.ba = P.a;
+  for (let j = i0; j <= i; j++) {
+    const q = k.pts[j];
+    forEnemiesNear(s, q.x, q.y, C.sweep + 8, e => {
+      if (e.boss || e.prop || e.feastT === 4 || Math.hypot(e.x - q.x, e.y + e.r * 0.8 - q.y) >= C.sweep) return;
+      const guest = e.feastT > 0 && e.feastN === k.id;
+      if (!guest && !feastFit(e)) return;
+      if (e.elite) { if (guest) { feastFree(e); e.dazeT = Math.max(e.dazeT || 0, 0.8); } return; }   // too much for the cloth
+      if (k.got >= C.most) { if (guest) feastFree(e); return; }
+      e.feastT = 4; e.feastN = k.id; e.under = true; e.state = null; e.kbx = e.kby = 0; k.got++; s.clothRolled++;
+      if (k.got % 2) s.events.push('clothgrab' + k.got % 3);
+    });
+  }
+  if (k.at >= k.L) {   // whoever has not reached the table by now goes hungry
+    for (const e of s.enemies) if (e.feastT > 0 && e.feastT < 4) feastFree(e);
+    k.st = 'tie'; k.t = 0; s.events.push('clothtie');
+  }
+}
+function clothShake(s, k) {   // the knot comes undone and they all fly out
+  const C = CONFIG.props.cloth, h = s.hero, x = k.bx, y = k.by, dmg = (C.dmg + C.each * k.got) * enemyHpMul(s), src = s.dmgSrc, near = [];
+  let i = 0;
+  for (const e of s.enemies) if (e.feastT === 4) {
+    const a = i * 2.39996 + k.id, q = 5 + 1.9 * Math.sqrt(i) * 2; i++;
+    e.feastT = 0; e.under = false; e.x = x + Math.cos(a) * q; e.y = y + Math.sin(a) * q * C.squash - e.r * 0.8;
+    if (!e.dead) near.push(e);
+  }
+  forEnemiesNear(s, x, y, C.r + 12, e => { if (!e.dead && !e.under && !near.includes(e) && swordFair(e) && Math.hypot(e.x - x, (e.y + e.r * 0.8 - y) / C.squash) < C.r) near.push(e); });
+  s.dmgSrc = null;   // not a weapon of his: stays out of the damage report
+  for (const e of near) {
+    if (e.dead) continue;
+    const dx = e.x - x, dy = e.y + e.r * 0.8 - y, l = Math.hypot(dx, dy) || 1, K0 = s.kills;
+    if (!e.boss && !e.prop) e.dazeT = Math.max(e.dazeT || 0, C.daze);
+    s.clothStruck++; damageEnemy(s, e, dmg * (e.boss ? C.boss : e.elite ? C.elite : 1), dx / l, dy / l, e.boss || e.prop ? 0 : C.kb);
+    if (s.kills > K0) s.clothKills++;
+  }
+  s.dmgSrc = src;
+  addFx(s, { type: 'clothshake', x, y, r: C.r, n: Math.min(30, k.got), big: k.fed >= C.need, t: 0, life: 0.9 });
+  s.events.push('clothshake');
+  const n = Math.min(C.coins, Math.floor(k.fed / C.per));
+  for (let j = 0; j < n; j++) {
+    const a = j / n * Math.PI * 2 + 0.4, v = C.gold[0] + Math.floor(s.rng() * (C.gold[1] - C.gold[0] + 1));
+    s.pickups.push({ kind: 'coin', x: x + Math.cos(a) * 16, y: y - CONFIG.bog.foot + Math.sin(a) * 10, v }); s.clothGold += v;
+  }
+  if (k.fed >= C.need) { s.pickups.push({ kind: 'chest', x, y: y - CONFIG.bog.foot }); s.clothChests++; s.events.push('clothprize'); }
+  s.cloth = null;
+  if (k.more) { s.clothN--; clothTake(s); }
+}
+function clothSystem(s, dt) {
+  const C = CONFIG.props.cloth, h = s.hero, k = s.cloth;
+  if (k.st === 'lay') {
+    const away = saluteAway(s), gx = h.x - k.x, gy = h.y + CONFIG.bog.foot - k.y, d = Math.hypot(gx, gy);
+    k.t += dt;
+    if (k.t >= C.lay && k.L < C.least) clothGrow(s, k, C.self * dt);   // he stood still: it lays itself
+    else if (!away && k.L < C.len && d > C.rope) { k.a = Math.atan2(gy, gx); clothGrow(s, k, Math.min(d - C.rope, C.len - k.L, C.step)); }
+    k.bx = k.x; k.by = k.y; k.ba = k.a;
+    if (k.L >= C.len || (k.t >= C.lay && k.L >= C.least)) { k.st = 'feast'; k.t = 0; s.events.push('clothlaid'); }
+  } else k.t += dt;
+  if (k.st === 'lay' || k.st === 'feast') {
+    if (Math.floor(s.t * 6) !== Math.floor((s.t - dt) * 6)) clothCall(s, k);
+    if (h.hp < h.maxHp && h.hp > 0 && !saluteAway(s) && chMod(s, 'potions', 1, (a, v) => a * v) > 0) for (const S of k.seats) {   // «Без зелий» holds here too
+      if (S.e || S.left <= 0 || Math.hypot(h.x - S.tx, h.y + CONFIG.bog.foot - S.ty) >= C.reach) continue;
+      S.left = 0; S.ate = true; h.hp = Math.min(h.maxHp, h.hp + C.bite); s.clothAte++;
+      addFx(s, { type: 'clothbite', x: S.tx, y: S.ty, n: S.dish, t: 0, life: 0.5 }); s.events.push('clothbite');
+      break;
+    }
+    if (k.st === 'feast') {
+      const bare = k.seats.every(S => S.left <= 0);
+      if (bare || k.t >= C.t) { if (bare) s.clothBare++; k.st = 'roll'; k.t = bare ? -0.5 : 0; s.events.push('clothroll'); }   // (a moment for the last to doze off)
+    }
+  } else if (k.st === 'roll') { if (k.t > 0) clothRoll(s, k, dt); }
+  else if (k.t >= C.tie) clothShake(s, k);
 }
 
 // ---------- Цвет папоротника: run and don't look back: whoever is left behind is caught by ferns, and a flower of fire bursts on it ----------
@@ -14630,6 +14777,7 @@ function loadRun(json) {
   s.stubs = s.stubs || []; for (const k of ['stubN', 'stubStuck', 'stubPricked']) s[k] = s[k] || 0;   // and before Свечница (C275)
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
+  s.cloth = s.cloth || null; s.clothSnd = s.clothSnd ?? -9; for (const k of ['clothSeq', 'clothN', 'clothSat', 'clothFed', 'clothAte', 'clothRolled', 'clothStruck', 'clothKills', 'clothChests', 'clothGold', 'clothBest', 'clothBare']) s[k] = s[k] || 0;   // and before Скатерть-самобранка (C326)
   s.fern = s.fern || null; s.fernPots = s.fernPots || []; s.fernQ = s.fernQ || []; s.fernSnd = s.fernSnd ?? -9; for (const k of ['fernSeq', 'fernN', 'fernTwined', 'fernBlooms', 'fernHits', 'fernKills', 'fernOuts', 'fernDug', 'fernGold', 'fernChests', 'fernBest']) s[k] = s[k] || 0;   // and before Цвет папоротника (C317)
   s.salute = s.salute || null; s.salRows = s.salRows || []; s.salOoh = s.salOoh ?? -9; for (const k of ['salSeq', 'salN', 'salSet', 'salSeen', 'salHits', 'salKills', 'salBirds', 'salBirdHits', 'salBest']) s[k] = s[k] || 0;   // and before Потешные огни (C308)
   s.sword = s.sword || null; for (const k of ['swordSeq', 'swordN', 'swordSwings', 'swordHits', 'swordFelled', 'swordShots', 'swordBest', 'swordLong', 'swordThrown']) s[k] = s[k] || 0;   // and before Меч-кладенец (C299)
@@ -14694,7 +14842,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    castleBest: s.castleBest || 0, mimeBroke: s.mimeBroke || 0, gateBest: s.gateBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    castleBest: s.castleBest || 0, mimeBroke: s.mimeBroke || 0, gateBest: s.gateBest || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, clothBest: s.clothBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

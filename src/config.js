@@ -392,7 +392,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 5], ['fern', 6], ['salute', 6], ['sword', 6], ['seine', 6], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 13], ['gem', 5], ['chalk', 5], ['magnet', 5], ['scroll', 5], ['freeze', 5], ['key', 5], ['drum', 5], ['flies', 5]],
+           drops: [['coin', 5], ['cloth', 6], ['fern', 6], ['salute', 5], ['sword', 5], ['seine', 5], ['mortar', 6], ['mirage', 6], ['ward', 6], ['potion', 10], ['gem', 5], ['chalk', 5], ['magnet', 5], ['scroll', 5], ['freeze', 5], ['key', 5], ['drum', 5], ['flies', 5]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -429,6 +429,19 @@ const CONFIG = {
            // he fights at `arms` of his pace: a first draft with the weapons at full pace cleared the ground beneath him, and he
            // came down on 1.3 foes a landing; now they gather under him, 13 a landing
            mortar: { t: 6, up: 0.45, lift: 17, speed: 1.35, gather: 2.5, arms: 0.3, warn: 2, down: 0.25, r: 42, squash: 0.7, dmg: 45, kb: 240, daze: 1.2, grace: 0.8 },
+           // Скатерть-самобранка: the tablecloth of the old tales that lays itself. It rolls out behind him (on a `rope` of slack, so it
+           // follows his way in smooth bends) till `len` of it is laid or `lay` s are up; shorter than `least`, it rolls on by itself at
+           // `self` a second. Every `seat` along it, `off` to either side, is a place with a dish. Any plain foe or elite within `call`
+           // of a free place runs to it (`run` × its pace, `rush` at least), sits down and eats (`eat` s a dish, an elite twice as
+           // fast): no steps, no bites, no spells; full, it dozes where it sits. A dish no one sits at yet heals the hero `bite` if he
+           // is hurt and walks by it (`reach`), and is gone. `t` s after it is laid, or when every dish is empty, the cloth rolls itself up from
+           // its first end (`roll` a second): the guests, and any plain foe within `sweep` of the roll, are rolled up in it, `most` at
+           // most; an elite is only thrown off. At the last end it ties itself in a knot (`tie` s), hops, and shakes them all out: each takes
+           // `dmg` + `each` × (how many) (× the foes' health growth; an elite `elite` of it, a guardian `boss`), so does whoever stands within
+           // `r` (flattened by `squash`), and is thrown out (`kb`), dazed `daze` s. A coin of `gold` for every `per` who ate their fill,
+           // `coins` at most, and from `need` on a chest. A fresh cloth while one lies fills the dishes again and winds the time back
+           cloth: { len: 130, lay: 5, least: 50, self: 80, rope: 16, step: 4, wide: 8, seat: 11, off: 13, call: 54, run: 1.8, rush: 48, t: 9, eat: 2.4, bite: 3, reach: 8,
+                    roll: 120, sweep: 17, most: 40, tie: 0.6, dmg: 34, each: 1.5, elite: 0.6, boss: 0.3, r: 44, squash: 0.7, kb: 210, daze: 1.2, per: 4, coins: 6, gold: [2, 4], need: 18 },
            // Цвет папоротника: the fern flower of the old tales burns in his hand for `t` s, and whoever carries it must not look
            // back. It keeps his way, which follows where he runs (`ease` a second): step against it (the cosine under `look`) for
            // longer than `grace` s in all, and the flower goes out, the ferns let go. Plain foes and elites that were before him,
@@ -2844,6 +2857,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
+  cloth: { run: true, text: 'Скатерть-самобранка стелется за тобой: беги там, где враги её увидят. Они усядутся есть и забудут о тебе, а потом скатерть скатает гостей в узел и вытряхнет. Раненый герой может съесть блюдо сам, пока место свободно' },
   fern: { run: true, text: 'Цвет папоротника: беги и не оглядывайся. Кого оставишь за спиной, того оплетёт папоротник и обожжёт огненный цветок. Оглянешься, и цвет погаснет, а добежишь до конца, и откроется клад' },
   salute: { run: true, text: 'Потешные огни! Беги вокруг толпы: за тобой встанут семь ракет, а потом шнур догорит сам. Враги сбегутся поглазеть, и на них посыплются искры. Соберёшь двенадцать зрителей, и прилетит Жар-птица' },
   sword: { run: true, text: 'Меч-кладенец рубит туда, куда ты идёшь, а каждый третий раз кругом. Срубленные враги удлиняют клинок, чужие выстрелы он рассекает. Под конец меч улетит по светлой полосе перед тобой' },
@@ -3052,6 +3066,7 @@ const ACHIEVEMENTS = {
   elites4:   { name: 'Гроза элиты',      text: 'Победи элиту с четырьмя разными дарами за один забег', stat: 'eliteKinds', goal: 4, gold: 150 },
   vows3:     { name: 'Верный слову',     text: 'Исполни три обета алтаря за один забег',  stat: 'vows',       goal: 3,    gold: 150 },
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120, maps: ['forest'] },
+  bigFeast: { name: 'Пир на весь мир', text: 'Накорми досыта 20 врагов за одной скатертью-самобранкой', stat: 'clothBest', goal: 20, gold: 120 },
   noLook: { name: 'Без оглядки', text: 'Оплети 25 врагов одним цветком папоротника', stat: 'fernBest', goal: 25, gold: 120 },
   firebird: { name: 'Жар-птица', text: 'Собери 40 зрителей на одни потешные огни', stat: 'salBest', goal: 40, gold: 120 },
   bigSwing: { name: 'Богатырская сеча', text: 'Сруби 40 врагов одним мечом-кладенцом', stat: 'swordBest', goal: 40, gold: 120 },

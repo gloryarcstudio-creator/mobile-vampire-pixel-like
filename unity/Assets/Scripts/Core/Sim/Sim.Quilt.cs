@@ -13,7 +13,7 @@ namespace Twilight.Core
     {
         // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
         // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
-        static bool quiltFit(Foe o) => thrallFree(o) && !o.boss && !T(o.ride) && (!T(o.state) || o.state == "latch");
+        static bool quiltFit(Foe o) => thrallFree(o) && !o.boss && !T(o.ride) && !(o.feastT > 0) && (!T(o.state) || o.state == "latch");
         static void quiltSystem(Game s, double dt)
         {
           var Q = CONFIG.hero.quilt; var h = s.hero; double end = Q.fly + Q.lie;

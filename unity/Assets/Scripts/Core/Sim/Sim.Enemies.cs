@@ -39,6 +39,7 @@ namespace Twilight.Core
                 if (e.pile > 0) { pileHold(s, e, dt); continue; }   // Просыпанная соль: in a free-for-all
                 if (T(e.ride)) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
                 if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
+                if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
                 if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
                 if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
                 if (e.jigT > 0) { jigHold(e, dt); continue; }   // Гусли-самогуды: dancing

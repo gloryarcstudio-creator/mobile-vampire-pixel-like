@@ -8317,6 +8317,90 @@ function mkSeine(f) {
   if (f) for (const [x, y] of [[6, 8], [5, 9], [4, 10], [11, 7]]) PF.px(p, x, y, '#ffffff');
   return PF.outline(p);
 }
+// Скатерть-самобранка. `clothtile`: a strip of the cloth lying across its way, turned by a 24th of half a circle (f 0…23, 24…47 the
+// pattern half a step on, 48…71 only its shade); the tiles overlap like scales, so the cloth bends smoothly. `clothroll`: what is still
+// rolled up, by the way it rolls (12 to half a circle, two frames of the roll, three thicknesses). `clothdish`: eight dishes, whole
+// (f 0…7) and half eaten (8…15), and an empty plate (16). `clothsack`: the knot with the guests in it, three sizes, f % 2 stretched.
+// `cloth`: folded up, as it lies by a broken lantern
+const CLOTH_LINEN = ['#8f7f88', '#c4b4b2', '#e6dace', '#fbf4e6', '#ffffff'], CLOTH_STITCH = ['#7a1424', '#c4283a', '#f0585a'];
+function linenAt(u, v) {   // the pattern: u along the way, v across it (both in pixels): a stitched band down each side, diamonds and dots in it
+  const w = Math.abs(v), m = ((u % 13.6) + 13.6) % 13.6 - 6.8;
+  if (w > 14.4) return null;
+  if (w > 12.4) return Math.abs(m) % 3.4 < 1.7 ? CLOTH_LINEN[3] : null;   // the fringe
+  if (w > 11.2) return CLOTH_STITCH[1];
+  if (w > 10.2) return CLOTH_LINEN[2];
+  if (Math.abs(m) + Math.abs(w - 7.4) * 1.1 <= 2.7) return Math.abs(m) + Math.abs(w - 7.4) * 1.1 <= 0.9 ? CLOTH_LINEN[4] : CLOTH_STITCH[1];
+  if (Math.abs(Math.abs(m) - 6.8) + Math.abs(w - 7.4) <= 1.3) return CLOTH_STITCH[2];
+  if (w > 3.4 && w < 4.5) return Math.abs(m) % 3.4 < 1.7 ? CLOTH_STITCH[2] : CLOTH_LINEN[3];
+  return w < 1 && Math.abs(m) < 1 ? CLOTH_LINEN[2] : (Math.floor(u / 2) + Math.floor(v / 2)) % 2 ? CLOTH_LINEN[3] : CLOTH_LINEN[4];
+}
+function mkClothTile(f) {
+  const p = PF.create(33, 33), a = (f % 24) * Math.PI / 24, c = Math.cos(a), n = Math.sin(a), k = Math.floor(f / 24);
+  for (let y = 0; y < 33; y++) for (let x = 0; x < 33; x++) {
+    const dx = x - 16, dy = y - 16, u = dx * c + dy * n, v = dy * c - dx * n;
+    if (u < -4.4 || u > 5.2) continue;
+    const q = linenAt(u + (k === 1 ? 6.8 : 0), v);
+    if (q) PF.px(p, x, y, k === 2 ? '#0c0614' : q);
+  }
+  return p;
+}
+function mkClothRoll(f) {
+  const R = [4, 6, 8][Math.floor(f / 24)], ph = Math.floor(f / 12) % 2, a = (f % 12) * Math.PI / 12, c = Math.cos(a), n = Math.sin(a), p = PF.create(45, 45);
+  for (let y = 0; y < 45; y++) for (let x = 0; x < 45; x++) {
+    const dx = x - 22, dy = y - 22 + R * 0.4, u = dx * c + dy * n, v = dy * c - dx * n;
+    if (Math.abs(u) > R + 0.3 || Math.abs(v) > 14.5) continue;
+    const lit = (-dy * 0.8 - dx * 0.35) / R, w = Math.abs(v), t = Math.asin(Math.max(-1, Math.min(1, u / R))) * 2.2 + ph * 1.1;
+    let q = CLOTH_LINEN[Math.max(0, Math.min(4, Math.round(2.6 + lit * 1.9)))];
+    if (w > 11 && w < 12.8) q = CLOTH_STITCH[lit > 0.2 ? 2 : lit > -0.5 ? 1 : 0];
+    else if (w > 5.5 && w < 9.5 && Math.abs(((t % 2.2) + 2.2) % 2.2 - 1.1) + Math.abs(w - 7.4) * 0.35 < 0.8) q = CLOTH_STITCH[lit > -0.3 ? 1 : 0];
+    if (w > 13.4) q = Math.hypot(u, 0) % 2.4 < 1.1 ? CLOTH_LINEN[1] : CLOTH_LINEN[3];   // its rolled edge
+    PF.px(p, x, y, q);
+  }
+  return PF.outline(p);
+}
+function mkClothDish(f) {
+  const p = PF.create(15, 13), k = f % 8, half = f > 7;
+  PF.ellipse(p, 7, 8.4, 6, 3.4, ['#5a6a8a', '#94a8c8', '#dce8f6', '#ffffff'], { bias: 0.3 });   // the plate
+  if (f === 16) { for (const [x, y] of [[5, 8], [8, 9], [9, 7], [6, 7]]) PF.px(p, x, y, '#c8863a'); return PF.outline(p); }
+  const F = PF.create(15, 13), W = ['#5a2410', '#a4521c', '#dc8c34', '#ffc866', '#fff0b0'];
+  if (k === 0) { PF.ellipse(F, 7, 6.6, 4.8, 3, W); for (const x of [4, 7, 10]) PF.line(F, x, 5, x - 1, 8, W[1]); PF.line(F, 3, 7, 11, 6, W[1]); }   // a pie with a lattice on it
+  else if (k === 1) { PF.ellipse(F, 6.2, 6.2, 4.4, 3, ['#4a1a0c', '#8e3a16', '#c8642a', '#f0a050', '#ffdc9a']); PF.line(F, 10, 6, 12.4, 3.6, '#fff4dc'); PF.px(F, 12, 3, '#ffffff'); PF.px(F, 13, 4, '#ffffff'); }   // a roast goose
+  else if (k === 2) { for (let i = 0; i < 4; i++) PF.ellipse(F, 7, 8 - i * 1.5, 4.4, 1.5, W.slice(1)); PF.px(F, 7, 3, '#fff7c0'); PF.px(F, 8, 3, '#ffe25a'); PF.px(F, 7, 2, '#ffffff'); }   // pancakes, butter on top
+  else if (k === 3) { PF.ellipse(F, 6.6, 6.2, 3.1, 3.6, ['#2a1c5a', '#4a44a4', '#7a86e0', '#c4d4ff']); for (let y = 0; y < 3; y++) PF.line(F, 5, y + 1, 8, y + 1, y ? '#7a86e0' : '#ffe9a0'); PF.line(F, 10, 4, 10, 7, '#4a44a4'); }   // a jug of kvass
+  else if (k === 4) { for (const [x, y] of [[4.4, 6.6], [9.4, 6.6], [7, 4.2]]) { PF.ellipse(F, x, y, 2.3, 2.2, ['#6a0c1c', '#c2202c', '#f2503c', '#ffb088']); PF.px(F, x, y - 2.4, '#3a7a2a'); } }   // apples
+  else if (k === 5) { PF.ellipse(F, 6, 7, 4.6, 2, ['#2a4a5a', '#5a8ea0', '#a4d4dc', '#f0ffff']); PF.poly(F, [[10, 7], [13.4, 4.6], [13.4, 9.4]], ['#5a8ea0', '#a4d4dc', '#f0ffff']); PF.px(F, 3, 6, '#10202a'); PF.px(F, 7, 8, '#ffd84a'); }   // a fish
+  else if (k === 6) { PF.ellipse(F, 7, 6.6, 3.4, 3.4, W); for (let x = 4; x <= 10; x++) for (let y = 1; y < 4 + (x % 2); y++) if (Math.hypot(x - 7, (y - 4) * 0.9) < 3.7) PF.px(F, x, y, y < 3 ? '#ffffff' : '#f2e6f0'); PF.px(F, 6, 2, '#f0585a'); PF.px(F, 8, 3, '#6cc858'); }   // an iced loaf
+  else { PF.ellipse(F, 7, 7, 4.8, 2.6, ['#2c4a8a', '#5a86cc', '#b4d4ff']); PF.ellipse(F, 7, 5.6, 3.8, 1.7, ['#8a1208', '#e0401c', '#ff8a4a', '#ffd0a0']); PF.line(F, 10, 4, 12, 1, '#d8a04a'); }   // red caviar, a wooden spoon in it
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 15; x++) { const c = PF.get(F, x, y); if (c && !(half && (x + y * 0.5 > 9.5 + (y % 2) || y < 4))) PF.px(p, x, y, c); }
+  if (half) for (const [x, y] of [[10, 9], [11, 7], [9, 10]]) PF.px(p, x, y, '#c8863a');
+  return PF.outline(p);
+}
+function mkClothSack(f) {
+  const z = Math.floor(f / 2), s = f % 2, R = [9, 12, 15][z], p = PF.create(41, 41), ry = R * (s ? 1.02 : 0.84), rx = R * (s ? 0.92 : 1.08), cy = 39 - ry, top = cy - ry;
+  for (const m of [-1, 1]) { PF.poly(p, [[20, top + 3], [20 + m * R * 0.5, top - 5.5], [20 + m * R * 0.88, top - 3], [20 + m * R * 0.4, top + 3]], CLOTH_LINEN); PF.line(p, 20 + m * R * 0.52, top - 5, 20 + m * R * 0.86, top - 2.4, CLOTH_STITCH[1]); }   // the ears of the knot
+  PF.ellipse(p, 20, cy, rx, ry, CLOTH_LINEN, { bias: 0.2 });
+  for (let x = Math.ceil(20 - rx); x <= 20 + rx; x++) {   // the stitched border, sagging round it
+    const q = (x - 20) / rx, y = cy + ry * 0.36 + Math.sqrt(Math.max(0, 1 - q * q)) * ry * 0.34;
+    if (PF.get(p, x, Math.round(y))) { PF.px(p, x, y, CLOTH_STITCH[q > 0.5 ? 0 : 1]); if (x % 4 === 0) { PF.px(p, x, y - 2, CLOTH_STITCH[1]); PF.px(p, x - 1, y - 3, CLOTH_STITCH[2]); PF.px(p, x + 1, y - 3, CLOTH_STITCH[2]); PF.px(p, x, y - 4, CLOTH_STITCH[1]); } }
+  }
+  for (const [m, l] of [[-0.5, 0.6], [0.1, 0.75], [0.55, 0.55]]) PF.line(p, 20 + m * 3, top + 3, 20 + m * rx, top + 3 + ry * l, CLOTH_LINEN[1]);   // folds running from the knot
+  PF.ellipse(p, 20, top + 2, 3.4, 2.6, CLOTH_LINEN.slice(1));
+  return PF.outline(p);
+}
+function mkCloth(f) {
+  const p = PF.create(21, 18);
+  for (let i = 0; i < 4; i++) for (let y = 0; y < 3; y++) for (let x = 0; x < 17; x++) {   // four folds, one on another
+    const X = 2 + x + (i === 3 ? 0 : i % 2), Y = 14 - i * 3 + y;
+    PF.px(p, X, Y, y === 2 ? CLOTH_LINEN[1] : x < 2 ? CLOTH_LINEN[4] : x > 14 ? CLOTH_LINEN[2] : CLOTH_LINEN[y ? 3 : 4]);
+    if (x === 4 || x === 12) PF.px(p, X, Y, CLOTH_STITCH[y === 2 ? 0 : 1]);
+    if (y === 1 && (x === 8 || x === 7 || x === 9)) PF.px(p, X, Y, CLOTH_STITCH[x === 8 ? 2 : 1]);
+  }
+  for (let x = 2; x < 19; x += 2) PF.px(p, x, 17, CLOTH_STITCH[1]);   // the fringe
+  PF.ellipse(p, 10, 3.6, 4.6, 2.4, ['#5a2410', '#a4521c', '#dc8c34', '#ffc866', '#fff0b0']); PF.line(p, 7, 3, 12, 5, '#a4521c'); PF.line(p, 8, 5, 13, 3, '#a4521c');   // and a pie, for a start
+  PF.outline(p);
+  if (f) for (const [x, y] of [[16, 3], [16, 2], [16, 4], [15, 3], [17, 3]]) PF.px(p, x, y, '#ffffff');
+  return p;
+}
 // Цвет папоротника. `fern`: the plant by a broken lantern, its flower alight. `fernflower`: the flower in his hand, f flickers.
 // `fernfrond`: a leaf uncurling out of the ground, f 0 a tight fiddlehead … 5 spread; it leans right. `fernbloom`: the flower of
 // fire on a foe, f 0 a bud … 5 wide open. `fernpot`: the pot of gold that comes out of the earth (f 1: it glints)
@@ -9691,6 +9775,11 @@ const SPRITES = {
   pilepuff: { n: 12, make: mkPilePuff }, pilebit: { n: 7, make: mkPileBit }, pilebam: { n: 3, make: mkPileBam }, saltpinch: { n: 1, make: mkSaltPinch },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
+  cloth:     { n: 2, make: mkCloth },
+  clothtile: { n: 72, make: mkClothTile },
+  clothroll: { n: 72, make: mkClothRoll },
+  clothdish: { n: 17, make: mkClothDish },
+  clothsack: { n: 6, make: mkClothSack },
   fern:      { n: 2, make: mkFern },
   fernflower: { n: 4, make: mkFernFlower },
   fernfrond: { n: 6, make: mkFernFrond },

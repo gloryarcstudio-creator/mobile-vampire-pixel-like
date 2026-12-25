@@ -52,6 +52,19 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const d = Math.hypot(P.x - h.x, P.y - h.y);
     if (P.id % 3 && P.st === 'mill' && s.t >= P.boot && d < 120) return { x: (P.x - h.x) / (d || 1), y: (P.y - h.y) / (d || 1) };
   }
+  if (s.cloth && !h.fly) {   // Скатерть-самобранка: he winds along while it lays itself (every third one he stands still); hurt, he goes for a free dish, else stands in the way of the roll now and then
+    const k = s.cloth;
+    if (k.st === 'lay') { if (k.id % 3 === 0) return { x: 0, y: 0 }; const a = k.id * 1.7 + Math.sin(s.t * 1.3) * 1.1; return { x: Math.cos(a), y: Math.sin(a) }; }
+    let b = null, bd = 150;
+    if (k.st === 'feast' && h.hp < h.maxHp) for (const q of k.seats) if (!q.e && q.left > 0) { const d = Math.hypot(q.tx - h.x, q.ty - h.y - 5); if (d < bd) { bd = d; b = q; } }
+    if (b) return { x: (b.tx - h.x) / (bd || 1), y: (b.ty - h.y - 5) / (bd || 1) };
+  }
+  for (const p of s.pickups) if (p.kind === 'cloth' && !h.fly && Math.hypot(p.x - h.x, p.y - h.y) < 140 && !(s.cloth && s.cloth.st === 'lay')) { const d = Math.hypot(p.x - h.x, p.y - h.y) || 1; return { x: (p.x - h.x) / d, y: (p.y - h.y) / d }; }
+  if (s.clothN > 0 && !s.cloth && !h.fly) {   // …and after the first he makes for lanterns in sight, for more
+    let b = null, bd = 220;
+    for (const p of s.props) if (!p.dead) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
+    if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
+  }
   if (s.fern && !h.fly) {   // Цвет папоротника: he keeps his way, winding; of four flowers he glances back with one (not for long enough) and turns right round with another
     const F = s.fern, a = Math.atan2(F.dy, F.dx) + Math.sin(s.t * 0.9) * 0.5, k = (F.id % 4 === 1 && F.t > 3 && F.t < 3.25) || (F.id % 4 === 3 && F.t > 4) ? -1 : 1;
     return { x: Math.cos(a) * k, y: Math.sin(a) * k };

@@ -171,6 +171,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
+            if (double.IsNaN(s.clothSnd)) s.clothSnd = -9; if (double.IsNaN(s.clothSeq)) { s.clothSeq = 0; s.clothN = 0; s.clothSat = 0; s.clothFed = 0; s.clothAte = 0; s.clothRolled = 0; s.clothStruck = 0; s.clothKills = 0; s.clothChests = 0; s.clothGold = 0; s.clothBest = 0; s.clothBare = 0; }   // C326
             if (s.fernPots == null) s.fernPots = new List<FernPot>(); if (s.fernQ == null) s.fernQ = new List<FernBud>(); if (double.IsNaN(s.fernSnd)) s.fernSnd = -9; if (double.IsNaN(s.fernSeq)) { s.fernSeq = 0; s.fernN = 0; s.fernTwined = 0; s.fernBlooms = 0; s.fernHits = 0; s.fernKills = 0; s.fernOuts = 0; s.fernDug = 0; s.fernGold = 0; s.fernChests = 0; s.fernBest = 0; }   // C317
             if (s.salRows == null) s.salRows = new List<SalRow>(); if (double.IsNaN(s.salOoh)) s.salOoh = -9; if (double.IsNaN(s.salSeq)) { s.salSeq = 0; s.salN = 0; s.salSet = 0; s.salSeen = 0; s.salHits = 0; s.salKills = 0; s.salBirds = 0; s.salBirdHits = 0; s.salBest = 0; }   // C308
             if (double.IsNaN(s.swordSeq)) { s.swordSeq = 0; s.swordN = 0; s.swordSwings = 0; s.swordHits = 0; s.swordFelled = 0; s.swordShots = 0; s.swordBest = 0; s.swordLong = 0; s.swordThrown = 0; }   // C299

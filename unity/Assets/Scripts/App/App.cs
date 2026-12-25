@@ -263,7 +263,7 @@ namespace Twilight.App
         // how hard the screen shakes at an event (Настройки: Тряска экрана)
         static readonly Dictionary<string, double> SHAKE = new Dictionary<string, double>
         {
-            ["mimebreak"] = 0.9, ["mimebump"] = 1.1, ["mimeburst"] = 0.7, ["doorslam"] = 1.1, ["doorknock2"] = 0.2, ["beadsnap"] = 0.5, ["talebite"] = 0.4, ["talebonk"] = 0.5, ["pilestart"] = 0.5, ["pilekick"] = 0.8, ["pileend"] = 0.6, ["pileendbig"] = 1.6, ["fernpot"] = 0.8, ["fernbig"] = 1.4, ["castlehop"] = 0.25, ["castlerun"] = 0.6, ["castlecrush"] = 0.45, ["castlejam"] = 1.2, ["castlecrack"] = 2.4, ["castlehit"] = 1.4,
+            ["clothshake"] = 1.3, ["clothtie"] = 0.3, ["mimebreak"] = 0.9, ["mimebump"] = 1.1, ["mimeburst"] = 0.7, ["doorslam"] = 1.1, ["doorknock2"] = 0.2, ["beadsnap"] = 0.5, ["talebite"] = 0.4, ["talebonk"] = 0.5, ["pilestart"] = 0.5, ["pilekick"] = 0.8, ["pileend"] = 0.6, ["pileendbig"] = 1.6, ["fernpot"] = 0.8, ["fernbig"] = 1.4, ["castlehop"] = 0.25, ["castlerun"] = 0.6, ["castlecrush"] = 0.45, ["castlejam"] = 1.2, ["castlecrack"] = 2.4, ["castlehit"] = 1.4,
             ["gateslam"] = 1.5, ["gateshut"] = 0.8, ["gatestand"] = 0.6, ["gatefall"] = 1.6, ["gatebreach"] = 1.4,
             ["hutstep"] = 0.45, ["hutkick"] = 0.5, ["hutsit"] = 2.6,
             ["oddburn0"] = 0.7, ["oddburn1"] = 0.7, ["oddhit"] = 0.8,

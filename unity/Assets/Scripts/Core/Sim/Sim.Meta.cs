@@ -149,7 +149,7 @@ namespace Twilight.Core
                 ["wonLone"] = W(won && HasChal(s, "lone")), ["wonPowder"] = W(won && HasChal(s, "powder")), ["wonMelt"] = W(won && HasChal(s, "melt")),
                 ["wonIce"] = W(won && HasChal(s, "ice")), ["wonHeels"] = W(won && HasChal(s, "heels")), ["wonHunger"] = W(won && HasChal(s, "hunger")),
                 ["beasts"] = beastsKnown(meta, s).Count, ["witnessed"] = witnessed(meta), ["evoKinds"] = evolutionsKnown(meta, s).Count,
-                ["mortarBest"] = Z(s.mortarBest), ["fernBest"] = Z(s.fernBest), ["seineBest"] = Z(s.seineBest), ["swordBest"] = Z(s.swordBest), ["salBest"] = Z(s.salBest), ["salBirds"] = Z(s.salBirds), ["traderBuys"] = Z(s.traderBuys), ["shards"] = Z(s.shards), ["heroesWon"] = heroesWon(meta, s),
+                ["mortarBest"] = Z(s.mortarBest), ["clothBest"] = Z(s.clothBest), ["fernBest"] = Z(s.fernBest), ["seineBest"] = Z(s.seineBest), ["swordBest"] = Z(s.swordBest), ["salBest"] = Z(s.salBest), ["salBirds"] = Z(s.salBirds), ["traderBuys"] = Z(s.traderBuys), ["shards"] = Z(s.shards), ["heroesWon"] = heroesWon(meta, s),
                 ["magpies"] = Or(meta?.beasts?["magpie"] ?? double.NaN, 0) + Or(s.killsBy?["magpie"] ?? double.NaN, 0),
                 ["vows"] = Z(s.vowsKept), ["rainsDry"] = Z(s.rainsDry), ["herdBest"] = Z(s.herdBest),
                 ["thunderBest"] = Math.Max(Z(s.thunderBest), s.thunder != null && s.thunder.@out < 0 ? s.thunder.kills : 0),

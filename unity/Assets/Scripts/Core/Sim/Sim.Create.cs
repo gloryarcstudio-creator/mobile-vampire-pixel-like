@@ -464,6 +464,7 @@ namespace Twilight.Core
                 ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
                 mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
+                cloth = null, clothSeq = 0, clothN = 0, clothSat = 0, clothFed = 0, clothAte = 0, clothRolled = 0, clothStruck = 0, clothKills = 0, clothChests = 0, clothGold = 0, clothBest = 0, clothBare = 0, clothSnd = -9,   // Скатерть-самобранка
                 fern = null, fernPots = new List<FernPot>(), fernQ = new List<FernBud>(), fernSeq = 0, fernN = 0, fernTwined = 0, fernBlooms = 0, fernHits = 0, fernKills = 0, fernOuts = 0, fernDug = 0, fernGold = 0, fernChests = 0, fernBest = 0, fernSnd = -9,   // Цвет папоротника
                 salute = null, salRows = new List<SalRow>(), salSeq = 0, salN = 0, salSet = 0, salSeen = 0, salHits = 0, salKills = 0, salBirds = 0, salBirdHits = 0, salBest = 0, salOoh = -9,   // Потешные огни
                 sword = null, swordSeq = 0, swordN = 0, swordSwings = 0, swordHits = 0, swordFelled = 0, swordShots = 0, swordBest = 0, swordLong = 0, swordThrown = 0,

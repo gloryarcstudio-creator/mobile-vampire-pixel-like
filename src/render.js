@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', cloth: '#ffd8cc', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -1056,6 +1056,88 @@ function createRenderer(canvas) {
     else { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / n); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a full ball
     salVec[0] = x; salVec[1] = y;
   }
+  // Скатерть-самобранка. On the ground: the cloth, tile over tile, its shade under it, the dishes with what is left on them; `clothRoll`: what is
+  // still rolled up (or rolled up again, heads sticking out of it), `clothSack`: the knot, hopping before it bursts
+  const clothDir = (a, n) => ((Math.round(a / Math.PI * n) % n) + n) % n;
+  function clothGround(s, X, Y) {
+    const k = s.cloth, C = CONFIG.props.cloth;
+    for (const f of s.fx) if (f.type === 'clothshake') {   // a ring of dust where it is shaken out
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), R = f.r * PPU * e;
+      l.globalAlpha = 0.8 * (1 - q); l.strokeStyle = '#fbf4e6'; l.lineWidth = 2; l.beginPath(); l.ellipse(X(f.x), Y(f.y), R, R * C.squash, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = '#c4283a'; l.lineWidth = 1; l.beginPath(); l.ellipse(X(f.x), Y(f.y), R * 0.86, R * 0.86 * C.squash, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+    }
+    if (!k || k.st === 'tie') return;
+    const P = k.pts, i0 = k.st === 'roll' ? Math.floor(k.at / C.step) : 0;
+    const seen = q => { const x = X(q.x), y = Y(q.y); return x > -20 && y > -20 && x < W + 20 && y < H + 20; };
+    l.globalAlpha = 0.4; for (let i = i0; i < P.length; i++) if (seen(P[i])) spr('clothtile', 48 + clothDir(P[i].a, 24), X(P[i].x) + 1, Y(P[i].y) + 2);
+    l.globalAlpha = 1; for (let i = i0; i < P.length; i++) if (seen(P[i])) spr('clothtile', clothDir(P[i].a, 24) + i % 2 * 24, X(P[i].x), Y(P[i].y));
+    for (const S of k.seats) {
+      if (k.st === 'roll' && S.d <= k.at) continue;
+      const q = Math.min(1, (s.t - S.t0) / 0.22), x = X(S.tx), y = Y(S.ty) - 2 - Math.round((1 - q) * (1 - q) * 9), wob = S.e && S.left > 0 && S.left < 1 ? Math.round(Math.sin(s.t * 26 + S.dish)) : 0;
+      if (!seen({ x: S.tx, y: S.ty })) continue;
+      spr('clothdish', S.left <= 0 ? 16 : S.left < 0.5 ? 8 + S.dish : S.dish, x + wob, y);
+      if (S.left > 0.5 && S.dish < 3) for (let i = 0; i < 2; i++) { const u = (s.t * 0.7 + i * 0.5 + S.dish * 0.3) % 1; l.fillStyle = `rgba(255,255,255,${(0.45 * (1 - u)).toFixed(3)})`; l.fillRect(Math.round(x - 1 + i * 3 + Math.sin(u * 7 + i) * 1.5), Math.round(y - 5 - u * 8), 1, 2); }   // steam off what is hot
+      if (!S.e && S.left > 0 && s.hero.hp < s.hero.maxHp && Math.sin(s.t * 5 + S.d) > 0.3) { l.fillStyle = '#ffe88a'; l.fillRect(Math.round(x), Math.round(y - 10), 1, 3); l.fillRect(Math.round(x) - 1, Math.round(y - 9), 3, 1); }   // one he could still have himself
+    }
+  }
+  function clothRoll(s, k, X, Y) {
+    const lay = k.st === 'lay', z = lay ? (k.L < 45 ? 2 : k.L < 95 ? 1 : 0) : k.got < 6 ? 0 : k.got < 16 ? 1 : 2, x = X(k.bx), y = Y(k.by) - 2, go = (lay ? k.L : k.at) * PPU, c = Math.cos(k.ba), n = Math.sin(k.ba);
+    shadow(x, y + 5, 22);
+    if (!lay) {   // heads and arms sticking out of it, round they go
+      let i = 0;
+      for (const e of s.enemies) if (e.feastT === 4 && !e.dead && i < 6) {
+        const w = ((i * 5) % 6 - 2.5) * 4.6, b = go * 0.13 + i * 1.9, up = Math.cos(b); i++;
+        if (up < -0.2) continue;
+        spr(e.spr || ENEMIES[e.type].sprite, 0, x - n * w + c * Math.sin(b) * 7, y + c * w - 5 - z * 3 - up * 5 + n * Math.sin(b) * 5, Math.sin(b) < 0);
+      }
+    }
+    spr('clothroll', clothDir(k.ba, 12) + (Math.floor(go / 5) % 2) * 12 + z * 24, x, y);
+  }
+  function clothSack(s, k, X, Y) {
+    const C = CONFIG.props.cloth, z = k.got < 6 ? 0 : k.got < 16 ? 1 : 2, q = Math.min(1, k.t / C.tie), hop = Math.abs(Math.sin(q * Math.PI * 2.5)), x = X(k.bx), y = Y(k.by) + 4, late = q > 0.8;
+    shadow(x, y - 1, 22 + z * 6 - hop * 6);
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 14, 20 + 16 * q, 'rgba(255,220,190,A)', 0.2 + 0.4 * q); l.globalCompositeOperation = 'source-over';
+    const S = SP.clothsack[z * 2 + (hop > 0.5 ? 1 : 0)], bx = Math.round(x - S.w / 2 + (late ? Math.sin(s.t * 60) * 1.5 : 0)), by = Math.round(y - S.h + 2 - hop * (7 - z));
+    l.drawImage(late && Math.floor(s.t * 24) % 2 ? S.wn : S.n, bx, by);
+    for (let i = 0; i < Math.min(5, k.got); i++) {   // elbows and noses poking from within
+      const b = i * 1.26 + 0.4, u = Math.max(0, Math.sin(s.t * 15 + i * 2.2)), r = 6 + z * 3.4;
+      if (u > 0.3) { l.fillStyle = '#ffffff'; l.fillRect(Math.round(x + Math.cos(b) * r) - 1, Math.round(by + S.h - 10 - z * 3 + Math.sin(b) * r * 0.6) - 1, 3, 3); l.fillStyle = '#c4b4b2'; l.fillRect(Math.round(x + Math.cos(b) * r) - 1, Math.round(by + S.h - 8 - z * 3 + Math.sin(b) * r * 0.6), 3, 1); }
+    }
+  }
+  function feastSigns(s, a, x, y, sz) {   // a guest: a bib tied on, crumbs while it eats, sleepy bubbles once it is full
+    const by = Math.round(y + sz.h * 0.12), bx = Math.round(x);
+    l.fillStyle = '#5a2a34'; l.fillRect(bx - 4, by - 1, 8, 1);
+    l.fillStyle = '#ffffff'; l.fillRect(bx - 3, by, 6, 3); l.fillRect(bx - 2, by + 3, 4, 1); l.fillStyle = '#c4283a'; l.fillRect(bx - 2, by + 1, 1, 1); l.fillRect(bx + 1, by + 1, 1, 1);
+    if (a.feastT === 2) for (let i = 0; i < 3; i++) { const q = (s.t * 2.6 + i / 3 + a.phase) % 1, m = i % 2 ? 1 : -1; l.fillStyle = i ? '#ffc866' : '#f0585a'; l.fillRect(Math.round(bx + m * (2 + q * 6)), Math.round(by - 3 - Math.sin(q * Math.PI) * 5 + q * 5), 1, 1); }
+    else for (let i = 0; i < 2; i++) { const q = (s.t * 0.6 + i / 2 + a.phase) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#cfe4ff'; const zx = Math.round(bx + 4 + q * 6 + Math.sin(q * 6) * 1.5), zy = Math.round(y - sz.h / 2 - 1 - q * 10); l.fillRect(zx, zy, 3, 1); l.fillRect(zx + 1, zy + 1, 1, 1); l.fillRect(zx, zy + 2, 3, 1); }   // z… z…
+    l.globalAlpha = 1;
+  }
+  const feastFlip = (s, a) => { const S = s.cloth && s.cloth.id === a.feastN ? s.cloth.seats[a.feastI] : null; return S ? S.tx < a.x : s.hero.x < a.x; };
+  function clothFx(f, X, Y) {
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y);
+    if (f.type === 'clothbite') {   // he picks it up: crumbs, a warm heart
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.n, v = 4 + k * 9; l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#ffc866' : '#fff0b0'; l.fillRect(Math.round(x + Math.cos(a) * v), Math.round(y - 4 + Math.sin(a) * v * 0.6 + k * k * 8), 1, 1); }
+      const hx = Math.round(x), hy = Math.round(y - 12 - k * 12); l.fillStyle = '#ff6a7a'; l.fillRect(hx - 2, hy, 2, 2); l.fillRect(hx + 1, hy, 2, 2); l.fillRect(hx - 2, hy + 1, 5, 2); l.fillRect(hx - 1, hy + 3, 3, 1); l.fillRect(hx, hy + 4, 1, 1);
+      l.globalAlpha = 1;
+      return;
+    }
+    const up = 1 - (1 - k) * (1 - k), al = k < 0.6 ? 1 : (1 - k) / 0.4, w = 12 + 34 * Math.min(1, k * 2.6);   // the cloth flung open over them, waving
+    if (k < 0.3) { l.globalCompositeOperation = 'lighter'; glow(x, y - 8, 46, 'rgba(255,230,200,A)', 0.9 * (1 - k / 0.3)); l.globalCompositeOperation = 'source-over'; }
+    l.globalAlpha = al;
+    for (let i = -w; i < w; i += 2) {
+      const v = Math.sin(i * 0.13 + k * 13), yy = Math.round(y - 12 - up * 30 + v * 4 - Math.abs(i) * 0.12), hh = Math.round(15 - 3 * v), c = v > 0.25 ? 4 : v > -0.4 ? 3 : 2, xx = Math.round(x + i);
+      l.fillStyle = '#2a1424'; l.fillRect(xx, yy - 1, 2, hh + 2);
+      l.fillStyle = CLOTH_LINEN[c]; l.fillRect(xx, yy, 2, hh);
+      l.fillStyle = CLOTH_STITCH[v > 0 ? 1 : 0]; l.fillRect(xx, yy + 1, 2, 1); l.fillRect(xx, yy + hh - 2, 2, 1); if (((i - w) / 2 | 0) % 4 === 0) l.fillRect(xx, yy + (hh >> 1), 2, 2);
+    }
+    for (let i = 0; i < 10; i++) {   // dishes and crumbs, everywhere
+      const a = i * 0.63 + 0.3, v = f.r * PPU * (0.5 + 0.5 * hash(i, 71)) * up, dx = Math.cos(a) * v, dy = Math.sin(a) * v * 0.7 - Math.sin(k * Math.PI) * (18 + 14 * hash(i, 73));
+      if (i < 6) spr('clothdish', i % 2 ? 16 : 8 + i, x + dx, y + dy, false, false, al); else { l.globalAlpha = al; l.fillStyle = i % 2 ? '#ffc866' : '#f0585a'; l.fillRect(Math.round(x + dx), Math.round(y + dy), 2, 2); }
+    }
+    l.globalAlpha = 1;
+    if (f.big) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + k * 1.5, v = 12 + 46 * up; l.fillStyle = `rgba(255,${i % 2 ? 214 : 240},110,${(1 - k).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(a) * v) - 1, Math.round(y - 16 + Math.sin(a) * v * 0.7), 3, 1); l.fillRect(Math.round(x + Math.cos(a) * v), Math.round(y - 17 + Math.sin(a) * v * 0.7), 1, 3); }
+  }
+
   // Цвет папоротника. On the ground: sprigs in his footprints, the darkness that follows him, and where in it the ferns catch
   function fernLeaf(x, y, f, flip, al) {   // a frond by its root
     const S = SP.fernfrond[f];
@@ -7131,6 +7213,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'cloth') glow(px, py, 20, 'rgba(255,196,170,A)', 0.36 + Math.sin(s.t * 3.5) * 0.12);
       if (p.kind === 'fern') glow(px, py - 4, 21, 'rgba(255,110,50,A)', 0.42 + Math.sin(s.t * 6) * 0.13);
       if (p.kind === 'salute') glow(px, py + 1, 20, ['rgba(255,120,100,A)', 'rgba(120,190,255,A)', 'rgba(255,214,90,A)'][Math.floor(s.t * 1.5) % 3], 0.4 + Math.sin(s.t * 9.42) * 0.12);
       if (p.kind === 'sword') glow(px, py + 2, 21, 'rgba(110,240,224,A)', 0.36 + Math.sin(s.t * 3) * 0.13);
@@ -7150,7 +7233,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -7423,6 +7506,7 @@ function createRenderer(canvas) {
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
     if (s.vankaN) for (const f of s.fx) if (f.type === 'vankathump') vankaThumpFx(f, X, Y); else if (f.type === 'vankaslap') vankaSlapFx(f, X, Y);
     if (s.soloN) { soloGround(s, X, Y); for (const f of s.fx) if (f.type === 'solokick') soloKickFx(f, X, Y); }   // Гусляр
+    if (s.clothN > 0) clothGround(s, X, Y);   // Скатерть-самобранка
     if (s.fernN > 0) fernGround(s, X, Y);   // Цвет папоротника
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
     if (s.sword && !s.over) swordLane(s, s.sword, X, Y);   // Меч-кладенец: where it will fly
@@ -8380,6 +8464,7 @@ function createRenderer(canvas) {
       if (!own || !(h.fly || (s.shaft && s.shaft.ride))) actors.push({ swordS: W, x: W.x, y: own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Math.max(0, sn) * W.len) : W.st === 'fly' ? W.y + W.len * 0.4 : W.y });
     }
     for (const P of s.piles) if (P.st === 'mill') actors.push({ pileP: P, x: P.x, y: P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
+    if (s.cloth && s.cloth.st !== 'feast') actors.push({ clothK: s.cloth, x: s.cloth.bx, y: s.cloth.by - (s.cloth.st === 'lay' ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
     for (const p of s.fernPots) actors.push({ fernP: p, x: p.x, y: p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
     if (s.mirage) actors.push({ mirageD: s.mirage, x: s.mirage.x, y: s.mirage.y });
@@ -8867,6 +8952,7 @@ function createRenderer(canvas) {
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
+      if (a.clothK) { if (a.clothK.st === 'tie') clothSack(s, a.clothK, X, Y); else clothRoll(s, a.clothK, X, Y); continue; }   // Скатерть-самобранка
       if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
       if (a.pileP) { drawPile(s, a.pileP, X, Y); continue; }   // Просыпанная соль
       if (a.swordS) { drawSword(s, a.swordS, X, Y); continue; }
@@ -8907,6 +8993,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
+      if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
       const d = a.spr ? { ...ENEMIES[a.type], sprite: a.spr } : ENEMIES[a.type];   // Рудоед grows into bigger sprites
       const sx = X(a.x), sy = Y(a.y);
@@ -8979,6 +9066,7 @@ function createRenderer(canvas) {
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
         : a.jigT > 0 && a.solo === a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
         : a.jigT > 0 ? -Math.round(Math.sin(Math.PI * Math.min(1, a.jigA / a.jigD)) * 7)   // Гусли-самогуды: a hop in the round dance
+        : a.feastT > 0 ? (a.feastT === 2 ? -Math.round(Math.abs(Math.sin(s.t * 8 + a.phase * 3)) * 2) : a.feastT === 3 ? Math.round(Math.sin(s.t * 1.7 + a.phase) * 0.8) : 0)   // Скатерть-самобранка: eating, or dozing over an empty dish
         : a.gazeT > 0 ? -Math.round(Math.abs(Math.sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
         const tw = !ice && (s.t * 1.1 + a.phase) % 1.8 < 0.35, j = tw ? (Math.floor(s.t * 26) % 2 ? 1 : -1) : 0;
@@ -9202,7 +9290,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -9307,6 +9395,7 @@ function createRenderer(canvas) {
       if (d.mime && a.state === 'mime' && !ice) mimeTwin(s, a, sx, sy);   // Передразница: his reflection
       else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
+      if (a.feastT > 1 && !a.net) feastSigns(s, a, sx, sy + bob - lift, sz);   // Скатерть-самобранка
       if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
       if (a.gan > 0 && !ice) gooseSigns(s, a, sx + jit, py, sz, flip);   // Гуси
       if (d.lens && (a.state === 'lift' || a.state === 'focus') && !ice) {   // Солнцелов: the lens catches the sun, brighter as he lifts it
@@ -10241,6 +10330,8 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
+        if (s.cloth && s.cloth.st !== 'tie') { const k = s.cloth, i0 = k.st === 'roll' ? Math.floor(k.at / CONFIG.props.cloth.step) : 0; for (let i = i0; i < k.pts.length; i += 4) light(X(k.pts[i].x), Y(k.pts[i].y), 26, 0.55); }   // Скатерть-самобранка: white linen, plain to see at night
+        if (s.cloth && s.cloth.st !== 'feast') light(X(s.cloth.bx), Y(s.cloth.by) - 6, 34, 0.7);
         if (s.fern) light(X(h.x) + (h.facing < 0 ? -9 : 9), Y(h.y) - 12, 78 * (1 - 0.5 * Math.min(1, s.fern.back / CONFIG.props.fern.grace)), 0.9);   // Цвет папоротника: the flower lights his way
         for (const e of s.enemies) if (e.fernT > 0 && !e.dead) light(X(e.x), Y(e.y) - 8, e.fernT < 0.42 ? 26 : 13, e.fernT < 0.42 ? 0.85 : 0.35);
         for (const p of s.fernPots) light(X(p.x), Y(p.y) - 6, p.big ? 60 : 42, 0.9 * Math.min(1, p.t * 3));
@@ -10335,6 +10426,7 @@ function createRenderer(canvas) {
           else if (f.type === 'glassbreak') light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'sewheap') light(X(f.x), Y(f.y), 26 + Math.min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'clothshake') light(X(f.x), Y(f.y) - 14, 70, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'fernburst') light(X(f.x), Y(f.y) - 6, 46, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'mirageburst') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
@@ -10923,6 +11015,8 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(255,255,255,${(0.85 * a).toFixed(3)})`; l.fillRect(px, py - hgt - 3, 1, hgt + 3);
         }
         l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'clothbite' || f.type === 'clothshake') {   // Скатерть-самобранка
+        clothFx(f, X, Y);
       } else if (f.type === 'fernlit') {   // Цвет папоротника: it lights up in his hand: leaves spring up in a ring
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y);
         l.globalCompositeOperation = 'lighter'; glow(cx, cy - 6, 20 + 46 * k, 'rgba(255,130,50,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
