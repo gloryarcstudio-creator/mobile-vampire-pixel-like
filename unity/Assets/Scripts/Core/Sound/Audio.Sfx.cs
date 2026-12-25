@@ -19,46 +19,46 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
-            "beadslip0", "beadslip1", "beadslip2", "beadget0", "beadget1", "beadget2", "talebite", "talesnap",
-            "taleflap", "talehop", "luchbite0", "luchbite1", "luchbite2", "luchtick", "luchsnap", "pilehit0",
-            "pilehit1", "pilehit2", "pilemore", "ferntwine", "fernbloom0", "fernbloom1", "fernbloom2", "castlehop",
-            "castlecrush", "hutstep", "hutkick", "huthop", "matknock", "matburst", "vankatock", "vankahit",
-            "vankahit2", "solokick", "jig0", "jig1", "jig2", "jig3", "jig4", "jig5",
-            "jig6", "jig7", "cometmote", "comethit", "salset", "salup", "salburst0", "salburst1",
-            "salburst2", "salhit", "goosehit", "bkhhit", "toybump", "yokehit", "scrap", "needlein",
-            "swordswing", "swordhit", "swordclang", "smanroll", "smanbump", "smanthrow", "smanhit", "smanbury",
-            "glassjump", "glasshit", "harehit", "seinegrab", "seinehum", "veil", "harvcut", "augerbite",
-            "crownshot", "crownsplit", "lassogo", "lassospin", "lassothrow", "lassoland", "weaselscoop", "bubpop",
-            "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe", "jolt", "veinchip",
-            "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant", "saptrip", "restless",
-            "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec", "murkfound", "umbrahit",
-            "coneup", "conethrow", "conebounce", "conerest", "blast", "twang", "soulin", "flint",
-            "millcrush", "pendcut", "pendswing", "twinpop", "sagedouble", "ram", "beego", "bsting",
-            "salamander", "hit", "crithit", "kill", "powder", "gem", "shoot", "coin",
-            "rune", "runeburst", "flare", "zap", "cast", "castup", "draw", "loose",
-            "throw", "bite", "leap", "pounce", "cut", "clank", "crush", "strew",
-            "cattrip", "zodstar1", "zodstar2", "zodstar3", "zodstar4", "propbreak", "idolshot", "sling",
-            "ricochet", "meteor", "swallow", "gulp", "dewsnap", "reap", "sickle", "bladeswing",
-            "prism", "hammerup", "hammer", "thorns", "gust", "blowoff", "wellopen", "wellburst",
-            "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch", "vinesip", "vinesnap",
-            "disc", "discglance", "charmglance", "charmchip", "fright"
+            "doorin", "doorout", "beadslip0", "beadslip1", "beadslip2", "beadget0", "beadget1", "beadget2",
+            "talebite", "talesnap", "taleflap", "talehop", "luchbite0", "luchbite1", "luchbite2", "luchtick",
+            "luchsnap", "pilehit0", "pilehit1", "pilehit2", "pilemore", "ferntwine", "fernbloom0", "fernbloom1",
+            "fernbloom2", "castlehop", "castlecrush", "hutstep", "hutkick", "huthop", "matknock", "matburst",
+            "vankatock", "vankahit", "vankahit2", "solokick", "jig0", "jig1", "jig2", "jig3",
+            "jig4", "jig5", "jig6", "jig7", "cometmote", "comethit", "salset", "salup",
+            "salburst0", "salburst1", "salburst2", "salhit", "goosehit", "bkhhit", "toybump", "yokehit",
+            "scrap", "needlein", "swordswing", "swordhit", "swordclang", "smanroll", "smanbump", "smanthrow",
+            "smanhit", "smanbury", "glassjump", "glasshit", "harehit", "seinegrab", "seinehum", "veil",
+            "harvcut", "augerbite", "crownshot", "crownsplit", "lassogo", "lassospin", "lassothrow", "lassoland",
+            "weaselscoop", "bubpop", "bubble", "stakehit", "skate", "jetfoe", "caravanpack", "sunfoe",
+            "jolt", "veinchip", "quarrelfoe", "siegeaim", "kitecut", "chalkshot", "saplit", "sapplant",
+            "saptrip", "restless", "temper", "gyrechip", "gyrebreak", "ravendive", "ravenpeck", "ravenexec",
+            "murkfound", "umbrahit", "coneup", "conethrow", "conebounce", "conerest", "blast", "twang",
+            "soulin", "flint", "millcrush", "pendcut", "pendswing", "twinpop", "sagedouble", "ram",
+            "beego", "bsting", "salamander", "hit", "crithit", "kill", "powder", "gem",
+            "shoot", "coin", "rune", "runeburst", "flare", "zap", "cast", "castup",
+            "draw", "loose", "throw", "bite", "leap", "pounce", "cut", "clank",
+            "crush", "strew", "cattrip", "zodstar1", "zodstar2", "zodstar3", "zodstar4", "propbreak",
+            "idolshot", "sling", "ricochet", "meteor", "swallow", "gulp", "dewsnap", "reap",
+            "sickle", "bladeswing", "prism", "hammerup", "hammer", "thorns", "gust", "blowoff",
+            "wellopen", "wellburst", "block", "flailhit", "flailhitr", "flailswish", "allyshot", "vinelatch",
+            "vinesip", "vinesnap", "disc", "discglance", "charmglance", "charmchip", "fright"
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
-            ["beadslip0"] = 0.1, ["beadslip1"] = 0.1, ["beadslip2"] = 0.1, ["talebite"] = 0.08, ["talesnap"] = 0.08, ["taleflap"] = 0.07,
-            ["talehop"] = 0.09, ["pilehit0"] = 0.09, ["pilehit1"] = 0.09, ["pilehit2"] = 0.09, ["pilemore"] = 0.1, ["pilekick"] = 0.05,
-            ["salttoss"] = 0.04, ["ferntwine"] = 0.12, ["fernbloom0"] = 0.07, ["fernbloom1"] = 0.07, ["fernbloom2"] = 0.07, ["fernback"] = 0.05,
-            ["castlehop"] = 0.07, ["castlecrush"] = 0.09, ["castlejam"] = 0.04, ["hutstep"] = 0.07, ["hutkick"] = 0.08, ["huthop"] = 0.06,
-            ["hutpie"] = 0.05, ["pie"] = 0.05, ["matknock"] = 0.08, ["matburst"] = 0.08, ["mattread"] = 0.04, ["matland"] = 0.06,
-            ["matshut"] = 0.05, ["vankatock"] = 0.05, ["vankahit"] = 0.07, ["vankahit2"] = 0.06, ["vankashove"] = 0.05, ["solokick"] = 0.08,
-            ["cometmote"] = 0.12, ["comethit"] = 0.1, ["salup"] = 0.14, ["salset"] = 0.06, ["salburst0"] = 0.08, ["salburst1"] = 0.08,
-            ["salburst2"] = 0.05, ["salgasp"] = 0.06, ["salhit"] = 0.1, ["goosehit"] = 0.12, ["goosehiss"] = 0.05, ["goosebite"] = 0.08,
-            ["goosescare"] = 0.05, ["bkhhit"] = 0.08, ["toybump"] = 0.1, ["yokehit"] = 0.1, ["scrap"] = 0.12, ["swordswing"] = 0.1,
-            ["swordhit"] = 0.1, ["swordclang"] = 0.08, ["smanroll"] = 0.1, ["smanbump"] = 0.06, ["smanthrow"] = 0.08, ["smanhit"] = 0.08,
-            ["seinehum"] = 0.09, ["seinegrab"] = 0.08, ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08,
-            ["ricochet"] = 0.06, ["hit"] = 0.07, ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05,
-            ["cut"] = 0.05, ["clank"] = 0.04, ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03,
-            ["throw"] = 0.04, ["propbreak"] = 0.05
+            ["doorin"] = 0.1, ["doorout"] = 0.1, ["beadslip0"] = 0.1, ["beadslip1"] = 0.1, ["beadslip2"] = 0.1, ["talebite"] = 0.08,
+            ["talesnap"] = 0.08, ["taleflap"] = 0.07, ["talehop"] = 0.09, ["pilehit0"] = 0.09, ["pilehit1"] = 0.09, ["pilehit2"] = 0.09,
+            ["pilemore"] = 0.1, ["pilekick"] = 0.05, ["salttoss"] = 0.04, ["ferntwine"] = 0.12, ["fernbloom0"] = 0.07, ["fernbloom1"] = 0.07,
+            ["fernbloom2"] = 0.07, ["fernback"] = 0.05, ["castlehop"] = 0.07, ["castlecrush"] = 0.09, ["castlejam"] = 0.04, ["hutstep"] = 0.07,
+            ["hutkick"] = 0.08, ["huthop"] = 0.06, ["hutpie"] = 0.05, ["pie"] = 0.05, ["matknock"] = 0.08, ["matburst"] = 0.08,
+            ["mattread"] = 0.04, ["matland"] = 0.06, ["matshut"] = 0.05, ["vankatock"] = 0.05, ["vankahit"] = 0.07, ["vankahit2"] = 0.06,
+            ["vankashove"] = 0.05, ["solokick"] = 0.08, ["cometmote"] = 0.12, ["comethit"] = 0.1, ["salup"] = 0.14, ["salset"] = 0.06,
+            ["salburst0"] = 0.08, ["salburst1"] = 0.08, ["salburst2"] = 0.05, ["salgasp"] = 0.06, ["salhit"] = 0.1, ["goosehit"] = 0.12,
+            ["goosehiss"] = 0.05, ["goosebite"] = 0.08, ["goosescare"] = 0.05, ["bkhhit"] = 0.08, ["toybump"] = 0.1, ["yokehit"] = 0.1,
+            ["scrap"] = 0.12, ["swordswing"] = 0.1, ["swordhit"] = 0.1, ["swordclang"] = 0.08, ["smanroll"] = 0.1, ["smanbump"] = 0.06,
+            ["smanthrow"] = 0.08, ["smanhit"] = 0.08, ["seinehum"] = 0.09, ["seinegrab"] = 0.08, ["beego"] = 0.1, ["bsting"] = 0.08,
+            ["discglance"] = 0.07, ["fairylit"] = 0.08, ["ricochet"] = 0.06, ["hit"] = 0.07, ["crithit"] = 0.05, ["kill"] = 0.06,
+            ["shoot"] = 0.04, ["bite"] = 0.05, ["cut"] = 0.05, ["clank"] = 0.04, ["crush"] = 0.05, ["flare"] = 0.04,
+            ["runeburst"] = 0.04, ["zap"] = 0.03, ["throw"] = 0.04, ["propbreak"] = 0.05
         };
         static readonly Dictionary<string, double> CUE = new Dictionary<string, double>
         {
@@ -996,6 +996,14 @@ namespace Twilight.Core.Sound
                 ["matshut"] = (200, () => { tone(150, 110, 0.06, "triangle", 0.02); hiss(0.05, 0.1, "bandpass", 600, 0.016, 1); tone(330, 196, 0.08, "triangle", 0.042, 0.13); tone(165, 98, 0.1, "sine", 0.04, 0.13); hiss(0.13, 0.03, "bandpass", 1400, 0.03, 1.5); }),   // a foe climbs in and slams the lid
                 ["mattread"] = (200, () => { hiss(0, 0.05, "bandpass", 1500, 0.05, 1.2); tone(240, 90, 0.12, "square", 0.018); Each(new double[] { 0.03, 0.07, 0.1, 0.15 }, (d, i) => { hiss(d, 0.03, "bandpass", 2200 + i * 400, 0.024, 2); tone(520 - i * 60, 380 - i * 50, 0.03, "triangle", 0.018, d); }); Each(new double[] { 1319, 1568, 2093 }, (f, i) => tone(f, f, 0.14, "sine", 0.009, 0.1 + i * 0.05)); }),   // his boot goes through it, crystals ring in the splinters
                 ["matburst"] = (90, () => { hiss(0, 0.06, "bandpass", 1300, 0.045, 1); tone(210, 80, 0.12, "square", 0.016); Each(new double[] { 0.03, 0.06, 0.1 }, (d, i) => { hiss(d, 0.03, "bandpass", 2000 + i * 500, 0.02, 2); tone(480 - i * 70, 340 - i * 50, 0.03, "triangle", 0.015, d); }); }),   // a shell flies to splinters
+                ["doorknock0"] = (90, () => { tone(196, 150, 0.09, "triangle", 0.06); tone(98, 80, 0.12, "sine", 0.05); hiss(0, 0.03, "bandpass", 1100, 0.03, 1.5); }),   // Элита-привратница: knock…
+                ["doorknock1"] = (90, () => { tone(208, 158, 0.09, "triangle", 0.066); tone(104, 84, 0.12, "sine", 0.055); hiss(0, 0.03, "bandpass", 1200, 0.032, 1.5); }),   // …knock…
+                ["doorknock2"] = (90, () => { tone(247, 175, 0.12, "triangle", 0.075); tone(123, 90, 0.16, "sine", 0.06); hiss(0, 0.04, "bandpass", 1300, 0.036, 1.5); }),   // …knock
+                ["dooropen"] = (400, () => { for (int i = 0; i < 7; i++) tone(300 + i * 34 + (i % 2) * 40, 330 + i * 34, 0.05, "sawtooth", 0.007, i * 0.05); hiss(0.05, 0.4, "bandpass", 700, 0.02, 0.8); Each(new double[] { 440, 554, 659, 831 }, (f, i) => tone(f, f, 0.4, "sine", 0.011, 0.2 + i * 0.06)); }),   // two leaves creak open, the night hums in them
+                ["doorin"] = (70, () => { tone(520, 180, 0.12, "sine", 0.018); hiss(0, 0.1, "bandpass", 900, 0.012, 1.2); }),   // over the threshold and gone
+                ["doorout"] = (70, () => { tone(180, 620, 0.1, "sine", 0.022); tone(360, 930, 0.08, "triangle", 0.009, 0.02); hiss(0.02, 0.06, "bandpass", 1600, 0.014, 1.2); }),   // pop, and it is here
+                ["doorshut"] = (300, () => { tone(170, 120, 0.08, "triangle", 0.03); hiss(0, 0.05, "lowpass", 900, 0.02, 0.8); hiss(0.08, 0.3, "highpass", 4200, 0.008, 0.7); }),   // it closes by itself, the chalk is rubbed off
+                ["doorslam"] = (300, () => { hiss(0, 0.16, "lowpass", 1500, 0.12, 0.8); tone(150, 48, 0.26, "square", 0.03); tone(92, 40, 0.34, "sine", 0.11); tone(330, 140, 0.08, "triangle", 0.05); Each(new double[] { 0.09, 0.15, 0.2 }, (d, i) => { tone(240 - i * 30, 190 - i * 30, 0.04, "triangle", 0.02 - i * 0.005, d); hiss(d, 0.02, "bandpass", 1800, 0.014, 2); }); }),   // both leaves slam, the frames rattle
                 ["toywind"] = (500, () => { for (int i = 0; i < 10; i++) { hiss(i * 0.1, 0.03, "bandpass", 1900 + i * 130, 0.014, 2); tone(300 + i * 28, 280 + i * 28, 0.025, "square", 0.005, i * 0.1); } }),   // Заводная элита: the key winds itself up, a ratchet, higher and higher
                 ["toygo"] = (500, () => { tone(420, 900, 0.08, "triangle", 0.016); for (int i = 0; i < 9; i++) tone(640 - i * 26, 580 - i * 26, 0.03, "square", 0.006, 0.06 + i * 0.07); }),   // the spring let go: a twang and a run of ticks, slower down
                 ["toyk1"] = (60, () => { tone(880, 900, 0.06, "square", 0.012); tone(1760, 1700, 0.14, "sine", 0.014, 0.02); hiss(0, 0.03, "highpass", 5000, 0.012, 1); }),   // a quarter of the way round: a click of brass

@@ -30,6 +30,7 @@ namespace Twilight.Core
                 if (e.dead) continue;
                 if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
                 if (e.matT > 0 && !(s.freezeT > 0)) { matryLeap(s, e, dt); continue; }   // Элита-матрёшка: leaping out of her shell
+                if (e.dorT > 0 && !(s.freezeT > 0)) { doorPass(s, e, dt); continue; }   // Элита-привратница: between her two doors
                 if (T(e.illusion)) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
                 if (e.hurl != null) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
                 if (e.lasso != null) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
@@ -84,7 +85,7 @@ namespace Twilight.Core
                 if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
                 else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
                 else if (s.murk != null) murkSees(s, e, def, d); else if (e.lost != null) e.lost = null;   // Болотный морок: past the sight it loses the hero
-                double slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
+                double slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.dorK > 0 || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
                 double spd = e.speed * slow * (T(s.alarm) && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -162,6 +163,7 @@ namespace Twilight.Core
                 {   // Элита-матрёшка: after an empty shell, or in one
                     (vx, vy) = huskWalk(s, e, vx, vy, spd);
                 }
+                else if (e.dorTo > 0) (vx, vy) = doorWalk(s, e, vx, vy, spd);   // Элита-привратница: making for her door
                 else if (T(def.moth))
                 {
                     (vx, vy) = mothAct(s, e, dt, dx, dy, d, spd);

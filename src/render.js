@@ -6286,9 +6286,97 @@ function createRenderer(canvas) {
       l.globalAlpha = Math.min(1, 2 - 2 * t); l.fillStyle = i % 3 ? C.bloom[1] : C.bloom[0]; l.fillRect(px - 1, py, 3, 2); l.fillRect(px, py - 1, 2, 3); l.globalAlpha = 1;
     }
   }
+  // Элита-привратница. While she knocks the doors are lines of chalk, drawn from the sill up and over; then the paint comes and the
+  // leaf swings open on a swirl of night (blue, where they go in) or of evening (red, where they come out)
+  const DOOR_CHALK = [[-13, 0], [-13, -30], [-9, -37], [0, -43], [9, -37], [13, -30], [13, 0], [9, 0], [9, -24], [5, -30], [0, -31], [-5, -30], [-9, -24], [-9, 0], [9, 0]];
+  const DOOR_RGB = ['150,190,255', '255,170,90'];
+  function doorChalk(x, y, q, i, jump) {   // `q`: how much of it is drawn
+    let left = q * 250;
+    l.fillStyle = `rgba(${i ? '255,226,190' : '226,238,255'},0.95)`;
+    for (let n = 1; n < DOOR_CHALK.length && left > 0; n++) {
+      const [x0, y0] = DOOR_CHALK[n - 1], [x1, y1] = DOOR_CHALK[n], d = Math.hypot(x1 - x0, y1 - y0);
+      for (let k = 0; k < d && k < left; k += 1) {
+        if ((n * 31 + k * 7) % 11 === 0) continue;   // chalk skips
+        const px = Math.round(x + x0 + (x1 - x0) * k / d), py = Math.round(y + y0 + (y1 - y0) * k / d - jump); l.fillRect(px, py, 2, 2);
+        if (k + 1 >= left || (n === DOOR_CHALK.length - 1 && k + 1 >= d && q < 1)) { l.fillRect(px - 2, py, 6, 2); l.fillRect(px, py - 2, 2, 6); }   // where the chalk is now
+      }
+      left -= d;
+    }
+  }
+  const doorEnd = (k, i) => i ? [k.bx, k.by] : [k.ax, k.ay];
+  function doorGround(s, k, X, Y) {   // the light it throws before it, and the dotted ring: put your hand to it from here
+    const T = CONFIG.elite.traits.door;
+    for (let i = 0; i < 2; i++) {
+      const [wx, wy] = doorEnd(k, i), x = Math.round(X(wx)), y = Math.round(Y(wy)), u = k.t - T.knock;
+      if (x < -60 || y < -60 || x > W + 60 || y > H + 80) continue;
+      if (u < 0) { pxEllipse(l, x, y + 1, 17, 4, `rgba(${DOOR_RGB[i]},${(0.12 + 0.2 * k.t / T.knock).toFixed(3)})`); continue; }
+      const a = Math.min(1, u / 0.25) * (T.open - u < 0.8 ? 0.5 + 0.5 * Math.cos(u * 30) : 1);
+      l.fillStyle = `rgba(${DOOR_RGB[i]},${(0.2 * a).toFixed(3)})`;
+      for (let j = 0; j < 16; j++) l.fillRect(x - 9 - Math.round(j * 0.55), y + 1 + j, 18 + Math.round(j * 0.55) * 2, 1);
+      const r = (s.hero.r + T.touch) * PPU + 3;
+      for (let n = 0; n < 18; n++) { const b = n / 18 * Math.PI * 2 + s.t * 0.8, px = Math.round(x + Math.cos(b) * r), py = Math.round(y - 5 + Math.sin(b) * r * 0.7); l.fillStyle = 'rgba(30,14,30,0.5)'; l.fillRect(px - 1, py + 1, 3, 1); l.fillStyle = `rgba(255,244,190,${(0.75 * a).toFixed(3)})`; l.fillRect(px - 1, py, 3, 1); }
+    }
+  }
+  function drawDoor(s, k, i, X, Y) {
+    const T = CONFIG.elite.traits.door, [wx, wy] = doorEnd(k, i), x = Math.round(X(wx)), y = Math.round(Y(wy)), u = k.t - T.knock;
+    if (x < -40 || y < -20 || x > W + 40 || y > H + 60) return;
+    if (u < 0) { const b = (k.t % (T.knock / 3)) / 0.1; doorChalk(x, y, k.t / (T.knock * 0.85), i, b < 1 ? Math.round(2 * Math.sin(b * Math.PI)) : 0); return; }
+    pxEllipse(l, x, y, 16, 3, 'rgba(10,6,20,0.45)');
+    const f = Math.min(3, Math.floor(u / 0.07)), pop = u < 0.12 ? 2 : 0;
+    l.drawImage(SP.doorvoid[i * 4 + Math.floor(s.t * 6) % 4].n, x - DOOR_W / 2, y - 42 - pop);
+    l.drawImage(SP.folkdoor[i * 4 + f].n, x - Math.floor(SP.folkdoor[i * 4 + f].w / 2), y - 42 - pop);
+    if (T.open - u < 0.8 && Math.floor(u * 12) % 2) { l.fillStyle = `rgba(${DOOR_RGB[i]},0.35)`; l.fillRect(x - 9, y - 26, 18, 25); }   // about to shut
+  }
+  function doorSigns(s, X, Y) {   // over the night: a palm over each door that can be slammed; her knuckles as she knocks
+    const T = CONFIG.elite.traits.door;
+    for (const k of s.doors) {
+      if (k.t < T.knock + T.young) continue;
+      for (let i = 0; i < 2; i++) {
+        const [wx, wy] = doorEnd(k, i), d = Math.hypot(wx - s.hero.x, wy - s.hero.y), x = Math.round(X(wx)), y = Math.round(Y(wy)) - 56 + (Math.sin(s.t * 9) > 0 ? 0 : 2);
+        if (d > 95) continue;
+        ['.1.1.1..', '.1.1.1.1', '.1.1.1.1', '.1111111', '11111111', '.1111111', '..11111.', '..1111..'].forEach((r, j) => { for (let n = 0; n < 8; n++) if (r[n] === '1') { l.fillStyle = 'rgba(24,10,26,0.9)'; l.fillRect(x - 5 + n, y - 1 + j, 3, 3); } });
+        ['.1.1.1..', '.1.1.1.1', '.1.1.1.1', '.1111111', '11111111', '.1111111', '..11111.', '..1111..'].forEach((r, j) => { for (let n = 0; n < 8; n++) if (r[n] === '1') { l.fillStyle = j < 4 ? '#fff4d8' : '#ffd8a0'; l.fillRect(x - 4 + n, y + j, 1, 1); } });
+      }
+    }
+    for (const e of s.enemies) {
+      if (!(e.dorK > 0) || e.dead) continue;
+      const t = T.knock - e.dorK, q = (t % (T.knock / 3)) / (T.knock / 3), sd = s.hero.x < e.x ? -1 : 1, x = Math.round(X(e.x) + sd * (e.r * PPU + 5)), y = Math.round(Y(e.y) - 8);
+      l.fillStyle = `rgba(255,250,220,${(1 - q).toFixed(3)})`;
+      for (let i = -2; i <= 2; i++) for (let j = 0; j < 4; j++) { const r = 4 + q * 9 + j, a = i * 0.45; l.fillRect(Math.round(x + sd * Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 1); }
+    }
+  }
+  function doorFx(s, f, X, Y) {
+    if (f.type !== 'doorknock' && f.type !== 'doorgo' && f.type !== 'doorfade' && f.type !== 'doorbang') return;
+    const q = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y));
+    if (x < -90 || y < -90 || x > W + 90 || y > H + 120) return;
+    if (f.type === 'doorknock') {   // a rap on wood that is not there yet
+      l.fillStyle = `rgba(255,250,220,${(1 - q).toFixed(3)})`;
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.4, r = 5 + 8 * Math.sqrt(q) + f.k * 2; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y - 20 + Math.sin(a) * r) - 1, 2, 2); l.fillRect(Math.round(x + Math.cos(a) * (r + 3)) - 1, Math.round(y - 20 + Math.sin(a) * (r + 3)) - 1, 2, 2); }
+    } else if (f.type === 'doorgo') {   // in it goes, smaller and smaller; or out of nothing, larger and larger
+      const fs = SP[f.sprite][0], k = f.k ? 0.4 + 0.6 * q : 1 - 0.6 * q, w = Math.round(fs.w * k), h = Math.round(fs.h * k);
+      l.globalAlpha = f.k ? 0.3 + 0.7 * q : 1 - 0.8 * q; l.drawImage(f.k ? fs.n : fs.wn, 0, 0, fs.w, fs.h, x - Math.floor(w / 2), y - 2 - h - Math.round((1 - k) * 8), w, h); l.globalAlpha = 1;
+      l.fillStyle = `rgba(${DOOR_RGB[f.k]},${(1 - q).toFixed(3)})`;
+      for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2, r = f.k ? 5 + 13 * q : 18 - 13 * q; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y - 16 + Math.sin(a) * r) - 1, 2, 2); }
+    } else if (f.type === 'doorfade') {   // rubbed off, from the top down
+      l.globalAlpha = 1 - q;
+      if (f.n) { const im = SP.folkdoor[f.k * 4 + Math.max(0, 2 - Math.floor(q * 6))], c = Math.round(im.h * q * 0.8); l.drawImage(im.n, 0, c, im.w, im.h - c, x - Math.floor(im.w / 2), y - 42 + c, im.w, im.h - c); } else doorChalk(x, y, 1, f.k, 0);
+      l.globalAlpha = 1; l.fillStyle = `rgba(240,236,224,${(0.8 * (1 - q)).toFixed(3)})`;
+      for (let i = 0; i < 10; i++) l.fillRect(Math.round(x + (hash(i, 3) - 0.5) * 30), Math.round(y - 42 * (1 - q * 0.8) + hash(i, 5) * 8 + q * 14), 2, 1);
+    } else {   // bang
+      const R = f.r * PPU, u = 1 - (1 - q) * (1 - q), im = SP.folkdoor[f.k * 4], sh = q < 0.45 ? (Math.floor(q * 40) % 2 ? 2 : -2) : 0;
+      l.globalAlpha = q < 0.55 ? 1 : (1 - q) / 0.45; l.drawImage(im.n, x - Math.floor(im.w / 2) + sh, y - 42); l.globalAlpha = 1;
+      l.strokeStyle = `rgba(255,244,214,${(0.9 * (1 - q)).toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, R * u, R * 0.7 * u, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2 + hash(f.seed, i) * 0.3, r0 = R * (0.35 + 0.6 * u), r1 = r0 + 9 * (1 - q);
+        l.fillStyle = i % 2 ? `rgba(255,252,232,${(1 - q).toFixed(3)})` : `rgba(${DOOR_RGB[f.k]},${(1 - q).toFixed(3)})`;
+        for (let r = r0; r < r1; r += 2) l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 4 + Math.sin(a) * r * 0.7), 2, 2);
+      }
+      for (let i = 0; i < 9; i++) { const v = hash(f.seed + 5, i), px = Math.round(x + (v - 0.5) * 60 * (0.3 + u)), py = Math.round(y + 3 - Math.sin(Math.PI * Math.min(1, q * 1.3)) * (6 + 12 * hash(f.seed + 9, i))); l.fillStyle = `rgba(206,190,160,${(0.8 * (1 - q)).toFixed(3)})`; l.fillRect(px, py, 3, 2); }
+    }
+  }
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+  const ELITE_GLOW = { door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -6310,6 +6398,7 @@ function createRenderer(canvas) {
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
     matry:    ['#ff9a7a', ['.111.', '.1.1.', '.111.', '11111', '11111']],   // a nesting doll
+    door:     ['#9ab0ff', ['.111.', '1...1', '1.1.1', '1.1.1', '1...1']],   // a doorway, somebody in it
     toy:      ['#ffce5a', ['11.11', '1.1.1', '11.11', '..1..', '..1..']],   // a wind-up key
     swap:     ['#8af0f4', ['.1...', '1111.', '.....', '.1111', '...1.']],   // two arrows passing each other
   };
@@ -7053,6 +7142,7 @@ function createRenderer(canvas) {
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
+    for (const k of s.doors) doorGround(s, k, X, Y);   // Элита-привратница
     for (const k of s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
     if (s.vankaN) for (const f of s.fx) if (f.type === 'vankathump') vankaThumpFx(f, X, Y); else if (f.type === 'vankaslap') vankaSlapFx(f, X, Y);
@@ -7985,6 +8075,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
     if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
+    for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
@@ -8379,6 +8470,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
+      if (a.doorS) { drawDoor(s, a.doorS, a.i, X, Y); continue; }   // Элита-привратница
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
@@ -9330,6 +9422,7 @@ function createRenderer(canvas) {
         if (actors[i].vankaS) { const v = actors[i]; if (v.vankaS.st !== 'hop' && Math.abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
+        if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
@@ -9721,6 +9814,7 @@ function createRenderer(canvas) {
     if (s.gusN) gusliSmoke(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
+    if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
     if (s.taleN && !s.over) drawTale(s, X, Y);   // Сказочница
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
@@ -9906,6 +10000,7 @@ function createRenderer(canvas) {
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         if (s.tale) taleLight(s, X, Y, light);   // Сказочница
         for (const b of s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
+        for (const k of s.doors) { const o = k.t > CONFIG.elite.traits.door.knock; light(X(k.ax), Y(k.ay) - 14, o ? 40 : 26, o ? 0.7 : 0.4); light(X(k.bx), Y(k.by) - 14, o ? 52 : 30, o ? 0.85 : 0.5); }   // Элита-привратница
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
@@ -10020,6 +10115,7 @@ function createRenderer(canvas) {
     drawBlasts(s, X, Y);
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
     if (s.beads.length) beadGlints(s, X, Y);   // Стеклянные бусы
+    if (s.doors.length) doorSigns(s, X, Y);   // Элита-привратница
     if (s.soloN) for (const e of s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
     if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
     if (s.fern && !s.over) fernEyes(s, X, Y);   // Цвет папоротника

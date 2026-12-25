@@ -1031,6 +1031,7 @@ const CONFIG = {
   //   swap     — trades places with the hero: two threads run between them, and he lands where it stood, in the middle of its crowd
   //   toy      — a wind-up toy: its key drives it in bursts; run right round it and the spring breaks, and it whirls through its own crowd
   //   matry    — sits inside three painted wooden dolls, one in another: each opens as it falls and a smaller one jumps out; a plain foe climbs into an empty one
+  //   door     — knocks three times and two doors draw themselves in chalk, one by her crowd, one ahead of the running hero: the crowd walks in at the one and out at the other
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -1139,6 +1140,17 @@ const CONFIG = {
              matry:    { name: 'Элита-матрёшка', n: 3, part: [0.42, 0.32, 0.24, 0.2], big: [1, 0.82, 0.66, 0.55], pace: [0.95, 1.15, 1.35, 1.8], cap: 0.95, bite: [1, 0.9, 0.8, 0.7],
                          air: 0.42, leap: 30, clear: 36, lie: 9, young: 0.2, tread: 8, gem: 0.12, wait: 1.4, call: 75, rush: 1.3, into: 6, trot: 0.8, shell: [3, 2.2, 1.5], size: [8, 6.6, 5.4],
                          daze: 0.9, burst: 42, foe: 0.5, dmg: 20, kb: 130, fuse: 0.12 },
+             // stands and knocks three times, `knock` s in all (the first `first` s after it comes, then `every` s after its doors are
+             // gone; `retry` s on when the hero is not `near`..`far` off or fewer than `min` plain walkers are within `call` of it).
+             // Meanwhile two doors draw themselves in chalk: one `beside` it, where its crowd is thickest, the other `ahead` of the
+             // hero, `side` rad off the way he runs (no nearer to the edge of the view than `edge`). Then they stand open for `open`
+             // s: walkers within `call` of the first make for it (`rush` times their pace), go in at `into` past their own size, one
+             // every `gap` s, `max` in all, and `pass` s later come out of the second with a `push` at the hero. His hand on either
+             // (`touch` past his own size, from `young` s on) slams both, and so does the fall of the elite: everyone within `bang` of
+             // either is struck for `foe` of its max HP (at least `dmg`) and lies dazed `daze` s, whoever was between them is thrown
+             // back out of the first, and the elite, if it stands that near, gets it on the nose: `own` of its max HP and the daze
+             door:     { name: 'Элита-привратница', first: 1.5, every: 7, retry: 0.5, near: 45, far: 210, min: 3, knock: 0.9, beside: 26, ahead: 78, side: 0.6, edge: [14, 26], open: 4.5, call: 85, rush: 1.5,
+                         into: 4, gap: 0.24, max: 10, pass: 0.3, push: 110, young: 0.15, touch: 9, bang: 36, foe: 0.5, dmg: 20, kb: 150, daze: 1.3, own: 0.08 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -3654,6 +3666,7 @@ const TIPS = {
   tabor:   { run: true, text: 'Элита бьёт в бубен. Кольцо сжимается к ней, и толпа вокруг замирает: бей её сейчас. С ударом все разом прыгнут к тебе: отбегай' },
   swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   toy:     { run: true, text: 'У элиты в спине медный ключ, и удары по ней звенят! Беги вокруг неё, пока дуга на земле не дойдёт до красной метки: пружина лопнет, и она волчком полетит по своей же толпе' },
+  door:    { run: true, text: 'Тук-тук-тук! Элита стучит, и впереди тебя открывается красная дверь: через неё к тебе выскочит толпа. Подбеги и коснись двери: обе захлопнутся и оглушат всех, кто столпился рядом' },
   matry:   { run: true, text: 'Элита-матрёшка! Упадёт одна, из неё выпрыгнет другая, поменьше и позлее. Наступи на пустые половинки, пока в них не залез кто-нибудь из толпы: они разлетятся щепками по врагам' },
   leech:   { run: true, text: 'Элита-пиявка пьёт твой опыт, пока ты в её малиновом круге: полоска до нового уровня тает. Выйди из круга или срази её: всё выпитое высыплется кристаллами, да ещё с лихвой' },
   rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },
@@ -12918,6 +12931,61 @@ function mkMatry(f) {
   for (let i = 0; i < W; i++) if (PF.get(p, i, S)) { PF.px(p, i, S - 1, C.shawl[1]); PF.px(p, i, S, '#1c0c14'); }   // where the halves meet
   return PF.outline(p, { ink: '#1a0a14', amount: 0.8 });
 }
+// Элита-привратница: a painted door in an arched frame with a sun carved over it, frames 0–3 from shut to wide open, blue where
+// the crowd goes in (0–3), red where it comes out (4–7). doorvoid is what stands in the doorway: a night sky, or an evening one
+const DOOR_W = 30, DOOR_H = 46;
+const DOOR_COL = [
+  { frame: ['#0e2448', '#1c4684', '#3672c4', '#6aa6ee', '#b4d8ff'], leaf: ['#0c3a4a', '#146478', '#2494a4', '#5cc8cc', '#b4f0ea'], sun: ['#c88a14', '#ffd23c', '#fff4b0'], bloom: ['#f0f8ff', '#ff8ab0'], sky: ['#0a0a2a', '#14184a', '#28307c', '#4a4cb0'], star: '#e4f0ff' },
+  { frame: ['#4a0c14', '#8a1a20', '#c8342c', '#f0705a', '#ffb89a'], leaf: ['#5a240c', '#94400e', '#d06a1a', '#f0a03c', '#ffdc8a'], sun: ['#a81c2a', '#ff5a4a', '#ffd0b0'], bloom: ['#fff4d0', '#c8242e'], sky: ['#3a0c1c', '#7a1c20', '#c8501c', '#ffa83a'], star: '#fff2b0' },
+];
+const doorArch = (x, y, w, top, r) => y >= top + r ? Math.abs(x) <= w : y >= top && Math.abs(x) <= w * Math.sqrt(1 - Math.pow((top + r - y) / r, 2));   // inside an arch `w` half wide
+const doorway = (i, j) => j < 42 && doorArch(i + 0.5 - DOOR_W / 2, j + 0.5, 9, 13, 7);
+function mkDoorVoid(f) {
+  const p = PF.create(DOOR_W, DOOR_H), C = DOOR_COL[f >> 2], t = f % 4;
+  for (let j = 12; j < 42; j++) for (let i = 5; i < 25; i++) {
+    if (!doorway(i, j)) continue;
+    const x = i - 14.5, y = j - 28, g = Math.atan2(y, x) + Math.hypot(x, y) * 0.34 - t * Math.PI / 6, v = f < 4 ? 0.36 + 0.3 * Math.sin(g * 3) : (j - 12) / 30 + 0.16 * Math.sin(g * 3);   // a slow swirl; the evening one brighter at the sill
+    PF.px(p, i, j, C.sky[Math.max(0, Math.min(3, Math.floor(v * 4)))]);
+  }
+  for (const [i, j, q] of [[9, 20, 0], [19, 18, 1], [14, 25, 2], [21, 29, 3], [8, 31, 1], [16, 35, 0], [12, 16, 3], [18, 38, 2]]) {
+    PF.px(p, i, j, C.star);
+    if (q === t) { PF.px(p, i - 1, j, C.star); PF.px(p, i + 1, j, C.star); PF.px(p, i, j - 1, C.star); PF.px(p, i, j + 1, C.star); }
+  }
+  return p;
+}
+function mkDoor(f) {
+  const p = PF.create(DOOR_W, DOOR_H), C = DOOR_COL[f >> 2], o = f % 4, cx = DOOR_W / 2;
+  for (let j = 1; j < 43; j++) for (let i = 1; i < DOOR_W - 1; i++) {   // the frame
+    const x = i + 0.5 - cx, y = j + 0.5, peak = Math.abs(x) < (y - 1) * 0.95 && y < 12;
+    if (!(doorArch(x, y, 12.6, 6, 9) || peak) || doorway(i, j)) continue;
+    const edge = !doorArch(x, y, 11.4, 7.2, 8.5) && !peak, inn = doorArch(x, y, 10.2, 11.8, 7.4);
+    PF.px(p, i, j, C.frame[inn ? 0 : edge ? (x < 0 || y < 9 ? 4 : 1) : x < 0 ? 3 : 2]);
+  }
+  for (let j = 18; j < 42; j += 5) for (const i of [3, 25]) { PF.px(p, i, j, C.bloom[0]); PF.px(p, i + 1, j, C.bloom[0]); PF.px(p, i, j + 1, C.bloom[1]); PF.px(p, i + 1, j + 1, C.bloom[1]); }   // dabs of paint up the jambs
+  for (let a = 0; a < 7; a++) { const g = Math.PI * (1 + a / 6); PF.px(p, Math.round(14.5 + Math.cos(g) * 5.4), Math.round(10 + Math.sin(g) * 5.4), C.sun[1]); }   // the sun over the lintel
+  PF.ellipse(p, 15, 9.6, 3.2, 3.2, [C.sun[0], C.sun[1], C.sun[1], C.sun[2]], { bias: 0.5 });
+  for (let i = 1; i < 29; i++) { PF.px(p, i, 42, '#c8b69a'); PF.px(p, i, 43, '#8e7c68'); }   // the sill
+  const leaf = (u, j) => {   // the leaf's paint: planks, a flower, a sprig under it
+    const x = u * 18, y = j - 13, d = Math.hypot(x - 9, y - 12), g = Math.atan2(y - 12, x - 9);
+    if (d < 1.7) return C.sun[1];
+    if (d < 4 + 1.6 * Math.cos(g * 6)) return d < 3 ? C.bloom[1] : C.bloom[0];
+    if (y > 18 && y < 27 && (Math.abs(x - 9) < 0.7 || (y < 22 && Math.abs(Math.abs(x - 9) - 2) < 0.7) || (y === 24 && Math.abs(x - 9) < 3))) return C.sun[1];
+    if ((y === 4 || y === 26) && x < 5) return '#2a2230';   // hinges
+    if (x > 14.5 && x < 17.5 && y > 13 && y < 18 && !(x > 15.4 && x < 16.6 && y === 15)) return '#ffe28a';   // the ring
+    const s = x % 6;
+    return C.leaf[s < 1 ? 1 : s < 2.2 ? 3 : 2];
+  };
+  const w = [18, 12, 6, -6][o], skew = [0, 1, 2, 3][o];
+  for (let q = 0; q < Math.abs(w); q++) {
+    const u = (q + 0.5) / Math.abs(w), i = w > 0 ? 6 + q : 6 - q, lo = Math.round(u * skew);
+    for (let j = 12 - lo; j < 42 + lo; j++) {
+      const v = 13 + (j - 12 + lo) / (30 + 2 * lo) * 29, m = w > 0 && o < 1 ? i : 6 + Math.floor(u * 18);
+      if (!doorway(Math.min(23, m), Math.round(v - 0.5))) continue;
+      PF.px(p, i, j, o && q === Math.abs(w) - 1 ? C.leaf[4] : leaf(u, Math.floor(v)));
+    }
+  }
+  return PF.outline(p, { ink: '#140a18', amount: 0.85 });
+}
 // Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
 // sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
 // eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
@@ -13554,6 +13622,7 @@ const SPRITES = {
   locustFly: { n: 4, make: mkLocustFly },
   vanka: { n: 33, make: mkVanka },
   matry: { n: 3, make: mkMatry },
+  folkdoor: { n: 8, make: mkDoor }, doorvoid: { n: 8, make: mkDoorVoid },
   goose: { n: 4, make: f => mkGoose('walk', f, false) },
   gooseRush: { n: 2, make: f => mkGoose('rush', f, false) },
   gooseFlap: { n: 2, make: f => mkGoose('flap', f, false) },
@@ -13948,6 +14017,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    doors: [], dorN: 0, dorOpens: 0, dorIn: 0, dorSlams: 0, dorFalls: 0, dorHits: 0, dorKills: 0,   // Элита-привратница: her pairs of doors ({id, of: whose, ax, ay by the crowd, bx, by before the hero, t, k knocks but one, open, cd s till the next one in, n gone in}); such elites, pairs opened, foes gone through, slammed by the hero, by her fall, struck by a slam, felled by it
     husks: [], huskQ: [], matN: 0, matOpens: 0, matFelled: 0, matIn: 0, matFoot: 0, matBroke: 0, matBursts: 0, matHits: 0, matKills: 0,   // Элита-матрёшка: her empty shells lying about ({id, x, y, lv, t, of, xp, who}) and those about to burst ({x, y, lv, t, how}); elites, shells opened, felled for good, foes who climbed in, shells trodden on, broken off a foe, bursts, foes struck and felled by splinters
     toyBreaks: 0, toyRuns: 0, toyHits: 0, toyKills: 0,   // Заводная элита: springs broken, runs of the whirl, foes it struck and felled
     waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
@@ -14405,6 +14475,7 @@ function stepGame(s, dt, input) {
   propSystem(s, dt);
   if (s.charms.length) charmSystem(s, dt);
   if (s.gyres.length) gyreSystem(s, dt);
+  if (s.doors.length && !(s.freezeT > 0)) doorsSystem(s, dt);   // Элита-привратница: her two doors
   if (s.husks.length || s.huskQ.length) matrySystem(s, dt);   // Элита-матрёшка: her empty shells
   altarSystem(s, dt);
   omenSystem(s, dt);
@@ -14740,7 +14811,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net && !o.pile
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -14761,6 +14832,7 @@ function makeElite(s, e, force) {
   if (id === 'swap') { e.swapCd = T.first; e.swapT = 0; e.swapFly = false; }
   if (id === 'toy') { e.toySt = 'rest'; e.toyT = T.first; e.toyA = 0; e.toyB = 0; e.toyOn = false; e.toyKey = 0; e.toyLeg = 0; e.toyUx = 0; e.toyUy = 0; e.toyEnd = -1e9; }
   if (id === 'matry') { e.matN = T.n; e.matHp = e.maxHp; e.matR = e.r; e.matSp = e.speed; e.matDmg = e.dmg; e.matT = 0; e.matX = e.matY = e.matTx = e.matTy = 0; matryDress(e, T); s.matN++; }
+  if (id === 'door') { e.dorCd = T.first; e.dorK = 0; e.dorId = 0; s.dorN++; }
   if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
@@ -15029,6 +15101,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'tabor') taborStep(s, e, T, dt);
   else if (e.trait === 'swap') swapStep(s, e, T, dt);
   else if (e.trait === 'toy') toyStep(s, e, T, dt);
+  else if (e.trait === 'door') doorStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -15468,6 +15541,115 @@ function matryFall(s, e) {   // the last of her: every shell of hers goes, one a
   for (const o of s.enemies) if (!o.dead && o.huskHp > 0 && o.huskOf === e.id) huskOff(s, o, T.fuse * ++n);
   if (s.husks.some(k => k.gone)) { for (const o of s.enemies) if (o.huskTo > 0 && s.husks.some(k => k.gone && k.id === o.huskTo)) o.huskTo = 0; s.husks = s.husks.filter(k => !k.gone); }
 }
+// Элита-привратница. She stands and knocks (e.dorK s left); her pair of doors (s.doors) keeps its own time. Scared off, stunned or
+// sunk before the third knock, she loses it: the chalk fades
+function doorStep(s, e, T, dt) {
+  const h = s.hero, busy = e.fearT > 0 || !!e.lost || e.under || !!e.blink || e.dazeT > 0 || e.trapT > 0;
+  if (e.dorK > 0) {
+    if (!busy) { e.dorK = Math.max(0, e.dorK - dt); return; }
+    const k = s.doors.find(q => q.id === e.dorId);
+    e.dorK = 0; e.dorId = 0; e.dorCd = T.every / 2;
+    if (k && !k.open) { s.doors = s.doors.filter(q => q !== k); doorFade(s, k); }
+    return;
+  }
+  if (e.dorId) { if (s.doors.some(q => q.id === e.dorId)) return; e.dorId = 0; e.dorCd = T.every; }
+  if ((e.dorCd -= dt) > 0) return;
+  const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+  let n = 0; forEnemiesNear(s, e.x, e.y, T.call, o => { if (doorFit(o)) n++; });
+  if (busy || e.state || h.hp <= 0 || h.fly || s.over || d < T.near || d > T.far || n < T.min) { e.dorCd = T.retry; return; }
+  let ax = e.x, ay = e.y, best = -1;   // by her, where the crowd is thickest
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2, x = e.x + Math.cos(a) * T.beside, y = e.y + Math.sin(a) * T.beside; let m = 0;
+    forEnemiesNear(s, x, y, 45, o => { if (doorFit(o)) m++; });
+    if (m > best) { best = m; ax = x; ay = y; }
+  }
+  const id = s.nextId++, a = (h.moving ? Math.atan2(h.dirY, h.dirX) : Math.atan2(dy, dx)) + (id % 2 ? T.side : -T.side), wx = s.view.w / 2 - T.edge[0], wy = s.view.h / 2 - T.edge[1];
+  const bx = h.x + Math.max(-wx, Math.min(wx, Math.cos(a) * T.ahead)), by = h.y + Math.max(-wy, Math.min(wy, Math.sin(a) * T.ahead));
+  s.doors.push({ id, of: e.id, ax, ay, bx, by, t: 0, k: -1, open: false, cd: 0, n: 0 });
+  e.dorId = id; e.dorK = T.knock;
+}
+// who goes in: a plain walker in the open with nothing else on its mind
+const doorFit = o => huskFit(o) && !(o.huskTo > 0) && !(o.downT > 0);
+function doorsSystem(s, dt) {
+  const T = CONFIG.elite.traits.door, h = s.hero;
+  for (const k of s.doors.slice()) {
+    if (k.gone) continue;
+    k.t += dt;
+    if (k.t < T.knock) {
+      const n = Math.min(2, Math.floor(k.t / T.knock * 3));
+      if (n > k.k) { k.k = n; addFx(s, { type: 'doorknock', x: k.ax, y: k.ay, k: n, t: 0, life: 0.3 }); addFx(s, { type: 'doorknock', x: k.bx, y: k.by, k: n, t: 0, life: 0.3 }); s.events.push('doorknock' + n); }
+      continue;
+    }
+    if (!k.open) { k.open = true; s.dorOpens++; s.events.push('dooropen'); }
+    const u = k.t - T.knock, foot = h.y + CONFIG.bog.foot, R = h.r + T.touch;
+    if (u >= T.young && !h.fly && h.hp > 0 && (Math.hypot(k.ax - h.x, k.ay - foot) < R || Math.hypot(k.bx - h.x, k.by - foot) < R)) { s.dorSlams++; doorSlam(s, k); continue; }   // his hand
+    if (u >= T.open) { k.gone = true; doorFade(s, k); s.events.push('doorshut'); continue; }
+    k.cd -= dt;
+    let n = 0, o = null, bd = 1e9;
+    for (const q of s.enemies) {
+      if (q.dorTo !== k.id) continue;
+      const d = Math.hypot(q.x - k.ax, q.y - k.ay) - q.r;
+      if (!doorFit(q) || d > T.call * 1.5) { q.dorTo = 0; continue; }
+      n++; if (d < bd) { bd = d; o = q; }
+    }
+    if (o && k.cd <= 0 && bd < T.into) { doorIn(s, o, k); k.cd = T.gap; n--; }
+    if (k.n + n >= T.max) continue;
+    let c = null, cd = T.call;   // one more is called, the nearest to it
+    forEnemiesNear(s, k.ax, k.ay, T.call, q => { if (q.dorTo > 0 || !doorFit(q)) return; const d = Math.hypot(q.x - k.ax, q.y - k.ay); if (d < cd) { cd = d; c = q; } });
+    if (c) c.dorTo = k.id;
+  }
+  if (!s.doors.some(k => k.gone)) return;
+  for (const e of s.enemies) if (e.dorTo > 0 && s.doors.some(k => k.gone && k.id === e.dorTo)) e.dorTo = 0;
+  s.doors = s.doors.filter(k => !k.gone);
+}
+function doorWalk(s, e, vx, vy, spd) {
+  const k = s.doors.find(q => q.id === e.dorTo);
+  if (!k) { e.dorTo = 0; return [vx, vy]; }
+  const dx = k.ax - e.x, dy = k.ay - e.y, d = Math.hypot(dx, dy) || 1, v = spd * CONFIG.elite.traits.door.rush;
+  e.cdx = dx / d; e.cdy = dy / d;
+  return [dx / d * v, dy / d * v];
+}
+function doorIn(s, o, k) {   // over the threshold
+  o.dorTo = 0; o.dorT = CONFIG.elite.traits.door.pass; o.dorAt = k.id; o.dorX = k.bx; o.dorY = k.by; o.under = true; o.kbx = o.kby = 0;
+  k.n++; s.dorIn++;
+  addFx(s, { type: 'doorgo', x: k.ax, y: k.ay, sprite: ENEMIES[o.type].sprite, k: 0, t: 0, life: 0.25 });
+  s.events.push('doorin');
+}
+function doorPass(s, e, dt) {
+  if ((e.dorT -= dt) > 0) return;
+  const h = s.hero, T = CONFIG.elite.traits.door, dx = h.x - e.dorX, dy = h.y - e.dorY, d = Math.hypot(dx, dy) || 1;
+  doorOut(s, e, e.dorX + (e.id % 3 - 1) * 4, e.dorY + 3);
+  e.kbx = dx / d * T.push; e.kby = dy / d * T.push;
+  addFx(s, { type: 'doorgo', x: e.dorX, y: e.dorY, sprite: ENEMIES[e.type].sprite, k: 1, t: 0, life: 0.25 });
+  s.events.push('doorout');
+}
+function doorOut(s, e, x, y) { e.dorT = 0; e.dorAt = 0; e.under = false; e.x = x; e.y = y; }
+function doorFade(s, k) { for (let i = 0; i < 2; i++) addFx(s, { type: 'doorfade', x: i ? k.bx : k.ax, y: i ? k.by : k.ay, k: i, n: k.open ? 1 : 0, t: 0, life: 0.4 }); }
+function doorSlam(s, k) {   // both at once, with a bang
+  const T = CONFIG.elite.traits.door, src = s.dmgSrc, k0 = s.kills, hit = [], own = s.enemies.find(q => q.id === k.of && !q.dead);
+  k.gone = true; s.dmgSrc = null;
+  for (const o of s.enemies) if (o.dorT > 0 && o.dorAt === k.id) doorOut(s, o, k.ax + (o.id % 3 - 1) * 5, k.ay + 4);   // whoever was between them
+  for (let i = 0; i < 2; i++) {
+    const x = i ? k.bx : k.ax, y = i ? k.by : k.ay;
+    for (const o of s.enemies) if (toyHits(o) && !(o.huskHp > 0) && Math.hypot(o.x - x, o.y - y) < T.bang + o.r && !hit.some(q => q.o === o)) hit.push({ o, x, y });
+    addFx(s, { type: 'doorbang', x, y, k: i, r: T.bang, seed: (k.id * 7 + i * 31) % 97, t: 0, life: 0.6 });
+  }
+  if (own && !own.under && Math.hypot(own.x - k.ax, own.y - k.ay) < T.bang + own.r) hit.push({ o: own, x: k.ax, y: k.ay });
+  for (const { o, x, y } of hit) {
+    if (o.dead) continue;
+    const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1;
+    if (o !== own) s.dorHits++;
+    o.dazeT = Math.max(o.dazeT || 0, T.daze);
+    damageEnemy(s, o, o === own ? o.maxHp * T.own : Math.max(T.dmg, o.maxHp * T.foe), dx / d, dy / d, o === own ? 0 : T.kb);
+  }
+  s.dmgSrc = src; s.dorKills += s.kills - k0;
+  s.events.push('doorslam');
+}
+function doorFall(s, e) {   // the last thing she does: her open doors slam; chalk just fades
+  const k = s.doors.find(q => q.of === e.id && !q.gone);
+  if (!k) return;
+  if (k.open) { s.dorFalls++; doorSlam(s, k); } else { k.gone = true; doorFade(s, k); }
+}
 // Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
 // scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
 // never more than he has; e.sipIn says it drank this step (its stream, the green-blue fill of the bar), e.sipXp what it holds
@@ -15905,6 +16087,7 @@ function enemySystem(s, dt) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
     if (e.matT > 0 && !(s.freezeT > 0)) { matryLeap(s, e, dt); continue; }   // Элита-матрёшка: leaping out of her shell
+    if (e.dorT > 0 && !(s.freezeT > 0)) { doorPass(s, e, dt); continue; }   // Элита-привратница: between her two doors
     if (e.illusion) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
     if (e.hurl) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
     if (e.lasso) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
@@ -15955,7 +16138,7 @@ function enemySystem(s, dt) {
     if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
     else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
     else if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.dorK > 0 || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -16023,6 +16206,8 @@ function enemySystem(s, dt) {
       [vx, vy] = s.hatT > 0 && e.hatN === s.hatN ? hatRush(s, e, spd) : murkWander(s, e, dt, spd);   // (or under Шапка-невидимка)
     } else if (e.huskTo > 0 || e.huskHp > 0) {   // Элита-матрёшка: after an empty shell, or in one
       [vx, vy] = huskWalk(s, e, vx, vy, spd);
+    } else if (e.dorTo > 0) {   // Элита-привратница: making for her door
+      [vx, vy] = doorWalk(s, e, vx, vy, spd);
     } else if (def.moth) {
       [vx, vy] = mothAct(s, e, dt, dx, dy, d, spd);
       if (e.dead) continue;
@@ -22187,6 +22372,7 @@ function killEnemy(s, e) {
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
     if (e.elite && !e.boss && hasOmen(s, 'hunt')) huntTrophy(s, e);
     if (e.trait === 'glutton' && e.meals > 0) gluttonSpill(s, e);   // Ненасытная элита: what it swallowed spills out
+    if (e.trait === 'door') doorFall(s, e);   // Элита-привратница: her doors slam after her
     if (e.trait === 'matry') matryFall(s, e);   // Элита-матрёшка: the last of her
     if (e.trait === 'tabor') taborFall(s, e);   // Элита с бубном: the crowd loses the time
     if (e.trait === 'leech' && e.sipXp > 0) leechSpill(s, e);   // Элита-пиявка: what it drank spills out, and more
@@ -27990,6 +28176,7 @@ function loadRun(json) {
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
   for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+  s.doors = s.doors || []; for (const k of ['dorN', 'dorOpens', 'dorIn', 'dorSlams', 'dorFalls', 'dorHits', 'dorKills']) s[k] = s[k] || 0;   // saves before Элита-привратница
   s.husks = s.husks || []; s.huskQ = s.huskQ || []; for (const k of ['matN', 'matOpens', 'matFelled', 'matIn', 'matFoot', 'matBroke', 'matBursts', 'matHits', 'matKills']) s[k] = s[k] || 0;   // saves before Элита-матрёшка (C313)
   for (const k of ['toyBreaks', 'toyRuns', 'toyHits', 'toyKills']) s[k] = s[k] || 0;   // saves before Заводная элита (C304)
   s.swap = s.swap || null; s.swapAt = s.swapAt ?? -1e9; for (const k of ['swaps', 'swapSnaps', 'swapCrowd', 'swapHurts']) s[k] = s[k] || 0;   // saves before Элита-подменыш (C295)
@@ -34669,9 +34856,97 @@ function createRenderer(canvas) {
       l.globalAlpha = Math.min(1, 2 - 2 * t); l.fillStyle = i % 3 ? C.bloom[1] : C.bloom[0]; l.fillRect(px - 1, py, 3, 2); l.fillRect(px, py - 1, 2, 3); l.globalAlpha = 1;
     }
   }
+  // Элита-привратница. While she knocks the doors are lines of chalk, drawn from the sill up and over; then the paint comes and the
+  // leaf swings open on a swirl of night (blue, where they go in) or of evening (red, where they come out)
+  const DOOR_CHALK = [[-13, 0], [-13, -30], [-9, -37], [0, -43], [9, -37], [13, -30], [13, 0], [9, 0], [9, -24], [5, -30], [0, -31], [-5, -30], [-9, -24], [-9, 0], [9, 0]];
+  const DOOR_RGB = ['150,190,255', '255,170,90'];
+  function doorChalk(x, y, q, i, jump) {   // `q`: how much of it is drawn
+    let left = q * 250;
+    l.fillStyle = `rgba(${i ? '255,226,190' : '226,238,255'},0.95)`;
+    for (let n = 1; n < DOOR_CHALK.length && left > 0; n++) {
+      const [x0, y0] = DOOR_CHALK[n - 1], [x1, y1] = DOOR_CHALK[n], d = Math.hypot(x1 - x0, y1 - y0);
+      for (let k = 0; k < d && k < left; k += 1) {
+        if ((n * 31 + k * 7) % 11 === 0) continue;   // chalk skips
+        const px = Math.round(x + x0 + (x1 - x0) * k / d), py = Math.round(y + y0 + (y1 - y0) * k / d - jump); l.fillRect(px, py, 2, 2);
+        if (k + 1 >= left || (n === DOOR_CHALK.length - 1 && k + 1 >= d && q < 1)) { l.fillRect(px - 2, py, 6, 2); l.fillRect(px, py - 2, 2, 6); }   // where the chalk is now
+      }
+      left -= d;
+    }
+  }
+  const doorEnd = (k, i) => i ? [k.bx, k.by] : [k.ax, k.ay];
+  function doorGround(s, k, X, Y) {   // the light it throws before it, and the dotted ring: put your hand to it from here
+    const T = CONFIG.elite.traits.door;
+    for (let i = 0; i < 2; i++) {
+      const [wx, wy] = doorEnd(k, i), x = Math.round(X(wx)), y = Math.round(Y(wy)), u = k.t - T.knock;
+      if (x < -60 || y < -60 || x > W + 60 || y > H + 80) continue;
+      if (u < 0) { pxEllipse(l, x, y + 1, 17, 4, `rgba(${DOOR_RGB[i]},${(0.12 + 0.2 * k.t / T.knock).toFixed(3)})`); continue; }
+      const a = Math.min(1, u / 0.25) * (T.open - u < 0.8 ? 0.5 + 0.5 * Math.cos(u * 30) : 1);
+      l.fillStyle = `rgba(${DOOR_RGB[i]},${(0.2 * a).toFixed(3)})`;
+      for (let j = 0; j < 16; j++) l.fillRect(x - 9 - Math.round(j * 0.55), y + 1 + j, 18 + Math.round(j * 0.55) * 2, 1);
+      const r = (s.hero.r + T.touch) * PPU + 3;
+      for (let n = 0; n < 18; n++) { const b = n / 18 * Math.PI * 2 + s.t * 0.8, px = Math.round(x + Math.cos(b) * r), py = Math.round(y - 5 + Math.sin(b) * r * 0.7); l.fillStyle = 'rgba(30,14,30,0.5)'; l.fillRect(px - 1, py + 1, 3, 1); l.fillStyle = `rgba(255,244,190,${(0.75 * a).toFixed(3)})`; l.fillRect(px - 1, py, 3, 1); }
+    }
+  }
+  function drawDoor(s, k, i, X, Y) {
+    const T = CONFIG.elite.traits.door, [wx, wy] = doorEnd(k, i), x = Math.round(X(wx)), y = Math.round(Y(wy)), u = k.t - T.knock;
+    if (x < -40 || y < -20 || x > W + 40 || y > H + 60) return;
+    if (u < 0) { const b = (k.t % (T.knock / 3)) / 0.1; doorChalk(x, y, k.t / (T.knock * 0.85), i, b < 1 ? Math.round(2 * Math.sin(b * Math.PI)) : 0); return; }
+    pxEllipse(l, x, y, 16, 3, 'rgba(10,6,20,0.45)');
+    const f = Math.min(3, Math.floor(u / 0.07)), pop = u < 0.12 ? 2 : 0;
+    l.drawImage(SP.doorvoid[i * 4 + Math.floor(s.t * 6) % 4].n, x - DOOR_W / 2, y - 42 - pop);
+    l.drawImage(SP.folkdoor[i * 4 + f].n, x - Math.floor(SP.folkdoor[i * 4 + f].w / 2), y - 42 - pop);
+    if (T.open - u < 0.8 && Math.floor(u * 12) % 2) { l.fillStyle = `rgba(${DOOR_RGB[i]},0.35)`; l.fillRect(x - 9, y - 26, 18, 25); }   // about to shut
+  }
+  function doorSigns(s, X, Y) {   // over the night: a palm over each door that can be slammed; her knuckles as she knocks
+    const T = CONFIG.elite.traits.door;
+    for (const k of s.doors) {
+      if (k.t < T.knock + T.young) continue;
+      for (let i = 0; i < 2; i++) {
+        const [wx, wy] = doorEnd(k, i), d = Math.hypot(wx - s.hero.x, wy - s.hero.y), x = Math.round(X(wx)), y = Math.round(Y(wy)) - 56 + (Math.sin(s.t * 9) > 0 ? 0 : 2);
+        if (d > 95) continue;
+        ['.1.1.1..', '.1.1.1.1', '.1.1.1.1', '.1111111', '11111111', '.1111111', '..11111.', '..1111..'].forEach((r, j) => { for (let n = 0; n < 8; n++) if (r[n] === '1') { l.fillStyle = 'rgba(24,10,26,0.9)'; l.fillRect(x - 5 + n, y - 1 + j, 3, 3); } });
+        ['.1.1.1..', '.1.1.1.1', '.1.1.1.1', '.1111111', '11111111', '.1111111', '..11111.', '..1111..'].forEach((r, j) => { for (let n = 0; n < 8; n++) if (r[n] === '1') { l.fillStyle = j < 4 ? '#fff4d8' : '#ffd8a0'; l.fillRect(x - 4 + n, y + j, 1, 1); } });
+      }
+    }
+    for (const e of s.enemies) {
+      if (!(e.dorK > 0) || e.dead) continue;
+      const t = T.knock - e.dorK, q = (t % (T.knock / 3)) / (T.knock / 3), sd = s.hero.x < e.x ? -1 : 1, x = Math.round(X(e.x) + sd * (e.r * PPU + 5)), y = Math.round(Y(e.y) - 8);
+      l.fillStyle = `rgba(255,250,220,${(1 - q).toFixed(3)})`;
+      for (let i = -2; i <= 2; i++) for (let j = 0; j < 4; j++) { const r = 4 + q * 9 + j, a = i * 0.45; l.fillRect(Math.round(x + sd * Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 1); }
+    }
+  }
+  function doorFx(s, f, X, Y) {
+    if (f.type !== 'doorknock' && f.type !== 'doorgo' && f.type !== 'doorfade' && f.type !== 'doorbang') return;
+    const q = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y));
+    if (x < -90 || y < -90 || x > W + 90 || y > H + 120) return;
+    if (f.type === 'doorknock') {   // a rap on wood that is not there yet
+      l.fillStyle = `rgba(255,250,220,${(1 - q).toFixed(3)})`;
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.4, r = 5 + 8 * Math.sqrt(q) + f.k * 2; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y - 20 + Math.sin(a) * r) - 1, 2, 2); l.fillRect(Math.round(x + Math.cos(a) * (r + 3)) - 1, Math.round(y - 20 + Math.sin(a) * (r + 3)) - 1, 2, 2); }
+    } else if (f.type === 'doorgo') {   // in it goes, smaller and smaller; or out of nothing, larger and larger
+      const fs = SP[f.sprite][0], k = f.k ? 0.4 + 0.6 * q : 1 - 0.6 * q, w = Math.round(fs.w * k), h = Math.round(fs.h * k);
+      l.globalAlpha = f.k ? 0.3 + 0.7 * q : 1 - 0.8 * q; l.drawImage(f.k ? fs.n : fs.wn, 0, 0, fs.w, fs.h, x - Math.floor(w / 2), y - 2 - h - Math.round((1 - k) * 8), w, h); l.globalAlpha = 1;
+      l.fillStyle = `rgba(${DOOR_RGB[f.k]},${(1 - q).toFixed(3)})`;
+      for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2, r = f.k ? 5 + 13 * q : 18 - 13 * q; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y - 16 + Math.sin(a) * r) - 1, 2, 2); }
+    } else if (f.type === 'doorfade') {   // rubbed off, from the top down
+      l.globalAlpha = 1 - q;
+      if (f.n) { const im = SP.folkdoor[f.k * 4 + Math.max(0, 2 - Math.floor(q * 6))], c = Math.round(im.h * q * 0.8); l.drawImage(im.n, 0, c, im.w, im.h - c, x - Math.floor(im.w / 2), y - 42 + c, im.w, im.h - c); } else doorChalk(x, y, 1, f.k, 0);
+      l.globalAlpha = 1; l.fillStyle = `rgba(240,236,224,${(0.8 * (1 - q)).toFixed(3)})`;
+      for (let i = 0; i < 10; i++) l.fillRect(Math.round(x + (hash(i, 3) - 0.5) * 30), Math.round(y - 42 * (1 - q * 0.8) + hash(i, 5) * 8 + q * 14), 2, 1);
+    } else {   // bang
+      const R = f.r * PPU, u = 1 - (1 - q) * (1 - q), im = SP.folkdoor[f.k * 4], sh = q < 0.45 ? (Math.floor(q * 40) % 2 ? 2 : -2) : 0;
+      l.globalAlpha = q < 0.55 ? 1 : (1 - q) / 0.45; l.drawImage(im.n, x - Math.floor(im.w / 2) + sh, y - 42); l.globalAlpha = 1;
+      l.strokeStyle = `rgba(255,244,214,${(0.9 * (1 - q)).toFixed(3)})`; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, R * u, R * 0.7 * u, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2 + hash(f.seed, i) * 0.3, r0 = R * (0.35 + 0.6 * u), r1 = r0 + 9 * (1 - q);
+        l.fillStyle = i % 2 ? `rgba(255,252,232,${(1 - q).toFixed(3)})` : `rgba(${DOOR_RGB[f.k]},${(1 - q).toFixed(3)})`;
+        for (let r = r0; r < r1; r += 2) l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 4 + Math.sin(a) * r * 0.7), 2, 2);
+      }
+      for (let i = 0; i < 9; i++) { const v = hash(f.seed + 5, i), px = Math.round(x + (v - 0.5) * 60 * (0.3 + u)), py = Math.round(y + 3 - Math.sin(Math.PI * Math.min(1, q * 1.3)) * (6 + 12 * hash(f.seed + 9, i))); l.fillStyle = `rgba(206,190,160,${(0.8 * (1 - q)).toFixed(3)})`; l.fillRect(px, py, 3, 2); }
+    }
+  }
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+  const ELITE_GLOW = { door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -34693,6 +34968,7 @@ function createRenderer(canvas) {
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
     matry:    ['#ff9a7a', ['.111.', '.1.1.', '.111.', '11111', '11111']],   // a nesting doll
+    door:     ['#9ab0ff', ['.111.', '1...1', '1.1.1', '1.1.1', '1...1']],   // a doorway, somebody in it
     toy:      ['#ffce5a', ['11.11', '1.1.1', '11.11', '..1..', '..1..']],   // a wind-up key
     swap:     ['#8af0f4', ['.1...', '1111.', '.....', '.1111', '...1.']],   // two arrows passing each other
   };
@@ -35436,6 +35712,7 @@ function createRenderer(canvas) {
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
+    for (const k of s.doors) doorGround(s, k, X, Y);   // Элита-привратница
     for (const k of s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
     if (s.vankaN) for (const f of s.fx) if (f.type === 'vankathump') vankaThumpFx(f, X, Y); else if (f.type === 'vankaslap') vankaSlapFx(f, X, Y);
@@ -36368,6 +36645,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
     if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
+    for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
@@ -36762,6 +37040,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
+      if (a.doorS) { drawDoor(s, a.doorS, a.i, X, Y); continue; }   // Элита-привратница
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
@@ -37713,6 +37992,7 @@ function createRenderer(canvas) {
         if (actors[i].vankaS) { const v = actors[i]; if (v.vankaS.st !== 'hop' && Math.abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
+        if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
@@ -38104,6 +38384,7 @@ function createRenderer(canvas) {
     if (s.gusN) gusliSmoke(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
+    if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
     if (s.taleN && !s.over) drawTale(s, X, Y);   // Сказочница
     drawKites(s, X, Y);   // Воздушный змей, over the crowd too
     if (s.bubbles.length || s.bubbleCaught) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
@@ -38289,6 +38570,7 @@ function createRenderer(canvas) {
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         if (s.tale) taleLight(s, X, Y, light);   // Сказочница
         for (const b of s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
+        for (const k of s.doors) { const o = k.t > CONFIG.elite.traits.door.knock; light(X(k.ax), Y(k.ay) - 14, o ? 40 : 26, o ? 0.7 : 0.4); light(X(k.bx), Y(k.by) - 14, o ? 52 : 30, o ? 0.85 : 0.5); }   // Элита-привратница
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
@@ -38403,6 +38685,7 @@ function createRenderer(canvas) {
     drawBlasts(s, X, Y);
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
     if (s.beads.length) beadGlints(s, X, Y);   // Стеклянные бусы
+    if (s.doors.length) doorSigns(s, X, Y);   // Элита-привратница
     if (s.soloN) for (const e of s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
     if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни
     if (s.fern && !s.over) fernEyes(s, X, Y);   // Цвет папоротника
@@ -42997,6 +43280,14 @@ function createAudio() {
     matshut:  [200, () => { tone(150, 110, 0.06, 'triangle', 0.02); hiss(0.05, 0.1, 'bandpass', 600, 0.016, 1); tone(330, 196, 0.08, 'triangle', 0.042, 0.13); tone(165, 98, 0.1, 'sine', 0.04, 0.13); hiss(0.13, 0.03, 'bandpass', 1400, 0.03, 1.5); }],   // a foe climbs in and slams the lid
     mattread: [200, () => { hiss(0, 0.05, 'bandpass', 1500, 0.05, 1.2); tone(240, 90, 0.12, 'square', 0.018); [0.03, 0.07, 0.1, 0.15].forEach((d, i) => { hiss(d, 0.03, 'bandpass', 2200 + i * 400, 0.024, 2); tone(520 - i * 60, 380 - i * 50, 0.03, 'triangle', 0.018, d); }); [1319, 1568, 2093].forEach((f, i) => tone(f, f, 0.14, 'sine', 0.009, 0.1 + i * 0.05)); }],   // his boot goes through it, crystals ring in the splinters
     matburst: [90, () => { hiss(0, 0.06, 'bandpass', 1300, 0.045, 1); tone(210, 80, 0.12, 'square', 0.016); [0.03, 0.06, 0.1].forEach((d, i) => { hiss(d, 0.03, 'bandpass', 2000 + i * 500, 0.02, 2); tone(480 - i * 70, 340 - i * 50, 0.03, 'triangle', 0.015, d); }); }],   // a shell flies to splinters
+    doorknock0: [90, () => { tone(196, 150, 0.09, 'triangle', 0.06); tone(98, 80, 0.12, 'sine', 0.05); hiss(0, 0.03, 'bandpass', 1100, 0.03, 1.5); }],   // Элита-привратница: knock…
+    doorknock1: [90, () => { tone(208, 158, 0.09, 'triangle', 0.066); tone(104, 84, 0.12, 'sine', 0.055); hiss(0, 0.03, 'bandpass', 1200, 0.032, 1.5); }],   // …knock…
+    doorknock2: [90, () => { tone(247, 175, 0.12, 'triangle', 0.075); tone(123, 90, 0.16, 'sine', 0.06); hiss(0, 0.04, 'bandpass', 1300, 0.036, 1.5); }],   // …knock
+    dooropen: [400, () => { for (let i = 0; i < 7; i++) tone(300 + i * 34 + (i % 2) * 40, 330 + i * 34, 0.05, 'sawtooth', 0.007, i * 0.05); hiss(0.05, 0.4, 'bandpass', 700, 0.02, 0.8); [440, 554, 659, 831].forEach((f, i) => tone(f, f, 0.4, 'sine', 0.011, 0.2 + i * 0.06)); }],   // two leaves creak open, the night hums in them
+    doorin:   [70, () => { tone(520, 180, 0.12, 'sine', 0.018); hiss(0, 0.1, 'bandpass', 900, 0.012, 1.2); }],   // over the threshold and gone
+    doorout:  [70, () => { tone(180, 620, 0.1, 'sine', 0.022); tone(360, 930, 0.08, 'triangle', 0.009, 0.02); hiss(0.02, 0.06, 'bandpass', 1600, 0.014, 1.2); }],   // pop, and it is here
+    doorshut: [300, () => { tone(170, 120, 0.08, 'triangle', 0.03); hiss(0, 0.05, 'lowpass', 900, 0.02, 0.8); hiss(0.08, 0.3, 'highpass', 4200, 0.008, 0.7); }],   // it closes by itself, the chalk is rubbed off
+    doorslam: [300, () => { hiss(0, 0.16, 'lowpass', 1500, 0.12, 0.8); tone(150, 48, 0.26, 'square', 0.03); tone(92, 40, 0.34, 'sine', 0.11); tone(330, 140, 0.08, 'triangle', 0.05); [0.09, 0.15, 0.2].forEach((d, i) => { tone(240 - i * 30, 190 - i * 30, 0.04, 'triangle', 0.02 - i * 0.005, d); hiss(d, 0.02, 'bandpass', 1800, 0.014, 2); }); }],   // both leaves slam, the frames rattle
     toywind:  [500, () => { for (let i = 0; i < 10; i++) { hiss(i * 0.1, 0.03, 'bandpass', 1900 + i * 130, 0.014, 2); tone(300 + i * 28, 280 + i * 28, 0.025, 'square', 0.005, i * 0.1); } }],   // Заводная элита: the key winds itself up, a ratchet, higher and higher
     toygo:    [500, () => { tone(420, 900, 0.08, 'triangle', 0.016); for (let i = 0; i < 9; i++) tone(640 - i * 26, 580 - i * 26, 0.03, 'square', 0.006, 0.06 + i * 0.07); }],   // the spring let go: a twang and a run of ticks, slower down
     toyk1:    [60, () => { tone(880, 900, 0.06, 'square', 0.012); tone(1760, 1700, 0.14, 'sine', 0.014, 0.02); hiss(0, 0.03, 'highpass', 5000, 0.012, 1); }],   // a quarter of the way round: a click of brass
@@ -43081,9 +43372,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -44421,6 +44712,8 @@ const GIFT_INFO = {
               tip: 'Рвани, едва увидишь нити. А окружён, так постой: обмен вынесет тебя из толпы, и в ней останется она' },
   matry:    { sign: 'розовая матрёшка', text: 'Сидит в трёх деревянных матрёшках, одна в другой. Разобьёшь одну, она распадётся на половинки, а из неё выпрыгнет следующая: меньше, шустрее и злее. Последней вылезает она сама, маленькая и быстрая. А в пустые половинки через миг забирается враг из толпы, захлопывает крышку и идёт дальше в скорлупе: пока она цела, его не ранить.',
               tip: 'Наступи на пустые половинки раньше врага: внутри кристаллы, а щепки ранят всех вокруг. Не успел? Бей скорлупу посреди толпы, щепки полетят и от неё' },
+  door:     { sign: 'голубой дверной проём', text: 'Раз в семь секунд замирает и трижды стучит в пустоту. Мелом рисуются две двери: синяя у её толпы и красная впереди тебя. На четыре с половиной секунды они распахиваются, и до десяти врагов входят в синюю и выскакивают из красной. Коснись любой, и захлопнутся обе: грохот ранит и оглушит всех рядом, а кто был между дверями, вылетит обратно. Упадёт она, и двери хлопнут сами.',
+              tip: 'Беги к красной двери и захлопни её рукой. Чем дольше ждёшь, тем больше толпа у синей, но и тем больше врагов успеет пройти' },
   toy:      { sign: 'медный ключ', text: 'В спине у неё медный ключ. Три секунды пружина гонит её вперёд, сперва вдвое быстрее обычного, потом всё тише, и она встаёт завестись. Пока ключ цел, медный корпус гасит половину каждого удара. Беги вокруг неё, в любую сторону: по медному кругу на земле за тобой ляжет дуга, и у красной метки пружина лопнет. Элита трижды пролетит волчком сквозь свою же толпу и упадёт без сил. Пока кружится и лежит, удары ранят её вдвое больнее',
               tip: 'Беги вокруг неё, не ближе трёх шагов и не дальше края экрана. Удобнее всего, пока она стоит и заводится' },
 };
@@ -46026,7 +46319,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -46303,6 +46596,7 @@ function handleEvents() {
     else if (ev === 'taborhush') wantTip('tabor', 0.1);
     else if (ev === 'swapup') wantTip('swap', 0.1);
     else if (ev === 'toywind' || ev === 'toygo') wantTip('toy', 0.2);
+    else if (ev === 'dooropen') wantTip('door', 0.2);
     else if (ev === 'matopen0') wantTip('matry', 0.3);
     else if (ev === 'blizzard') wantTip('blizzard', 1.2);
     else if (ev === 'avalanche') wantTip('avalanche', 0.5);

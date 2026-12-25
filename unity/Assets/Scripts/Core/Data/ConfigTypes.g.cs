@@ -852,6 +852,15 @@ namespace Twilight.Core
         public double[] size;
         public double burst = double.NaN;
         public double fuse = double.NaN;
+        public double knock = double.NaN;
+        public double beside = double.NaN;
+        public double side = double.NaN;
+        public double[] edge;
+        public double open = double.NaN;
+        public double pass = double.NaN;
+        public double push = double.NaN;
+        public double bang = double.NaN;
+        public double own = double.NaN;
     }
 
     public sealed partial class CfgGold

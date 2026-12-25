@@ -265,6 +265,7 @@ const CONFIG = {
   //   swap     — trades places with the hero: two threads run between them, and he lands where it stood, in the middle of its crowd
   //   toy      — a wind-up toy: its key drives it in bursts; run right round it and the spring breaks, and it whirls through its own crowd
   //   matry    — sits inside three painted wooden dolls, one in another: each opens as it falls and a smaller one jumps out; a plain foe climbs into an empty one
+  //   door     — knocks three times and two doors draw themselves in chalk, one by her crowd, one ahead of the running hero: the crowd walks in at the one and out at the other
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -373,6 +374,17 @@ const CONFIG = {
              matry:    { name: 'Элита-матрёшка', n: 3, part: [0.42, 0.32, 0.24, 0.2], big: [1, 0.82, 0.66, 0.55], pace: [0.95, 1.15, 1.35, 1.8], cap: 0.95, bite: [1, 0.9, 0.8, 0.7],
                          air: 0.42, leap: 30, clear: 36, lie: 9, young: 0.2, tread: 8, gem: 0.12, wait: 1.4, call: 75, rush: 1.3, into: 6, trot: 0.8, shell: [3, 2.2, 1.5], size: [8, 6.6, 5.4],
                          daze: 0.9, burst: 42, foe: 0.5, dmg: 20, kb: 130, fuse: 0.12 },
+             // stands and knocks three times, `knock` s in all (the first `first` s after it comes, then `every` s after its doors are
+             // gone; `retry` s on when the hero is not `near`..`far` off or fewer than `min` plain walkers are within `call` of it).
+             // Meanwhile two doors draw themselves in chalk: one `beside` it, where its crowd is thickest, the other `ahead` of the
+             // hero, `side` rad off the way he runs (no nearer to the edge of the view than `edge`). Then they stand open for `open`
+             // s: walkers within `call` of the first make for it (`rush` times their pace), go in at `into` past their own size, one
+             // every `gap` s, `max` in all, and `pass` s later come out of the second with a `push` at the hero. His hand on either
+             // (`touch` past his own size, from `young` s on) slams both, and so does the fall of the elite: everyone within `bang` of
+             // either is struck for `foe` of its max HP (at least `dmg`) and lies dazed `daze` s, whoever was between them is thrown
+             // back out of the first, and the elite, if it stands that near, gets it on the nose: `own` of its max HP and the daze
+             door:     { name: 'Элита-привратница', first: 1.5, every: 7, retry: 0.5, near: 45, far: 210, min: 3, knock: 0.9, beside: 26, ahead: 78, side: 0.6, edge: [14, 26], open: 4.5, call: 85, rush: 1.5,
+                         into: 4, gap: 0.24, max: 10, pass: 0.3, push: 110, young: 0.15, touch: 9, bang: 36, foe: 0.5, dmg: 20, kb: 150, daze: 1.3, own: 0.08 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -2888,6 +2900,7 @@ const TIPS = {
   tabor:   { run: true, text: 'Элита бьёт в бубен. Кольцо сжимается к ней, и толпа вокруг замирает: бей её сейчас. С ударом все разом прыгнут к тебе: отбегай' },
   swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   toy:     { run: true, text: 'У элиты в спине медный ключ, и удары по ней звенят! Беги вокруг неё, пока дуга на земле не дойдёт до красной метки: пружина лопнет, и она волчком полетит по своей же толпе' },
+  door:    { run: true, text: 'Тук-тук-тук! Элита стучит, и впереди тебя открывается красная дверь: через неё к тебе выскочит толпа. Подбеги и коснись двери: обе захлопнутся и оглушат всех, кто столпился рядом' },
   matry:   { run: true, text: 'Элита-матрёшка! Упадёт одна, из неё выпрыгнет другая, поменьше и позлее. Наступи на пустые половинки, пока в них не залез кто-нибудь из толпы: они разлетятся щепками по врагам' },
   leech:   { run: true, text: 'Элита-пиявка пьёт твой опыт, пока ты в её малиновом круге: полоска до нового уровня тает. Выйди из круга или срази её: всё выпитое высыплется кристаллами, да ещё с лихвой' },
   rewind:  { run: true, text: 'За этой элитой бледной тенью идёт её отголосок: где она была две с половиной секунды назад. Раз в несколько секунд она шагает назад в отголосок и снимает с себя все раны с тех пор. Добивай её одним натиском или пробеги сквозь отголосок: он рассыплется' },

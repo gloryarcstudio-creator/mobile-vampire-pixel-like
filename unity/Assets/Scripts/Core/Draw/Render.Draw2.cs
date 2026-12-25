@@ -221,6 +221,7 @@ namespace Twilight.Core
             if (actors[i].vankaS != null) { var v = actors[i]; if (v.vankaS.st != "hop" && Abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
             var a = actors[i]; if (a.smanS != null) { if (a.smanS.st != "gone" && a.smanS.st != "lost" && Abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
             if (a.hutS != null) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
+            if (a.doorS != null) { if (a.doorS.t > CONFIG.elite.traits["door"].knock && Abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
             if (a.huskS != null) continue;   // Элита-матрёшка: her empty shells lie low
             if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
             if (a.dead || a.prop || T(a.mound) || a.under || a.rugS != null || a.rugFlat != null || a.forkS != null || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
@@ -620,6 +621,7 @@ namespace Twilight.Core
         if (T(s.gusN)) gusliSmoke(s, X, Y);
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
         if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
+        if (T(s.dorN)) foreach (var f in s.fx) doorFx(s, f, X, Y);   // Элита-привратница
         if (T(s.taleN) && !s.over) drawTale(s, X, Y);   // Сказочница
         drawKites(s, X, Y);   // Воздушный змей, over the crowd too
         if (s.bubbles.Count > 0 || s.bubbleCaught > 0) drawBubbles(s, X, Y);   // Зачарованные пузыри, over the crowd
@@ -809,6 +811,7 @@ namespace Twilight.Core
             foreach (var w in s.weapons) if (WEAPONS[w.id].kind == "luchina") luchLight(s, w, X, Y, light);   // Лучина
             if (s.tale != null) taleLight(s, X, Y, light);   // Сказочница
             foreach (var b in s.beads) light(X(b.x), Y(b.y), 11, 0.55);   // Стеклянные бусы
+            foreach (var k in s.doors) { bool o = k.t > CONFIG.elite.traits["door"].knock; light(X(k.ax), Y(k.ay) - 14, o ? 40 : 26, o ? 0.7 : 0.4); light(X(k.bx), Y(k.by) - 14, o ? 52 : 30, o ? 0.85 : 0.5); }   // Элита-привратница
             foreach (var k in s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
             foreach (var e in s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
             if (s.vanka != null) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
@@ -926,6 +929,7 @@ namespace Twilight.Core
         drawBlasts(s, X, Y);
         if (T(s.gusN)) jigSigns(s, X, Y);   // Гусли-самогуды
         if (s.beads.Count > 0) beadGlints(s, X, Y);   // Стеклянные бусы
+        if (s.doors.Count > 0) doorSigns(s, X, Y);   // Элита-привратница
         if (T(s.soloN)) foreach (var e in s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
         if (s.salRows.Count > 0 || s.salute != null) saluteSky(s, X, Y);   // Потешные огни
         if (s.fern != null && !s.over) fernEyes(s, X, Y);   // Цвет папоротника

@@ -8892,6 +8892,61 @@ function mkMatry(f) {
   for (let i = 0; i < W; i++) if (PF.get(p, i, S)) { PF.px(p, i, S - 1, C.shawl[1]); PF.px(p, i, S, '#1c0c14'); }   // where the halves meet
   return PF.outline(p, { ink: '#1a0a14', amount: 0.8 });
 }
+// Элита-привратница: a painted door in an arched frame with a sun carved over it, frames 0–3 from shut to wide open, blue where
+// the crowd goes in (0–3), red where it comes out (4–7). doorvoid is what stands in the doorway: a night sky, or an evening one
+const DOOR_W = 30, DOOR_H = 46;
+const DOOR_COL = [
+  { frame: ['#0e2448', '#1c4684', '#3672c4', '#6aa6ee', '#b4d8ff'], leaf: ['#0c3a4a', '#146478', '#2494a4', '#5cc8cc', '#b4f0ea'], sun: ['#c88a14', '#ffd23c', '#fff4b0'], bloom: ['#f0f8ff', '#ff8ab0'], sky: ['#0a0a2a', '#14184a', '#28307c', '#4a4cb0'], star: '#e4f0ff' },
+  { frame: ['#4a0c14', '#8a1a20', '#c8342c', '#f0705a', '#ffb89a'], leaf: ['#5a240c', '#94400e', '#d06a1a', '#f0a03c', '#ffdc8a'], sun: ['#a81c2a', '#ff5a4a', '#ffd0b0'], bloom: ['#fff4d0', '#c8242e'], sky: ['#3a0c1c', '#7a1c20', '#c8501c', '#ffa83a'], star: '#fff2b0' },
+];
+const doorArch = (x, y, w, top, r) => y >= top + r ? Math.abs(x) <= w : y >= top && Math.abs(x) <= w * Math.sqrt(1 - Math.pow((top + r - y) / r, 2));   // inside an arch `w` half wide
+const doorway = (i, j) => j < 42 && doorArch(i + 0.5 - DOOR_W / 2, j + 0.5, 9, 13, 7);
+function mkDoorVoid(f) {
+  const p = PF.create(DOOR_W, DOOR_H), C = DOOR_COL[f >> 2], t = f % 4;
+  for (let j = 12; j < 42; j++) for (let i = 5; i < 25; i++) {
+    if (!doorway(i, j)) continue;
+    const x = i - 14.5, y = j - 28, g = Math.atan2(y, x) + Math.hypot(x, y) * 0.34 - t * Math.PI / 6, v = f < 4 ? 0.36 + 0.3 * Math.sin(g * 3) : (j - 12) / 30 + 0.16 * Math.sin(g * 3);   // a slow swirl; the evening one brighter at the sill
+    PF.px(p, i, j, C.sky[Math.max(0, Math.min(3, Math.floor(v * 4)))]);
+  }
+  for (const [i, j, q] of [[9, 20, 0], [19, 18, 1], [14, 25, 2], [21, 29, 3], [8, 31, 1], [16, 35, 0], [12, 16, 3], [18, 38, 2]]) {
+    PF.px(p, i, j, C.star);
+    if (q === t) { PF.px(p, i - 1, j, C.star); PF.px(p, i + 1, j, C.star); PF.px(p, i, j - 1, C.star); PF.px(p, i, j + 1, C.star); }
+  }
+  return p;
+}
+function mkDoor(f) {
+  const p = PF.create(DOOR_W, DOOR_H), C = DOOR_COL[f >> 2], o = f % 4, cx = DOOR_W / 2;
+  for (let j = 1; j < 43; j++) for (let i = 1; i < DOOR_W - 1; i++) {   // the frame
+    const x = i + 0.5 - cx, y = j + 0.5, peak = Math.abs(x) < (y - 1) * 0.95 && y < 12;
+    if (!(doorArch(x, y, 12.6, 6, 9) || peak) || doorway(i, j)) continue;
+    const edge = !doorArch(x, y, 11.4, 7.2, 8.5) && !peak, inn = doorArch(x, y, 10.2, 11.8, 7.4);
+    PF.px(p, i, j, C.frame[inn ? 0 : edge ? (x < 0 || y < 9 ? 4 : 1) : x < 0 ? 3 : 2]);
+  }
+  for (let j = 18; j < 42; j += 5) for (const i of [3, 25]) { PF.px(p, i, j, C.bloom[0]); PF.px(p, i + 1, j, C.bloom[0]); PF.px(p, i, j + 1, C.bloom[1]); PF.px(p, i + 1, j + 1, C.bloom[1]); }   // dabs of paint up the jambs
+  for (let a = 0; a < 7; a++) { const g = Math.PI * (1 + a / 6); PF.px(p, Math.round(14.5 + Math.cos(g) * 5.4), Math.round(10 + Math.sin(g) * 5.4), C.sun[1]); }   // the sun over the lintel
+  PF.ellipse(p, 15, 9.6, 3.2, 3.2, [C.sun[0], C.sun[1], C.sun[1], C.sun[2]], { bias: 0.5 });
+  for (let i = 1; i < 29; i++) { PF.px(p, i, 42, '#c8b69a'); PF.px(p, i, 43, '#8e7c68'); }   // the sill
+  const leaf = (u, j) => {   // the leaf's paint: planks, a flower, a sprig under it
+    const x = u * 18, y = j - 13, d = Math.hypot(x - 9, y - 12), g = Math.atan2(y - 12, x - 9);
+    if (d < 1.7) return C.sun[1];
+    if (d < 4 + 1.6 * Math.cos(g * 6)) return d < 3 ? C.bloom[1] : C.bloom[0];
+    if (y > 18 && y < 27 && (Math.abs(x - 9) < 0.7 || (y < 22 && Math.abs(Math.abs(x - 9) - 2) < 0.7) || (y === 24 && Math.abs(x - 9) < 3))) return C.sun[1];
+    if ((y === 4 || y === 26) && x < 5) return '#2a2230';   // hinges
+    if (x > 14.5 && x < 17.5 && y > 13 && y < 18 && !(x > 15.4 && x < 16.6 && y === 15)) return '#ffe28a';   // the ring
+    const s = x % 6;
+    return C.leaf[s < 1 ? 1 : s < 2.2 ? 3 : 2];
+  };
+  const w = [18, 12, 6, -6][o], skew = [0, 1, 2, 3][o];
+  for (let q = 0; q < Math.abs(w); q++) {
+    const u = (q + 0.5) / Math.abs(w), i = w > 0 ? 6 + q : 6 - q, lo = Math.round(u * skew);
+    for (let j = 12 - lo; j < 42 + lo; j++) {
+      const v = 13 + (j - 12 + lo) / (30 + 2 * lo) * 29, m = w > 0 && o < 1 ? i : 6 + Math.floor(u * 18);
+      if (!doorway(Math.min(23, m), Math.round(v - 0.5))) continue;
+      PF.px(p, i, j, o && q === Math.abs(w) - 1 ? C.leaf[4] : leaf(u, Math.floor(v)));
+    }
+  }
+  return PF.outline(p, { ink: '#140a18', amount: 0.85 });
+}
 // Саранча: a grasshopper with a long green body, a blunt head and a big folded hind leg, its knee above its back. 0–1
 // sitting (the feelers move), 2 in the leap, legs flung back. Gathered in a heap it turns near black with orange bands and red
 // eyes, its wings half open and trembling (locustDark 0–1); on the wing its legs trail and four amber wings beat (locustFly 0–3)
@@ -9528,6 +9583,7 @@ const SPRITES = {
   locustFly: { n: 4, make: mkLocustFly },
   vanka: { n: 33, make: mkVanka },
   matry: { n: 3, make: mkMatry },
+  folkdoor: { n: 8, make: mkDoor }, doorvoid: { n: 8, make: mkDoorVoid },
   goose: { n: 4, make: f => mkGoose('walk', f, false) },
   gooseRush: { n: 2, make: f => mkGoose('rush', f, false) },
   gooseFlap: { n: 2, make: f => mkGoose('flap', f, false) },

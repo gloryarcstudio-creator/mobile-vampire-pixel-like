@@ -585,6 +585,7 @@ namespace Twilight.Core
         public double hurlKills = double.NaN;
         public double hurlDrops = double.NaN;
         public Swap swap;   // Элита-подменыш: the flight on, when he last landed, places traded, threads broken, foes round him as he landed, wounds in the second and a half after
+        public System.Collections.Generic.List<Doors> doors; public double dorN = double.NaN, dorOpens = double.NaN, dorIn = double.NaN, dorSlams = double.NaN, dorFalls = double.NaN, dorHits = double.NaN, dorKills = double.NaN;   // Элита-привратница (C322): her pairs of doors; such elites, pairs opened, foes gone through, slammed by the hero, by her fall, struck by a slam, felled by it
         public System.Collections.Generic.List<Husk> husks; public System.Collections.Generic.List<HuskBurst> huskQ;   // Элита-матрёшка (C313): her empty shells lying about, and those about to burst
         public double matN = double.NaN, matOpens = double.NaN, matFelled = double.NaN, matIn = double.NaN, matFoot = double.NaN, matBroke = double.NaN, matBursts = double.NaN, matHits = double.NaN, matKills = double.NaN;   // …elites, shells opened, felled for good, foes who climbed in, shells trodden on, broken off a foe, bursts, foes struck and felled by splinters
         public double toyBreaks = double.NaN, toyRuns = double.NaN, toyHits = double.NaN, toyKills = double.NaN;   // Заводная элита: springs broken, runs of the whirl, foes it struck and felled
@@ -1256,6 +1257,7 @@ namespace Twilight.Core
         public double matN = double.NaN, matHp = double.NaN, matR = double.NaN, matSp = double.NaN, matDmg = double.NaN, matT = double.NaN, matX = double.NaN, matY = double.NaN, matTx = double.NaN, matTy = double.NaN;   // Элита-матрёшка: shells she still has on, what she came with, s of her leap left, from where to where
         public double rankCd = double.NaN, rankN = double.NaN, rankK = double.NaN, ckT = double.NaN, ckA = double.NaN, ckV = double.NaN, lineX = double.NaN, lineY = double.NaN, lineL = double.NaN; public bool rankBit;   // Каменная тура: s to the next slide, the slide that last went over this one, foes it has felled; s to the next hop, s left in the air, its speed; where the slide began and how long it is; the hero struck
         public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
+        public double dorCd = double.NaN, dorK = double.NaN, dorId = double.NaN, dorTo = double.NaN, dorT = double.NaN, dorAt = double.NaN, dorX = double.NaN, dorY = double.NaN;   // Элита-привратница: s till she knocks, of the knocking left, her pair; a foe: the pair it makes for; between two doors: s left, which pair, where it comes out
         public double huskTo = double.NaN, huskHp = double.NaN, huskMax = double.NaN, huskL = double.NaN, huskOf = double.NaN, huskR = double.NaN, huskAt = double.NaN;   // …a foe: the empty shell it makes for; in one: what the shell can take yet, which it is, whose, the foe's own size, when it climbed in
         public string toySt;   // Заводная элита: what she does: rest, run, spin, done
         public double toyT = double.NaN, toyA = double.NaN, toyB = double.NaN, toyKey = double.NaN, toyLeg = double.NaN, toyUx = double.NaN, toyUy = double.NaN, toyEnd = double.NaN; public bool toyOn;   // …for how long yet, how far round her he has run, his bearing, the key's turn, runs of the whirl so far, which way this one goes, till when blows count double; he is near enough
@@ -1776,6 +1778,7 @@ namespace Twilight.Core
     }
 
     // s.vanka: Ванька-встанька: st hop → sway → bow; where he hopped from, which way he leans and how far, how far through the swing, swings of the whirl left
+    public sealed partial class Doors { public double id = double.NaN, of = double.NaN, ax = double.NaN, ay = double.NaN, bx = double.NaN, by = double.NaN, t = double.NaN, k = double.NaN, cd = double.NaN, n = double.NaN; public bool open, gone; }   // Элита-привратница: a pair of doors: whose, where (a: they go in, b: they come out), its age, knocks but one, s till the next one in, how many went in
     public sealed partial class Husk { public double id = double.NaN, x = double.NaN, y = double.NaN, lv = double.NaN, t = double.NaN, of = double.NaN, xp = double.NaN, who = double.NaN; public bool gone; }   // Элита-матрёшка: an empty shell of hers
     public sealed partial class HuskBurst { public double x = double.NaN, y = double.NaN, lv = double.NaN, t = double.NaN, id = double.NaN; public string how; public bool gone; }   // …and one about to fly to splinters
     public sealed partial class Vanka : LureSpot

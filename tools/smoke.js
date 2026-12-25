@@ -137,7 +137,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 55' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 56' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 33,Дары элиты · 1 из 22' && evCodex.cards === 33 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 33,Дары элиты · 1 из 23' && evCodex.cards === 33 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -229,7 +229,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 22 && gifts.dark === 21 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 23 && gifts.dark === 22 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -1000,6 +1000,37 @@ const META = {
     matryCk.hp === '50.4,38.4,28.8,24.0' && matryCk.x === '90,60,36,36' && matryCk.safe === 'true,true,true' && matryCk.dead === '0,true,1,1,0' && matryCk.ev === 'matopen0 matland matopen1 matland matopen2 matlast matburst matburst matburst' && matryCk.n === '3,1,3'
       && matryCk.in === 'true,true,true,0,true,1' && matryCk.off === 'true,true,true,true,true,true,1' && matryCk.foot === '1,0,1,true,true,true' && matryCk.save === '2,true,0' && matryCk.fall === 'true,2,3,0,false,0,3' && matryCk.lie === '1,0,0'
       && /^0,0,0,0,\d+$/.test(matryCk.cnt) && +matryCk.cnt.split(',')[4] >= 7 && matryCk.sign && matryCk.drawn, JSON.stringify(matryCk));
+  // Элита-привратница: with three walkers or more about her she stands and knocks three times in 0.9 s; one door rises beside her,
+  // the other 78 from the hero, 0.6 rad off his way. For 4.5 s the walkers go in at the one, ten at most, and come out at the other.
+  // His hand slams both: half the health of everyone within 36 of either, whoever was between them flies back out of the first, and
+  // she gets it on the nose. Her fall slams them too; before the third knock it only rubs the chalk off, and so does a stun
+  const doorCk = await game(() => {
+    const S = window.__sr, T = S.CONFIG.elite.traits.door, out = {}; let ev = [];
+    const mk = () => { const g = createGame(5, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.hero.maxHp = g.hero.hp = 1e6; g.stats.crit = -1; g.view = { w: 260, h: 460 }; return g; };
+    const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^door/.test(v))); g.events.length = 0; } };
+    const put = (g, x, y, sp = 0, type = 'slime') => { const o = S.spawnEnemy(g, type, g.hero.x + x, g.hero.y + y); o.speed = sp; o.dmg = 0; o.hp = o.maxHp = 1000; o.riseT = 0; return o; };
+    const rig = (n, sp) => { const g = mk(), h = g.hero, el = makeElite(g, put(g, -100, 0, 0, 'skeleton'), 'door'), L = []; h.moving = false; el.speed = 30; for (let i = 0; i < n; i++) L.push(put(g, -130 - (i % 5) * 9, (i % 4 - 1.5) * 12, sp)); step(g, 1); el.dorCd = 0; ev = []; return { g, h, el, L }; };
+    const count = v => ev.filter(e => e === v).length, near = (o, x, y, d) => Math.hypot(o.x - x, o.y - y) < d;
+    { const { g, h, el } = rig(14, 40); step(g, 2); const k = g.doors[0], x = el.x; step(g, 40); out.knock = [ev.join('+'), Math.abs(el.x - x) < 0.5, k.open, Math.round(Math.hypot(k.bx - h.x, k.by - h.y)), Math.round(Math.hypot(k.ax - x, k.ay - el.y))].join('/');
+      let under = 0, came = null; for (let i = 0; i < 330 && g.doors.length; i++) { step(g, 1); if (g.enemies.some(o => o.dorT > 0 && o.under)) under++; if (!came && count('doorout')) came = g.enemies.some(o => !o.elite && near(o, k.bx, k.by, 9)); }
+      out.pass = [count('dooropen'), g.dorIn, count('doorin') === count('doorout'), under > 20, came, count('doorshut'), g.doors.length, g.enemies.some(o => o.dorTo > 0 || o.under), el.dorId === 0 || el.dorCd > 6].join('/'); }
+    { const { g } = rig(2, 0); step(g, 120); out.few = [g.dorOpens, count('doorknock0')].join('/'); }
+    { const { g, h, el, L } = rig(6, 0); step(g, 57); const k = g.doors[0]; el.speed = 0; el.x = k.ax - 20; el.y = k.ay; const put2 = (o, x, y) => { o.x = x; o.y = y; }; L.forEach((o, i) => put2(o, k.ax - 200, k.ay + i * 20)); put2(L[0], k.ax + 25, k.ay); put2(L[1], k.bx + 20, k.by); put2(L[2], k.ax + 70, k.ay); step(g, 1);
+      const m = L[5]; doorIn(g, m, k); step(g, 3); const mid = m.under, eh = el.hp; h.x = k.bx; h.y = k.by - S.CONFIG.bog.foot; step(g, 6); const frac = o => Math.round((1 - o.hp / o.maxHp) * 10) / 10;
+      out.slam = [mid, g.dorSlams, count('doorslam'), frac(L[0]), frac(L[1]), frac(L[2]), L[0].dazeT > 1, frac(m), near(m, k.ax, k.ay, 40), m.under, el.dazeT > 1, Math.round((eh - el.hp) / el.maxHp * 100), g.doors.length, g.dorHits].join('/'); }
+    { const { g, el, L } = rig(5, 0); step(g, 57); const k = g.doors[0]; L[0].x = k.ax + 20; L[0].y = k.ay; step(g, 1); damageEnemy(g, el, 1e6, 0, 0, 0); step(g, 2); out.fall = [g.dorFalls, g.dorSlams, L[0].hp < 600, g.doors.length].join('/'); }
+    { const { g, el } = rig(5, 0); step(g, 20); const a = g.doors.length; damageEnemy(g, el, 1e6, 0, 0, 0); step(g, 60); const b = rig(5, 0); step(b.g, 20); b.el.dazeT = 1; step(b.g, 60); out.cut = [a, g.doors.length, g.dorFalls + g.dorOpens, count('doorslam'), b.g.doors.length, b.g.dorOpens, b.el.dorCd > 2].join('/'); }
+    { const { g } = rig(10, 40); step(g, 100); const q = loadRun(saveRun(g)); q.view = { w: 260, h: 460 }; const a = [q.doors.length, q.dorIn > 0]; for (let i = 0; i < 300; i++) S.stepGame(q, 1 / 60, { x: 0, y: 0 }); const old = JSON.parse(saveRun(mk())); for (const n of Object.keys(old.s)) if (/^dor|^doors/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); out.save = [...a, q.doors.length, q.enemies.some(o => o.under), z.doors.length, z.dorIn].join('/'); }
+    const cnt = {}; for (const ty of ['worm', 'bat', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'door') cnt[ty]++; e.dead = true; } }
+    out.cnt = Object.values(cnt).join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('door', 2));
+    { const { g } = rig(8, 40); for (const n of [20, 60, 60]) { step(g, n); S.renderer.draw(g, null, 0.5, 0); } out.drawn = g.doors.length; } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
+    return out;
+  });
+  check('Элита-привратница: стоит и трижды стучит, если рядом трое врагов; толпа входит в синюю дверь и выходит из красной, не больше десяти; рука героя захлопывает обе, и все рядом теряют половину здоровья и лежат оглушённые, а кто был между дверями, вылетает обратно; с её падением двери хлопают сами, а до третьего стука мел просто стирается; сохранения целы',
+    doorCk.knock === 'doorknock0+doorknock1+doorknock2/true/false/78/26' && doorCk.pass === '1/10/true/true/true/1/0/false/true' && doorCk.few === '0/0' && doorCk.slam === 'true/1/1/0.5/0.5/0/true/0.5/true/false/true/8/0/3'
+      && doorCk.fall === '1/0/true/0' && doorCk.cut === '1/0/0/0/0/0/true' && doorCk.save === '1/true/0/false/0/0' && /^0,0,\d+$/.test(doorCk.cnt) && +doorCk.cnt.split(',')[2] >= 5 && doorCk.sign && doorCk.drawn === 1, JSON.stringify(doorCk));
   // Заводная элита: stands 0.8 s, then 3 s of the spring (from twice her pace down to half), 1.1 s to wind up, and so on. The hero
   // running three quarters round her within 85 (either way; back undoes it, staying off lets it down) breaks the spring; till then her
   // case takes half of every blow. Then three runs of a
@@ -7359,7 +7390,7 @@ const META = {
       const soon = Math.round(g.nextElite - g.t), m0 = g.stats.might, ev = [], fx = [];
       const kills = [];
       for (let i = 0; i < 8; i++) {
-        const e = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + 60, h.y)) || g.enemies[g.enemies.length - 1];
+        const e = makeElite(g, S.spawnEnemy(g, 'skeleton', h.x + 60, h.y), 'swift') || g.enemies[g.enemies.length - 1];   // a named gift: a matryoshka would only open
         g.events.length = 0; g.fx.length = 0;
         S.killEnemy(g, e);
         ev.push(g.events.filter(v => v === 'trophy' || v === 'trophyfull').join('/') || '-');
@@ -8094,7 +8125,7 @@ const META = {
   const hungerT = await game(() => {
     const S = window.__sr, C = S.CONFIG.hunger, mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); g.spawnAcc = -1e9; g.propT = g.starT = g.fairyT = g.herdT = g.thiefT = g.traderT = g.altarT = 1e9; g.weapons.length = 0; g.stats.regen = 0; return g; };
     const run = (g, sec) => { const ev = []; for (let i = 0; i < Math.round(sec * 60); i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events); } return ev; };
-    const foe = (g, elite) => { const e = S.spawnEnemy(g, 'skeleton', g.hero.x + 60, g.hero.y); e.speed = 0; e.dmg = 0; if (elite) S.makeElite(g, e); return e; };
+    const foe = (g, elite) => { const e = S.spawnEnemy(g, 'skeleton', g.hero.x + 60, g.hero.y); e.speed = 0; e.dmg = 0; if (elite) S.makeElite(g, e, 'swift'); return e; };   // a named gift: a matryoshka would only open
     const a = mk(['hunger']), r = {};
     run(a, 14); r.at14 = +a.full.toFixed(2);
     run(a, 11); r.at25 = +a.full.toFixed(1);

@@ -94,6 +94,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    doors: [], dorN: 0, dorOpens: 0, dorIn: 0, dorSlams: 0, dorFalls: 0, dorHits: 0, dorKills: 0,   // Элита-привратница: her pairs of doors ({id, of: whose, ax, ay by the crowd, bx, by before the hero, t, k knocks but one, open, cd s till the next one in, n gone in}); such elites, pairs opened, foes gone through, slammed by the hero, by her fall, struck by a slam, felled by it
     husks: [], huskQ: [], matN: 0, matOpens: 0, matFelled: 0, matIn: 0, matFoot: 0, matBroke: 0, matBursts: 0, matHits: 0, matKills: 0,   // Элита-матрёшка: her empty shells lying about ({id, x, y, lv, t, of, xp, who}) and those about to burst ({x, y, lv, t, how}); elites, shells opened, felled for good, foes who climbed in, shells trodden on, broken off a foe, bursts, foes struck and felled by splinters
     toyBreaks: 0, toyRuns: 0, toyHits: 0, toyKills: 0,   // Заводная элита: springs broken, runs of the whirl, foes it struck and felled
     waves: [], yokeA: 0, yokeB: 0, yokeTurn: 0, yokeCd: 0, yokeDrinkT: 0, yokeAtA: -1e9, yokeAtB: -1e9, yokeN: 0, yokeHits: 0, yokeKills: 0, yokeBest: 0, yokeDrinks: 0, yokeHeal: 0,   // Коромысло: waves running, crystals in the pail of dead water and of living, whose turn it is, s each rests yet, when each was last tipped, waves sent, foes struck, felled, most by one, times it healed him, health
@@ -551,6 +552,7 @@ function stepGame(s, dt, input) {
   propSystem(s, dt);
   if (s.charms.length) charmSystem(s, dt);
   if (s.gyres.length) gyreSystem(s, dt);
+  if (s.doors.length && !(s.freezeT > 0)) doorsSystem(s, dt);   // Элита-привратница: her two doors
   if (s.husks.length || s.huskQ.length) matrySystem(s, dt);   // Элита-матрёшка: her empty shells
   altarSystem(s, dt);
   omenSystem(s, dt);
@@ -886,7 +888,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net && !o.pile
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -907,6 +909,7 @@ function makeElite(s, e, force) {
   if (id === 'swap') { e.swapCd = T.first; e.swapT = 0; e.swapFly = false; }
   if (id === 'toy') { e.toySt = 'rest'; e.toyT = T.first; e.toyA = 0; e.toyB = 0; e.toyOn = false; e.toyKey = 0; e.toyLeg = 0; e.toyUx = 0; e.toyUy = 0; e.toyEnd = -1e9; }
   if (id === 'matry') { e.matN = T.n; e.matHp = e.maxHp; e.matR = e.r; e.matSp = e.speed; e.matDmg = e.dmg; e.matT = 0; e.matX = e.matY = e.matTx = e.matTy = 0; matryDress(e, T); s.matN++; }
+  if (id === 'door') { e.dorCd = T.first; e.dorK = 0; e.dorId = 0; s.dorN++; }
   if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
   return e;
@@ -1175,6 +1178,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'tabor') taborStep(s, e, T, dt);
   else if (e.trait === 'swap') swapStep(s, e, T, dt);
   else if (e.trait === 'toy') toyStep(s, e, T, dt);
+  else if (e.trait === 'door') doorStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -1614,6 +1618,115 @@ function matryFall(s, e) {   // the last of her: every shell of hers goes, one a
   for (const o of s.enemies) if (!o.dead && o.huskHp > 0 && o.huskOf === e.id) huskOff(s, o, T.fuse * ++n);
   if (s.husks.some(k => k.gone)) { for (const o of s.enemies) if (o.huskTo > 0 && s.husks.some(k => k.gone && k.id === o.huskTo)) o.huskTo = 0; s.husks = s.husks.filter(k => !k.gone); }
 }
+// Элита-привратница. She stands and knocks (e.dorK s left); her pair of doors (s.doors) keeps its own time. Scared off, stunned or
+// sunk before the third knock, she loses it: the chalk fades
+function doorStep(s, e, T, dt) {
+  const h = s.hero, busy = e.fearT > 0 || !!e.lost || e.under || !!e.blink || e.dazeT > 0 || e.trapT > 0;
+  if (e.dorK > 0) {
+    if (!busy) { e.dorK = Math.max(0, e.dorK - dt); return; }
+    const k = s.doors.find(q => q.id === e.dorId);
+    e.dorK = 0; e.dorId = 0; e.dorCd = T.every / 2;
+    if (k && !k.open) { s.doors = s.doors.filter(q => q !== k); doorFade(s, k); }
+    return;
+  }
+  if (e.dorId) { if (s.doors.some(q => q.id === e.dorId)) return; e.dorId = 0; e.dorCd = T.every; }
+  if ((e.dorCd -= dt) > 0) return;
+  const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+  let n = 0; forEnemiesNear(s, e.x, e.y, T.call, o => { if (doorFit(o)) n++; });
+  if (busy || e.state || h.hp <= 0 || h.fly || s.over || d < T.near || d > T.far || n < T.min) { e.dorCd = T.retry; return; }
+  let ax = e.x, ay = e.y, best = -1;   // by her, where the crowd is thickest
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2, x = e.x + Math.cos(a) * T.beside, y = e.y + Math.sin(a) * T.beside; let m = 0;
+    forEnemiesNear(s, x, y, 45, o => { if (doorFit(o)) m++; });
+    if (m > best) { best = m; ax = x; ay = y; }
+  }
+  const id = s.nextId++, a = (h.moving ? Math.atan2(h.dirY, h.dirX) : Math.atan2(dy, dx)) + (id % 2 ? T.side : -T.side), wx = s.view.w / 2 - T.edge[0], wy = s.view.h / 2 - T.edge[1];
+  const bx = h.x + Math.max(-wx, Math.min(wx, Math.cos(a) * T.ahead)), by = h.y + Math.max(-wy, Math.min(wy, Math.sin(a) * T.ahead));
+  s.doors.push({ id, of: e.id, ax, ay, bx, by, t: 0, k: -1, open: false, cd: 0, n: 0 });
+  e.dorId = id; e.dorK = T.knock;
+}
+// who goes in: a plain walker in the open with nothing else on its mind
+const doorFit = o => huskFit(o) && !(o.huskTo > 0) && !(o.downT > 0);
+function doorsSystem(s, dt) {
+  const T = CONFIG.elite.traits.door, h = s.hero;
+  for (const k of s.doors.slice()) {
+    if (k.gone) continue;
+    k.t += dt;
+    if (k.t < T.knock) {
+      const n = Math.min(2, Math.floor(k.t / T.knock * 3));
+      if (n > k.k) { k.k = n; addFx(s, { type: 'doorknock', x: k.ax, y: k.ay, k: n, t: 0, life: 0.3 }); addFx(s, { type: 'doorknock', x: k.bx, y: k.by, k: n, t: 0, life: 0.3 }); s.events.push('doorknock' + n); }
+      continue;
+    }
+    if (!k.open) { k.open = true; s.dorOpens++; s.events.push('dooropen'); }
+    const u = k.t - T.knock, foot = h.y + CONFIG.bog.foot, R = h.r + T.touch;
+    if (u >= T.young && !h.fly && h.hp > 0 && (Math.hypot(k.ax - h.x, k.ay - foot) < R || Math.hypot(k.bx - h.x, k.by - foot) < R)) { s.dorSlams++; doorSlam(s, k); continue; }   // his hand
+    if (u >= T.open) { k.gone = true; doorFade(s, k); s.events.push('doorshut'); continue; }
+    k.cd -= dt;
+    let n = 0, o = null, bd = 1e9;
+    for (const q of s.enemies) {
+      if (q.dorTo !== k.id) continue;
+      const d = Math.hypot(q.x - k.ax, q.y - k.ay) - q.r;
+      if (!doorFit(q) || d > T.call * 1.5) { q.dorTo = 0; continue; }
+      n++; if (d < bd) { bd = d; o = q; }
+    }
+    if (o && k.cd <= 0 && bd < T.into) { doorIn(s, o, k); k.cd = T.gap; n--; }
+    if (k.n + n >= T.max) continue;
+    let c = null, cd = T.call;   // one more is called, the nearest to it
+    forEnemiesNear(s, k.ax, k.ay, T.call, q => { if (q.dorTo > 0 || !doorFit(q)) return; const d = Math.hypot(q.x - k.ax, q.y - k.ay); if (d < cd) { cd = d; c = q; } });
+    if (c) c.dorTo = k.id;
+  }
+  if (!s.doors.some(k => k.gone)) return;
+  for (const e of s.enemies) if (e.dorTo > 0 && s.doors.some(k => k.gone && k.id === e.dorTo)) e.dorTo = 0;
+  s.doors = s.doors.filter(k => !k.gone);
+}
+function doorWalk(s, e, vx, vy, spd) {
+  const k = s.doors.find(q => q.id === e.dorTo);
+  if (!k) { e.dorTo = 0; return [vx, vy]; }
+  const dx = k.ax - e.x, dy = k.ay - e.y, d = Math.hypot(dx, dy) || 1, v = spd * CONFIG.elite.traits.door.rush;
+  e.cdx = dx / d; e.cdy = dy / d;
+  return [dx / d * v, dy / d * v];
+}
+function doorIn(s, o, k) {   // over the threshold
+  o.dorTo = 0; o.dorT = CONFIG.elite.traits.door.pass; o.dorAt = k.id; o.dorX = k.bx; o.dorY = k.by; o.under = true; o.kbx = o.kby = 0;
+  k.n++; s.dorIn++;
+  addFx(s, { type: 'doorgo', x: k.ax, y: k.ay, sprite: ENEMIES[o.type].sprite, k: 0, t: 0, life: 0.25 });
+  s.events.push('doorin');
+}
+function doorPass(s, e, dt) {
+  if ((e.dorT -= dt) > 0) return;
+  const h = s.hero, T = CONFIG.elite.traits.door, dx = h.x - e.dorX, dy = h.y - e.dorY, d = Math.hypot(dx, dy) || 1;
+  doorOut(s, e, e.dorX + (e.id % 3 - 1) * 4, e.dorY + 3);
+  e.kbx = dx / d * T.push; e.kby = dy / d * T.push;
+  addFx(s, { type: 'doorgo', x: e.dorX, y: e.dorY, sprite: ENEMIES[e.type].sprite, k: 1, t: 0, life: 0.25 });
+  s.events.push('doorout');
+}
+function doorOut(s, e, x, y) { e.dorT = 0; e.dorAt = 0; e.under = false; e.x = x; e.y = y; }
+function doorFade(s, k) { for (let i = 0; i < 2; i++) addFx(s, { type: 'doorfade', x: i ? k.bx : k.ax, y: i ? k.by : k.ay, k: i, n: k.open ? 1 : 0, t: 0, life: 0.4 }); }
+function doorSlam(s, k) {   // both at once, with a bang
+  const T = CONFIG.elite.traits.door, src = s.dmgSrc, k0 = s.kills, hit = [], own = s.enemies.find(q => q.id === k.of && !q.dead);
+  k.gone = true; s.dmgSrc = null;
+  for (const o of s.enemies) if (o.dorT > 0 && o.dorAt === k.id) doorOut(s, o, k.ax + (o.id % 3 - 1) * 5, k.ay + 4);   // whoever was between them
+  for (let i = 0; i < 2; i++) {
+    const x = i ? k.bx : k.ax, y = i ? k.by : k.ay;
+    for (const o of s.enemies) if (toyHits(o) && !(o.huskHp > 0) && Math.hypot(o.x - x, o.y - y) < T.bang + o.r && !hit.some(q => q.o === o)) hit.push({ o, x, y });
+    addFx(s, { type: 'doorbang', x, y, k: i, r: T.bang, seed: (k.id * 7 + i * 31) % 97, t: 0, life: 0.6 });
+  }
+  if (own && !own.under && Math.hypot(own.x - k.ax, own.y - k.ay) < T.bang + own.r) hit.push({ o: own, x: k.ax, y: k.ay });
+  for (const { o, x, y } of hit) {
+    if (o.dead) continue;
+    const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1;
+    if (o !== own) s.dorHits++;
+    o.dazeT = Math.max(o.dazeT || 0, T.daze);
+    damageEnemy(s, o, o === own ? o.maxHp * T.own : Math.max(T.dmg, o.maxHp * T.foe), dx / d, dy / d, o === own ? 0 : T.kb);
+  }
+  s.dmgSrc = src; s.dorKills += s.kills - k0;
+  s.events.push('doorslam');
+}
+function doorFall(s, e) {   // the last thing she does: her open doors slam; chalk just fades
+  const k = s.doors.find(q => q.of === e.id && !q.gone);
+  if (!k) return;
+  if (k.open) { s.dorFalls++; doorSlam(s, k); } else { k.gone = true; doorFade(s, k); }
+}
 // Элита-пиявка: while the hero stands in its ring (and it is in the open: not under the ground, not sunk in a shadow, not
 // scared off, not dead) it drinks the crystals he has gathered toward his next level, `rate` × the level's need a second,
 // never more than he has; e.sipIn says it drank this step (its stream, the green-blue fill of the bar), e.sipXp what it holds
@@ -2051,6 +2164,7 @@ function enemySystem(s, dt) {
     if (e.dead) continue;
     if (e.sleep) { mimicSleep(s, e); continue; }   // a lantern like any other, as far as anyone can tell
     if (e.matT > 0 && !(s.freezeT > 0)) { matryLeap(s, e, dt); continue; }   // Элита-матрёшка: leaping out of her shell
+    if (e.dorT > 0 && !(s.freezeT > 0)) { doorPass(s, e, dt); continue; }   // Элита-привратница: between her two doors
     if (e.illusion) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
     if (e.hurl) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
     if (e.lasso) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
@@ -2101,7 +2215,7 @@ function enemySystem(s, dt) {
     if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
     else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
     else if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.dorK > 0 || e.lshadeT > 0 || e.swimT > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -2169,6 +2283,8 @@ function enemySystem(s, dt) {
       [vx, vy] = s.hatT > 0 && e.hatN === s.hatN ? hatRush(s, e, spd) : murkWander(s, e, dt, spd);   // (or under Шапка-невидимка)
     } else if (e.huskTo > 0 || e.huskHp > 0) {   // Элита-матрёшка: after an empty shell, or in one
       [vx, vy] = huskWalk(s, e, vx, vy, spd);
+    } else if (e.dorTo > 0) {   // Элита-привратница: making for her door
+      [vx, vy] = doorWalk(s, e, vx, vy, spd);
     } else if (def.moth) {
       [vx, vy] = mothAct(s, e, dt, dx, dy, d, spd);
       if (e.dead) continue;
@@ -8333,6 +8449,7 @@ function killEnemy(s, e) {
     s.events.push(e.boss ? 'bossdown' : 'elitedown');
     if (e.elite && !e.boss && hasOmen(s, 'hunt')) huntTrophy(s, e);
     if (e.trait === 'glutton' && e.meals > 0) gluttonSpill(s, e);   // Ненасытная элита: what it swallowed spills out
+    if (e.trait === 'door') doorFall(s, e);   // Элита-привратница: her doors slam after her
     if (e.trait === 'matry') matryFall(s, e);   // Элита-матрёшка: the last of her
     if (e.trait === 'tabor') taborFall(s, e);   // Элита с бубном: the crowd loses the time
     if (e.trait === 'leech' && e.sipXp > 0) leechSpill(s, e);   // Элита-пиявка: what it drank spills out, and more
@@ -14136,6 +14253,7 @@ function loadRun(json) {
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
   for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+  s.doors = s.doors || []; for (const k of ['dorN', 'dorOpens', 'dorIn', 'dorSlams', 'dorFalls', 'dorHits', 'dorKills']) s[k] = s[k] || 0;   // saves before Элита-привратница
   s.husks = s.husks || []; s.huskQ = s.huskQ || []; for (const k of ['matN', 'matOpens', 'matFelled', 'matIn', 'matFoot', 'matBroke', 'matBursts', 'matHits', 'matKills']) s[k] = s[k] || 0;   // saves before Элита-матрёшка (C313)
   for (const k of ['toyBreaks', 'toyRuns', 'toyHits', 'toyKills']) s[k] = s[k] || 0;   // saves before Заводная элита (C304)
   s.swap = s.swap || null; s.swapAt = s.swapAt ?? -1e9; for (const k of ['swaps', 'swapSnaps', 'swapCrowd', 'swapHurts']) s[k] = s[k] || 0;   // saves before Элита-подменыш (C295)
