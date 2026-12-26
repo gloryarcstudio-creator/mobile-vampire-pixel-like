@@ -3841,6 +3841,7 @@ namespace Twilight.Core
         public EnemyDefSnare snare;
         public EnemyDefLob lob;
         public EnemyDefElk elk;
+        public EnemyDefKnife knife;
         public double pack = double.NaN;
         public bool @float;
         public EnemyDefFrost frost;
@@ -4015,6 +4016,57 @@ namespace Twilight.Core
         public double elite = double.NaN;
         public double boss = double.NaN;
         public double kb = double.NaN;
+    }
+
+    public sealed partial class EnemyDefKnife
+    {
+        public double max = double.NaN;
+        public double gap = double.NaN;
+        public double near = double.NaN;
+        public double first = double.NaN;
+        public double off = double.NaN;
+        public double stick = double.NaN;
+        public double at = double.NaN;
+        public double flip = double.NaN;
+        public double fur = double.NaN;
+        public double run = double.NaN;
+        public double bite = double.NaN;
+        public double r = double.NaN;
+        public EnemyDefKnifeSpring spring;
+        public double lie = double.NaN;
+        public double up = double.NaN;
+        public double rise = double.NaN;
+        public double most = double.NaN;
+        public double dur = double.NaN;
+        public double far = double.NaN;
+        public double back = double.NaN;
+        public double again = double.NaN;
+        public double fade = double.NaN;
+        public double grab = double.NaN;
+        public double fly = double.NaN;
+        public double wide = double.NaN;
+        public double boom = double.NaN;
+        public double cut = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double gems = double.NaN;
+        public double gem = double.NaN;
+    }
+
+    public sealed partial class EnemyDefKnifeSpring
+    {
+        public double near = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double crouch = double.NaN;
+        public double lead = double.NaN;
+        public double speed = double.NaN;
+        public double over = double.NaN;
+        public double far = double.NaN;
+        public double rest = double.NaN;
+        public double bite = double.NaN;
     }
 
     public sealed partial class EnemyDefFrost

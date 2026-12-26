@@ -85,7 +85,7 @@ namespace Twilight.Core
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
                 // enemies left far behind wrap around to the front
-                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && !(T(ENEMIES[e.type].stove) && T(e.state)) && (Abs(dx) > farX || Abs(dy) > farY))
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && !(T(ENEMIES[e.type].stove) && T(e.state)) && !(T(ENEMIES[e.type].knife) && T(e.state)) && (Abs(dx) > farX || Abs(dy) > farY))
                 {   // (a statue head stays put)
                     e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
                     dx = h.x - e.x; dy = h.y - e.y;
@@ -158,6 +158,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.elk) && T(e.state)) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rank) && T(e.state)) { e.state = null; e.ckA = 0; e.rankCd = def.rank.every; }   // a stone tower scared off, lost or charmed leaves its line
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.stove) && T(e.state) && e.state != "stovefull") { e.state = null; e.stoveCd = def.stove.every; }   // a stove scared off, lost or charmed shuts her door (choking, she has other cares)
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.knife) && T(e.state) && e.state != "vlkflip") { if (e.state == "vlkstick") vlkDrop(s, e); e.state = null; e.vlkCd = 2; }   // Волкодлак scared off, lost or charmed forgets the knife (or his spring)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.mime) && T(e.state)) { e.state = null; e.mimeCd = def.mime.every; }   // a crystal dancer scared off, lost or charmed forgets the dance
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.toss) && e.state == "wind") { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rides) && T(e.state)) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
@@ -251,6 +252,7 @@ namespace Twilight.Core
                     (vx, vy) = stoveAct(s, e, dt, dx, dy, d, spd);
                     if (e.dead) continue;   // burst
                 }
+                else if (T(def.knife)) (vx, vy) = vlkAct(s, e, dt, dx, dy, d, vx, vy, slow);
                 else if (T(def.siege)) (vx, vy) = arbalistAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.lens)) (vx, vy) = lensmanAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.jet)) (vx, vy) = bellowsAct(s, e, dt, dx, dy, d, spd);
@@ -446,12 +448,13 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure != null && lure.brawl) && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+                else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure != null && lure.brawl) && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && !(T(def.knife) && (e.state == "vlkup" || e.state == "vlkback")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run
                     var spring = e.state == "ringrush";   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
-                    if (hurtHero(s, leap ? e.dmg * def.prowl.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES["shewolf"].howl.bite : e.rollV > 0 ? e.dmg * CONFIG.giant.bite : e.rileT > 0 ? e.dmg * CONFIG.giant.madBite : e.dmg, spring ? "shewolf" : e.type))
+                    var pounce = e.state == "vlkspring";   // Волкодлак: and a wolf's own
+                    if (hurtHero(s, leap ? e.dmg * def.prowl.bite : pounce ? e.dmg * def.knife.spring.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES["shewolf"].howl.bite : e.rollV > 0 ? e.dmg * CONFIG.giant.bite : e.rileT > 0 ? e.dmg * CONFIG.giant.madBite : e.dmg, spring ? "shewolf" : e.type))
                     {
                         if (spring) { s.packBites++; s.events.Add("packbite"); }
                         if (T(def.skate)) s.skateBites++;
@@ -461,8 +464,10 @@ namespace Twilight.Core
                         if (T(def.gaggle)) { s.gooseBites++; s.events.Add("goosebite"); }
                         if (T(def.gaze)) s.crowBites++;
                         if (leap) { s.leopardHits++; s.events.Add("leopardhit"); }
+                        if (pounce) { s.vlkBites++; s.events.Add("vlkbite"); }
                     }
                     if (leap) { e.state = "rest"; e.stateT = def.prowl.rest; }
+                    if (pounce) { e.state = "vlkrest"; e.stateT = def.knife.spring.rest; }
                     if (e.state == "dive") s.diveHits = Or(s.diveHits, 0) + 1;   // Пустынный гриф: counted for the balance runs and «Песчаный вихрь»
                 }
             }

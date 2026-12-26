@@ -257,6 +257,7 @@ namespace Twilight.Core
             if (s.stats.hat > 0 || s.hatT > 0) hatSystem(s, dt);   // Шапка-невидимка
             double fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
             enemySystem(s, fdt);
+            if (s.knives.Count > 0) vlkSystem(s, dt);   // Волкодлак: the stumps, the knife in one or on its way
             if (s.shackle != null) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
             if (s.chalk != null) chalkSystem(s, dt);
             if (s.mill != null || s.t >= s.millT) millSystem(s, dt);

@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static bool blnable(EnemyDef d) => hurlerable(d) && !(T(d.rides) || T(d.rank) || T(d.stove) || T(d.mime) || T(d.gaggle) || T(d.plague));   // Надутая элита: a walker with a skin to stretch
+        static bool blnable(EnemyDef d) => hurlerable(d) && !(T(d.rides) || T(d.rank) || T(d.stove) || T(d.mime) || T(d.gaggle) || T(d.plague) || T(d.knife));   // Надутая элита: a walker with a skin to stretch
         // Надутая элита. e.blnK 0 … 1: how much air is in her (her size e.r, from e.blnR, and her slowness go by it). e.blnSt: "" as a rule; "ball" taut, waiting
         // for the hero's foot; "kick" flying along e.blnUx, e.blnUy; "aim" and "zip": nobody kicked her, she darts at him, e.blnLeg darts so far. e.blnT: s left
         // in that; e.blnAt when she was last struck; till e.blnFlat she lies flat and takes no air

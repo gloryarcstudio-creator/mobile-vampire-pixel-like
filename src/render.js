@@ -288,7 +288,7 @@ function createRenderer(canvas) {
   // A beaten foe bursts into chunks of its own sprite: they fly out, bounce and settle, then fade. Each kind leaves
   // a mark on the ground for a few seconds: bones, a splat, a scorch, frost or a small stain. Spirits rise and thin
   // away instead of breaking. Lanterns and altar stones break into chunks and leave nothing.
-  const DEATH_KIND = { skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
+  const DEATH_KIND = { vlkwolf: 'stain', skeleton: 'bones', slime: 'splat', ooze: 'splat', mudling: 'splat', toad: 'splat', kikimora: 'splat',
     wraith: 'spirit', wisp: 'spirit', dusklord: 'spirit', cinder: 'scorch', beetle: 'scorch', brooder: 'scorch', emberEgg: 'scorch', bloater: 'scorch', imp: 'scorch', ashgolem: 'scorch',
     frostling: 'frost', icegolem: 'frost', archer: 'bones', bannerman: 'bones', convict: 'bones', armored: 'rust', irongolem: 'rust', necro: 'bones', worm: 'scorch', yeti: 'frost', miner: 'bones', shardling: 'frost', gemeater: 'frost', gemeater2: 'frost', gemeater3: 'frost', crystalgolem: 'frost', ringer: 'frost', mime: 'frost', shieldman: 'frost', frostwitch: 'frost', shieldmanCracked: 'frost', shieldmanBare: 'frost', castle: 'rubble', stove: 'rubble', sandling: 'sand', blower: 'sand', sandgolem: 'sand' };
   const chunkCache = {};
@@ -3378,6 +3378,124 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Волкодлак (ENEMIES.volkodlak.knife). Which picture he is in, and which frame of it
+  const VLK_POSE = { vlkstick: 'vlkstick', vlkflip: 'vlkflip', vlkcrouch: 'vlkcrouch', vlkspring: 'vlkleap', vlkup: 'vlkup', vlkback: 'vlkkneel' };
+  const vlkPose = a => VLK_POSE[a.state] || (a.vlk ? 'vlkwolf' : 'volkodlak');
+  function vlkFrame(a, ice, t, fr) {
+    const K = ENEMIES[a.type].knife, st = a.state;
+    if (st === 'vlkstick') return a.stateT > K.stick * 0.62 ? 0 : a.stateT > K.stick * 0.5 ? 1 : 2;
+    if (st === 'vlkflip') return Math.min(7, Math.floor((1 - a.stateT / K.flip) * 8));
+    if (st === 'vlkcrouch') return ice ? 0 : Math.floor(t * 9) % 2;
+    if (st === 'vlkup') return a.stateT < K.rise * 0.5 ? 1 : 0;
+    if (st) return 0;
+    return ice ? 0 : a.vlk ? Math.floor(t * 9 + a.phase) % 4 : fr;
+  }
+  function vlkLift(a) {   // over the stump, or in the spring
+    const K = ENEMIES[a.type].knife;
+    if (a.state === 'vlkflip') return Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - a.stateT / K.flip))) * 26);
+    if (a.state === 'vlkspring') return Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - a.stateT * K.spring.speed / a.vlkL))) * 9);
+    return 0;
+  }
+  // on the ground: the way the knife will fly, brighter with him near the stump; the prints a crouching wolf has its eyes on
+  function vlkGround(s, X, Y) {
+    const h = s.hero, foot = CONFIG.bog.foot;
+    for (const k of s.knives) {
+      if (k.st !== 'in') continue;
+      const e = k.lie > 0 ? null : s.enemies.find(o => o.id === k.of && !o.dead); if (!e && !(k.lie > 0)) continue;
+      const ex = e ? e.x : k.bx, ey = (e ? e.y : k.by) + foot, dx = ex - k.x, dy = ey - k.y, D = Math.hypot(dx, dy), near = Math.max(0, Math.min(1, 1.5 - Math.hypot(h.x - k.x, h.y + foot - k.y) / 60));
+      if (D < 16) continue;
+      const ux = dx / D, uy = dy / D, run = s.t * 26 % 8;
+      for (let q = 13 + run; q < D - 8; q += 8) {
+        const x = X(k.x + ux * q), y = Y(k.y + uy * q); if (x < -6 || y < -6 || x > W + 6 || y > H + 6) continue;
+        l.globalAlpha = 0.4 + 0.6 * near;
+        l.fillStyle = '#1c0a10'; for (let i = -4; i <= 4; i++) l.fillRect(Math.round(x + ux * i), Math.round(y + uy * i) + 1, 2, 2);
+        for (let i = -4; i <= 4; i++) { l.fillStyle = i > 1 ? '#fff0c0' : i > -2 ? '#ffb070' : '#ff6a4a'; l.fillRect(Math.round(x + ux * i), Math.round(y + uy * i), 2, 1); }
+        l.fillStyle = '#fff0c0'; for (const o of [-1, 1]) l.fillRect(Math.round(x + ux * 2.4 - uy * o * 2.4), Math.round(y + uy * 2.4 + ux * o * 2.4), 1, 1);   // a barb each side: which way
+      }
+      l.globalAlpha = 1;
+    }
+    for (const e of s.enemies) {
+      if (e.dead || e.state !== 'vlkcrouch' || s.freezeT > 0) continue;
+      const P = ENEMIES[e.type].knife.spring, p = Math.min(1, 1 - e.stateT / P.crouch), L = e.vlkL * Math.min(1, p * 1.4), fy = e.y + e.r;
+      let i = 0;
+      for (let q = 12; q < L; q += 7) {   // left, right: a pad and three claws
+        const g = i++ % 2 ? 2.2 : -2.2, x = Math.round(X(e.x + e.cdx * q - e.cdy * g)), y = Math.round(Y(fy + e.cdy * q + e.cdx * g));
+        if (x < -6 || y < -6 || x > W + 6 || y > H + 6) continue;
+        l.fillStyle = 'rgba(20,6,12,0.75)'; l.fillRect(x - 2, y, 5, 4);
+        l.fillStyle = p > 0.6 ? '#ff5a3a' : '#ffa06a'; l.fillRect(x - 1, y, 3, 2);
+        for (const o of [-2, 0, 2]) l.fillRect(x + Math.round(e.cdx * 4 - e.cdy * o), y + Math.round(e.cdy * 3 + e.cdx * o * 0.7), 1, 1);
+      }
+    }
+  }
+  function vlkStump(s, k, X, Y) {   // the stump, and the knife in it with a ring round it to step into
+    const x = Math.round(X(k.x)), y = Math.round(Y(k.y)), gone = k.st === 'gone' ? Math.min(1, k.t / ENEMIES.volkodlak.knife.fade) : 0, up = k.st === 'grow' ? Math.min(1, k.t / 0.3) : 1, sink = Math.round((1 - up) * 20 + gone * 14);
+    if (x < -30 || y < -40 || x > W + 30 || y > H + 30) return;
+    pxEllipse(l, x, y + 1, 13, 4, `rgba(12,8,18,${(0.4 * (1 - gone)).toFixed(2)})`);
+    if (k.st === 'in') {
+      const R = Math.round(ENEMIES.volkodlak.knife.grab * PPU), q = 0.5 + 0.5 * Math.sin(s.t * 5);
+      l.strokeStyle = 'rgba(30,8,14,0.5)'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + 1, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(255,190,96,${(0.6 + 0.35 * q).toFixed(2)})`; l.setLineDash([4, 3]); l.lineDashOffset = -s.t * 10; l.beginPath(); l.ellipse(x, y, R, R * 0.45, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+    }
+    l.save(); l.beginPath(); l.rect(x - 18, y - 50, 36, 56); l.clip();
+    const sh = k.st === 'grow' && up < 1 ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : k.st === 'in' && k.t < 0.22 ? (Math.floor(s.t * 45) % 2 ? 1 : 0) : 0;
+    spr('vlkstump', 0, x + sh, y - 6 + sink, false, false, gone > 0 ? 1 - gone : undefined);
+    l.restore();
+    if (up < 1 || gone > 0) for (let i = 0; i < 10; i++) { const q = gone > 0 ? gone : up, a = i * 0.63 + k.id; l.globalAlpha = (1 - q) * 0.9; l.fillStyle = ['#7a5630', '#4f8f3a', '#40261a'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * (8 + q * 14)), Math.round(y - 2 + Math.sin(a) * 5 - Math.sin(q * Math.PI) * 9), 2, 2); }
+    l.globalAlpha = 1;
+    if (k.st !== 'in') return;
+    const hum = k.t < 0.5 ? Math.round(Math.sin(k.t * 70) * 1.6 * (1 - k.t / 0.5)) : k.lie > 0 && k.lie < 0.7 ? (Math.floor(s.t * 36) % 2 ? 1 : 0) : 0;
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 17, 15, 'rgba(255,170,80,A)', 0.2 + 0.08 * Math.sin(s.t * 5)); l.globalCompositeOperation = 'source-over';
+    spr('vlkknife', 0, x + hum, y - 18);
+    const g = (s.t * 0.8 + k.id * 0.3) % 1;
+    if (g < 0.24) { const c = Math.round(Math.sin(g / 0.24 * Math.PI) * 4); l.fillStyle = '#ffffff'; l.fillRect(x + hum - c, y - 19, c * 2 + 1, 1); l.fillRect(x + hum, y - 19 - c, 1, c * 2 + 1); }
+  }
+  function vlkBody(s, k, X, Y) {   // down, but not for good: breathing; over it how many times it can still get up
+    const K = ENEMIES.volkodlak.knife, x = Math.round(X(k.bx)), y = Math.round(Y(k.by)), wake = k.lie < 0.6;
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
+    pxEllipse(l, x, y + 12, 17, 4, 'rgba(12,8,18,0.38)');
+    spr('vlklie', Math.floor(s.t * (wake ? 9 : 1.6)) % 2, x + (wake && Math.floor(s.t * 30) % 2 ? 1 : 0), y, k.flip);
+    if (wake) { const ex = x + (k.flip ? -11 : 11); l.globalCompositeOperation = 'lighter'; glow(ex, y + 8, 9, 'rgba(255,190,60,A)', 0.6 * (1 - k.lie / 0.6)); l.globalCompositeOperation = 'source-over'; l.fillStyle = '#ffd23a'; l.fillRect(ex, y + 8, 2, 1); }
+    for (let i = 0; i < K.most; i++) { const px = x - K.most * 3 + 1 + i * 6, py = y - 8; l.fillStyle = '#1c0a12'; l.fillRect(px - 1, py - 1, 6, 5); l.fillStyle = i < K.most - k.falls + 1 ? '#ffb24a' : '#5a3a44'; l.fillRect(px, py, 1, 3); l.fillRect(px + 3, py, 1, 3); l.fillRect(px, py + 1, 4, 2); }   // little wolf's ears, one for each time
+  }
+  function vlkAir(s, X, Y) {   // the knife on its way, a streak of light behind it
+    for (const k of s.knives) {
+      if (k.st !== 'fly') continue;
+      const dx = k.tx - k.kx, dy = k.ty - k.ky, D = Math.hypot(dx, dy) || 1, ux = dx / D, uy = dy / D, x = X(k.kx), y = Y(k.ky) - 4, L = Math.min(44, k.t * ENEMIES.volkodlak.knife.fly * PPU);
+      l.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < L; i += 5) glow(x - ux * i, y - uy * i, 9 * (1 - i / 60), 'rgba(255,180,90,A)', 0.4 * (1 - i / L));
+      l.globalCompositeOperation = 'source-over';
+      for (const [o, c, w] of [[-2, '#ff7a4a', 0.7], [2, '#ff7a4a', 0.7], [-1, '#ffd98a', 0.9], [1, '#ffd98a', 0.9], [0, '#ffffff', 1]]) { l.fillStyle = c; for (let i = 6; i < L * w; i++) { l.globalAlpha = 0.95 * (1 - i / (L * w)); l.fillRect(Math.round(x - ux * i - uy * o), Math.round(y - uy * i + ux * o), 1, 1); } }
+      l.globalAlpha = 1;
+      spr('vlkblade', (Math.round(Math.atan2(uy, ux) / (Math.PI * 2) * 16) + 16) % 16, Math.round(x), Math.round(y));
+    }
+  }
+  function vlkTurnFx(f, X, Y) {   // fur (or, back again, dust) bursts off him
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y), wolf = f.n > 0;
+    l.globalAlpha = 1 - k; l.strokeStyle = wolf ? '#ff8a4a' : '#c8b8a0'; l.lineWidth = wolf ? 2 : 1; l.beginPath(); l.ellipse(x, y + 12, 10 + 30 * k, (10 + 30 * k) * 0.45, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < 16; i++) { const a = i * 0.79 + f.x, r = 6 + (14 + i % 5 * 4) * Math.sqrt(k), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.7 + k * k * 16 - 6; l.fillStyle = wolf ? ['#241f32', '#625a70', '#b82a30'][i % 3] : ['#8a7a6a', '#c8b8a0'][i % 2]; l.fillRect(Math.round(px), Math.round(py), 1 + i % 2, 2); }
+    l.globalAlpha = 1;
+  }
+  function vlkPullFx(f, X, Y) {   // his hand on it: a star of light over the stump
+    const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)) - 18, r = Math.round(26 * Math.sin(Math.min(1, k * 1.4) * Math.PI));
+    l.globalCompositeOperation = 'lighter'; glow(x, y, 34, 'rgba(255,200,110,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
+    l.globalAlpha = 1 - k; l.fillStyle = '#fff6d8'; l.fillRect(x - r, y, r * 2 + 1, 1); l.fillRect(x, y - r, 1, r * 2 + 1); l.fillStyle = '#ffffff'; l.fillRect(x - (r >> 1), y - 1, r + 1, 3); l.fillRect(x - 1, y - (r >> 1), 3, r + 1);
+    l.globalAlpha = 1;
+  }
+  function vlkCutFx(f, X, Y) {   // a bright slash along its way, longer the more it has struck
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y) - 2, ca = Math.cos(f.a), sa = Math.sin(f.a), R = 12 + Math.min(6, f.n) * 1.5;
+    l.globalAlpha = 1 - k;
+    for (let i = -R; i <= R; i++) { const w = (1 - Math.abs(i) / R) * 3 * (1 - k * 0.6), px = x + ca * i, py = y + sa * i; l.fillStyle = '#ff8a4a'; l.fillRect(Math.round(px), Math.round(py - w), 1, Math.max(1, Math.round(w * 2))); l.fillStyle = '#fffbe8'; l.fillRect(Math.round(px), Math.round(py - w * 0.4), 1, Math.max(1, Math.round(w))); }
+    for (let i = 0; i < 6; i++) { const a = f.a + (i - 2.5) * 0.5 + (i % 2 ? Math.PI : 0), r = 5 + 20 * k; l.fillStyle = i % 2 ? '#ffd98a' : '#e2574a'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r + 14 * k * k), 2, 2); }
+    l.globalAlpha = 1;
+  }
+  function vlkDownFx(f, X, Y) {   // it has found him: a cross of light, a ring, tufts of fur
+    const k = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), r = f.r * PPU * Math.min(1, 0.3 + 1.6 * k), q = Math.max(0, 1 - k * 2.2), c = Math.round(38 * q);
+    l.globalCompositeOperation = 'lighter'; glow(x, y, 46, 'rgba(255,170,90,A)', 0.8 * q); l.globalCompositeOperation = 'source-over';
+    l.globalAlpha = 1 - k; l.strokeStyle = '#ffd98a'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y + 4, r, r * 0.8, 0, 0, Math.PI * 2); l.stroke();
+    l.fillStyle = '#ffffff'; if (c > 0) { l.fillRect(x - c, y - 1, c * 2, 2); l.fillRect(x - 1, y - c, 2, c * 2); }
+    for (let i = 0; i < 18; i++) { const a = i * 0.71 + f.x, d = 6 + (18 + i % 4 * 6) * Math.sqrt(k); l.fillStyle = ['#241f32', '#625a70', '#978ea2', '#b82a30'][i % 4]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 4 + Math.sin(a) * d * 0.7 + 22 * k * k - 10 * k), 2, 2); }
+    l.globalAlpha = 1;
+  }
   // Передразница (ENEMIES.mime.mime). On the floor: the line she is his reflection across, brightest where he is, and a thread of
   // sparks from each of the two to it; it blushes red when he is about to step on it
   const MIME_HUE = ['#ffffff', '#ffd0e6', '#8ff0ff', '#ffd0e6'], MIME_CRACKS = [[-1, -6, 2, 3], [2, -2, -2, 3], [-3, 1, 2, 3], [1, 4, -2, 3], [-2, -3, -2, 4], [3, -7, -1, 4], [0, 0, 3, 4], [-3, 6, 2, 3]];
@@ -9266,6 +9384,7 @@ function createRenderer(canvas) {
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].rank && e.state) castleLane(s, e, X, Y);   // Каменная тура: the squares of her slide
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].stove && e.state) stoveGround(s, e, X, Y);   // Печь-погорелица: the draught
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, true);
+    if (s.knives.length) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mime && e.state) mimeLineOn(s, e, X, Y);   // Передразница: the line between them
 
     // the Dusk Lord fading into the dark: a pool of shadow gathers where he will step out, beside the hero
@@ -9813,6 +9932,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.map(e => ENEMIES[e.type].rides && (e.state === 'load' || e.state === 'off') ? { rugFlat: e, x: e.x, y: e.y - 16 } : e);   // Шальной ковёр spread on the ground: under those who hop on or off
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
+    for (const k of s.knives) { actors.push({ vlkS: k, x: k.x, y: k.y - CONFIG.bog.foot }); if (k.lie > 0) actors.push({ vlkB: k, x: k.bx, y: k.by }); }   // Волкодлак: his stump, and he himself while he lies
     if (s.fork && !s.over) actors.push({ forkS: s.fork, x: s.fork.x, y: s.fork.y - CONFIG.bog.foot });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
     if (s.sundew) { const k = s.sundew; actors.push({ dewS: k, x: k.x, y: k.y - CONFIG.bog.foot }, { dewH: k, x: k.x, y: 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
@@ -10283,6 +10403,8 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
         continue;
       }
+      if (a.vlkS) { vlkStump(s, a.vlkS, X, Y); continue; }   // Волкодлак
+      if (a.vlkB) { vlkBody(s, a.vlkB, X, Y); continue; }
       if (a.charmS) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
         const c = a.charmS, sx = X(c.x), sy = Y(c.y);
         if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 20) continue;
@@ -10437,7 +10559,7 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
         continue;
       }
-      const body = d.chain && !a.head ? d.chain.part : d.sprite;   // Жильный многоног: its parts behind the head
+      const body = d.chain && !a.head ? d.chain.part : d.knife ? vlkPose(a) : d.sprite;   // Жильный многоног: its parts behind the head
       const sz = SP[body][0];
       const ice = frozen && !a.boss;
       if (d.lord && a.state === 'arrive') { lordRise(s, a, d, sx, sy, sz); continue; }   // Явление: still rising out of the shadow
@@ -10540,6 +10662,7 @@ function createRenderer(canvas) {
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
+        + (d.knife && a.state && !ice ? vlkLift(a) : 0)   // Волкодлак: over the stump, or in his spring
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
         - (a.bkhT > s.t && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
@@ -10710,10 +10833,10 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = d.stove ? false : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
-      const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (d.stove && !ice && (a.state === 'stovebake' || a.state === 'stovefull') && Math.floor(s.t * 24) % 2 === 0) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
+      const flip = d.stove ? false : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (a.state === 'vlkcrouch' && !ice && a.stateT < d.knife.spring.crouch * 0.5) || (d.stove && !ice && (a.state === 'stovebake' || a.state === 'stovefull') && Math.floor(s.t * 24) % 2 === 0) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -11223,7 +11346,7 @@ function createRenderer(canvas) {
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
-        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) { if (s.hut || s.gate) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -11736,6 +11859,7 @@ function createRenderer(canvas) {
             if (e.state === 'stovefull') light(X(e.x), Y(e.y) + 9, K.boomR * PPU, 0.7);
             else if (open || e.state === 'stovetell') for (const q of [0.3, 0.55, 0.8]) light(X(e.x + Math.cos(e.face) * K.len * q), Y(e.y + Math.sin(e.face) * K.len * q) + 9, K.len * PPU * Math.tan(K.half) * q + 8, 0.6);
           }
+          else if (ed.knife) light(X(e.x), Y(e.y) - 3, e.vlk ? 24 : 15, e.vlk ? 0.6 : 0.4);   // Волкодлак: his eyes
           else if (ed.mime && (e.state === 'mime' || e.state === 'mimebow')) {   // Передразница: the crystal glows, and the line
             light(X(e.x), Y(e.y), 26, 0.7);
             const off = (h.x - e.mx) * e.mnx + (h.y - e.my) * e.mny; for (const u of [-46, -23, 0, 23, 46]) light(X(h.x - off * e.mnx - e.mny * u), Y(h.y - off * e.mny + e.mnx * u) + 10, 16, 0.5);
@@ -11750,6 +11874,10 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        for (const k of s.knives) {   // Волкодлак: the knife in the stump, or on its way; the one who lies
+          if (k.st === 'in') light(X(k.x), Y(k.y) - 14, 34, 0.8); else if (k.st === 'fly') light(X(k.kx), Y(k.ky) - 4, 40, 0.9); else light(X(k.x), Y(k.y) - 6, 20, 0.5);
+          if (k.lie > 0) light(X(k.bx), Y(k.by) + 6, 24, 0.5);
+        }
         for (const p of s.stoveAir) { const q = Math.min(1, p.t / p.life); light(X(p.x0 + (p.x - p.x0) * q), Y(p.y0 + (p.y - p.y0) * q) - Math.sin(q * Math.PI) * 30, 18, 0.7); if (p.k === 'coal') light(X(p.x), Y(p.y) + 8, 20, 0.6); }   // Печь-погорелица: coals and loaves on their way
         if (s.grief && s.grief.st !== 'neck' && !s.over) light(X(s.grief.x), Y(s.grief.y), 30, 0.6);   // «Горе верёвочкой»
         if (s.apart && !s.over) apartLights(s, X, Y, light);   // «Душа нараспашку»
@@ -11946,6 +12074,7 @@ function createRenderer(canvas) {
     if (s.smanBalls.length) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
     if (s.organ) orgAir(s, X, Y);   // Хрустальный орган: its notes
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
+    if (s.knives.length) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
     if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
@@ -13364,6 +13493,14 @@ function createRenderer(canvas) {
         stoveBurstFx(f, X, Y);
       } else if (f.type === 'stovecinder') {
         stoveCinderFx(f, X, Y);
+      } else if (f.type === 'vlkturn') {   // Волкодлак
+        vlkTurnFx(f, X, Y);
+      } else if (f.type === 'vlkpull') {
+        vlkPullFx(f, X, Y);
+      } else if (f.type === 'vlkcut') {
+        vlkCutFx(f, X, Y);
+      } else if (f.type === 'vlkdown') {
+        vlkDownFx(f, X, Y);
       } else if (f.type === 'mimecut') {   // Передразница
         mimeCutFx(f, X, Y);
       } else if (f.type === 'mimeburst') {
@@ -14961,6 +15098,7 @@ function createRenderer(canvas) {
     if (s.belt && s.belt.st === 'lie' && !s.over) edgeArrow(s.belt.x, s.belt.y, '#ffd54a', 30, WEAPONS[s.belt.w.id].icon, 1.1);   // «Дырявый пояс»: where the weapon lies
     if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);
     if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
+    if (!s.over) for (const k of s.knives) if (k.st === 'in') edgeArrow(k.x, k.y - 8, '#ffbe60', 30, 'vlkknife', 1.1);   // Волкодлак: where his knife is
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы
     if (s.fork && s.fork.got < 0 && !s.over) edgeArrow(s.fork.x, s.fork.y - 8, '#c8d0f0', 24);   // Распутье: where the stone stands

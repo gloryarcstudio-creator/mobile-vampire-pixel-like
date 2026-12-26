@@ -459,6 +459,7 @@ namespace Twilight.Core
                 bkhT = 1e9, bkh = null, bkhN = 0, bkhCuts = 0, bkhHits = 0, bkhKills = 0, bkhBest = 0, bkhGot = 0, bkhWhole = 0, bkhRich = 0, bkhLost = 0,   // Бархан
                 smanT = 1e9, sman = null, smanBalls = new List<SmanBall>(), smanN = 0, smanRolled = 0, smanUp = 0, smanBig = 0, smanLost = 0, smanShots = 0, smanYeti = 0, smanNudge = 0, smanThrows = 0, smanHits = 0, smanKills = 0, smanSpoilt = 0, smanBest = 0,   // Снеговик
                 drakeT = 1e9, drake = null, drakeN = 0, drakeTaken = 0, drakeLost = 0, drakeHatched = 0, drakeWarm = 0, drakeGulps = 0, drakeBlows = 0, drakeHits = 0, drakeKills = 0, drakeBest = 0, drakeSips = 0,
+                knives = new List<VlkKnife>(), knifeN = 0, vlkNext = 0, vlkSeen = 0, vlkTurns = 0, vlkLeaps = 0, vlkBites = 0, vlkFalls = 0, vlkPulls = 0, vlkCuts = 0, vlkKills = 0, vlkBest = 0, vlkLapsed = 0, vlkSpent = 0,
                 sawT = 1e9, saw = null, sawN = 0, sawFlips = 0, sawThrown = 0, sawHits = 0, sawKills = 0, sawBest = 0, sawRich = 0, sawLost = 0, sawBored = 0,
                 samT = 1e9, samovar = null, samN = 0, samCones = 0, samBoils = 0, samCold = 0, samHits = 0, samKills = 0, samBest = 0, samShots = 0, samTeas = 0, briskT = 0,
                 sundewT = 1e9, sundew = null, dewN = 0, dewEaten = 0, dewBites = 0, dewHits = 0, dewBlooms = 0, dewWithers = 0, dewXp = 0,

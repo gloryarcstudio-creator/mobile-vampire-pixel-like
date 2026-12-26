@@ -501,6 +501,8 @@ namespace Twilight.Core
         public double plagueN = double.NaN, plagueT = double.NaN, locNext = double.NaN, locLots = double.NaN, locStirs = double.NaN, locBreaks = double.NaN, locFlights = double.NaN, locHits = double.NaN, locBest = double.NaN, locFelled = double.NaN, locSwept = double.NaN, locHunts = double.NaN, locPecked = double.NaN;
         public Drake drake;
         public double drakeN = double.NaN, drakeTaken = double.NaN, drakeLost = double.NaN, drakeHatched = double.NaN, drakeWarm = double.NaN, drakeGulps = double.NaN, drakeBlows = double.NaN, drakeHits = double.NaN, drakeKills = double.NaN, drakeBest = double.NaN, drakeSips = double.NaN;
+        public List<VlkKnife> knives;   // Волкодлак (C343): the stumps with a knife in them, when the next may come; how many came, turned, sprang, bit, fell (to rise), knives pulled, foes struck by them and felled, the most by one, spells run out, wolves felled for good without it
+        public double knifeN = double.NaN, vlkNext = double.NaN, vlkSeen = double.NaN, vlkTurns = double.NaN, vlkLeaps = double.NaN, vlkBites = double.NaN, vlkFalls = double.NaN, vlkPulls = double.NaN, vlkCuts = double.NaN, vlkKills = double.NaN, vlkBest = double.NaN, vlkLapsed = double.NaN, vlkSpent = double.NaN;
         public double sawT = double.NaN;   // Подкидная доска (C342): the next, the one now, how many fell, times it was slammed, foes thrown, foes they came down on, felled, most thrown at once, chests, those that fell apart, foes who got tired of sitting
         public Seesaw saw;
         public double sawN = double.NaN, sawFlips = double.NaN, sawThrown = double.NaN, sawHits = double.NaN, sawKills = double.NaN, sawBest = double.NaN, sawRich = double.NaN, sawLost = double.NaN, sawBored = double.NaN;
@@ -1257,6 +1259,7 @@ namespace Twilight.Core
         public double hurlId = double.NaN;
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
+        public double vlk = double.NaN, vlkK = double.NaN, vlkCd = double.NaN, vlkL = double.NaN, vlkHit = double.NaN;   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring; …the last knife that struck this one
         public double sawI = double.NaN, sawW = double.NaN, sawAt = double.NaN, sawNo = double.NaN;   // Подкидная доска: its seat + 1, how long it has sat, when it last did, till when it won't come back
         public SawFly sawFly;                              // …thrown off it: in the air
         public double backCd = double.NaN;                 // Возвратная элита: the next step back, turning its glass, its own clock
@@ -1748,6 +1751,16 @@ namespace Twilight.Core
         public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
         public string st;
         public double stT = double.NaN, heat = double.NaN, fires = double.NaN, part = double.NaN, face = double.NaN, aim = double.NaN, a = double.NaN, blow = double.NaN, cd = double.NaN, tick = double.NaN, sip = double.NaN, hits = double.NaN, kills = double.NaN, seed = double.NaN;
+    }
+    // s.knives (Волкодлак): the stump at x, y, the knife of the foe `of`: `st` grow, in, fly, gone; `falls` how often the wolf went down; `lie` > 0: it lies at
+    // bx, by for so long yet; kx, ky the knife on its way to tx, ty, `n` struck so far
+    public sealed partial class VlkKnife
+    {
+        public double id = double.NaN, of = double.NaN, x = double.NaN, y = double.NaN;
+        public string st;
+        public double t = double.NaN, age = double.NaN, falls = double.NaN, lie = double.NaN, bx = double.NaN, by = double.NaN;
+        public bool flip;
+        public double kx = double.NaN, ky = double.NaN, tx = double.NaN, ty = double.NaN, n = double.NaN;
     }
     // s.saw (Подкидная доска): `st` up, gone; `side` which end is down (1 the right one), `sl` s since it was last slammed, `pow` how hard, `was` how many
     // flew then; `seat` the ids of those who sit; `on` how many; `bait` what draws them. e.sawFly: from where to where, how long, how hard, how many eighths it turns

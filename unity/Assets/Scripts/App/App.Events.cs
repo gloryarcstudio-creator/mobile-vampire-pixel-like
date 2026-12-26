@@ -243,6 +243,7 @@ namespace Twilight.App
             ["castleset"] = ("castle", 0.1),
             ["stoveopen"] = ("stove", 0.2),
             ["mimebow"] = ("mime", 0.2),
+            ["vlkhowl"] = ("volkodlak", 0.4),
             ["whirlup"] = ("convict", 0.1),
             ["siegeaim"] = ("arbalist", 0.1),
             ["sunlit"] = ("lensman", 0.1),

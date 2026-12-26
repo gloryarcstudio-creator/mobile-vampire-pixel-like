@@ -2222,6 +2222,19 @@ const ENEMIES = {
   // the next one comes into the wood no sooner than `gap` s after the last
   elk:      { name: 'Сохатый',          sprite: 'elk',      hp: 400, speed: 14, dmg: 14, r: 9,  xp: 20, from: 300, weight: 0.5,
               elk: { max: 1, gap: 60, pass: [30, 70], leave: 260, tell: 0.8, lock: 0.3, speed: 150, run: 1.1, snort: 1.2, charges: 3, gore: 30, part: 0.6, elite: 0.3, boss: 0.08, kb: 110 } },
+  // Волкодлак (forest, C343): one at a time, `gap` s between them. A man till he is within `near` of the hero: there an old stump comes
+  // up `off` units before him, he drives a knife into it (`stick` s, the knife is in at `at` of that) and turns a somersault
+  // over it (`flip` s, out of reach). He lands a wolf: `fur` × the health and whole again, `bite` × the bite, `run` fast. Within
+  // `spring.near` it crouches, its lane locked, and springs (`spring.bite` × its bite), then rests. Felled while the knife is
+  // in the stump it lies `lie` s and gets up with `up` of its health, `most` times. The hero's foot at the stump (`grab`) pulls
+  // the knife out: it flies at the wolf wherever it is (`fly` fast) and strikes all within `wide` of its way, and `boom` round the wolf: `cut` + `part` of
+  // their health (elites `elite`, guardians `boss`), thrown `kb` aside. The wolf falls for good and leaves `gems` more crystals.
+  // The spell lasts `dur` s, or till the hero is `far` from the stump: then he is a man again, and tries anew after `again` s
+  volkodlak: { name: 'Волкодлак',       sprite: 'volkodlak', hp: 40, speed: 27, dmg: 7, r: 5.5, xp: 7, from: 200, weight: 1,
+              knife: { max: 1, gap: 30, near: 112, first: 0.5, off: 14, stick: 0.8, at: 0.5, flip: 0.55, fur: 1.5, run: 48, bite: 1.3, r: 6.5,
+                       spring: { near: 74, first: 0.8, every: 3.2, crouch: 0.55, lead: 0.25, speed: 190, over: 22, far: 92, rest: 0.6, bite: 1.6 },
+                       lie: 2.6, up: 0.5, rise: 0.6, most: 3, dur: 26, far: 210, back: 0.6, again: 7, fade: 0.9,
+                       grab: 11, fly: 260, wide: 12, boom: 36, cut: 22, part: 0.5, elite: 0.08, boss: 0.02, kb: 110, gems: 4, gem: 2 } },
   // Snow pass
   frostling:{ name: 'Ледяной комок',    sprite: 'frostling', hp: 9,  speed: 20, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   wolf:     { name: 'Снежный волк',     sprite: 'wolf',     hp: 9,   speed: 40, dmg: 5,  r: 5,  xp: 1, from: 35,  weight: 2.5, pack: 3 },
@@ -2651,6 +2664,7 @@ const LORE = {
   hedgehog: 'Лесной ёж ростом с барсука, иглы у него как вязальные спицы. Сам по себе неспешен, но стоит его задеть, сворачивается в колючий клубок, иглы встают дыбом, и через миг он выстреливает ими во все стороны. Пока он клубок, держись подальше.',
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   squirrel: 'Рыжая белка с хвостом больше её самой. Сумерки сделали её злой и меткой: держится поодаль, садится столбиком и швыряет шишки. Упав, шишка скачет дальше по полёту, так что уходи от неё вбок, а не назад.',
+  volkodlak: 'Мужик из дальней деревни, что знает старое слово. Воткнёт нож в трухлявый пень, перекинется через него и встанет волком в красной рубахе. Пока нож в пне, его не убить: полежит и поднимется. Но нож помнит хозяина. Выдерни его, и он сам полетит в волка, сквозь всех, кто на пути, и разметает тех, кто бежал с ним рядом.',
   elk: 'Старый лось с рогами как лопаты. Сумерки его не тронули: он бредёт через лес по своим делам и никого не замечает. Но задень его, и он опустит рога и бросится на тебя по прямой, раскидывая всех, кто окажется на пути. Трижды, потом остынет и уйдёт.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
@@ -2728,8 +2742,8 @@ const LORE = {
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
 const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'snowman', 'barkhan', 'hut'];
 const MAPS = {
-  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
-    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
+  forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. Волкодлак втыкает нож в пень и оборачивается волком: выдерни нож. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
+    roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk', 'volkodlak'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
     look: { ambient: 'leaves', glowLife: 'fireflies', ground: '#3a7350', blades: [['#33694a', 140], ['#2e6044', 90], ['#447f57', 120], ['#4f8d5f', 70], ['#5c9a66', 30]], specks: '#6a5a44',
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -3108,6 +3122,7 @@ const TIPS = {
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
   squirrel: { run: true, text: 'Белка швыряет шишку: где сжимается круг, туда она упадёт и отскочит дальше. Уходи вбок, а не назад' },
+  volkodlak: { run: true, text: 'Волкодлак воткнул нож в пень и стал волком. Пока нож там, он встаёт снова. Добеги до пня и наступи: нож сам полетит в волка и посечёт всех, кто на пути и рядом с ним' },
   elk: { run: true, text: 'Сохатый разозлился: его задело твоё оружие. Сейчас он трижды бросится по прямой и раскидает всех на пути. Поставь между вами врагов, а в последний миг уйди вбок' },
   closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
   seasoned: { run: true, text: 'Матёрые: враг, что прожил двадцать секунд, крепнет. Красные шевроны над головой: чем их больше, тем он крепче, быстрее и больнее бьёт, зато и опыта с него больше. Не води толпу за собой подолгу: бей её' },
@@ -3330,6 +3345,7 @@ const ACHIEVEMENTS = {
   mimeBall: { name: 'Белый танец', text: 'Води Передразниц сквозь толпу: пусть за один забег четыре разобьются о врагов', stat: 'mimeBroke', goal: 4, gold: 150, maps: ['mines'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },
+  knifeRow:  { name: 'Нож сквозь строй', text: 'Выдерни нож Волкодлака так, чтобы на лету он достал 8 врагов', stat: 'vlkBest', goal: 8, gold: 150, maps: ['forest'] },
   hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },
   duneSong:  { name: 'Голос песков',     text: 'Открой под барханами два сундука за один забег', stat: 'bkhRich', goal: 2, gold: 150, maps: ['dunes'] },
   avalDry:   { name: 'Под скалой',       text: 'Переживи за один забег три лавины и ни разу не попади под снег', stat: 'avalDry', goal: 3, gold: 150, maps: ['pass'] },

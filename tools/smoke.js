@@ -8512,6 +8512,55 @@ const META = {
       && JSON.stringify(mimeT.follow) === '[true,33,1,5,1,true]' && JSON.stringify(mimeT.row) === '[8,1,true,true,1,true,48,0,0]' && JSON.stringify(mimeT.bump) === '[1,0,true,15]' && JSON.stringify(mimeT.dash) === '[0,1,true,0]'
       && JSON.stringify(mimeT.elite) === '[false,650,"mimetired"]' && JSON.stringify(mimeT.fear) === '["mime",null]' && mimeT.one === 1 && JSON.stringify(mimeT.shard) === '[true,true,"mime"]' && mimeT.hit && mimeT.cap === 2
       && mimeT.where === 'mines' && mimeT.spr === '23x27,23x27,23x27,23x27,23x27', JSON.stringify(mimeT));
+  // Волкодлак (forest, C343): from 3:20, one at a time. Within 112 of the hero he stops, a stump comes up 14 ahead of him, the
+  // knife goes in at half of 0.8 s, he goes over it head first and stands up a wolf: half as much health again, 48 a second.
+  // Killed while the knife is in, it lies 2.6 s and gets up with half its health, three times over; the fourth is the last. The
+  // hero's feet on the stump: the knife flies at the wolf through all between (half their health + 22) and strikes round it at
+  // 36; the wolf is dead and leaves 4 gems. The knife finds a lying wolf too. In 26 s, or 210 away, the spell runs out by
+  // itself. Near him the wolf crouches and springs 22 past where he will be; fear makes the man forget the knife
+  const vlkT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.volkodlak.knife, foot = S.CONFIG.bog.foot, r = {};
+    const mk = () => { const g = createGame(5, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4; g.stats.crit = -1; g.props.length = 0; g.rng = () => 0.5; h.dirX = 1; h.dirY = 0; return g; };
+    const man = (g, x, y) => S.spawnEnemy(g, 'volkodlak', g.hero.x + x, g.hero.y + y);
+    const run = (g, sec, each) => { const ev = []; for (let i = 0; i < Math.round(sec * 60); i++) { S.stepGame(g, 1 / 60, each && each(i) || { x: 0, y: 0 }); for (const k of g.events) if (/^vlk/.test(k)) ev.push(k.slice(3) + '@' + (i / 60).toFixed(1)); g.events.length = 0; g.xp = 0; g.offer = null; } return ev.join(); };
+    const foe = (g, x, y, hp = 100, t = 'skeleton') => { const e = S.spawnEnemy(g, t, x, y); e.speed = 0; e.dmg = 0; e.riseT = 0; e.hp = e.maxHp = hp; return e; };
+    const fell = (g, e) => { g.pureHit = true; S.damageEnemy(g, e, 1e6, 0, 0, 0); };
+    const wolf = g => g.enemies.find(o => !o.dead && o.vlk);
+    const turned = (x, y) => { const g = mk(), e = man(g, x, y); run(g, 2.4); e.vlkCd = 1e9; e.speed = 0; e.x = g.hero.x + x; e.y = g.hero.y + y; return [g, e, g.knives[0]]; };
+    { // the turning; then felled four times
+      const g = mk(), h = g.hero, e = man(g, 100, 0), hp0 = e.maxHp, x0 = e.x; let draws = 0;
+      r.ev = run(g, 2.4, i => { if (i % 9 === 0) { S.renderer.draw(g, null, 0.5, 0); draws++; } if (i === 50) r.stump = [Math.round((e.x - g.knives[0].x) * 10) / 10, g.knives[0].y - e.y === foot, g.knives[0].st, e.state]; if (e.state === 'vlkflip') r.under = e.under; });
+      r.wolf = [e.vlk, +(e.maxHp / hp0).toFixed(2), e.hp === e.maxHp, Math.round(e.speed), e.r, e.spr, draws > 14]; const k = g.knives[0]; r.falls = []; r.up = [];
+      for (let n = 0; n < 4; n++) { const w = wolf(g); w.vlkCd = 1e9; w.speed = 0; const n0 = g.gems.length; fell(g, w); r.falls.push([k.falls, k.st, +k.lie.toFixed(1), g.gems.length - n0].join(':')); if (n < 3) { r.up.push(run(g, 3.4)); const v = wolf(g); r.half = v && +(v.hp / v.maxHp).toFixed(2); } }
+      r.count = [g.vlkSeen, g.vlkTurns, g.vlkFalls, g.vlkSpent, g.kills]; run(g, 1); r.gone = g.knives.length; }
+    { // the knife: a row between, one beside the wolf, one out of its way, an elite and a guardian
+      const [g, e, k] = turned(100, 0), h = g.hero, row = [30, 46, 62].map(x => foe(g, h.x + x + 14, h.y)), by = foe(g, e.x + 6, e.y + 28), off = foe(g, h.x + 60, h.y + 40), el = foe(g, h.x + 52, h.y + 4, 1000), bo = foe(g, h.x + 40, h.y - 4, 1e4, 'troll'); el.elite = true; bo.boss = true;
+      k.x = h.x + 9; k.y = h.y + foot; const n0 = g.gems.length; g.stats.magnet = 0; r.pull = run(g, 0.9);
+      r.cut = [row.map(o => Math.round(100 - o.hp)).join('/'), Math.round(100 - by.hp), 100 - off.hp, Math.round(1000 - el.hp), Math.round(1e4 - bo.hp)].join(':'); r.dead = [e.dead, !wolf(g), g.gems.length - n0 >= K.gems, g.vlkPulls, g.vlkCuts, g.vlkBest, g.vlkFalls].join(':'); run(g, 1); r.left = g.knives.length; }
+    { // it finds one that lies
+      const [g, e, k] = turned(100, 0), h = g.hero; fell(g, e); run(g, 0.5); k.x = h.x; k.y = h.y + foot; const ev = run(g, 4); r.lying = [ev, !wolf(g), g.knives.length, g.kills].join('|'); }
+    { const [g, e, k] = turned(100, 0); k.age = K.dur - 0.05; const ev = run(g, 0.2); r.lapse = [ev, e.vlk, e.spr, Math.round(e.maxHp), e.r, k.st, g.vlkLapsed].join(':'); }
+    { const [g, e, k] = turned(100, 0); k.x = g.hero.x - K.far - 5; run(g, 0.1); r.far = [e.vlk, g.vlkLapsed].join(':'); }
+    { // springs: at one who stands, and at one who walks across
+      const spring = v => { const [g, e] = turned(60, 0), h = g.hero, hp = h.hp; e.vlkCd = 0; e.speed = 48; const ev = run(g, 2, () => v); return [ev, g.vlkLeaps, g.vlkBites, +(hp - h.hp).toFixed(1)].join('|'); };
+      r.bite = spring(null); r.miss = spring({ x: 0, y: 1 }); }
+    { const g = mk(), e = man(g, 80, 0); run(g, 0.9); const st = e.state; e.fearT = 2; run(g, 0.2); r.fear = [st, e.state, e.vlkK, g.knives[0].st].join(':'); }
+    { const g = mk(); g.t = 600; g.rng = Math.random; g.spawnAcc = 0; const D = S.ENEMIES.volkodlak, w = D.weight; D.weight = 1e6; let most = 0; for (let i = 0; i < 60 * 40; i++) { g.hero.hp = 1e4; g.spawnAcc += 1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; g.xp = 0; g.offer = null; most = Math.max(most, g.enemies.filter(o => !o.dead && o.type === 'volkodlak').length); } D.weight = w; r.cap = [most, g.vlkSeen]; }
+    { const g = mk(), e = man(g, 90, 0); run(g, 1); const q = loadRun(saveRun(g)); r.save = [q.knives.length, q.knives[0].st, q.enemies.some(o => o.state === e.state && o.vlkK === e.vlkK), q.knifeN].join(':'); }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('volkodlak')).map(([id]) => id).join();
+    r.spr = ['volkodlak', 'vlkwolf', 'vlklie', 'vlkstump', 'vlkIcon'].map(n => { const c = S.renderer.sprite(n, 0); return c.width + 'x' + c.height; }).join();
+    return r;
+  });
+  check('Волкодлак: в 112 от героя втыкает нож в пень, перекидывается через него и становится волком; убитый ложится и трижды встаёт с половиной здоровья; герой наступает на пень, и нож летит в волка сквозь всех на пути и бьёт вокруг него, волк повержен насовсем, даже если лежал; через 26 с или в 210 от пня чары спадают; прыжок волка достаёт стоящего, но не идущего вбок; испуганный забывает нож; один за раз, только в лесу',
+    JSON.stringify(vlkT.stump) === '[14,true,"grow","vlkstick"]' && vlkT.under && vlkT.ev === 'stump@0.5,stab@0.9,flip@1.3,howl@1.9'
+      && JSON.stringify(vlkT.wolf) === '[1,1.5,true,48,6.5,"vlkwolf",true]' && JSON.stringify(vlkT.falls) === '["1:in:2.6:0","2:in:2.6:0","3:in:2.6:0","3:gone:0:1"]'
+      && JSON.stringify(vlkT.up) === '["fall@0.0,rise@2.6","fall@0.0,rise@2.6","fall@0.0,rise@2.6"]' && vlkT.half === 0.5 && JSON.stringify(vlkT.count) === '[1,1,3,1,1]' && vlkT.gone === 0
+      && vlkT.pull === 'pull@0.0,cut0@0.1,cut1@0.1,cut2@0.1,cut3@0.1,cut4@0.2,cut4@0.3,down@0.3' && vlkT.cut === '72/72/72:72:0:80:200' && vlkT.dead === 'true:true:true:1:6:6:0' && vlkT.left === 0
+      && vlkT.lying === 'pull@0.0,down@0.4|true|0|1' && vlkT.lapse === 'man@0.1,gone@0.1:0::40:5.5:gone:1' && vlkT.far === '0:1' && vlkT.bite === 'crouch@0.0,spring@0.6,bite@0.8|1|1|32.8'
+      && vlkT.miss === 'crouch@0.0,spring@0.6|1|0|0' && vlkT.fear === 'vlkstick::0:gone' && JSON.stringify(vlkT.cap) === '[1,1]' && vlkT.save === '1:in:true:1' && vlkT.where === 'forest'
+      && vlkT.spr === '28x32,42x29,42x29,28x21,28x33', JSON.stringify(vlkT));
   // Каменная тура (ruins): she hops a square of 15 at a time along one axis only, first onto the hero's row; on his line she
   // takes aim 0.85 s, then slides down it 55 past him: he is struck once if he stays (18), not if he steps off; a foe in the
   // way is crushed (36 + 35% of its health) and thrown aside, an elite loses 15%; she stands askew 1.7 s and takes 1.7 of a

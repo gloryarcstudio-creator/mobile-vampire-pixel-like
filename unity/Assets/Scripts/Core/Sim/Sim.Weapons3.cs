@@ -292,7 +292,7 @@ namespace Twilight.Core
         }
         internal static LureSpot lureOf(Game s, Foe e, EnemyDef def, List<LureSpot> lures)
         {
-          if (!T(lures) || e.boss || T(e.state) || T(def.lob) || T(def.sap) || T(def.siege) || T(def.rank) || T(def.mime) || T(def.stove) || T(def.lens) || T(def.jet) || T(def.skate) || T(def.prowl) || T(def.hear) || T(def.gaze) || T(def.jab) || T(def.rides) || T(def.burrow) || T(def.raise) || T(def.roll) || T(def.hook) || T(def.muck) || T(def.ring) || T(def.blow) || T(def.lord) || def.thief) return null;
+          if (!T(lures) || e.boss || T(e.state) || T(def.lob) || T(def.sap) || T(def.siege) || T(def.rank) || T(def.mime) || T(def.stove) || T(def.knife) || T(def.lens) || T(def.jet) || T(def.skate) || T(def.prowl) || T(def.hear) || T(def.gaze) || T(def.jab) || T(def.rides) || T(def.burrow) || T(def.raise) || T(def.roll) || T(def.hook) || T(def.muck) || T(def.ring) || T(def.blow) || T(def.lord) || def.thief) return null;
           LureSpot best = null; double bd = Infinity;
           for (var (l_p, i_p) = (lures, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p];
             if (p is SawBait && (e.sawNo > s.t || !sawFit(e))) continue;   // Подкидная доска: it has only just been on it

@@ -4691,6 +4691,171 @@ function mkWolfDown(f) {
   return PF.outline(p);
 }
 
+// ---------- Волкодлак ----------
+// a big dark wolf in what is left of a red shirt, a rope round its middle, amber eyes; and the man it was: the same red shirt, a
+// shaggy black beard, a wolf's pelt over his shoulders
+const VLK = ['#0e0b16', '#241f32', '#3e384e', '#625a70', '#978ea2'], VLK_HAIR = ['#0b0810', '#1a141c', '#2e2429', '#4a3a3a'], VLK_SHIRT = ['#3a0a14', '#7a1624', '#b82a30', '#e2574a'], VLK_ROPE = ['#5a4020', '#c8a060', '#ecd49a'];
+function mkVlkMan(f, pose) {   // 0–3 walking; pose 'stick': 0 the knife held high, 1 coming down, 2 leaning on it; 'kneel': on one knee, spent
+  const p = PF.create(28, 32), stick = pose === 'stick', kneel = pose === 'kneel', walk = !pose;
+  const ph = f / 4 * Math.PI * 2, sw = walk ? Math.sin(ph) * 2.4 : 0, b = walk ? (f % 2 ? 0 : 1) : stick ? [0, 1, 3][f] : 5, lean = stick ? [-1, 1, 2.6][f] : kneel ? 1.5 : 0.6;
+  const skin = R.skin, hair = VLK_HAIR, dark = R.pants;
+  // the pelt down his back, its tail behind
+  PF.poly(p, [[7 + lean, 10 + b], [15 + lean, 10 + b], [14, 23 + b * 0.7], [9, 26 + b * 0.3], [4.6, 24 + b * 0.5]], VLK, { bias: 0.36 });
+  PF.capsule(p, 6.6, 22 + b * 0.5, 3.4 - sw * 0.4, 27.4, 1.5, 1, VLK, { bias: 0.42 });
+  // legs in dark trousers, bast shoes
+  if (kneel) {
+    PF.capsule(p, 11, 24.6, 8, 28.6, 1.8, 1.5, dark); PF.capsule(p, 14.4, 24, 17.6, 25.4, 1.8, 1.5, dark); PF.capsule(p, 17.6, 25.4, 17.2, 28.8, 1.5, 1.3, dark);
+    PF.ellipse(p, 6.4, 29.4, 2.2, 1.2, VLK_ROPE); PF.ellipse(p, 18.4, 29.6, 2.4, 1.2, VLK_ROPE);
+  } else for (const [hx, k, c] of [[11.4, -1, dark.slice(0, 2)], [15, 1, dark]]) {
+    const fx = hx + k * (stick ? 2.2 : sw);
+    PF.capsule(p, hx, 22 + b * 0.6, fx, 28, 1.9, 1.5, c); PF.ellipse(p, fx + 1, 29.4, 2.4, 1.3, VLK_ROPE); PF.px(p, fx, 27, VLK_ROPE[0]);
+  }
+  // the far arm
+  if (stick) PF.capsule(p, 12 + lean, 12.4 + b, [15, 19, 21.4][f], [5, 11, 19][f], 1.5, 1.2, VLK_SHIRT.slice(0, 3));
+  else if (!kneel) PF.capsule(p, 10 + lean, 12.6 + b, 9.4 - sw * 0.6, 19 + b, 1.5, 1.2, VLK_SHIRT.slice(0, 3));
+  // the red shirt, long, over the trousers, a rope for a belt
+  PF.poly(p, [[8.6 + lean, 10 + b], [18 + lean, 10 + b], [19 + lean * 0.4, 23 + b * 0.6], [8.4 + lean * 0.4, 23 + b * 0.6]], VLK_SHIRT, { bias: 0.5, vShade: 0.5 });
+  for (let x = 9; x <= 18; x++) PF.px(p, x + lean * 0.6, 18.6 + b * 0.8, VLK_ROPE[x % 2 ? 1 : 2]);
+  PF.line(p, 17 + lean * 0.6, 19 + b * 0.8, 17.6 + lean * 0.6, 21.4 + b * 0.8, VLK_ROPE[1]);
+  PF.line(p, 14.6 + lean, 12 + b, 14.6 + lean, 15.6 + b, VLK_SHIRT[0]);
+  // the pelt over the shoulders, paws knotted on the chest
+  PF.ellipse(p, 9.4 + lean, 11.4 + b, 3.4, 2.4, VLK, { bias: 0.46 }); PF.ellipse(p, 17 + lean, 11.6 + b, 2.6, 2, VLK, { bias: 0.46 });
+  PF.capsule(p, 11 + lean, 12 + b, 14.6 + lean, 14 + b, 0.9, 0.8, VLK.slice(1), { bias: 0.5 });
+  // the head: black hair, a broad beard, a hooked nose, one amber eye
+  const hx = 14.4 + lean * 1.2, hy = 6.4 + b;
+  PF.ellipse(p, hx - 1, hy - 0.6, 4.7, 4.6, hair, { bias: 0.44 });
+  for (const [x, y] of [[-5.6, -2], [-4.6, -4.6], [-1.8, -5.8], [1.4, -5.6], [-6, 1.2], [-5, 3.6]]) PF.capsule(p, hx - 1, hy - 0.6, hx + x, hy + y, 1.6, 0.5, hair, { rim: false, bias: 0.4 });   // it stands on end
+  PF.ellipse(p, hx + 1.8, hy + 0.2, 3.2, 3.4, skin, { bias: 0.48 });
+  PF.poly(p, [[hx - 1.6, hy + 1.8], [hx + 0.8, hy + 2.6], [hx + 5, hy + 2], [hx + 4.4, hy + 6], [hx + 1.8, hy + 8.4], [hx - 1.4, hy + 5.6]], hair, { bias: 0.46 });
+  PF.line(p, hx + 1.4, hy - 1.8, hx + 3.6, hy - 1.4, hair[1]); PF.px(p, hx + 5, hy + 0.6, skin[2]); PF.px(p, hx + 5, hy + 1.4, skin[1]);
+  PF.px(p, hx + 2.8, hy - 0.4, '#ffd23a'); PF.px(p, hx + 2.8, hy + 0.6, '#c87a14'); PF.px(p, hx + 2.6, hy + 3.4, skin[0]); PF.px(p, hx + 3.6, hy + 3.4, skin[0]);
+  // the near arm, and the knife while he has it
+  if (stick) {
+    const ax = [18, 22, 23][f], ay = [3.4, 12, 20.4][f];
+    PF.capsule(p, 16.6 + lean, 12.6 + b, ax, ay, 1.7, 1.3, VLK_SHIRT); PF.ellipse(p, ax, ay, 1.6, 1.6, skin);
+    if (f < 2) { const kx = [20.6, 24.6][f], ky = [0.6, 18.4][f]; PF.line(p, ax, ay, kx, ky, R.steel[3]); PF.line(p, ax + 1, ay, kx + 1, ky, R.steel[1]); PF.px(p, kx, ky, R.steel[4]); }
+  } else if (kneel) { PF.capsule(p, 17 + lean, 13 + b, 20.4, 23.6, 1.6, 1.3, VLK_SHIRT); PF.ellipse(p, 20.4, 24.4, 1.4, 1.4, skin); }
+  else {
+    PF.capsule(p, 17 + lean, 12.6 + b, 18.4 + sw * 0.6, 18.6 + b, 1.6, 1.3, VLK_SHIRT); PF.ellipse(p, 18.8 + sw * 0.6, 19.6 + b, 1.4, 1.4, skin);
+    PF.line(p, 19.6 + sw * 0.6, 19.4 + b, 23 + sw * 0.6, 21.4 + b, R.steel[3]); PF.line(p, 19.6 + sw * 0.6, 20.4 + b, 22.4 + sw * 0.6, 22 + b, R.steel[1]); PF.px(p, 23 + sw * 0.6, 21.4 + b, R.steel[4]);
+  }
+  return PF.outline(p);
+}
+// over the stump: a ball of a man, and at the top of it a ball of fur. Eighths of a turn; from 4 on he is a wolf
+function mkVlkFlip(f) {
+  const p = PF.create(26, 26), a = f / 8 * Math.PI * 2, wolf = f >= 4, c = 13;
+  const P = (r, t) => [c + Math.cos(a + t) * r, c + Math.sin(a + t) * r];
+  const at = (r, t) => { const [x, y] = P(r, t); return [x, y]; };
+  if (wolf) { const [x0, y0] = at(7, 2.6), [x1, y1] = at(11, 3.5); PF.capsule(p, x0, y0, x1, y1, 2, 1.2, VLK, { bias: 0.42 }); }
+  PF.ellipse(p, c, c, 7.6, 7.2, wolf ? VLK : VLK_SHIRT, { bias: 0.42 });
+  { const [x0, y0] = at(6, 1.2), [x1, y1] = at(7.6, 2.4); PF.capsule(p, x0, y0, x1, y1, 2.6, 2, wolf ? VLK_SHIRT : VLK, { bias: 0.44 }); }   // the pelt on him, the shirt on it
+  { const [x0, y0] = at(5, 0.7), [x1, y1] = at(8.6, 0.2); PF.capsule(p, x0, y0, x1, y1, 1.7, 1.4, wolf ? VLK.slice(1) : R.pants); PF.ellipse(p, x1, y1, 1.7, 1.5, wolf ? VLK.slice(0, 3) : VLK_ROPE); }   // a leg tucked in
+  const [hx, hy] = at(5.6, -1);
+  PF.ellipse(p, hx, hy, 4, 3.8, VLK.slice(0, 4), { bias: 0.4 });
+  if (wolf) { const [mx, my] = at(10, -0.5); PF.capsule(p, hx, hy, mx, my, 1.8, 1.1, VLK, { bias: 0.46 }); PF.px(p, mx, my, INK); const [ex, ey] = at(9.4, -1.5); PF.poly(p, [[hx - 1.4, hy], [ex, ey], [hx + 1.6, hy + 0.6]], VLK.slice(1)); }
+  else { const [fx, fy] = at(7.4, -0.7); PF.ellipse(p, fx, fy, 1.9, 1.8, R.skin); }
+  const [gx, gy] = at(7.2, -0.9); PF.px(p, gx, gy, '#ffd23a');
+  return PF.outline(p);
+}
+function mkVlkWolf(f, pose) {   // 0–3 at the run; 'crouch' 0–1: flat to the ground, hackles up; 'leap': stretched out in the air; 'lie' 0–1: on its side; 'up' 0–1: getting up on its forelegs
+  const p = PF.create(42, 29), W = VLK, dark = W.slice(0, 3), S = VLK_SHIRT, t = f % 2;
+  const head = (hx, hy, open, ears, eye = true) => {   // a heavy head, a long muzzle; the jaws `open` px apart
+    if (open) PF.capsule(p, hx + 2, hy + 2, hx + 7.4, hy + 2.6 + open, 1.4, 0.9, dark);
+    PF.ellipse(p, hx, hy, 4.4, 4, W, { bias: 0.42 });
+    PF.box(p, hx + 2.2, hy - 0.6, 6.6, 3.2, W, { r: 1 });
+    PF.px(p, hx + 8.4, hy - 0.4, INK); PF.px(p, hx + 8.4, hy + 0.6, INK);
+    if (open) { PF.line(p, hx + 3.6, hy + 2.6, hx + 7.4, hy + 2.8, '#a83040'); for (const q of [4, 6, 7.6]) PF.px(p, hx + q, hy + 2.6, R.bone[4]); PF.px(p, hx + 6, hy + 1.8 + open, R.bone[3]); }
+    else { PF.line(p, hx + 3.4, hy + 2.6, hx + 7.6, hy + 2.6, W[0]); PF.px(p, hx + 5, hy + 3, R.bone[4]); }
+    if (ears === 'back') { PF.poly(p, [[hx - 0.6, hy - 3], [hx - 7.4, hy - 5.4], [hx - 2.6, hy + 0.4]], W.slice(0, 4), { bias: 0.3 }); PF.line(p, hx - 1.6, hy - 2.8, hx - 6.6, hy - 5, W[4]); }
+    else { PF.poly(p, [[hx - 0.4, hy - 3], [hx + 0.8, hy - 7.6], [hx + 2.4, hy - 2.4]], dark); PF.poly(p, [[hx - 3.6, hy - 1.6], [hx - 3.8, hy - 8.4], [hx + 0.6, hy - 3]], W.slice(0, 4), { bias: 0.3 }); PF.line(p, hx - 3.6, hy - 7.8, hx - 3.4, hy - 3, W[4]); }
+    if (eye) { for (const [x, y, c] of [[0.6, -1.4, '#c87a14'], [1.6, -1.4, '#ffd23a'], [2.6, -1.4, '#fff2a8'], [1.6, -0.4, '#c87a14'], [0.6, -2.4, W[0]], [1.6, -2.4, W[0]]]) PF.px(p, hx + x, hy + y, c); }
+    else PF.line(p, hx + 0.8, hy - 1, hx + 2.6, hy - 1, W[4]);
+  };
+  const shirt = (x0, y0, x1, y1, r) => {   // what is left of the shirt: a torn yoke over the shoulders, rags hanging from it
+    PF.capsule(p, x0, y0 - r * 0.24, x1, y1 - r * 0.2, r * 0.82, r * 0.86, S, { bias: 0.46 });
+    for (const [q, n] of [[0, 3], [0.4, 5], [0.8, 3]]) { const x = x0 + (x1 - x0) * q - 0.6, y = y0 + (y1 - y0) * q + r * 0.4; PF.line(p, x, y, x - 1.4, y + n, S[1]); PF.line(p, x + 1, y, x, y + n - 1, S[2]); }
+    for (let i = 0; i < 3; i++) PF.px(p, x0 - r * 0.6 + (i % 2), y0 - r * 0.8 + i * r * 0.5, W[2]);
+  };
+  const leg = (x, y, kx, ky, fx, fy, w, c) => { PF.capsule(p, x, y, kx, ky, w, w * 0.8, c); PF.capsule(p, kx, ky, fx, fy, w * 0.74, w * 0.62, c); PF.capsule(p, fx, fy, fx + 1.8, fy + 0.2, 0.9, 0.7, c); };
+  if (pose === 'lie') {
+    PF.capsule(p, 9, 24.6, 2.4, 26, 2.2, 1.4, W, { bias: 0.4 });
+    PF.capsule(p, 12, 24, 14.6, 27.2, 1.4, 1.1, dark); PF.capsule(p, 24, 24, 27.4, 27.2, 1.4, 1.1, dark);
+    PF.ellipse(p, 17.6, 22.6 - t * 0.5, 10, 4.6 + t * 0.4, W, { bias: 0.38 });
+    shirt(22, 22 - t * 0.4, 26, 22.6, 4);
+    PF.capsule(p, 14, 25, 19, 27.4, 1.5, 1.2, W); PF.capsule(p, 26, 24.6, 31, 27.6, 1.5, 1.2, W);
+    head(31, 23.6, 0, 'back', false);
+    PF.line(p, 37, 26.6, 38.6, 27.6, '#e8788a');
+    return PF.outline(p);
+  }
+  if (pose === 'up') {
+    PF.capsule(p, 9, 23.6 - t, 2.8, 22 - t * 2, 2.2, 1.4, W, { bias: 0.4 });
+    PF.capsule(p, 24, 18, 25.4, 27, 1.5, 1.2, dark); PF.ellipse(p, 12, 23 - t, 6, 4.6, W, { bias: 0.38 });
+    PF.capsule(p, 13, 21.6 - t, 23, 16.4 - t, 5, 4.6, W, { bias: 0.38 }); shirt(21, 17 - t, 25, 15.4 - t, 4.6);
+    PF.capsule(p, 10, 24, 14, 27.4, 1.8, 1.4, W); PF.capsule(p, 25.6, 18, 27.4, 27.2, 1.7, 1.3, W);
+    head(29, 12.4 - t * 1.6, 0, 'up'); return PF.outline(p);
+  }
+  if (pose === 'crouch') {
+    PF.capsule(p, 8, 14, 2.6, 9.6 + t * 2.4, 2.2, 1.4, W, { bias: 0.4 }); PF.px(p, 2, 9 + t * 2.4, W[4]);
+    PF.capsule(p, 12, 19, 10, 27, 1.5, 1.2, dark); PF.capsule(p, 26, 23, 31, 27.2, 1.4, 1.2, dark);
+    PF.ellipse(p, 12, 17, 6, 5.2, W, { bias: 0.4 }); PF.capsule(p, 13, 17, 25, 21, 5, 4.2, W, { bias: 0.38 });
+    shirt(22.4, 19.6, 26.6, 21, 4.4);
+    for (let x = 9; x <= 20; x += 2) PF.px(p, x, Math.round(11.2 + (x - 9) * 0.34), W[1]);
+    PF.capsule(p, 10, 19.4, 7.6, 27, 1.9, 1.4, W); PF.capsule(p, 25, 23, 29.4, 27.4, 1.6, 1.3, W);
+    head(29.4, 20, 1.6, 'back'); return PF.outline(p);
+  }
+  if (pose === 'leap') {
+    PF.capsule(p, 9, 12, 2.4, 10.4, 2.2, 1.4, W, { bias: 0.4 });
+    PF.capsule(p, 11, 14, 4.4, 20, 1.6, 1.2, dark); PF.capsule(p, 26, 15, 34, 20.4, 1.5, 1.2, dark);
+    PF.capsule(p, 12, 13.4, 24, 12.2, 5.2, 5, W, { bias: 0.38 }); shirt(21.4, 12.2, 26.4, 11.8, 4.8);
+    PF.capsule(p, 12, 15.4, 5.4, 22.4, 1.9, 1.4, W); PF.capsule(p, 26, 14.6, 35, 18, 1.7, 1.3, W); PF.px(p, 36, 18, R.bone[4]); PF.px(p, 35.4, 19.4, R.bone[4]);
+    head(29.6, 9.4, 3, 'back'); return PF.outline(p);
+  }
+  // the gallop: stretched out, the forelegs down, gathered under it, the hind legs driving
+  const b = [1, 0, -1, 0][f], hump = [0, 0.6, 1.6, 0.8][f], ff = [[36.4, 24.6], [29.4, 27.4], [22.6, 27.2], [30.6, 25.2]][f], hf = [[4.4, 24.8], [9.4, 26.4], [18.2, 27.4], [9.6, 27.4]][f];
+  PF.capsule(p, 9.4, 14 + b, 2.6, [11, 9.6, 12.4, 12][f] + b, 2.4, 1.3, W, { bias: 0.42 }); PF.px(p, 1.6, [10.4, 9, 12, 11.6][f] + b, W[4]);
+  leg(26.6, 18 + b, (26.6 + ff[0]) / 2 + 2.4, 22.4 + b, ff[0] + 2, ff[1] - 1, 1.7, dark); leg(12.4, 18.6 + b, (12.4 + hf[0]) / 2 + 2.6, 21.4 + b, hf[0] + 2.6, hf[1] - 1, 1.8, dark);
+  PF.ellipse(p, 12.4, 16 + b, 5.6, 4.8, W, { bias: 0.38 }); PF.capsule(p, 13.6, 14.8 + b - hump, 24.6, 13.6 + b, 4.4, 5.8, W, { bias: 0.38 });
+  shirt(21.6, 12.6 + b, 25.4, 13 + b, 5.6);
+  for (const [x, y] of [[10, 11.4], [12, 10.4 - hump], [14, 9.8 - hump], [16, 9 - hump * 0.8], [18, 8 - hump * 0.4]]) PF.capsule(p, x + 1.6, y + 2.6 + b, x - 0.6, y + b, 1.1, 0.5, W, { rim: false, bias: 0.6 });   // hackles
+  leg(12, 18.4 + b, (12 + hf[0]) / 2 + 2, 22 + b, hf[0], hf[1], 2.2, W); leg(24.8, 18 + b, (24.8 + ff[0]) / 2 + 1.8, 22.6 + b, ff[0], ff[1], 2, W);
+  PF.capsule(p, 25.6, 11.6 + b, 29, 13 + b, 4.2, 3.6, W, { bias: 0.44 });   // the mane down to the head, held low
+  head(31, 13.4 + b, [2.4, 1.4, 0, 1.4][f], f === 0 ? 'back' : 'up');
+  return PF.outline(p);
+}
+// the old stump: bark split by age, moss on one side, the rings on its face turned to the light, a tinder fungus
+function mkVlkStump() {
+  const p = PF.create(28, 21);
+  for (const [x, y] of [[3, 18.4], [24.6, 18.6], [9, 19.8], [18.4, 19.8]]) PF.capsule(p, 14, 14, x, y, 3, 1.1, R.bark, { bias: 0.4 });   // roots
+  PF.poly(p, [[5.4, 6], [22.6, 6], [23.6, 17.4], [4.6, 17.4]], R.bark, { bias: 0.42, sideShade: 0.6, vShade: 0.2 });
+  for (const [x, y0, y1] of [[8, 9, 15], [11, 10, 17], [15.4, 10, 14], [19, 9, 16], [21.4, 8, 12]]) PF.line(p, x, y0, x, y1, R.bark[0]);
+  PF.ellipse(p, 14, 6, 9, 4.2, ['#6e4a26', '#a87a42', '#cfa566', '#e8cc92'], { bias: 0.56 });
+  for (const r of [6.4, 3.6]) for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; if (i % 5) PF.px(p, 14 + Math.cos(a) * r, 6 + Math.sin(a) * r * 0.46, '#8a5e32'); }
+  PF.line(p, 14, 6, 20, 4.4, '#7a5028');   // the crack across it
+  PF.ellipse(p, 6.4, 8.6, 2.8, 2, R.moss, { bias: 0.5, rim: false }); PF.ellipse(p, 5.6, 12, 1.8, 2.6, R.moss, { bias: 0.44, rim: false });
+  PF.ellipse(p, 21.6, 13, 3, 1.4, ['#8a4a20', '#d08a4a', '#f4d8a8'], { bias: 0.5 });
+  return PF.outline(p);
+}
+function mkVlkKnife() {   // in the stump: a horn handle bound with red thread, a guard, what is seen of the blade
+  const p = PF.create(9, 17);
+  PF.capsule(p, 4.6, 2.4, 4.4, 7.4, 1.7, 1.4, R.bone, { bias: 0.5 }); PF.line(p, 3, 5, 5.6, 5, VLK_SHIRT[2]); PF.line(p, 3, 7, 5.6, 7, VLK_SHIRT[2]);
+  PF.box(p, 1.4, 8.4, 6.4, 1.6, R.gold, { r: 0.5 });
+  PF.poly(p, [[2.8, 10], [6.2, 10], [5.8, 16], [3.4, 16]], R.steel, { bias: 0.56 }); PF.line(p, 3.4, 10.4, 3.8, 15.4, R.steel[4]);
+  return PF.outline(p);
+}
+function mkVlkBlade(f) {   // on the wing, sixteen ways round: point first
+  const p = PF.create(23, 23), a = f / 16 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), P = (u, v) => [11.5 + c * u - sn * v, 11.5 + sn * u + c * v];
+  PF.poly(p, [P(-1, -1.9), P(6.4, -1.6), P(10.4, 0), P(6.4, 1.8), P(-1, 1.9)], R.steel, { bias: 0.62 });
+  { const [x0, y0] = P(-0.6, 0), [x1, y1] = P(8, 0); PF.line(p, x0, y0, x1, y1, R.steel[4]); }
+  { const [x0, y0] = P(-1.4, -3), [x1, y1] = P(-1.4, 3); PF.capsule(p, x0, y0, x1, y1, 1, 1, R.gold); }
+  { const [x0, y0] = P(-3, 0), [x1, y1] = P(-8.6, 0); PF.capsule(p, x0, y0, x1, y1, 1.4, 1.7, R.bone, { bias: 0.5 }); const [qx, qy] = P(-5.4, 0); PF.px(p, qx, qy, VLK_SHIRT[2]); const [rx, ry] = P(-7, 0); PF.px(p, rx, ry, VLK_SHIRT[2]); }
+  return PF.outline(p);
+}
+function mkVlkIcon() {   // the stump with the knife in it, for the arrow at the edge and the goals
+  const p = PF.create(28, 33), put = (q, ox, oy) => { for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const c = PF.get(q, x, y); if (c) PF.px(p, x + ox, y + oy, c); } };
+  put(mkVlkStump(), 0, 12); put(mkVlkKnife(), 10, 1);
+  return p;
+}
+
 // Снежный барс: a long low snow cat, smoke-pale with dark rosettes, a thick tail as long as itself curling up at the tip,
 // small round ears and pale jade eyes. 0–1 slinking, 2 crouched (hindquarters up, tail lashing), 3 in the air, stretched out
 const LEOPARD = ['#23263a', '#4d536e', '#868ca6', '#b9bdcc', '#e2e2e8'];
@@ -10345,6 +10510,19 @@ const SPRITES = {
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
+  volkodlak: { n: 4, make: f => mkVlkMan(f) },   // Волкодлак
+  vlkstick:  { n: 3, make: f => mkVlkMan(f, 'stick') },
+  vlkkneel:  { n: 1, make: f => mkVlkMan(f, 'kneel') },
+  vlkflip:   { n: 8, make: mkVlkFlip },
+  vlkwolf:   { n: 4, make: f => mkVlkWolf(f) },
+  vlkcrouch: { n: 2, make: f => mkVlkWolf(f, 'crouch') },
+  vlkleap:   { n: 1, make: f => mkVlkWolf(f, 'leap') },
+  vlklie:    { n: 2, make: f => mkVlkWolf(f, 'lie') },
+  vlkup:     { n: 2, make: f => mkVlkWolf(f, 'up') },
+  vlkstump:  { n: 1, make: mkVlkStump },
+  vlkknife:  { n: 1, make: mkVlkKnife },
+  vlkblade:  { n: 16, make: mkVlkBlade },
+  vlkIcon:   { n: 1, make: mkVlkIcon },
   wolf:     { n: 4, make: mkWolf },
   spiritWolf: { n: 4, make: f => mkWolf(f, SPIRIT, R.gold.concat(['#fff6c8']), '#0c1a3a') },
   moonWolf:   { n: 4, make: f => mkWolf(f, MOONW, R.gold.concat(['#fff6c8']), '#160f30') },
