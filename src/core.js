@@ -90,6 +90,7 @@ function createGame(seed, opts = {}) {
     toadSnaps: 0, toadSndT: -9,   // Жабий язык: shots snapped up by toads, when one was last heard
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
+    china: null, chinaN: 0, chinaMiss: 0, chinaPut: 0, chinaBroke: 0, chinaTouch: 0, chinaSlip: 0, chinaHits: 0, chinaKills: 0, chinaBest: 0, chinaWhole: 0, chinaGlow: 0, chinaLuck: 0,   // Посуда к счастью (OMENS): the set about (see chinaStep), sets, looked and found nobody, stacks handed out, smashed, of them by the hero's own touch, slipped off, foes struck by the shards, felled, the longest row, whole sets, s his luck holds yet, how much of it
     iris: null, irisSeq: 0, irisN: 0, irisMiss: 0, irisDrunk: 0, irisKills: 0, irisPass: 0, irisBest: 0, irisMight: 0, frogN: 0, frogKills: 0, irisSnd: -9, frogSnd: -9,   // Радуга (OMENS): the rainbow (see irisStep), how many stood, looked and found nobody, foes drunk up, felled by the fall, times he ran under one, the most drunk by one, s his blows are heavier yet, frogs made, frogs felled; when one last fell, last croaked
     league: null, leagueN: 0, leagueSteps: 0, leagueFull: 0, leagueSevens: 0, leagueBest: 0, leagueBroke: 0, leagueHits: 0, leagueKills: 0, leagueSolo: 0, leagueSoloHits: 0,   // Сапоги-скороходы: the pair he wears (or that runs by itself), pairs, strides, those that struck foes, seven-league ones, the longest row, rows broken, foes struck, felled, the boots' own steps and the foes under them
     cloth: null, clothSeq: 0, clothN: 0, clothSat: 0, clothFed: 0, clothAte: 0, clothRolled: 0, clothStruck: 0, clothKills: 0, clothChests: 0, clothGold: 0, clothBest: 0, clothBare: 0, clothSnd: -9,   // Скатерть-самобранка: the one that lies (see clothSystem), how many were laid, foes seated, fed their fill, dishes he ate himself, foes rolled up, struck as they were shaken out, felled, chests, gold, the most fed at one, how many ended with every dish empty, when one last sat down
@@ -397,6 +398,7 @@ function recalcStats(s) {
   if (hasOmen(s, 'rush')) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
   if (hasOmen(s, 'place') && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
   if (s.irisMight > 0) st.might += CONFIG.omen.iris.might;   // Радуга: he has run under it
+  if (s.chinaGlow > 0) st.crit += s.chinaLuck;   // Посуда к счастью
   if (hasOmen(s, 'fork') && s.forkMight > 0) st.might += CONFIG.omen.fork.might.might;   // Распутье: the sword's road
   if (hasOmen(s, 'year')) { const Y = CONFIG.omen.year, n = s.yearSeason;   // Колесо года: what the season gives
     if (n === 0) st.regen += Y.regen; else if (n === 1) st.might += Y.might; else if (n === 2) st.growth += Y.growth; }
@@ -2304,6 +2306,7 @@ function enemySystem(s, dt) {
     if (e.ride) { if (e.flash > 0) e.flash -= dt; continue; }   // Шальной ковёр: aboard one (rideSystem moves it)
     if (e.quiltN > 0 && quiltHold(s, e, dt)) continue;   // Лоскутница: under her quilt
     if (e.irisT > 0) { irisRide(s, e, dt); continue; }   // Радуга: on its way over
+    if (e.chinaT > 0) { chinaHold(s, e, dt); continue; }   // Посуда к счастью: a stack of crockery on its head
     if (e.gildT > 0) { gildHold(s, e, dt); continue; }   // Змеёвка: a golden statue for a while
     if (e.yawnT > 0 || e.napT > 0) { napHold(s, e, dt); continue; }   // Сон-трава: yawning, or fast asleep
     if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
@@ -2661,7 +2664,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
@@ -14834,6 +14837,7 @@ function omenSystem(s, dt) {
   if (hasOmen(s, 'fork') && !s.over) forkStep(s, dt);   // Распутье
   if (s.comet && !s.over) cometStep(s, dt);   // Хвостатая звезда
   if (s.iris && !s.over) irisStep(s, dt);   // Радуга
+  if (s.china && !s.over) chinaStep(s, dt);   // Посуда к счастью
   if (s.salt && !s.over) saltStep(s, dt);   // Просыпанная соль
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
@@ -15065,6 +15069,106 @@ function frogHold(s, e, dt) {   // hop, sit, hop
     e.frogH = -0.35 * s.rng(); e.frogX = Math.cos(a); e.frogY = Math.sin(a);
     if (s.t - s.frogSnd > 0.22 && inSight(s, e)) { s.frogSnd = s.t; s.events.push('frogcroak' + e.frogC % 3); }
   }
+}
+
+// Посуда к счастью (CONFIG.omen.china). `s.china`: at when the next set may come, id its number, n the stacks of the one that is about (0: none), more how
+// many more than at first, row smashed in a row, last when the last of them was, ring till when the ring goes on, slip how many slipped off by themselves,
+// q the smashes to come: {id the foe whose stack rings along (0: the stack has slipped off it), x, y, r, v, how 1 run into | 2 set off by the ring | 3 slipped,
+// at}. On a foe: `e.chinaT` s it carries on yet, `e.chinaA` since when, `e.chinaN` the set, `e.chinaK` which in turn, `e.chinaV` which stack,
+// `e.chinaC` till when it does not bite, its stack gone
+const chinaFit = o => irisFit(o) && !o.boss && !(o.gildT > 0) && !(o.yawnT > 0) && !(o.napT > 0);
+function chinaPick(s, k) {   // who is to carry them: from the thickest knot he can see, from one to the next
+  const C = CONFIG.omen.china, h = s.hero, L = [], out = [];
+  forEnemiesNear(s, h.x, h.y, C.reach, e => { if (Math.hypot(e.x - h.x, e.y - h.y) < C.reach && Math.abs(e.x - h.x) < s.view.w / 2 - C.edge && e.y - h.y < s.view.h / 2 - C.edge && h.y - e.y < s.view.h / 2 - C.top && chinaFit(e)) L.push(e); });
+  if (L.length < C.need) return out;
+  let b = null, best = -1e9;
+  for (let i = 0; i < L.length; i += Math.ceil(L.length / 24)) { let n = -Math.hypot(L[i].x - h.x, L[i].y - h.y) * C.far; for (const o of L) if (Math.hypot(o.x - L[i].x, o.y - L[i].y) < C.link) n++; if (n > best) { best = n; b = L[i]; } }
+  const most = Math.min(C.most, C.n + k.more);
+  while (b && out.length < most) {
+    out.push(b); b = null;
+    let bd = C.link;
+    for (const o of L) {
+      if (out.includes(o)) continue;
+      let d = 1e9; for (const p of out) d = Math.min(d, Math.hypot(o.x - p.x, o.y - p.y));
+      if (d >= C.gap && d < bd) { bd = d; b = o; }
+    }
+  }
+  return out;
+}
+function chinaStep(s, dt) {
+  const C = CONFIG.omen.china, k = s.china;
+  if (s.chinaGlow > 0 && (s.chinaGlow -= dt) <= 0) { s.chinaGlow = 0; s.chinaLuck = 0; recalcStats(s); s.events.push('chinadim'); }
+  for (let i = 0; i < k.q.length; i++) {   // those whose turn it is
+    const p = k.q[i];
+    if (s.t < p.at) continue;
+    k.q.splice(i--, 1);
+    if (p.id) {
+      const e = s.enemies.find(o => o.id === p.id);
+      if (!e || e.dead || !(e.chinaT > 0)) continue;
+      p.x = e.x; p.y = e.y; e.chinaT = 0; e.under = false; e.chinaC = s.t + C.calm; e.dazeT = Math.max(e.dazeT || 0, C.daze);
+    }
+    chinaSmash(s, k, p);
+  }
+  if (k.n) {   // is any of the set left?
+    let left = k.q.length;
+    for (const e of s.enemies) if (e.chinaT > 0 && e.chinaN === k.id && !e.dead) left++;
+    if (left) return;
+    if (k.row >= k.n && !k.slip) {   // the whole set, and in one go
+      const h = s.hero, a = h.facing < 0 ? Math.PI : 0;
+      s.chinaWhole++; k.more = Math.min(C.most - C.n, k.more + C.more);
+      s.pickups.push({ kind: 'coin', x: h.x + Math.cos(a) * 18, y: h.y, v: C.gold[0] + Math.floor(s.rng() * (C.gold[1] - C.gold[0] + 1)) });
+      addFx(s, { type: 'chinawhole', x: h.x, y: h.y, t: 0, life: 1 }); s.events.push('chinawhole');
+    }
+    k.n = 0;
+    return;
+  }
+  if (s.t < k.at) return;
+  const L = chinaPick(s, k);
+  if (L.length < C.need) { k.at = s.t + C.again; s.chinaMiss++; return; }
+  k.at = s.t + C.every; k.id++; k.n = L.length; k.row = 0; k.slip = 0; s.chinaN++; s.chinaPut += L.length;
+  L.forEach((e, i) => { e.chinaT = C.fall + C.hold + i * 0.05; e.chinaA = -i * 0.05; e.chinaN = k.id; e.chinaK = i; e.chinaV = Math.floor(s.rng() * 6); e.state = null; e.stateT = 0; e.under = true; e.kbx = e.kby = 0; });
+  s.events.push('chinaset');
+}
+const chinaRing = (s, k) => k.ring = Math.max(k.ring + CONFIG.omen.china.wait, s.t);   // they go one after another, so that each is heard
+function chinaHold(s, e, dt) {   // off to the hero, but gently: not a plate must fall
+  const C = CONFIG.omen.china, h = s.hero, k = s.china;
+  if (e.flash > 0) e.flash -= dt;
+  if (!k) { e.chinaT = 0; e.under = false; return; }
+  const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+  if (s.freezeT > 0 && (e.chinaA < C.fall || d >= C.touch)) return;   // Ледяная печать: he can still run into it
+  e.chinaA += dt;
+  if (e.chinaA < C.fall) { e.chinaT -= dt; return; }   // it stands and catches them
+  if ((e.chinaT -= dt) <= 0) { e.chinaT = 0; e.under = false; e.chinaC = s.t + C.calm; e.dazeT = Math.max(e.dazeT || 0, C.daze); k.slip++; s.chinaSlip++; k.q.push({ id: 0, x: e.x, y: e.y, r: e.r, v: e.chinaV, how: 3, at: chinaRing(s, k) }); return; }
+  if (d < C.touch && h.hp > 0 && !h.fly && !(s.shaft && s.shaft.ride) && !k.q.some(p => p.id === e.id)) { k.q.push({ id: e.id, x: e.x, y: e.y, r: e.r, v: e.chinaV, how: 1, at: chinaRing(s, k) }); return; }
+  if (d > C.near) { const m = e.speed * C.slow * dt; e.x += dx / d * m; e.y += dy / d * m; }
+  for (const o of s.enemies) if (o !== e && o.chinaT > 0 && !o.dead) {   // and not too near each other
+    const x = e.x - o.x, y = e.y - o.y, l = Math.hypot(x, y);
+    if (l < C.apart && l > 0.01) { const m = Math.min(C.apart - l, C.push * dt) / 2 / l; e.x += x * m; e.y += y * m; }
+  }
+}
+function chinaSmash(s, k, p) {   // to smithereens: the shards fly, the ring runs on to those near by, and luck grows
+  const C = CONFIG.omen.china, src = s.dmgSrc, live = p.how !== 3, y = p.y + p.r * 0.5, dmg = C.dmg * (live ? 1 : C.miss) * enemyHpMul(s);
+  if (live) {
+    k.row = s.t - k.last < C.run ? k.row + 1 : 1; k.last = s.t; s.chinaBroke++; s.chinaBest = Math.max(s.chinaBest, k.row); if (p.how === 1) s.chinaTouch++;
+    s.chinaLuck = Math.max(s.chinaLuck, Math.min(C.cap, k.row * C.luck)); s.chinaGlow = C.t; recalcStats(s);
+    s.events.push('chinabreak' + (k.row - 1) % 8);
+    const L = [];
+    for (const e of s.enemies) if (e.chinaT > 0 && !e.dead && e.chinaA >= 0 && Math.hypot(e.x - p.x, e.y - p.y) < C.ring && !k.q.some(q => q.id === e.id)) L.push(e);
+    L.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) || a.id - b.id);
+    for (const e of L) k.q.push({ id: e.id, x: e.x, y: e.y, r: e.r, v: e.chinaV, how: 2, at: chinaRing(s, k) });
+  } else s.events.push('chinaslip');
+  addFx(s, { type: 'chinasmash', x: p.x, y: p.y, r: C.r, k: p.v, n: live ? k.row : 0, r0: p.r, t: 0, life: 0.8 });
+  addFx(s, { type: 'chinabits', x: p.x, y, k: p.v, seed: Math.floor(Math.abs(p.x * 7 + p.y * 13)) % 97, t: 0, life: 5 });
+  s.dmgSrc = null;   // not a weapon of his: stays out of the damage report
+  const near = s.enemies.filter(e => !e.dead && !e.under && !e.prop && !e.sleep && !(e.riseT > 0) && Math.hypot(e.x - p.x, (e.y + e.r * 0.5 - y) / C.squash) < C.r + e.r * 0.5);   // not by the grid: the one whose stack it was is not in it yet
+  for (const e of near) {
+    const dx = e.x - p.x, dy = e.y + e.r * 0.5 - y, l = Math.hypot(dx, dy), nx = l > 0.5 ? dx / l : 0, ny = l > 0.5 ? dy / l : 0;
+    if (e.dead) continue;
+    s.chinaHits++;
+    damageEnemy(s, e, dmg, nx, ny, e.boss ? 0 : C.kb);
+    if (e.dead) s.chinaKills++;
+  }
+  s.dmgSrc = src;
 }
 
 // Просыпанная соль (CONFIG.omen.salt). `s.salt`: st 'rest' → 'up' (he reaches for a pinch) → 'fly', t how long in it, at when he may
@@ -15346,6 +15450,7 @@ function takeOmen(s, i) {
   if (id === 'zodiac') s.zodiac = { stars: [], next: s.t + CONFIG.omen.zodiac.first, shut: 0 };   // Созвездие
   if (id === 'comet') { const h = s.hero, a = Math.atan2(-h.dirY, -h.dirX); s.comet = { a, ux: Math.cos(a), uy: Math.sin(a), dir: 1, n: 0, full: 0, whip: -1, a0: 0, id: 0, kills: 0, at: s.t, rest: s.t }; s.events.push('cometup'); }   // Хвостатая звезда: her tail starts behind him
   if (id === 'iris') s.iris = { st: 'rest', t: 0, at: s.t + CONFIG.omen.iris.first, id: 0, ax: 0, ay: 0, bx: 0, by: 0, n: 0, out: 0, gulp: 0, side: 0, passed: false };   // Радуга
+  if (id === 'china') s.china = { at: s.t + CONFIG.omen.china.first, id: 0, n: 0, more: 0, row: 0, last: -9, ring: 0, slip: 0, q: [] };   // Посуда к счастью
   if (id === 'salt') s.salt = { st: 'rest', t: 0, at: s.t + CONFIG.omen.salt.first, x: 0, y: 0, x0: 0, y0: 0, to: 0 };   // Просыпанная соль
   if (id === 'fork') s.forkAt = s.t + CONFIG.omen.fork.first;   // Распутье: the first stone soon after
   if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
@@ -15641,6 +15746,7 @@ function loadRun(json) {
   for (const k of ['hurlGrabs', 'hurls', 'hurlHits', 'hurlFoes', 'hurlKills', 'hurlDrops']) s[k] = s[k] || 0;   // Элита-метательница
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.fork = s.fork || null; for (const k of ['forkAt', 'forkMight', 'forkWeak', 'forkN', 'forkTook', 'forkM', 'forkG', 'forkH', 'forkToll', 'forkHeal', 'forkCoins', 'forkHot']) s[k] = s[k] || 0;   // Распутье (C300)
+  s.china = s.china || null; for (const k of ['chinaN', 'chinaMiss', 'chinaPut', 'chinaBroke', 'chinaTouch', 'chinaSlip', 'chinaHits', 'chinaKills', 'chinaBest', 'chinaWhole', 'chinaGlow', 'chinaLuck']) s[k] = s[k] || 0;   // and before Посуда к счастью (C336)
   s.iris = s.iris || null; s.irisSnd = s.irisSnd ?? -9; s.frogSnd = s.frogSnd ?? -9; for (const k of ['irisSeq', 'irisN', 'irisMiss', 'irisDrunk', 'irisKills', 'irisPass', 'irisBest', 'irisMight', 'frogN', 'frogKills']) s[k] = s[k] || 0;   // and before Радуга (C327)
   s.salt = s.salt || null; s.piles = s.piles || []; s.pileSnd = s.pileSnd ?? -9; for (const k of ['pileSeq', 'saltN', 'saltMiss', 'saltTook', 'pileN', 'pileIn', 'pileKills', 'pileKicks', 'pileBest', 'pileDmg', 'pileBig', 'pileFelled', 'pileShots']) s[k] = s[k] || 0;   // Просыпанная соль (C318)
   s.comet = s.comet || null; for (const k of ['cometN', 'cometFelled', 'cometHits', 'cometKills', 'cometBest', 'cometLit', 'cometBlows']) s[k] = s[k] || 0;   // Хвостатая звезда (C309)

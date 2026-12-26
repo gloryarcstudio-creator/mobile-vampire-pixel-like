@@ -766,6 +766,7 @@ namespace Twilight.Core
             if (s.comet != null) { var k = s.comet; double R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); foreach (var (q, r) in new[] { (0.1, 20.0), (0.2, 32.0), (0.33, 48.0), (0.5, 68.0), (0.72, 92.0) }) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
             if (s.iris != null && s.iris.st != "rest") { var k = s.iris; var A = irisArc(k, X, Y); var (q0, q1) = irisSpan(k); for (int i = 0; i <= 10; i++) { double q = i / 10.0, a = q * PI, x = A.cx - A.m * Cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Sin(a) * A.H, i % 10 != 0 ? 22 : 40, 0.6); } }   // Радуга shines at night
             foreach (var e in s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+            if (s.china != null) foreach (var e in s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
             foreach (var P in s.piles) light(X(P.x), Y(P.y) - 6, P.r * PPU + 22, P.hits > 0 && CONFIG.omen.salt.beat - P.beat < 0.12 ? 0.8 : 0.55);   // Просыпанная соль: blows spark in the dust
             if (s.zodiac != null) foreach (var p in s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
             if (T(s.fairy) && s.fairy.end != "done") light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (T(s.fairy.end) ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
@@ -881,6 +882,7 @@ namespace Twilight.Core
               else if (f.type == "sewheap") light(X(f.x), Y(f.y), 26 + Min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
               else if (f.type == "hareland") light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
               else if (f.type == "lgland") light(X(f.x), Y(f.y), f.r * PPU * 1.1, (T(f.k) ? 0.95 : 0.6) * (1 - f.t / f.life));
+              else if (f.type == "chinasmash") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "clothshake") light(X(f.x), Y(f.y) - 14, 70, 0.95 * (1 - f.t / f.life));
               else if (f.type == "fernburst") light(X(f.x), Y(f.y) - 6, 46, 0.95 * (1 - f.t / f.life));
               else if (f.type == "seineburst") light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
@@ -953,6 +955,7 @@ namespace Twilight.Core
         if (s.samovar != null || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
         if (s.omens.Contains("cat")) { drawJinx(s, X, Y); if (s.cat != null) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
         if (s.iris != null && !s.over) irisAir(s, X, Y);   // Радуга
+        if (s.china != null && !s.over) chinaAir(s, X, Y);   // Посуда к счастью
         if (s.salt != null && !s.over) saltAir(s, X, Y);   // Просыпанная соль
         if (s.debt != null && !s.over) drawBill(s, X, Y);   // Отсрочка
         if (s.comet != null && !s.over && !(s.shaft != null && s.shaft.ride != null)) cometStar(s, X, Y);   // Хвостатая звезда

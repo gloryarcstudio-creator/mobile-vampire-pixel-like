@@ -2465,6 +2465,7 @@ namespace Twilight.Core
         public CfgOmenComet comet;
         public CfgOmenSalt salt;
         public CfgOmenIris iris;
+        public CfgOmenChina china;
         public CfgOmenCat cat;
         public CfgOmenYear year;
         public CfgOmenPlace place;
@@ -2731,6 +2732,44 @@ namespace Twilight.Core
         public double glow = double.NaN;
         public double fade = double.NaN;
         public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgOmenChina
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double again = double.NaN;
+        public double need = double.NaN;
+        public double reach = double.NaN;
+        public double edge = double.NaN;
+        public double top = double.NaN;
+        public double far = double.NaN;
+        public double squash = double.NaN;
+        public double link = double.NaN;
+        public double gap = double.NaN;
+        public double n = double.NaN;
+        public double more = double.NaN;
+        public double most = double.NaN;
+        public double fall = double.NaN;
+        public double hold = double.NaN;
+        public double slow = double.NaN;
+        public double near = double.NaN;
+        public double apart = double.NaN;
+        public double push = double.NaN;
+        public double touch = double.NaN;
+        public double ring = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double wait = double.NaN;
+        public double miss = double.NaN;
+        public double daze = double.NaN;
+        public double calm = double.NaN;
+        public double run = double.NaN;
+        public double luck = double.NaN;
+        public double cap = double.NaN;
+        public double t = double.NaN;
+        public double[] gold;
     }
 
     public sealed partial class CfgOmenCat

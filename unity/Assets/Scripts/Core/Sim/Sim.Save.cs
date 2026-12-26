@@ -181,6 +181,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
+            if (double.IsNaN(s.chinaN)) { s.china = null; s.chinaN = 0; s.chinaMiss = 0; s.chinaPut = 0; s.chinaBroke = 0; s.chinaTouch = 0; s.chinaSlip = 0; s.chinaHits = 0; s.chinaKills = 0; s.chinaBest = 0; s.chinaWhole = 0; s.chinaGlow = 0; s.chinaLuck = 0; }   // C336
             if (double.IsNaN(s.irisSnd)) { s.iris = null; s.irisSnd = -9; s.frogSnd = -9; s.irisSeq = 0; s.irisN = 0; s.irisMiss = 0; s.irisDrunk = 0; s.irisKills = 0; s.irisPass = 0; s.irisBest = 0; s.irisMight = 0; s.frogN = 0; s.frogKills = 0; }   // C327
             if (double.IsNaN(s.leagueN)) { s.leagueN = 0; s.leagueSteps = 0; s.leagueFull = 0; s.leagueSevens = 0; s.leagueBest = 0; s.leagueBroke = 0; s.leagueHits = 0; s.leagueKills = 0; s.leagueSolo = 0; s.leagueSoloHits = 0; }   // C335
             if (double.IsNaN(s.clothSnd)) s.clothSnd = -9; if (double.IsNaN(s.clothSeq)) { s.clothSeq = 0; s.clothN = 0; s.clothSat = 0; s.clothFed = 0; s.clothAte = 0; s.clothRolled = 0; s.clothStruck = 0; s.clothKills = 0; s.clothChests = 0; s.clothGold = 0; s.clothBest = 0; s.clothBare = 0; }   // C326

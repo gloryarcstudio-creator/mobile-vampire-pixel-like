@@ -9037,6 +9037,35 @@ function mkFrogCrown() {
   PF.px(p, 5, 5, '#e8364a'); PF.px(p, 3, 6, '#4a6cec'); PF.px(p, 7, 6, '#3cc04c');
   return PF.outline(p);
 }
+// Посуда к счастью: `dish`, blue and white crockery seen from the side (0, 1 plates, 2 a bowl, 3 a cup, 4 a teapot, 5 a jug, 6 a tureen with a gilt rim,
+// 7 a saucer), DISH_H how high each stands; `chinabit` its shards (six); `clover`, four leaves, still and turned
+const DISH_C = { W: '#ffffff', l: '#dbe5f6', s: '#9fb2dc', B: '#2348b8', b: '#6f95f2', G: '#ffce4a', g: '#b87a1e' };
+const DISH_H = [3, 3, 5, 5, 10, 12, 10, 2];
+const DISHES = [
+  ['.WWWWWWWWWWWWW.', '..lBlBlBlBlBl..', '....ssssssss...'],
+  ['.bBbBbBbBbBbBb.', '..WWWWWWWWWWl..', '....ssssssss...'],
+  ['WWWWWWWWWWWWW', '.lWBWWBWWBWs.', '.lWWbWWbWWls.', '..llWWWWlls..', '....ssss.....'],
+  ['WWWWWWWW..', 'lWBWWBWsBB', 'lWWBBWWs.B', '.lWWWWls.B', '..ssssBBB.'],
+  ['.......BB.......', '......bWWb......', '....WWWWWWWW....', 'B..lWWWWWWWWl.BB', 'BBlWWBBWWBBWWB.B', '.BWWBGBWBGBWWB.B', '..lWWBBWWBBWlB..', '..llWWWWWWWls...', '...lllWWWlss....', '....ssssssss....'],
+  ['..WWWWWW..', '..lBBBBs..', '...lWWs.BB', '...lWWs..B', '..lWWWls.B', '.lWWBWWlsB', 'lWWBbBWWls', 'lWBbGbBWls', 'lWWBbBWWls', '.lWWBWWls.', '.llWWWlss.', '..ssssss..'],
+  ['........GG.........', '.....WWWWWWWWW.....', '...lWBbWWBbWWBbl...', 'GGGGGGGGGGGGGGGGGGG', 'G.lWWWBBWWWBBWWWs.G', 'GGlWWBbbBWBbbBWWsGG', '...lWWBBWWWBBWWs...', '....llWWWWWWWls....', '......ssssss.......', '.....gGGGGGGg......'],
+  ['WWWWWWWWWWW', '..sBsBsBs..'],
+];
+function mkDish(f) {
+  const R = DISHES[f], p = PF.create(R[0].length + 2, R.length + 2);
+  R.forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') PF.px(p, x + 1, y + 1, DISH_C[k]); }));
+  return PF.outline(p);
+}
+function mkChinabit(f) {
+  const p = PF.create(7, 7);
+  [['WWWB', '.WBl', '..Ws', '...s'], ['..W..', '.WBl.', 'WWbls', '.sss.'], ['WWWWl', '.BbBs', '..ss.'], ['B..', 'WW.', 'WbW', 'Wls', 's..'], ['WBbW', 'lWs.', '.s..'], ['GGW.', '.WWl', '..ls']][f].forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') PF.px(p, x + 1, y + 1, DISH_C[k]); }));
+  return PF.outline(p);
+}
+function mkClover(f) {
+  const p = PF.create(9, 9);
+  (f ? ['..LG.GL.', '..GG.GG.', '...GSG..', '..GGSGG.', '..LG.GL.', '....S...', '...S....'] : ['...LG...', '...GG...', '.LG.S.LG', '.GG.S.GG', '...GG...', '...LG.S.', '.....S..']).forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') PF.px(p, x, y + 1, { L: '#c8ffa0', G: '#3cc84c', S: '#1e7a34' }[k]); }));
+  return PF.outline(p);
+}
 function mkSaltPinch() {   // a pinch of salt in the air
   const p = PF.create(9, 8);
   PF.ellipse(p, 4.5, 4.2, 3, 2.4, ['#8fa0c8', '#d6e2f6', '#ffffff'], { bias: 0.6 });
@@ -10170,6 +10199,7 @@ const SPRITES = {
   chalk:    { n: 1, make: () => mkChalk() },
   zodStar:  { n: 4, make: mkZodStar },
   cometStar: { n: 4, make: mkCometStar },
+  dish: { n: 8, make: mkDish }, chinabit: { n: 6, make: mkChinabit }, clover: { n: 2, make: mkClover },
   frog: { n: 28, make: mkFrog }, frogcrown: { n: 1, make: mkFrogCrown },
   pilepuff: { n: 12, make: mkPilePuff }, pilebit: { n: 7, make: mkPileBit }, pilebam: { n: 3, make: mkPileBam }, saltpinch: { n: 1, make: mkSaltPinch },
   debtBill: { n: 5, make: mkBill },
@@ -10518,6 +10548,14 @@ Object.assign(ICON_MAKERS, {
     for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
     PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
     for (const [x, y, c] of [[7, 9, 0], [9, 9, 0], [7, 11, 1], [8, 11, 1], [9, 11, 1], [7, 13, 2], [9, 13, 2]]) PF.px(p, x, y, ['#c02a20', '#a86a10', '#1f7a3a'][c]); },
+  iOmenChina: p => { omenSky(p);   // Посуда к счастью: a blue and white plate in two halves, a zigzag of night between them, a clover below
+    const cut = [0, 1, 0, -1, 0, 1, 1, 0, -1, 0, 0];
+    for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {
+      const r = Math.hypot(x, y), right = x > cut[y + 5];
+      if (r > 5.3 || x === cut[y + 5]) continue;
+      PF.px(p, 7 + x + (right ? 1 : 0), 7 + y - (right ? 1 : 0), r > 4.5 ? '#9fb2dc' : r > 3.4 ? '#ffffff' : r > 2.5 ? '#2348b8' : r > 1.2 ? '#ffffff' : '#6f95f2');
+    }
+    for (const [x, y, c] of [[11, 11, '#3cc84c'], [13, 11, '#3cc84c'], [11, 13, '#3cc84c'], [13, 13, '#3cc84c'], [12, 11, '#c8ffa0'], [11, 12, '#c8ffa0'], [13, 12, '#c8ffa0'], [12, 13, '#c8ffa0'], [12, 12, '#1e7a34'], [12, 14, '#1e7a34'], [11, 15, '#1e7a34']]) PF.px(p, x, y, c); },
   iOmenIris: p => { omenSky(p);   // Радуга: a rainbow over the night, a green frog sitting under it
     for (let i = 0; i < 5; i++) { const c = IRIS[[0, 2, 3, 5, 6][i]][1], R = 6.9 - i; for (let a = 0; a <= 40; a++) PF.px(p, Math.round(7.5 - Math.cos(a / 40 * Math.PI) * R), Math.round(9.4 - Math.sin(a / 40 * Math.PI) * R), c); }
     PF.ellipse(p, 7.5, 12, 3, 1.9, IRIS[3], { bias: 0.4 }); for (const x of [5, 9]) { PF.px(p, x, 9, '#ffffff'); PF.px(p, x + 1, 9, '#0c0818'); PF.px(p, x, 10, IRIS[3][2]); PF.px(p, x + 1, 10, IRIS[3][2]); }

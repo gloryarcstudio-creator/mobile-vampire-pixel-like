@@ -5862,6 +5862,78 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Посуда к счастью. `chinaFoe`: one with a stack on its head, each piece dropping in by itself, all of it swaying more and more toward the end (`chinaStack`, over the crowd: `chinaAir`);
+  // `chinaAura`: the hero's luck, clovers going round him; `chinaGround`: how far the ring would run, shards that lie there yet; `chinaFx`: one smashed, a whole set
+  const DISH_SET = [[0, 1, 0, 1, 0, 3], [2, 2, 2, 5], [7, 3, 7, 3, 7, 3], [0, 0, 1, 4], [6, 0, 7, 3], [1, 2, 7, 5]], DISH_ELITE = [6, 1, 0, 4, 7, 3];
+  function chinaFoe(s, e, X, Y) {
+    const x = X(e.x), y = Y(e.y), C = CONFIG.omen.china;
+    if (x < -30 || y < -50 || x > W + 30 || y > H + 60) return;
+    const [, k, under, name] = foeBody(e), list = SP[name], sp = list[e.chinaA >= C.fall ? Math.floor(s.t * 5 + e.phase) % list.length : 0];
+    const foot = Math.round(y + under), fl = s.hero.x < e.x, w = Math.round(sp.w * k), h = Math.round(sp.h * k), wt = e.flash > 0;
+    shadow(x, foot - 1, Math.max(8, Math.round(sp.w * k * 0.7)));
+    l.drawImage(fl ? (wt ? sp.wf : sp.f) : wt ? sp.wn : sp.n, 0, 0, sp.w, sp.h, Math.round(x - w / 2), foot - h, w, h);
+  }
+  function chinaAir(s, X, Y) {   // the stacks themselves, over the whole crowd: they are what he is to look for
+    for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) chinaStack(s, e, X(e.x), Y(e.y));
+  }
+  function chinaStack(s, e, x, y) {
+    if (x < -30 || y < -50 || x > W + 30 || y > H + 60) return;
+    const C = CONFIG.omen.china, [sp, k, under, name] = foeBody(e), [ox, hy] = soloHead(name), on = e.chinaA >= C.fall, foot = Math.round(y + under), dir = s.hero.x < e.x ? -1 : 1, h = Math.round(sp.h * k), wt = e.flash > 0, late = Math.max(0, 1 - e.chinaT / 2);
+    const D = e.elite ? DISH_ELITE : DISH_SET[e.chinaV], hx = x + dir * ox * k, sway = Math.sin(s.t * (3.2 + late * 5) + e.phase) * (0.5 + 1.3 * late);
+    let b = foot - h + hy * k + 1;
+    D.forEach((d, i) => {   // from the lowest up
+      const q = Math.min(1, (e.chinaA - i * 0.075) / 0.2);
+      if (q <= 0) return;
+      const jog = on ? 0 : Math.round(Math.max(0, 1 - Math.abs(e.chinaA - i * 0.075 - 0.24) / 0.05));   // it gives a little as the next one lands
+      spr('dish', d, Math.round(hx + sway * (i + 0.6) * 0.8 + (on ? Math.sin(s.t * 9 + i * 1.7) * 0.35 : 0)), Math.round(b - DISH_H[d] / 2 - (1 - q) * (1 - q) * 46 + jog), i % 2 === 1, wt);
+      b -= DISH_H[d];
+    });
+    if (e.elite) spr('frogcrown', 0, hx + sway * D.length * 0.8, b - 3);
+    if (late > 0.2) for (let i = 0; i < 2; i++) { const q = (s.t * 1.6 + i / 2) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#9fe0ff'; l.fillRect(Math.round(hx + (i ? 1 : -1) * (6 + q * 5)), Math.round(foot - h + hy * k + 3 - Math.sin(q * 3) * 5), 1, 2); l.globalAlpha = 1; }   // it is in a sweat
+  }
+  function chinaAura(s, sx, sy) {
+    const C = CONFIG.omen.china, k = Math.min(1, s.chinaGlow / 1.2), n = Math.max(1, Math.ceil(s.chinaLuck / C.cap * 5));
+    if (s.chinaGlow < 1.5 && Math.floor(s.t * 8) % 2) return;
+    l.globalCompositeOperation = 'lighter'; glow(sx, sy + 4, 15, 'rgba(120,255,140,A)', (0.18 + 0.05 * Math.sin(s.t * 5)) * k); l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < n; i++) { const a = s.t * 2.6 + i / n * Math.PI * 2; spr('clover', Math.floor(s.t * 4 + i) % 2, sx + Math.cos(a) * 15, sy + 5 + Math.sin(a) * 7 - 2 * Math.sin(s.t * 4 + i), Math.cos(a) < 0); }
+  }
+  function chinaGround(s, X, Y) {
+    const L = s.china && !s.over ? s.enemies.filter(e => e.chinaT > 0 && !e.dead && e.chinaA >= CONFIG.omen.china.fall) : [], R = CONFIG.omen.china.ring;   // how far the ring would run: dots from one to the next, a ring under each
+    L.forEach((e, i) => {
+      const x = X(e.x), y = Y(e.y) + e.r * PPU * 0.7, a = 0.75 + 0.25 * Math.sin(s.t * 6 + i);
+      l.globalAlpha = a; l.strokeStyle = '#cfe6ff'; l.lineWidth = 1.5; l.beginPath(); l.ellipse(x, y, e.r * PPU + 3, (e.r * PPU + 3) * 0.55, 0, 0, Math.PI * 2); l.stroke();
+      for (let j = i + 1; j < L.length; j++) {
+        const o = L[j], d = Math.hypot(o.x - e.x, o.y - e.y); if (d >= R) continue;
+        const x1 = X(o.x), y1 = Y(o.y) + o.r * PPU * 0.7, n = Math.max(2, Math.round(d / 6));
+        l.globalAlpha = 0.5; l.strokeStyle = '#8fc4ff'; l.lineWidth = 1; l.beginPath(); l.moveTo(x, y); l.lineTo(x1, y1); l.stroke();
+        l.globalAlpha = 1; l.fillStyle = '#ffffff'; for (let m = 0; m < n; m++) { const q = (m + (s.t * 1.5) % 1) / n; l.fillRect(Math.round(x + (x1 - x) * q) - 1, Math.round(y + (y1 - y) * q) - 1, 2, 2); }
+      }
+      l.globalAlpha = 1;
+    });
+    for (const f of s.fx) if (f.type === 'chinabits') {
+      const x = X(f.x), y = Y(f.y), al = Math.min(1, (f.life - f.t) / 1.2) * Math.min(1, Math.max(0, f.t - 0.35) / 0.1);
+      if (al <= 0 || x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
+      for (let i = 0; i < 9; i++) { const a = hash(i, f.seed) * Math.PI * 2, d = 4 + 20 * hash(i, f.seed + 7); spr('chinabit', (i + f.seed) % 6, x + Math.cos(a) * d, y + 4 + Math.sin(a) * d * 0.65, i % 2 === 0, false, al); }
+    }
+  }
+  function chinaFx(f, X, Y) {
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - k) * (1 - k);
+    if (f.type === 'chinawhole') {   // the whole set: clovers and gold all round
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 26 + 40 * e, 'rgba(150,255,150,A)', 0.7 * (1 - k)); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 1 - k; l.strokeStyle = '#ffe08a'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y + 6, 12 + 46 * e, (12 + 46 * e) * 0.6, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + e, d = 10 + 40 * e; spr('clover', i % 2, x + Math.cos(a) * d, y - 10 * Math.sin(k * Math.PI) + Math.sin(a) * d * 0.65, false, false, Math.min(1, (1 - k) * 2)); }
+      return;
+    }
+    const C = CONFIG.omen.china, R = f.r * PPU, foot = y + f.r0 * PPU * 0.5, live = f.n > 0;
+    if (k < 0.25) { l.globalAlpha = 1 - k * 4; l.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3, r0 = 4 + 30 * k, r1 = r0 + 7; for (let j = r0; j < r1; j += 1.5) l.fillRect(Math.round(x + Math.cos(a) * j), Math.round(y - 10 + Math.sin(a) * j * 0.8), 2, 2); } }
+    l.globalAlpha = (live ? 0.9 : 0.4) * (1 - k); l.strokeStyle = '#2348b8'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, foot, R * e, R * e * C.squash, 0, 0, Math.PI * 2); l.stroke();
+    l.strokeStyle = live ? '#ffffff' : '#9fb2dc'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, foot, R * e, R * e * C.squash, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+    for (let i = 0; i < 13; i++) {   // the shards, out and down
+      const a = hash(i, 3 + f.k) * Math.PI * 2, d = (6 + R * 0.95 * hash(i, 11)) * Math.min(1, k * 1.7), u = Math.min(1, k * 1.7), z = (1 - u) * 20 + Math.sin(u * Math.PI) * (12 + 14 * hash(i, 5));
+      spr('chinabit', (i + Math.floor(f.t * 16)) % 6, x + Math.cos(a) * d, foot + Math.sin(a) * d * C.squash - z, i % 2 === 0, false, Math.min(1, (1 - k) * 3));
+    }
+  }
+
   // Просыпанная соль. On the ground: where the pinch will fall, the salt that lies there, the shadow of a free-for-all
   function saltGround(s, X, Y) {
     const C = CONFIG.omen.salt, k = s.salt;
@@ -9125,6 +9197,7 @@ function createRenderer(canvas) {
     if (s.mirage) mirageGround(s, X, Y);   // Морок: the double's glow and its beckoning waves
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
+    if (s.china || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
     if (s.iris && !s.over) irisGround(s, X, Y);   // Радуга
     if (s.salt && !s.over) saltGround(s, X, Y);   // Просыпанная соль
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometTail(s, X, Y);   // Хвостатая звезда
@@ -9458,6 +9531,7 @@ function createRenderer(canvas) {
         }
         for (const k of s.traps) if (k.hero && !k.open && !k.dead) spr('trap', 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
         if (s.irisMight > 0) irisAura(s, sx, sy);   // Радуга
+        if (s.chinaGlow > 0) chinaAura(s, sx, sy);   // Посуда к счастью
         if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
           const k = Math.min(1, s.placeLeft / CONFIG.omen.place.linger * 1.5);
           l.globalCompositeOperation = 'lighter'; glow(sx, sy + 2, 14, 'rgba(255,214,110,A)', (0.28 + 0.06 * Math.sin(s.t * 5)) * k); l.globalCompositeOperation = 'source-over';
@@ -9866,6 +9940,7 @@ function createRenderer(canvas) {
       }
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
       if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
+      if (a.chinaT > 0) { chinaFoe(s, a, X, Y); continue; }   // Посуда к счастью
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
       if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
       if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); continue; }   // Сон-трава: yawning, or asleep
@@ -11213,6 +11288,7 @@ function createRenderer(canvas) {
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        if (s.china) for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
         for (const P of s.piles) light(X(P.x), Y(P.y) - 6, P.r * PPU + 22, P.hits && CONFIG.omen.salt.beat - P.beat < 0.12 ? 0.8 : 0.55);   // Просыпанная соль: blows spark in the dust
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
         if (s.fairy && s.fairy.end !== 'done') light(X(s.fairy.x), Y(s.fairy.y), CONFIG.fairy.r * PPU * 1.2, (0.25 + 0.45 * s.fairy.lit / CONFIG.fairy.n) * (s.fairy.end ? 1 - s.fairy.endT / CONFIG.fairy.wither : 1));   // the glowing mushrooms light their glade
@@ -11327,6 +11403,7 @@ function createRenderer(canvas) {
           else if (f.type === 'glassbreak') light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'sewheap') light(X(f.x), Y(f.y), 26 + Math.min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'chinasmash') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'lgland') light(X(f.x), Y(f.y), f.r * PPU * 1.1, (f.k ? 0.95 : 0.6) * (1 - f.t / f.life));
           else if (f.type === 'clothshake') light(X(f.x), Y(f.y) - 14, 70, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'fernburst') light(X(f.x), Y(f.y) - 6, 46, 0.95 * (1 - f.t / f.life));
@@ -11397,6 +11474,7 @@ function createRenderer(canvas) {
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.iris && !s.over) irisAir(s, X, Y);   // Радуга
+    if (s.china && !s.over) chinaAir(s, X, Y);   // Посуда к счастью
     if (s.salt && !s.over) saltAir(s, X, Y);   // Просыпанная соль
     if (s.debt && !s.over) drawBill(s, X, Y);   // Отсрочка
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometStar(s, X, Y);   // Хвостатая звезда
@@ -11885,6 +11963,8 @@ function createRenderer(canvas) {
           if (t === 0) l.fillRect(gx - 1, gy, 3, 1); else if (t === 1) { l.fillRect(gx, gy, 1, 1); l.fillRect(gx + 1, gy - 1, 1, 1); l.fillRect(gx - 1, gy + 1, 1, 1); } else if (t === 2) l.fillRect(gx, gy - 1, 1, 3); else { l.fillRect(gx, gy, 2, 1); l.fillRect(gx, gy - 1, 1, 1); }
         }
         l.globalAlpha = 1;
+      } else if (f.type === 'chinasmash' || f.type === 'chinawhole') {   // Посуда к счастью
+        chinaFx(f, X, Y);
       } else if (f.type === 'irispass' || f.type === 'irisplop' || f.type === 'irisback') {   // Радуга
         irisFx(f, X, Y);
       } else if (f.type === 'pilekick') {   // Просыпанная соль: his boot

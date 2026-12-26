@@ -154,6 +154,7 @@ namespace Twilight.Core
           if (hasOmen(s, "fork") && !s.over) forkStep(s, dt);   // Распутье
           if (s.comet != null && !s.over) cometStep(s, dt);   // Хвостатая звезда
           if (s.iris != null && !s.over) irisStep(s, dt);   // Радуга
+          if (s.china != null && !s.over) chinaStep(s, dt);   // Посуда к счастью
           if (s.salt != null && !s.over) saltStep(s, dt);   // Просыпанная соль
           if (hasOmen(s, "storm") && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
             var h = s.hero;
@@ -359,6 +360,7 @@ namespace Twilight.Core
           s.omens.Add(id); s.omenOffer = null; s.buildVersion++;
           if (id == "storm") s.stormT = 1;
           if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
+          if (id == "china") s.china = new China { at = s.t + CONFIG.omen.china.first, id = 0, n = 0, more = 0, row = 0, last = -9, ring = 0, slip = 0, q = new List<ChinaDue>() };   // Посуда к счастью
           if (id == "iris") s.iris = new Iris { st = "rest", t = 0, at = s.t + CONFIG.omen.iris.first, id = 0, ax = 0, ay = 0, bx = 0, by = 0, n = 0, @out = 0, gulp = 0, side = 0, passed = false };   // Радуга
           if (id == "salt") s.salt = new Salt { st = "rest", t = 0, at = s.t + CONFIG.omen.salt.first, x = 0, y = 0, x0 = 0, y0 = 0, to = 0 };   // Просыпанная соль
           if (id == "comet") cometRise(s);   // Хвостатая звезда

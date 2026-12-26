@@ -1053,6 +1053,19 @@ const CONFIG = {
           // from every blow. Guardians are too big for it. The hero running under the rainbow (once each) hits +`might` harder for `glow` s
           iris: { first: 3, every: 15, again: 2, need: 4, reach: 110, edge: 24, r: 24, squash: 0.75, span: 125, lean: 0.7, off: 28, rise: 0.7, drink: 3.5, draw: 2.2, pull: 60, gulp: 0.13, most: 26, ride: 1.1,
                   dmg: 5, frog: 5, elite: 0.5, hop: 0.6, leap: 15, frail: 0.5, might: 0.3, glow: 6, fade: 0.8, daze: 0.4 },
+          // Посуда к счастью: every `every` s (the first `first` s after the omen) a set of crockery comes down on the heads of the foes: from the
+          // thickest knot within `reach` (a unit away from him counts as `far` of a foe less; `edge` in from the rim of the screen, `top`
+          // from its upper one; `need` of them at least, else it looks again in `again` s) it goes on from one to the next no more than `link` away
+          // (nor nearer than `gap`), `n` stacks in all. For `hold` s they carry them: at `slow` of their speed, no nearer to him than `near`
+          // and `apart` from each other (at `push` a s); they bite nobody, and no weapon strikes them. It is for the hero to run into one
+          // (within `touch`): its stack is smashed, the shards strike all within `r` (`dmg` × the foes' health growth), and the ring sets
+          // off every stack within `ring` of it, one each `wait` s; so it pays to let them come together first. A foe rid of its stack
+          // lies dazed for `daze` s and does not bite for `calm`. Each one smashed within `run` s of the last is one more in the row, and
+          // every one in the row gives +`luck` to the chance of a double blow (`cap` at most) for `t` s. One that is not smashed in time
+          // slips off by itself: `miss` of the blow, no luck. The whole set in one row: a coin of `gold`, and the next set is `more` bigger,
+          // up to `most`
+          china: { first: 3, every: 12, again: 2, need: 3, reach: 105, edge: 18, top: 62, far: 0.08, squash: 0.75, link: 40, gap: 7, n: 7, more: 2, most: 15, fall: 0.6, hold: 8, slow: 0.45, near: 19, apart: 11, push: 30, touch: 13, ring: 26, r: 27, dmg: 13, kb: 80, wait: 0.12,
+                   miss: 0.4, daze: 0.5, calm: 1, run: 1.6, luck: 0.04, cap: 0.4, t: 8, gold: [4, 7] },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -2947,6 +2960,7 @@ const OMENS = {
   comet: { name: 'Хвостатая звезда', icon: 'iOmenComet', text: 'Над тобой встаёт комета, её хвост медленно метёт поле по кругу. В его свете удары по врагам сильнее на 50%. Срази там 50 врагов, и звезда хлестнёт хвостом вокруг тебя' },
   salt:  { name: 'Просыпанная соль', icon: 'iOmenSalt', text: 'Раз в 10 секунд бросаешь соль через левое плечо: враги сцепляются в кучу-малу, и она катится следом. Все вокруг, даже шаманы, забывают о тебе и бегут в драку. Элиту куча лупит всей толпой' },
   iris:  { name: 'Радуга', icon: 'iOmenIris', text: 'Раз в 15 секунд встаёт радуга. Одним концом она пьёт врагов, из другого они сыплются лягушками: скачут, не кусают и ранятся сильнее. Пробеги под ней, и 6 секунд урон +30%' },
+  china: { name: 'Посуда к счастью', icon: 'iOmenChina', text: 'Раз в 12 секунд враги рядом подхватывают стопки посуды: идут осторожно и не кусают, оружие их не берёт. Задень одного, и звон побежит по соседям. Каждая разбитая стопка прибавит удачи' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 

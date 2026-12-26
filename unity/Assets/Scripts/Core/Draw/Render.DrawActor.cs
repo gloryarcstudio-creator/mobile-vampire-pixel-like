@@ -181,6 +181,7 @@ namespace Twilight.Core
             forkHero(s, sx, sy);   // Распутье: the heat of the sword's road, or the falling green of the heart's
             foreach (var k in s.traps) if (k.hero && !T(k.open) && !k.dead) spr("trap", 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
             if (s.irisMight > 0) irisAura(s, sx, sy);   // Радуга
+            if (s.chinaGlow > 0) chinaAura(s, sx, sy);   // Посуда к счастью
             if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
               double gk = Min(1, s.placeLeft / CONFIG.omen.place.linger * 1.5);
               l.globalCompositeOperation = "lighter"; glow(sx, sy + 2, 14, "rgba(255,214,110,A)", (0.28 + 0.06 * Sin(s.t * 5)) * gk); l.globalCompositeOperation = "source-over";
@@ -542,6 +543,7 @@ namespace Twilight.Core
           }
           {   // a foe (or a prop): its own scope, so the names above can be used again
           if (a.irisT > 0) return;   // Радуга: on its way over (irisAir)
+          if (a.chinaT > 0) { chinaFoe(s, a, X, Y); return; }   // Посуда к счастью
           if (a.frogT > 0) { irisFrog(s, a, X, Y); return; }   // …and a frog
           if (a.gildT > 0) { gildFoe(s, a, X, Y); return; }   // Змеёвка: a golden statue
           if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); return; }   // Сон-трава: yawning, or asleep

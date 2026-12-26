@@ -130,6 +130,8 @@ namespace Twilight.Core
         public double chalkKills = double.NaN;
         public double chalkFlung = double.NaN;
         public Mirage mirage;
+        public China china;   // Посуда к счастью: the sets of crockery (null without the omen)
+        public double chinaN = double.NaN, chinaMiss = double.NaN, chinaPut = double.NaN, chinaBroke = double.NaN, chinaTouch = double.NaN, chinaSlip = double.NaN, chinaHits = double.NaN, chinaKills = double.NaN, chinaBest = double.NaN, chinaWhole = double.NaN, chinaGlow = double.NaN, chinaLuck = double.NaN;
         public Iris iris;   // Радуга: the rainbow (null without the omen)
         public double irisSeq = double.NaN, irisN = double.NaN, irisMiss = double.NaN, irisDrunk = double.NaN, irisKills = double.NaN, irisPass = double.NaN, irisBest = double.NaN, irisMight = double.NaN, frogN = double.NaN, frogKills = double.NaN, irisSnd = double.NaN, frogSnd = double.NaN;
         public Cloth cloth;   // Скатерть-самобранка: the one that lies, or rolls up, or is a knot
@@ -1013,6 +1015,10 @@ namespace Twilight.Core
         public double most = double.NaN;
     }
 
+    // s.china: Посуда к счастью: when the next set may come, its number, the stacks of the one that is about (0: none), how many more than at first, smashed in a row, when the last of
+    // them was, till when the ring goes on, how many slipped off by themselves, the smashes to come (the foe, or 0 if it has slipped, where, its size, the stack, 1 run into | 2 by the ring | 3 slipped, when)
+    public sealed partial class China { public double at = double.NaN, id = double.NaN, n = double.NaN, more = double.NaN, row = double.NaN, last = double.NaN, ring = double.NaN, slip = double.NaN; public System.Collections.Generic.List<ChinaDue> q; }
+    public sealed partial class ChinaDue { public double id = double.NaN, x = double.NaN, y = double.NaN, r = double.NaN, v = double.NaN, how = double.NaN, at = double.NaN; }
     // s.iris: Радуга: 'rest' | 'rise' | 'drink' | 'fade', how long in it, when the next may stand, its number, the foot that drinks, the one that pours, how many it has drunk,
     // how many of them are down, s to the next, which side of it the hero is on, has he run under
     public sealed partial class Iris { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, ax = double.NaN, ay = double.NaN, bx = double.NaN, by = double.NaN, n = double.NaN, @out = double.NaN, gulp = double.NaN, side = double.NaN; public bool passed; }
@@ -1318,6 +1324,7 @@ namespace Twilight.Core
         public double snakeG = double.NaN;                 // Золотой полоз: the number of the snake that grazed it last
         public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
+        public double chinaT = double.NaN, chinaA = double.NaN, chinaN = double.NaN, chinaK = double.NaN, chinaV = double.NaN, chinaC = double.NaN;   // Посуда к счастью: s it carries its stack yet, since when, the set, which in turn, which stack; till when it does not bite, the stack gone
         public double irisT = double.NaN, irisN = double.NaN, irisK = double.NaN;   // Радуга: how long on its way over, which rainbow, which in turn
         public double frogT = double.NaN, frogC = double.NaN, frogH = double.NaN, frogX = double.NaN, frogY = double.NaN;   // …and a frog: s yet, its colour, how far into a hop, where to
         public double feastT = double.NaN, feastI = double.NaN, feastN = double.NaN;   // Скатерть-самобранка: 1 on its way to the table, 2 seated, 3 full, 4 rolled up; its place, the cloth
