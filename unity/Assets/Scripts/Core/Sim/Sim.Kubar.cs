@@ -36,7 +36,7 @@ namespace Twilight.Core
           return best > 0 ? (bx, by) : null;
         }
         static void kubarOff(Game s, WNums ws, KubarTop K, double ax, double ay) {   // away with it
-          K.vx = ax * ws.speed; K.vy = ay * ws.speed; K.sp = ws.spin * s.stats.dur; K.lt = 0; K.n = ++s.kubarSeq; K.dir = -K.dir; K.beat = ws.beat; K.zz = 0;
+          K.vx = ax * ws.speed; K.vy = ay * ws.speed; K.sp = ws.spin * s.stats.dur; K.lt = 0; K.n = ++s.kubarSeq; K.dir = -K.dir; K.beat = ws.beat; K.zz = 0; K.tap = 0;
         }
         internal static void kubarAct(Game s, Weapon w, WNums ws, double dt) {
           var h = s.hero; var L = w.tops ??= new List<KubarTop>();
@@ -47,7 +47,7 @@ namespace Twilight.Core
           var a = kubarAim(s, h.x, h.y);
           if (a == null) { w.cd = 0.2; return; }
           var (ax, ay) = a.Value; s.kubarN++;
-          var N = new KubarTop { id = s.kubarN, x = h.x + ax * 6, y = h.y + ay * 6, vx = 0, vy = 0, dir = s.kubarN % 2 != 0 ? 1 : -1, sp = 0, row = 0, n = 0, lt = 0, beat = 0, st = "spin", t = 0, zz = 0 };
+          var N = new KubarTop { id = s.kubarN, x = h.x + ax * 6, y = h.y + ay * 6, vx = 0, vy = 0, dir = s.kubarN % 2 != 0 ? 1 : -1, sp = 0, row = 0, n = 0, lt = 0, beat = 0, st = "spin", t = 0, zz = 0, tap = 0 };
           kubarOff(s, ws, N, ax, ay); w.tops.Add(N);
           w.cd = ws.cd * s.stats.cd;
           s.events.Add("kubarthrow");
@@ -63,7 +63,7 @@ namespace Twilight.Core
             K.st = "down"; K.t = 0; K.vx = K.vy = 0; s.kubarFell++; s.events.Add("kubarfall");
             return;
           }
-          if (!fast && K.lt > KUBAR.rest && d < ws.reach * s.stats.area && h.hp > 0 && h.fly == null && !(s.shaft != null && T(s.shaft.ride))) {   // the whip
+          if (!fast && K.lt > KUBAR.rest && (T(K.tap) || d < ws.reach * s.stats.area) && h.hp > 0 && h.fly == null && !(s.shaft != null && T(s.shaft.ride))) {   // the whip
             double hl = Or(Hypot(h.dirX, h.dirY), 1); var (ax, ay) = kubarAim(s, K.x, K.y) ?? (h.dirX / hl, h.dirY / hl);
             K.row++; s.kubarLash++; s.kubarBest = Max(s.kubarBest, K.row);
             var hit = new List<Foe>();

@@ -162,7 +162,7 @@ namespace Twilight.App
             ["thunderup"] = ("thunder", 0.4),
             ["wispup"] = ("wisps", 0.4),
             ["murkup"] = ("murk", 1.5),
-            ["seineland"] = ("seine", 0.4), ["kubarslow"] = ("kubar", 0.2), ["lgon"] = ("league", 0.6), ["cloth"] = ("cloth", 0.6), ["fern"] = ("fern", 0.5), ["salute"] = ("salute", 0.6), ["sword"] = ("sword", 0.6),
+            ["seineland"] = ("seine", 0.4), ["clackfull"] = ("clack", 0.2), ["kubarslow"] = ("kubar", 0.2), ["lgon"] = ("league", 0.6), ["cloth"] = ("cloth", 0.6), ["fern"] = ("fern", 0.5), ["salute"] = ("salute", 0.6), ["sword"] = ("sword", 0.6),
             ["mortarup"] = ("mortar", 0.8),
             ["mirage"] = ("mirage", 1.2),
             ["chalk"] = ("chalk", 1.2),

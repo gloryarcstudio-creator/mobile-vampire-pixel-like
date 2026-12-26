@@ -54,6 +54,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const k = s.iris, x = (k.ax + k.bx) / 2 - h.x, y = (k.ay + k.by) / 2 - h.y, d = Math.hypot(x, y), dx = k.bx - k.ax, dy = k.by - k.ay, l = Math.hypot(dx, dy);
     if (d < 100) return d < 6 ? { x: dy / l * k.side, y: -dx / l * k.side } : { x: x / d, y: y / d };
   }
+  if (s.stats.clack > 0 && s.clack && !h.fly) {   // Игрушечник: he turns back when foes are about him, after short runs and long ones, and stands still for 1 s of every 25
+    const C = s.clack, l = Math.hypot(C.ux, C.uy);
+    if (s.t % 25 < 1) return { x: 0, y: 0 };
+    if (l > 0.3 && C.rest <= 0 && C.run >= (s.clackN % 3 === 0 ? 40 : s.clackN % 3 === 1 ? 70 : 100) && (s.enemies.some(e => !e.dead && Math.hypot(e.x - h.x, e.y - h.y) < 30) || s.hazards.some(z => !z.dead && !z.kind && (z.vx || z.vy) && Math.hypot(z.x - h.x, z.y - h.y) < 36))) return { x: -C.ux / l, y: -C.uy / l };
+  }
   if (s.kubarN && !h.fly && s.t % 20 > 6) {   // Кубарь: he runs up to one that has slowed down, and for 6 s of every 20 leaves them to fall
     let b = null, bd = 120;
     for (const w of s.weapons) for (const T of w.tops || []) if (T.st === 'spin' && Math.hypot(T.vx, T.vy) < 70) { const d = Math.hypot(T.x - h.x, T.y - h.y); if (d < bd && d > 12) { bd = d; b = T; } }

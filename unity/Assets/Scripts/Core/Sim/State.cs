@@ -559,6 +559,7 @@ namespace Twilight.Core
         public double beadCd = double.NaN, beadRow = double.NaN, beadN = double.NaN, beadTrips = double.NaN, beadFell = double.NaN, beadKills = double.NaN, beadBest = double.NaN, beadGot = double.NaN, beadMend = double.NaN, beadEased = double.NaN;
         public Tale tale;   // Сказочница (C320): the beast that is out; beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
         public double yawnT = double.NaN, yawnW = double.NaN, yawnLeft = double.NaN, yawnRow = double.NaN, yawnF = double.NaN, yawnBest = double.NaN, napHits = double.NaN, napFelled = double.NaN, dreamN = double.NaN, dreamAt = double.NaN, dreams = double.NaN, dreamSaved = double.NaN, yawnSnd = double.NaN, napSnd = double.NaN;   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them; a prophetic dream is ready (since), wounds that were a dream, the harm so spared
+        public ClackToy clack; public double clackN = double.NaN, clackFull = double.NaN, clackHits = double.NaN, clackKills = double.NaN, clackBest = double.NaN, clackTops = double.NaN, clackShots = double.NaN;   // Игрушечник (C338): his toy; its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
         public GildSnake gild; public List<GildPiece> gildQ;   // Змеёвка: the snake she is now, golden foes about to fly apart
         public double gildT = double.NaN, gildN = double.NaN, gildG = double.NaN, gildBest = double.NaN, gildBroke = double.NaN, gildHit = double.NaN, gildKills = double.NaN, gildFed = double.NaN, gildMend = double.NaN, gildNear = double.NaN, gildSnd = double.NaN;   // …s till she can be one, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
         public double taleN = double.NaN, taleBites = double.NaN, taleBit = double.NaN, taleBest = double.NaN, taleBlown = double.NaN, taleLured = double.NaN, taleBonk = double.NaN, taleKills = double.NaN;
@@ -2361,17 +2362,20 @@ namespace Twilight.Core
     }
 
     // s.weapons[].hares (Солнечный зайчик): its hop from x0, y0 to x1, y1
+    // s.clack: how far he has run since the last blow, where he is heading (smoothed), where he was a step ago, who strikes next (0 the peasant, 1 the bear), s till
+    // it can strike again, s he has been standing, when the last blow was, till when nobody can hurt him after it
+    public sealed partial class ClackToy { public double run = double.NaN, ux = double.NaN, uy = double.NaN, x = double.NaN, y = double.NaN, side = double.NaN, rest = double.NaN, idle = double.NaN, at = double.NaN, safe = double.NaN; }
     // s.gild: s since she turned, foes gilded, where, the last points of her way (x, y, x, y…)
     public sealed partial class GildSnake { public double t = double.NaN, n = double.NaN, x0 = double.NaN, y0 = double.NaN; public List<double> way; }
     // s.gildQ: a golden foe felled, s till it flies to pieces, how hard they strike
     public sealed partial class GildPiece { public double x = double.NaN, y = double.NaN, t = double.NaN, dmg = double.NaN; }
     // w.tops: a number, where it is, its speed, which way it curls, s it spins yet, lashes in a row, the number of this dash, s since the last lash, s to its next bite
-    // (to the next puff of dust in a dash), 'spin' | 'down' | 'gone', s in that, s on the spot
+    // (to the next puff of dust in a dash), 'spin' | 'down' | 'gone', s in that, s on the spot, 1 when Игрушечник's toy has set it jumping
     public sealed partial class KubarTop
     {
         public double id = double.NaN;
         public string st;
-        public double x = double.NaN, y = double.NaN, vx = double.NaN, vy = double.NaN, dir = double.NaN, sp = double.NaN, row = double.NaN, n = double.NaN, lt = double.NaN, beat = double.NaN, t = double.NaN, zz = double.NaN;
+        public double x = double.NaN, y = double.NaN, vx = double.NaN, vy = double.NaN, dir = double.NaN, sp = double.NaN, row = double.NaN, n = double.NaN, lt = double.NaN, beat = double.NaN, t = double.NaN, zz = double.NaN, tap = double.NaN;
     }
     // w.snakes: a number, go (to the ring) → ring (laying it) → squeeze → dive, s in that; where it came out, the middle of the ring, how wide it lies, where on it the
     // head comes in, which way round, how long the way there is, how far the head has gone, how wide the ring is now, squeezes done, how many are in it

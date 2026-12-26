@@ -113,6 +113,7 @@ function createGame(seed, opts = {}) {
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
+    clack: null, clackN: 0, clackFull: 0, clackHits: 0, clackKills: 0, clackBest: 0, clackTops: 0, clackShots: 0,   // Игрушечник: his toy, its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
@@ -635,6 +636,7 @@ function stepGame(s, dt, input) {
   if (s.stats.quilt > 0 || s.quilts.length) quiltSystem(s, dt);   // Лоскутница
   if (s.stats.yawn > 0) yawnSystem(s, dt);   // Сон-трава
   if (s.stats.gild > 0 || s.gild || s.gildQ.length) gildSystem(s, dt);   // Змеёвка
+  if (s.stats.clack > 0) clackSystem(s, dt);   // Игрушечник
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
@@ -11347,7 +11349,7 @@ const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(
 
 // Кубарь: w.tops, those about now. A top {id, x, y, vx, vy, dir which way it curls, sp s it spins yet, row lashes in a row, n the number of this dash (a
 // foe it has struck carries it: e.kubN), lt s since the last lash, beat s to its next bite on the spot, st 'spin' | 'down' (it lies) | 'gone', t s in that,
-// zz s it has been asleep (Спящий кубарь)}. `slow`: under this speed it spins on the spot; `drag`, `curl`, `coil`: how it loses speed and turns, the more the
+// zz s it has been on the spot, tap 1 when Игрушечник's toy has set it jumping: the whip reaches it from anywhere}. `slow`: under this speed it spins on the spot; `drag`, `curl`, `coil`: how it loses speed and turns, the more the
 // slower; `rest`: s before it can be lashed again; `lane` × `see`: the way before it that is looked at for foes, of the
 // `look` nearest; `dizzy` s they stand; `far`, `near`: a sleeper left so far behind dashes after him; `near`: it rolls no nearer than this; `warn`: s before it falls it begins to reel;
 // past `leash` from him it curls back, `home` rad a s; off one foe it glances at the next within `hop` ahead, `lose`: speed left after a blow;
@@ -11372,7 +11374,7 @@ function kubarAim(s, x, y) {   // down the lane with the most foes in it, sooner
   return best > 0 ? [bx, by] : null;
 }
 function kubarOff(s, ws, T, a) {   // away with it
-  T.vx = a[0] * ws.speed; T.vy = a[1] * ws.speed; T.sp = ws.spin * s.stats.dur; T.lt = 0; T.n = ++s.kubarSeq; T.dir = -T.dir; T.beat = ws.beat; T.zz = 0;
+  T.vx = a[0] * ws.speed; T.vy = a[1] * ws.speed; T.sp = ws.spin * s.stats.dur; T.lt = 0; T.n = ++s.kubarSeq; T.dir = -T.dir; T.beat = ws.beat; T.zz = 0; T.tap = 0;
 }
 function kubarAct(s, w, ws, dt) {
   const h = s.hero, K = w.tops || (w.tops = []);
@@ -11382,7 +11384,7 @@ function kubarAct(s, w, ws, dt) {
   if ((w.cd -= dt) > 0) return;
   const a = kubarAim(s, h.x, h.y);
   if (!a) { w.cd = 0.2; return; }
-  const T = { id: ++s.kubarN, x: h.x + a[0] * 6, y: h.y + a[1] * 6, vx: 0, vy: 0, dir: s.kubarN % 2 ? 1 : -1, sp: 0, row: 0, n: 0, lt: 0, beat: 0, st: 'spin', t: 0, zz: 0 };
+  const T = { id: ++s.kubarN, x: h.x + a[0] * 6, y: h.y + a[1] * 6, vx: 0, vy: 0, dir: s.kubarN % 2 ? 1 : -1, sp: 0, row: 0, n: 0, lt: 0, beat: 0, st: 'spin', t: 0, zz: 0, tap: 0 };
   kubarOff(s, ws, T, a); w.tops.push(T);
   w.cd = ws.cd * s.stats.cd;
   s.events.push('kubarthrow');
@@ -11399,7 +11401,7 @@ function kubarStep(s, ws, T, dt) {
     T.st = 'down'; T.t = 0; T.vx = T.vy = 0; s.kubarFell++; s.events.push('kubarfall');
     return;
   }
-  if (!fast && T.lt > KUBAR.rest && d < ws.reach * s.stats.area && h.hp > 0 && !h.fly && !(s.shaft && s.shaft.ride)) {   // the whip
+  if (!fast && T.lt > KUBAR.rest && (T.tap || d < ws.reach * s.stats.area) && h.hp > 0 && !h.fly && !(s.shaft && s.shaft.ride)) {   // the whip
     const a = kubarAim(s, T.x, T.y) || [h.dirX / (Math.hypot(h.dirX, h.dirY) || 1), h.dirY / (Math.hypot(h.dirX, h.dirY) || 1)];
     T.row++; s.kubarLash++; s.kubarBest = Math.max(s.kubarBest, T.row);
     const hit = [];
@@ -11851,6 +11853,50 @@ function napWake(s, e) {   // struck in its sleep
   addFx(s, { type: 'napwake', x: e.x, y: e.y, r: e.r, k: e.id % 3, flip: s.hero.x < e.x, t: 0, life: 0.6 });
   if (s.t - s.yawnSnd > 0.06) { s.yawnSnd = s.t; s.events.push('napwake'); }
 }
+// Игрушечник: s.clack, his toy {run how far he has run since the last blow, ux, uy where he is heading (smoothed), x, y where he was a step ago, side who
+// strikes next: 0 the peasant, 1 the bear, rest s till it can strike again, idle s he has been standing, at s.t of the last blow, safe till when nobody can hurt him after it}
+const clackBusy = s => { const h = s.hero; return h.hp <= 0 || h.fly || h.pullT > 0 || h.tumT > 0 || h.snareT > 0 || s.swap || (s.sail && s.sail.ride && !s.sail.end) || (s.shaft && s.shaft.ride); };
+function clackSystem(s, dt) {
+  const K = CONFIG.hero.clack, h = s.hero, C = s.clack || (s.clack = { run: 0, ux: 0, uy: 0, x: h.x, y: h.y, side: 0, rest: 0, idle: 0, at: -9, safe: -9 }), d = Math.hypot(h.x - C.x, h.y - C.y);
+  C.x = h.x; C.y = h.y;
+  if (C.rest > 0) C.rest -= dt;
+  if (clackBusy(s)) { C.run = C.ux = C.uy = 0; return; }
+  if (!h.moving && !(h.dashT > 0)) { if ((C.idle += dt) > K.keep) C.run = C.ux = C.uy = 0; return; }
+  C.idle = 0;
+  const l = Math.hypot(C.ux, C.uy), hl = Math.hypot(h.dirX, h.dirY) || 1, hx = h.dirX / hl, hy = h.dirY / hl;
+  if (l > 0.3 && (hx * C.ux + hy * C.uy) / l < K.turn) {   // a sharp turn
+    if (C.run < K.least || (C.rest <= 0 && clackBlow(s, K, C))) C.run = 0;
+    C.ux = hx; C.uy = hy;
+    return;
+  }
+  const was = C.run, u = Math.min(1, dt / K.ease);
+  C.run = Math.min(K.most, was + d); C.ux += (hx - C.ux) * u; C.uy += (hy - C.uy) * u;
+  if (was < K.most && C.run >= K.most) s.events.push('clackfull');
+}
+function clackBlow(s, K, C) {   // false: nobody about, the bars stay drawn
+  const h = s.hero, B = C.side ? K.bear : K.man, k = (C.run - K.least) / (K.most - K.least), R = (B.r[0] + (B.r[1] - B.r[0]) * k) * s.stats.area, L = [], k0 = s.kills, src = s.dmgSrc;
+  const tops = s.weapons.flatMap(w => w.tops || []).filter(T => T.st === 'spin' && !T.tap && Math.hypot(T.vx, T.vy) <= KUBAR.slow && Math.hypot(T.x - h.x, T.y - h.y) < R);
+  const dmg = (B.dmg[0] + (B.dmg[1] - B.dmg[0]) * k) * (1 + K.grow * s.t / 60);
+  forEnemiesNear(s, h.x, h.y, R + 20, e => { if (swordFair(e) && e.state !== 'hide' && e.state !== 'sky' && Math.hypot(e.x - h.x, e.y - h.y) < R + e.r) L.push(e); });
+  const shots = s.hazards.filter(z => flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < R + z.r);
+  if (!L.length && !tops.length && !shots.length) return false;
+  s.dmgSrc = null;
+  for (const e of L) {
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1;
+    if (B.daze && !e.boss && !e.prop) e.luchT = Math.max(e.luchT || 0, B.daze * (0.5 + 0.5 * k));
+    damageEnemy(s, e, dmg, x / d, y / d, B.kb * (0.5 + 0.5 * k));
+  }
+  s.dmgSrc = src;
+  for (const T of tops) { T.tap = 1; s.clackTops++; }   // his top jumps up
+  for (const z of shots) { z.dead = true; s.clackShots++; addFx(s, { type: 'clackshot', x: z.x, y: z.y, tx: z.x - h.x, ty: z.y - h.y, t: 0, life: 0.4 }); }   // shots are knocked out of the air
+  if (shots.length) s.events.push('blowoff');
+  s.clackN++; s.clackHits += L.length; s.clackKills += s.kills - k0; s.clackBest = Math.max(s.clackBest, L.length); if (k >= 1) s.clackFull++;
+  addFx(s, { type: 'clackblow', x: h.x, y: h.y, r: R, k, n: C.side, t: 0, life: 0.5 });
+  s.events.push((C.side ? 'clackbear' : 'clackman') + (k >= 1 ? 2 : k > 0.45 ? 1 : 0));
+  C.side = 1 - C.side; C.rest = K.rest; C.at = s.t; C.safe = s.t + K.guard[0] + (K.guard[1] - K.guard[0]) * k; h.iframes = Math.max(h.iframes, C.safe - s.t);
+  return true;
+}
+
 // Змеёвка: s.gild, the little snake she is now {t s since she turned, n foes gilded, x0, y0 where, way the last points of her way, x, y, x, y…}; s.gildT
 // s till she can again. A golden foe has e.gildT s left of gildD: a statue. Felled, it lies in s.gildQ {x, y, t, dmg} till it flies to pieces, so one
 // sets off the next
@@ -15956,6 +16002,7 @@ function loadRun(json) {
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
   s.yawnT = s.yawnT ?? CONFIG.hero.yawn.first; s.yawnSnd = s.yawnSnd ?? -9; s.napSnd = s.napSnd ?? -9; s.dreamAt = s.dreamAt ?? -9; for (const k of ['yawnW', 'yawnLeft', 'yawnRow', 'yawnF', 'yawnBest', 'napHits', 'napFelled', 'dreamN', 'dreams', 'dreamSaved']) s[k] = s[k] || 0;   // before Сон-трава (C330)
+  s.clack = s.clack || null; for (const k of ['clackN', 'clackFull', 'clackHits', 'clackKills', 'clackBest', 'clackTops', 'clackShots']) s[k] = s[k] || 0;   // before Игрушечник (C338)
   s.gild = s.gild || null; s.gildQ = s.gildQ || []; s.gildT = s.gildT ?? CONFIG.hero.gild.first; s.gildSnd = s.gildSnd ?? -9; for (const k of ['gildN', 'gildG', 'gildBest', 'gildBroke', 'gildHit', 'gildKills', 'gildFed', 'gildMend', 'gildNear']) s[k] = s[k] || 0;   // before Змеёвка (C329)
   s.tale = s.tale || null; for (const k of ['taleN', 'taleBites', 'taleBit', 'taleBest', 'taleBlown', 'taleLured', 'taleBonk', 'taleKills']) s[k] = s[k] || 0;   // before Сказочница (C320)
   for (const k of ['soloN', 'soloKicks', 'soloHit', 'soloKills', 'soloBest', 'soloDone']) s[k] = s[k] || 0;   // …and from before Гусляр (C311)

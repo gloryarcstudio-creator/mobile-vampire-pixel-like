@@ -226,6 +226,19 @@ namespace Twilight.Core
                         dream = 8.0,
                         awake = 0.9,
                     },
+                    clack = new CfgHeroClack
+                    {
+                        least = 36.0,
+                        most = 100.0,
+                        rest = 0.8,
+                        turn = -0.2,
+                        ease = 0.2,
+                        keep = 0.6,
+                        grow = 0.1,
+                        guard = new double[] { 0.2, 0.6 },
+                        man = new CfgHeroClackMan { r = new double[] { 24.0, 42.0 }, dmg = new double[] { 14.0, 46.0 }, kb = 70.0, daze = 0.0 },
+                        bear = new CfgHeroClackBear { r = new double[] { 34.0, 60.0 }, dmg = new double[] { 6.0, 18.0 }, kb = 190.0, daze = 0.9 },
+                    },
                     gild = new CfgHeroGild
                     {
                         first = 5.0,
@@ -4082,6 +4095,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                clack = 0.0,
                 yawn = 0.0,
                 gild = 0.0,
                 beads = 0.0,
@@ -7553,6 +7567,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { gild = 1.0, maxHp = -15.0 },
                 } },
+                { "toyman", new HeroDef
+                {
+                    name = "Игрушечник",
+                    sprite = "toyman",
+                    weapon = "kubar",
+                    cost = 400.0,
+                    alt = 200.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Резко развернётся — игрушка бьёт вокруг и сбивает снаряды: мужик крушит, медведь расшвыривает" },
+                        new string[] { "+", "Чем длиннее разбег, тем сильнее удар; кубарь рядом летит, как от кнута" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { clack = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -7766,6 +7795,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха",
+                } },
+                { "clack", new TipDef
+                {
+                    run = true,
+                    text = "Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее",
                 } },
                 { "kubar", new TipDef
                 {
@@ -8596,7 +8630,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 42.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 43.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

@@ -53,6 +53,7 @@ namespace Twilight.Core.Sound
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
+            ["clackman0"] = 0.06, ["clackman1"] = 0.06, ["clackman2"] = 0.05, ["clackbear0"] = 0.06, ["clackbear1"] = 0.06, ["clackbear2"] = 0.05,
             ["kubarthrow"] = 0.05, ["kubarhit0"] = 0.08, ["kubarhit1"] = 0.08, ["kubarhit2"] = 0.08, ["kubargrind"] = 0.12, ["kubarslow"] = 0.05,
             ["kubarfall"] = 0.05, ["chinaslip"] = 0.08, ["lgjump"] = 0.06, ["lgmiss"] = 0.08, ["lgsolo"] = 0.08, ["stovegulp0"] = 0.05,
             ["stovegulp1"] = 0.05, ["stovegulp2"] = 0.05, ["stovegulp3"] = 0.05, ["stoveloaf"] = 0.08, ["loafland"] = 0.1, ["loaf"] = 0.04,
@@ -1015,6 +1016,14 @@ namespace Twilight.Core.Sound
                 ["solo"] = (500, () => { tone(1100, 2300, 0.16, "sine", 0.014); tone(2300, 1500, 0.2, "sine", 0.013, 0.17); tone(1650, 3450, 0.16, "sine", 0.003); Each(new double[] { 0.3, 0.42 }, d => { tone(150, 62, 0.08, "sine", 0.03, d); puff(0.04, 0.012); }); tone(300, 420, 0.12, "triangle", 0.01, 0.42); }),   // Гусляр: a whistle through two fingers, and out steps the dancer
                 ["solokick"] = (120, () => { tone(170, 60, 0.07, "sine", 0.026); tone(150, 55, 0.07, "sine", 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, "triangle", 0.006, 0.02); }),   // …heel and toe, and somebody flies
                 ["soloend"] = (300, () => { Each(new double[] { 0, 0.07, 0.14 }, (d, i) => tone(180 - i * 20, 56, 0.08, "sine", 0.026, d)); tone(420, 210, 0.3, "triangle", 0.012, 0.16); tone(90, 40, 0.26, "sine", 0.034, 0.2); puff(0.2, 0.024); }),   // …three stamps, and down it goes
+                // Игрушечник: the peasant's hammer, a sharp knock on wood; the bear's, deeper, the ground hums; the bars drawn as far as they go
+                ["clackman0"] = (100, () => { tone(760, 300, 0.06, "triangle", 0.04); tone(1824, 600, 0.04, "square", 0.012); hiss(0, 0.035, "bandpass", 1900, 0.036, 1.3); tone(150, 58, 0.12, "sine", 0.05); }),
+                ["clackman1"] = (100, () => { tone(820, 300, 0.06, "triangle", 0.05); tone(1968, 600, 0.04, "square", 0.012); hiss(0, 0.035, "bandpass", 1900, 0.045, 1.3); tone(150, 58, 0.17, "sine", 0.07); }),
+                ["clackman2"] = (100, () => { tone(900, 310, 0.06, "triangle", 0.06); tone(2160, 620, 0.04, "square", 0.012); hiss(0, 0.035, "bandpass", 1900, 0.054, 1.3); tone(150, 58, 0.22, "sine", 0.09); }),
+                ["clackbear0"] = (100, () => { tone(430, 170, 0.09, "triangle", 0.04); hiss(0, 0.06, "bandpass", 900, 0.040, 1); tone(110, 40, 0.20, "sine", 0.07); hiss(0.02, 0.16, "lowpass", 600, 0.030); }),
+                ["clackbear1"] = (100, () => { tone(400, 150, 0.09, "triangle", 0.05); hiss(0, 0.06, "bandpass", 900, 0.050, 1); tone(110, 40, 0.27, "sine", 0.09); hiss(0.02, 0.22, "lowpass", 600, 0.042); }),
+                ["clackbear2"] = (100, () => { tone(370, 130, 0.09, "triangle", 0.06); hiss(0, 0.06, "bandpass", 900, 0.060, 1); tone(110, 40, 0.34, "sine", 0.11); hiss(0.02, 0.28, "lowpass", 600, 0.054); }),
+                ["clackfull"] = (300, () => { Each(new double[] { 0, 0.045, 0.09 }, (d, i) => { tone(900 + i * 160, 700 + i * 160, 0.025, "square", 0.008, d); hiss(d, 0.015, "bandpass", 3000, 0.014, 2); }); }),
                 // Кубарь: wound up and let go, the eight lashes one above another, wood knocking on them, grinding, it slows to a hum, reels, falls over; asleep, rudely woken
                 ["kubarthrow"] = (150, () => { Each(new double[] { 0, 0.05, 0.1 }, d => { tone(420, 520, 0.04, "triangle", 0.018, d); }); hiss(0.12, 0.2, "bandpass", 1500, 0.03, 0.9, 0.04); tone(240, 620, 0.24, "triangle", 0.024, 0.12); }),
                 ["kubarlash0"] = (80, () => { hiss(0, 0.1, "highpass", 1800, 0.02, 0.7, 0.05); hiss(0.07, 0.035, "highpass", 3000, 0.075, 0.8); tone(1900, 300, 0.05, "square", 0.016, 0.07); tone(392, 784, 0.16, "triangle", 0.026, 0.09); tone(588, 1176, 0.12, "sine", 0.01, 0.11); }),

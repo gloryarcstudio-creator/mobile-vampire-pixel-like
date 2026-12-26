@@ -494,6 +494,7 @@ namespace Twilight.Core
                 vankaCd = CONFIG.hero.vanka.first, vankaN = 0, vankaSlaps = 0, vankaHits = 0, vankaKills = 0, vankaBest = 0, vankaShoves = 0,
                 beads = new List<Bead>(), beadCd = 0, beadRow = 0, beadN = 0, beadTrips = 0, beadFell = 0, beadKills = 0, beadBest = 0, beadGot = 0, beadMend = 0, beadEased = 0,
                 yawnT = CONFIG.hero.yawn.first, yawnW = 0, yawnLeft = 0, yawnRow = 0, yawnF = 0, yawnBest = 0, napHits = 0, napFelled = 0, dreamN = 0, dreamAt = -9, dreams = 0, dreamSaved = 0, yawnSnd = -9, napSnd = -9,
+                clack = null, clackN = 0, clackFull = 0, clackHits = 0, clackKills = 0, clackBest = 0, clackTops = 0, clackShots = 0,
                 gild = null, gildT = CONFIG.hero.gild.first, gildQ = new List<GildPiece>(), gildN = 0, gildG = 0, gildBest = 0, gildBroke = 0, gildHit = 0, gildKills = 0, gildFed = 0, gildMend = 0, gildNear = 0, gildSnd = -9,
                 taleN = 0, taleBites = 0, taleBit = 0, taleBest = 0, taleBlown = 0, taleLured = 0, taleBonk = 0, taleKills = 0,
                 soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,

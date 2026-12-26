@@ -1532,6 +1532,54 @@ function createRenderer(canvas) {
     }
   }
   function snakeLight(s, w, X, Y, light) { for (const S of w.snakes) { if (S.st === 'go') { const [x, y] = snakeHeadAt(S, X, Y); light(x, y, 34, 0.8); } else light(X(S.cx), Y(S.cy), S.rr * PPU + 26, 0.8 * (S.st === 'dive' ? Math.max(0, 1 - S.t / SNAKE.dive) : 1)); } }
+  // Игрушечник (clackSystem in core.js). `clackToy`: the peasant and the bear over his head, whose hammer is up strikes next; the five pegs in the lower bar light up
+  // as he runs; at a blow the toy swells for a moment. `clackGround`: the ground cracks or smokes under the blow; `clackFx`: the shock and the shavings that fly
+  function clackToy(s, X, Y) {
+    const C = s.clack, K = CONFIG.hero.clack; if (!C || s.hero.fly) return;
+    const q = s.t - C.at, k = Math.min(1, C.run / K.most), full = k >= 1, x = Math.round(X(s.hero.x)), y = Math.round(Y(s.hero.y)), hit = q < 0.36;
+    if (s.t < C.safe) {   // nobody can hurt him yet: sparks of the blow run round him
+      const z = Math.min(1, (C.safe - s.t) / 0.25);
+      for (let i = 0; i < 10; i++) for (let j = 0; j < 4; j++) { const a = i / 10 * Math.PI * 2 + s.t * 7 - j * 0.12; l.globalAlpha = z * (1 - j * 0.23); l.fillStyle = j ? i % 2 ? '#ffb040' : '#ffe08a' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * 19) - 1, Math.round(y + 1 + Math.sin(a) * 17) - 1, j ? 2 : 3, j ? 2 : 3); }
+      l.globalAlpha = 1;
+    }
+    if (hit) {
+      spr('clackbig', q < 0.05 ? 2 : C.side ? 4 : 0, x, y - 37 + (q < 0.05 ? -3 : q < 0.12 ? 2 : 0), false, false, q > 0.24 ? Math.max(0, 1 - (q - 0.24) / 0.12) * 0.6 + 0.4 : 1);
+      return;
+    }
+    const jog = full ? Math.round(Math.sin(s.t * 46)) : 0, ty = y - 30;
+    if (full) { l.globalCompositeOperation = 'lighter'; glow(x, ty, 24, 'rgba(255,200,90,A)', 0.32 + 0.1 * Math.sin(s.t * 14)); l.globalCompositeOperation = 'source-over'; }
+    spr('clacktoy', C.side ? 4 : 0, x + jog, ty, false, false, 0.5 + 0.5 * Math.min(1, k * 2.5));
+    const n = Math.floor(k * 5 + 1e-6);
+    for (let i = 0; i < 5; i++) { const px = x + jog - 11 + i * 5; l.fillStyle = '#2a1408'; l.fillRect(px - 1, ty + 9, 4, 4); l.fillStyle = i < n ? full ? '#fff2b0' : '#ffc83a' : '#7a5230'; l.fillRect(px, ty + 10, 2, 2); }
+  }
+  function clackGround(s, X, Y) {
+    for (const f of s.fx) if (f.type === 'clackblow') {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y) + 8, R = f.r * PPU;
+      if (f.n) { l.globalAlpha = 0.3 * (1 - q); l.fillStyle = '#e8d4b0'; l.beginPath(); l.ellipse(x, y, R * e, R * e * 0.82, 0, 0, Math.PI * 2); l.fill(); l.globalAlpha = 1; continue; }
+      l.globalAlpha = 1 - q * q;   // cracks
+      for (let i = 0; i < 9; i++) { let a = i / 9 * Math.PI * 2 + hash(i, 3), d = 4; for (let j = 0; j < 7; j++) { const u = x + Math.cos(a) * d, v = y + Math.sin(a) * d * 0.82; l.fillStyle = j < 3 ? '#1c0c10' : '#3a1c18'; l.fillRect(Math.round(u) - (j < 3 ? 1 : 0), Math.round(v), j < 3 ? 3 : 2, 2); a += (hash(i, j + 5) - 0.5) * 0.5; d += R * 0.13 * Math.min(1, e * 2); } }
+      l.globalAlpha = 1;
+    }
+  }
+  function clackFx(s, X, Y) {
+    for (const f of s.fx) if (f.type === 'clackblow') {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y) + 6, R = f.r * PPU;
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 14 + R * e * 0.7, f.n ? 'rgba(255,232,190,A)' : 'rgba(255,150,60,A)', (0.35 + 0.25 * f.k) * (1 - q)); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 1 - q;
+      for (const [m, c, w] of f.n ? [[0, '#ffffff', 2], [-5, '#e8c890', 2], [-10, '#b08850', 1]] : [[0, '#ffe08a', 2], [-3, '#ff8a3a', 2]]) if (R * e + m > 2) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, R * e + m, (R * e + m) * 0.82, 0, 0, Math.PI * 2); l.stroke(); }
+      if (f.n) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + 0.2, d = R * e * 0.94, r = 2 + 3 * Math.sin(Math.PI * Math.min(1, q * 1.4)) * (0.6 + 0.4 * hash(i, 8)); l.globalAlpha = 0.6 * (1 - q); pxEllipse(l, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.82 - q * 6, r + 1, r, i % 2 ? '#f4e4c4' : '#cdb48a'); }
+      else for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.3, d = R * e; l.globalAlpha = 1 - q; for (let j = 0; j < (i % 2 ? 4 : 7); j++) { l.fillStyle = j < 2 ? '#ffffff' : j < 4 ? '#ffe08a' : '#ff8a3a'; l.fillRect(Math.round(x + Math.cos(a) * (d - j * 1.6)), Math.round(y + Math.sin(a) * (d - j * 1.6) * 0.82), 2, 2); } }
+      l.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4;   // shavings
+      for (let i = 0; i < 8 + Math.round(f.k * 8); i++) { const a = i * 2.39996, d = (8 + R * 0.7 * hash(i, 4)) * e, u = Math.round(x + Math.cos(a) * d), v = Math.round(y - 10 + Math.sin(a) * d * 0.7 - Math.sin(q * Math.PI) * 14 * hash(i, 6) + q * 10), z = (Math.floor(q * 10) + i) % 3; l.fillStyle = '#8a5a24'; l.fillRect(u, v + 1, 3, 1); l.fillStyle = i % 2 ? '#fbe2a4' : '#e8b868'; l.fillRect(u + (z === 1 ? 1 : 0), v, z === 2 ? 1 : 3, 1); l.fillRect(u + (z ? 2 : 0), v - 1, 1, 1); }
+      l.globalAlpha = 1;
+    } else if (f.type === 'clackshot') {   // a shot knocked to pieces: a flash, the bits fly on away from him
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y), d = Math.hypot(f.tx, f.ty) || 1, n = Math.round(9 * (1 - q * 2));
+      if (n > 0) { l.fillStyle = '#ffe27a'; l.fillRect(Math.round(x) - n, Math.round(y) - 1, n * 2 + 2, 3); l.fillRect(Math.round(x) - 1, Math.round(y) - n, 3, n * 2 + 2); l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - n + 2, Math.round(y), Math.max(1, n * 2 - 2), 1); l.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5); }
+      l.globalAlpha = Math.min(1, (1 - q) * 2);
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.tx, m = 13 * e; l.fillStyle = i % 2 ? '#ff7ab8' : '#fff0c4'; l.fillRect(Math.round(x + Math.cos(a) * m + f.tx / d * 14 * e), Math.round(y + Math.sin(a) * m + f.ty / d * 14 * e + q * q * 8), 2, 2); }
+      l.globalAlpha = 1;
+    }
+  }
   // Кубарь (kubarStep in core.js). `kubarGround`: its shadow, the scratches it leaves, and round one that spins on the spot a ring: how near the whip
   // reaches, and in it, running out, how long it will spin yet. `kubarFore`: the top itself over the crowd, the pips of its lashes in a row, the whip
   function kubarRing(x, y, r, from, to, step, col) {   // dots along a flattened ring
@@ -8498,6 +8546,7 @@ function createRenderer(canvas) {
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
+    if (s.clackN) clackGround(s, X, Y);   // Игрушечник
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -9542,7 +9591,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.league && h.iframes <= CONFIG.props.league.grace) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -11221,6 +11270,8 @@ function createRenderer(canvas) {
     if (s.gusN) gusliSmoke(s, X, Y);
     if (s.snakeN && !s.over && !(s.shaft && s.shaft.ride)) snakeFore(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over && !(s.shaft && s.shaft.ride)) kubarFore(s, X, Y);   // Кубарь
+    if (s.clackN) clackFx(s, X, Y);   // Игрушечник
+    if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     for (const k of s.laps) lapAir(s, k, X, Y);   // Элита с лаптой

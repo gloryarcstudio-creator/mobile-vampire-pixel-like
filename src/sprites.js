@@ -2951,6 +2951,69 @@ function mkShadeface(f) {   // 21×15: two slanting eyes and a jagged maw
   }
   return p;
 }
+// Игрушечник: a young carver from the toymakers' village: straw curls under a black cap with a poppy in the band, a red shirt with white dots, a
+// leather apron with a knife in its pocket, striped trousers in boots; on his back a bast box, a painted horse's head and a top looking out of it. 30 high
+const TOYHAIR = ['#8a5a18', '#c8922c', '#f0c85a', '#fff0a8'];
+const TOYSHIRT = ['#5e0e1a', '#a81c28', '#dc3a38', '#ff7a5e'];
+const TOYAPRON = ['#4a2a14', '#7e4c22', '#ae7234', '#d49a54'];
+const TOYBAST = ['#5a3a18', '#94682c', '#c89a4c', '#ecca80'];
+const TOYPANTS = ['#1a2246', '#2e3e74', '#4c62a4', '#7a92cc'];
+function mkToyman(f) {
+  const p = PF.create(25, 31);
+  const { walk, sw, b: b0, flow } = heroGait(f), ink = '#0c0a12', b = b0 + 1.6, lo = b0 * 0.6 + 2.6;
+  // the bast box on his back, its toys
+  PF.poly(p, [[2.6 - flow * 0.2, 11 + b], [9, 10.4 + b], [9.4, 20.6 + b], [3.4 - flow * 0.2, 21 + b]], TOYBAST, { vShade: 0.4, bias: 0.5 });
+  for (let i = 0; i < 3; i++) PF.line(p, 3 - flow * 0.2, 13 + i * 3 + b, 8.6, 12.6 + i * 3 + b, TOYBAST[i % 2 ? 0 : 1]);
+  PF.line(p, 2.4 - flow * 0.2, 10.6 + b, 9, 10 + b, TOYBAST[3]);
+  PF.capsule(p, 4.6, 10 + b, 3.6 - flow * 0.2, 6.6 + b, 1.2, 1, ['#8a94b0', '#d8dff0', '#ffffff']); PF.ellipse(p, 2.6 - flow * 0.2, 6.4 + b, 1.7, 1, ['#a8b2cc', '#e8edf8', '#ffffff']);   // a white horse with a red mane
+  PF.px(p, 4.6 - flow * 0.2, 5 + b, '#e8384c'); PF.px(p, 5 - flow * 0.2, 6 + b, '#e8384c'); PF.px(p, 5.4, 7.2 + b, '#a81c28'); PF.px(p, 5.6, 8.4 + b, '#e8384c'); PF.px(p, 2.8 - flow * 0.2, 6 + b, ink);
+  PF.line(p, 6.6, 8.6 + b, 8.4, 8.6 + b, '#3a9a3c'); PF.line(p, 6.8, 9.4 + b, 8.2, 9.4 + b, '#ffd23a');   // and a top
+  // legs: striped trousers in boots
+  PF.capsule(p, 11 - sw * 0.7, 20.4 + (lo - 1.6), 10.8 - sw * 0.8, 25, 1.6, 1.4, TOYPANTS.slice(0, 3)); PF.capsule(p, 14.2 + sw * 0.7, 20.4 + (lo - 1.6), 14.4 + sw * 0.8, 25, 1.6, 1.4, TOYPANTS.slice(1));
+  PF.capsule(p, 10.7 - sw * 0.8, 24.6, 10.7 - sw * 0.8, 26.4, 1.5, 1.4, R.leather.slice(0, 3)); PF.ellipse(p, 11.6 - sw * 0.8, 27, 2.1, 1.1, R.leather);
+  PF.capsule(p, 14.5 + sw * 0.8, 24.6, 14.5 + sw * 0.8, 26.4 - (walk && sw > 1 ? 0.6 : 0), 1.5, 1.4, R.leather.slice(0, 3)); PF.ellipse(p, 15.4 + sw * 0.8, 27 - (walk && sw > 1 ? 0.6 : 0), 2.2, 1.1, R.leather);
+  // the shirt, worn loose, its dots
+  PF.poly(p, [[9, 11 + b], [15, 11 + b], [16, 16 + b], [16.8 + flow * 0.4, 21 + lo - 1], [8.2 - flow * 0.4, 21 + lo - 1], [8.8, 16 + b]], TOYSHIRT, { vShade: 0.45, bias: 0.5 });
+  for (const [x, y] of [[9, 13], [9, 18], [16, 19], [15, 13], [9, 21]]) PF.px(p, x, Math.round(y + b), '#ffe8d8');
+  // the apron over it, a pocket, the knife's handle, a curl of shaving stuck to it
+  PF.poly(p, [[11, 13 + b], [15, 13 + b], [15.8, 16.6 + b], [16.2 + flow * 0.3, 21.4 + lo - 1], [10.4, 21.4 + lo - 1], [10.4, 16.6 + b]], TOYAPRON, { vShade: 0.4, bias: 0.55 });
+  PF.line(p, 9.4, 11.6 + b, 11.4, 13.4 + b, TOYAPRON[1]); PF.line(p, 9.2, 16.8 + b, 16, 16.8 + b, TOYAPRON[0]);
+  PF.line(p, 12, 19 + b, 14.6, 19 + b, TOYAPRON[0]); PF.px(p, 13, 18 + b, '#e8edf8'); PF.px(p, 13, 17.4 + b, R.gold[2]); PF.px(p, 15, 20.4 + b, TOYHAIR[3]); PF.px(p, 15.6, 21.2 + b, TOYHAIR[2]);
+  // the curls and the face
+  PF.ellipse(p, 11.2, 6.6 + b, 3.7, 3.4, TOYHAIR, { bias: 0.5 });
+  PF.ellipse(p, 13, 8 + b, 3, 3, R.skin, { bias: 0.62, rim: false });
+  PF.ellipse(p, 9.6, 9.4 + b, 1.5, 1.4, TOYHAIR); PF.ellipse(p, 10.4, 7 + b, 1.4, 1.3, TOYHAIR);
+  PF.px(p, 14.4, 7.8 + b, ink); PF.px(p, 14.4, 8.8 + b, ink); PF.px(p, 14.2, 6.8 + b, TOYHAIR[0]); PF.px(p, 16, 9 + b, R.skin[3]); PF.px(p, 13.4, 9.8 + b, '#e08a7a'); PF.line(p, 14, 10.4 + b, 15, 10 + b, '#a84a44');
+  // the cap with its peak, the poppy
+  PF.poly(p, [[7.6, 5.6 + b], [8.4, 2.8 + b], [12, 1.6 + b], [15.4, 2.6 + b], [15.8, 4.8 + b]], ['#0e1020', '#22263e', '#3c4262', '#5e6688'], { bias: 0.5 });
+  PF.line(p, 7.8, 5.4 + b, 15.6, 5 + b, '#0a0c18'); PF.line(p, 14.6, 5.8 + b, 18, 6.4 + b, '#22263e'); PF.line(p, 15, 5.2 + b, 17.4, 5.6 + b, '#5e6688');
+  PF.ellipse(p, 9.8, 3.8 + b, 1.5, 1.4, ['#a81c28', '#f04a3a', '#ff9a7a']); PF.px(p, 9.8, 3.8 + b, ink);
+  // the near arm forward, holding the bars of his toy
+  const hx = 18 + (f % 2 ? 0.5 : 0), hy = 15.6 + b;
+  PF.capsule(p, 14, 12.6 + b, 15.6, 15 + b, 1.7, 1.5, TOYSHIRT.slice(1)); PF.capsule(p, 15.8, 15.2 + b, hx - 1, hy, 1.4, 1.2, TOYSHIRT.slice(1)); PF.px(p, 15, 13.6 + b, '#ffe8d8');
+  PF.ellipse(p, hx, hy, 1.2, 1.1, R.skin.slice(1));
+  PF.line(p, hx - 1, hy - 1.2, hx + 4, hy - 1.2, TOYHAIR[3]); PF.line(p, hx - 1, hy + 1.2, hx + 4, hy + 1.2, TOYHAIR[2]);
+  return PF.outline(p);
+}
+// his toy: a peasant and a bear, hammers in hand, an anvil between them, on two bars that slide. `mkClack` draws it `z` times as big, the bars at `q`: 1 the peasant has
+// struck and the bear's hammer is up, −1 the other way round. `clacktoy`: 5 places of the bars; `clackbig`: the same, for the blow itself
+const CLACKWOOD = ['#6a3c14', '#a86a28', '#d89c48', '#f8d488'];
+function mkClack(z, q) {
+  const p = PF.create(Math.ceil(29 * z), Math.ceil(20 * z)), ink = '#2a1408', S = (c, x0, y0, x1, y1, r0, r1) => PF.capsule(p, x0 * z, y0 * z, x1 * z, y1 * z, r0 * z, r1 * z, c), E = (c, x, y, rx, ry) => PF.ellipse(p, x * z, y * z, rx * z, ry * z, c);
+  const bar = (y, d, c) => { for (let j = 0; j < Math.max(1, Math.round(1.3 * z)); j++) PF.line(p, (2.4 + d) * z, y * z + j, (26 + d) * z, y * z + j, j ? c[1] : c[3]); };
+  bar(15.6, q * 1.6, CLACKWOOD); bar(17.8, -q * 1.6, CLACKWOOD);
+  PF.poly(p, [[12 * z, 11 * z], [17 * z, 11 * z], [16 * z, 12.6 * z], [15.4 * z, 15 * z], [13.4 * z, 15 * z], [13 * z, 12.6 * z]], R.steel.slice(0, 4), { bias: 0.6 });   // the anvil
+  for (const [x, dir, u, bear] of [[7.6, 1, q, false], [21.4, -1, -q, true]]) {   // u: 1 he has struck, −1 his hammer is up
+    const a = u * 0.24 * dir, fy = 15.4, bx = x + Math.sin(a) * 5, by = fy - Math.cos(a) * 5, tx = x + Math.sin(a) * 9.6, ty = fy - Math.cos(a) * 9.6;
+    if (bear) { const C = ['#3e2010', '#6e3e1c', '#9c6230', '#c88c50']; S(C, x, fy - 1.4, bx, by + 0.4, 2.3, 2.9); E(C, tx, ty, 2.7, 2.4); E(C, tx - 1.8, ty - 2, 1, 1); E(C, tx + 1.8, ty - 2, 1, 1); E(['#d09a5c', '#f0c88c', '#ffe6bc'], tx - 1.9, ty + 0.9, 1.6, 1.2); PF.px(p, (tx - 3) * z, (ty + 0.5) * z, ink); PF.px(p, (tx - 1.2) * z, (ty - 0.7) * z, ink); if (z > 1) PF.px(p, (tx - 3) * z + 1, (ty + 0.5) * z, ink); }
+    else { S(TOYPANTS, x, fy - 1, x + Math.sin(a) * 2, fy - 3, 1.9, 1.9); S(TOYSHIRT, x + Math.sin(a) * 2.6, fy - 3.4, bx, by, 2.3, 2.1); E(R.skin.slice(1), tx, ty, 2, 2); E(TOYHAIR, tx - 0.4, ty + 1.6, 1.9, 1.2); PF.poly(p, [[(tx - 2.6) * z, (ty - 0.8) * z], [(tx + 2.6) * z, (ty - 0.8) * z], [(tx + 1.4) * z, (ty - 3.4) * z], [(tx - 1.4) * z, (ty - 3.4) * z]], CLACKWOOD); PF.px(p, (tx + 1) * z, ty * z, ink); }
+    const h = (u - 1) * -0.95 - 0.2, ax = Math.cos(h) * dir, ay = -Math.sin(h), sx = bx + dir * 1.4, sy = by - 1.6, ex = sx + ax * 5, ey = sy + ay * 5 + (u > 0.5 ? 2.2 : 0);   // the arm and the hammer
+    PF.line(p, sx * z, sy * z, ex * z, ey * z, CLACKWOOD[2]); if (z > 1) PF.line(p, sx * z, sy * z + 1, ex * z, ey * z + 1, CLACKWOOD[1]);
+    S(R.steel.slice(1), ex + ay * 1.4 * dir, ey - Math.abs(ax) * 1.2, ex - ay * 1.4 * dir, ey + Math.abs(ax) * 1.2, 1.2, 1.2);
+    E(bear ? ['#6e3e1c', '#9c6230', '#c88c50'] : R.skin.slice(1), sx + ax * 1.6, sy + ay * 1.6, 0.9, 0.9);
+  }
+  return PF.outline(p);
+}
 // Кубарь (`kubar`): a turned and painted top, 8 turns × 5 leans (left to right) × 2 paints (the plain one, and Спящий кубарь: a night sky);
 // `kubarlie`: fallen on its side, 4 rolls × 2 paints. KUBAR_PAINT, from the crown down: rim, belt, teeth on the belt, line, zigzag, its ground, wood: [light, body, shade]
 const KUBAR_PAINT = [
@@ -3682,6 +3745,12 @@ const ICON_MAKERS = {
     for (const [x, y] of [[6, 1], [2, 4], [3, 4], [5, 3], [4, 4]]) PF.px(p, x, y, W);
     for (const [x, y, c] of [[5, 5, '#ffc83a'], [6, 4, '#fff2a0'], [7, 5, '#ffc83a'], [6, 5, '#fff2a0'], [6, 6, '#e8962a'], [5, 4, '#ffc83a'], [7, 4, '#ffc83a'], [5, 6, '#e8962a'], [7, 6, '#c8701a']]) PF.px(p, x, y, c);
     for (const [x, y] of [[12, 1], [13, 1], [14, 1], [15, 1], [14, 2], [13, 3], [12, 4], [13, 4], [14, 4], [15, 4]]) PF.px(p, x, y, '#dff0ff');
+  },
+  iClack: p => {   // Игрушечник: a hammer over an anvil on two bars
+    PF.line(p, 1, 12, 13, 12, '#f8d488'); PF.line(p, 1, 13, 13, 13, '#a86a28'); PF.line(p, 2, 15, 14, 15, '#d89c48'); PF.line(p, 2, 14, 14, 14, '#6a3c14');
+    for (const [y, a, c, k] of [[7, 5, 12, '#c8d2e6'], [8, 4, 12, '#8a94b0'], [9, 6, 10, '#8a94b0'], [10, 6, 10, '#5a6484'], [11, 5, 11, '#5a6484']]) PF.line(p, a, y, c, y, k);
+    PF.line(p, 1, 9, 7, 3, '#a86a28'); PF.line(p, 1, 8, 6, 3, '#d89c48');
+    PF.poly(p, [[5, 3], [8, 0], [11, 3], [8, 6]], R.steel); PF.px(p, 13, 5, '#ffe27a'); PF.px(p, 14, 3, '#ffffff'); PF.px(p, 12, 3, '#ffe27a'); PF.px(p, 14, 7, '#ffe27a');
   },
   iGild: p => {   // Змеёвка: a little crowned snake in an S
     const L = [[4, 13], [6, 14], [8, 14], [10, 13], [11, 11], [10, 9], [8, 8], [6, 7], [5, 5], [6, 3], [8, 2], [10, 3]];
@@ -10337,6 +10406,7 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
   kubar: { n: 80, make: mkKubar }, kubarlie: { n: 8, make: mkKubarLie },   // Кубарь and Спящий кубарь
   snakeseg: { n: 42, make: mkSnakeSeg }, snakehead: { n: 64, make: mkSnakeHead },   // Золотой полоз and Змеиный царь
   luchina: { n: 12, make: mkLuchina },   // Лучина (0 the ember, 1–5 alight) and Театр теней's candlestick (6 snuffed, 7–11 alight)
@@ -10691,7 +10761,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { zmeyka: [...R.skin, ...ZMEYHAIR, ...ZMEYSLEEVE, ...R.gold, '#0c0a12', '#3a1608', '#18b070', '#083a28', '#d8606a', '#f4a894', '#8affd0', '#e8364a', '#c4242e'],
+const ALT_KEEP = { toyman: [...R.skin, ...TOYHAIR, ...TOYBAST, ...R.leather, ...R.gold, '#0c0a12', '#8a94b0', '#d8dff0', '#ffffff', '#a8b2cc', '#e8edf8', '#0e1020', '#22263e', '#3c4262', '#5e6688', '#0a0c18', '#e08a7a', '#a84a44', '#ffe8d8'],
+  zmeyka: [...R.skin, ...ZMEYHAIR, ...ZMEYSLEEVE, ...R.gold, '#0c0a12', '#3a1608', '#18b070', '#083a28', '#d8606a', '#f4a894', '#8affd0', '#e8364a', '#c4242e'],
   teller: [...R.skin, ...TELLSHAWL, ...TELLAPRON, ...TELLBOOT, ...R.gold, '#0c0a12', '#d8f2ff', '#ffd45a', '#8a3038', '#e88a80'],
   gusliar: [...R.skin, ...GUSLHAIR, ...GUSLSHIRT, ...GUSLBAST, ...R.gold, '#0c0a12'],
   quilter: [...R.skin, ...R.steel, ...R.leather, ...R.red, ...QUILTHAIR, ...QUILTBLOUSE, ...QUILTPATCH.flat(), '#0c0a12', '#e08a7a', '#e8384c', '#1a0c18', '#ffd54a', '#74d0c4', '#ff6a6a'], glazier: [...R.skin, ...R.gold, ...R.leather, ...GLASSPANE, ...GLASSHAIR, ...R.red, '#0c0a12', '#e08a7a', '#fff2a8'], sweeper: [...R.skin, ...R.wood, ...BESOM, ...R.red, ...R.stone, ...R.gold, ...R.leather, ...SWEEPLEAF, ...SWEEPSKIRT, '#0c0a12', '#e08a7a'], chandler: [...R.skin, ...R.wood, ...LINEN, ...WAX, ...CHANDHAIR, ...R.peat, ...R.ember, '#0c0a12', '#e08a7a'], prospector: [...R.skin, ...R.wood, ...RUDOBEARD, ...R.leather, ...R.steel, ...R.gold, ...R.blue, ...R.stone, ...R.green, ...R.pants, ...RUDOSACK, '#0c0a12'], kovyl: [...R.skin, ...R.wood, ...STRAW, ...KOVYLHAIR, ...R.leather, ...R.peat, ...TUMBLE_C], piper: [...R.skin, ...R.wood, ...TOWHAIR, ...FOXRUFF, ...R.gold, R.green[2], '#f0eef6', '#9cf7b4', '#0c2014'], princess: [...R.skin, ...R.gold, ...ASHGOLD, ...ERMINE, ...R.red, ...R.blue, ...R.green, '#14101a', '#e8806e'], herder: [...R.wood, ...R.skin, ...R.pants, ...R.leather, ...R.red, ...HFELT, ...HEMP, '#1a1410'], soaper: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLOUR, ...SOAPHAIR, '#d8f0ff', '#ffc0ea', '#b8fff0', '#e8f6ff', '#e8806e', '#ffffff'], borderer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...R.steel, ...R.pants, ...BRDFUR, ...BRDBEARD, '#f4e2b8'], flyer: [...R.wood, ...R.skin, ...R.peat, ...R.leather, ...R.gold, ...FLYHAIR, '#c8c0b0', '#f4ecd8', '#d87a5e', '#3a2414', '#ffffff'], seeress: [...R.wood, ...R.skin, ...R.peat, ...R.bone, ...R.blue, ...SEERASH, '#e2ccff', '#a979ff', '#6a32c8', '#ffffff'], spinner: [...R.wood, ...R.skin, ...R.peat, ...LINEN, ...FLAX, ...R.red, ...R.gold, '#e6eeff', '#c8d6f0', '#8e9cc0', '#ffffff', '#b8683c', '#d88a52', '#6a3418', '#ffc08a', '#e08a7a'], stargazer: [...R.gold, ...R.leather], ferry: [...R.gold, ...R.wood, ...R.arcane, ...R.leather], nomad: [...R.wood, ...R.steel, ...R.leather, ...R.peat, ...STEPFUR, ...BRAID, '#d0705e'],

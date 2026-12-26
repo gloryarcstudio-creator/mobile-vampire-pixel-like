@@ -624,6 +624,8 @@ namespace Twilight.Core
         if (T(s.gusN)) gusliSmoke(s, X, Y);
         if (T(s.snakeN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) snakeFore(s, X, Y);   // Золотой полоз
         if (T(s.kubarN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) kubarFore(s, X, Y);   // Кубарь
+        if (T(s.clackN)) clackFx(s, X, Y);   // Игрушечник
+        if (s.stats.clack > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) clackToy(s, X, Y);
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
         if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
         foreach (var k in s.laps) lapAir(s, k, X, Y);   // Элита с лаптой

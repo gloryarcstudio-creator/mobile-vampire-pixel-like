@@ -156,6 +156,14 @@ const CONFIG = {
           // wakes it, dazed for `groggy` s. `dream` foes caught at one go bring a prophetic dream: the next blow at the hero turns out to
           // have been that dream, he is out of reach for `awake` s, and whoever dealt it yawns
           yawn: { first: 4, every: 14, everyPer: -1, at: 95, need: 4, sees: 128, casters: 2, yawn: 0.75, gap: 0.24, fan: 2, reach: 40, keen: 14, most: 10, mostPer: 4, nap: 3.2, napPer: 0.35, elite: 0.5, deep: 1, deepPer: 0.15, groggy: 0.5, dream: 8, awake: 0.9 },
+          // Игрушечник (stat clack) carries a Bogorodskoye toy: a peasant and a bear on two sliding bars, each with a hammer, an anvil between them. While he
+          // runs the bars are drawn (`least` … `most` units of way since the last blow, a dash counts); a sharp turn (the cosine to where he was heading, smoothed over
+          // `ease` s, under `turn`) lets them go and one of the two strikes the ground, by turns: the peasant hits hard (`dmg`), the bear flings them
+          // wide (`kb`) and leaves them dizzy for `daze` s. `r`, `dmg`: at the shortest and at the full run; `grow`: more damage by the minute; standing
+          // still for `keep` s lets the bars slip back; with nobody within the blow they stay drawn. A whipped top that spins within the blow flies off as if lashed, enemy shots in it are knocked down; for `guard` s
+          // (at the shortest and at the full run) nobody can hurt him
+          clack: { least: 36, most: 100, rest: 0.8, turn: -0.2, ease: 0.2, keep: 0.6, grow: 0.1, guard: [0.2, 0.6],
+                   man: { r: [24, 42], dmg: [14, 46], kb: 70, daze: 0 }, bear: { r: [34, 60], dmg: [6, 18], kb: 190, daze: 0.9 } },
           // Змеёвка (stat gild), the Great Snake's daughter: with `need` foes or more within `near` of her, or wounded (and `every` s gone since the
           // last time) she turns into a little snake for `t` s: `speed` times as fast, out of everyone's reach. Those who pressed her and whom she
           // slips by (within `r`) turn to gold for `hold` s (an elite `elite` of that, a guardian not at all): they stand, bite nobody,
@@ -2088,7 +2096,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -2950,6 +2958,13 @@ const HEROES = {
                     ['+', 'Кто теснил и кого задела — золотые: разбившись, ранят соседей и лечат её'],
                     ['-', 'Здоровья на 15 меньше']],
             mods: { gild: 1, maxHp: -15 } },
+  // Игрушечник (C338): a carver from the toymakers' village with a box of toys on his back. He winds the whipped top, and his peasant and bear strike
+  // with their hammers whenever he turns sharply (`clack`; CONFIG.hero.clack)
+  toyman: { name: 'Игрушечник', sprite: 'toyman', weapon: 'kubar', cost: 400, alt: 200,
+            perks: [['+', 'Резко развернётся — игрушка бьёт вокруг и сбивает снаряды: мужик крушит, медведь расшвыривает'],
+                    ['+', 'Чем длиннее разбег, тем сильнее удар; кубарь рядом летит, как от кнута'],
+                    ['-', 'Здоровья на 15 меньше']],
+            mods: { clack: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -3014,6 +3029,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
+  clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   cloth: { run: true, text: 'Скатерть-самобранка стелется за тобой: беги там, где враги её увидят. Они усядутся есть и забудут о тебе, а потом скатерть скатает гостей в узел и вытряхнет. Раненый герой может съесть блюдо сам, пока место свободно' },

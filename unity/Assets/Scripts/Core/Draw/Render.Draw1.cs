@@ -682,6 +682,7 @@ namespace Twilight.Core
         if (s.plague != null && !(s.freezeT > 0)) plagueLane(s, X, Y);
         if (T(s.snakeN) && !s.over) snakeGround(s, X, Y);   // Золотой полоз
         if (T(s.kubarN) && !s.over) kubarGround(s, X, Y);   // Кубарь
+        if (T(s.clackN)) clackGround(s, X, Y);   // Игрушечник
         if (T(s.luchN) && !s.over) luchGround(s, X, Y);   // Лучина
         if (s.beads.Count > 0) beadGround(s, X, Y);   // Стеклянные бусы
         if (T(s.gusN) && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
