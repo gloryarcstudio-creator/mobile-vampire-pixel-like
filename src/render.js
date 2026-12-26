@@ -1755,6 +1755,92 @@ function createRenderer(canvas) {
       l.globalAlpha = 1;
     }
   }
+  // Каменное домино (dominoAct in core.js). `dominoSlab`: one slab, standing, turning, falling or getting up; `dominoGround`: the fallen ones, the shadows of
+  // the rest, the way to the first slab when the ring can be closed, the dust they throw up; `dominoFx`: chips, splinters, the blow of the far end, the flash of a closed ring and the heave after it
+  function dominoSlab(p, R, king, X, Y, low) {
+    const S = DOMINO_CUT[king], x = X(p.x), y = Y(p.y) + 7;
+    if (x < -70 || y < -70 || x > W + 70 || y > H + 80) return;
+    let a = Math.atan2(p.uy, p.ux), tilt = 0;
+    if (R.st === 'turn') {   // round to the middle, by the shorter way
+      let o = Math.atan2(p.oy, p.ox), d = ((a - o) % Math.PI + Math.PI) % Math.PI;
+      if (d > Math.PI / 2) d -= Math.PI;
+      a -= d * (1 - Math.min(1, R.t / DOMINO.turn));
+    }
+    if (R.st === 'rise') tilt = 4 - Math.min(4, Math.floor(R.t / DOMINO.rise * 5)); else if (p.f >= 0) { const q = Math.min(1, p.f / DOMINO.drop); tilt = q >= 1 ? 4 : Math.min(3, Math.floor(q * q * 4.6)); }
+    const flip = Math.cos(a) < -1e-6, yaw = Math.max(0, Math.min(8, Math.round((Math.atan2(Math.sin(a), Math.abs(Math.cos(a))) / Math.PI + 0.5) * 8)));
+    const up = p.t < DOMINO.up ? p.t / DOMINO.up : 1, left = R.st === 'lie' && R.back === 2 ? Math.min(1, (DOMINO.lie + DOMINO.sink - R.t) / DOMINO.sink) : 1;
+    const jolt = s0 => s0 - p.hurt < 0.12 ? 1 : 0, cx = x + (S.w / 2 - S.x) * (flip ? -1 : 1), cy = y + S.h / 2 - S.y;
+    if (up < 1) { l.save(); l.beginPath(); l.rect(x - 40, y - 80, 80, 84); l.clip(); }
+    spr('domino', king * 45 + yaw * 5 + tilt, cx + jolt(low), cy + Math.round((1 - up) * S.H * 0.7), flip, false, left);
+    if (up < 1) { l.restore(); l.fillStyle = king ? '#cfeeff' : '#8a7a5a'; for (let i = 0; i < 6; i++) l.fillRect(Math.round(x - 9 + i * 3.4), Math.round(y + 1 - up * (3 + i * 5 % 4)), 2, 2); }
+  }
+  function dominoGround(s, X, Y) {
+    const h = s.hero;
+    for (const w of s.weapons) if (w.doms) for (const R of w.doms) {
+      const king = WEAPONS[w.id].evolved ? 1 : 0, L = R.L;
+      for (const p of L) if (p.f < DOMINO.drop) pxEllipse(l, X(p.x), Y(p.y) + 7, 10, 4, 'rgba(12,6,20,0.38)'); else dominoSlab(p, R, king, X, Y, s.t);
+      if (R.st !== 'lay' || L.length < DOMINO.need - 1) continue;
+      const d = Math.hypot(h.x - L[0].x, h.y - L[0].y), k = Math.max(0, Math.min(1, (90 - d) / 30));
+      if (k <= 0) continue;
+      const x = X(L[0].x), y = Y(L[0].y) + 7, r = DOMINO.close * PPU, x1 = X(h.x), y1 = Y(h.y) + 7, n = Math.floor(Math.hypot(x1 - x, y1 - y) / 6), run = s.t * 5 % 1;   // close it here
+      l.globalAlpha = k * (0.65 + 0.25 * Math.sin(s.t * 9)); kubarRing(x, y, r, 0, Math.PI * 2, 0.2, king ? '#a8ecff' : '#ffc24a');
+      l.fillStyle = king ? '#dff8ff' : '#ffe2a0'; for (let i = 0; i < n; i++) { const u = (i + run) / n; if (Math.hypot(x1 - x, y1 - y) * (1 - u) > r) l.fillRect(Math.round(x1 + (x - x1) * u) - 1, Math.round(y1 + (y - y1) * u), 2, 2); }
+      l.globalAlpha = 1;
+    }
+    for (const f of s.fx) if (f.type === 'domslam') {   // the dust to its sides
+      const q = f.t / f.life, k = (1 - q) * (1 - q), e = 1 - (1 - q) * (1 - q), px = -f.uy, py = f.ux;
+      for (let i = 0; i < 14; i++) {
+        const m = i % 2 ? 1 : -1, a = f.d * (0.12 + 0.88 * hash(i, f.seed)), b = m * (f.w * 0.7 + f.r * (0.25 + 0.75 * hash(i, f.seed + 3)) * e), r = 2.4 + 3.8 * hash(i, f.seed + 5) * (0.5 + e);
+        l.globalAlpha = 0.62 * k; pxEllipse(l, X(f.x + f.ux * a + px * b), Y(f.y + f.uy * a + py * b) + 7 - e * 4, r + 1.5, r, f.k ? '#bfeaff' : i % 3 ? '#a89a86' : '#d8ccb4');
+      }
+      l.globalAlpha = 1;
+    }
+  }
+  function dominoFx(s, X, Y) {
+    for (const w of s.weapons) if (w.doms) for (const R of w.doms) if (R.st === 'wait') {   // the row is ready: a glint runs along it
+      const n = R.L.length, i = Math.floor(s.t * 14) % (n + 3), p = R.L[n - 1 - i];
+      if (p) { l.globalCompositeOperation = 'lighter'; glow(X(p.x), Y(p.y) - 6, 15, WEAPONS[w.id].evolved ? 'rgba(150,225,255,A)' : 'rgba(255,190,90,A)', 0.6); l.globalCompositeOperation = 'source-over'; }
+    }
+    for (const f of s.fx) {
+      if (f.type === 'domslam' && f.k) {   // Хрустальное домино: splinters fly far to both sides
+        const q = f.t / f.life, e = 1 - (1 - q) * (1 - q);
+        l.globalAlpha = Math.min(1, (1 - q) * 2.5);
+        for (let i = 0; i < 12; i++) {
+          const m = i % 2 ? 1 : -1, a = f.d * hash(i, f.seed + 11), b = m * (f.w * 0.6 + f.r * (0.35 + 0.65 * hash(i, f.seed + 13)) * e), h = Math.sin(q * Math.PI) * (5 + 11 * hash(i, f.seed + 17)), x = Math.round(X(f.x + f.ux * a - f.uy * b)), y = Math.round(Y(f.y + f.uy * a + f.ux * b) + 5 - h);
+          const lean = (i % 3 - 1) * 0.7, n = 2 + i % 4;   // a sliver, dark at its rim
+          l.fillStyle = '#3c80d4'; for (let j = -n - 1; j <= n + 1; j++) l.fillRect(x + Math.round(j * lean) - 1, y + j, 3, 1);
+          l.fillStyle = i % 4 > 1 ? '#ecfaff' : '#8fd6ff'; for (let j = -n; j <= n; j++) l.fillRect(x + Math.round(j * lean), y + j, 1, 1);
+        }
+        l.globalAlpha = 1;
+      }
+      if (f.type === 'domchip') {   // a shot breaks on a slab
+        const q = f.t / f.life, x = X(f.x), y = Y(f.y) - 5;
+        for (let i = 0; i < 7; i++) { const a = i * 2.4 + f.seed, d = 3 + q * (9 + i % 3 * 4); l.fillStyle = i % 3 ? '#cfcad6' : '#ffc24a'; l.globalAlpha = 1 - q; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.7 + q * q * 10), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'domslam' && f.t < 0.16) {   // the far end strikes the ground
+        const q = f.t / 0.16, x = X(f.x + f.ux * f.d), y = Y(f.y + f.uy * f.d) + 6;
+        l.globalAlpha = 1 - q; l.fillStyle = f.k ? '#ffffff' : '#fff0c8';
+        for (let i = -2; i <= 2; i++) { const d = 3 + q * 9; l.fillRect(Math.round(x + f.ux * d * (1 - Math.abs(i) * 0.2) - f.uy * i * 5), Math.round(y + f.uy * d * (1 - Math.abs(i) * 0.2) + f.ux * i * 5 - 2), 3, 2); }
+        if (f.k) for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.seed, d = 4 + q * 16; l.fillStyle = i % 2 ? '#8fe0ff' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.7), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'domboom') {   // the ring is down: the ground heaves
+        const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y) + 7, r = f.r * PPU;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, r * (0.6 + 0.5 * e), f.k ? 'rgba(130,215,255,A)' : 'rgba(255,190,100,A)', 0.7 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 30; i++) {   // clods and dust in a widening ring
+          const a = i * 2.39996, d = r * e * (0.72 + 0.3 * hash(i, 5)), h = Math.sin(Math.min(1, q * 1.25) * Math.PI) * (7 + 13 * hash(i, 9)), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.9;
+          l.globalAlpha = 0.6 * (1 - q); pxEllipse(l, px, py, 5 + 4 * e, 3 + 2 * e, f.k ? '#a8dcf6' : '#b4a48c');
+          l.globalAlpha = 1 - q * q; l.fillStyle = f.k ? i % 3 ? '#8fe0ff' : '#ffffff' : i % 3 ? '#8d8998' : '#d8d5da'; l.fillRect(Math.round(px), Math.round(py - h), 2 + i % 2, 2 + i % 2);
+        }
+        l.globalAlpha = 1 - q; l.strokeStyle = f.k ? '#dff8ff' : '#fff0c8'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, r * e, r * e * 0.9, 0, 0, Math.PI * 2); l.stroke();
+        l.globalAlpha = 1;
+      } else if (f.type === 'domring') {   // closed
+        const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y) + 7, r = f.r * PPU;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, r * 1.3, 'rgba(255,200,100,A)', 0.55 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - q; for (const [m, c] of [[1.25 - 0.95 * e, '#fff6dc'], [1.1 - 0.7 * e, '#ffc24a']]) { l.strokeStyle = c; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, r * m, r * m, 0, 0, Math.PI * 2); l.stroke(); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
   // Кубарь (kubarStep in core.js). `kubarGround`: its shadow, the scratches it leaves, and round one that spins on the spot a ring: how near the whip
   // reaches, and in it, running out, how long it will spin yet. `kubarFore`: the top itself over the crowd, the pips of its lashes in a row, the whip
   function kubarRing(x, y, r, from, to, step, col) {   // dots along a flattened ring
@@ -9169,6 +9255,7 @@ function createRenderer(canvas) {
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
+    if (s.domLaid > 0 && !s.over) dominoGround(s, X, Y);   // Каменное домино
     if (s.clackN) clackGround(s, X, Y);   // Игрушечник
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
@@ -10158,6 +10245,7 @@ function createRenderer(canvas) {
     }
     for (const P of s.piles) if (P.st === 'mill') actors.push({ pileP: P, x: P.x, y: P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
     if (s.league && s.league.st === 'solo') actors.push({ leagueK: s.league, x: s.league.x, y: s.league.y + (s.league.up ? 14 : 0) });   // Сапоги-скороходы, by themselves
+    if (s.domLaid > 0 && !s.over) for (const w of s.weapons) if (w.doms) for (const R of w.doms) for (const p of R.L) if (p.f < DOMINO.drop) actors.push({ domP: p, domR: R, domK: WEAPONS[w.id].evolved ? 1 : 0, x: p.x, y: p.y + 7 / PPU - CONFIG.bog.foot });   // Каменное домино
     if (s.depart) for (const p of s.depart.posts) actors.push({ depP: p, x: p.x, y: p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
     if (s.turnip) actors.push({ turB: s.turnip, x: s.turnip.x, y: s.turnip.st === 'air' ? 1e9 : (s.turnip.st === 'lie' ? s.turnip.ly : s.turnip.y) - CONFIG.bog.foot + 1 });   // Репка
     if (s.cloth && s.cloth.st !== 'feast') actors.push({ clothK: s.cloth, x: s.cloth.bx, y: s.cloth.by - (s.cloth.st === 'lay' ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
@@ -10669,6 +10757,7 @@ function createRenderer(canvas) {
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
       if (a.leagueK) { leagueSolo(s, a.leagueK, X, Y); continue; }   // Сапоги-скороходы
       if (a.turB) { turnipBody(s, a.turB, X, Y); continue; }   // Репка
+      if (a.domP) { dominoSlab(a.domP, a.domR, a.domK, X, Y, s.t); continue; }   // Каменное домино
       if (a.depP) { departPole(s, a.depP, X, Y); continue; }   // Присядем на дорожку
       if (a.clothK) { if (a.clothK.st === 'tie') clothSack(s, a.clothK, X, Y); else clothRoll(s, a.clothK, X, Y); continue; }   // Скатерть-самобранка
       if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
@@ -11943,6 +12032,7 @@ function createRenderer(canvas) {
     if (s.gusN) gusliSmoke(s, X, Y);
     if (s.snakeN && !s.over && !(s.shaft && s.shaft.ride)) snakeFore(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over && !(s.shaft && s.shaft.ride)) kubarFore(s, X, Y);   // Кубарь
+    if (s.domLaid > 0 && !s.over && !(s.shaft && s.shaft.ride)) dominoFx(s, X, Y);   // Каменное домино
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
@@ -12172,6 +12262,7 @@ function createRenderer(canvas) {
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
         for (const w of s.weapons) if (w.snakes) snakeLight(s, w, X, Y, light);   // Золотой полоз
+        for (const w of s.weapons) if (w.doms) for (const R of w.doms) for (const p of R.L) if (p.f < DOMINO.drop) light(X(p.x), Y(p.y) - 4, WEAPONS[w.id].evolved ? 30 : 20, WEAPONS[w.id].evolved ? 0.7 : 0.5);   // Каменное домино
         for (const w of s.weapons) if (w.tops) for (const T of w.tops) if (T.st === 'spin') light(X(T.x), Y(T.y), kubarSwift(T) ? 36 : 46, 0.75);   // Кубарь
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         if (s.gild) light(X(s.hero.x), Y(s.hero.y) + 4, 40, 0.8);   // Змеёвка: the little snake shines, and so does gold

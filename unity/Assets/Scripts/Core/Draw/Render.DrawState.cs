@@ -45,6 +45,7 @@ namespace Twilight.Core
         internal Pile pileP;   // Просыпанная соль
         internal League leagueK;   // Сапоги-скороходы, by themselves
         internal Turnip turB;   // Репка
+        internal DomSlab domP; internal DomRow domR; internal int domK;   // Каменное домино: a slab, its row, the crystal one
         internal DepPost depP;   // Присядем на дорожку
         internal Cloth clothK;   // Скатерть-самобранка: the roll, the knot
         internal FernPot fernP;   // Цвет папоротника

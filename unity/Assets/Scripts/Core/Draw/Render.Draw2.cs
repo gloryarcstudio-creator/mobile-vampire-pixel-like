@@ -624,6 +624,7 @@ namespace Twilight.Core
         if (T(s.gusN)) gusliSmoke(s, X, Y);
         if (T(s.snakeN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) snakeFore(s, X, Y);   // Золотой полоз
         if (T(s.kubarN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) kubarFore(s, X, Y);   // Кубарь
+        if (s.domLaid > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) dominoFx(s, X, Y);   // Каменное домино
         if (T(s.clackN)) clackFx(s, X, Y);   // Игрушечник
         if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
         if (s.stats.clack > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) clackToy(s, X, Y);
@@ -850,6 +851,7 @@ namespace Twilight.Core
             foreach (var w in s.weapons) if (w.echoes != null) foreach (var c in w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
             foreach (var w in s.weapons) if (w.tune != null) light(gusliX(s, X), gusliY(s, Y), 26, 0.6);   // Гусли-самогуды
             foreach (var w in s.weapons) if (w.snakes != null) snakeLight(s, w, X, Y, light);   // Золотой полоз
+            foreach (var w in s.weapons) if (w.doms != null) foreach (var R in w.doms) foreach (var p in R.L) if (p.f < DOMINO.drop) light(X(p.x), Y(p.y) - 4, WEAPONS[w.id].evolved ? 30 : 20, WEAPONS[w.id].evolved ? 0.7 : 0.5);   // Каменное домино
             foreach (var w in s.weapons) if (w.tops != null) foreach (var K in w.tops) if (K.st == "spin") light(X(K.x), Y(K.y), kubarSwift(K) ? 36 : 46, 0.75);   // Кубарь
             foreach (var w in s.weapons) if (WEAPONS[w.id].kind == "luchina") luchLight(s, w, X, Y, light);   // Лучина
             if (s.gild != null) light(X(s.hero.x), Y(s.hero.y) + 4, 40, 0.8);   // Змеёвка: the little snake shines, and so does gold

@@ -1813,6 +1813,27 @@ const WEAPONS = {
       { text: '+6 урона, кнут длиннее', mod: { dmg: 6, reach: 10 } },
     ],
   },
+  // Каменное домино: as the hero runs, a row of tall stone slabs rises behind him, one every `gap` units of his way. When all `count` of them stand (or
+  // he stops, and the row stays short) the one nearest him topples back the way he came, on to the next, and so down the whole row, one each `beat` s: each
+  // crushes whoever is before it (`len` far, `wide` to either side) for `dmg`, throws him aside (`kb`) and leaves him dizzy. If he comes round to
+  // the first slab, the ring is closed: they all turn to its middle and fall inward, `ring` times as far (a row that is being
+  // brought round gets more slabs than `count`: DOMINO.more) and `crush` times as hard, and
+  // when the last is down the ground heaves: all within `boom` of the ring, in it or round it, get as much and are flung out. `cd` s after, the next row. Those within `puff` of a slab's sides get
+  // the dust, `dust` of the blow; an elite or a guardian under it gets it twice and is slowed. While they stand the slabs are a wall: plain foes on foot go
+  // round them, shots break on them. The crystals under a fallen slab fly to the hero. Хрустальное домино (`both`): the slabs get up again and fall back
+  // the other way too, splinters fly far to their sides (`puff`), and whoever is struck is laid flat (`slip` s) and knocks over those behind him, for `share` of the blow
+  domino: {
+    name: 'Каменное домино', icon: 'iDomino', kind: 'domino', max: 6,
+    desc: 'За бегущим героем встают каменные плиты и рядом валятся на погоню. Обеги толпу кругом до первой плиты: все рухнут внутрь, а удар раскидает врагов.',
+    base: { dmg: 30, cd: 1.2, count: 7, gap: 15, len: 26, wide: 9, puff: 22, dust: 0.6, beat: 0.08, ring: 1.4, crush: 2, boom: 40, kb: 80 },
+    levels: [
+      { text: '+14 урона', mod: { dmg: 14 } },
+      { text: '+2 плиты в ряду', mod: { count: 2 } },
+      { text: 'Плиты выше и шире', mod: { len: 5, wide: 3 } },
+      { text: 'Новый ряд быстрее', mod: { cd: -0.6 } },
+      { text: '+24 урона, +2 плиты', mod: { dmg: 24, count: 2 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2071,6 +2092,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Спящий кубарь', icon: 'iSleeptop', kind: 'kubar', from: 'kubar', needs: 'yawn', evolved: true, max: 1,
     desc: 'Два кубаря вертятся так ровно, будто спят. Гул манит врагов, и они замирают рядом. Удар кнута будит кубарь, и он раскидывает всех.',
     base: { dmg: 38, cd: 1.5, count: 2, spin: 7, r: 15, reach: 42, speed: 200, grow: 0.08, most: 10, kb: 70, beat: 0.22, grind: 0.4, crack: 0.8, lull: 52, pull: 34, wake: 56 },
+  },
+  crystaldom: {
+    name: 'Хрустальное домино', icon: 'iCrystaldom', kind: 'domino', from: 'domino', needs: 'beads', evolved: true, max: 1,
+    desc: 'Хрустальные плиты падают туда и обратно, осколки летят далеко по бокам. Задетый враг валится на спину и роняет тех, кто за ним.',
+    base: { dmg: 110, cd: 0.4, count: 12, gap: 15, len: 34, wide: 14, puff: 46, dust: 0.6, beat: 0.055, ring: 1.4, crush: 2, boom: 44, kb: 80, both: 1, slip: 1.2, share: 0.5 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
@@ -3114,6 +3140,7 @@ const TIPS = {
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
   comb:   { run: true, text: 'Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
+  domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   depart: { run: true, text: 'Узелок собран! Отпусти стик, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт', desk: 'Узелок собран! Замри, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт' },

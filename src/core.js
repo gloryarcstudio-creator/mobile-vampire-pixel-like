@@ -123,6 +123,7 @@ function createGame(seed, opts = {}) {
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    domLaid: 0, domRows: 0, domRings: 0, domRound: 0, domGems: 0, domShots: 0, domShort: 0, domSlabs: 0, domHits: 0, domKills: 0, domBest: 0, domSlips: 0,   // Каменное домино: rows that fell, closed rings among them, short ones, slabs fallen, foes struck, felled, most struck by one row, laid flat by crystal; when one was last heard
     kubarSeq: 0, kubarN: 0, kubarLash: 0, kubarHits: 0, kubarGrinds: 0, kubarKills: 0, kubarBest: 0, kubarFell: 0, kubarWakes: 0, kubarSnd: -9,   // Кубарь: the last dash's number, tops wound up, lashed on, foes struck by the dashes, ground, felled by all of it, most lashes in a row, tops that fell, sleepers woken; when one last knocked
     snakeSeq: 0, snakeN: 0, snakeRings: 0, snakeIn: 0, snakeKills: 0, snakeBest: 0, snakeGrazed: 0, snakeFlew: 0, snakeSnd: -9,   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed, struck by the scales
     luchN: 0, luchCast: 0, luchBeats: 0, luchBit: 0, luchRan: 0, luchKills: 0, luchBest: 0, luchSnd: -9,   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
@@ -382,7 +383,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0) + (k === 'tumble' ? st.tumbleMore || 0 : 0) + (k === 'auger' ? st.augerMore || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune, Дед Ковыль's bush, Рудознатец's auger
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0) + (k === 'tumble' ? st.tumbleMore || 0 : 0) + (k === 'auger' ? st.augerMore || 0 : 0) + (k === 'domino' ? st.amount || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune, Дед Ковыль's bush, Рудознатец's auger
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -3273,7 +3274,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -11080,6 +11081,7 @@ function weaponSystem(s, dt0) {
       case 'luchina': luchinaAct(s, w, ws, dt); break;
       case 'poloz': polozAct(s, w, ws, dt); break;
       case 'kubar': kubarAct(s, w, ws, dt); break;
+      case 'domino': dominoAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -11830,6 +11832,203 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Каменное домино: w.doms, the rows about now. A row {st 'lay' (he is laying it) | 'turn' (the ring is closed: they turn to its middle) | 'fall' |
+// 'rise' (Хрустальное домино: up again) | 'lie' | 'gone', t s in that, ring 0 | 1, back 0 | 1 (the second fall, the other way), far how far he was from the
+// first slab when he laid the last one, n foes struck, look s to the next look round, L its slabs}. A slab {x, y, ux, uy the way it falls, ox, oy the way he ran there, t s since it rose, f s since it began to
+// fall (−1: it stands), hit 0 | 1, d how far it reaches as it falls, hurt when a shot last struck it}. w.tips: those about to be knocked over {id of the foe, t s left, ux, uy}.
+// 'wait' (between 'lay' and 'fall'): the whole row stands up to `wait` s, till `crowd` have run in among it (fewer the longer it stands; an elite counts for
+// two, a guardian for all). `wall`, `soft`: a slab keeps a foe so far off, and so much of its size; `up` s till it is up; `shot`: a shot so near breaks on it;
+// `big`, `pin`: an elite or a guardian gets so many blows of a slab, and is slowed so many s; `lag`: how far behind him a slab rises; `need`, `close`, `room`: a ring takes so many slabs, he must come so near the first one, and it must hold so much
+// ground; `curl`, `more`: a row that is being brought round (since the last slab he has come less than `curl` of a `gap` farther from the first) gets up to
+// `more` slabs over; `still` s on the spot, or `old` s in all: it falls as it is; `see`: with no foe so near none is laid; `turn` s they take to turn; `drop` s
+// from upright to the ground; `lie`, `sink` s on the ground; `rise` s to get up; `daze` s (`stun` in a ring) those struck stand; `fling`: how hard the heave throws them; `tip`: s till the next falls, `fan` of them, within `reach`
+const DOMINO = { wait: 2, crowd: 6, wall: 7.5, big: 2, pin: 1, soft: 0.6, up: 0.15, shot: 8, lag: 13, need: 6, close: 20, room: 420, curl: 0.4, more: 7, still: 0.35, old: 9, see: 130, turn: 0.22, drop: 0.16, lie: 0.45, sink: 0.35, rise: 0.28, daze: 0.6, stun: 0.9, fling: 150, tip: 0.1, fan: 2, reach: 14 };
+const dominoFair = o => swordFair(o) && o.state !== 'hide' && o.state !== 'sky';
+function dominoRoom(L) {   // the ground a ring of slabs holds
+  let a = 0;
+  for (let i = 0; i < L.length; i++) { const p = L[i], q = L[(i + 1) % L.length]; a += p.x * q.y - q.x * p.y; }
+  return Math.abs(a) / 2;
+}
+function dominoIn(L, x, y) {   // is that spot within the ring?
+  let c = false;
+  for (let i = 0, j = L.length - 1; i < L.length; j = i++) if ((L[i].y > y) !== (L[j].y > y) && x < (L[j].x - L[i].x) * (y - L[i].y) / (L[j].y - L[i].y) + L[i].x) c = !c;
+  return c;
+}
+function dominoAct(s, w, ws, dt) {
+  const h = s.hero, D = w.doms || (w.doms = []), off = !!h.fly || !!(s.shaft && s.shaft.ride) || h.tumT > 0, k0 = s.kills;
+  for (const R of D) dominoStep(s, w, ws, R, dt);
+  if (D.some(R => R.st === 'gone')) w.doms = D.filter(R => R.st !== 'gone');
+  if (w.tips && w.tips.length) dominoTips(s, w, ws, dt);
+  s.domKills += s.kills - k0;
+  let R = w.doms.find(R => R.st === 'lay');
+  if (!R) {
+    if ((w.cd -= dt) > 0) return;
+    if (off || h.hp <= 0 || !h.moving) return;
+    const near = nearestEnemies(s, 1)[0];
+    if (!near || Math.hypot(near.x - h.x, near.y - h.y) > DOMINO.see) { w.cd = 0.2; return; }
+    const l = Math.hypot(h.dirX, h.dirY) || 1;
+    R = { st: 'lay', t: 0, ring: 0, back: 0, far: 0, n: 0, look: 0, L: [] };
+    w.doms.push(R);
+    dominoLay(s, R, h.x - h.dirX / l * DOMINO.lag, h.y - h.dirY / l * DOMINO.lag, h.dirX / l, h.dirY / l);
+    return;
+  }
+  if (off) return;
+  const L = R.L, gap = ws.gap;
+  let P = L[L.length - 1], dx = h.x - P.x, dy = h.y - P.y, d = Math.hypot(dx, dy);
+  while (d >= gap + DOMINO.lag) {
+    dominoLay(s, R, P.x + dx / d * gap, P.y + dy / d * gap, dx / d, dy / d);
+    P = L[L.length - 1]; dx = h.x - P.x; dy = h.y - P.y; d = Math.hypot(dx, dy);
+    const far = Math.hypot(h.x - L[0].x, h.y - L[0].y);
+    if (L.length >= ws.count && (far - R.far > gap * DOMINO.curl || L.length >= ws.count + DOMINO.more)) { dominoDrop(s, w, ws, R); return; }
+    R.far = far;
+  }
+  if (L.length >= DOMINO.need && Math.hypot(h.x - L[0].x, h.y - L[0].y) < DOMINO.close && dominoRoom(L) > DOMINO.room) {   // round he has come
+    let x = 0, y = 0;
+    for (const p of L) { x += p.x / L.length; y += p.y / L.length; }
+    for (const p of L) { const ax = x - p.x, ay = y - p.y, l = Math.hypot(ax, ay) || 1; p.ux = ax / l; p.uy = ay / l; p.d = Math.min(ws.len * s.stats.area * ws.ring, Math.max(ws.len * s.stats.area, l)); }
+    R.ring = 1; R.st = 'turn'; R.t = 0; s.domRings++; w.cd = ws.cd * s.stats.cd;
+    forEnemiesNear(s, x, y, 80, e => { if (dominoFair(e) && !e.boss && !e.prop && dominoIn(L, e.x, e.y)) e.luchT = Math.max(e.luchT || 0, DOMINO.stun); });   // caught: they stand and stare
+    addFx(s, { type: 'domring', x, y, r: Math.sqrt(dominoRoom(L) / Math.PI), t: 0, life: 0.6 }); s.events.push('domring');
+    return;
+  }
+  if (s.stillT > DOMINO.still || R.t > DOMINO.old) { if (L.length < ws.count) s.domShort++; dominoDrop(s, w, ws, R); }
+}
+function dominoLay(s, R, x, y, ux, uy) {
+  R.L.push({ x, y, ux, uy, ox: ux, oy: uy, t: 0, f: -1, hit: 0, d: 0, hurt: -9 });
+  s.domLaid++; s.events.push('domup' + (R.L.length - 1) % 4);
+}
+function dominoDrop(s, w, ws, R) {   // back the way he came, each on to the one before it
+  const L = R.L, n = L.length;
+  for (let i = n - 1; i >= 0; i--) {
+    const p = L[i], q = L[i - 1];
+    if (q) { const dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1; p.ux = dx / l; p.uy = dy / l; }
+    else if (n > 1) { p.ux = L[1].ux; p.uy = L[1].uy; } else { p.ux = -p.ux; p.uy = -p.uy; }
+    p.d = ws.len * s.stats.area;
+  }
+  R.st = 'wait'; R.t = 0; R.look = 0; w.cd = ws.cd * s.stats.cd;
+}
+function dominoBox(s, p, wide, e) {   // is it before this slab, where it would come down?
+  const dx = e.x - p.x, dy = e.y - p.y, a = dx * p.ux + dy * p.uy, r = e.r || 0;
+  return a > -4 - r * 0.5 && a < p.d + r && Math.abs(dy * p.ux - dx * p.uy) < wide + r * 0.6;
+}
+function dominoCrowd(s, ws, R) {   // how many stand where the row will fall (a guardian for all)
+  const wide = (ws.wide + ws.puff) * s.stats.area, L = R.L, at = Math.floor(L.length / 2), far = Math.max(Math.hypot(L[0].x - L[at].x, L[0].y - L[at].y), Math.hypot(L[L.length - 1].x - L[at].x, L[L.length - 1].y - L[at].y));
+  let n = 0;
+  forEnemiesNear(s, L[at].x, L[at].y, far + ws.gap * 2 + L[0].d + 14, e => { if (dominoFair(e) && !e.prop && L.some(p => dominoBox(s, p, wide, e))) n += e.boss ? DOMINO.crowd : e.elite ? 2 : 1; });
+  return n;
+}
+function dominoStep(s, w, ws, R, dt) {
+  const L = R.L, n = L.length;
+  R.t += dt;
+  for (const p of L) p.t += dt;
+  if (R.st === 'lay' || R.st === 'wait' || R.st === 'turn') dominoStand(s, L);
+  if (R.st === 'wait') {   // till the chase has run in among them
+    if ((R.look -= dt) > 0 && R.t < DOMINO.wait) return;
+    R.look = 0.1;
+    if (R.t < DOMINO.wait && dominoCrowd(s, ws, R) < Math.max(1, DOMINO.crowd * (1 - R.t / DOMINO.wait))) return;
+    R.st = 'fall'; R.t = 0; s.events.push('domgo');
+    return;
+  }
+  if (R.st === 'turn') { if (R.t >= DOMINO.turn) { R.st = 'fall'; R.t = 0; } return; }
+  if (R.st === 'rise') {
+    if (R.t < DOMINO.rise) return;
+    for (const p of L) { p.ux = -p.ux; p.uy = -p.uy; p.f = -1; p.hit = 0; }
+    R.st = 'fall'; R.t = 0; R.back = 1; s.events.push('domback');
+    return;
+  }
+  if (R.st === 'fall') {
+    for (let i = 0; i < n; i++) {
+      const p = L[i], at = (R.back ? i : n - 1 - i) * ws.beat;
+      if (R.t < at) continue;
+      p.f = R.t - at;
+      if (!p.hit && p.f >= DOMINO.drop) { p.hit = 1; dominoHit(s, w, ws, R, p, i); }
+    }
+    if (R.t < (n - 1) * ws.beat + DOMINO.drop) return;
+    R.t = 0; if (R.ring && !R.back) { dominoBoom(s, ws, R); s.domRound += R.n; }
+    if (ws.both && !R.back) { R.st = 'lie'; return; }
+    R.st = 'lie'; R.back = 2; s.domRows++; s.domBest = Math.max(s.domBest, R.n);
+    return;
+  }
+  if (R.st === 'lie') {
+    if (R.back < 2) { if (R.t >= DOMINO.lie * 0.4) { R.st = 'rise'; R.t = 0; } }
+    else if (R.t >= DOMINO.lie + DOMINO.sink) R.st = 'gone';
+  }
+}
+function dominoStand(s, L) {   // a standing slab is in the way of foes and of their shots; those too big or in the air do not mind it
+  for (const p of L) {
+    if (p.t < DOMINO.up) continue;
+    forEnemiesNear(s, p.x, p.y, DOMINO.wall + 8, e => {
+      if (e.boss || e.elite || e.prop || !dominoFair(e) || ENEMIES[e.type].float || ENEMIES[e.type].dive || CONFIG.hero.beads.over.includes(e.type) || e.state) return;
+      const m = DOMINO.wall + e.r * DOMINO.soft, dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+      if (d >= m) return;
+      if (d < 0.01) { e.x += p.ux * m; e.y += p.uy * m; return; }
+      e.x = p.x + dx / d * m; e.y = p.y + dy / d * m;
+    });
+    for (const z of s.hazards) if (Math.abs(z.x - p.x) < DOMINO.shot && Math.abs(z.y - p.y) < DOMINO.shot && flyingShot(z)) {
+      z.dead = true; p.hurt = s.t; s.domShots++; addFx(s, { type: 'domchip', x: z.x, y: z.y, ux: p.ux, uy: p.uy, seed: s.domShots % 7, t: 0, life: 0.35 }); s.events.push('domchip');
+    }
+  }
+}
+function dominoHit(s, w, ws, R, p, i) {   // down it comes on whoever is before it
+  const wide = ws.wide * s.stats.area, puff = ws.puff * s.stats.area, hit = [];
+  s.domSlabs++;
+  forEnemiesNear(s, p.x + p.ux * p.d / 2, p.y + p.uy * p.d / 2, p.d / 2 + wide + puff + 14, e => { if (dominoFair(e) && dominoBox(s, p, wide + puff, e)) hit.push(e); });
+  for (const e of hit) {
+    const side = (e.y - p.y) * p.ux - (e.x - p.x) * p.uy < 0 ? -1 : 1;
+    if (e.dead) continue;
+    const under = dominoBox(s, p, wide, e);   // or only in the dust it throws up to its sides
+    s.domHits++; R.n++;
+    if (under && !e.boss && !e.prop) e.luchT = Math.max(e.luchT || 0, R.ring ? DOMINO.stun : DOMINO.daze);
+    if (under && (e.boss || e.elite)) { e.slowT = Math.max(e.slowT || 0, DOMINO.pin); e.slowBy = 'domino'; }   // too big to miss: it catches the whole slab, and is pinned
+    damageEnemy(s, e, ws.dmg * (R.ring ? ws.crush : 1) * (under ? e.boss || e.elite ? DOMINO.big : 1 : ws.dust), (p.ux - p.uy * side) * 0.7, (p.uy + p.ux * side) * 0.7, R.ring ? 0 : ws.kb);
+    if (ws.slip && !e.dead) dominoSlip(s, w, ws, e, p.ux, p.uy);
+  }
+  const x = p.x + p.ux * p.d / 2, y = p.y + p.uy * p.d / 2, far = p.d / 2 + wide + puff;
+  for (const g of s.gems) if (!g.mag && Math.abs(g.x - x) < far && Math.abs(g.y - y) < far && dominoBox(s, p, wide + puff, g)) { g.mag = true; g.age = 0; s.domGems++; }   // the crystals jump up, and off to him
+  addFx(s, { type: 'domslam', x: p.x, y: p.y, ux: p.ux, uy: p.uy, d: p.d, w: wide, r: puff, k: ws.both ? 1 : 0, n: hit.length, seed: Math.floor(Math.abs(p.x * 7 + p.y * 13)) % 97, t: 0, life: 0.4 });
+  s.events.push((ws.both ? 'domglass' : 'domfall') + Math.min(7, R.back ? i % 8 : (R.L.length - 1 - i) % 8));
+}
+function dominoBoom(s, ws, R) {   // the ring is down: the ground heaves, and flings out all in it and round it
+  const L = R.L, r = (Math.sqrt(dominoRoom(L) / Math.PI) + ws.boom) * s.stats.area, hit = [];
+  let x = 0, y = 0;
+  for (const p of L) { x += p.x / L.length; y += p.y / L.length; }
+  forEnemiesNear(s, x, y, r + 14, e => { if (dominoFair(e) && Math.hypot(e.x - x, e.y - y) < r + (e.r || 0)) hit.push(e); });
+  for (const e of hit) {
+    if (e.dead) continue;
+    const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy) || 1;
+    s.domHits++; R.n++;
+    if (!e.boss && !e.prop) e.luchT = Math.max(e.luchT || 0, DOMINO.stun);
+    damageEnemy(s, e, ws.dmg * ws.crush, dx / d, dy / d, DOMINO.fling);
+  }
+  for (const g of s.gems) if (!g.mag && Math.hypot(g.x - x, g.y - y) < r) { g.mag = true; g.age = 0; s.domGems++; }
+  addFx(s, { type: 'domboom', x, y, r, k: ws.both ? 1 : 0, n: hit.length, t: 0, life: 0.6 }); s.events.push('domboom');
+}
+function dominoSlip(s, w, ws, e, ux, uy) {   // Хрустальное домино: flat on his back, and those behind him are next
+  if (!beadFit(e) || s.t - e.beadAt < ws.slip + 1) return;
+  const x = e.x + ux * 9, y = e.y + uy * 9, L = [];
+  e.beadAt = s.t; e.dazeT = Math.max(e.dazeT || 0, e.elite ? ws.slip / 2 : ws.slip);
+  if (!e.elite) e.downT = e.downL = ws.slip;
+  if (e.state === 'cast') { e.state = null; e.actCd = ENEMIES[e.type].ranged.every / 2; }   // the shot is lost
+  s.domSlips++; addFx(s, { type: 'beadslip', x: e.x, y: e.y, ux, uy, t: 0, life: 0.35 });
+  if (!w.tips) w.tips = [];
+  forEnemiesNear(s, x, y, DOMINO.reach, o => { if (o !== e && beadFit(o) && !(s.t - o.beadAt < ws.slip + 1) && !w.tips.some(q => q.id === o.id)) L.push(o); });
+  L.sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y) || p.id - q.id);
+  for (const o of L.slice(0, DOMINO.fan)) w.tips.push({ id: o.id, t: DOMINO.tip, ux, uy });
+}
+function dominoTips(s, w, ws, dt) {
+  const now = [];
+  for (const q of w.tips) if ((q.t -= dt) <= 0) now.push(q);
+  if (!now.length) return;
+  w.tips = w.tips.filter(q => q.t > 0);
+  for (const q of now) {
+    const e = s.enemies.find(o => o.id === q.id);
+    if (!e || !beadFit(e)) continue;
+    s.domHits++;
+    damageEnemy(s, e, ws.dmg * (ws.share || 0), q.ux, q.uy, ws.kb);
+    if (!e.dead) dominoSlip(s, w, ws, e, q.ux, q.uy);
+  }
+}
 
 // Кубарь: w.tops, those about now. A top {id, x, y, vx, vy, dir which way it curls, sp s it spins yet, row lashes in a row, n the number of this dash (a
 // foe it has struck carries it: e.kubN), lt s since the last lash, beat s to its next bite on the spot, st 'spin' | 'down' (it lies) | 'gone', t s in that,
@@ -16798,6 +16997,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['domLaid', 'domRows', 'domRings', 'domRound', 'domGems', 'domShots', 'domShort', 'domSlabs', 'domHits', 'domKills', 'domBest', 'domSlips']) s[k] = s[k] || 0;   // before the stone dominoes (C346)
   for (const k of ['kubarSeq', 'kubarN', 'kubarLash', 'kubarHits', 'kubarGrinds', 'kubarKills', 'kubarBest', 'kubarFell', 'kubarWakes']) s[k] = s[k] || 0; s.kubarSnd = s.kubarSnd ?? -9;   // before the whipped top (C337)
   for (const k of ['snakeSeq', 'snakeN', 'snakeRings', 'snakeIn', 'snakeKills', 'snakeBest', 'snakeGrazed', 'snakeFlew']) s[k] = s[k] || 0; s.snakeSnd = s.snakeSnd ?? -9;   // before the golden snake (C328)
   for (const k of ['luchN', 'luchCast', 'luchBeats', 'luchBit', 'luchRan', 'luchKills', 'luchBest']) s[k] = s[k] || 0;   // before the splinter (C319)

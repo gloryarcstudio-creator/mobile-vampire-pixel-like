@@ -58,6 +58,7 @@ console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.lengt
   + (s.combN ? `, comb: ${s.combN}, caught ${s.combHeld}, shots ${s.combShots}, struck ${s.combHit}, felled ${s.combKills}, most ${s.combBest}, in it ${s.combHid.toFixed(1)}, eaten ${s.combEat}, health ${s.combHeal.toFixed(1)}` : '')
   + (s.clackN ? `, toy: ${s.clackN}, full ${s.clackFull}, hits ${s.clackHits}, felled ${s.clackKills}, most ${s.clackBest}, tops ${s.clackTops}, shots ${s.clackShots}` : '')
   + (s.gildN ? `, gild: ${s.gildN}, foes ${s.gildG}, most ${s.gildBest}, broken ${s.gildBroke}, hit ${s.gildHit}, felled ${s.gildKills}, fed ${s.gildFed}, mended ${Math.round(s.gildMend)}` : '')
+  + (s.domLaid ? `, slabs: ${s.domLaid}, fallen ${s.domSlabs}, rows ${s.domRows}, short ${s.domShort}, rings ${s.domRings}, in them ${s.domRound}, most ${s.domBest}, struck ${s.domHits}, felled ${s.domKills}, shots ${s.domShots}, crystals ${s.domGems}, laid flat ${s.domSlips}` : '')
   + (s.kubarN ? `, top: ${s.kubarN}, lashed ${s.kubarLash}, most ${s.kubarBest}, fell ${s.kubarFell}, struck ${s.kubarHits}, ground ${s.kubarGrinds}, woken ${s.kubarWakes}, felled ${s.kubarKills}` : '')
   + (s.snakeN ? `, snake: ${s.snakeN}, rings ${s.snakeRings}, held ${s.snakeIn}, most ${s.snakeBest}, grazed ${s.snakeGrazed}, flew ${s.snakeFlew}, felled ${s.snakeKills}` : '')
   + (s.luchN ? `, luch: ${s.luchN}, shadows ${s.luchCast}, beats ${s.luchBeats}, bit ${s.luchBit}, most ${s.luchBest}, loose ${s.luchRan}, felled ${s.luchKills}` : '')

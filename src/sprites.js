@@ -3099,6 +3099,17 @@ function mkSnakeHead(f) {   // 16 ways round (0 to the right, on clockwise), the
   if (king) horns();
   return p;
 }
+function dominoIcon(p, glass) {
+  const C = glass ? ['#2a4a9a', '#5fb8f0', '#b8f0ff', '#ffffff'] : ['#3a3448', '#8a8698', '#c6c2cc', '#ffc24a'];
+  [[1.5, 0.95], [6, 0.55], [11, 0]].forEach(([x0, lean], i) => {   // foot, how far it leans
+    for (let v = 0; v <= 11; v += 0.5) for (let u = 0; u < 4; u += 0.5) {
+      const x = x0 + u * Math.cos(lean * 0.6) + v * Math.sin(lean) * 0.75, y = 14 - v * Math.cos(lean) - u * Math.sin(lean) * 0.3;
+      PF.px(p, Math.round(x), Math.round(y), u < 1 ? C[2] : u >= 3 ? C[0] : C[1]);
+    }
+    for (const v of i === 1 ? [3, 8] : [3, 5.5, 8.5]) PF.px(p, Math.round(x0 + 1.5 + v * Math.sin(lean) * 0.75), Math.round(14 - v * Math.cos(lean)), C[3]);
+  });
+  if (glass) for (const [x, y] of [[13, 1], [12, 2], [13, 2], [14, 2], [13, 3]]) PF.px(p, x, y, '#ffffff');
+}
 function kubarIcon(p, night) {
   const P = KUBAR_PAINT[night];
   if (night) { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8) PF.px(p, x, y, d > 7 ? '#6a7ae8' : (x * 7 + y * 5) % 23 === 0 ? '#ffffff' : '#141a4a'); } }
@@ -3719,6 +3730,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iDomino: p => { dominoIcon(p, 0); },   // Каменное домино: three slabs falling on each other
+  iCrystaldom: p => { dominoIcon(p, 1); },   // Хрустальное домино: of crystal, with a sparkle
   iKubar: p => { kubarIcon(p, 0); },   // Кубарь: a painted top, and the whip curling round it
   iSleeptop: p => { kubarIcon(p, 1); },   // Спящий кубарь: a night-blue one under the moon, asleep
   iPoloz: p => { snakeIcon(p, 0); },   // Золотой полоз: a golden snake wound in a ring, its head over its tail
@@ -6803,7 +6816,7 @@ function mkHut(f) { return castBlocks(HUT, HUT_BLOCKS, f % 24 * Math.PI / 12, (i
 // a picture `S` {w, h, x, y: where the middle of the floor lies, k: pixels a unit (1), grain: of the dither (1)} of a few convex blocks turned so that their front looks at angle
 // `a`, by casting a ray through each pixel; `paint` gives the ramp and the lightness of the spot it meets
 function castBlocks(S, blocks, a, paint) {
-  const p = PF.create(S.w, S.h), k = S.k || 1, grain = (S.grain || 1) * 0.09, EL = 33 * Math.PI / 180, ce = Math.cos(EL), se = Math.sin(EL), fx = Math.cos(a), fy = Math.sin(a), L = [-0.5, 0.5, 0.707];
+  const p = PF.create(S.w, S.h), k = S.k || 1, grain = (S.grain || 1) * 0.09, EL = (S.el || 33) * Math.PI / 180, ce = Math.cos(EL), se = Math.sin(EL), fx = Math.cos(a), fy = Math.sin(a), L = [-0.5, 0.5, 0.707];
   const V = [ce * fx, ce * fy, se];   // towards us, seen from the house: across the door, out of it, up
   for (let j = 1; j < S.h - 1; j++) for (let i = 1; i < S.w - 1; i++) {
     const X = (i + 0.5 - S.x) / k, Y = (j + 0.5 - S.y) / k, by = Y * se, b = [X * -fy + by * fx, X * fx + by * fy, -Y * ce];
@@ -6822,6 +6835,26 @@ function castBlocks(S, blocks, a, paint) {
     PF.px(p, i, j, ramp[Math.floor(t * ramp.length)]);
   }
   return PF.outline(p, { ink: '#1a0a14', amount: 0.75 });
+}
+// Каменное домино: a tall slab with pips cut in both its faces, seen from higher up than the houses (so that a fallen one is as long as it is on the
+// ground). Two kinds (of stone, of crystal) × 9 ways it falls (from straight up the screen round by the right to straight down) × 5 tilts, from upright to flat
+const DOMINO_CUT = [{ w: 58, h: 77, x: 12, y: 42, k: 1, el: 50, grain: 0.7, W: 9, T: 3.2, H: 36 }, { w: 66, h: 91, x: 13, y: 50, k: 1, el: 50, grain: 0.3, W: 10.5, T: 3, H: 43 }];
+const DOMINO_RAMP = [['#2c2838', '#4a4658', '#6c687a', '#918d9c', '#b6b2bc', '#d8d5da'], ['#142c70', '#2450a4', '#3c80d4', '#64b0f0', '#a0deff', '#ecfaff']];
+const DOMINO_TILT = [0, 26, 52, 76, 90], DOMINO_PIPS = [[-4.4, 6.5], [4.4, 14], [-4.4, 23], [0, 27.5], [4.4, 32], [0, 10.2]];
+function mkDomino(f) {
+  const king = f >= 45 ? 1 : 0, S = DOMINO_CUT[king], way = Math.floor(f % 45 / 5), a = way === 4 ? 0.24 : (way / 8 - 0.5) * Math.PI /* never quite edge on */, th = DOMINO_TILT[f % 5] * Math.PI / 180, c = Math.cos(th), n = Math.sin(th), R = DOMINO_RAMP[king], m = S.H / 36, piv = S.T;
+  const at = (v0, z0) => [piv + (v0 - piv) * c + z0 * n, -(v0 - piv) * n + z0 * c], side = (ny, nz, v0, z0) => { const [v, z] = at(v0, z0), v1 = ny * c + nz * n, z1 = -ny * n + nz * c; return [0, v1, z1, v1 * v + z1 * z]; };   // it turns about the foot of the face it falls on
+  const B = [{ id: 'slab', p: [[1, 0, 0, S.W], [-1, 0, 0, S.W], side(1, 0, S.T, 0), side(-1, 0, -S.T, 0), side(0, 1, 0, S.H), side(0, -1, 0, 0)] }];
+  return castBlocks(S, B, a, (id, face, u, v, z) => {
+    const h = (v - piv) * n + z * c, broad = face[0] === 0 && Math.abs(face[1] * c - face[2] * n) > 0.5, edge = Math.abs(u) > S.W - 1.3 || h > S.H - 1.6 || h < 1.2;
+    if (face[0] !== 0 && Math.abs(h - S.H * 0.5) < 0.9) return [R, -0.4];   // the groove runs round its side
+    if (!broad) return [R, (h > S.H - 0.5 ? 0.12 : 0) + (king ? (Math.floor((v * 1.6 + h + 40) / 5) % 4 === 0 ? 0.1 : -0.16) : stoveNoise(Math.floor(h / 2.5), Math.floor((u + v) / 2)) * 0.3 - 0.2)];
+    if (edge) return [R, 0.2];
+    if (Math.abs(h - S.H * 0.5) < 0.9) return [R, -0.42];
+    for (const [x, y] of DOMINO_PIPS) { const d = Math.hypot(u - x * S.W / 9, h - y * m); if (d < 1.9) return king ? [d < 1.2 ? ['#fff6b0'] : ['#ffb84a'], 0] : d < 1.2 ? [['#ffb030', '#ffe08a'], 0.1] : [['#5a2c18'], 0]; }
+    if (!king && h < 7 + stoveNoise(Math.floor(u / 2), 7) * 5 && stoveNoise(Math.floor(u), Math.floor(h)) > 0.45) return [['#2c4030', '#44603a', '#64804a'], 0];   // moss
+    return [R, king ? (Math.floor((u * 0.8 + h + 40) / 5) % 4 === 0 ? 0.12 : -0.22) : -0.04 + stoveNoise(Math.floor(u / 2), Math.floor(h / 2)) * 0.1];
+  });
 }
 // Печь-погорелица: an old whitewashed stove, sooty and flaking down to the brick, on four stubby brick feet: the arch of its mouth
 // in front with an iron door, two little niches over it that glow like eyes, a stub of chimney, a border of painted flowers.
@@ -10873,6 +10906,7 @@ const SPRITES = {
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
+  domino: { n: 90, make: mkDomino },   // Каменное домино and Хрустальное домино
   kubar: { n: 80, make: mkKubar }, kubarlie: { n: 8, make: mkKubarLie },   // Кубарь and Спящий кубарь
   snakeseg: { n: 42, make: mkSnakeSeg }, snakehead: { n: 64, make: mkSnakeHead },   // Золотой полоз and Змеиный царь
   luchina: { n: 12, make: mkLuchina },   // Лучина (0 the ember, 1–5 alight) and Театр теней's candlestick (6 snuffed, 7–11 alight)

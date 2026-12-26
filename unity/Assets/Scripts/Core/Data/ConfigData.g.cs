@@ -3200,6 +3200,38 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+6 урона, кнут длиннее", mod = new WNums { dmg = 6.0, reach = 10.0 } },
                     },
                 } },
+                { "domino", new WeaponDef
+                {
+                    name = "Каменное домино",
+                    icon = "iDomino",
+                    kind = "domino",
+                    max = 6.0,
+                    desc = "За бегущим героем встают каменные плиты и рядом валятся на погоню. Обеги толпу кругом до первой плиты: все рухнут внутрь, а удар раскидает врагов.",
+                    @base = new WNums
+                    {
+                        dmg = 30.0,
+                        cd = 1.2,
+                        count = 7.0,
+                        gap = 15.0,
+                        len = 26.0,
+                        wide = 9.0,
+                        puff = 22.0,
+                        dust = 0.6,
+                        beat = 0.08,
+                        ring = 1.4,
+                        crush = 2.0,
+                        boom = 40.0,
+                        kb = 80.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+14 урона", mod = new WNums { dmg = 14.0 } },
+                        new WeaponDefLevel { text = "+2 плиты в ряду", mod = new WNums { count = 2.0 } },
+                        new WeaponDefLevel { text = "Плиты выше и шире", mod = new WNums { len = 5.0, wide = 3.0 } },
+                        new WeaponDefLevel { text = "Новый ряд быстрее", mod = new WNums { cd = -0.6 } },
+                        new WeaponDefLevel { text = "+24 урона, +2 плиты", mod = new WNums { dmg = 24.0, count = 2.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -3956,6 +3988,36 @@ namespace Twilight.Core
                         lull = 52.0,
                         pull = 34.0,
                         wake = 56.0,
+                    },
+                } },
+                { "crystaldom", new WeaponDef
+                {
+                    name = "Хрустальное домино",
+                    icon = "iCrystaldom",
+                    kind = "domino",
+                    from = "domino",
+                    needs = "beads",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Хрустальные плиты падают туда и обратно, осколки летят далеко по бокам. Задетый враг валится на спину и роняет тех, кто за ним.",
+                    @base = new WNums
+                    {
+                        dmg = 110.0,
+                        cd = 0.4,
+                        count = 12.0,
+                        gap = 15.0,
+                        len = 34.0,
+                        wide = 14.0,
+                        puff = 46.0,
+                        dust = 0.6,
+                        beat = 0.055,
+                        ring = 1.4,
+                        crush = 2.0,
+                        boom = 44.0,
+                        kb = 80.0,
+                        both = 1.0,
+                        slip = 1.2,
+                        share = 0.5,
                     },
                 } },
                 { "newbroom", new WeaponDef
@@ -8081,6 +8143,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее",
+                } },
+                { "domino", new TipDef
+                {
+                    run = true,
+                    text = "Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу",
                 } },
                 { "kubar", new TipDef
                 {

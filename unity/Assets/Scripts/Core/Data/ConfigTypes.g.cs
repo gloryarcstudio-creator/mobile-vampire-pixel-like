@@ -3207,6 +3207,14 @@ namespace Twilight.Core
         public double crack = double.NaN;
         public double lull = double.NaN;
         public double wake = double.NaN;
+        public double wide = double.NaN;
+        public double puff = double.NaN;
+        public double dust = double.NaN;
+        public double crush = double.NaN;
+        public double boom = double.NaN;
+        public double both = double.NaN;
+        public double slip = double.NaN;
+        public double share = double.NaN;
         public double heap = double.NaN;
         public double clean = double.NaN;
         public double mendAt = double.NaN;
@@ -3214,7 +3222,7 @@ namespace Twilight.Core
         public double drift = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "bites", "own", "grip", "walk", "squeeze", "each", "crowd", "graze", "thin", "charm", "scale", "grind", "crack", "lull", "wake", "heap", "clean", "mendAt", "mend", "drift" };
+        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "bites", "own", "grip", "walk", "squeeze", "each", "crowd", "graze", "thin", "charm", "scale", "grind", "crack", "lull", "wake", "wide", "puff", "dust", "crush", "boom", "both", "slip", "share", "heap", "clean", "mendAt", "mend", "drift" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -3359,6 +3367,14 @@ namespace Twilight.Core
                     case "crack": return crack;
                     case "lull": return lull;
                     case "wake": return wake;
+                    case "wide": return wide;
+                    case "puff": return puff;
+                    case "dust": return dust;
+                    case "crush": return crush;
+                    case "boom": return boom;
+                    case "both": return both;
+                    case "slip": return slip;
+                    case "share": return share;
                     case "heap": return heap;
                     case "clean": return clean;
                     case "mendAt": return mendAt;
@@ -3507,6 +3523,14 @@ namespace Twilight.Core
                     case "crack": crack = value; return;
                     case "lull": lull = value; return;
                     case "wake": wake = value; return;
+                    case "wide": wide = value; return;
+                    case "puff": puff = value; return;
+                    case "dust": dust = value; return;
+                    case "crush": crush = value; return;
+                    case "boom": boom = value; return;
+                    case "both": both = value; return;
+                    case "slip": slip = value; return;
+                    case "share": share = value; return;
                     case "heap": heap = value; return;
                     case "clean": clean = value; return;
                     case "mendAt": mendAt = value; return;

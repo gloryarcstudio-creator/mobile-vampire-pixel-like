@@ -68,6 +68,16 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (s.t % 25 < 1) return { x: 0, y: 0 };
     if (l > 0.3 && C.rest <= 0 && C.run >= (s.clackN % 3 === 0 ? 40 : s.clackN % 3 === 1 ? 70 : 100) && (s.enemies.some(e => !e.dead && Math.hypot(e.x - h.x, e.y - h.y) < 30) || s.hazards.some(z => !z.dead && !z.kind && (z.vx || z.vy) && Math.hypot(z.x - h.x, z.y - h.y) < 36))) return { x: -C.ux / l, y: -C.uy / l };
   }
+  if (s.domLaid > 0 && !h.fly) {   // Каменное домино: every third row he brings round to its first slab, every third he stands still before it is whole
+    const w = s.weapons.find(w => (w.doms || []).some(R => R.st === 'lay')), L = w && w.doms.find(R => R.st === 'lay').L, k = s.domRows % 3;
+    if (L && k === 2 && L.length === 4) return { x: 0, y: 0 };
+    if (L && k === 1) {
+      const m = s.domRows % 2 ? 1 : -1, r = Math.min(28, (w.st.count + 4) * w.st.gap / (Math.PI * 2)), x = h.x - L[0].x + L[0].oy * m * r, y = h.y - L[0].y - L[0].ox * m * r, d = Math.hypot(x, y) || 1, hx = L[0].x - h.x, hy = L[0].y - h.y, home = Math.hypot(hx, hy) || 1;
+      if (L.length >= 6 && home < 45) return { x: hx / home, y: hy / home };
+      const tx = -y / d * m + x / d * (r - d) / 12, ty = x / d * m + y / d * (r - d) / 12, q = Math.hypot(tx, ty) || 1;
+      return { x: tx / q, y: ty / q };
+    }
+  }
   if (s.kubarN && !h.fly && s.t % 20 > 6) {   // Кубарь: he runs up to one that has slowed down, and for 6 s of every 20 leaves them to fall
     let b = null, bd = 120;
     for (const w of s.weapons) for (const T of w.tops || []) if (T.st === 'spin' && Math.hypot(T.vx, T.vy) < 70) { const d = Math.hypot(T.x - h.x, T.y - h.y); if (d < bd && d > 12) { bd = d; b = T; } }

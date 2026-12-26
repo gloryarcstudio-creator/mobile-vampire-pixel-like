@@ -576,6 +576,7 @@ namespace Twilight.Core
         public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
         public double vankaCd = double.NaN, vankaN = double.NaN, vankaSlaps = double.NaN, vankaHits = double.NaN, vankaKills = double.NaN, vankaBest = double.NaN, vankaShoves = double.NaN;
         public double soloN = double.NaN, soloKicks = double.NaN, soloHit = double.NaN, soloKills = double.NaN, soloBest = double.NaN, soloDone = double.NaN;   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+        public double domLaid = double.NaN, domRows = double.NaN, domRings = double.NaN, domRound = double.NaN, domGems = double.NaN, domShots = double.NaN, domShort = double.NaN, domSlabs = double.NaN, domHits = double.NaN, domKills = double.NaN, domBest = double.NaN, domSlips = double.NaN;   // Каменное домино
         public double kubarSeq = double.NaN, kubarN = double.NaN, kubarLash = double.NaN, kubarHits = double.NaN, kubarGrinds = double.NaN, kubarKills = double.NaN, kubarBest = double.NaN, kubarFell = double.NaN, kubarWakes = double.NaN, kubarSnd = double.NaN;   // Кубарь: the last dash's number, tops wound up, lashed on, foes struck by the dashes, ground, felled by all of it, most lashes in a row, tops that fell, sleepers woken; when one last knocked
         public double snakeSeq = double.NaN, snakeN = double.NaN, snakeRings = double.NaN, snakeIn = double.NaN, snakeKills = double.NaN, snakeBest = double.NaN, snakeGrazed = double.NaN, snakeFlew = double.NaN, snakeSnd = double.NaN;   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed by the body, thrown by the scales
         public double luchN = double.NaN, luchCast = double.NaN, luchBeats = double.NaN, luchBit = double.NaN, luchRan = double.NaN, luchKills = double.NaN, luchBest = double.NaN, luchSnd = double.NaN;   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
@@ -927,6 +928,7 @@ namespace Twilight.Core
         public List<WeaponPet> pets;
         public double flareT = double.NaN;
         public WeaponGust gust;
+        public List<DomRow> doms; public List<DomTip> tips;   // Каменное домино: the rows about now, those about to be knocked over
         public List<KubarTop> tops;                        // Кубарь: those about now
         public List<Snake> snakes;                         // Золотой полоз: those out now
         public double fat = double.NaN, ate = double.NaN;  // …the meals it carries, those of this ring
@@ -2184,6 +2186,7 @@ namespace Twilight.Core
         public bool all;   // vankaslap: all round him, not one side
         public bool last; public double sd = double.NaN;   // solokick: the last kick of the dance, which leg
         public double rx = double.NaN, ry = double.NaN;   // Тонкий лёд: the sheet that broke
+        public double d = double.NaN, w = double.NaN;   // domslam: how long the fallen slab is, half its width
         public double lv = double.NaN;
         public double dir = double.NaN;   // toyburst: which way round she was wound
         public bool starve;
@@ -2433,6 +2436,11 @@ namespace Twilight.Core
     public sealed partial class GildSnake { public double t = double.NaN, n = double.NaN, x0 = double.NaN, y0 = double.NaN; public List<double> way; }
     // s.gildQ: a golden foe felled, s till it flies to pieces, how hard they strike
     public sealed partial class GildPiece { public double x = double.NaN, y = double.NaN, t = double.NaN, dmg = double.NaN; }
+    // w.doms: a row of slabs: 'lay' | 'wait' | 'turn' | 'fall' | 'rise' | 'lie' | 'gone', s in that, a closed ring, the second fall (2: over), how far he was from its first slab, foes struck, s to
+    // the next look round. A slab: where, which way it falls, which way he ran there, s since it rose, s since it began to fall (−1: it stands), down, how far it reaches, when a shot last struck it
+    public sealed partial class DomRow { public string st; public double t = double.NaN, ring = double.NaN, back = double.NaN, far = double.NaN, n = double.NaN, look = double.NaN; public List<DomSlab> L; }
+    public sealed partial class DomSlab { public double x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, ox = double.NaN, oy = double.NaN, t = double.NaN, f = double.NaN, hit = double.NaN, d = double.NaN, hurt = double.NaN; }
+    public sealed partial class DomTip { public double id = double.NaN, t = double.NaN, ux = double.NaN, uy = double.NaN; }
     // w.tops: a number, where it is, its speed, which way it curls, s it spins yet, lashes in a row, the number of this dash, s since the last lash, s to its next bite
     // (to the next puff of dust in a dash), 'spin' | 'down' | 'gone', s in that, s on the spot, 1 when Игрушечник's toy has set it jumping
     public sealed partial class KubarTop
