@@ -62,8 +62,8 @@ namespace Twilight.Core
             if (il > 1) { ix /= il; iy /= il; }
             s.pace = Min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
             if (h.chillT > 0) h.chillT -= dt;
-            bool air = inMortar(s);   // Летучая ступа: up in the air nothing on the ground holds him
-            h.wade = !air && (T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot))) || iceOpenAt(s, h.x, h.y + CONFIG.bog.foot));   // knee-deep in the mire (or in a puddle a Кикимора threw)
+            bool air = inMortar(s), over = air || inStride(s);   // Летучая ступа: up in the air nothing on the ground holds him (nor in a stride of Сапоги-скороходы)
+            h.wade = !over && (T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot))) || iceOpenAt(s, h.x, h.y + CONFIG.bog.foot));   // knee-deep in the mire (or in a puddle a Кикимора threw)
             var B = CONFIG.omen.beast; bool beast = hasOmen(s, "beast") && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
             if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.Add("beast"); }   // the growl, not again while health hovers at the line
             s.beastOn = beast;
@@ -144,11 +144,11 @@ namespace Twilight.Core
                 h.x += vx * dt + Or(s.wind, 0) * CONFIG.blizzard.push * dt + s.leanX * CONFIG.giant.hero * dt; h.y += vy * dt + s.leanY * CONFIG.giant.hero * dt;   // Метель blows the hero along
             }
             else if (T(grip)) { h.vx = h.vy = 0; h.slip = 0; }   // held by roots: the ice does not carry him off
-            if (s.gate != null && !under && !air) gatePush(s, h, CONFIG.bog.foot, h.r, dt);   // Ворота заставы: solid wall, not even a dash goes through it
-            if (s.hut != null && !under && !air && !riding) hutPush(s, h, CONFIG.bog.foot, h.r, dt);   // Избушка на курьих ножках: round it, not through it
-            if (s.mounds.Count > 0 && !under && !air && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
-            if (s.organ != null && !under && !air) organPush(s, h, CONFIG.bog.foot, h.r, dt);   // Хрустальный орган: between its pipes, not through them
-            if (s.vein != null && !under && !air) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
+            if (s.gate != null && !under && !over) gatePush(s, h, CONFIG.bog.foot, h.r, dt);   // Ворота заставы: solid wall, not even a dash goes through it
+            if (s.hut != null && !under && !over && !riding) hutPush(s, h, CONFIG.bog.foot, h.r, dt);   // Избушка на курьих ножках: round it, not through it
+            if (s.mounds.Count > 0 && !under && !over && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
+            if (s.organ != null && !under && !over) organPush(s, h, CONFIG.bog.foot, h.r, dt);   // Хрустальный орган: between its pipes, not through them
+            if (s.vein != null && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
             h.moving = il > 0.05 || riding || under;
             s.stillT = h.moving || h.dashT > 0 || (T(grip) && Hypot(h.vx, h.vy) > 5) ? 0 : Or(s.stillT, 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
             bool lull = hasOmen(s, "lull") && s.stillT >= CONFIG.omen.lull.still;
@@ -212,6 +212,7 @@ namespace Twilight.Core
             if (s.organ != null || s.t >= s.organT) organSystem(s, dt);   // Хрустальный орган
             if (s.shaft != null || s.t >= s.shaftT) shaftSystem(s, dt);
             if (inMortar(s)) mortarSystem(s);   // Летучая ступа
+            if (s.league != null) leagueSystem(s, dt);   // Сапоги-скороходы
             if (s.swap != null) swapSystem(s, dt);   // Элита-подменыш: they fly past each other
             if (s.geysers.Count > 0 || s.t >= s.geyserT || s.hero.fly != null) geyserSystem(s, dt);
             if (s.spring != null || s.t >= s.springT) springSystem(s, dt);

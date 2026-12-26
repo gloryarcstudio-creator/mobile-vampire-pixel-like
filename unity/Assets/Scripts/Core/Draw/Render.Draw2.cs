@@ -779,6 +779,7 @@ namespace Twilight.Core
             if (T(s.trader)) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
             if (T(s.captive)) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
             if (Sim.inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
+            if (s.league != null) light(X(s.league.st == "solo" ? s.league.x : h.x), Y(s.league.st == "solo" ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
             if (s.cloth != null && s.cloth.st != "tie") { var k = s.cloth; for (int i = k.st == "roll" ? (int)Floor(k.at / CONFIG.props.cloth.step) : 0; i < k.pts.Count; i += 4) light(X(k.pts[i].x), Y(k.pts[i].y), 26, 0.55); }   // Скатерть-самобранка: white linen, plain to see at night
             if (s.cloth != null && s.cloth.st != "feast") light(X(s.cloth.bx), Y(s.cloth.by) - 6, 34, 0.7);
             if (s.fern != null) light(X(h.x) + (h.facing < 0 ? -9 : 9), Y(h.y) - 12, 78 * (1 - 0.5 * Min(1, s.fern.back / CONFIG.props.fern.grace)), 0.9);   // Цвет папоротника: the flower lights his way
@@ -879,6 +880,7 @@ namespace Twilight.Core
               else if (f.type == "glassbreak") light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
               else if (f.type == "sewheap") light(X(f.x), Y(f.y), 26 + Min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
               else if (f.type == "hareland") light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+              else if (f.type == "lgland") light(X(f.x), Y(f.y), f.r * PPU * 1.1, (T(f.k) ? 0.95 : 0.6) * (1 - f.t / f.life));
               else if (f.type == "clothshake") light(X(f.x), Y(f.y) - 14, 70, 0.95 * (1 - f.t / f.life));
               else if (f.type == "fernburst") light(X(f.x), Y(f.y) - 6, 46, 0.95 * (1 - f.t / f.life));
               else if (f.type == "seineburst") light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));

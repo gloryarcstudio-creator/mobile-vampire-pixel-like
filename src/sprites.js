@@ -8585,6 +8585,34 @@ function mkSeine(f) {
   if (f) for (const [x, y] of [[6, 8], [5, 9], [4, 10], [11, 7]]) PF.px(p, x, y, '#ffffff');
   return PF.outline(p);
 }
+// Сапоги-скороходы. One boot, painted in its own space (ankle at 0,0, toe to the right, 13 high) and turned by `ang`, `k` × as big:
+// red morocco, a gold cuff, sole and heel, the toe curled up, a star on the shaft. `league`: the pair by a broken lantern (f 1: one heel up);
+// `lgboot`: one boot, turned from −60° to 60° in eleven steps; `lgfoot`: the same small, on his feet
+const BOOT_RED = ['#5a0c1c', '#9a1a2a', '#d4303a', '#ff6a54', '#ffb49a'], BOOT_GOLD = ['#8a5a14', '#e0a030', '#ffe08a'];
+function bootAt(p, cx, cy, ang, k, star = true) {
+  const c = Math.cos(ang), n = Math.sin(ang);
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const dx = (x - cx) / k, dy = (y - cy) / k, u = dx * c + dy * n, v = dy * c - dx * n, w = 2.5 + Math.max(0, -v) * 0.09;
+    let q = null;
+    if (v >= -8.4 && v < 1 && Math.abs(u) <= w) q = v < -6.2 ? BOOT_GOLD[u < -0.8 ? 2 : u < 1.4 ? 1 : 0] : BOOT_RED[u < -1.3 ? 3 : u < 1.2 ? 2 : 1];
+    else if (v >= 0 && v < 4.4 && u > -3 && u < 7.4 && v > (u - 2) * 0.42) q = v > 3.4 ? BOOT_GOLD[0] : BOOT_RED[v < 1 + (u - 2) * 0.42 && u > 1 ? 3 : u > 5 ? 1 : 2];
+    else if (Math.hypot(u - 7.2, v - 1.6) < 1.7 && !(Math.hypot(u - 6.4, v - 0.6) < 0.8)) q = BOOT_RED[u > 7.6 ? 1 : 3];   // the curl of the toe
+    else if (v >= 4.4 && v < 5.8 && u > -3 && u < -0.6) q = BOOT_GOLD[0];
+    if (q && star && Math.abs(u - 0.1) + Math.abs(v + 3) < 1.3) q = BOOT_GOLD[2];
+    if (q) PF.px(p, x, y, q);
+  }
+}
+function mkLeague(f) {
+  const p = PF.create(25, 21);
+  bootAt(p, 8, 10 - (f ? 2 : 0), f ? 0.42 : 0, 1);
+  bootAt(p, 14, 12, 0, 1);
+  PF.outline(p);
+  for (const [x, y, c] of f ? [[3, 17, '#ffe08a'], [1, 15, '#ffffff'], [5, 19, '#ffb04a']] : [[22, 3, '#ffe08a'], [22, 2, '#fff6d8'], [21, 3, '#fff6d8'], [23, 3, '#fff6d8'], [22, 4, '#fff6d8']]) PF.px(p, x, y, c);
+  return p;
+}
+function mkLgBoot(f) { const p = PF.create(25, 25); bootAt(p, 11, 13, (f - 5) * Math.PI / 15, 1); return PF.outline(p); }
+function mkLgFoot(f) { const p = PF.create(15, 15); bootAt(p, 6, 8, (f - 5) * Math.PI / 15, 0.58, false); return PF.outline(p); }
+
 // Скатерть-самобранка. `clothtile`: a strip of the cloth lying across its way, turned by a 24th of half a circle (f 0…23, 24…47 the
 // pattern half a step on, 48…71 only its shade); the tiles overlap like scales, so the cloth bends smoothly. `clothroll`: what is still
 // rolled up, by the way it rolls (12 to half a circle, two frames of the roll, three thicknesses). `clothdish`: eight dishes, whole
@@ -10146,6 +10174,9 @@ const SPRITES = {
   pilepuff: { n: 12, make: mkPilePuff }, pilebit: { n: 7, make: mkPileBit }, pilebam: { n: 3, make: mkPileBam }, saltpinch: { n: 1, make: mkSaltPinch },
   debtBill: { n: 5, make: mkBill },
   sword:    { n: 2, make: mkSword },
+  league:    { n: 2, make: mkLeague },
+  lgboot:    { n: 11, make: mkLgBoot },
+  lgfoot:    { n: 11, make: mkLgFoot },
   cloth:     { n: 2, make: mkCloth },
   clothtile: { n: 72, make: mkClothTile },
   clothroll: { n: 72, make: mkClothRoll },

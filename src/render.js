@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', cloth: '#ffd8cc', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', cloth: '#ffd8cc', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -1116,6 +1116,97 @@ function createRenderer(canvas) {
     else { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / n); x = Math.cos(a) * r; y = Math.sin(a) * r; }   // a full ball
     salVec[0] = x; salVec[1] = y;
   }
+  // Сапоги-скороходы. On the ground: the golden prints of the steps gone by, the ring where he (or the pair without him) will come down, and,
+  // while he is in the air, a fainter one where the stick would take him next; a seven-league one is a big ring with seven sparks running round it
+  function leaguePrint(x, y, a, al, col, dark) {   // a boot's print: the sole and the heel, along the way it went
+    const c = Math.cos(a), n = Math.sin(a);
+    for (const [d, r] of [[2.2, 2.6], [-3.4, 1.7]]) {
+      const px = x + c * d, py = y + n * d * 0.8;
+      l.globalAlpha = al; pxEllipse(l, Math.round(px), Math.round(py) + 1, r + 1, r * 0.8 + 1, dark); pxEllipse(l, Math.round(px), Math.round(py), r, r * 0.8, col);
+    }
+    l.globalAlpha = 1;
+  }
+  function leagueRing(s, x, y, r, big, al) {
+    const C = CONFIG.props.league, R = r * PPU;
+    l.globalAlpha = al * 0.16; l.fillStyle = big ? '#ff9a3a' : '#ffd45a'; l.beginPath(); l.ellipse(x, y, R, R * C.squash, 0, 0, Math.PI * 2); l.fill();
+    l.globalAlpha = al * 0.6; l.strokeStyle = '#3a1420'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, R, R * C.squash, 0, 0, Math.PI * 2); l.stroke();
+    l.globalAlpha = al; l.strokeStyle = big ? '#ffb04a' : '#ffe08a'; l.lineWidth = 1; l.setLineDash([4, 3]); l.lineDashOffset = -s.t * 26; l.beginPath(); l.ellipse(x, y, R, R * C.squash, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+    if (big) for (let i = 0; i < C.seven; i++) { const a = i / C.seven * Math.PI * 2 + s.t * 2.4, px = Math.round(x + Math.cos(a) * R), py = Math.round(y + Math.sin(a) * R * C.squash); l.fillStyle = '#3a1420'; l.fillRect(px - 2, py - 2, 5, 5); l.fillStyle = '#fff2b0'; l.fillRect(px - 1, py - 1, 3, 3); }
+    l.globalAlpha = 1;
+  }
+  function leagueGround(s, X, Y) {
+    const C = CONFIG.props.league, h = s.hero, L = s.league, foot = CONFIG.bog.foot;
+    for (const f of s.fx) if (f.type === 'lgprint') { const q = f.t / f.life; leaguePrint(X(f.x), Y(f.y), f.dir, 0.85 * Math.min(1, (1 - q) * 2.2), f.k ? '#ffd45a' : '#b8a090', '#3a1420'); }
+    if (!L || s.over) return;
+    if (L.st === 'solo') { if (L.up) leagueRing(s, X(L.x1), Y(L.y1 + foot), C.solo.r, false, 0.7); return; }
+    const wide = big => big ? C.big.r : C.r + C.grow * Math.min(L.row, C.seven - 1), walk = h.moving, st = inStride(s);
+    let x = h.x, y = h.y + foot;
+    if (st) {   // where this one ends
+      const big = h.fly.big; x += h.dashX * h.fly.v * h.dashT; y += h.dashY * h.fly.v * h.dashT;
+      leagueRing(s, X(x), Y(y), wide(big), big, 0.95); leaguePrint(X(x), Y(y), Math.atan2(h.dashY, h.dashX), 0.9, '#fff2b0', '#3a1420');
+    }
+    if (!walk || h.fly && !st) return;
+    const big = (L.row + (st ? 1 : 0)) % C.seven === C.seven - 1, len = big ? C.big.len : C.len, d = Math.hypot(h.dirX, h.dirY) || 1;
+    if (L.left < (st ? h.dashT : 0)) return;   // no next one
+    if (st) { l.globalAlpha = 0.5; l.fillStyle = '#ffe08a'; for (let i = 1; i < 6; i++) l.fillRect(Math.round(X(x + h.dirX / d * len * i / 6)), Math.round(Y(y + h.dirY / d * len * i / 6)), 1, 1); l.globalAlpha = 1; leaguePrint(X(x + h.dirX / d * len), Y(y + h.dirY / d * len), Math.atan2(h.dirY, h.dirX), 0.45, '#ffe08a', '#3a1420'); }
+    else leagueRing(s, X(x + h.dirX / d * len), Y(y + h.dirY / d * len), wide(big), big, 0.6);
+  }
+  const bootTurn = q => Math.max(0, Math.min(10, Math.round(5 + q * 5)));   // −1 toe up … 1 toe down → the frame
+  // on his feet: standing side by side, in a stride one far ahead and one behind; a golden arc trails after them
+  function leagueFeet(s, sx, sy) {
+    const h = s.hero, C = CONFIG.props.league, L = s.league, st = inStride(s), fl = st ? h.dashX < 0 : h.facing < 0, m = fl ? -1 : 1, late = L.left < C.warn && Math.floor(s.t * 8) % 2 === 0;
+    if (st) {
+      const q = Math.min(1, (s.t - h.fly.t0) / h.fly.air), go = Math.sin(q * Math.PI), side = Math.abs(h.dashX), up = h.fly.big ? C.big.lift : C.lift, a = L.foot > 0 ? 1 : -1;
+      for (let i = 1; i < 9; i++) {   // the arc
+        const u = q - i * 0.055; if (u < 0) break;
+        const back = (q - u) * h.fly.air * h.fly.v * PPU, x = sx - h.dashX * back, y = sy - h.dashY * back + Math.round(go * up) - Math.sin(u * Math.PI) * up + 11;
+        l.globalAlpha = 0.95 - i * 0.09; l.fillStyle = i < 3 ? '#fff2b0' : i < 6 ? '#ffc84a' : '#ff8a3a'; const z = i < 3 ? 4 : i < 6 ? 3 : 2; l.fillRect(Math.round(x + a * h.dashY * 2 - z / 2), Math.round(y), z, z);
+      }
+      l.globalAlpha = 1;
+      const reach = (2 + 5 * go) * (0.35 + 0.65 * side);
+      spr('lgfoot', bootTurn(0.9 * go), sx - m * reach, sy + 9 - go, fl, false, late ? 0.4 : 1); spr('lgfoot', bootTurn(-0.7 * go), sx + m * reach, sy + 9 - 2 * go, fl, false, late ? 0.4 : 1);
+    } else {
+      const tap = !h.moving && Math.floor(s.t * 7) % 3 === 0 ? -0.5 : 0;   // standing, he taps a toe: off, off!
+      spr('lgfoot', 5, sx - 3, sy + 10, fl, false, late ? 0.4 : 1); spr('lgfoot', bootTurn(tap), sx + 3, sy + 10, fl, false, late ? 0.4 : 1);
+    }
+  }
+  function leaguePips(s, sx, sy) {   // over his head: seven beads, one lit for each step of the row
+    const C = CONFIG.props.league, L = s.league, n = L.row % C.seven, hot = n === C.seven - 1;
+    for (let i = 0; i < C.seven; i++) {
+      const a = (i - (C.seven - 1) / 2), x = Math.round(sx + a * 4), y = Math.round(sy - 22 + a * a * 0.35), on = i < n, last = i === C.seven - 1;
+      l.fillStyle = '#2a0c18'; l.fillRect(x - 2, y - 2, last ? 5 : 4, last ? 5 : 4);
+      l.fillStyle = on ? hot && Math.floor(s.t * 12) % 2 ? '#ffffff' : '#ffd45a' : last && hot ? (Math.floor(s.t * 12) % 2 ? '#ffb04a' : '#ff6a3a') : '#7a4a50'; l.fillRect(x - 1, y - 1, last ? 3 : 2, last ? 3 : 2);
+    }
+  }
+  function leagueSolo(s, L, X, Y) {   // the pair without its master: one boot after the other, over the crowd
+    const S = CONFIG.props.league.solo, q = L.up ? 1 - Math.max(0, L.q) / S.air : 0, go = Math.sin(q * Math.PI), dx = L.x1 - L.x0, m = L.up && dx < 0 ? -1 : 1, x = X(L.x), y = Y(L.y) + 8, z = go * S.lift;
+    shadow(x, y + 5, Math.round(13 - go * 5));
+    if (L.up) for (let i = 1; i < 8; i++) { const u = q - i * 0.06; if (u < 0) break; l.globalAlpha = 0.75 - i * 0.09; l.fillStyle = i < 3 ? '#fff2b0' : '#ff9a3a'; l.fillRect(Math.round(X(L.x0 + dx * u)), Math.round(Y(L.y0 + (L.y1 - L.y0) * u) + 8 - Math.sin(u * Math.PI) * S.lift), 2, 2); }
+    l.globalAlpha = 1;
+    const tap = !L.up && Math.floor(s.t * 12) % 2 ? 0.45 : 0;
+    spr('lgboot', bootTurn(L.up ? 0.9 * go : tap), x - m * (4 + 4 * go), y - 3 - z * 0.85, m < 0); spr('lgboot', bootTurn(-0.6 * go), x + m * (4 + 4 * go), y - 2 - z, m < 0);
+  }
+  function leagueFx(f, X, Y) {
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y);
+    if (f.type === 'lgup') {   // off the ground: a kick of dust
+      l.globalAlpha = 0.6 * (1 - k); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, r = 3 + (f.k ? 16 : 10) * k; pxEllipse(l, Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6), 2 + 2 * k, 1.6 + 1.4 * k, i % 2 ? '#e8d8c0' : '#b8a48e'); } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'lgpoof') {   // the boots are gone: gold dust
+      for (let i = 0; i < 18; i++) { const a = i * 2.4, r = (6 + i % 5 * 4) * Math.sqrt(k); l.globalAlpha = 1 - k; l.fillStyle = ['#fff6d8', '#ffd45a', '#ff8a4a'][i % 3]; const z = i % 4 ? 1 : 2; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 4 + Math.sin(a) * r * 0.8 - 14 * k), z, z); } l.globalAlpha = 1; return;
+    }
+    const C = CONFIG.props.league, R = f.r * PPU, e = 1 - (1 - k) * (1 - k), hit = f.n > 0 || f.r === C.solo.r;   // a landing: rings, clods, and for a seven-league one cracks and rays
+    if (f.k) {
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 4, 60 * (1 - k) + 10, 'rgba(255,180,80,A)', 0.8 * (1 - k)); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 0.85 * (1 - k); for (let i = 0; i < 9; i++) { let a = i * 0.698 + 0.2, px = x, py = y; l.fillStyle = '#2a0c18'; for (let j = 0; j < 12 * e; j++) { a += (hash(i, j) - 0.5) * 0.9; px += Math.cos(a) * R / 12; py += Math.sin(a) * R / 12 * C.squash; l.fillRect(Math.round(px), Math.round(py), j < 5 ? 3 : 2, 2); } }
+      l.globalAlpha = 1 - k; for (const [q, c, w] of [[1, '#7a2a10', 5], [1, '#ffd45a', 2], [0.72, '#ffffff', 1]]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, R * e * q, R * e * q * C.squash, 0, 0, Math.PI * 2); l.stroke(); }
+    } else {
+      l.globalAlpha = (hit ? 0.9 : 0.45) * (1 - k); l.strokeStyle = '#4a2418'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, R * e, R * e * C.squash, 0, 0, Math.PI * 2); l.stroke(); l.strokeStyle = hit ? '#ffe08a' : '#c8b8a4'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, R * e, R * e * C.squash, 0, 0, Math.PI * 2); l.stroke();
+    }
+    const n = f.k ? 22 : hit ? 11 : 6;
+    for (let i = 0; i < n; i++) { const a = hash(i, 5) * Math.PI * 2, d = R * (0.35 + 0.65 * hash(i, 9)) * e, up = Math.sin(k * Math.PI) * (f.k ? 20 : 10) * (0.4 + hash(i, 2)); l.globalAlpha = Math.min(1, (1 - k) * 2); l.fillStyle = i % 3 ? '#8a6a50' : '#d8c0a0'; const z = i % 4 ? 2 : 3; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * C.squash - up), z, z); }
+    l.globalAlpha = 1;
+  }
+
   // Скатерть-самобранка. On the ground: the cloth, tile over tile, its shade under it, the dishes with what is left on them; `clothRoll`: what is
   // still rolled up (or rolled up again, heads sticking out of it), `clothSack`: the knot, hopping before it bursts
   const clothDir = (a, n) => ((Math.round(a / Math.PI * n) % n) + n) % n;
@@ -7973,6 +8064,7 @@ function createRenderer(canvas) {
       if (p.kind === 'flies') glow(px, py, 18, 'rgba(210,255,120,A)', 0.35 + Math.sin(s.t * 5) * 0.12);
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
+      if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
       if (p.kind === 'cloth') glow(px, py, 20, 'rgba(255,196,170,A)', 0.36 + Math.sin(s.t * 3.5) * 0.12);
       if (p.kind === 'fern') glow(px, py - 4, 21, 'rgba(255,110,50,A)', 0.42 + Math.sin(s.t * 6) * 0.13);
       if (p.kind === 'salute') glow(px, py + 1, 20, ['rgba(255,120,100,A)', 'rgba(120,190,255,A)', 'rgba(255,214,90,A)'][Math.floor(s.t * 1.5) % 3], 0.4 + Math.sin(s.t * 9.42) * 0.12);
@@ -7993,7 +8085,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -8268,6 +8360,7 @@ function createRenderer(canvas) {
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
     if (s.vankaN) for (const f of s.fx) if (f.type === 'vankathump') vankaThumpFx(f, X, Y); else if (f.type === 'vankaslap') vankaSlapFx(f, X, Y);
     if (s.soloN) { soloGround(s, X, Y); for (const f of s.fx) if (f.type === 'solokick') soloKickFx(f, X, Y); }   // Гусляр
+    if (s.leagueN > 0) leagueGround(s, X, Y);   // Сапоги-скороходы
     if (s.clothN > 0) clothGround(s, X, Y);   // Скатерть-самобранка
     if (s.fernN > 0) fernGround(s, X, Y);   // Цвет папоротника
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
@@ -9233,6 +9326,7 @@ function createRenderer(canvas) {
       if (!own || !(h.fly || (s.shaft && s.shaft.ride))) actors.push({ swordS: W, x: W.x, y: own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Math.max(0, sn) * W.len) : W.st === 'fly' ? W.y + W.len * 0.4 : W.y });
     }
     for (const P of s.piles) if (P.st === 'mill') actors.push({ pileP: P, x: P.x, y: P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
+    if (s.league && s.league.st === 'solo') actors.push({ leagueK: s.league, x: s.league.x, y: s.league.y + (s.league.up ? 14 : 0) });   // Сапоги-скороходы, by themselves
     if (s.cloth && s.cloth.st !== 'feast') actors.push({ clothK: s.cloth, x: s.cloth.bx, y: s.cloth.by - (s.cloth.st === 'lay' ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
     for (const p of s.fernPots) actors.push({ fernP: p, x: p.x, y: p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
@@ -9260,7 +9354,7 @@ function createRenderer(canvas) {
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     for (const r of s.rugs) actors.push({ rugS: r, x: r.x, y: r.y - CONFIG.bog.foot - 5 });   // Шальной ковёр, tame
     const aloft = inMortar(s) && !s.over, onRug = h.fly && h.fly.rug && !s.over;   // Летучая ступа (or on Шальной ковёр): he flies over everyone's heads
-    actors.push(aloft || onRug ? { flyer: true, x: h.x, y: 1e9 } : h);
+    actors.push(aloft || onRug || inStride(s) && !s.over ? { flyer: true, x: h.x, y: 1e9 } : h);
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern', lampsOn = s.omens.includes('lamps');   // Свет фонарей: lanterns marked
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
@@ -9269,13 +9363,13 @@ function createRenderer(canvas) {
         const fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
         const fly = onRug ? 0.95 * Math.min(1, fq * 5, (1 - fq) * 5) + 0.05 * Math.sin(s.t * 6) : h.fly && !h.fly.mortar ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * 30) - (aloft ? heroUp(s) : 0), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * (inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
         if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
         else if (onRug) rugFlight(s, sx, sy, Y(h.y));
         else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
           const w = s.swap, wl = w ? Math.hypot(w.x1 - w.x0, w.y1 - w.y0) || 1 : 1, bx = w ? (w.x1 - w.x0) / wl : h.dashX, by = w ? (w.y1 - w.y0) / wl : h.dashY;
           shadow(sx, Y(h.y) + 12, Math.round(12 - fly * 6));
-          for (let i = 0; i < 4; i++) {
+          if (!h.fly.league) for (let i = 0; i < 4; i++) {
             const q = (s.t * 5 + i / 4) % 1;
             l.globalAlpha = 0.55 * (1 - q); l.fillStyle = i % 2 ? w ? SWAP_HUE[0] : '#dfeef4' : '#ffffff';
             l.fillRect(Math.round(sx - bx * q * 14 + (i - 1.5) * 2), Math.round(sy + 12 - by * q * 10 + q * 6), 2, 2);
@@ -9300,7 +9394,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.league && h.iframes <= CONFIG.props.league.grace) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -9329,6 +9423,7 @@ function createRenderer(canvas) {
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
         if (s.salute && veil < 0.5 && !blink && !h.fly) saluteBack(s, sx, sy);   // Потешные огни
+        if (s.league && s.league.st === 'worn' && !blink && !s.over && veil < 0.5) { leagueFeet(s, sx, sy); leaguePips(s, sx, sy); }   // Сапоги-скороходы
         if (s.fern && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
@@ -9728,6 +9823,7 @@ function createRenderer(canvas) {
       if (a.pendB) { drawPend(s, a.pendB, X, Y); continue; }
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
+      if (a.leagueK) { leagueSolo(s, a.leagueK, X, Y); continue; }   // Сапоги-скороходы
       if (a.clothK) { if (a.clothK.st === 'tie') clothSack(s, a.clothK, X, Y); else clothRoll(s, a.clothK, X, Y); continue; }   // Скатерть-самобранка
       if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
       if (a.pileP) { drawPile(s, a.pileP, X, Y); continue; }   // Просыпанная соль
@@ -11130,6 +11226,7 @@ function createRenderer(canvas) {
         if (s.trader) light(X(s.trader.x), Y(s.trader.y) - 18, 36, 0.85);   // the merchant's lantern
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
+        if (s.league) light(X(s.league.st === 'solo' ? s.league.x : h.x), Y(s.league.st === 'solo' ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
         if (s.cloth && s.cloth.st !== 'tie') { const k = s.cloth, i0 = k.st === 'roll' ? Math.floor(k.at / CONFIG.props.cloth.step) : 0; for (let i = i0; i < k.pts.length; i += 4) light(X(k.pts[i].x), Y(k.pts[i].y), 26, 0.55); }   // Скатерть-самобранка: white linen, plain to see at night
         if (s.cloth && s.cloth.st !== 'feast') light(X(s.cloth.bx), Y(s.cloth.by) - 6, 34, 0.7);
         if (s.fern) light(X(h.x) + (h.facing < 0 ? -9 : 9), Y(h.y) - 12, 78 * (1 - 0.5 * Math.min(1, s.fern.back / CONFIG.props.fern.grace)), 0.9);   // Цвет папоротника: the flower lights his way
@@ -11230,6 +11327,7 @@ function createRenderer(canvas) {
           else if (f.type === 'glassbreak') light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'sewheap') light(X(f.x), Y(f.y), 26 + Math.min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'lgland') light(X(f.x), Y(f.y), f.r * PPU * 1.1, (f.k ? 0.95 : 0.6) * (1 - f.t / f.life));
           else if (f.type === 'clothshake') light(X(f.x), Y(f.y) - 14, 70, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'fernburst') light(X(f.x), Y(f.y) - 6, 46, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
@@ -11826,6 +11924,8 @@ function createRenderer(canvas) {
           l.fillStyle = `rgba(255,255,255,${(0.85 * a).toFixed(3)})`; l.fillRect(px, py - hgt - 3, 1, hgt + 3);
         }
         l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'lgup' || f.type === 'lgland' || f.type === 'lgpoof') {   // Сапоги-скороходы
+        leagueFx(f, X, Y);
       } else if (f.type === 'clothbite' || f.type === 'clothshake') {   // Скатерть-самобранка
         clothFx(f, X, Y);
       } else if (f.type === 'fernlit') {   // Цвет папоротника: it lights up in his hand: leaves spring up in a ring

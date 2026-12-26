@@ -58,6 +58,18 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const d = Math.hypot(P.x - h.x, P.y - h.y);
     if (P.id % 3 && P.st === 'mill' && s.t >= P.boot && d < 120) return { x: (P.x - h.x) / (d || 1), y: (P.y - h.y) / (d || 1) };
   }
+  if (s.league && s.league.st === 'worn' && s.leagueN % 4 < 3) {   // Сапоги-скороходы: of four pairs two go for a foe a stride away, one straight on, now and then standing still
+    if (s.leagueN % 4 === 2) return Math.floor(s.t / 1.5) % 3 === 2 ? { x: 0, y: 0 } : { x: Math.cos(s.leagueN), y: Math.sin(s.leagueN) };
+    const st = !!(h.fly && h.fly.league), x = h.x + (st ? h.dashX * h.fly.v * h.dashT : 0), y = h.y + (st ? h.dashY * h.fly.v * h.dashT : 0), len = (s.league.row + (st ? 1 : 0)) % 7 === 6 ? 80 : 54;
+    let b = null, bd = 60;
+    for (const e of s.enemies) if (!e.dead && !e.prop) { const d = Math.abs(Math.hypot(e.x - x, e.y - y) - len); if (d < bd) { bd = d; b = e; } }
+    if (b) { const d = Math.hypot(b.x - x, b.y - y) || 1; return { x: (b.x - x) / d, y: (b.y - y) / d }; }
+  }
+  if (s.leagueN > 0 && !s.league && !h.fly) {   // …and after the first he makes for the next pair, or a lantern in sight
+    let b = null, bd = 220;
+    for (const p of [...s.pickups.filter(p => p.kind === 'league'), ...s.props]) if (!p.dead) { const d = Math.hypot(p.x - h.x, p.y - h.y) - (p.kind === 'league' ? 60 : 0); if (d < bd) { bd = d; b = p; } }
+    if (b) { const d = Math.hypot(b.x - h.x, b.y - h.y) || 1; return { x: (b.x - h.x) / d, y: (b.y - h.y) / d }; }
+  }
   if (s.cloth && !h.fly) {   // Скатерть-самобранка: he winds along while it lays itself (every third one he stands still); hurt, he goes for a free dish, else stands in the way of the roll now and then
     const k = s.cloth;
     if (k.st === 'lay') { if (k.id % 3 === 0) return { x: 0, y: 0 }; const a = k.id * 1.7 + Math.sin(s.t * 1.3) * 1.1; return { x: Math.cos(a), y: Math.sin(a) }; }

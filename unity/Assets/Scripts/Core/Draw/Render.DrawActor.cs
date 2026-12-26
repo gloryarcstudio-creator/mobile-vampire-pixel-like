@@ -52,6 +52,7 @@ namespace Twilight.Core
           if (!own || !(h.fly != null || (s.shaft != null && s.shaft.ride != null))) actors.Add(new Foe { swordS = W, x = W.x, y = own ? (sn < -0.15 ? h.y - 0.01 : h.y + 1 + Max(0, sn) * W.len) : W.st == "fly" ? W.y + W.len * 0.4 : W.y });
         }
         foreach (var P in s.piles) if (P.st == "mill") actors.Add(new Foe { pileP = P, x = P.x, y = P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
+        if (s.league != null && s.league.st == "solo") actors.Add(new Foe { leagueK = s.league, x = s.league.x, y = s.league.y + (s.league.up ? 14 : 0) });   // Сапоги-скороходы, by themselves
         if (s.cloth != null && s.cloth.st != "feast") actors.Add(new Foe { clothK = s.cloth, x = s.cloth.bx, y = s.cloth.by - (s.cloth.st == "lay" ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
         foreach (var p in s.fernPots) actors.Add(new Foe { fernP = p, x = p.x, y = p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
         if (s.seine != null) actors.Add(new Foe { seineS = s.seine, x = s.seine.x, y = s.seine.st == "cast" ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
@@ -79,7 +80,7 @@ namespace Twilight.Core
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "idol" && p.life > 0) actors.Add(new Foe { idol = p, x = p.x, y = p.y }); }
         foreach (var r in s.rugs) actors.Add(new Foe { rugS = r, x = r.x, y = r.y - CONFIG.bog.foot - 5 });   // Шальной ковёр, tame
         aloft = Sim.inMortar(s) && !s.over; onRug = h.fly != null && h.fly.rug && !s.over;   // Летучая ступа (or on Шальной ковёр): he flies over everyone's heads
-        heroActor.x = h.x; heroActor.y = aloft || onRug ? 1e9 : h.y; actors.Add(heroActor);
+        heroActor.x = h.x; heroActor.y = aloft || onRug || Sim.inStride(s) && !s.over ? 1e9 : h.y; actors.Add(heroActor);
         frozen = s.freezeT > 0; propSpr = Or(G.look.prop, "lantern"); lampsOn = s.omens.Contains("lamps");   // Свет фонарей: lanterns marked
         StableSort(actors, (a, b) => Cmp(a.y - b.y));
           for (var (l_a, i_a) = (actors, 0); i_a < l_a.Count; i_a++) { var a = l_a[i_a]; drawActor(s, a); }
@@ -94,13 +95,13 @@ namespace Twilight.Core
             double fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
             var fly = onRug ? 0.95 * Min(1, fq * 5, (1 - fq) * 5) + 0.05 * Sin(s.t * 6) : T(h.fly) && !h.fly.mortar ? Sin(PI * Min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
             var foxK = (s.t - s.foxAt) / 0.24; var hop = foxK >= 0 && foxK < 1 ? Round(Sin(foxK * PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * 30) - (aloft ? heroUp(s) : 0); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
+            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * (Sim.inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
             if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
             else if (onRug) rugFlight(s, sx, sy, Y(h.y));
             else if (T(h.fly) && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
               var w = s.swap; double wl = w != null ? Or(Hypot(w.x1 - w.x0, w.y1 - w.y0), 1) : 1, bx = w != null ? (w.x1 - w.x0) / wl : h.dashX, by = w != null ? (w.y1 - w.y0) / wl : h.dashY;
               shadow(sx, Y(h.y) + 12, Round(12 - fly * 6));
-              for (int i = 0; i < 4; i++) {
+              if (!h.fly.league) for (int i = 0; i < 4; i++) {
                 var q = (s.t * 5 + (double)i / 4) % 1;
                 l.globalAlpha = 0.55 * (1 - q); l.fillStyle = T(i % 2) ? w != null ? SWAP_HUE[0] : "#dfeef4" : "#ffffff";
                 l.fillRect(Round(sx - bx * q * 14 + (i - 1.5) * 2), Round(sy + 12 - by * q * 10 + q * 6), 2, 2);
@@ -125,7 +126,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -154,6 +155,7 @@ namespace Twilight.Core
             if (aloft) mortarTub(s, sx, sy, true);
             if (veil < 0.5) heroCrown(s, sx, sy);
             if (s.salute != null && veil < 0.5 && !blink && h.fly == null) saluteBack(s, sx, sy);   // Потешные огни
+            if (s.league != null && s.league.st == "worn" && !blink && !s.over && veil < 0.5) { leagueFeet(s, sx, sy); leaguePips(s, sx, sy); }   // Сапоги-скороходы
             if (s.fern != null && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
             if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
             poiseRing(s, sx, sy, false);
@@ -497,6 +499,7 @@ namespace Twilight.Core
           if (T(a.pendB)) { drawPend(s, a.pendB, X, Y); return; }
           if (a.seineS != null) { drawSeine(s, a.seineS, X, Y); return; }
           if (a.salS != null) { drawRocket(s, a.salS, X, Y); return; }
+          if (a.leagueK != null) { leagueSolo(s, a.leagueK, X, Y); return; }   // Сапоги-скороходы
           if (a.clothK != null) { if (a.clothK.st == "tie") clothSack(s, a.clothK, X, Y); else clothRoll(s, a.clothK, X, Y); return; }   // Скатерть-самобранка
           if (a.fernP != null) { fernPot(s, a.fernP, X, Y); return; }   // Цвет папоротника
           if (a.pileP != null) { drawPile(s, a.pileP, X, Y); return; }   // Просыпанная соль

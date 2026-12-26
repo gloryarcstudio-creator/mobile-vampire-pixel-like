@@ -158,7 +158,7 @@ namespace Twilight.Core
         }
 
         // how far off the hero draws crystals and finds to himself
-        internal static double magReach(Game s) => CONFIG.hero.magnet * s.stats.magnet * (inMortar(s) ? CONFIG.props.mortar.gather : 1);   // Летучая ступа: the broom sweeps them up
+        internal static double magReach(Game s) => CONFIG.hero.magnet * s.stats.magnet * (inMortar(s) ? CONFIG.props.mortar.gather : s.league != null && s.league.st == "worn" ? CONFIG.props.league.gather : 1);   // Летучая ступа: the broom sweeps them up; Сапоги-скороходы: he has no time to stoop
         // «Пугливые кристаллы»: a crystal that has lain `wake` s has legs. While the hero is near (but not so near that his magnet has
         // it) it runs from him until its breath gives out (g.breath), then sits panting (g.pant); g.gait 0..1 is its own pace
         // and sway, g.run says it runs this step
@@ -270,6 +270,7 @@ namespace Twilight.Core
               if (p.kind == "seine") seineCast(s);   // Невод
               if (p.kind == "sword") swordDraw(s);   // Меч-кладенец
               if (p.kind == "salute") saluteTake(s);   // Потешные огни
+              if (p.kind == "league") leagueTake(s);   // Сапоги-скороходы
               if (p.kind == "cloth") clothTake(s);   // Скатерть-самобранка
               if (p.kind == "fern") fernTake(s);   // Цвет папоротника
               if (p.kind == "mirage") {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now

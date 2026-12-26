@@ -719,15 +719,15 @@ namespace Twilight.Core
                     drops = new CfgPropsDrop[]
                     {
                         new CfgPropsDrop { _0 = "coin", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "cloth", _1 = 6.0 },
-                        new CfgPropsDrop { _0 = "fern", _1 = 6.0 },
+                        new CfgPropsDrop { _0 = "cloth", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "fern", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "salute", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "sword", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "seine", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "mortar", _1 = 6.0 },
+                        new CfgPropsDrop { _0 = "mortar", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "mirage", _1 = 6.0 },
                         new CfgPropsDrop { _0 = "ward", _1 = 6.0 },
-                        new CfgPropsDrop { _0 = "potion", _1 = 10.0 },
+                        new CfgPropsDrop { _0 = "potion", _1 = 8.0 },
                         new CfgPropsDrop { _0 = "gem", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "chalk", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "magnet", _1 = 5.0 },
@@ -736,6 +736,7 @@ namespace Twilight.Core
                         new CfgPropsDrop { _0 = "key", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "drum", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "flies", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "league", _1 = 5.0 },
                     },
                     scroll = 0.5,
                     freeze = 4.0,
@@ -781,6 +782,52 @@ namespace Twilight.Core
                         kb = 240.0,
                         daze = 1.2,
                         grace = 0.8,
+                    },
+                    league = new CfgPropsLeague
+                    {
+                        t = 10.0,
+                        first = 0.25,
+                        len = 54.0,
+                        air = 0.38,
+                        rest = 0.13,
+                        grace = 0.12,
+                        after = 0.8,
+                        lift = 24.0,
+                        r = 23.0,
+                        grow = 1.6,
+                        squash = 0.72,
+                        dmg = 20.0,
+                        per = 0.08,
+                        kb = 105.0,
+                        daze = 0.5,
+                        seven = 7.0,
+                        warn = 2.0,
+                        gather = 1.5,
+                        big = new CfgPropsLeagueBig
+                        {
+                            len = 80.0,
+                            air = 0.62,
+                            lift = 48.0,
+                            r = 54.0,
+                            dmg = 2.0,
+                            kb = 210.0,
+                            daze = 1.2,
+                            gold = new double[] { 3.0, 6.0 },
+                        },
+                        solo = new CfgPropsLeagueSolo
+                        {
+                            n = 3.0,
+                            per = 5.0,
+                            most = 7.0,
+                            wait = 0.35,
+                            len = 58.0,
+                            air = 0.36,
+                            rest = 0.1,
+                            lift = 20.0,
+                            r = 26.0,
+                            dmg = 1.2,
+                            look = 150.0,
+                        },
                     },
                     cloth = new CfgPropsCloth
                     {
@@ -7614,6 +7661,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха",
                 } },
+                { "league", new TipDef
+                {
+                    run = true,
+                    text = "Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт",
+                } },
                 { "cloth", new TipDef
                 {
                     run = true,
@@ -8674,6 +8726,14 @@ namespace Twilight.Core
                     maps = new string[] { "forest" },
                 } },
                 { "quietHour", new AchDef { name = "Тихий час", text = "Усыпи одной зевотой 20 врагов", stat = "yawnBest", goal = 20.0, gold = 120.0 } },
+                { "sevenLeague", new AchDef
+                {
+                    name = "Семь вёрст не крюк",
+                    text = "Сделай 10 шагов подряд по врагам в Сапогах-скороходах",
+                    stat = "leagueBest",
+                    goal = 10.0,
+                    gold = 120.0,
+                } },
                 { "bigFeast", new AchDef
                 {
                     name = "Пир на весь мир",

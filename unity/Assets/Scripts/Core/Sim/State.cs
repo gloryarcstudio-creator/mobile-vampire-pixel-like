@@ -522,6 +522,8 @@ namespace Twilight.Core
         public List<Carrion> carrion;   // Падаль: carcasses on the sand
         public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
         public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double leagueN = double.NaN, leagueSteps = double.NaN, leagueFull = double.NaN, leagueSevens = double.NaN, leagueBest = double.NaN, leagueBroke = double.NaN, leagueHits = double.NaN, leagueKills = double.NaN, leagueSolo = double.NaN, leagueSoloHits = double.NaN;   // Сапоги-скороходы
+        public League league;
         public double clothSeq = double.NaN, clothN = double.NaN, clothSat = double.NaN, clothFed = double.NaN, clothAte = double.NaN, clothRolled = double.NaN, clothStruck = double.NaN, clothKills = double.NaN, clothChests = double.NaN, clothGold = double.NaN, clothBest = double.NaN, clothBare = double.NaN, clothSnd = double.NaN;   // Скатерть-самобранка
         public double fernSeq = double.NaN, fernN = double.NaN, fernTwined = double.NaN, fernBlooms = double.NaN, fernHits = double.NaN, fernKills = double.NaN, fernOuts = double.NaN, fernDug = double.NaN, fernGold = double.NaN, fernChests = double.NaN, fernBest = double.NaN, fernSnd = double.NaN;   // Цвет папоротника
         public double salSeq = double.NaN, salN = double.NaN, salSet = double.NaN, salSeen = double.NaN, salHits = double.NaN, salKills = double.NaN, salBirds = double.NaN, salBirdHits = double.NaN, salBest = double.NaN, salOoh = double.NaN;   // Потешные огни
@@ -1015,6 +1017,9 @@ namespace Twilight.Core
     // how many of them are down, s to the next, which side of it the hero is on, has he run under
     public sealed partial class Iris { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, ax = double.NaN, ay = double.NaN, bx = double.NaN, by = double.NaN, n = double.NaN, @out = double.NaN, gulp = double.NaN, side = double.NaN; public bool passed; }
 
+    // s.league: Сапоги-скороходы: 'worn' | 'solo' (they run on by themselves), s of wear left, strides in a row that struck a foe, the longest row, s till the next stride,
+    // which boot leads (1 | -1), are the last seconds called; by themselves: where they are, in the air or not, s left of this phase, steps to go, the step's two ends
+    public sealed partial class League { public string st; public double left = double.NaN, row = double.NaN, best = double.NaN, rest = double.NaN, foot = double.NaN; public bool told; public double x = double.NaN, y = double.NaN; public bool up; public double q = double.NaN, k = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN; }
     // s.cloth: Скатерть-самобранка: its number, 'lay' | 'feast' | 'roll' | 'tie', how long in it, the loose end that follows him and its way, how long it is, the cloth every `step`,
     // the places, how far it is rolled up, where the roll is, how many are in it, how many ate their fill, does another one wait
     public sealed partial class Cloth { public double id = double.NaN; public string st; public double t = double.NaN, x = double.NaN, y = double.NaN, a = double.NaN, L = double.NaN; public System.Collections.Generic.List<ClothPt> pts; public System.Collections.Generic.List<ClothSeat> seats; public double at = double.NaN, bx = double.NaN, by = double.NaN, ba = double.NaN, got = double.NaN, fed = double.NaN; public bool more; }
@@ -2927,6 +2932,7 @@ namespace Twilight.Core
         public bool mortar, told;   // Летучая ступа: aboard the flying mortar; the ring where it comes down has shown
         public bool swap;   // Элита-подменыш: flying to its place
         public bool rug;   // Шальной ковёр: on a tame one, he steers
+        public bool league, big;   // Сапоги-скороходы: in a stride; a seven-league one
         public double end = double.NaN;   // …when it comes down
         public double v = double.NaN;
         public double t0 = double.NaN;

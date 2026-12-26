@@ -503,7 +503,7 @@ namespace Twilight.Core
         internal static void geyserSystem(Game s, double dt)
         {
           var C = CONFIG.geyser; var h = s.hero; var foot = CONFIG.bog.foot;
-          if (T(h.fly) && !h.fly.mortar && !h.fly.swap && !h.fly.rug && !(h.dashT > 0)) geyserLand(s);
+          if (T(h.fly) && !h.fly.mortar && !h.fly.swap && !h.fly.rug && !h.fly.league && !(h.dashT > 0)) geyserLand(s);
           if (s.t >= s.geyserT) {
             s.geyserT = s.t + C.every;
             if (!(s.finale && !s.endless)) {

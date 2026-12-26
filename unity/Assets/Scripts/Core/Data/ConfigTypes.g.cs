@@ -965,6 +965,7 @@ namespace Twilight.Core
         public CfgPropsKey key;
         public CfgPropsChalk chalk;
         public CfgPropsMortar mortar;
+        public CfgPropsLeague league;
         public CfgPropsCloth cloth;
         public CfgPropsFern fern;
         public CfgPropsSeine seine;
@@ -1056,6 +1057,57 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double daze = double.NaN;
         public double grace = double.NaN;
+    }
+
+    public sealed partial class CfgPropsLeague
+    {
+        public double t = double.NaN;
+        public double first = double.NaN;
+        public double len = double.NaN;
+        public double air = double.NaN;
+        public double rest = double.NaN;
+        public double grace = double.NaN;
+        public double after = double.NaN;
+        public double lift = double.NaN;
+        public double r = double.NaN;
+        public double grow = double.NaN;
+        public double squash = double.NaN;
+        public double dmg = double.NaN;
+        public double per = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double seven = double.NaN;
+        public double warn = double.NaN;
+        public double gather = double.NaN;
+        public CfgPropsLeagueBig big;
+        public CfgPropsLeagueSolo solo;
+    }
+
+    public sealed partial class CfgPropsLeagueBig
+    {
+        public double len = double.NaN;
+        public double air = double.NaN;
+        public double lift = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double[] gold;
+    }
+
+    public sealed partial class CfgPropsLeagueSolo
+    {
+        public double n = double.NaN;
+        public double per = double.NaN;
+        public double most = double.NaN;
+        public double wait = double.NaN;
+        public double len = double.NaN;
+        public double air = double.NaN;
+        public double rest = double.NaN;
+        public double lift = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double look = double.NaN;
     }
 
     public sealed partial class CfgPropsCloth
