@@ -45,6 +45,7 @@ namespace Twilight.Core
         internal Pile pileP;   // Просыпанная соль
         internal League leagueK;   // Сапоги-скороходы, by themselves
         internal Turnip turB;   // Репка
+        internal DepPost depP;   // Присядем на дорожку
         internal Cloth clothK;   // Скатерть-самобранка: the roll, the knot
         internal FernPot fernP;   // Цвет папоротника
         internal SalRocket salS;   // Потешные огни

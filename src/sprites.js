@@ -9548,6 +9548,57 @@ function mkClover(f) {
   (f ? ['..LG.GL.', '..GG.GG.', '...GSG..', '..GGSGG.', '..LG.GL.', '....S...', '...S....'] : ['...LG...', '...GG...', '.LG.S.LG', '.GG.S.GG', '...GG...', '...LG.S.', '.....S..']).forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') PF.px(p, x, y + 1, { L: '#c8ffa0', G: '#3cc84c', S: '#1e7a34' }[k]); }));
   return PF.outline(p);
 }
+// Присядем на дорожку: `depsack`, the bundle he sits down on, red with white peas, its two ears tied in front; `bindle`, the same on a stick
+// over his shoulder; `verst`, a striped milestone with its number on a board (five), `verstfall` it falls over to the right (its foot stays
+// at 5, 33); `depbub`, a word left unsaid: three dots in a bubble, the first so many of them dark
+const KNAP = ['#5a0f1c', '#a81f2c', '#e04038', '#ff8a6a'], VERST_NUM = ['.#.##..#..#.###', '##...#.#.#..###', '##...#.#...###.', '#.##.####..#..#', '####..##...###.'];
+function mkDepsack() {
+  const p = PF.create(24, 15);
+  PF.ellipse(p, 11.5, 8.4, 10, 5.4, KNAP, { bias: 0.5 });
+  for (const [x, y] of [[3, 7], [6, 5], [5, 10], [17, 5], [18, 10], [20, 7]]) { PF.px(p, x, y, '#fff2dc'); PF.px(p, x + 1, y, '#ffd8c0'); }
+  for (const [x0, y0, x1, y1, c] of [[11, 6, 7, 9, 0], [12, 6, 16, 9, 0], [11, 5, 7, 8, 3], [12, 5, 16, 8, 3], [10, 5, 8, 6, 2], [13, 5, 15, 6, 2]]) PF.line(p, x0, y0, x1, y1, KNAP[c]);   // the knot, its two ears hanging down in front
+  for (const [x, y, c] of [[11, 5, 1], [12, 5, 1], [11, 6, 0], [12, 6, 0], [11, 4, 3], [12, 4, 3], [9, 12, 0], [11, 11, 0], [14, 12, 0]]) PF.px(p, x, y, KNAP[c]);
+  return PF.outline(p);
+}
+function mkBindle() {
+  const p = PF.create(18, 18);
+  PF.line(p, 5, 6, 16, 16, R.wood[1]); PF.line(p, 5, 5, 16, 15, R.wood[3]);
+  PF.ellipse(p, 5.6, 9.4, 4.6, 4.2, KNAP, { bias: 0.55 });
+  for (const [x, y] of [[4, 8], [7, 10], [4, 12]]) PF.px(p, x, y, '#fff2dc');
+  PF.line(p, 4, 5, 2, 3, KNAP[2]); PF.line(p, 6, 5, 7, 2, KNAP[2]); PF.px(p, 5, 5, KNAP[0]); PF.px(p, 5, 4, KNAP[3]);
+  return PF.outline(p);
+}
+function verstPole(p, x0, y0, a, len) {   // the pole, its foot at x0, y0, leaning `a` from upright
+  const ux = Math.sin(a), uy = -Math.cos(a);
+  for (let t = 0; t <= len * 2; t++) for (let w = -4; w <= 4; w++) {
+    const q = t / 2, v = w / 2, x = Math.round(x0 + ux * q - uy * v), y = Math.round(y0 + uy * q + ux * v), top = q > len - 2;
+    if (top && Math.abs(v) > (len - q) + 0.5) continue;
+    const dark = Math.floor((q + v * 1.4 + 40) / 4) % 2 === 0;
+    PF.px(p, x, y, top ? '#c8322c' : dark ? (v < 0 ? '#3a3650' : '#201c30') : v < 0 ? '#ffffff' : v > 1.2 ? '#a8b0cc' : '#dfe6f6');
+  }
+}
+function mkVerst(f) {
+  const p = PF.create(15, 35);
+  verstPole(p, 7, 33, 0, 31);
+  PF.box(p, 1, 7, 13, 9, ['#5a3a1c', '#b8863c', '#ffe6a0', '#fff8dc'], { r: 1 });
+  const N = VERST_NUM[f];
+  for (let i = 0; i < 15; i++) if (N[i] === '#') PF.px(p, 6 + i % 3, 9 + Math.floor(i / 3), '#3a1c14');
+  return PF.outline(p);
+}
+function mkVerstFall(f) {
+  const p = PF.create(42, 38), a = [0.45, 1, 1.5][f];
+  verstPole(p, 5, 34, a, 31);
+  const cx = 5 + Math.sin(a) * 22, cy = 34 - Math.cos(a) * 22;
+  PF.poly(p, [[-6, -4], [6, -4], [6, 4], [-6, 4]].map(([x, y]) => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)]), ['#5a3a1c', '#b8863c', '#ffe6a0', '#fff8dc'], { bias: 0.6 });
+  return PF.outline(p);
+}
+function mkDepbub(f) {
+  const p = PF.create(19, 15);
+  PF.box(p, 1, 1, 17, 9, ['#b8c4e4', '#ffffff', '#ffffff', '#ffffff'], { r: 3 });
+  for (const [x, y] of [[8, 10], [9, 10], [10, 10], [8, 11], [9, 11], [8, 12]]) PF.px(p, x, y, '#ffffff');
+  for (let i = 0; i < 3; i++) for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) PF.px(p, 4 + i * 4 + x + (i > 1 ? 1 : 0), 5 + y, i < f ? '#2a1c3c' : '#c4cde6');
+  return PF.outline(p);
+}
 function mkSaltPinch() {   // a pinch of salt in the air
   const p = PF.create(9, 8);
   PF.ellipse(p, 4.5, 4.2, 3, 2.4, ['#8fa0c8', '#d6e2f6', '#ffffff'], { bias: 0.6 });
@@ -10734,6 +10785,7 @@ const SPRITES = {
   zodStar:  { n: 4, make: mkZodStar },
   cometStar: { n: 4, make: mkCometStar },
   dish: { n: 8, make: mkDish }, chinabit: { n: 6, make: mkChinabit }, clover: { n: 2, make: mkClover },
+  depsack: { n: 1, make: mkDepsack }, bindle: { n: 1, make: mkBindle }, verst: { n: 5, make: mkVerst }, verstfall: { n: 3, make: mkVerstFall }, depbub: { n: 4, make: mkDepbub },
   frog: { n: 28, make: mkFrog }, frogcrown: { n: 1, make: mkFrogCrown },
   pilepuff: { n: 12, make: mkPilePuff }, pilebit: { n: 7, make: mkPileBit }, pilebam: { n: 3, make: mkPileBam }, saltpinch: { n: 1, make: mkSaltPinch },
   debtBill: { n: 5, make: mkBill },
@@ -11096,6 +11148,11 @@ Object.assign(ICON_MAKERS, {
     for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
     PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
     for (const [x, y, c] of [[7, 9, 0], [9, 9, 0], [7, 11, 1], [8, 11, 1], [9, 11, 1], [7, 13, 2], [9, 13, 2]]) PF.px(p, x, y, ['#c02a20', '#a86a10', '#1f7a3a'][c]); },
+  iOmenDepart: p => { omenSky(p);   // Присядем на дорожку: a striped milestone in the night, a red bundle at its foot
+    for (let y = 3; y <= 14; y++) for (let x = 9; x <= 11; x++) PF.px(p, x, y, Math.floor((y + x) / 2) % 2 ? (x > 10 ? '#b8c0dc' : '#ffffff') : '#1c1828');
+    PF.px(p, 10, 2, '#e04038'); PF.px(p, 9, 3, '#e04038'); PF.px(p, 10, 3, '#ff8a6a'); PF.px(p, 11, 3, '#a81f2c');
+    PF.ellipse(p, 5.6, 11.6, 3.4, 2.8, KNAP, { bias: 0.55 }); PF.px(p, 4, 8, KNAP[3]); PF.px(p, 7, 8, KNAP[3]); PF.px(p, 5, 9, KNAP[2]); PF.px(p, 6, 9, KNAP[2]);
+    for (const [x, y] of [[4, 11], [7, 12], [5, 13]]) PF.px(p, x, y, '#fff2dc'); },
   iOmenChina: p => { omenSky(p);   // Посуда к счастью: a blue and white plate in two halves, a zigzag of night between them, a clover below
     const cut = [0, 1, 0, -1, 0, 1, 1, 0, -1, 0, 0];
     for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {

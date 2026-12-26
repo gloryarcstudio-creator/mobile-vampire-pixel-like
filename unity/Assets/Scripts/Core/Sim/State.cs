@@ -130,6 +130,8 @@ namespace Twilight.Core
         public double chalkKills = double.NaN;
         public double chalkFlung = double.NaN;
         public Mirage mirage;
+        public Depart depart;   // Присядем на дорожку: his bundle and his road (null without the omen)
+        public double depN = double.NaN, depBroke = double.NaN, depSat = double.NaN, depBest = double.NaN, depShots = double.NaN, depRoads = double.NaN, depPosts = double.NaN, depFull = double.NaN, depBack = double.NaN, depHits = double.NaN, depKills = double.NaN, depGlow = double.NaN, depMight = double.NaN;
         public China china;   // Посуда к счастью: the sets of crockery (null without the omen)
         public double chinaN = double.NaN, chinaMiss = double.NaN, chinaPut = double.NaN, chinaBroke = double.NaN, chinaTouch = double.NaN, chinaSlip = double.NaN, chinaHits = double.NaN, chinaKills = double.NaN, chinaBest = double.NaN, chinaWhole = double.NaN, chinaGlow = double.NaN, chinaLuck = double.NaN;
         public Iris iris;   // Радуга: the rainbow (null without the omen)
@@ -1029,6 +1031,10 @@ namespace Twilight.Core
         public double most = double.NaN;
     }
 
+    // s.depart: Присядем на дорожку: 'rest' | 'ready' (his bundle is on his shoulder) | 'sit' | 'go', how long in it, when he may sit down again, which time it is, where he sat, how many
+    // sat down with him, how far from there he has been, the milestones of this road, the way he has come; the milestones: where, which way the road ran there, which, since when, 0 stands | 1 falls over | 2 sinks
+    public sealed partial class Depart { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, x = double.NaN, y = double.NaN, sat = double.NaN, best = double.NaN, n = double.NaN; public System.Collections.Generic.List<double> wx, wy; public System.Collections.Generic.List<DepPost> posts; }
+    public sealed partial class DepPost { public double x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, n = double.NaN, t = double.NaN, st = double.NaN; }
     // s.china: Посуда к счастью: when the next set may come, its number, the stacks of the one that is about (0: none), how many more than at first, smashed in a row, when the last of
     // them was, till when the ring goes on, how many slipped off by themselves, the smashes to come (the foe, or 0 if it has slipped, where, its size, the stack, 1 run into | 2 by the ring | 3 slipped, when)
     public sealed partial class China { public double at = double.NaN, id = double.NaN, n = double.NaN, more = double.NaN, row = double.NaN, last = double.NaN, ring = double.NaN, slip = double.NaN; public System.Collections.Generic.List<ChinaDue> q; }
@@ -1349,6 +1355,7 @@ namespace Twilight.Core
         public double snakeG = double.NaN;                 // Золотой полоз: the number of the snake that grazed it last
         public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
+        public double depT = double.NaN, depA = double.NaN, depN = double.NaN;   // Присядем на дорожку: s it sits yet, for how long it has, which time
         public double chinaT = double.NaN, chinaA = double.NaN, chinaN = double.NaN, chinaK = double.NaN, chinaV = double.NaN, chinaC = double.NaN;   // Посуда к счастью: s it carries its stack yet, since when, the set, which in turn, which stack; till when it does not bite, the stack gone
         public double irisT = double.NaN, irisN = double.NaN, irisK = double.NaN;   // Радуга: how long on its way over, which rainbow, which in turn
         public double frogT = double.NaN, frogC = double.NaN, frogH = double.NaN, frogX = double.NaN, frogY = double.NaN;   // …and a frog: s yet, its colour, how far into a hop, where to

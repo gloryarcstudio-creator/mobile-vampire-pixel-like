@@ -8149,6 +8149,39 @@ const META = {
   });
   check('Посуда к счастью: двоим врагам её не дают, шестерым дают, стражу и дальнему нет; несут осторожно, не кусают, и оружие их не берёт; задел одного — по очереди разбиты все шесть, +24% к двойному урону, монета и сервиз побольше; до дальнего звон не достал — он роняет сам: слабо и без удачи; без знамения ничего',
     JSON.stringify(chinaT) === '{"off":{"err":"","few":"0/0","set":201,"who":"00000000","walk":20,"saved":"","touch":61,"calm":false,"ring":",00000000","row":"","luck":0,"whole":"0,false/,0","hurt":"00000000","dim":701,"gone":0,"next":401,"proof":false,"again":61,"half":",0,00000000","slip":701,"weak":false,"none":"0,false/,0,0,0,0,0"},"on":{"err":"","few":"0/1","set":102,"who":"11111100","walk":8.3,"saved":"6/6","touch":2,"calm":true,"ring":"chinabreak0 chinabreak1,01101100","row":"chinabreak0 chinabreak1 chinabreak2 chinabreak3 chinabreak4 chinabreak5 chinawhole","luck":24,"whole":"1,true/2,1","hurt":"11111110","dim":449,"gone":0,"next":91,"proof":true,"again":2,"half":"chinabreak0 chinabreak1 chinabreak2 chinabreak3 chinabreak4,20,00001000","slip":373,"weak":true,"none":"20,true/2,2,12,11,1,6"},"icon":true,"dish":"17x5 17x5 15x7 12x7 18x12 12x14 21x12 13x4","bits":"7x7 7x7 7x7 7x7 7x7 7x7"}', JSON.stringify(chinaT));
+  // Присядем на дорожку, the thirtieth omen: 3 s after it is taken his bundle is ready, 0.3 s of standing still and he sits on it, and with him three
+  // foes and an elite within 100 (not the guardian, not the one 140 off, till it is put nearer). They do not bite, a shot drops out of the
+  // air; a saved run keeps them seated. A step too soon, and there is no road. The next time he sits it out (two dots, then the
+  // road): a fifth faster, five milestones 50 apart, the first flings the foe before it aside and stuns it, each that follows makes those behind it
+  // ring again; +40% and a coin at the end, all gone 7 s later. On a second road he turns back after two: they fall over, and nothing is left of it
+  const departT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.omen.depart;
+    const run = on => {
+      const g = createGame(11, {}), h = g.hero, r = { err: '' }, ev = [];
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.omenN = 9; g.xpNext = 1e9; h.hp = h.maxHp = 1000;
+      if (on) { g.omenOffer = ['depart']; takeOmen(g, 0); }
+      const step = (n, x = 0, y = 0) => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); g.stats.crit = -1; ev.push(...g.events.filter(v => /^dep/.test(v))); } };
+      const put = (x, y, type = 'skeleton') => { const e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.speed = 0; e.dmg = 5; e.hp = e.maxHp = 1000; return e; };
+      const see = () => { try { S.renderer.draw(g, null, 0.5, 0); updateHud(g); } catch (x) { r.err += x.message; } }, till = (v, m = 200, x = 0) => { let k = 0; ev.length = 0; while (!ev.includes(v) && k++ < m) step(1, x); return k; };
+      const L = [put(-40, -10), put(-60, 20), put(50, 40)], el = put(30, -60), far = put(140, 0), big = put(70, -60, 'golem'), all = [...L, el, far, big], who = () => all.map(e => +(e.depT > 0)).join(''), pct = k => Math.round(g.stats[k] * 100); el.elite = true; big.boss = true; big.dmg = 0;
+      const m0 = pct('might'), v0 = pct('speed'), gold0 = g.gold, coins = () => [g.gold - gold0 + g.pickups.filter(p => p.kind === 'coin').reduce((n, p) => n + p.v, 0)].map(v => v >= C.gold[0] && v <= C.gold[1])[0];
+      r.ready = till('depready', 300); see(); r.sit = till('depsit', 60); r.who = who(); g.hazards.push({ x: h.x + 60, y: h.y, vx: -60, vy: 0, r: 3, dmg: 9, t: 0, life: 4, dead: false, by: 'shaman' }); far.x = h.x + 90; L[0].x = h.x - 6; L[0].y = h.y;
+      const hp0 = h.hp; step(20); see(); r.hush = [who(), g.hazards.length, h.hp === hp0].join(); r.saved = (o => o.depart ? [o.depart.st, o.enemies.filter(e => e.depT > 0).length].join('/') : '')(loadRun(saveRun(g))); L[0].x = h.x - 40;
+      step(1, 1); r.soon = [ev.join(' '), g.depRoads].join(); step(45); r.up = who(); r.again = till('depsit', 400); r.go = [till('depgo'), ev.join(' '), g.depRoads].join(); r.fast = pct('speed') - v0; see();
+      const a = L[2]; a.x = h.x + 52; a.y = h.y + 24; a.hp = 1000; const y = a.y; r.first = till('deppost0', 60, 1); step(1, 1); r.flung = [a.y > y, a.dazeT > 0.5, Math.abs(1000 - a.hp - C.dmg * enemyHpMul(g)) < 3, a.depT > 0].join(); r.one = pct('might') - m0; see(); const x0 = h.x;
+      r.road = [till('depfull', 400, 1) < 300, ev.join(' '), Math.round((h.x - x0) / 10), on ? g.depart.posts.map(p => p.n).join('') : ''].join(); r.all = [pct('might') - m0, pct('speed') - v0, coins()].join(); see(); const k0 = g.depHits, b = put(-30, 0);
+      r.dim = [till('depdim', 600), pct('might') - m0].join(); step(20); see(); step(40); r.sunk = on ? g.depart.posts.length : ''; b.x = h.x + 60; b.y = h.y; b.kbx = b.kby = 0; r.next = till('depgo', 900) < 700; till('deppost1', 200, 1); see(); r.two = pct('might') - m0; r.back = [till('depback', 200, -1) < 90, pct('might') - m0, pct('speed') - v0, on ? g.depart.posts.map(p => p.st).join('') + g.depart.st : ''].join(); step(8); see(); step(10); see(); step(40);
+      r.sum = [g.depN, g.depBroke, g.depSat, g.depBest, g.depShots, g.depRoads, g.depPosts, g.depFull, g.depBack, g.depHits > 2, on ? g.depart.posts.length : ''].join();
+      return r;
+    };
+    const w = n => [0, 1, 2, 3, 4].slice(0, n), sz = (k, n) => w(n).map(i => (c => c.width + 'x' + c.height)(S.renderer.sprite(k, i))).join(' ');
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenDepart', 2)), sizes: ['depsack', 'bindle'].map(k => sz(k, 1)).join(' ') + ' ' + sz('verst', 5) + ' ' + sz('verstfall', 3) + ' ' + sz('depbub', 4) };
+  });
+  check('Присядем на дорожку: узелок готов, герой замер и сел, с ним трое врагов и элита, а страж и дальний нет; не кусают, выстрел падает; вскочил рано — пути нет; высидел — бежит на пятую часть быстрее, пять вёрст раскидывают толпу и дают +40% и монету; повернул назад — столбы упали; без знамения ничего',
+    JSON.stringify(departT.off) === '{"err":"","ready":301,"sit":61,"who":"000000","hush":"000000,2,false","saved":"","soon":",0","up":"000000","again":401,"go":"201,,0","fast":0,"first":61,"flung":"false,false,false,false","one":0,"road":"false,,39,","all":"0,0,false","dim":"601,0","sunk":"","next":false,"two":0,"back":"false,0,0,","sum":"0,0,0,0,0,0,0,0,0,false,"}'
+      && JSON.stringify(departT.on) === '{"err":"","ready":181,"sit":1,"who":"111100","hush":"111110,0,true","saved":"sit/5","soon":"depsit depbreak,0","up":"000000","again":137,"go":"121,depdot0 depdot1 depgo,1","fast":20,"first":21,"flung":"true,true,true,false","one":8,"road":"true,deppost1 deppost2 deppost3 deppost4 depfull,20,12345","all":"40,0,true","dim":"421,0","sunk":0,"next":true,"two":16,"back":"true,0,0,11rest","sum":"3,1,12,5,1,2,7,1,1,true,0"}'
+      && departT.icon && departT.sizes === '24x15 18x18 15x35 15x35 15x35 15x35 15x35 42x38 42x38 42x38 19x15 19x15 19x15 19x15', JSON.stringify(departT));
   // Просыпанная соль, the twenty-seventh omen: 2 s after it is taken three foes behind the hero's back are not worth a pinch, a
   // fourth is; 0.72 s later the salt falls on all four (neither on the elite and the guardian among them nor on the one before
   // him: the elite and the guardian get 0.3 of a blow from each of the four instead), 0.5 s after that they are at it. A blow each for all four every 0.35 s; a shaman 90 off turns from the hero to them; a fifth comes running and is taken in; a

@@ -205,7 +205,7 @@ namespace Twilight.App
         // the colours of the event bars (#evbar.tide … in the CSS: --ev)
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
-            ["gate"] = "#e8d8b0", ["organ"] = "#9fd8ff", ["seesaw"] = "#ffcf6a", ["organ full"] = "#ffd76a", ["china"] = "#a8e8a0", ["league"] = "#ffb08a", ["league big"] = "#ffe08a", ["league solo"] = "#d8b8a0", ["turnip"] = "#f4d060", ["turnip ready"] = "#b8f06a", ["cloth"] = "#ffc8b8", ["cloth tie"] = "#ff8a7a", ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
+            ["gate"] = "#e8d8b0", ["organ"] = "#9fd8ff", ["seesaw"] = "#ffcf6a", ["organ full"] = "#ffd76a", ["china"] = "#a8e8a0", ["depart"] = "#e8c890", ["depart back"] = "#ff7a5a", ["league"] = "#ffb08a", ["league big"] = "#ffe08a", ["league solo"] = "#d8b8a0", ["turnip"] = "#f4d060", ["turnip ready"] = "#b8f06a", ["cloth"] = "#ffc8b8", ["cloth tie"] = "#ff8a7a", ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["grief"] = "#9ab4d0", ["grief near"] = "#ffd45a", ["grief up"] = "#ff8a7a", ["apart"] = "#a8e4ff", ["apart all"] = "#ffd45a", ["apart cold"] = "#ff8a9a", ["apart lack"] = "#ff8a9a", ["odd"] = "#f2eedf", ["odd sun"] = "#ffc23c", ["odd moon"] = "#8ab4ff", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
@@ -260,7 +260,7 @@ namespace Twilight.App
                 : g.chalk != null ? new EvRow("chalk", "Меловой круг", g.t + g.chalk.t, C.props.chalk.t)   // Обережный мел: how long the circle holds yet
                 : g.cache != null ? new EvRow("cache", "Тайник", g.t + g.cache.t, C.props.key.t)   // Ржавый ключ: how long the cache waits yet
                 : g.sman != null && g.sman.st == "ball" ? new EvRow("snowman", "Снежный ком", g.t - g.sman.idle + C.snowman.life, C.snowman.life)   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
-                : moonHud(g) ?? closeHud(g) ?? forkHud(g) ?? (g.chinaGlow > 0 ? chinaBar(g) : null) ?? beltHud(g, true) ?? apartHud(g, true) ?? griefHud(g);   // Распутье, last of all
+                : moonHud(g) ?? closeHud(g) ?? forkHud(g) ?? (g.chinaGlow > 0 ? chinaBar(g) : null) ?? (g.depart != null ? departBar(g) : null) ?? beltHud(g, true) ?? apartHud(g, true) ?? griefHud(g);   // Распутье, last of all
             Show(evbar, ev != null);
             if (ev == null) return;
             double left = Math.Max(0, ev.end - g.t);
@@ -285,6 +285,16 @@ namespace Twilight.App
             return N.warn ? new EvRow("closing", "Сумрак сомкнётся", g.t + N.left, CONFIG.closing.warn) : new EvRow("closing", "Сумрак смыкается", g.t + N.left, CONFIG.closing.shrink);
         }
         // Посуда к счастью: how lucky he is, and for how long
+        static EvRow departBar(Game g)   // Присядем на дорожку: how far along the road he is, then how long its milestones give him strength
+        {
+            var C = CONFIG.omen.depart; var k = g.depart;
+            if (k.st == "go" && k.n < C.posts)
+            {
+                bool near = k.best - JsMath.Hypot(g.hero.x - k.x, g.hero.y - k.y) > C.back * 0.35;
+                return new EvRow("depart" + (near ? " back" : ""), near ? "Не возвращайся!" : $"Верста {k.n} из {C.posts}", g.t - k.t + C.go, C.go);
+            }
+            return g.depGlow > 0 ? new EvRow("depart", $"Дорога +{JsMath.Round(g.depMight * 100)}%", g.t + g.depGlow, C.glow) : null;
+        }
         static EvRow chinaBar(Game g) => new EvRow("china", $"Счастье +{JsMath.Round(g.chinaLuck * 100)}%", g.t + g.chinaGlow, CONFIG.omen.china.t);
         // Распутье: how long the sword's strength or the heart's weakness lasts, or the stone stands yet
         static EvRow forkHud(Game g)

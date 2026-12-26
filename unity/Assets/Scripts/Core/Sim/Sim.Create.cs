@@ -467,6 +467,7 @@ namespace Twilight.Core
                 ice = new List<IceHole>(), iceN = 0, iceBreaks = 0, iceDunks = 0, iceKills = 0, iceSndT = -9,
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
                 mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
+                depart = null, depN = 0, depBroke = 0, depSat = 0, depBest = 0, depShots = 0, depRoads = 0, depPosts = 0, depFull = 0, depBack = 0, depHits = 0, depKills = 0, depGlow = 0, depMight = 0,   // Присядем на дорожку
                 china = null, chinaN = 0, chinaMiss = 0, chinaPut = 0, chinaBroke = 0, chinaTouch = 0, chinaSlip = 0, chinaHits = 0, chinaKills = 0, chinaBest = 0, chinaWhole = 0, chinaGlow = 0, chinaLuck = 0,   // Посуда к счастью
                 iris = null, irisSeq = 0, irisN = 0, irisMiss = 0, irisDrunk = 0, irisKills = 0, irisPass = 0, irisBest = 0, irisMight = 0, frogN = 0, frogKills = 0, irisSnd = -9, frogSnd = -9,   // Радуга
                 league = null, leagueN = 0, leagueSteps = 0, leagueFull = 0, leagueSevens = 0, leagueBest = 0, leagueBroke = 0, leagueHits = 0, leagueKills = 0, leagueSolo = 0, leagueSoloHits = 0,   // Сапоги-скороходы

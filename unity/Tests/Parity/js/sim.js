@@ -73,6 +73,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     for (const w of s.weapons) for (const T of w.tops || []) if (T.st === 'spin' && Math.hypot(T.vx, T.vy) < 70) { const d = Math.hypot(T.x - h.x, T.y - h.y); if (d < bd && d > 12) { bd = d; b = T; } }
     if (b) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
   }
+  if (s.depart && s.depart.st !== 'rest' && !h.fly) {   // Присядем на дорожку: he sits down whenever he may; every fifth time he is up too soon, else off he goes, once in four there and back again, once in four no farther than the first milestone
+    const k = s.depart, dx = h.x - k.x, dy = h.y - k.y, d = Math.hypot(dx, dy) || 1, a = k.id * 2.4, z = k.id % 4;
+    if (k.st === 'ready') return { x: 0, y: 0 };
+    if (k.st === 'sit') return k.id % 5 === 4 && k.t > 0.9 ? { x: Math.cos(a), y: Math.sin(a) } : { x: 0, y: 0 };
+    if (z === 1 && (k.n > 1 || k.t > 5)) return { x: -dx / d, y: -dy / d };
+    if (z === 2 && k.n > 0) return k.t % 2 < 1 ? { x: 0, y: 0 } : { x: -dy / d, y: dx / d };
+    return { x: Math.cos(a), y: Math.sin(a) };
+  }
   if (s.china && s.china.n && s.china.id % 4 && !h.fly) {   // Посуда к счастью: of four sets he runs into the carriers of two, and away from those of the third
     let b = null, bd = 110;
     for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }

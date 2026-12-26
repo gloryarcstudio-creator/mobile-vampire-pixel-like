@@ -6438,6 +6438,94 @@ function createRenderer(canvas) {
     }
   }
 
+  // Присядем на дорожку. `departGround`: the way he has come, trodden into the ground, and round his feet how many milestones stand on it; `departPole`: one
+  // of them, shooting up, standing, falling over or sinking; `departSeat`: he sits on his bundle, a word unsaid over him; `departBack`: the bundle on his
+  // shoulder; `departLow`: how far a foe has sat down (px), `departFeet`: its feet stuck out before it
+  function departGround(s, X, Y) {
+    const k = s.depart, C = CONFIG.omen.depart, h = s.hero, n = k.wx.length;
+    const al = k.st === 'go' ? 1 : Math.min(1, s.depGlow / 1.2);
+    if (al > 0 && n > 1 && (k.st === 'go' || k.st === 'rest')) {
+      for (const [w, c, a] of [[17, '#5a4028', 0.3], [13, '#d8b47c', 0.42]]) {
+        l.globalAlpha = a * al; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.moveTo(X(k.wx[0]), Y(k.wy[0]) + 11);
+        for (let i = 1; i < n; i++) l.lineTo(X(k.wx[i]), Y(k.wy[i]) + 11);
+        if (k.st === 'go') l.lineTo(X(h.x), Y(h.y) + 11);
+        l.stroke();
+      }
+      l.globalAlpha = 0.9 * al;
+      for (let i = 1; i < n; i++) {   // two ruts, and pebbles by the way
+        const x0 = X(k.wx[i - 1]), y0 = Y(k.wy[i - 1]) + 11, dx = X(k.wx[i]) - x0, dy = Y(k.wy[i]) + 11 - y0, d = Math.hypot(dx, dy) || 1;
+        for (let j = 0; j < 3; j++) for (const o of [-3, 3]) { l.fillStyle = '#9a7448'; l.fillRect(Math.round(x0 + dx * j / 3 - dy / d * o), Math.round(y0 + dy * j / 3 + dx / d * o), 2, 1); }
+        l.fillStyle = i % 2 ? '#fff0c8' : '#c8a878'; const o = i % 2 ? 8 : -8; l.fillRect(Math.round(x0 - dy / d * o), Math.round(y0 + dx / d * o), 2, 2);
+      }
+    }
+    l.globalAlpha = 1;
+    if (!(s.depGlow > 0) || h.fly) return;
+    const x = X(h.x), y = Y(h.y) + 10, m = Math.round(s.depMight / C.might), late = s.depGlow < 1.5 && Math.floor(s.t * 8) % 2 === 0;
+    for (let i = 0; i < C.posts; i++) {
+      const a = -Math.PI / 2 + (i + 0.08) / C.posts * Math.PI * 2, b = a + 0.84 / C.posts * Math.PI * 2, on = i < m && !late;
+      l.strokeStyle = '#1c1828'; l.lineWidth = on ? 4 : 3; l.globalAlpha = on ? 0.9 : 0.4; l.beginPath(); l.ellipse(x, y, 18, 8.5, 0, a, b); l.stroke();
+      l.strokeStyle = on ? (i % 2 ? '#ff7a5a' : '#ffffff') : '#8f94ac'; l.lineWidth = on ? 2 : 1; l.beginPath(); l.ellipse(x, y, 18, 8.5, 0, a, b); l.stroke();
+    }
+    l.globalAlpha = 1;
+  }
+  function departPole(s, p, X, Y) {
+    const x = Math.round(X(p.x)), y = Math.round(Y(p.y)) + 8, C = CONFIG.omen.depart, sz = SP.verst[0];
+    if (p.st === 1) {
+      const F = SP.verstfall[0];
+      spr('verstfall', Math.min(2, Math.floor(p.t / 0.1)), x - 5 + F.w / 2, y - 34 + F.h / 2, false, false, Math.min(1, (C.gone - p.t) / 0.25));
+      return;
+    }
+    const q = p.st ? Math.max(0, 1 - p.t / C.gone) : p.t < 0.16 ? p.t / 0.16 : 1 + 0.12 * Math.max(0, Math.sin((p.t - 0.16) * 22)) * Math.max(0, 1 - (p.t - 0.16) / 0.3);
+    shadow(x, y, 14);
+    l.save(); l.beginPath(); l.rect(x - 20, y - 70, 40, 71); l.clip();
+    spr('verst', p.n - 1, x, y - sz.h / 2 + 1 + Math.round((1 - q) * sz.h), false, p.st === 0 && p.t < 0.08);
+    l.restore();
+    l.fillStyle = '#5a4630'; for (let i = 0; i < 5; i++) l.fillRect(x - 6 + i * 3, y - (i % 2), 2, 2);   // the earth round its foot
+  }
+  function departSeat(s, sx, sy, fr) {
+    const k = s.depart, h = s.hero, C = CONFIG.omen.depart, q = Math.min(1, k.t / 0.14), wt = h.hurt > 0;
+    spr('depsack', 0, sx, sy + 7, h.facing < 0);
+    l.save(); l.beginPath(); l.rect(sx - 30, sy - 40, 60, 42); l.clip();
+    spr(heroSprite(s), fr, sx, sy - 4 + Math.round((1 - q) * 4), h.facing < 0, wt);
+    l.restore();
+    for (const o of [-4, 2]) { l.fillStyle = '#1c1420'; l.fillRect(sx + o - 1, sy + 6, 5, 7); l.fillStyle = '#7a5236'; l.fillRect(sx + o, sy + 8, 3, 2); l.fillStyle = '#4a3024'; l.fillRect(sx + o, sy + 10, 3, 2); }   // his boots before him
+    spr('depbub', Math.min(3, Math.ceil(k.t / C.sit * 3)), sx + 13, sy - 24 + Math.round(Math.sin(s.t * 4)));
+  }
+  function departBack(s, sx, sy, fr) {
+    const h = s.hero, d = h.facing < 0 ? 1 : -1, k = s.depart;
+    spr('bindle', 0, sx + d * 9, sy - 6 + (h.moving ? fr % 2 : Math.round(Math.sin(s.t * 3) * 0.6)), d > 0, k.st === 'ready' && k.t < 0.12);
+    if (k.st !== 'ready' || !h.moving) return;
+    { const q = (s.t * 0.9) % 1; if (q < 0.4) { l.globalAlpha = 1 - q / 0.4; l.fillStyle = '#fff2c0'; const x = Math.round(sx + d * 13), y = sy - 9; l.fillRect(x - 2, y, 5, 1); l.fillRect(x, y - 2, 1, 5); l.globalAlpha = 1; } }
+  }
+  const departLow = (a, d, sz) => Math.round((d.float || d.ghost || d.dive ? 5 : sz.h * 0.24 * (a.elite ? (sz.w > 24 ? 1.5 : 2) * (a.grow || 1) : 1)) * Math.max(0, Math.min(1, a.depA / 0.16, a.depT / 0.2)));
+  function departFeet(s, a, sx, sy, sz) {
+    const y = Math.round(sy + sz.h / 2) - 1, w = Math.max(2, Math.round(sz.w * 0.16));
+    for (const o of [-1, 1]) { const x = Math.round(sx + o * sz.w * 0.22 - w / 2); l.fillStyle = '#17121f'; l.fillRect(x - 1, y - 2, w + 2, 4); l.fillStyle = '#8a7a86'; l.fillRect(x, y - 1, w, 2); }
+  }
+  function departFx(f, X, Y) {
+    const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y);
+    if (f.type === 'depshot') {   // it drops
+      const up = Math.round(-10 * (1 - k * 2) * (k < 0.5 ? 1 : 0)); l.globalAlpha = 1 - k * 0.7; l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - 1, Math.round(y) + up, 2, 2);
+      l.fillStyle = '#b8b0d0'; if (k > 0.5) for (let i = 0; i < 5; i++) l.fillRect(Math.round(x - 6 * e + i * 3 * e), Math.round(y + 2 - (i % 2) * 2), 1, 1);
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'depsit') {   // the hush runs out from him over the ground
+      const R = f.r * PPU * e;
+      l.globalAlpha = 0.75 * (1 - k); l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y + 8, R, R * 0.8, 0, 0, Math.PI * 2); l.stroke();
+      l.globalAlpha = 0.4 * (1 - k); l.strokeStyle = '#b8a8e8'; l.lineWidth = 6; l.beginPath(); l.ellipse(x, y + 8, R * 0.92, R * 0.74, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      return;
+    }
+    const R = f.r * PPU, fy = y + 8, fresh = f.k > 0;   // a milestone is up: earth flies, a ring as far as it throws them (one that rings along: the ring alone)
+    if (fresh && k < 0.3) { l.globalCompositeOperation = 'lighter'; glow(x, fy - 12, 30, 'rgba(255,230,170,A)', 0.8 * (1 - k / 0.3)); l.globalCompositeOperation = 'source-over'; }
+    l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#4a3420'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, fy, R * e, R * e * CONFIG.omen.depart.squash, 0, 0, Math.PI * 2); l.stroke();
+    l.strokeStyle = '#ffe6b0'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, fy, R * e, R * e * CONFIG.omen.depart.squash, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < (fresh ? 14 : 6); i++) {
+      const a = i / (fresh ? 14 : 6) * Math.PI * 2 + f.n, d = (8 + R * 0.6 * hash(i, 5 + f.n)) * e, z = Math.sin(Math.min(1, k * 1.2) * Math.PI) * (12 + 16 * hash(i, 9)), g = i % 3 ? 2 : 3;
+      l.globalAlpha = Math.min(1, (1 - k) * 2.5); l.fillStyle = i % 2 ? '#6a4c30' : '#a8804c'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(fy + Math.sin(a) * d * 0.7 - z), g, g);
+    }
+    l.globalAlpha = 1;
+  }
+
   // Просыпанная соль. On the ground: where the pinch will fall, the salt that lies there, the shadow of a free-for-all
   function saltGround(s, X, Y) {
     const C = CONFIG.omen.salt, k = s.salt;
@@ -9863,6 +9951,7 @@ function createRenderer(canvas) {
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.china || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
+    if (s.depart && !s.over) departGround(s, X, Y);   // Присядем на дорожку
     if (s.iris && !s.over) irisGround(s, X, Y);   // Радуга
     if (s.salt && !s.over) saltGround(s, X, Y);   // Просыпанная соль
     if (s.comet && !s.over && !(s.shaft && s.shaft.ride)) cometTail(s, X, Y);   // Хвостатая звезда
@@ -10069,6 +10158,7 @@ function createRenderer(canvas) {
     }
     for (const P of s.piles) if (P.st === 'mill') actors.push({ pileP: P, x: P.x, y: P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
     if (s.league && s.league.st === 'solo') actors.push({ leagueK: s.league, x: s.league.x, y: s.league.y + (s.league.up ? 14 : 0) });   // Сапоги-скороходы, by themselves
+    if (s.depart) for (const p of s.depart.posts) actors.push({ depP: p, x: p.x, y: p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
     if (s.turnip) actors.push({ turB: s.turnip, x: s.turnip.x, y: s.turnip.st === 'air' ? 1e9 : (s.turnip.st === 'lie' ? s.turnip.ly : s.turnip.y) - CONFIG.bog.foot + 1 });   // Репка
     if (s.cloth && s.cloth.st !== 'feast') actors.push({ clothK: s.cloth, x: s.cloth.bx, y: s.cloth.by - (s.cloth.st === 'lay' ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
     for (const p of s.fernPots) actors.push({ fernP: p, x: p.x, y: p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
@@ -10159,9 +10249,12 @@ function createRenderer(canvas) {
         if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (s.dreamN) dreamCloud(s, sx, sy); }   // Сон-трава
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
+        const seat = !!s.depart && s.depart.st === 'sit' && !(veil > 0);   // Присядем на дорожку
+        if (s.depart && (s.depart.st === 'ready' || s.depart.st === 'go') && !blink && veil < 0.5 && !aloft) departBack(s, sx, sy, fr);
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
         if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
-        if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
+        if (seat) departSeat(s, sx, sy, fr);
+        else if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
         else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0 || (s.apart && s.apart.st === 'out' ? 'hollow' : false));
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (aloft) mortarTub(s, sx, sy, true);
@@ -10576,6 +10669,7 @@ function createRenderer(canvas) {
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
       if (a.leagueK) { leagueSolo(s, a.leagueK, X, Y); continue; }   // Сапоги-скороходы
       if (a.turB) { turnipBody(s, a.turB, X, Y); continue; }   // Репка
+      if (a.depP) { departPole(s, a.depP, X, Y); continue; }   // Присядем на дорожку
       if (a.clothK) { if (a.clothK.st === 'tie') clothSack(s, a.clothK, X, Y); else clothRoll(s, a.clothK, X, Y); continue; }   // Скатерть-самобранка
       if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
       if (a.pileP) { drawPile(s, a.pileP, X, Y); continue; }   // Просыпанная соль
@@ -10692,11 +10786,12 @@ function createRenderer(canvas) {
         l.fillStyle = 'rgba(255,216,100,0.85)'; l.fillRect(Math.round(sx - w - 2), fy, w, 1); l.fillRect(Math.round(sx + 2), fy, w, 1);
       }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
-      const fr = ice || held || a.sawI > 0 || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const fr = ice || held || a.sawI > 0 || a.depT > 0 || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
         : a.jigT > 0 && a.solo === a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
         : a.jigT > 0 ? -Math.round(Math.sin(Math.PI * Math.min(1, a.jigA / a.jigD)) * 7)   // Гусли-самогуды: a hop in the round dance
+        : a.depT > 0 ? departLow(a, d, sz)   // Присядем на дорожку: it sits
         : a.turT > 0 ? (a.turT === 2 && s.turnip ? Math.round(turTug(s.turnip) * 2) : 0)   // Репка: down on their heels at each pull
         : a.feastT > 0 ? (a.feastT === 2 ? -Math.round(Math.abs(Math.sin(s.t * 8 + a.phase * 3)) * 2) : a.feastT === 3 ? Math.round(Math.sin(s.t * 1.7 + a.phase) * 0.8) : 0)   // Скатерть-самобранка: eating, or dozing over an empty dish
         : a.gazeT > 0 ? -Math.round(Math.abs(Math.sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
@@ -10827,7 +10922,13 @@ function createRenderer(canvas) {
           for (let i = 6; i > 0; i--) { l.globalAlpha = 0.5 * (1 - i / 7); pxEllipse(l, sx - a.blnUx * i * 9, cy - a.blnUy * i * 9 + (i % 2 ? 2 : -2), (zip ? 9 : 6) - i * 0.7, (zip ? 8 : 5) - i * 0.6, zip ? '#ffe8f4' : '#ffd040'); }
           l.globalAlpha = 1; l.save(); l.translate(Math.round(sx), Math.round(cy)); l.rotate(Math.round((zip ? Math.atan2(a.blnUy, a.blnUx) + Math.sin(s.t * 40) * 0.5 : s.t * 16) * 4) / 4); blnBody(img, -Math.floor(dw / 2), -Math.floor(dh / 2), dw, dh, (bD / (im.w * k) - 1) * bk); l.restore(); blnSkin(s, a, sx, top, dw, dh, bD);
         } else if (bk > 0) blnBody(img, Math.round(sx - dw / 2) + (a.blnSt === 'aim' && !ice ? Math.floor(s.t * 30) % 2 * 2 - 1 : 0), top, dw, dh, (bD / (im.w * k) - 1) * bk);
-        else
+        else if (a.depT > 0 && !d.float && !d.ghost && !d.dive) {   // Присядем на дорожку: an elite sits like the rest
+          const t0 = top - bob;
+          l.save(); l.beginPath(); l.rect(sx - 90, t0 - 60, 180, dh + 60); l.clip();
+          l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
+          l.restore();
+          departFeet(s, a, sx, t0 + dh / 2, { w: dw, h: dh });
+        } else
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         if (bk > 0 && a.blnSt !== 'kick' && a.blnSt !== 'zip') blnSkin(s, a, sx, top, dw, dh, bD);
         l.globalAlpha = 1;
@@ -11038,7 +11139,12 @@ function createRenderer(canvas) {
       if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, false);
       if (d.stove) { spr('stove', pfr, sx + jit, py, false, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha); if (!hard) stoveOver(s, a, sx + jit, py, ice, 1); }   // Печь-погорелица
       else if (d.mime && a.state === 'mime' && !ice) mimeTwin(s, a, sx, sy);   // Передразница: his reflection
-      else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      else if (a.depT > 0 && !d.float && !d.ghost && !d.dive) {   // Присядем на дорожку: its legs folded under it, its feet before it
+        l.save(); l.beginPath(); l.rect(sx - 70, sy - 110, 140, 110 + Math.round(sz.h / 2)); l.clip();
+        spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+        l.restore();
+        departFeet(s, a, sx, sy, sz);
+      } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
       if (a.turT === 2 && s.turnip) turnipArm(s, a, sx, sy + bob - lift, sz);   // Репка
       if (a.feastT > 1 && !a.net) feastSigns(s, a, sx, sy + bob - lift, sz);   // Скатерть-самобранка
@@ -11992,6 +12098,7 @@ function createRenderer(canvas) {
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        if (s.depart) for (const p of s.depart.posts) if (!p.st) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
         if (s.china) for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
         for (const P of s.piles) light(X(P.x), Y(P.y) - 6, P.r * PPU + 22, P.hits && CONFIG.omen.salt.beat - P.beat < 0.12 ? 0.8 : 0.55);   // Просыпанная соль: blows spark in the dust
         if (s.zodiac) for (const p of s.zodiac.stars) light(X(p.x), Y(p.y) - 8, 16, 0.6 * zodiacFade(s, p));   // Созвездие: its stars shine in the dark
@@ -12683,6 +12790,8 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
       } else if (f.type === 'chinasmash' || f.type === 'chinawhole') {   // Посуда к счастью
         chinaFx(f, X, Y);
+      } else if (f.type === 'depsit' || f.type === 'deppost' || f.type === 'depshot') {   // Присядем на дорожку
+        departFx(f, X, Y);
       } else if (f.type === 'irispass' || f.type === 'irisplop' || f.type === 'irisback') {   // Радуга
         irisFx(f, X, Y);
       } else if (f.type === 'pilekick') {   // Просыпанная соль: his boot

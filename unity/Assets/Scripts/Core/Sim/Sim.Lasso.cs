@@ -127,7 +127,7 @@ namespace Twilight.Core
         // Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
         // for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
         static bool thrallable(Foe o, double big) => lassoable(o, big) && o.thrall == null;
-        static bool thrallFree(Foe o) => !o.dead && !T(o.blnSt) && !(o.turT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && o.thrall == null && !(o.riseT > 0) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && !(o.pile > 0) && !T(o.blink);
+        static bool thrallFree(Foe o) => !o.dead && !T(o.blnSt) && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && o.thrall == null && !(o.riseT > 0) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && !(o.pile > 0) && !T(o.blink);
         static class PIPE { public const double min = 26, scan = 0.25, daze = 0.5, kb = 25, reach = 1; }   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
 
         internal static void pipeAct(Game s, Weapon w, WNums ws, double dt)

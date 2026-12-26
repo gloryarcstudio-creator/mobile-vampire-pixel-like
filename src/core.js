@@ -93,6 +93,7 @@ function createGame(seed, opts = {}) {
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
     china: null, chinaN: 0, chinaMiss: 0, chinaPut: 0, chinaBroke: 0, chinaTouch: 0, chinaSlip: 0, chinaHits: 0, chinaKills: 0, chinaBest: 0, chinaWhole: 0, chinaGlow: 0, chinaLuck: 0,   // Посуда к счастью (OMENS): the set about (see chinaStep), sets, looked and found nobody, stacks handed out, smashed, of them by the hero's own touch, slipped off, foes struck by the shards, felled, the longest row, whole sets, s his luck holds yet, how much of it
+    depart: null, depN: 0, depBroke: 0, depSat: 0, depBest: 0, depShots: 0, depRoads: 0, depPosts: 0, depFull: 0, depBack: 0, depHits: 0, depKills: 0, depGlow: 0, depMight: 0,   // Присядем на дорожку (OMENS): his bundle, his road (see departStep), times he sat down, got up too soon, foes that sat down, the most at once, shots that fell, roads, milestones, whole roads, times he came back, foes thrown by the milestones, felled, s his blows are heavier yet, by how much
     iris: null, irisSeq: 0, irisN: 0, irisMiss: 0, irisDrunk: 0, irisKills: 0, irisPass: 0, irisBest: 0, irisMight: 0, frogN: 0, frogKills: 0, irisSnd: -9, frogSnd: -9,   // Радуга (OMENS): the rainbow (see irisStep), how many stood, looked and found nobody, foes drunk up, felled by the fall, times he ran under one, the most drunk by one, s his blows are heavier yet, frogs made, frogs felled; when one last fell, last croaked
     league: null, leagueN: 0, leagueSteps: 0, leagueFull: 0, leagueSevens: 0, leagueBest: 0, leagueBroke: 0, leagueHits: 0, leagueKills: 0, leagueSolo: 0, leagueSoloHits: 0,   // Сапоги-скороходы: the pair he wears (or that runs by itself), pairs, strides, those that struck foes, seven-league ones, the longest row, rows broken, foes struck, felled, the boots' own steps and the foes under them
     turnip: null, turSeq: 0, turN: 0, turJoined: 0, turTugs: 0, turPulls: 0, turSelf: 0, turFell: 0, turHits: 0, turKills: 0, turBest: 0, turSlices: 0, turGold: 0, turChests: 0, turNoAt: -9,   // Репка: the one in the ground (see turnipSystem), its number, how many were sown, foes that took hold, his tugs before there were enough, pulled out with him, without him, foes toppled, struck where it fell, felled, the longest row, slices eaten, gold, chests, when he tugged last
@@ -408,6 +409,8 @@ function recalcStats(s) {
   if (hasOmen(s, 'place') && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
   if (s.irisMight > 0) st.might += CONFIG.omen.iris.might;   // Радуга: he has run under it
   if (s.chinaGlow > 0) st.crit += s.chinaLuck;   // Посуда к счастью
+  if (s.depGlow > 0) st.might += s.depMight;   // Присядем на дорожку: the milestones behind him…
+  if (s.depart && s.depart.st === 'go') st.speed += CONFIG.omen.depart.speed;   // …and a light step on the road
   if (hasOmen(s, 'fork') && s.forkMight > 0) st.might += CONFIG.omen.fork.might.might;   // Распутье: the sword's road
   if (hasOmen(s, 'year')) { const Y = CONFIG.omen.year, n = s.yearSeason;   // Колесо года: what the season gives
     if (n === 0) st.regen += Y.regen; else if (n === 1) st.might += Y.might; else if (n === 2) st.growth += Y.growth; }
@@ -943,7 +946,7 @@ const blnable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime |
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
-const edible = o => !o.dead && !(o.turT > 0) && !(o.sawI > 0) && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net && !o.pile
+const edible = o => !o.dead && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net && !o.pile
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
   const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)) && (k !== 'lapta' || lapable(d)) && (k !== 'balloon' || blnable(d)));
@@ -1870,7 +1873,7 @@ function blnBang(s, e) {   // she bursts
 
 // Элита с лаптой. She throws the ball up (e.lapK s left) and bats it; the ball (s.laps) then keeps its own time, and she stands till it
 // is gone (e.lapId). Scared off, stunned or sunk before the blow she drops it; when it comes back to her so, she misses it
-const lapBusy = e => e.fearT > 0 || !!e.lost || e.under || !!e.blink || e.dazeT > 0 || e.trapT > 0 || e.gildT > 0 || e.yawnT > 0 || e.napT > 0 || e.combT > 0 || e.frogT > 0 || e.irisT > 0 || e.jigT > 0 || e.gazeT > 0 || e.quiltN > 0 || e.feastT > 0 || e.turT > 0 || e.sawI > 0 || !!e.net || !!e.pile || !!e.bub;
+const lapBusy = e => e.fearT > 0 || !!e.lost || e.under || !!e.blink || e.dazeT > 0 || e.trapT > 0 || e.gildT > 0 || e.yawnT > 0 || e.napT > 0 || e.combT > 0 || e.frogT > 0 || e.irisT > 0 || e.jigT > 0 || e.gazeT > 0 || e.quiltN > 0 || e.feastT > 0 || e.turT > 0 || e.depT > 0 || e.sawI > 0 || !!e.net || !!e.pile || !!e.bub;
 function lapStep(s, e, T, dt) {
   const h = s.hero, busy = lapBusy(e);
   if (e.lapId) { if (s.laps.some(k => k.id === e.lapId)) return; e.lapId = 0; e.lapCd = T.every; }
@@ -2416,6 +2419,7 @@ function enemySystem(s, dt) {
     if (e.yawnT > 0 || e.napT > 0) { napHold(s, e, dt); continue; }   // Сон-трава: yawning, or fast asleep
     if (e.combT > 0) { combHold(s, e, dt); continue; }   // Гребень Яги: caught among the trees
     if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
+    if (e.depT > 0) { departHold(s, e, dt); continue; }   // Присядем на дорожку: it sits
     if (e.turT > 0) { turnipHold(s, e, dt); continue; }   // Репка: in the row, or on the way to it
     if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
@@ -10728,7 +10732,7 @@ function lassoLand(s, o) {
 // Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
 // for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
 const thrallable = (o, big) => lassoable(o, big) && !o.thrall;
-const thrallFree = o => !o.dead && !o.blnSt && !(o.turT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.blink;
+const thrallFree = o => !o.dead && !o.blnSt && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.blink;
 const PIPE = { min: 26, scan: 0.25, daze: 0.5, kb: 25, reach: 1 };   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
 function pipeAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
@@ -15712,6 +15716,7 @@ function omenSystem(s, dt) {
   if (s.comet && !s.over) cometStep(s, dt);   // Хвостатая звезда
   if (s.iris && !s.over) irisStep(s, dt);   // Радуга
   if (s.china && !s.over) chinaStep(s, dt);   // Посуда к счастью
+  if (s.depart && !s.over) departStep(s, dt);   // Присядем на дорожку
   if (s.salt && !s.over) saltStep(s, dt);   // Просыпанная соль
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
     const h = s.hero;
@@ -16045,6 +16050,104 @@ function chinaSmash(s, k, p) {   // to smithereens: the shards fly, the ring run
   s.dmgSrc = src;
 }
 
+// Присядем на дорожку (CONFIG.omen.depart). `s.depart`: st 'rest' → 'ready' (his bundle is on his shoulder) → 'sit' → 'go', t how long in it, at when he may
+// sit down again, id which time it is, x, y where he sat, sat how many sat down with him, best how far from there he has been, n the milestones of this
+// road, wx, wy the way he has come (a point each `step`), posts {x, y, ux, uy which way the road ran there, n which, t since when, st 0 it stands | 1 it falls over | 2 it sinks}.
+// On a foe: `e.depT` s it sits yet, `e.depA` for how long it has, `e.depN` which time
+function departStep(s, dt) {
+  const C = CONFIG.omen.depart, k = s.depart, h = s.hero;
+  if (s.depGlow > 0 && (s.depGlow -= dt) <= 0) { departOver(s, k, 2); s.events.push('depdim'); }
+  for (let i = k.posts.length - 1; i >= 0; i--) { const p = k.posts[i]; p.t += dt; if (p.st && p.t >= C.gone) k.posts.splice(i, 1); }
+  k.t += dt;
+  if (k.st === 'rest') { if (s.t >= k.at) { k.st = 'ready'; k.t = 0; s.events.push('depready'); } return; }
+  const off = !!h.fly || !!(s.shaft && s.shaft.ride) || h.tumT > 0 || !!s.gild;
+  if (k.st === 'ready') {
+    if (off || h.hp <= 0 || s.stillT < C.still || s.t < (s.rushHoldTo || 0)) return;   // (rushHoldTo: main.js, after a panel)
+    k.st = 'sit'; k.t = 0; k.id++; k.sat = 0; s.depN++;
+    addFx(s, { type: 'depsit', x: h.x, y: h.y, r: C.r, t: 0, life: 0.7 }); s.events.push('depsit');
+  }
+  if (k.st === 'sit') departSit(s, k, off, dt);
+  else departGo(s, k, off);
+}
+function departSit(s, k, off, dt) {
+  const C = CONFIG.omen.depart, h = s.hero, dot = q => Math.floor(q / C.sit * 3 + 1e-9);
+  k.x = h.x; k.y = h.y;
+  if (off || s.stillT === 0) {   // up too soon: that does not count
+    k.st = 'rest'; k.t = 0; k.at = s.t + C.again; s.depBroke++; s.events.push('depbreak');
+    for (const e of s.enemies) if (e.depT > 0) e.depT = Math.min(e.depT, 0.25 + e.phase * 7 % 1 * 0.3);
+    return;
+  }
+  forEnemiesNear(s, h.x, h.y, C.r, e => {
+    if (Math.hypot(e.x - h.x, e.y - h.y) >= C.r || !combFit(e)) return;
+    e.depT = C.late; e.depA = 0; e.depN = k.id; e.state = null; k.sat++; s.depSat++;
+  });
+  s.depBest = Math.max(s.depBest, k.sat);
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < C.r) {   // not a sound: a shot drops out of the air
+    z.dead = true; s.depShots++; addFx(s, { type: 'depshot', x: z.x, y: z.y, seed: s.depShots % 7, t: 0, life: 0.4 });
+  }
+  const n = dot(k.t);
+  if (n > 0 && n < 3 && n > dot(Math.max(0, k.t - dt))) s.events.push('depdot' + (n - 1));
+  if (k.t < C.sit) return;
+  k.st = 'go'; k.t = 0; k.best = 0; k.n = 0; k.wx = [h.x]; k.wy = [h.y]; s.depRoads++;
+  recalcStats(s); s.events.push('depgo');
+}
+function departGo(s, k, off) {
+  const C = CONFIG.omen.depart, h = s.hero, dx = h.x - k.x, dy = h.y - k.y, d = Math.hypot(dx, dy), i = k.wx.length - 1;
+  if (Math.hypot(h.x - k.wx[i], h.y - k.wy[i]) >= C.step) { k.wx.push(h.x); k.wy.push(h.y); }
+  k.best = Math.max(k.best, d);
+  if (k.best - d > C.back) {   // he has turned back: a bad omen
+    departOver(s, k, 1); k.st = 'rest'; k.t = 0; k.at = s.t + C.rest; s.depBack++;
+    recalcStats(s); s.events.push('depback');
+    return;
+  }
+  if (d > 1 && !off && k.n < C.posts && d >= (k.n + 1) * C.gap - C.ahead) departPost(s, k, h.moving ? h.dirX : dx / d, h.moving ? h.dirY : dy / d);
+  if (k.n < C.posts && k.t < C.go) return;
+  k.st = 'rest'; k.t = 0; k.at = s.t + C.rest;
+  recalcStats(s);
+}
+function departPost(s, k, ux, uy) {   // a milestone shoots up out of the ground, and those behind it ring out with it
+  const C = CONFIG.omen.depart, h = s.hero, side = k.n % 2 ? -1 : 1;
+  k.n++; s.depPosts++;
+  k.posts.push({ x: h.x + ux * C.ahead - uy * C.side * side, y: h.y + uy * C.ahead + ux * C.side * side, ux, uy, n: k.n, t: 0, st: 0 });
+  s.depMight = Math.max(s.depGlow > 0 ? s.depMight : 0, k.n * C.might); s.depGlow = C.glow; recalcStats(s);
+  s.events.push('deppost' + (k.n - 1));
+  for (const p of k.posts) if (!p.st) departBlow(s, k, p, p.n === k.n);
+  if (k.n < C.posts) return;
+  s.depFull++; s.events.push('depfull');   // the whole road
+  s.pickups.push({ kind: 'coin', x: h.x + ux * 14, y: h.y + uy * 14, v: C.gold[0] + Math.floor(s.rng() * (C.gold[1] - C.gold[0] + 1)) });
+}
+function departBlow(s, k, p, fresh) {   // whoever stands by a milestone flies off the road
+  const C = CONFIG.omen.depart, src = s.dmgSrc, dmg = C.dmg * enemyHpMul(s), L = [];
+  addFx(s, { type: 'deppost', x: p.x, y: p.y, r: C.blow, n: p.n, k: fresh ? 1 : 0, t: 0, life: 0.6 });
+  s.dmgSrc = null;   // not a weapon of his: stays out of the damage report
+  forEnemiesNear(s, p.x, p.y, C.blow + 14, e => { if (!e.dead && !e.under && !e.prop && !e.sleep && !(e.riseT > 0) && Math.hypot(e.x - p.x, (e.y - p.y) / C.squash) < C.blow + e.r * 0.5) L.push(e); });
+  for (const e of L) {
+    if (e.dead) continue;
+    const to = (e.y - p.y) * p.ux - (e.x - p.x) * p.uy < 0 ? -1 : 1, nx = -p.uy * to * 0.9 + p.ux * 0.4 * (fresh ? 1 : -1), ny = p.ux * to * 0.9 + p.uy * 0.4 * (fresh ? 1 : -1);
+    s.depHits++;
+    if (e.depT > 0) { e.depT = 0; e.chinaC = s.t + C.calm; }
+    if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, C.daze);
+    damageEnemy(s, e, dmg * (e.boss ? C.boss : 1), nx, ny, e.boss ? 0 : C.kb);
+    if (e.dead) s.depKills++;
+  }
+  s.dmgSrc = src;
+}
+function departOver(s, k, st) {   // the milestones fall over (1) or sink (2), and what they gave is gone
+  s.depGlow = 0; s.depMight = 0; recalcStats(s);
+  for (const p of k.posts) if (!p.st) { p.st = st; p.t = 0; }
+}
+function departHold(s, e, dt) {   // it sits as long as he does, and a little longer: no steps, no bites, no spells
+  const C = CONFIG.omen.depart, k = s.depart;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86;
+  if (s.freezeT > 0) return;
+  e.depA += dt;
+  if (k && k.st === 'sit' && e.depN === k.id) { e.depT = C.late + e.phase * 7 % 1 * 0.5; return; }
+  if ((e.depT -= dt) <= 0) { e.depT = 0; e.chinaC = s.t + C.calm; }
+}
+
 // Просыпанная соль (CONFIG.omen.salt). `s.salt`: st 'rest' → 'up' (he reaches for a pinch) → 'fly', t how long in it, at when he may
 // next throw one, x, y where it is to fall, `to` the foe there, x0, y0 where it left his hand. `s.piles`, the free-for-alls: {id, x, y, st 'spat' (they
 // glare at each other) → 'mill', t how long in it, life, n in it now, all who ever were, r, vx, vy, boot when he may kick it again,
@@ -16325,6 +16428,7 @@ function takeOmen(s, i) {
   if (id === 'comet') { const h = s.hero, a = Math.atan2(-h.dirY, -h.dirX); s.comet = { a, ux: Math.cos(a), uy: Math.sin(a), dir: 1, n: 0, full: 0, whip: -1, a0: 0, id: 0, kills: 0, at: s.t, rest: s.t }; s.events.push('cometup'); }   // Хвостатая звезда: her tail starts behind him
   if (id === 'iris') s.iris = { st: 'rest', t: 0, at: s.t + CONFIG.omen.iris.first, id: 0, ax: 0, ay: 0, bx: 0, by: 0, n: 0, out: 0, gulp: 0, side: 0, passed: false };   // Радуга
   if (id === 'china') s.china = { at: s.t + CONFIG.omen.china.first, id: 0, n: 0, more: 0, row: 0, last: -9, ring: 0, slip: 0, q: [] };   // Посуда к счастью
+  if (id === 'depart') s.depart = { st: 'rest', t: 0, at: s.t + CONFIG.omen.depart.first, id: 0, x: 0, y: 0, sat: 0, best: 0, n: 0, wx: [], wy: [], posts: [] };   // Присядем на дорожку
   if (id === 'salt') s.salt = { st: 'rest', t: 0, at: s.t + CONFIG.omen.salt.first, x: 0, y: 0, x0: 0, y0: 0, to: 0 };   // Просыпанная соль
   if (id === 'fork') s.forkAt = s.t + CONFIG.omen.fork.first;   // Распутье: the first stone soon after
   if (id === 'cat') s.catAt = s.t + CONFIG.omen.cat.first;   // Чёрная кошка: the first cat soon after
@@ -16622,6 +16726,7 @@ function loadRun(json) {
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.fork = s.fork || null; for (const k of ['forkAt', 'forkMight', 'forkWeak', 'forkN', 'forkTook', 'forkM', 'forkG', 'forkH', 'forkToll', 'forkHeal', 'forkCoins', 'forkHot']) s[k] = s[k] || 0;   // Распутье (C300)
   s.china = s.china || null; for (const k of ['chinaN', 'chinaMiss', 'chinaPut', 'chinaBroke', 'chinaTouch', 'chinaSlip', 'chinaHits', 'chinaKills', 'chinaBest', 'chinaWhole', 'chinaGlow', 'chinaLuck']) s[k] = s[k] || 0;   // and before Посуда к счастью (C336)
+  s.depart = s.depart || null; for (const k of ['depN', 'depBroke', 'depSat', 'depBest', 'depShots', 'depRoads', 'depPosts', 'depFull', 'depBack', 'depHits', 'depKills', 'depGlow', 'depMight']) s[k] = s[k] || 0;   // and before Присядем на дорожку (C345)
   s.iris = s.iris || null; s.irisSnd = s.irisSnd ?? -9; s.frogSnd = s.frogSnd ?? -9; for (const k of ['irisSeq', 'irisN', 'irisMiss', 'irisDrunk', 'irisKills', 'irisPass', 'irisBest', 'irisMight', 'frogN', 'frogKills']) s[k] = s[k] || 0;   // and before Радуга (C327)
   s.salt = s.salt || null; s.piles = s.piles || []; s.pileSnd = s.pileSnd ?? -9; for (const k of ['pileSeq', 'saltN', 'saltMiss', 'saltTook', 'pileN', 'pileIn', 'pileKills', 'pileKicks', 'pileBest', 'pileDmg', 'pileBig', 'pileFelled', 'pileShots']) s[k] = s[k] || 0;   // Просыпанная соль (C318)
   s.comet = s.comet || null; for (const k of ['cometN', 'cometFelled', 'cometHits', 'cometKills', 'cometBest', 'cometLit', 'cometBlows']) s[k] = s[k] || 0;   // Хвостатая звезда (C309)

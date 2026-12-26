@@ -1128,6 +1128,17 @@ const CONFIG = {
           // up to `most`
           china: { first: 3, every: 12, again: 2, need: 3, reach: 105, edge: 18, top: 62, far: 0.08, squash: 0.75, link: 40, gap: 7, n: 7, more: 2, most: 15, fall: 0.6, hold: 8, slow: 0.45, near: 19, apart: 11, push: 30, touch: 13, ring: 26, r: 27, dmg: 13, kb: 80, wait: 0.12,
                    miss: 0.4, daze: 0.5, calm: 1, run: 1.6, luck: 0.04, cap: 0.4, t: 8, gold: [4, 7] },
+          // Присядем на дорожку: the custom is that before a journey everybody sits down for a moment and says nothing. `first` s after
+          // the omen, and `rest` s after each road, he has his bundle ready. As soon as he stands still for `still` s he sits down on it,
+          // and every foe within `r` sits down too, casters and elites as well (guardians and the Lord have no manners); they bite nobody, shots within
+          // `r` drop out of the air. Up before `sit` s are over: no road, and `again` s till he may sit once more. After `sit` s he has
+          // `go` s for his road, `speed` faster; the foes get up `late` s after him and do not bite for `calm`. Each `gap` units
+          // farther from the place where he sat a striped milestone shoots up `ahead` of him, `side` off his way: all within `blow` of it
+          // are thrown aside, off his road, and take `dmg` × the night's toll (a guardian or the Lord × `boss`), `daze` s dazed, and
+          // each milestone behind it strikes again with it. Each of them is +`might` damage till `glow` s after the last one. To come back is a bad omen: `back` units nearer to that place than he has been, and the milestones
+          // fall over and take it all away. `posts` of them, and the road is behind him: a coin of `gold`
+          depart: { first: 3, rest: 8, again: 3, still: 0.3, sit: 2, r: 100, late: 1.1, calm: 0.6, go: 9, speed: 0.2, posts: 5, gap: 50, ahead: 26, side: 12, blow: 36, squash: 0.75, dmg: 14, kb: 170, daze: 0.8, boss: 0.5,
+                    might: 0.08, glow: 7, back: 36, step: 9, gone: 0.7, gold: [3, 5] },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -3070,6 +3081,7 @@ const OMENS = {
   salt:  { name: 'Просыпанная соль', icon: 'iOmenSalt', text: 'Раз в 10 секунд бросаешь соль через левое плечо: враги сцепляются в кучу-малу, и она катится следом. Все вокруг, даже шаманы, забывают о тебе и бегут в драку. Элиту куча лупит всей толпой' },
   iris:  { name: 'Радуга', icon: 'iOmenIris', text: 'Раз в 15 секунд встаёт радуга. Одним концом она пьёт врагов, из другого они сыплются лягушками: скачут, не кусают и ранятся сильнее. Пробеги под ней, и 6 секунд урон +30%' },
   china: { name: 'Посуда к счастью', icon: 'iOmenChina', text: 'Раз в 12 секунд враги рядом подхватывают стопки посуды: идут осторожно и не кусают, оружие их не берёт. Задень одного, и звон побежит по соседям. Каждая разбитая стопка прибавит удачи' },
+  depart: { name: 'Присядем на дорожку', icon: 'iOmenDepart', text: 'Замри на миг, и ты присядешь на узелок, а с тобой и все враги вокруг: таков обычай. Потом беги прочь: на пути встанут верстовые столбы, каждый даёт +8% урона. Но возвращаться нельзя' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 
@@ -3104,6 +3116,7 @@ const TIPS = {
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
+  depart: { run: true, text: 'Узелок собран! Отпусти стик, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт', desk: 'Узелок собран! Замри, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт' },
   turnip: { run: true, text: 'Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук' },
   cloth: { run: true, text: 'Скатерть-самобранка стелется за тобой: беги там, где враги её увидят. Они усядутся есть и забудут о тебе, а потом скатерть скатает гостей в узел и вытряхнет. Раненый герой может съесть блюдо сам, пока место свободно' },
   fern: { run: true, text: 'Цвет папоротника: беги и не оглядывайся. Кого оставишь за спиной, того оплетёт папоротник и обожжёт огненный цветок. Оглянешься, и цвет погаснет, а добежишь до конца, и откроется клад' },

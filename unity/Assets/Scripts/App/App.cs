@@ -229,8 +229,8 @@ namespace Twilight.App
                 stepGame(demo, Math.Min(dt, 0.05), demoInput(demo));
                 demo.events.Clear();
             }
-            if (game != null && mode != "play" && mode != "menu" && game.omens != null && game.omens.Contains("rush"))
-                game.rushHoldTo = game.t + CONFIG.omen.rush.hold;   // Разбег: a card or the pause is no stop
+            if (game != null && mode != "play" && mode != "menu" && game.omens != null && (game.omens.Contains("rush") || game.omens.Contains("depart")))
+                game.rushHoldTo = game.t + CONFIG.omen.rush.hold;   // Разбег: a card or the pause is no stop (and no rest before a journey: Присядем на дорожку)
             bannerTick();
             toastTick();
             tipTick();
@@ -263,6 +263,7 @@ namespace Twilight.App
         // how hard the screen shakes at an event (Настройки: Тряска экрана)
         static readonly Dictionary<string, double> SHAKE = new Dictionary<string, double>
         {
+            ["depsit"] = 0.25, ["deppost0"] = 0.2, ["deppost1"] = 0.22, ["deppost2"] = 0.24, ["deppost3"] = 0.26, ["deppost4"] = 0.35, ["depback"] = 0.3,
             ["turpop"] = 0.35, ["turland"] = 0.9, ["turgrown"] = 0.2, ["sawup"] = 0.4, ["sawtap"] = 0.2, ["sawthrow0"] = 0.45, ["sawthrow1"] = 0.7, ["sawthrow2"] = 1, ["sawrich"] = 0.5, ["grfspin1"] = 0.6, ["grfspin0"] = 0.3, ["grfup"] = 0.5, ["blnkick"] = 0.4, ["blnbang"] = 1, ["combgrow"] = 0.4, ["combfall"] = 1.1, ["clackman1"] = 0.2, ["clackman2"] = 0.5, ["clackbear1"] = 0.25, ["clackbear2"] = 0.6, ["kubarwake"] = 1.2, ["chinawhole"] = 1, ["chinabreak6"] = 0.3, ["chinabreak7"] = 0.4, ["lgseven"] = 1.8, ["lgstep3"] = 0.3, ["lgstep4"] = 0.4, ["lgstep5"] = 0.5, ["clothshake"] = 1.3, ["clothtie"] = 0.3, ["mimebreak"] = 0.9, ["mimebump"] = 1.1, ["mimeburst"] = 0.7, ["doorslam"] = 1.1, ["lapout"] = 1, ["lapback0"] = 0.3, ["lapback1"] = 0.5, ["doorknock2"] = 0.2, ["beadsnap"] = 0.5, ["talebite"] = 0.4, ["talebonk"] = 0.5, ["pilestart"] = 0.5, ["pilekick"] = 0.8, ["pileend"] = 0.6, ["pileendbig"] = 1.6, ["fernpot"] = 0.8, ["fernbig"] = 1.4, ["castlehop"] = 0.25, ["castlerun"] = 0.6, ["castlecrush"] = 0.45, ["castlejam"] = 1.2, ["castlecrack"] = 2.4, ["castlehit"] = 1.4,
             ["vlkstab"] = 0.2, ["vlkspring"] = 0.2, ["vlkbite"] = 0.5, ["vlkpull"] = 0.3, ["vlkdown"] = 0.7, ["stoveburst"] = 1.7, ["stovebite"] = 1, ["stoveshut"] = 0.4, ["orgup"] = 0.6, ["orggold"] = 0.8, ["orgfull"] = 1.6, ["orgfall"] = 0.7, ["gateslam"] = 1.5, ["gateshut"] = 0.8, ["gatestand"] = 0.6, ["gatefall"] = 1.6, ["gatebreach"] = 1.4,
             ["hutstep"] = 0.45, ["hutkick"] = 0.5, ["hutsit"] = 2.6,
