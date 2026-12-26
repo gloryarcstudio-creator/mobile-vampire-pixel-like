@@ -710,7 +710,8 @@ namespace Twilight.Core
             var tr = a.trait; var tc = Or(ELITE_GLOW[tr], "255,210,80");
             glow(sx, sy, Round(26 * (Or(a.grow, 1))), ("rgba(" + (tc) + ",A)"), (tr == "volatile" ? 0.4 + Sin(s.t * 11) * 0.18 : 0.35 + Sin(s.t * 6) * 0.1));
             var gq = tr == "glutton" ? Max(0, 1 - (s.t - a.gulpAt) / 0.35) : 0;   // Ненасытная элита: it swells as a meal goes down
-            double dw = Round(im.w * k * (1 + 0.2 * gq) * (whirl ? 0.4 + 0.6 * Abs(Cos(s.t * 24)) : 1)); double dh = Round(im.h * k * (1 - 0.08 * gq)); double top = doll >= 0 ? Round(sy - lift + sz.h * k1 / 2 - (k1 - 1) * 4) - dh : Round(sy + bob - lift - dh / 2 - (k - 1) * 4);
+            double bk = Or(a.blnK, 0), bD = 1.2 * Max(im.w, im.h) * k, bon = bk > 0 && s.t - a.blnAt < 0.18 ? Sin((s.t - a.blnAt) / 0.18 * PI) * 0.12 : 0; bool bflat = a.blnFlat > s.t && !ice;   // Надутая элита: round and wobbling, or flat as a rag
+            double dw = Round(im.w * k * (1 + bon) * (bflat ? 1.25 : 1) * (1 + 0.2 * gq) * (whirl ? 0.4 + 0.6 * Abs(Cos(s.t * 24)) : 1)); double dh = Round(im.h * k * (1 + (bD / (im.h * k) - 1) * bk - bon) * (bflat ? 0.5 : 1) * (1 - 0.08 * gq)); double top = bflat ? Round(sy + im.h * k / 2 - (k - 1) * 4) - dh : a.blnSt == "ball" ? Round(sy - dh / 2 - 6 - (ice ? 0 : Sin(s.t * 4 + a.phase) * 3)) : T(a.blnSt) ? Round(sy - dh / 2 - 3) : doll >= 0 ? Round(sy - lift + sz.h * k1 / 2 - (k1 - 1) * 4) - dh : Round(sy + bob - lift - dh / 2 - (k - 1) * 4);
             if (tr == "swift" && !ice) {   // afterimages trailing away from the hero
               var ax = sx - X(h.x); var ay = sy - Y(h.y); var al = Or(Hypot(ax, ay), 1);
               foreach (var (o, al2) in new (double, double)[] { (10, 0.18), (5, 0.32) }) {
@@ -745,8 +746,14 @@ namespace Twilight.Core
               double w = s.t * (7 + 1.5 * doll) + a.phase; bool still = ice || a.dazeT > 0 || a.trapT > 0;
               matryBody(a.flash > 0 ? im.wn : ice ? icy(im.n) : im.n, doll, sx, top, still || a.matT > 0 ? 0 : Cos(w) * 0.9, still ? 0 : a.matT > 0 ? 3 : Abs(Sin(w)) < 0.3 ? 2 : 0);
               if (!(a.flash > 0) && !ice) matryCracks(doll, sx, top, a.hp / a.maxHp, a.id % 89 + doll);
-            } else
+            } else if (a.blnSt == "kick" || a.blnSt == "zip") {   // Надутая элита: tumbling through the air, what she has left behind her
+              double cy = top + dh / 2; bool zip = a.blnSt == "zip";
+              for (int i = 6; i > 0; i--) { l.globalAlpha = 0.5 * (1 - (double)i / 7); pxEllipse(l, sx - a.blnUx * i * 9, cy - a.blnUy * i * 9 + (i % 2 != 0 ? 2 : -2), (zip ? 9 : 6) - i * 0.7, (zip ? 8 : 5) - i * 0.6, zip ? "#ffe8f4" : "#ffd040"); }
+              l.globalAlpha = 1; l.save(); l.translate(Round(sx), Round(cy)); l.rotate(Round((zip ? Atan2(a.blnUy, a.blnUx) + Sin(s.t * 40) * 0.5 : s.t * 16) * 4) / 4); blnBody(img, -Floor(dw / 2), -Floor(dh / 2), dw, dh, (bD / (im.w * k) - 1) * bk); l.restore(); blnSkin(s, a, sx, top, dw, dh, bD);
+            } else if (bk > 0) blnBody(img, Round(sx - dw / 2) + (a.blnSt == "aim" && !ice ? Floor(s.t * 30) % 2 * 2 - 1 : 0), top, dw, dh, (bD / (im.w * k) - 1) * bk);
+            else
             l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
+            if (bk > 0 && a.blnSt != "kick" && a.blnSt != "zip") blnSkin(s, a, sx, top, dw, dh, bD);
             l.globalAlpha = 1;
             if (T(d.stove)) stoveOver(s, a, sx, top + dh / 2, ice, k);
             if (T(a.illusion) && !ice) {   // Двоящаяся элита: now and then a pale band runs down a double, as through haze

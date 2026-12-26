@@ -630,6 +630,8 @@ namespace Twilight.Core
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
         if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
         foreach (var k in s.laps) lapAir(s, k, X, Y);   // Элита с лаптой
+        if (T(s.blnN)) foreach (var e in s.enemies) if (!e.dead && (e.blnSt == "ball" || e.blnSt == "aim")) blnArrows(s, e, X, Y);
+        if (T(s.blnN)) foreach (var f in s.fx) if (f.type == "blnkick" || f.type == "blnbang") blnFx(f, X, Y);   // Надутая элита
         if (T(s.lapN)) foreach (var f in s.fx) if (f.type.StartsWith("lap", StringComparison.Ordinal)) lapFx(f, X, Y);
         if (T(s.dorN)) foreach (var f in s.fx) doorFx(s, f, X, Y);   // Элита-привратница
         if (T(s.yawnW)) foreach (var f in s.fx) if (f.type == "yawnpuff" || f.type == "napwake" || f.type == "napoff" || f.type == "dreamed") yawnFx(s, f, X, Y);   // Сон-трава
@@ -822,6 +824,7 @@ namespace Twilight.Core
             if (!double.IsNaN(s.markId)) for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; } }
             foreach (var r in s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
             for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6); }   // Заговорённая элита: the stone's rune glows in the dark
+            if (T(s.blnN)) foreach (var e in s.enemies) if (T(e.blnSt) && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
             foreach (var e in s.enemies) if (e.trait == "toy" && !e.dead && !e.under && e.blink == null && e.toySt != "done") light(X(e.x), Y(e.y), e.toySt == "spin" ? 46 : 34, e.toySt == "spin" ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "tabor" && !e.dead && !e.under && e.blink == null) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits["tabor"].hush ? 0.6 : 0.35); }   // Элита с бубном: the gleam of its jingles
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "leech" && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5); }   // Элита-пиявка: the light it drank glows in it

@@ -177,7 +177,7 @@ namespace Twilight.App
             ["leechon"] = ("leech", 0.3),
             ["taborhush"] = ("tabor", 0.1),
             ["swapup"] = ("swap", 0.1),
-            ["dooropen"] = ("door", 0.2), ["lapbat0"] = ("lapta", 0.1),
+            ["dooropen"] = ("door", 0.2), ["lapbat0"] = ("lapta", 0.1), ["blnfull"] = ("balloon", 0.1),
             ["matopen0"] = ("matry", 0.3),
             ["toywind"] = ("toy", 0.2), ["toygo"] = ("toy", 0.2),
             ["shackle"] = ("shackle", 0.3),

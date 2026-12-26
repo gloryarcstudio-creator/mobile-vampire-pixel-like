@@ -297,6 +297,8 @@ namespace Twilight.Core
           bool cased = e.toySt == "run" || e.toySt == "rest";   // Заводная элита: with the key in, her brass case takes half of it
           if (cased) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["toy"].cut)); }
           if ((e.lapK > 0 || e.lapId > 0) && T(s.dmgSrc)) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["lapta"].guard)); }   // Элита с лаптой: she fends it off with the bat
+          bool taut = (e.blnSt == "ball" || e.blnSt == "kick") && T(s.dmgSrc);   // Надутая элита: blows bounce off her
+          if (taut) { if (dmg > 1) s.events.Add("blntap"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["balloon"].guard)); }
           bool stony = T(ENEMIES[e.type].rank) && e.state != "rankjam" && T(s.dmgSrc);   // Каменная тура: whole, she is stone all round
           if (stony) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * ENEMIES[e.type].rank.cut)); }
           bool bricky = T(ENEMIES[e.type].stove) && e.state != "stovepull" && e.state != "stovefull" && T(s.dmgSrc);   // Печь-погорелица, her door shut: brick all round
@@ -335,12 +337,13 @@ namespace Twilight.Core
           }
           var tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
           var shown = bnd ? Max(1, Round(dmg)) : full; var wd = !bnd && dmg < full;   // chained: the number is what it kept
-          if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony || glassy || bricky, t = 0, life = 0.6, foe = e.id, tick = true, hot = crit ? s.t + 0.25 : 0 }); }
-          else addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, crit = crit, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || stony || glassy || bricky, jolt = pure, t = 0, life = crit ? 0.8 : 0.6 });
+          if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || taut || stony || glassy || bricky, t = 0, life = 0.6, foe = e.id, tick = true, hot = crit ? s.t + 0.25 : 0 }); }
+          else addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, crit = crit, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || taut || stony || glassy || bricky, jolt = pure, t = 0, life = crit ? 0.8 : 0.6 });
           s.events.Add(crit && !tick ? "crithit" : "hit");   // a double blow has its own crack; a scorch that crits only warms its number
           var rg = ENEMIES[e.type].ranged;
           if (T(rg) && !rg.arrow && e.state == "cast" && !tick) misfire(s, e, rg);   // Осечка: struck mid-spell, the caster loses it
           if (e.hp < 0 && hp0 > 0 && s.stats.spill > 0) spillSpark(s, e, -e.hp);   // Искра в склянке: what was left over jumps on
+          if (e.trait == "balloon" && e.hp > 0 && !T(e.blnSt)) blnBlow(s, e, dmg);
           if (e.hp <= 0) killEnemy(s, e);
           else if (T(ENEMIES[e.type].quills) && !T(e.state) && !(e.quillCd > 0) && !(s.freezeT > 0 && !e.boss)) {   // Колючий ёж: struck, it curls up
             e.state = "curl"; e.stateT = ENEMIES[e.type].quills.tell; e.quillCd = ENEMIES[e.type].quills.every;
@@ -507,6 +510,7 @@ namespace Twilight.Core
           if (s.giant != null && (e.rollV > 0 || (s.giant.st == "doze" && e.dazeT > 0))) { s.giantDown++; e.rollV = 0; }   // «Спящий великан»: rolling, or laid out after it
           if (e.gildT > 0) gildCrack(s, e);   // Змеёвка: a golden one flies to pieces
           if (e.fernT > 0) { e.fernT = 0; s.fernQ.Add(new FernBud { x = e.x, y = e.y, t = CONFIG.props.fern.fuse }); }   // Цвет папоротника: felled in the ferns, the flower bursts all the same
+          if (T(e.blnSt)) { double bk0 = s.kills; blnBang(s, e); s.blnKills += s.kills - bk0; }   // Надутая элита: felled taut, she bursts
           if (e.trait == "matry" && e.matN > 0) { matryOpen(s, e); return; }   // Элита-матрёшка: only a shell of hers
           var rise = ENEMIES[e.type].rise;
           if (T(rise) && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker

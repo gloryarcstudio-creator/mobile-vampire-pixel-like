@@ -7530,6 +7530,78 @@ function createRenderer(canvas) {
     lapBatAt(x, y, turn(a.lapId > 0 ? -2.3 + Math.sin(s.t * 9) * 0.22 : -1.75));
   }
   const lapZ = (k, t = k.t) => { const q = Math.min(1, t / k.dur); return k.st === 'out' ? 14 + (4 - 14) * q + Math.sin(q * Math.PI) * 52 : k.st === 'hop' ? 4 - 2 * q + Math.sin(q * Math.PI) * 20 : k.st === 'back' ? 9 + Math.sin(q * Math.PI) * 6 : 7; };
+  // Надутая элита (blnAct in core.js). `blnGround`: the shadow she casts, beads that tell how long she will stay taut, the red lane of a dart;
+  // `blnSkin`: the shine on her, the knot and the string; `blnFx`: the kick, the bang, scraps of rubber
+  function blnGround(s, e, X, Y) {
+    const T = CONFIG.elite.traits.balloon, h = s.hero, x = X(e.x), y = Y(e.y) + Math.round(e.r * PPU * 0.8), R = e.r * PPU;
+    pxEllipse(l, x, y, R * 0.8, R * 0.3, 'rgba(12,8,30,0.45)');
+    if (e.blnSt === 'aim') {
+      const q = 1 - e.blnT / T.aim, L = (T.zip * T.leg * 0.7 + e.r) * PPU, w = R, cx = X(e.x), cy = Y(e.y);
+      l.save(); l.translate(Math.round(cx), Math.round(cy)); l.rotate(Math.atan2(e.blnUy, e.blnUx));
+      l.globalAlpha = 0.16 + 0.16 * (Math.floor(s.t * 16) % 2); l.fillStyle = '#ff3a3a'; l.fillRect(0, -w, L, w * 2);
+      l.globalAlpha = 0.4; l.fillRect(0, -w, L * q, w * 2); l.globalAlpha = 0.95; l.fillStyle = '#ff8a7a'; l.fillRect(0, -w, L, 1); l.fillRect(0, w - 1, L, 1);
+      l.restore(); l.globalAlpha = 1;
+      return;
+    }
+    if (e.blnSt !== 'ball') return;
+    const n = 20, left = Math.ceil(n * e.blnT / T.hold), hot = e.blnT < 1.2 && Math.floor(s.t * 10) % 2;   // twenty beads go out one by one
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * Math.PI * 2; l.fillStyle = i < left ? hot ? '#ff5a4a' : '#ffd84a' : '#4a3050'; l.fillRect(Math.round(x + Math.cos(a) * R * 1.35) - 1, Math.round(y - R * 0.3 + Math.sin(a) * R * 0.95) - 1, 3, 3); }
+  }
+  function blnArrows(s, e, X, Y) {   // chevrons over the crowd's heads: gold where a kick would send her, red where she is about to dart
+    const T = CONFIG.elite.traits.balloon, h = s.hero, R = e.r * PPU, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, red = e.blnSt === 'aim';
+    let ux = e.blnUx, uy = e.blnUy, L = T.zip * T.leg * 0.6;
+    if (!red) {
+      if (d > 95 || h.fly) return;
+      const run = h.moving && d < 40 ? 1 : 0, px = dx / d + h.dirX * run, py = dy / d + h.dirY * run, m = Math.hypot(px, py);
+      ux = m > 0.2 ? px / m : dx / d; uy = m > 0.2 ? py / m : dy / d; L = T.speed * T.fly * 0.725;
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = (i + (s.t * (red ? 4 : 2)) % 1) / 4, c = R * (red ? 0.6 : 1.6) + u * L * PPU * (red ? 1 : 0.8), cx = X(e.x) + ux * c, cy = Y(e.y) + uy * c;
+      l.globalAlpha = Math.min(1, u * 5, (1 - u) * 3) * (red || d < 50 ? 1 : 0.6);
+      for (const [col, w] of [[red ? '#3a0610' : '#4a2a08', 8], [red ? '#ff5a4a' : i % 2 ? '#ffe060' : '#fff0a0', 4]]) {
+        l.strokeStyle = col; l.lineWidth = w; l.beginPath();
+        l.moveTo(Math.round(cx - ux * 10 - uy * 12), Math.round(cy - uy * 10 + ux * 12)); l.lineTo(Math.round(cx), Math.round(cy)); l.lineTo(Math.round(cx - ux * 10 + uy * 12), Math.round(cy - uy * 10 - ux * 12)); l.stroke();
+      }
+    }
+    l.lineWidth = 1; l.globalAlpha = 1;
+  }
+  function blnBody(img, x, y, w, h, k) {   // row by row: the middle of her swells by `k` of its width, head and feet stay
+    const n = img.height;
+    for (let i = 0; i < n; i++) {
+      const ww = Math.round(w * (1 + k * Math.sin((i + 0.5) / n * Math.PI))), y0 = Math.round(i * h / n), y1 = Math.round((i + 1) * h / n);
+      if (y1 > y0) l.drawImage(img, 0, i, img.width, 1, x + Math.round((w - ww) / 2), y + y0, ww, y1 - y0);
+    }
+  }
+  function blnSkin(s, a, sx, top, dw, dh, D) {   // the fuller, the rounder and the glossier: pink rubber over her, `D` across when taut
+    const k = a.blnK, on = a.blnSt === 'ball', b = on ? 0.5 + 0.5 * Math.sin(s.t * (a.blnT < 1.2 ? 26 : 9)) : 0, rx = Math.round((dw + (D - dw) * k) / 2 + 1 + b * 2), ry = Math.round(dh / 2 + 1 + b), cy = Math.round(top + dh / 2);
+    if (k < 0.2) return;
+    l.globalAlpha = 0.34 * k; pxEllipse(l, sx, cy, rx, ry, '#ff7ac0');
+    l.globalAlpha = 0.9 * k; l.strokeStyle = on && b > 0.5 ? '#ffe0f2' : '#ff6ab4'; l.lineWidth = on ? 3 : 2; l.beginPath(); l.ellipse(sx, cy, rx, ry, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;
+    l.fillStyle = '#ffffff';   // a glint, upper left
+    const gx = Math.round(sx - rx * 0.56), gy = Math.round(cy - ry * 0.6), z = Math.round(3 + 4 * k);
+    l.fillRect(gx, gy, z, 3); l.fillRect(gx - 3, gy + 3, 3, z); l.fillRect(gx + z + 3, gy, 3, 2);
+    l.globalAlpha = 1;
+    if (!on) return;
+    const kx = Math.round(sx), ky = cy + ry + 1; l.fillStyle = '#ff4a9a'; l.fillRect(kx - 1, ky, 3, 2); l.fillRect(kx - 3, ky + 2, 7, 3);   // the knot and the string
+    l.fillStyle = '#ffe0f0'; for (let i = 0; i < 12; i++) l.fillRect(Math.round(kx + Math.sin(i * 0.8 + s.t * 6) * 3), ky + 5 + i, 2, 1);
+  }
+  function blnFx(f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'blnkick') {
+      l.globalAlpha = 1 - q; for (let i = 0; i < 9; i++) { const a = Math.atan2(f.uy, f.ux) + (i - 4) * 0.34, d = 6 + e * (26 - Math.abs(i - 4) * 3); for (let j = 0; j < 4; j++) { l.fillStyle = j < 2 ? '#ffffff' : '#ffd040'; l.fillRect(Math.round(x + Math.cos(a) * (d - j * 2)) - 1, Math.round(y + Math.sin(a) * (d - j * 2)) - 1, 3, 3); } } l.globalAlpha = 1;
+      return;
+    }
+    const R = f.r * PPU;
+    if (q < 0.14) { l.globalAlpha = 0.9; pxEllipse(l, x, y, R * 0.42, R * 0.38, '#ffffff'); l.globalAlpha = 1; }
+    l.globalAlpha = 1 - q;
+    for (const [m, c, w] of [[0, '#ffffff', 3], [-5, '#ff8ac8', 2], [-10, '#ff4a9a', 1]]) if (R * e + m > 2) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, R * e + m, (R * e + m) * 0.85, 0, 0, Math.PI * 2); l.stroke(); }
+    l.lineWidth = 1;
+    for (let i = 0; i < 18; i++) {   // scraps of rubber fly and flutter down
+      const a = i * 2.39996 + f.seed, d = (12 + R * 0.95 * hash(i + f.seed, 4)) * e, u = Math.round(x + Math.cos(a) * d), v = Math.round(y + Math.sin(a) * d * 0.85 + q * q * 14), z = 2 + i % 3;
+      l.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4; l.fillStyle = ['#ff4a9a', '#ff8ac8', '#ffd0e8'][i % 3]; l.fillRect(u - 1, v, z + 1, 2); l.fillRect(u, v - 1, 2, z);
+    }
+    l.globalAlpha = 1;
+  }
   const lapIn = (s, k) => { const T = CONFIG.elite.traits.lapta, h = s.hero; return Math.hypot(k.x1 - h.x, (k.y1 - h.y) / T.flat) < T.catch + h.r; };
   function lapRing(x, y, R, F, n, spin, col) { l.fillStyle = col; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + spin; l.fillRect(Math.round(x + Math.cos(a) * R) - 1, Math.round(y + Math.sin(a) * R * F) - 1, 2, 2); } }
   function lapGround(s, k, X, Y) {
@@ -7856,7 +7928,7 @@ function createRenderer(canvas) {
   }
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+  const ELITE_GLOW = { balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -7878,6 +7950,7 @@ function createRenderer(canvas) {
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
     matry:    ['#ff9a7a', ['.111.', '.1.1.', '.111.', '11111', '11111']],   // a nesting doll
+    balloon:  ['#ff8ac8', ['.111.', '1.111', '11111', '.111.', '..1..']],   // a balloon, a glint on it
     lapta:    ['#e6ff6a', ['1...1', '...11', '..11.', '.11..', '11...']],   // a bat and a ball
     door:     ['#9ab0ff', ['.111.', '1...1', '1.1.1', '1.1.1', '1...1']],   // a doorway, somebody in it
     toy:      ['#ffce5a', ['11.11', '1.1.1', '11.11', '..1..', '..1..']],   // a wind-up key
@@ -8635,6 +8708,7 @@ function createRenderer(canvas) {
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
     for (const k of s.laps) lapGround(s, k, X, Y);   // Элита с лаптой
+    if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) blnGround(s, e, X, Y);   // Надутая элита
     for (const k of s.doors) doorGround(s, k, X, Y);   // Элита-привратница
     for (const k of s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
@@ -10315,7 +10389,8 @@ function createRenderer(canvas) {
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
         glow(sx, sy, Math.round(26 * (a.grow || 1)), `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
         const gq = tr === 'glutton' ? Math.max(0, 1 - (s.t - a.gulpAt) / 0.35) : 0;   // Ненасытная элита: it swells as a meal goes down
-        const dw = Math.round(im.w * k * (1 + 0.2 * gq) * (whirl ? 0.4 + 0.6 * Math.abs(Math.cos(s.t * 24)) : 1)), dh = Math.round(im.h * k * (1 - 0.08 * gq)), top = doll >= 0 ? Math.round(sy - lift + sz.h * k1 / 2 - (k1 - 1) * 4) - dh : Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4);
+        const bk = a.blnK || 0, bD = 1.2 * Math.max(im.w, im.h) * k, bflat = a.blnFlat > s.t && !ice, bon = bk > 0 && s.t - a.blnAt < 0.18 ? Math.sin((s.t - a.blnAt) / 0.18 * Math.PI) * 0.12 : 0;   // Надутая элита: round and wobbling, or flat as a rag
+        const dw = Math.round(im.w * k * (1 + bon) * (bflat ? 1.25 : 1) * (1 + 0.2 * gq) * (whirl ? 0.4 + 0.6 * Math.abs(Math.cos(s.t * 24)) : 1)), dh = Math.round(im.h * k * (1 + (bD / (im.h * k) - 1) * bk - bon) * (bflat ? 0.5 : 1) * (1 - 0.08 * gq)), top = bflat ? Math.round(sy + im.h * k / 2 - (k - 1) * 4) - dh : a.blnSt === 'ball' ? Math.round(sy - dh / 2 - 6 - (ice ? 0 : Math.sin(s.t * 4 + a.phase) * 3)) : a.blnSt ? Math.round(sy - dh / 2 - 3) : doll >= 0 ? Math.round(sy - lift + sz.h * k1 / 2 - (k1 - 1) * 4) - dh : Math.round(sy + bob - lift - dh / 2 - (k - 1) * 4);
         if (tr === 'swift' && !ice) {   // afterimages trailing away from the hero
           const ax = sx - X(h.x), ay = sy - Y(h.y), al = Math.hypot(ax, ay) || 1;
           for (const [o, al2] of [[10, 0.18], [5, 0.32]]) {
@@ -10350,8 +10425,14 @@ function createRenderer(canvas) {
           const w = s.t * (7 + 1.5 * doll) + a.phase, still = ice || a.dazeT > 0 || a.trapT > 0;
           matryBody(a.flash > 0 ? im.wn : ice ? icy(im.n) : im.n, doll, sx, top, still || a.matT > 0 ? 0 : Math.cos(w) * 0.9, still ? 0 : a.matT > 0 ? 3 : Math.abs(Math.sin(w)) < 0.3 ? 2 : 0);
           if (!(a.flash > 0) && !ice) matryCracks(doll, sx, top, a.hp / a.maxHp, a.id % 89 + doll);
-        } else
+        } else if (a.blnSt === 'kick' || a.blnSt === 'zip') {   // Надутая элита: tumbling through the air, what she has left behind her
+          const cy = top + dh / 2, zip = a.blnSt === 'zip';
+          for (let i = 6; i > 0; i--) { l.globalAlpha = 0.5 * (1 - i / 7); pxEllipse(l, sx - a.blnUx * i * 9, cy - a.blnUy * i * 9 + (i % 2 ? 2 : -2), (zip ? 9 : 6) - i * 0.7, (zip ? 8 : 5) - i * 0.6, zip ? '#ffe8f4' : '#ffd040'); }
+          l.globalAlpha = 1; l.save(); l.translate(Math.round(sx), Math.round(cy)); l.rotate(Math.round((zip ? Math.atan2(a.blnUy, a.blnUx) + Math.sin(s.t * 40) * 0.5 : s.t * 16) * 4) / 4); blnBody(img, -Math.floor(dw / 2), -Math.floor(dh / 2), dw, dh, (bD / (im.w * k) - 1) * bk); l.restore(); blnSkin(s, a, sx, top, dw, dh, bD);
+        } else if (bk > 0) blnBody(img, Math.round(sx - dw / 2) + (a.blnSt === 'aim' && !ice ? Math.floor(s.t * 30) % 2 * 2 - 1 : 0), top, dw, dh, (bD / (im.w * k) - 1) * bk);
+        else
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
+        if (bk > 0 && a.blnSt !== 'kick' && a.blnSt !== 'zip') blnSkin(s, a, sx, top, dw, dh, bD);
         l.globalAlpha = 1;
         if (d.stove) stoveOver(s, a, sx, top + dh / 2, ice, k);
         if (a.illusion && !ice) {   // Двоящаяся элита: now and then a pale band runs down a double, as through haze
@@ -11363,6 +11444,8 @@ function createRenderer(canvas) {
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     for (const k of s.laps) lapAir(s, k, X, Y);   // Элита с лаптой
+    if (s.blnN) for (const e of s.enemies) if (!e.dead && (e.blnSt === 'ball' || e.blnSt === 'aim')) blnArrows(s, e, X, Y);
+    if (s.blnN) for (const f of s.fx) if (f.type === 'blnkick' || f.type === 'blnbang') blnFx(f, X, Y);   // Надутая элита
     if (s.lapN) for (const f of s.fx) if (f.type.startsWith('lap')) lapFx(f, X, Y);
     if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
     if (s.yawnW) for (const f of s.fx) if (f.type === 'yawnpuff' || f.type === 'napwake' || f.type === 'napoff' || f.type === 'dreamed') yawnFx(s, f, X, Y);   // Сон-трава
@@ -11555,6 +11638,7 @@ function createRenderer(canvas) {
         if (s.markId != null) for (const e of s.enemies) if (e.marked && !e.dead) { light(X(e.x), Y(e.y), 20, 0.5); break; }
         for (const r of s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
+        if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
         for (const e of s.enemies) if (e.trait === 'toy' && !e.dead && !e.under && !e.blink && e.toySt !== 'done') light(X(e.x), Y(e.y), e.toySt === 'spin' ? 46 : 34, e.toySt === 'spin' ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
         for (const e of s.enemies) if (e.trait === 'tabor' && !e.dead && !e.under && !e.blink) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits.tabor.hush ? 0.6 : 0.35);   // Элита с бубном: the gleam of its jingles
         for (const e of s.enemies) if (e.trait === 'leech' && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5);   // Элита-пиявка: the light it drank glows in it

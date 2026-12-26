@@ -994,6 +994,15 @@ namespace Twilight.Core
         public double hopR = double.NaN;
         public double hurt = double.NaN;
         public double guard = double.NaN;
+        public double gulp = double.NaN;
+        public double dry = double.NaN;
+        public double leak = double.NaN;
+        public double swell = double.NaN;
+        public double boss = double.NaN;
+        public double boom = double.NaN;
+        public double reel = double.NaN;
+        public double zip = double.NaN;
+        public double tired = double.NaN;
     }
 
     public sealed partial class CfgGold

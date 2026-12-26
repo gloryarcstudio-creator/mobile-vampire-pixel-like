@@ -133,7 +133,7 @@ namespace Twilight.App
                     hudTop = Math.Ceiling(top);
                     var d = dash.element.worldBound;
                     dashBox = new Box { left = d.xMin, right = d.xMax, top = d.yMin, bottom = d.yMax };
-                    pushRenderOpts();
+                    coverMark();   // a row shown under the banner pushes it down: the arrows step down too (and it passes the options on)
                 }
             }
         }

@@ -77,6 +77,7 @@ namespace Twilight.Core
                     if (e.stepCd > 0) e.stepCd -= dt;
                     continue;
                 }
+                if (T(e.blnSt)) { blnAct(s, e, dt); continue; }   // Надутая элита: a taut ball, flying off, or with the air rushing out
                 if (e.toySt == "spin") { toySpin(s, e, dt); continue; }   // Заводная элита with her spring broken: whirling through the crowd
                 if (T(e.blink)) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
@@ -101,6 +102,7 @@ namespace Twilight.Core
                     * (e.hotT > 0 ? CONFIG.odd.rush : 1)   // «Чёт и нечет»: its heels are on fire
                     * (e.gateT > 0 ? CONFIG.gate.run : 1)   // Ворота заставы: the garrison at the double
                     * (e.huskHp > 0 ? CONFIG.elite.traits["matry"].trot : 1)   // Элита-матрёшка: a foe in one of her shells
+                    * (e.blnK > 0 ? 1 - CONFIG.elite.traits["balloon"].slack * e.blnK : 1)   // Надутая элита: the rounder, the slower
                     * (e.trait == "toy" ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
                     * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
