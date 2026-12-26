@@ -569,6 +569,7 @@ namespace Twilight.Core
         public Tale tale;   // Сказочница (C320): the beast that is out; beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
         public double yawnT = double.NaN, yawnW = double.NaN, yawnLeft = double.NaN, yawnRow = double.NaN, yawnF = double.NaN, yawnBest = double.NaN, napHits = double.NaN, napFelled = double.NaN, dreamN = double.NaN, dreamAt = double.NaN, dreams = double.NaN, dreamSaved = double.NaN, yawnSnd = double.NaN, napSnd = double.NaN;   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them; a prophetic dream is ready (since), wounds that were a dream, the harm so spared
         public CombWood comb; public double combT = double.NaN, combN = double.NaN, combHeld = double.NaN, combShots = double.NaN, combHit = double.NaN, combKills = double.NaN, combBest = double.NaN, combHid = double.NaN, combEat = double.NaN, combHeal = double.NaN, combSnd = double.NaN;   // Гребень Яги (C339): the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
+        public GoatRun goat; public double goatN = double.NaN, goatFull = double.NaN, goatBig = double.NaN, goatBowl = double.NaN, goatBest = double.NaN, goatKills = double.NaN, goatShots = double.NaN, goatParry = double.NaN, goatTop = double.NaN, goatTopHits = double.NaN;   // Коза-дереза (C347): her run; butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
         public ClackToy clack; public double clackN = double.NaN, clackFull = double.NaN, clackHits = double.NaN, clackKills = double.NaN, clackBest = double.NaN, clackTops = double.NaN, clackShots = double.NaN;   // Игрушечник (C338): his toy; its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
         public GildSnake gild; public List<GildPiece> gildQ;   // Змеёвка: the snake she is now, golden foes about to fly apart
         public double gildT = double.NaN, gildN = double.NaN, gildG = double.NaN, gildBest = double.NaN, gildBroke = double.NaN, gildHit = double.NaN, gildKills = double.NaN, gildFed = double.NaN, gildMend = double.NaN, gildNear = double.NaN, gildSnd = double.NaN;   // …s till she can be one, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
@@ -2431,6 +2432,9 @@ namespace Twilight.Core
     // s in that, s it will stand, foes caught, which way the trees fall (1 on along u, −1 back, 0 both ways), whether they have struck, the strawberries left
     public sealed partial class CombWood { public double id = double.NaN, x0 = double.NaN, y0 = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, hl = double.NaN, dp = double.NaN, t = double.NaN, dur = double.NaN, n = double.NaN, side = double.NaN; public string st; public bool hit; public List<CombBerry> bs; }
     public sealed partial class CombBerry { public double x = double.NaN, y = double.NaN; }
+    // s.goat: how far she has run since the last sharp turn or butt, where she is heading (smoothed), where she was a step ago, s till she can butt again, s she has been
+    // standing, when the last butt was, till when nobody can hurt her after it, butts in a row, s till the last beat of her stamping
+    public sealed partial class GoatRun { public double run = double.NaN, ux = double.NaN, uy = double.NaN, x = double.NaN, y = double.NaN, rest = double.NaN, idle = double.NaN, at = double.NaN, safe = double.NaN, row = double.NaN, hoof = double.NaN; }
     public sealed partial class ClackToy { public double run = double.NaN, ux = double.NaN, uy = double.NaN, x = double.NaN, y = double.NaN, side = double.NaN, rest = double.NaN, idle = double.NaN, at = double.NaN, safe = double.NaN; }
     // s.gild: s since she turned, foes gilded, where, the last points of her way (x, y, x, y…)
     public sealed partial class GildSnake { public double t = double.NaN, n = double.NaN, x0 = double.NaN, y0 = double.NaN; public List<double> way; }
@@ -2693,6 +2697,7 @@ namespace Twilight.Core
         public double d = double.NaN;
         public double dir = double.NaN;
         public List<double> hit;
+        public double ux = double.NaN, uy = double.NaN;   // Коза-дереза: the way it was tossed
     }
 
     // s.fork (Распутье): the stone, the bearing of its middle road, the roads in order, the one taken (-1: none) and seconds since

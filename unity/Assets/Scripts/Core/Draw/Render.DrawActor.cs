@@ -133,7 +133,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -146,7 +146,8 @@ namespace Twilight.Core
               }
               l.globalAlpha = 1;
             }
-            var fr = h.moving && !T(sail) && !aloft && !onRug ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2;   // aboard he stands
+            double pose = s.goat != null && !T(sail) && !aloft && !onRug ? goatPose(s) : -1;   // Коза-дереза
+            var fr = pose >= 0 ? pose : h.moving && !T(sail) && !aloft && !onRug ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2;   // aboard he stands
             if (!T(sail) && !aloft) rushWind(s, sx, sy, h);
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
@@ -874,6 +875,7 @@ namespace Twilight.Core
             if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
             return;
           }
+          if (a.lasso != null && a.lasso.ph == "butt") return;   // tossed by Коза-дереза: drawn over the crowd (goatAir)
           if (a.sawFly != null) { sawTumble(s, a, d, sx, sy, sz.h, ice, h.x < a.x); return; }   // Подкидная доска: head over heels in the sky
           if (a.rollV > 0 || (T(a.rollA) && s.giant != null && s.giant.st == "doze" && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
             rollFoe(s, a, d, sx, sy, sz.h, fr, ice, h.x < a.x);

@@ -55,6 +55,7 @@ namespace Twilight.Core
             var L = o.lasso;
             if (o.flash > 0) o.flash -= dt;
             L.t += dt;
+            if (L.ph == "butt") { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
             if (L.ph == "pull")
             {
                 if (L.t < L.pull) return;

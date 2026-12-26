@@ -2995,6 +2995,59 @@ function mkToyman(f) {
   PF.line(p, hx - 1, hy - 1.2, hx + 4, hy - 1.2, TOYHAIR[3]); PF.line(p, hx - 1, hy + 1.2, hx + 4, hy + 1.2, TOYHAIR[2]);
   return PF.outline(p);
 }
+// Коза-дереза of the tale: a white she-goat on her hind legs: long ridged horns bent back with a ribbon and little bells on them, a beard, a raspberry
+// sarafan with golden trim over a shirt with red cuffs, black hooves. 33 high. Frames 0–5 as every hero's; 6–9 she charges, head down, horns first; 10 the
+// toss, horns up
+const GOATFUR = ['#7e86a0', '#c0c8da', '#eef1f8', '#ffffff'];
+const GOATHORN = ['#4a3420', '#8a6a3e', '#c8a468', '#f0d8a0'];
+const GOATDRESS = ['#6a1040', '#b0245e', '#e04a80', '#ff8ab0'];
+const GOATSHIRT = ['#3a6a9a', '#6aa8d8', '#a4d4f4', '#dcf2ff'];
+const GOATGOLD = ['#8a5210', '#d8942a', '#ffcf4e', '#fff0a8'];
+function goatHead(p, x, y, tilt) {   // x, y the middle of her skull; tilt 0 looks ahead, 1 head down with the horns first, −1 thrown up
+  const ink = '#0c0a12', c = Math.cos(tilt * 0.95), n = Math.sin(tilt * 0.95), T = (u, v) => [x + u * c - v * n, y + u * n + v * c];
+  const cap = (a, b, r0, r1, C, o) => PF.capsule(p, ...T(...a), ...T(...b), r0, r1, C, o), dot = (u, v, k) => PF.px(p, ...T(u, v).map(Math.round), k);
+  cap([-1.6, -0.4], [-4.6, 1.6], 1.1, 0.7, GOATFUR);   // the far ear, laid back
+  for (const [C, ...W] of [[GOATHORN.slice(0, 3), [-1.6, -2], [-2.8, -4.6], [-5, -6.4], [-8, -6.6]], [GOATHORN.slice(1), [0.9, -2.4], [0.9, -5.6], [-0.9, -8.6], [-4.4, -10]]]) {   // the horns: up and back in a bow, ridged
+    cap(W[0], W[1], 1.2, 1, C); cap(W[1], W[2], 1, 0.7, C); cap(W[2], W[3], 0.7, 0.4, C);
+  }
+  dot(1.4, -4, GOATHORN[0]); dot(0.8, -5.6, GOATHORN[0]); dot(0.2, -7.2, GOATHORN[0]); dot(-1.6, -8.8, GOATHORN[0]);
+  PF.ellipse(p, x, y, 3.1, 2.9, GOATFUR, { bias: 0.6 });
+  cap([1.4, 0.6], [4.6, 1.8], 2, 1.5, GOATFUR, { bias: 0.6 });   // the muzzle
+  cap([2.6, 3], [2, 6], 0.9, 0.5, GOATFUR.slice(1));   // the beard
+  cap([-0.8, 0.6], [-2.6, 3.6], 1.1, 0.8, ['#b88a94', '#e0b4bc', '#f8d8dc']);   // the near ear hangs, pink inside
+  dot(1.4, -0.6, '#ffcf4e'); dot(2.2, -0.6, ink); dot(1.4, -1.6, GOATFUR[0]);   // a yellow eye with its slit
+  dot(5.6, 1.4, '#d88a98'); dot(4.6, 3, '#8a4a58');
+  cap([-0.2, -3], [1.8, -3], 0.6, 0.6, ['#0e6a5a', '#18a888', '#5ae0b8']);   // a green ribbon at the root of the horns
+  dot(-5.4, -9, GOATGOLD[3]); dot(-5.4, -8, GOATGOLD[2]); dot(-8.6, -5.4, GOATGOLD[2]);   // little bells on the tips
+}
+function mkGoat(f) {
+  const p = PF.create(30, 36), hoof = ['#14101c', '#2e2838', '#5a5268'];
+  if (f >= 6) {   // the charge: bent forward, the skirt and the tail streaming behind; 10 the toss
+    const toss = f === 10, ph = (f - 6) / 4 * Math.PI * 2, s = toss ? 1.6 : Math.sin(ph) * 4, up = toss ? -1 : f % 2 ? -1 : 0, C = GOATDRESS;
+    PF.capsule(p, 6.4, 17.6 + up, 3, 15.4 + up, 1.3, 0.8, GOATFUR);   // the tail
+    for (const [k, L] of [[-1, GOATFUR.slice(0, 3)], [1, GOATFUR]]) { const x = 11 + k * s, lift = !toss && k * Math.cos(ph) > 0.4 ? 1.6 : 0; PF.capsule(p, 11 + k * 0.8, 23 + up, x, 28 - lift, 1.8, 1.3, L); PF.capsule(p, x, 28 - lift, x + 0.4, 30.4 - lift, 1.2, 1.2, L); PF.ellipse(p, x + 0.9, 31.6 - lift, 1.8, 1.1, hoof); }
+    PF.poly(p, [[15.6, 13 + up], [18, 16.4 + up], [14.6, 22 + up], [15.4, 26.4 + up], [5.4, 26 + up], [4, 23.6 + up], [9, 19 + up]], C, { vShade: 0.4, bias: 0.55 });
+    PF.line(p, 4.4, 24 + up, 15, 24.6 + up, GOATGOLD[2]); PF.line(p, 5, 25.4 + up, 15.2, 25.8 + up, C[0]); PF.line(p, 9.4, 19.4 + up, 14.8, 21.8 + up, GOATGOLD[1]);
+    PF.capsule(p, 14, 17 + up, toss ? 19.6 : 10, toss ? 14 : 20.4, 1.6, 1.2, GOATSHIRT); PF.ellipse(p, toss ? 20.4 : 9.2, toss ? 13.4 : 21, 1.2, 1.1, hoof); PF.px(p, toss ? 19 : 10.6, toss ? 15 : 20, '#e0364a');
+    PF.capsule(p, 15.6, 15 + up, 18, toss ? 11 : 15.6 + up, 2.2, 2, GOATFUR); PF.px(p, 16, 17.4 + up, GOATGOLD[2]); PF.px(p, 17, 18 + up, GOATGOLD[3]);   // the neck and its bell
+    goatHead(p, toss ? 18.6 : 19.4, toss ? 11 : 15.4 + up, toss ? -0.45 : 1.6);
+    return PF.outline(p);
+  }
+  const { walk, sw, b: b0, flow } = heroGait(f), b = b0 + 4, lo = b0 * 0.6 + 4;
+  PF.capsule(p, 8.6, 18 + b, 5.4 - flow * 0.6, 15.8 + b, 1.3, 0.8, GOATFUR);   // the tail
+  // the hind legs, their hooves
+  for (const [k, L] of [[-1, GOATFUR.slice(0, 3)], [1, GOATFUR]]) { const x = 12.6 + k * (1.7 + sw * 0.8), y = walk && k * sw > 1 ? -0.7 : 0; PF.capsule(p, x, 22 + lo - 1, x, 28 + y, 1.5, 1.3, L); PF.ellipse(p, x + 0.8, 30 + y, 2, 1.2, hoof); PF.px(p, Math.round(x + 1.4), Math.round(29.4 + y), hoof[2]); }
+  // the sarafan, its golden trim, the strap
+  PF.poly(p, [[10.2, 12 + b], [15.4, 12 + b], [15.8, 16 + b], [18 + flow * 0.5, 22.6 + lo - 1], [7.4 - flow * 0.6, 22.6 + lo - 1], [9.6, 16 + b]], GOATDRESS, { vShade: 0.4, bias: 0.55 });
+  PF.line(p, 7.8 - flow * 0.5, 20.6 + lo - 1, 17.4 + flow * 0.4, 20.6 + lo - 1, GOATGOLD[2]); PF.line(p, 7.6 - flow * 0.6, 22 + lo - 1, 17.8 + flow * 0.5, 22 + lo - 1, GOATDRESS[0]);
+  PF.line(p, 13.4, 16 + b, 13.8, 19.4 + b, GOATGOLD[1]); PF.line(p, 9.8, 15.4 + b, 15.8, 15.4 + b, GOATGOLD[2]); PF.px(p, 13, 15.4 + b, GOATGOLD[3]);
+  // the far arm, the near one with its white sleeve and red cuff; hooves for hands
+  PF.capsule(p, 10.6, 13.4 + b, 8.6 - sw * 0.4, 17.4 + b, 1.6, 1.3, GOATSHIRT.slice(0, 3)); PF.ellipse(p, 8.2 - sw * 0.4, 18.6 + b, 1.1, 1, hoof);
+  PF.capsule(p, 14.8, 13.4 + b, 16.4 + sw * 0.3, 16.8 + b, 1.7, 1.5, GOATSHIRT.slice(1)); PF.line(p, 15.6 + sw * 0.3, 17.4 + b, 17.4 + sw * 0.3, 16.8 + b, '#e0364a'); PF.ellipse(p, 17.6 + sw * 0.3, 18 + b, 1.2, 1.1, hoof);
+  PF.capsule(p, 12.8, 12 + b, 13.4, 9.4 + b, 2, 1.9, GOATFUR); PF.px(p, 14, 12.4 + b, '#e0364a'); PF.px(p, 14, 13.4 + b, GOATGOLD[2]); PF.px(p, 14.8, 13.4 + b, GOATGOLD[3]);   // the neck, a bell on a red thread
+  goatHead(p, 14, 7.6 + b, 0.05 + (f === 5 ? 0.06 : 0));
+  return PF.outline(p);
+}
 // his toy: a peasant and a bear, hammers in hand, an anvil between them, on two bars that slide. `mkClack` draws it `z` times as big, the bars at `q`: 1 the peasant has
 // struck and the bear's hammer is up, −1 the other way round. `clacktoy`: 5 places of the bars; `clackbig`: the same, for the blow itself
 const CLACKWOOD = ['#6a3c14', '#a86a28', '#d89c48', '#f8d488'];
@@ -3764,6 +3817,11 @@ const ICON_MAKERS = {
     for (let x = 1; x <= 13; x += 2) { PF.line(p, x, 7, x, 11, x === 1 || x === 13 ? '#c88a3c' : '#ffe2a0'); PF.px(p, x, 11, '#a8642a'); }
     PF.poly(p, [[0, 11], [15, 11], [15, 13], [12, 15.4], [3, 15.4], [0, 13]], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.6 });
     for (const [x, y, c] of [[4, 13, '#e0342c'], [7, 13, '#3a9a5c'], [10, 13, '#e0342c']]) PF.px(p, x, y, c);
+  },
+  iGoat: p => {   // Коза-дереза: two horns in a bow, the ribbon, a white forehead
+    PF.ellipse(p, 8, 12.4, 3.6, 3, GOATFUR); PF.px(p, 6, 12, '#0c0a12'); PF.px(p, 10, 12, '#0c0a12'); PF.px(p, 8, 14, '#d88a98');
+    for (const k of [-1, 1]) { PF.capsule(p, 8 + k * 1.8, 9.4, 8 + k * 4, 6.4, 1.3, 1.1, GOATHORN); PF.capsule(p, 8 + k * 4, 6.4, 8 + k * 5.4, 3, 1.1, 0.8, GOATHORN); PF.capsule(p, 8 + k * 5.4, 3, 8 + k * 3.6, 1, 0.8, 0.4, GOATHORN); PF.px(p, 8 + Math.round(k * 4), 7, GOATHORN[0]); PF.px(p, 8 + k * 5, 4, GOATHORN[0]); }
+    PF.line(p, 6, 10, 10, 10, '#18a888'); PF.px(p, 8, 10, '#5ae0b8');
   },
   iClack: p => {   // Игрушечник: a hammer over an anvil on two bars
     PF.line(p, 1, 12, 13, 12, '#f8d488'); PF.line(p, 1, 13, 13, 13, '#a86a28'); PF.line(p, 2, 15, 14, 15, '#d89c48'); PF.line(p, 2, 14, 14, 14, '#6a3c14');
@@ -10905,6 +10963,7 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  goat: { n: 11, make: mkGoat },   // Коза-дереза
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
   domino: { n: 90, make: mkDomino },   // Каменное домино and Хрустальное домино
   kubar: { n: 80, make: mkKubar }, kubarlie: { n: 8, make: mkKubarLie },   // Кубарь and Спящий кубарь
@@ -11271,7 +11330,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { toyman: [...R.skin, ...TOYHAIR, ...TOYBAST, ...R.leather, ...R.gold, '#0c0a12', '#8a94b0', '#d8dff0', '#ffffff', '#a8b2cc', '#e8edf8', '#0e1020', '#22263e', '#3c4262', '#5e6688', '#0a0c18', '#e08a7a', '#a84a44', '#ffe8d8'],
+const ALT_KEEP = { goat: [...GOATFUR, ...GOATHORN, ...GOATGOLD, ...GOATSHIRT, '#0c0a12', '#b88a94', '#e0b4bc', '#f8d8dc', '#d88a98', '#8a4a58', '#e0364a', '#14101c', '#2e2838', '#5a5268'],
+  toyman: [...R.skin, ...TOYHAIR, ...TOYBAST, ...R.leather, ...R.gold, '#0c0a12', '#8a94b0', '#d8dff0', '#ffffff', '#a8b2cc', '#e8edf8', '#0e1020', '#22263e', '#3c4262', '#5e6688', '#0a0c18', '#e08a7a', '#a84a44', '#ffe8d8'],
   zmeyka: [...R.skin, ...ZMEYHAIR, ...ZMEYSLEEVE, ...R.gold, '#0c0a12', '#3a1608', '#18b070', '#083a28', '#d8606a', '#f4a894', '#8affd0', '#e8364a', '#c4242e'],
   teller: [...R.skin, ...TELLSHAWL, ...TELLAPRON, ...TELLBOOT, ...R.gold, '#0c0a12', '#d8f2ff', '#ffd45a', '#8a3038', '#e88a80'],
   gusliar: [...R.skin, ...GUSLHAIR, ...GUSLSHIRT, ...GUSLBAST, ...R.gold, '#0c0a12'],

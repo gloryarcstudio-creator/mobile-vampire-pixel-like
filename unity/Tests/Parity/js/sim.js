@@ -63,6 +63,16 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const C = s.comb, b = C.id % 3 === 1 ? C.bs[0] : null, x = (b ? b.x : C.x) - h.x, y = (b ? b.y : C.y) - h.y, d = Math.hypot(x, y);
     if ((b || C.id % 3 === 2) && d < 120) return d > 4 ? { x: x / d, y: y / d } : { x: 0, y: 0 };
   }
+  if (s.stats.goat > 0 && s.goat && !h.fly) {   // Коза-дереза: she keeps to her way while she takes her run, short and long by turns, then goes for the nearest foe before her; stands still for 0.8 s of every 29
+    const G = s.goat, l = Math.hypot(G.ux, G.uy);
+    if (s.t % 29 < 0.8) return { x: 0, y: 0 };
+    if (l > 0.3 && s.t % 11 > 1.5) {
+      let b = null, bd = 70;
+      if (G.rest <= 0 && G.run >= [30, 50, 80][s.goatN % 3]) for (const e of s.enemies) { if (e.dead || e.under || e.prop) continue; const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (d < bd && (x * G.ux + y * G.uy) / d / l > 0.35) { bd = d; b = { x: x / d, y: y / d }; } }
+      if (b) return b;
+      if (s.t % 7 > 3) return { x: G.ux / l, y: G.uy / l };
+    }
+  }
   if (s.stats.clack > 0 && s.clack && !h.fly) {   // Игрушечник: he turns back when foes are about him, after short runs and long ones, and stands still for 1 s of every 25
     const C = s.clack, l = Math.hypot(C.ux, C.uy);
     if (s.t % 25 < 1) return { x: 0, y: 0 };

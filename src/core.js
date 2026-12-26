@@ -119,6 +119,7 @@ function createGame(seed, opts = {}) {
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
+    goat: null, goatN: 0, goatFull: 0, goatBig: 0, goatBowl: 0, goatBest: 0, goatKills: 0, goatShots: 0, goatParry: 0, goatTop: 0, goatTopHits: 0,   // Коза-дереза: her run, butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
     clack: null, clackN: 0, clackFull: 0, clackHits: 0, clackKills: 0, clackBest: 0, clackTops: 0, clackShots: 0,   // Игрушечник: his toy, its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
@@ -652,6 +653,7 @@ function stepGame(s, dt, input) {
   if (s.stats.yawn > 0) yawnSystem(s, dt);   // Сон-трава
   if (s.stats.gild > 0 || s.gild || s.gildQ.length) gildSystem(s, dt);   // Змеёвка
   if (s.stats.clack > 0) clackSystem(s, dt);   // Игрушечник
+  if (s.stats.goat > 0) goatSystem(s, dt);   // Коза-дереза
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
@@ -10669,6 +10671,7 @@ function lassoFly(s, o, dt) {
   const L = o.lasso;
   if (o.flash > 0) o.flash -= dt;
   L.t += dt;
+  if (L.ph === 'butt') { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
   if (L.ph === 'pull') {
     if (L.t < L.pull) return;
     if (L.spin > 0) {   // Табунщик: round himself first, one way or the other
@@ -12669,6 +12672,113 @@ function clackBlow(s, K, C) {   // false: nobody about, the bars stay drawn
   s.events.push((C.side ? 'clackbear' : 'clackman') + (k >= 1 ? 2 : k > 0.45 ? 1 : 0));
   C.side = 1 - C.side; C.rest = K.rest; C.at = s.t; C.safe = s.t + K.guard[0] + (K.guard[1] - K.guard[0]) * k; h.iframes = Math.max(h.iframes, C.safe - s.t);
   return true;
+}
+
+// Коза-дереза: s.goat {run how far she has run since the last sharp turn or butt, ux, uy where she is heading (smoothed), x, y where she was a step ago, rest s
+// till she can butt again, idle s she has been standing, at s.t of the last butt, safe till when nobody can hurt her after it, row butts in a row, hoof s till
+// the last beat of her stamping}. The foe she has tossed is held in `e.lasso` like one in a noose, so nothing else touches it: ph 'butt', {t, air s of flight, x0, y0,
+// x1, y1 from where to where, ux, uy the way, dmg, hit ids of those it has knocked aside}
+const goatLight = o => !o.elite && !o.boss && edible(o) && !o.hurl && !o.lasso && !(o.trapT > 0) && lassoKind(ENEMIES[o.type]);   // a boar on the charge too
+const goatFair = e => swordFair(e) && !e.prop && !e.illusion && e.state !== 'hide' && e.state !== 'sky';
+function goatSystem(s, dt) {
+  const K = CONFIG.hero.goat, h = s.hero, G = s.goat || (s.goat = { run: 0, ux: 0, uy: 0, x: h.x, y: h.y, rest: 0, idle: 0, at: -9, safe: -9, row: 0, hoof: 0 }), d = Math.hypot(h.x - G.x, h.y - G.y);
+  G.x = h.x; G.y = h.y;
+  if (G.rest > 0) G.rest -= dt;
+  if (h.hurt > 0 || s.t - G.at > K.lull) G.row = 0;
+  if (G.hoof > 0 && (G.hoof -= dt) <= 0) { G.hoof = 0; goatStamp(s, K); }
+  if (clackBusy(s)) { G.run = G.ux = G.uy = 0; return; }
+  if (!h.moving && !(h.dashT > 0)) { if ((G.idle += dt) > K.keep) G.run = G.ux = G.uy = 0; return; }
+  G.idle = 0;
+  const l = Math.hypot(G.ux, G.uy), hl = Math.hypot(h.dirX, h.dirY) || 1, hx = h.dirX / hl, hy = h.dirY / hl;
+  if (l > 0.3 && (hx * G.ux + hy * G.uy) / l < K.turn) { G.run *= 1 - K.lose; G.ux = hx; G.uy = hy; return; }   // a sharp turn
+  const was = G.run, u = Math.min(1, dt / K.ease);
+  G.run = Math.min(K.most, was + d); G.ux += (hx - G.ux) * u; G.uy += (hy - G.uy) * u;
+  if (was < K.least && G.run >= K.least) s.events.push('goatset');
+  if (was < K.most && G.run >= K.most) s.events.push('goatfull');
+  if (G.run >= K.least && !(G.rest > 0)) { goatParry(s, K, G); goatButt(s, K, G); }
+}
+function goatParry(s, K, G) {   // her horns are down: shots from before her break on them
+  const h = s.hero, l = Math.hypot(G.ux, G.uy) || 1, wx = G.ux / l, wy = G.uy / l;
+  for (const z of s.hazards) if (flyingShot(z)) { const x = z.x - h.x, y = z.y - h.y, d = Math.hypot(x, y); if (d < h.r + z.r + K.parry && x * wx + y * wy > 0.2 * d) { goatShot(s, z, wx, wy); s.goatParry++; } }
+}
+function goatButt(s, K, G) {
+  const h = s.hero, l = Math.hypot(G.ux, G.uy) || 1, wx = G.ux / l, wy = G.uy / l; let o = null, bd = K.reach;
+  forEnemiesNear(s, h.x, h.y, h.r + K.reach + 24, e => {
+    if (!goatFair(e)) return;
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y), gap = d - e.r - h.r;
+    if (gap < bd && x * wx + y * wy > K.cone * d) { bd = gap; o = e; }
+  });
+  if (!o) return;
+  const k = (G.run - K.least) / (K.most - K.least), dmg = (K.dmg[0] + (K.dmg[1] - K.dmg[0]) * k) * (1 + K.grow * s.t / 60), fly = goatLight(o), src = s.dmgSrc, k0 = s.kills;
+  let ux = wx, uy = wy;
+  if (fly) {   // tossed: a little aside of her way if more of them stand there
+    let D = 0, best = -1;
+    for (const a of [0, 0.16, -0.16, 0.32, -0.32]) {
+      const vx = wx * Math.cos(a) - wy * Math.sin(a), vy = wx * Math.sin(a) + wy * Math.cos(a);
+      const edge = (p, v, w) => Math.abs(v) < 0.01 ? 1e9 : (w - p * Math.sign(v)) / Math.abs(v);   // …and in sight
+      const far = Math.max(40, Math.min(K.fly[0] + (K.fly[1] - K.fly[0]) * k, edge(o.x - h.x, vx, s.view.w / 2 - K.edge), edge(o.y - h.y, vy, s.view.h / 2 - K.edge)));
+      let n = 0;
+      for (const m of s.enemies) if (m !== o && goatFair(m)) { const x = m.x - o.x, y = m.y - o.y, f = x * vx + y * vy; if (f > 0 && f < far && Math.abs(x * vy - y * vx) < o.r + m.r + K.pad) n++; }
+      if (n > best) { best = n; ux = vx; uy = vy; D = far; }
+    }
+    o.lasso = { ph: 'butt', t: 0, air: D / K.v, x0: o.x, y0: o.y, x1: o.x + ux * D, y1: o.y + uy * D, ux, uy, dmg, hit: [], seed: s.goatN % 64 };
+    o.under = true; o.kbx = o.kby = 0; o.slowT = 0; o.state = null;
+  } else {   // too heavy: it staggers, those behind it are shoved
+    const L = [];
+    forEnemiesNear(s, o.x, o.y, K.near + 20, m => { const x = m.x - o.x, y = m.y - o.y; if (m !== o && goatFair(m) && Math.hypot(x, y) < o.r + K.near + m.r && x * wx + y * wy > 0) L.push(m); });
+    s.dmgSrc = null;
+    for (const m of L) { const x = m.x - o.x, y = m.y - o.y, d = Math.hypot(x, y) || 1; if (!m.boss) m.luchT = Math.max(m.luchT || 0, K.daze * (m.elite ? 0.5 : 1)); damageEnemy(s, m, dmg * K.share, x / d, y / d, K.side); }
+    if (!o.boss) o.luchT = Math.max(o.luchT || 0, K.daze * (o.elite ? 0.5 : 1));
+    o.slowT = Math.max(o.slowT || 0, K.stagger); o.slowBy = 'goat';
+    damageEnemy(s, o, dmg * K.big, wx, wy, K.kb);
+    s.dmgSrc = src; s.goatBig++; s.goatBowl += L.length; s.goatKills += s.kills - k0;
+  }
+  const safe = K.guard[0] + (K.guard[1] - K.guard[0]) * k;
+  G.run = 0; G.rest = K.rest; G.at = s.t; G.safe = s.t + safe; G.row++; s.goatN++; if (k >= 1) s.goatFull++;
+  addFx(s, { type: 'goatbutt', x: o.x - ux * o.r * 0.6, y: o.y - uy * o.r * 0.6, nx: ux, ny: uy, k, n: fly ? 0 : 1, t: 0, life: 0.36 });
+  s.events.push(fly ? k >= 1 ? 'goatbutt1' : 'goatbutt0' : 'goatbig');
+  if (G.row >= K.row) { G.row = 0; G.hoof = K.stomp.wait; G.safe = Math.max(G.safe, s.t + K.stomp.wait + 0.1); s.events.push('goattop'); }
+  h.iframes = Math.max(h.iframes, G.safe - s.t);
+}
+function goatFly(s, o, L) {
+  const K = CONFIG.hero.goat, k = Math.min(1, L.t / L.air), src = s.dmgSrc, k0 = s.kills;
+  o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
+  s.dmgSrc = null;
+  forEnemiesNear(s, o.x, o.y, o.r + K.pad + 24, m => {
+    if (m === o || !goatFair(m) || L.hit.includes(m.id)) return;
+    const x = m.x - o.x, y = m.y - o.y;
+    if (Math.hypot(x, y) >= o.r + m.r + K.pad) return;
+    const side = y * L.ux - x * L.uy >= 0 ? 1 : -1;
+    L.hit.push(m.id); s.goatBowl++;
+    if (!m.boss) m.luchT = Math.max(m.luchT || 0, K.daze * (m.elite ? 0.5 : 1));
+    damageEnemy(s, m, L.dmg * K.share, L.ux * 0.5 - L.uy * side * 0.85, L.uy * 0.5 + L.ux * side * 0.85, K.side);
+    addFx(s, { type: 'goatbowl', x: m.x - x * 0.4, y: m.y - y * 0.4, nx: -L.uy * side, ny: L.ux * side, k: L.hit.length % 5, t: 0, life: 0.32 });
+    s.events.push('goatbowl' + Math.min(4, L.hit.length - 1));
+  });
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - o.x, z.y - o.y) < o.r + z.r + K.pad) goatShot(s, z, L.ux, L.uy);
+  if (k >= 1) {
+    o.lasso = null; o.under = false; o.dazeT = Math.max(o.dazeT || 0, K.daze); s.goatBest = Math.max(s.goatBest, L.hit.length);
+    damageEnemy(s, o, L.dmg, L.ux, L.uy, 30);
+    addFx(s, { type: 'goatland', x: L.x1, y: L.y1, r: o.r, t: 0, life: 0.4 });
+    s.events.push('goatland');
+  }
+  s.dmgSrc = src; s.goatKills += s.kills - k0;
+}
+function goatShot(s, z, tx, ty) { z.dead = true; s.goatShots++; addFx(s, { type: 'goatshot', x: z.x, y: z.y, tx, ty, t: 0, life: 0.4 }); s.events.push('blowoff'); }
+function goatStamp(s, K) {
+  const h = s.hero, P = K.stomp, R = P.r * s.stats.area, dmg = P.dmg * (1 + K.grow * s.t / 60), L = [], src = s.dmgSrc, k0 = s.kills;
+  forEnemiesNear(s, h.x, h.y, R + 20, e => { if (goatFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < R + e.r) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) {
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1;
+    if (!e.boss) e.luchT = Math.max(e.luchT || 0, P.daze * (e.elite ? 0.5 : 1));
+    damageEnemy(s, e, dmg, x / d, y / d, P.kb);
+  }
+  s.dmgSrc = src;
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < R + z.r) goatShot(s, z, z.x - h.x, z.y - h.y);
+  s.goatTop++; s.goatTopHits += L.length; s.goatKills += s.kills - k0;
+  addFx(s, { type: 'goatstamp', x: h.x, y: h.y, r: R, t: 0, life: 0.6 });
+  s.events.push('goatstamp');
 }
 
 // Змеёвка: s.gild, the little snake she is now {t s since she turned, n foes gilded, x0, y0 where, way the last points of her way, x, y, x, y…}; s.gildT
@@ -17006,6 +17116,7 @@ function loadRun(json) {
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
   s.yawnT = s.yawnT ?? CONFIG.hero.yawn.first; s.yawnSnd = s.yawnSnd ?? -9; s.napSnd = s.napSnd ?? -9; s.dreamAt = s.dreamAt ?? -9; for (const k of ['yawnW', 'yawnLeft', 'yawnRow', 'yawnF', 'yawnBest', 'napHits', 'napFelled', 'dreamN', 'dreams', 'dreamSaved']) s[k] = s[k] || 0;   // before Сон-трава (C330)
   s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
+  s.goat = s.goat || null; for (const k of ['goatN', 'goatFull', 'goatBig', 'goatBowl', 'goatBest', 'goatKills', 'goatShots', 'goatParry', 'goatTop', 'goatTopHits']) s[k] = s[k] || 0;   // before Коза-дереза (C347)
   s.clack = s.clack || null; for (const k of ['clackN', 'clackFull', 'clackHits', 'clackKills', 'clackBest', 'clackTops', 'clackShots']) s[k] = s[k] || 0;   // before Игрушечник (C338)
   s.gild = s.gild || null; s.gildQ = s.gildQ || []; s.gildT = s.gildT ?? CONFIG.hero.gild.first; s.gildSnd = s.gildSnd ?? -9; for (const k of ['gildN', 'gildG', 'gildBest', 'gildBroke', 'gildHit', 'gildKills', 'gildFed', 'gildMend', 'gildNear']) s[k] = s[k] || 0;   // before Змеёвка (C329)
   s.tale = s.tale || null; for (const k of ['taleN', 'taleBites', 'taleBit', 'taleBest', 'taleBlown', 'taleLured', 'taleBonk', 'taleKills']) s[k] = s[k] || 0;   // before Сказочница (C320)

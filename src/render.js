@@ -1707,6 +1707,99 @@ function createRenderer(canvas) {
     spr('combfly', dir > 0 ? 7 : 1, x, y, false);
     if (q < 0.25) { l.fillStyle = '#fffbe0'; l.fillRect(Math.round(x - 6 + q * 48), Math.round(y - 3 - q * 8 * dir), 2, 2); }
   }
+  // Коза-дереза (goatSystem in core.js). `goatPose`: her frame while her horns are down (6–9), at the toss (10) and as she stamps, −1 as any hero; `goatGround`: the
+  // way before her while the horns are down, dust from under her hooves, the prints and cracks of her stamping; `goatAir`: the tossed foe over the crowd, the
+  // blows; `goatBells`: the bells over her head, one for each butt in a row
+  function goatPose(s) {
+    const G = s.goat, h = s.hero; if (!G || h.fly) return -1;
+    if (s.t - G.at < 0.2) return 10;
+    if (G.hoof > 0) return Math.floor(s.t * 17) % 4;
+    return goatDown(s) ? 6 + Math.floor(s.t * 13) % 4 : -1;
+  }
+  const goatDown = s => s.goat.run >= CONFIG.hero.goat.least && !(s.goat.rest > 0) && s.hero.moving;
+  function goatGround(s, X, Y) {
+    const G = s.goat, K = CONFIG.hero.goat, h = s.hero, x = X(h.x), y = Y(h.y) + 11;
+    if (!s.over && !h.fly && goatDown(s)) {
+      const k = (G.run - K.least) / (K.most - K.least), g = Math.hypot(G.ux, G.uy) || 1, ux = G.ux / g, uy = G.uy / g, n = 3 + Math.floor(k * 4 + 1e-6);
+      for (let i = 0; i < n; i++) {   // arrowheads on the ground the way the foe will fly, more of them the longer her run
+        const q = (s.t * 2.6 + i / n) % 1, d = 24 + (i + (s.t * 5) % 1) * 11, a = Math.min(1, (n - i - (s.t * 5) % 1) / 1.5, (i + (s.t * 5) % 1) / 0.6) * (0.5 + 0.3 * k);
+        if (a <= 0) continue;
+        for (let j = -5; j <= 5; j++) { const b = d - Math.abs(j) * 1.1, u = x + ux * b - uy * j, v = y - 6 + (uy * b + ux * j) * 0.9; l.globalAlpha = a * 0.6; l.fillStyle = '#5a1030'; l.fillRect(Math.round(u) - 2, Math.round(v), 4, 4); l.globalAlpha = a; l.fillStyle = q < 0.25 ? '#ffffff' : k >= 1 ? '#ffe27a' : '#ff9ab8'; l.fillRect(Math.round(u) - 1, Math.round(v), 3, 2); }
+      }
+      for (let i = 0; i < 6; i++) { const q = (s.t * 2.4 + i / 6) % 1, z = hash(i, Math.floor(s.t * 2.4 + i / 6)); l.globalAlpha = 0.55 * (1 - q); pxEllipse(l, x - ux * (6 + q * 22) + (z - 0.5) * 8, y - uy * (6 + q * 22) * 0.9 - q * 7, 1.5 + q * 3.5, 1.2 + q * 2.6, i % 2 ? '#e8d8b8' : '#b8a488'); }
+      l.globalAlpha = 1;
+    }
+    for (const f of s.fx) if (f.type === 'goatstamp') {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), u = X(f.x), v = Y(f.y) + 9, r = f.r * PPU;
+      l.globalAlpha = 1 - q * q;
+      for (let i = 0; i < 8; i++) { let a = i / 8 * Math.PI * 2 + hash(i, 9), d = 5; for (let j = 0; j < 8; j++) { l.fillStyle = j < 3 ? '#1c0c10' : '#3a1c18'; l.fillRect(Math.round(u + Math.cos(a) * d) - (j < 3 ? 1 : 0), Math.round(v + Math.sin(a) * d * 0.82), j < 3 ? 3 : 2, 2); a += (hash(i, j + 2) - 0.5) * 0.55; d += r * 0.1 * Math.min(1, e * 2); } }
+      for (let i = 0; i < 14; i++) { const a = i * 2.39996, d = r * (0.25 + 0.65 * Math.sqrt((i + 0.5) / 14)), px = Math.round(u + Math.cos(a) * d), py = Math.round(v + Math.sin(a) * d * 0.82); if (d > r * e) continue; l.globalAlpha = 0.75 * (1 - q); l.fillStyle = '#2a1420'; l.fillRect(px - 3, py - 1, 2, 4); l.fillRect(px + 1, py - 1, 2, 4); l.fillStyle = '#ffd27a'; l.fillRect(px - 3, py - 2, 2, 1); l.fillRect(px + 1, py - 2, 2, 1); }   // cloven prints
+      l.globalAlpha = 1;
+    } else if (f.type === 'goatland') {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), u = X(f.x), v = Y(f.y) + 6;
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, d = (5 + f.r) * PPU * 0.9 * e; l.globalAlpha = 0.7 * (1 - q); pxEllipse(l, u + Math.cos(a) * d, v + Math.sin(a) * d * 0.7 - q * 4, 2 + 2.5 * e, 1.6 + 2 * e, i % 2 ? '#f0e2c4' : '#c4ae88'); }
+      l.globalAlpha = 1;
+    }
+  }
+  function goatAir(s, X, Y) {
+    for (const e of s.enemies) {
+      const L = e.lasso;
+      if (!L || e.dead || L.ph !== 'butt') continue;
+      const k = Math.min(1, L.t / L.air), lift = q => GOAT_PEAK * 4 * q * (1 - q), x = X(e.x), y = Y(e.y) - lassoLift(e), es = SP[ENEMIES[e.type].sprite][0], w = es.w / 2;
+      l.globalCompositeOperation = 'lighter'; glow(x, y, w + 13, 'rgba(255,196,120,A)', 0.6); l.globalCompositeOperation = 'source-over';
+      for (let j = 9; j >= 1; j--) {   // three streaks of air behind it
+        const q = k - j * 0.045; if (q <= 0) continue;
+        const px = X(L.x0 + (L.x1 - L.x0) * q), py = Y(L.y0 + (L.y1 - L.y0) * q) - lift(q);
+        l.globalAlpha = 0.95 - j * 0.09;
+        for (const m of [-1, 0, 1]) { const z = j > 5 ? 2 : j > 2 ? 3 : 4; l.fillStyle = m ? '#ff9ab8' : '#fff2c0'; l.fillRect(Math.round(px - L.uy * m * w * 0.8) - 1, Math.round(py + L.ux * m * w * 0.8) - 1, z, z); }
+      }
+      l.globalAlpha = 1;
+      const im = Math.floor(L.t * 14) % 2 ? es.f : es.n, a = Math.floor(L.t * 16) * Math.PI / 2 * (L.ux < 0 ? -1 : 1);   // head over heels
+      l.save(); l.translate(Math.round(x), Math.round(y)); l.rotate(a); l.drawImage(im, -Math.floor(es.w / 2), -Math.floor(es.h / 2)); l.restore();
+    }
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q);
+      if (f.type === 'goatbutt') {   // a star where the horns struck, chips fly the way of the foe
+        const x = X(f.x), y = Y(f.y) - 2, R = (f.n ? 17 : 13) + 5 * f.k, a0 = Math.atan2(f.ny, f.nx);
+        l.globalCompositeOperation = 'lighter'; glow(x, y, R * 1.7, 'rgba(255,190,110,A)', 0.7 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        const m = Math.round(R * (q < 0.25 ? 1 : 1 - (q - 0.25) / 0.75));
+        for (let i = 0; i < 8; i++) { const a = a0 + i * Math.PI / 4, n = i % 2 ? m * 0.55 : i % 4 ? m * 0.8 : m; for (let j = 0; j < n; j += 1.5) { l.fillStyle = j < n * 0.4 ? '#ffffff' : j < n * 0.75 ? '#ffe27a' : '#ff7a4a'; const z = j < n * 0.4 ? 3 : 2; l.fillRect(Math.round(x + Math.cos(a) * j) - 1, Math.round(y + Math.sin(a) * j) - 1, z, z); } }
+        l.globalAlpha = 1 - q;
+        for (let i = 0; i < 9; i++) { const a = a0 + (hash(i, 6) - 0.5) * 1.5, d = (10 + 26 * hash(i, 2) + 14 * f.k) * e; l.fillStyle = i % 3 ? '#fff2c0' : '#ff9ab8'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d + q * q * 9), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'goatbowl') {   // knocked aside: a small star, two lines the way it went
+        const x = X(f.x) + f.nx * 9 * e, y = Y(f.y) - 4 + f.ny * 9 * e, m = Math.round(7 * (1 - q));
+        l.fillStyle = '#5a1030'; l.fillRect(Math.round(x) - m - 1, Math.round(y) - 1, m * 2 + 3, 3); l.fillRect(Math.round(x) - 1, Math.round(y) - m - 1, 3, m * 2 + 3);
+        l.fillStyle = f.k % 2 ? '#ffe27a' : '#ffffff'; l.fillRect(Math.round(x) - m, Math.round(y), m * 2 + 1, 1); l.fillRect(Math.round(x), Math.round(y) - m, 1, m * 2 + 1); l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+      } else if (f.type === 'goatshot') shotBits(f, X, Y);
+      else if (f.type === 'goatstamp') {   // the ring runs out from her, clods fly up
+        const x = X(f.x), y = Y(f.y) + 7, r = f.r * PPU;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, 16 + r * e * 0.7, 'rgba(255,140,170,A)', 0.5 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - q;
+        for (const [m, c, w] of [[0, '#ffffff', 2], [-4, '#ff9ab8', 3], [-9, '#b0245e', 2]]) if (r * e + m > 2) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r * e + m, (r * e + m) * 0.82, 0, 0, Math.PI * 2); l.stroke(); }
+        for (let i = 0; i < 16; i++) { const a = i * 2.39996, d = r * (0.3 + 0.7 * hash(i, 3)) * e, u = Math.round(x + Math.cos(a) * d), v = Math.round(y + Math.sin(a) * d * 0.82 - Math.sin(Math.min(1, q * 1.3) * Math.PI) * (8 + 12 * hash(i, 5))); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = '#2a1810'; l.fillRect(u - 1, v, 4, 3); l.fillStyle = i % 3 ? '#8a6040' : '#6a9a48'; l.fillRect(u, v - 1, 3, 2); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
+  function goatBells(s, X, Y) {
+    const G = s.goat, K = CONFIG.hero.goat, h = s.hero; if (!G || h.fly) return;
+    const x = Math.round(X(h.x)), y = Math.round(Y(h.y)) - 26, down = goatDown(s), n = G.hoof > 0 ? K.row : G.row, left = K.lull - (s.t - G.at);
+    if (s.t < G.safe) {   // nobody can hurt her yet: sparks of the blow run round her
+      const z = Math.min(1, (G.safe - s.t) / 0.25);
+      for (let i = 0; i < 10; i++) for (let j = 0; j < 4; j++) { const a = i / 10 * Math.PI * 2 + s.t * 7 - j * 0.12; l.globalAlpha = z * (1 - j * 0.23); l.fillStyle = j ? i % 2 ? '#ff7aa8' : '#ffe08a' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * 19) - 1, Math.round(y + 27 + Math.sin(a) * 17) - 1, j ? 2 : 3, j ? 2 : 3); }
+      l.globalAlpha = 1;
+    }
+    if (down && G.run >= K.most) { l.globalCompositeOperation = 'lighter'; glow(x + (h.facing < 0 ? -12 : 12), y + 21, 13, 'rgba(255,214,120,A)', 0.42 + 0.14 * Math.sin(s.t * 16)); l.globalCompositeOperation = 'source-over'; }
+    if (!n && !down) return;
+    if (n && left < 2 && Math.floor(s.t * 8) % 2) return;   // it is about to be forgotten
+    for (let i = 0; i < K.row; i++) {
+      const on = i < n, u = x - 8 + i * 7, v = y + (on && (down || G.hoof > 0) ? Math.round(Math.sin(s.t * 22 + i * 2)) : 0);
+      l.fillStyle = '#1c0c18'; l.fillRect(u - 1, v - 1, 5, 5); l.fillRect(u - 2, v + 1, 7, 4);
+      l.fillStyle = on ? '#ffcf4e' : '#5a4a5e'; l.fillRect(u, v, 3, 2); l.fillRect(u - 1, v + 2, 5, 2);
+      l.fillStyle = on ? '#fff6c8' : '#7e6c80'; l.fillRect(u, v, 1, 3); l.fillStyle = on ? '#b0245e' : '#2e2434'; l.fillRect(u + 1, v + 4, 1, 1);
+    }
+  }
   // Игрушечник (clackSystem in core.js). `clackToy`: the peasant and the bear over his head, whose hammer is up strikes next; the five pegs in the lower bar light up
   // as he runs; at a blow the toy swells for a moment. `clackGround`: the ground cracks or smokes under the blow; `clackFx`: the shock and the shavings that fly
   function clackToy(s, X, Y) {
@@ -1747,13 +1840,14 @@ function createRenderer(canvas) {
       l.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4;   // shavings
       for (let i = 0; i < 8 + Math.round(f.k * 8); i++) { const a = i * 2.39996, d = (8 + R * 0.7 * hash(i, 4)) * e, u = Math.round(x + Math.cos(a) * d), v = Math.round(y - 10 + Math.sin(a) * d * 0.7 - Math.sin(q * Math.PI) * 14 * hash(i, 6) + q * 10), z = (Math.floor(q * 10) + i) % 3; l.fillStyle = '#8a5a24'; l.fillRect(u, v + 1, 3, 1); l.fillStyle = i % 2 ? '#fbe2a4' : '#e8b868'; l.fillRect(u + (z === 1 ? 1 : 0), v, z === 2 ? 1 : 3, 1); l.fillRect(u + (z ? 2 : 0), v - 1, 1, 1); }
       l.globalAlpha = 1;
-    } else if (f.type === 'clackshot') {   // a shot knocked to pieces: a flash, the bits fly on away from him
-      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y), d = Math.hypot(f.tx, f.ty) || 1, n = Math.round(9 * (1 - q * 2));
-      if (n > 0) { l.fillStyle = '#ffe27a'; l.fillRect(Math.round(x) - n, Math.round(y) - 1, n * 2 + 2, 3); l.fillRect(Math.round(x) - 1, Math.round(y) - n, 3, n * 2 + 2); l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - n + 2, Math.round(y), Math.max(1, n * 2 - 2), 1); l.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5); }
-      l.globalAlpha = Math.min(1, (1 - q) * 2);
-      for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.tx, m = 13 * e; l.fillStyle = i % 2 ? '#ff7ab8' : '#fff0c4'; l.fillRect(Math.round(x + Math.cos(a) * m + f.tx / d * 14 * e), Math.round(y + Math.sin(a) * m + f.ty / d * 14 * e + q * q * 8), 2, 2); }
-      l.globalAlpha = 1;
-    }
+    } else if (f.type === 'clackshot') shotBits(f, X, Y);
+  }
+  function shotBits(f, X, Y) {   // a shot knocked to pieces: a flash, the bits fly on away from the hero
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y), d = Math.hypot(f.tx, f.ty) || 1, n = Math.round(9 * (1 - q * 2));
+    if (n > 0) { l.fillStyle = '#ffe27a'; l.fillRect(Math.round(x) - n, Math.round(y) - 1, n * 2 + 2, 3); l.fillRect(Math.round(x) - 1, Math.round(y) - n, 3, n * 2 + 2); l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - n + 2, Math.round(y), Math.max(1, n * 2 - 2), 1); l.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5); }
+    l.globalAlpha = Math.min(1, (1 - q) * 2);
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.tx, m = 13 * e; l.fillStyle = i % 2 ? '#ff7ab8' : '#fff0c4'; l.fillRect(Math.round(x + Math.cos(a) * m + f.tx / d * 14 * e), Math.round(y + Math.sin(a) * m + f.ty / d * 14 * e + q * q * 8), 2, 2); }
+    l.globalAlpha = 1;
   }
   // Каменное домино (dominoAct in core.js). `dominoSlab`: one slab, standing, turning, falling or getting up; `dominoGround`: the fallen ones, the shadows of
   // the rest, the way to the first slab when the ring can be closed, the dust they throw up; `dominoFx`: chips, splinters, the blow of the far end, the flash of a closed ring and the heave after it
@@ -2610,8 +2704,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], coil: ['#ffe48a', '#d09a2c'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
-  const SLOW_RING = { dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
+  const SLOW_SPECKS = { goat: ['#ffe27a', '#ff9ab8'], dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], coil: ['#ffe48a', '#d09a2c'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_RING = { goat: 'rgba(255,170,190,0.36)', dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
       const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
@@ -2804,9 +2898,10 @@ function createRenderer(canvas) {
     return Math.round(k * 9 + Math.sin(B.ht * 4 + B.seed) * 1.5 * k);
   }
   // Аркан: a roped foe stands caught while the rope flies out, then goes up over the crowd tumbling (`LASSO_PEAK` at the top)
-  const LASSO_PEAK = 30, SPIN_LIFT = 8, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
+  const GOAT_PEAK = 13, LASSO_PEAK = 30, SPIN_LIFT = 8, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
   function lassoLift(a) {
     const L = a.lasso;
+    if (L.ph === 'butt') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
     if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
     const k = Math.min(1, L.t / L.air);
@@ -2839,7 +2934,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead) continue;
+      if (!L || e.dead || L.ph === 'butt') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -9257,6 +9352,7 @@ function createRenderer(canvas) {
     if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
     if (s.domLaid > 0 && !s.over) dominoGround(s, X, Y);   // Каменное домино
     if (s.clackN) clackGround(s, X, Y);   // Игрушечник
+    if (s.goat) goatGround(s, X, Y);   // Коза-дереза
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
@@ -10315,7 +10411,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -10328,7 +10424,8 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
-        const fr = h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
+        const pose = s.goat && !sail && !aloft && !onRug ? goatPose(s) : -1;   // Коза-дереза
+        const fr = pose >= 0 ? pose : h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
         if (!sail && !aloft) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
@@ -11112,6 +11209,7 @@ function createRenderer(canvas) {
         if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
         continue;
       }
+      if (a.lasso && a.lasso.ph === 'butt') continue;   // tossed by Коза-дереза: drawn over the crowd (goatAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
         rollFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x);
@@ -12034,8 +12132,10 @@ function createRenderer(canvas) {
     if (s.kubarN && !s.over && !(s.shaft && s.shaft.ride)) kubarFore(s, X, Y);   // Кубарь
     if (s.domLaid > 0 && !s.over && !(s.shaft && s.shaft.ride)) dominoFx(s, X, Y);   // Каменное домино
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
+    if (s.goatN) goatAir(s, X, Y);   // Коза-дереза
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
+    if (s.stats.goat > 0 && !s.over && !(s.shaft && s.shaft.ride)) goatBells(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     for (const k of s.laps) lapAir(s, k, X, Y);   // Элита с лаптой

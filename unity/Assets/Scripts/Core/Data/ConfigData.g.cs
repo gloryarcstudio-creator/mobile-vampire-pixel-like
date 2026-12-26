@@ -271,6 +271,36 @@ namespace Twilight.Core
                         man = new CfgHeroClackMan { r = new double[] { 24.0, 42.0 }, dmg = new double[] { 14.0, 46.0 }, kb = 70.0, daze = 0.0 },
                         bear = new CfgHeroClackBear { r = new double[] { 34.0, 60.0 }, dmg = new double[] { 6.0, 18.0 }, kb = 190.0, daze = 0.9 },
                     },
+                    goat = new CfgHeroGoat
+                    {
+                        least = 28.0,
+                        most = 80.0,
+                        turn = 0.2,
+                        lose = 0.6,
+                        ease = 0.25,
+                        keep = 0.4,
+                        rest = 1.2,
+                        reach = 13.0,
+                        cone = 0.35,
+                        parry = 14.0,
+                        dmg = new double[] { 24.0, 48.0 },
+                        grow = 0.15,
+                        big = 1.8,
+                        near = 30.0,
+                        fly = new double[] { 70.0, 115.0 },
+                        v = 290.0,
+                        edge = 12.0,
+                        pad = 4.0,
+                        share = 0.65,
+                        side = 130.0,
+                        daze = 0.9,
+                        kb = 150.0,
+                        stagger = 1.2,
+                        guard = new double[] { 0.4, 0.75 },
+                        row = 3.0,
+                        lull = 9.0,
+                        stomp = new CfgHeroGoatStomp { wait = 0.36, r = 62.0, dmg = 14.0, kb = 70.0, daze = 1.3 },
+                    },
                     gild = new CfgHeroGild
                     {
                         first = 5.0,
@@ -4362,6 +4392,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                goat = 0.0,
                 comb = 0.0,
                 clack = 0.0,
                 yawn = 0.0,
@@ -7914,6 +7945,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { clack = 1.0, maxHp = -15.0 },
                 } },
+                { "goat", new HeroDef
+                {
+                    name = "Коза-дереза",
+                    sprite = "goat",
+                    weapon = "domino",
+                    cost = 400.0,
+                    alt = 170.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Разбежится по прямой — первого встречного поднимет на рога, и он летит, сшибая остальных" },
+                        new string[] { "+", "Каждый третий раз подряд топочет: враги вокруг оглушены, снаряды падают" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { goat = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -8138,6 +8184,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу",
+                } },
+                { "goat", new TipDef
+                {
+                    run = true,
+                    text = "Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет",
                 } },
                 { "clack", new TipDef
                 {
@@ -9009,7 +9060,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 43.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 44.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

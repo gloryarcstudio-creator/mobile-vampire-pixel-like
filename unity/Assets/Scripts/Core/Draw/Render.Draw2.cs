@@ -626,8 +626,10 @@ namespace Twilight.Core
         if (T(s.kubarN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) kubarFore(s, X, Y);   // Кубарь
         if (s.domLaid > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) dominoFx(s, X, Y);   // Каменное домино
         if (T(s.clackN)) clackFx(s, X, Y);   // Игрушечник
+        if (T(s.goatN)) goatAir(s, X, Y);   // Коза-дереза
         if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
         if (s.stats.clack > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) clackToy(s, X, Y);
+        if (s.stats.goat > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) goatBells(s, X, Y);
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
         if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
         foreach (var k in s.laps) lapAir(s, k, X, Y);   // Элита с лаптой

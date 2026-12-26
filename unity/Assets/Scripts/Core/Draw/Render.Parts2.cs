@@ -175,11 +175,12 @@ namespace Twilight.Core
           }
         }
         // Аркан: a roped foe stands caught while the rope flies out, then goes up over the crowd tumbling (`LASSO_PEAK` at the top)
-        const double LASSO_PEAK = 30, SPIN_LIFT = 8;
+        const double GOAT_PEAK = 13, LASSO_PEAK = 30, SPIN_LIFT = 8;
         static readonly string[] ROPE = { "#3a2412", "#b8925a", "#dcbc84" };
         static double lassoLift(Foe a)
         {
           var L = a.lasso;
+          if (L.ph == "butt") { double b = Min(1, L.t / L.air); return Round(GOAT_PEAK * 4 * b * (1 - b)); }   // tossed by Коза-дереза
           if (L.ph == "pull") return Round(Sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
           if (L.ph == "spin") return SPIN_LIFT + Round(Sin(L.t * 30));   // Табунщик swings it round at head height
           double k = Min(1, L.t / L.air);
@@ -220,7 +221,7 @@ namespace Twilight.Core
           foreach (var e in s.enemies)
           {
             var L = e.lasso;
-            if (L == null || e.dead) continue;
+            if (L == null || e.dead || L.ph == "butt") continue;
             var es = SP[ENEMIES[e.type].sprite][0]; double ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Round(es.h * 0.2);
             if (L.ph == "pull")
             {

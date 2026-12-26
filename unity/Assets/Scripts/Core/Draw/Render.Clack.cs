@@ -51,13 +51,14 @@ namespace Twilight.Core
             l.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4;   // shavings
             for (int i = 0; i < 8 + Round(f.k * 8); i++) { double a = i * 2.39996, d = (8 + R * 0.7 * hash(i, 4)) * e, u = Round(x + Cos(a) * d), v = Round(y - 10 + Sin(a) * d * 0.7 - Sin(q * PI) * 14 * hash(i, 6) + q * 10), z = (Floor(q * 10) + i) % 3; l.fillStyle = "#8a5a24"; l.fillRect(u, v + 1, 3, 1); l.fillStyle = i % 2 != 0 ? "#fbe2a4" : "#e8b868"; l.fillRect(u + (z == 1 ? 1 : 0), v, z == 2 ? 1 : 3, 1); l.fillRect(u + (z != 0 ? 2 : 0), v - 1, 1, 1); }
             l.globalAlpha = 1;
-          } else if (f.type == "clackshot") {   // a shot knocked to pieces: a flash, the bits fly on away from him
-            double q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y), d = Or(Hypot(f.tx, f.ty), 1), n = Round(9 * (1 - q * 2));
-            if (n > 0) { l.fillStyle = "#ffe27a"; l.fillRect(Round(x) - n, Round(y) - 1, n * 2 + 2, 3); l.fillRect(Round(x) - 1, Round(y) - n, 3, n * 2 + 2); l.fillStyle = "#ffffff"; l.fillRect(Round(x) - n + 2, Round(y), Max(1, n * 2 - 2), 1); l.fillRect(Round(x) - 2, Round(y) - 2, 5, 5); }
-            l.globalAlpha = Min(1, (1 - q) * 2);
-            for (int i = 0; i < 6; i++) { double a = i * 1.05 + f.tx, m = 13 * e; l.fillStyle = i % 2 != 0 ? "#ff7ab8" : "#fff0c4"; l.fillRect(Round(x + Cos(a) * m + f.tx / d * 14 * e), Round(y + Sin(a) * m + f.ty / d * 14 * e + q * q * 8), 2, 2); }
-            l.globalAlpha = 1;
-          }
+          } else if (f.type == "clackshot") shotBits(f, X, Y);
+        }
+        static void shotBits(Fx f, Func<double, double> X, Func<double, double> Y) {   // a shot knocked to pieces: a flash, the bits fly on away from the hero
+          double q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y), d = Or(Hypot(f.tx, f.ty), 1), n = Round(9 * (1 - q * 2));
+          if (n > 0) { l.fillStyle = "#ffe27a"; l.fillRect(Round(x) - n, Round(y) - 1, n * 2 + 2, 3); l.fillRect(Round(x) - 1, Round(y) - n, 3, n * 2 + 2); l.fillStyle = "#ffffff"; l.fillRect(Round(x) - n + 2, Round(y), Max(1, n * 2 - 2), 1); l.fillRect(Round(x) - 2, Round(y) - 2, 5, 5); }
+          l.globalAlpha = Min(1, (1 - q) * 2);
+          for (int i = 0; i < 6; i++) { double a = i * 1.05 + f.tx, m = 13 * e; l.fillStyle = i % 2 != 0 ? "#ff7ab8" : "#fff0c4"; l.fillRect(Round(x + Cos(a) * m + f.tx / d * 14 * e), Round(y + Sin(a) * m + f.ty / d * 14 * e + q * q * 8), 2, 2); }
+          l.globalAlpha = 1;
         }
     }
 }
