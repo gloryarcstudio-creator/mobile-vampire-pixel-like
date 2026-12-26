@@ -1532,6 +1532,89 @@ function createRenderer(canvas) {
     }
   }
   function snakeLight(s, w, X, Y, light) { for (const S of w.snakes) { if (S.st === 'go') { const [x, y] = snakeHeadAt(S, X, Y); light(x, y, 34, 0.8); } else light(X(S.cx), Y(S.cy), S.rr * PPU + 26, 0.8 * (S.st === 'dive' ? Math.max(0, 1 - S.t / SNAKE.dive) : 1)); } }
+  // Гребень Яги (combSystem in core.js). `combSpot`: where the i-th of n trees of a wood stands [x, y, which kind, which way it falls]; `combTreeAt`: a tree, its foot
+  // at px, py, tilted by `lean` rad towards dx, dy; `combGround`: brushwood underfoot, the comb on its way; `combFore`: twigs round the caught, bark that flies
+  const combCount = hl => Math.max(9, Math.round(hl / 3.1));
+  function combSpot(i, n, id, x, y, ux, uy, hl, dp, side) {
+    const u = (i / (n - 1) * 2 - 1) * 0.92, a = u * hl, b = dp * Math.sqrt(1 - u * u) * [0.85, -0.85, 0.1][i % 3] * (0.75 + 0.25 * hash(i + id * 5, 3)), k = [0, 1, 0, 2, 0, 1][(i + id) % 6];
+    return [x - uy * a + ux * b, y + ux * a + uy * b, k, side || (b < 0 ? -1 : 1)];
+  }
+  function combTreeAt(px, py, f, lean, dx, dy, alpha) {
+    const im = SP.combtree[f];
+    l.globalAlpha = alpha;
+    if (lean <= 0) l.drawImage(im.n, Math.round(px - im.w / 2), Math.round(py - im.h + 3));
+    else { const n = Math.sin(lean), vx = dx * n, vy = dy * n * 0.8 - Math.cos(lean); l.save(); l.translate(Math.round(px), Math.round(py)); l.rotate(Math.atan2(vx, -vy)); l.scale(1, Math.max(0.3, Math.hypot(vx, vy))); l.drawImage(im.n, -Math.floor(im.w / 2), -im.h + 3); l.restore(); }
+    l.globalAlpha = 1;
+  }
+  function combTree(s, C, i, X, Y) {
+    const K = CONFIG.hero.comb, n = combCount(C.hl), [x, y, k, m] = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side), h = s.hero, px = X(x), py = Y(y) + 9;
+    let f = 3, lean = 0, jig = 0;
+    if (C.st === 'stand') {
+      const q = (C.t - Math.abs(i / (n - 1) - 0.5) * 0.3) / 0.26; if (q <= 0) return;
+      f = q < 0.3 ? 0 : q < 0.65 ? 1 : q < 1.1 ? 2 : 3;
+      if (C.t > C.dur - K.warn) { const z = (C.t - C.dur + K.warn) / K.warn; jig = Math.round(Math.sin(s.t * 50 + i * 2) * z); }
+    } else { const q = Math.min(1, C.t / K.blow); lean = 0.02 + 1.48 * q * q * q; }
+    pxEllipse(l, px, py, f < 1 ? 5 : 11, f < 1 ? 2 : 4, 'rgba(6,16,20,0.4)');
+    const near = y > h.y - 1 && y - h.y < 24 && Math.abs(x - h.x) < 13;   // he stays in sight behind them
+    combTreeAt(px + jig, py, k * 4 + f, lean, C.ux * m, C.uy * m, near ? 0.42 : 1);
+    if (f === 0 || (f === 1 && C.t < 0.5)) for (let j = 0; j < 5; j++) { const q = Math.min(1, C.t / 0.5), a = j * 1.3 + i; l.fillStyle = j % 2 ? '#5a3a24' : '#8a6440'; l.fillRect(Math.round(px + Math.cos(a) * (4 + q * 12)), Math.round(py - Math.sin(q * Math.PI) * (9 + j * 2)), 2, 2); }   // clods fly
+  }
+  function combGround(s, X, Y) {
+    const C = s.comb, K = CONFIG.hero.comb, wood = (x, y, ux, uy, hl, dp, id, k, alpha) => {
+      const cx = X(x), cy = Y(y) + 8, R = hl * PPU * k, D = dp * PPU * k;
+      l.globalAlpha = 0.62 * alpha; l.fillStyle = '#082430'; l.beginPath(); l.ellipse(cx, cy, R, D, Math.atan2(ux, -uy), 0, Math.PI * 2); l.fill();
+      l.globalAlpha = alpha;
+      for (let i = 0, n = Math.round((R + D) / 5); i < n; i++) {   // its edge: bright young shoots
+        const a = i / n * Math.PI * 2, p = Math.cos(a) * R, q = Math.sin(a) * D, u = Math.round(cx - uy * p + ux * q), v = Math.round(cy + ux * p + uy * q);
+        l.fillStyle = '#1c8080'; l.fillRect(u - 2, v - 1, 5, 2); l.fillStyle = '#46cca4'; l.fillRect(u - 1, v - 3, 1, 2); l.fillRect(u + 1, v - 4 + i % 2, 1, 3); if (i % 4 === 0) { l.fillStyle = '#d0ffdc'; l.fillRect(u + 1, v - 4, 1, 1); }
+      }
+      for (let i = 0; i < 46; i++) {   // ferns, brambles, a toadstool here and there
+        const r = Math.sqrt((i + 0.5) / 46) * 0.97, a = i * 2.39996 + id, p = Math.cos(a) * r * R, q = Math.sin(a) * r * D, u = Math.round(cx - uy * p + ux * q), v = Math.round(cy + ux * p + uy * q);
+        if (i % 9 === 4) { l.fillStyle = '#f4ead8'; l.fillRect(u, v - 1, 1, 2); l.fillStyle = '#e8402c'; l.fillRect(u - 1, v - 3, 3, 2); l.fillStyle = '#ffffff'; l.fillRect(u, v - 3, 1, 1); continue; }
+        l.fillStyle = i % 3 ? '#1c8080' : '#0f4458'; l.fillRect(u - 2, v - 2, 1, 2); l.fillRect(u + 2, v - 2, 1, 2); l.fillRect(u, v - 4, 1, 4); l.fillRect(u - 1, v - 1, 3, 1); l.fillStyle = '#46cca4'; l.fillRect(u, v - 4, 1, 1); l.fillRect(u + 2, v - 3, 1, 1);
+      }
+      l.globalAlpha = 1;
+    };
+    for (const f of s.fx) if (f.type === 'combfell') wood(f.x, f.y, f.ux, f.uy, f.r, f.r0, f.seed, 1, Math.max(0, 1 - f.t / f.life));
+    if (C && C.st !== 'fly') wood(C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.id, C.st === 'stand' ? Math.min(1, C.t / K.grow) : 1, 1);
+    for (const f of s.fx) if (f.type === 'combfell' && f.t >= 0.25) combLying(f, X, Y);
+  }
+  function combLying(f, X, Y) {   // the trees lie where they fell, over the crowd at first, then under it, and are gone
+    const q = f.t / f.life, n = combCount(f.r), a = q < 0.4 ? 1 : (1 - q) / 0.6;
+    for (let i = 0; i < n; i++) { const [x, y, k, m] = combSpot(i, n, f.seed, f.x, f.y, f.ux, f.uy, f.r, f.r0, f.dir); combTreeAt(X(x), Y(y) + 9, k * 4 + 3, 1.5, f.ux * m, f.uy * m, a); }
+  }
+  function combFore(s, X, Y) {
+    for (const f of s.fx) if (f.type === 'combfell' && f.t < 0.25) combLying(f, X, Y);
+    const C = s.comb, K = CONFIG.hero.comb;
+    if (C && C.st === 'fly') { const k = Math.min(1, C.t / K.fly), x = X(C.x0 + (C.x - C.x0) * k), y = Y(C.y0 + (C.y - C.y0) * k) - Math.sin(k * Math.PI) * 18; for (let i = 2; i >= 0; i--) spr('combfly', Math.floor(k * 14) + 8 - i, x - C.ux * i * 4, y - C.uy * i * 4, false, false, 1 - i * 0.35); }
+    if (C) for (const e of s.enemies) if (e.combT > 0) {   // twigs hold it by the feet
+      const x = Math.round(X(e.x)), y = Math.round(Y(e.y) + Math.min(10, e.r * PPU)), r = Math.round(e.r * PPU * 0.8), w = Math.round(Math.sin(s.t * 6 + e.id));
+      l.fillStyle = '#0c2a22'; l.fillRect(x - r, y - 1, r * 2 + 1, 3); l.fillStyle = '#8a5a34'; l.fillRect(x - r + 1, y, r * 2 - 1, 1);
+      l.fillStyle = '#46cca4'; for (let i = -1; i <= 1; i++) { l.fillRect(x + i * Math.round(r * 0.8) + w, y - 3 - (i ? 0 : 1), 2, 2); l.fillRect(x + i * Math.round(r * 0.8), y - 2, 1, 2); }
+    }
+    if (C && C.st !== 'fly') for (const b of C.bs) {   // strawberries, over the crowd: they must be seen
+      const ripe = C.t > K.grow || C.st === 'fall', k = C.st === 'fall' ? 1 - C.t / K.fall : 1, x = X(b.x), y = Y(b.y) + 4, g = 0.5 + 0.5 * Math.sin(s.t * 5 + b.x);
+      if (ripe) { l.globalCompositeOperation = 'lighter'; glow(x, y, 17, 'rgba(255,90,80,A)', 0.6 * k * (0.6 + 0.4 * g)); l.globalCompositeOperation = 'source-over'; }
+      spr('combberry', ripe ? 1 + (Math.floor(s.t * 3 + b.x) & 1) : 0, x, y - (ripe ? Math.round(g * 2) : 0), false, false, k);
+      if (ripe && k === 1 && g > 0.7) { const u = Math.round(x) + 6, v = Math.round(y) - 7; l.fillStyle = '#fff6d8'; l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); }
+    }
+    for (const f of s.fx) if (f.type === 'combeat') {   // eaten: hearts of juice
+      const q = f.t / f.life, x = X(f.x), y = Y(f.y); l.globalAlpha = 1 - q * q; for (let i = 0; i < 8; i++) { const a = i * 0.785 + f.seed, d = 3 + 15 * (1 - (1 - q) * (1 - q)); l.fillStyle = ['#ff5a4a', '#ffe07a', '#8af07c', '#ffb0a0'][i % 4]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - q * 10), 2, 2); } l.globalAlpha = 1;
+    } else if (f.type === 'combshot') {   // stuck in a trunk: chips and needles fly
+      const q = f.t / f.life, x = X(f.x), y = Y(f.y), n = Math.round(5 * (1 - q * 3)); if (n > 0) { l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - n, Math.round(y), n * 2 + 1, 1); l.fillRect(Math.round(x), Math.round(y) - n, 1, n * 2 + 1); }
+      l.globalAlpha = Math.min(1, (1 - q) * 2); for (let i = 0; i < 7; i++) { const a = i * 0.9 + f.seed, d = 4 + 12 * (1 - (1 - q) * (1 - q)); l.fillStyle = ['#46cca4', '#ffe678', '#9a6444'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d + q * q * 12), 2, 2); } l.globalAlpha = 1;
+    } else if (f.type === 'combfell' && f.t < 0.55) {   // dust along the crowns, leaves
+      const q = f.t / 0.55, n = combCount(f.r); l.globalAlpha = 0.6 * (1 - q);
+      for (let i = 0; i < n; i++) { const [x, y, k, m] = combSpot(i, n, f.seed, f.x, f.y, f.ux, f.uy, f.r, f.r0, f.dir), u = X(x) + f.ux * m * 34, v = Y(y) + 9 + f.uy * m * 28; pxEllipse(l, u, v - q * 5, 6 + q * 9, 4 + q * 5, '#d8c8a0'); }
+      l.globalAlpha = 1 - q; for (let i = 0; i < 26; i++) { const [x, y, k, m] = combSpot(i % n, n, f.seed, f.x, f.y, f.ux, f.uy, f.r, f.r0, f.dir), d = 14 + 26 * hash(i, 5), a = i * 2.4; l.fillStyle = k === 1 ? '#ffe678' : i % 2 ? '#46cca4' : '#1c8080'; l.fillRect(Math.round(X(x) + f.ux * m * d + Math.cos(a) * q * 16), Math.round(Y(y) + 6 + f.uy * m * d + Math.sin(a) * q * 10 - Math.sin(q * Math.PI) * 14 * hash(i, 9)), 2, 2); }
+      l.globalAlpha = 1;
+    }
+  }
+  function combReady(s, sx, sy) {   // the comb in his hand, ready to be thrown: a glint runs along it
+    const dir = s.hero.facing < 0 ? -1 : 1, x = sx + dir * 12, y = sy + Math.round(Math.sin(s.t * 3)), q = s.t * 0.6 % 1;
+    spr('combfly', dir > 0 ? 7 : 1, x, y, false);
+    if (q < 0.25) { l.fillStyle = '#fffbe0'; l.fillRect(Math.round(x - 6 + q * 48), Math.round(y - 3 - q * 8 * dir), 2, 2); }
+  }
   // Игрушечник (clackSystem in core.js). `clackToy`: the peasant and the bear over his head, whose hammer is up strikes next; the five pegs in the lower bar light up
   // as he runs; at a blow the toy swells for a moment. `clackGround`: the ground cracks or smokes under the blow; `clackFx`: the shock and the shavings that fly
   function clackToy(s, X, Y) {
@@ -8547,6 +8630,7 @@ function createRenderer(canvas) {
     if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
     if (s.clackN) clackGround(s, X, Y);   // Игрушечник
+    if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -9499,6 +9583,7 @@ function createRenderer(canvas) {
     if (s.oddFires) oddFlames(s, X, Y, actors);   // «Чёт и нечет»: the fire on the tiles
     for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
+    if (s.comb && s.comb.st !== 'fly') { const C = s.comb, n = combCount(C.hl); for (let i = 0; i < n; i++) { const p = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.push({ combC: C, i, x: p[0], y: p[1] }); } }   // Гребень Яги: its trees
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
@@ -9609,6 +9694,7 @@ function createRenderer(canvas) {
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
+        if (s.stats.comb > 0 && !s.comb && !(s.combT > 0) && !s.over && !blink) combReady(s, sx, sy);   // Гребень Яги
         if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (s.dreamN) dreamCloud(s, sx, sy); }   // Сон-трава
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
@@ -9907,6 +9993,7 @@ function createRenderer(canvas) {
       if (a.apart) { drawSoul(s, X, Y); continue; }   // «Душа нараспашку»
       if (a.oddF) { drawOddFire(s, a, X, Y); continue; }   // «Чёт и нечет»
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
+      if (a.combC) { combTree(s, a.combC, a.i, X, Y); continue; }   // Гребень Яги
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
@@ -11271,6 +11358,7 @@ function createRenderer(canvas) {
     if (s.snakeN && !s.over && !(s.shaft && s.shaft.ride)) snakeFore(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over && !(s.shaft && s.shaft.ride)) kubarFore(s, X, Y);   // Кубарь
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
+    if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
@@ -11492,6 +11580,7 @@ function createRenderer(canvas) {
         for (const k of s.doors) { const o = k.t > CONFIG.elite.traits.door.knock; light(X(k.ax), Y(k.ay) - 14, o ? 40 : 26, o ? 0.7 : 0.4); light(X(k.bx), Y(k.by) - 14, o ? 52 : 30, o ? 0.85 : 0.5); }   // Элита-привратница
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
+        if (s.comb && s.comb.st !== 'fly') light(X(s.comb.x), Y(s.comb.y), 58, 0.6);   // Гребень Яги
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
         if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
         for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла

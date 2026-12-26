@@ -3746,6 +3746,12 @@ const ICON_MAKERS = {
     for (const [x, y, c] of [[5, 5, '#ffc83a'], [6, 4, '#fff2a0'], [7, 5, '#ffc83a'], [6, 5, '#fff2a0'], [6, 6, '#e8962a'], [5, 4, '#ffc83a'], [7, 4, '#ffc83a'], [5, 6, '#e8962a'], [7, 6, '#c8701a']]) PF.px(p, x, y, c);
     for (const [x, y] of [[12, 1], [13, 1], [14, 1], [15, 1], [14, 2], [13, 3], [12, 4], [13, 4], [14, 4], [15, 4]]) PF.px(p, x, y, '#dff0ff');
   },
+  iComb: p => {   // Гребень Яги: a carved comb, two firs growing out of its teeth
+    for (const [x, h] of [[4, 8], [11, 6]]) for (let y = 0; y < h; y++) { const r = Math.floor((y % 3 + Math.floor(y / 3)) * 0.8 + 0.6); PF.line(p, x - r, 8 - h + y, x + r, 8 - h + y, y % 3 === 2 ? '#125046' : '#23805c'); PF.px(p, x - r, 8 - h + y, '#4fb876'); if (!y) PF.px(p, x, 8 - h, '#b0f0a0'); }
+    for (let x = 1; x <= 13; x += 2) { PF.line(p, x, 7, x, 11, x === 1 || x === 13 ? '#c88a3c' : '#ffe2a0'); PF.px(p, x, 11, '#a8642a'); }
+    PF.poly(p, [[0, 11], [15, 11], [15, 13], [12, 15.4], [3, 15.4], [0, 13]], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.6 });
+    for (const [x, y, c] of [[4, 13, '#e0342c'], [7, 13, '#3a9a5c'], [10, 13, '#e0342c']]) PF.px(p, x, y, c);
+  },
   iClack: p => {   // Игрушечник: a hammer over an anvil on two bars
     PF.line(p, 1, 12, 13, 12, '#f8d488'); PF.line(p, 1, 13, 13, 13, '#a86a28'); PF.line(p, 2, 15, 14, 15, '#d89c48'); PF.line(p, 2, 14, 14, 14, '#6a3c14');
     for (const [y, a, c, k] of [[7, 5, 12, '#c8d2e6'], [8, 4, 12, '#8a94b0'], [9, 6, 10, '#8a94b0'], [10, 6, 10, '#5a6484'], [11, 5, 11, '#5a6484']]) PF.line(p, a, y, c, y, k);
@@ -9132,6 +9138,46 @@ function mkFrog(f) {
   }
   return PF.outline(p);
 }
+// Гребень Яги: `combtree`, the wood that springs up from it: a fir, a birch, a hollow old tree that looks at you, each sprouting (0, 1), overshooting (2) and
+// grown (3), its foot 3 px above the bottom edge; `combfly`: the comb itself, turning in eighths
+const COMBFIR = ['#081c30', '#0f4458', '#1c8080', '#46cca4', '#d0ffdc'], COMBGOLD = ['#5a3a08', '#a8740e', '#e8b428', '#ffe678', '#fffbd0'], COMBBARK = ['#1c0e14', '#3e2420', '#6a4030', '#9a6444'];
+function mkCombtree(f) {
+  const k = Math.floor(f / 4), g = [0.34, 0.7, 1.1, 1][f % 4], w = [1.25, 1.12, 0.94, 1][f % 4], p = PF.create(34, 48), bx = 17, by = 45, at = (x, y) => [bx + x * w, by - y * g];
+  const poly = (pts, c, o) => PF.poly(p, pts.map(([x, y]) => at(x, y)), c, o), dot = (x, y, c) => PF.px(p, Math.round(bx + x * w), Math.round(by - y * g), c), cap = (x0, y0, x1, y1, r0, r1, c) => { const [a, b] = at(x0, y0), [u, v] = at(x1, y1); PF.capsule(p, a, b, u, v, r0, r1, c); };
+  if (k === 0) {
+    cap(0, 1, 0, 9, 2.2, 1.8, COMBBARK);
+    for (const [y0, y1, r] of [[5, 18, 12], [13, 26, 10], [21, 33, 7.6], [28, 41, 5]]) {   // four skirts of boughs, their tips light
+      poly([[-r, y0], [-r * 0.55, y0 + 1.6], [-r * 0.3, y0 - 0.6], [0, y0 + 1.2], [r * 0.3, y0 - 0.6], [r * 0.55, y0 + 1.6], [r, y0], [r * 0.3, y0 + (y1 - y0) * 0.62], [0, y1], [-r * 0.3, y0 + (y1 - y0) * 0.62]], COMBFIR.slice(0, 4), { bias: 0.46 });
+      if (f % 4 > 1) for (const x of [-r, -r * 0.3, r * 0.3, r]) dot(x, y0 + (Math.abs(x) === r ? 0.4 : 0), COMBFIR[4]);
+    }
+  } else if (k === 1) {
+    cap(0, 1, 0.6, 26, 2, 1.4, ['#6a7088', '#c8cede', '#ffffff']); for (const [x, y] of [[-1, 5], [0, 5], [1, 9], [0, 13], [-1, 13], [1, 18], [0, 22]]) dot(x, y, '#1c1a2a');
+    for (const [x, y, rx, ry] of [[-5, 24, 6.4, 6], [6, 25, 6, 6], [0, 32, 7.4, 7.4], [-4, 18, 4, 3.4], [6, 18.6, 3.6, 3]]) { const [a, b] = at(x, y); PF.ellipse(p, a, b, rx * w, ry * g, COMBGOLD.slice(0, 4), { bias: 0.5 }); }
+    if (f % 4 > 1) for (const [x, y] of [[-6, 27], [-2, 36], [4, 34], [7, 28], [0, 30], [-8, 23], [2, 38], [9, 24]]) dot(x, y, COMBGOLD[4]);
+  } else {
+    cap(0, 1, 0, 17, 5.4, 4.4, COMBBARK); cap(-4, 1, -8, 0, 1.8, 0.9, COMBBARK.slice(0, 3)); cap(4, 1, 8, 0, 1.8, 0.9, COMBBARK.slice(1));
+    cap(-2, 16, -10, 27, 1.8, 0.8, COMBBARK); cap(2, 16, 9, 29, 1.9, 0.8, COMBBARK); cap(-7, 23, -13, 24, 0.9, 0.6, COMBBARK.slice(1)); cap(6, 24, 13, 25, 0.9, 0.6, COMBBARK.slice(1)); cap(0, 17, -1, 33, 1.7, 0.7, COMBBARK);
+    for (const [x, y, r] of [[-11, 28, 4], [10, 30, 4.2], [-1, 34, 4.4], [-13, 24, 2.6], [13, 25, 2.6]]) { const [a, b] = at(x, y); PF.ellipse(p, a, b, r * w, r * 0.8 * g, COMBFIR.slice(0, 4), { bias: 0.5 }); }
+    if (f % 4 > 1) { for (const x of [-3, 2]) { dot(x, 13, '#ffd23a'); dot(x + 1, 13, '#fff6b0'); dot(x, 12, '#ff9a2a'); dot(x + 1, 12, '#ffd23a'); } for (const [x, y] of [[-2, 8], [-1, 7], [0, 7], [1, 7], [2, 8], [-1, 8], [0, 8], [1, 8]]) dot(x, y, '#0c0610'); dot(-1, 9, '#ffb040'); dot(1, 9, '#ffb040'); }
+  }
+  return PF.outline(p);
+}
+// `combberry`: a strawberry bush among them, 0 green, 1 and 2 ripe, the berries swaying
+function mkCombberry(f) {
+  const p = PF.create(17, 15), d = f === 2 ? 1 : 0, leaf = (x, y, c, e) => { for (const [a, b, q] of [[0, 0, c], [1, 0, c], [-1, 1, c], [0, 1, e], [1, 1, c], [2, 1, c], [0, 2, c], [1, 2, c]]) PF.px(p, x + a, y + b, q); };
+  for (const [x0, y0, x1, y1] of [[8, 13, 3, 6], [8, 13, 13, 6], [8, 13, 8, 3]]) PF.line(p, x0, y0, x1, y1, '#1c7a3c');
+  leaf(2, 4, '#3cb84c', '#a8f07c'); leaf(12, 4, '#3cb84c', '#a8f07c'); leaf(7, 1, '#58d45c', '#d8ffa0'); leaf(4, 10, '#2a9444', '#6cdc60'); leaf(10, 10, '#2a9444', '#6cdc60');
+  if (f) for (const [x, y] of [[3, 7 + d], [8, 5 + d], [12, 8 - d]]) { for (const [a, b, c] of [[0, 0, '#ff8a6a'], [1, 0, '#ff3a3a'], [2, 0, '#e0202c'], [0, 1, '#ff3a3a'], [1, 1, '#ffe07a'], [2, 1, '#c0142a'], [0, 2, '#e0202c'], [1, 2, '#ff3a3a'], [2, 2, '#a00c28'], [1, 3, '#c0142a']]) PF.px(p, x + a, y + b, c); PF.px(p, x + 1, y - 1, '#d8ffa0'); }
+  else for (const [x, y] of [[4, 8], [9, 6], [13, 8]]) PF.px(p, x, y, '#ffffff');
+  return PF.outline(p);
+}
+function mkCombfly(f) {
+  const p = PF.create(17, 17), a = f / 8 * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), at = (x, y) => [8 + x * c - y * n, 8 + x * n + y * c], line = (x0, y0, x1, y1, q) => { const [i, j] = at(x0, y0), [u, v] = at(x1, y1); PF.line(p, i, j, u, v, q); };
+  for (let x = -6; x <= 6; x += 2) line(x, 0, x * 0.94, 5, x === -6 || x === 6 ? '#c88a3c' : '#ffe2a0');
+  PF.poly(p, [at(-7, -1), at(-6, -4), at(-2, -5.4), at(2, -5.4), at(6, -4), at(7, -1), at(7, 1), at(-7, 1)], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.55 });
+  for (const [x, y, q] of [[-3, -2, '#e0342c'], [3, -2, '#e0342c'], [0, -3, '#e0342c'], [0, -1, '#3a9a5c']]) PF.px(p, Math.round(at(x, y)[0]), Math.round(at(x, y)[1]), q);
+  return PF.outline(p);
+}
 // Сон-трава: `nightcap` for a sleeping foe (three colours, two sways each), and `dreamherb`, the two pasque flowers at the
 // hero's shoulder (0 shut and drooping, 1, 2 open and nodding)
 const NIGHTCAPS = [['#1c2466', '#3a50b4', '#6a8cf0', '#fff2a0'], ['#5a1230', '#b02a4c', '#f0627c', '#ffe0e8'], ['#0e4034', '#1e8060', '#56c890', '#e0ffe8']];
@@ -10399,6 +10445,7 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава
   zmeyka: { n: 6, make: mkZmeyka }, zmeylink: { n: 12, make: mkZmeylink }, zmeyhead: { n: 16, make: mkZmeyhead },   // Змеёвка, and the little snake she turns into
   teller: { n: 6, make: mkTeller },   // Сказочница

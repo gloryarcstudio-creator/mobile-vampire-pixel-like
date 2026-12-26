@@ -12,7 +12,7 @@ namespace Twilight.Core
     {
         // Сон-трава: s.yawnW counts the yawns that ran through a crowd. A foe has e.yawnT s of its yawn left, then e.napT of e.napD asleep;
         // e.yawnW: the last one it caught, so none yawns twice at one go
-        static bool yawnFit(Foe o) => thrallFree(o) && !o.boss && !T(o.ride) && !o.calm && !T(o.den) && !(o.huskTo > 0) && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.gazeT > 0) && !(o.jigT > 0) && !(o.fernT > 0) && !(o.swapT > 0) && !(o.downT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && !(o.toySt == "spin") && ENEMIES[o.type].egg == null && !T(ENEMIES[o.type].thief) && (!T(o.state) || (o.state == "cast" && ENEMIES[o.type].ranged != null));
+        static bool yawnFit(Foe o) => thrallFree(o) && !o.boss && !T(o.ride) && !o.calm && !T(o.den) && !(o.huskTo > 0) && !(o.feastT > 0) && !(o.combT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.gazeT > 0) && !(o.jigT > 0) && !(o.fernT > 0) && !(o.swapT > 0) && !(o.downT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && !(o.toySt == "spin") && ENEMIES[o.type].egg == null && !T(ENEMIES[o.type].thief) && (!T(o.state) || (o.state == "cast" && ENEMIES[o.type].ranged != null));
         static double napDeep(Game s) { var K = CONFIG.hero.yawn; return K.deep + K.deepPer * (Max(1, s.stats.yawn) - 1); }
         static void yawnSystem(Game s, double dt)
         {

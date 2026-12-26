@@ -625,6 +625,7 @@ namespace Twilight.Core
         if (T(s.snakeN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) snakeFore(s, X, Y);   // Золотой полоз
         if (T(s.kubarN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) kubarFore(s, X, Y);   // Кубарь
         if (T(s.clackN)) clackFx(s, X, Y);   // Игрушечник
+        if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
         if (s.stats.clack > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) clackToy(s, X, Y);
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
         if (T(s.beadN)) foreach (var f in s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
@@ -846,6 +847,7 @@ namespace Twilight.Core
             foreach (var k in s.doors) { bool o = k.t > CONFIG.elite.traits["door"].knock; light(X(k.ax), Y(k.ay) - 14, o ? 40 : 26, o ? 0.7 : 0.4); light(X(k.bx), Y(k.by) - 14, o ? 52 : 30, o ? 0.85 : 0.5); }   // Элита-привратница
             foreach (var k in s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
             foreach (var e in s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
+            if (s.comb != null && s.comb.st != "fly") light(X(s.comb.x), Y(s.comb.y), 58, 0.6);   // Гребень Яги
             if (s.vanka != null) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
             if (T(s.soloN)) foreach (var e in s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
             foreach (var w in s.weapons) if (w.needles != null) foreach (var c in w.needles) { if (c.st == "fly") light(X(c.x), Y(c.y) - 4, 18, 0.7); foreach (var p in c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла

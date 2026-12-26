@@ -28,6 +28,7 @@ namespace Twilight.Core
         if (T(s.oddFires)) oddFlames(s, X, Y, actors);   // «Чёт и нечет»: the fire on the tiles
         foreach (var k in s.doors) { actors.Add(new Foe { doorS = k, doorI = 0, x = k.ax, y = k.ay }); actors.Add(new Foe { doorS = k, doorI = 1, x = k.bx, y = k.by }); }   // Элита-привратница: her two doors
         foreach (var k in s.husks) actors.Add(new Foe { huskS = k, x = k.x, y = k.y });   // Элита-матрёшка: her empty shells
+        if (s.comb != null && s.comb.st != "fly") { var C = s.comb; double n = combCount(C.hl); for (int i = 0; i < n; i++) { var (px, py, _, _) = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.Add(new Foe { combC = C, combI = i, x = px, y = py }); } }   // Гребень Яги: its trees
         if (s.vanka != null) actors.Add(new Foe { vankaS = s.vanka, x = s.vanka.x, y = s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
         if (s.organ != null) for (int k = 0; k < 5; k++) actors.Add(new Foe { orgS = s.organ, orgK = k, x = organX(s.organ, k), y = s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
@@ -144,6 +145,7 @@ namespace Twilight.Core
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
             if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
+            if (s.stats.comb > 0 && s.comb == null && !(s.combT > 0) && !s.over && !blink) combReady(s, sx, sy);   // Гребень Яги
             if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (T(s.dreamN)) dreamCloud(s, sx, sy); }   // Сон-трава
             if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
             double veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
@@ -397,6 +399,7 @@ namespace Twilight.Core
           if (a.apartS) { drawSoul(s, X, Y); return; }   // «Душа нараспашку»
           if (a.oddF != 0) { drawOddFire(s, a, X, Y); return; }   // «Чёт и нечет»
           if (a.huskS != null) { drawHusk(s, a.huskS, X, Y); return; }   // Элита-матрёшка
+          if (a.combC != null) { combTree(s, a.combC, a.combI, X, Y); return; }   // Гребень Яги
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
           if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо
           if (a.orgS != null) { drawOrgPipe(s, a.orgS, a.orgK, X, Y); return; }   // Хрустальный орган

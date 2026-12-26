@@ -54,6 +54,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const k = s.iris, x = (k.ax + k.bx) / 2 - h.x, y = (k.ay + k.by) / 2 - h.y, d = Math.hypot(x, y), dx = k.bx - k.ax, dy = k.by - k.ay, l = Math.hypot(dx, dy);
     if (d < 100) return d < 6 ? { x: dy / l * k.side, y: -dx / l * k.side } : { x: x / d, y: y / d };
   }
+  if (s.comb && s.comb.st !== 'fly' && s.comb.id % 3 && !h.fly) {   // Гребень Яги: of three woods he walks one through for its strawberries, waits in the next till it falls, leaves the third behind him
+    const C = s.comb, b = C.id % 3 === 1 ? C.bs[0] : null, x = (b ? b.x : C.x) - h.x, y = (b ? b.y : C.y) - h.y, d = Math.hypot(x, y);
+    if ((b || C.id % 3 === 2) && d < 120) return d > 4 ? { x: x / d, y: y / d } : { x: 0, y: 0 };
+  }
   if (s.stats.clack > 0 && s.clack && !h.fly) {   // Игрушечник: he turns back when foes are about him, after short runs and long ones, and stands still for 1 s of every 25
     const C = s.clack, l = Math.hypot(C.ux, C.uy);
     if (s.t % 25 < 1) return { x: 0, y: 0 };

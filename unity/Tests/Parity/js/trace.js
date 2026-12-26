@@ -50,6 +50,7 @@ console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.lengt
   + (s.yawnW ? `, yawn: ${s.yawnW}, caught ${s.yawnF}, most ${s.yawnBest}, struck ${s.napHits}, felled ${s.napFelled}, dreams ${s.dreams}` : '')
   + (s.beadN ? `, beads: ${s.beadN}, trod ${s.beadTrips}, fell ${s.beadFell}, most ${s.beadBest}, felled ${s.beadKills}, got ${s.beadGot}, mended ${s.beadMend.toFixed(1)}` : '')
   + (s.taleN ? `, tale: ${s.taleN}, bites ${s.taleBites} on ${s.taleBit}, most ${s.taleBest}, blown ${s.taleBlown}, lured ${s.taleLured}, bonked ${s.taleBonk}, felled ${s.taleKills}` : '')
+  + (s.combN ? `, comb: ${s.combN}, caught ${s.combHeld}, shots ${s.combShots}, struck ${s.combHit}, felled ${s.combKills}, most ${s.combBest}, in it ${s.combHid.toFixed(1)}, eaten ${s.combEat}, health ${s.combHeal.toFixed(1)}` : '')
   + (s.clackN ? `, toy: ${s.clackN}, full ${s.clackFull}, hits ${s.clackHits}, felled ${s.clackKills}, most ${s.clackBest}, tops ${s.clackTops}, shots ${s.clackShots}` : '')
   + (s.gildN ? `, gild: ${s.gildN}, foes ${s.gildG}, most ${s.gildBest}, broken ${s.gildBroke}, hit ${s.gildHit}, felled ${s.gildKills}, fed ${s.gildFed}, mended ${Math.round(s.gildMend)}` : '')
   + (s.kubarN ? `, top: ${s.kubarN}, lashed ${s.kubarLash}, most ${s.kubarBest}, fell ${s.kubarFell}, struck ${s.kubarHits}, ground ${s.kubarGrinds}, woken ${s.kubarWakes}, felled ${s.kubarKills}` : '')

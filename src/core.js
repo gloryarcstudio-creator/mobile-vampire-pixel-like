@@ -113,6 +113,7 @@ function createGame(seed, opts = {}) {
     glasses: [], glassT: 1, glassN: 0, glassEchoes: 0, glassHits: 0, glassKills: 0, glassBroke: 0,   // Зеркальщица: her mirrors on the ground, s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
+    comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
     clack: null, clackN: 0, clackFull: 0, clackHits: 0, clackKills: 0, clackBest: 0, clackTops: 0, clackShots: 0,   // Игрушечник: his toy, its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
@@ -637,6 +638,7 @@ function stepGame(s, dt, input) {
   if (s.stats.yawn > 0) yawnSystem(s, dt);   // Сон-трава
   if (s.stats.gild > 0 || s.gild || s.gildQ.length) gildSystem(s, dt);   // Змеёвка
   if (s.stats.clack > 0) clackSystem(s, dt);   // Игрушечник
+  if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
@@ -1770,7 +1772,7 @@ function doorFall(s, e) {   // the last thing she does: her open doors slam; cha
 }
 // Элита с лаптой. She throws the ball up (e.lapK s left) and bats it; the ball (s.laps) then keeps its own time, and she stands till it
 // is gone (e.lapId). Scared off, stunned or sunk before the blow she drops it; when it comes back to her so, she misses it
-const lapBusy = e => e.fearT > 0 || !!e.lost || e.under || !!e.blink || e.dazeT > 0 || e.trapT > 0 || e.gildT > 0 || e.yawnT > 0 || e.napT > 0 || e.frogT > 0 || e.irisT > 0 || e.jigT > 0 || e.gazeT > 0 || e.quiltN > 0 || e.feastT > 0 || !!e.net || !!e.pile || !!e.bub;
+const lapBusy = e => e.fearT > 0 || !!e.lost || e.under || !!e.blink || e.dazeT > 0 || e.trapT > 0 || e.gildT > 0 || e.yawnT > 0 || e.napT > 0 || e.combT > 0 || e.frogT > 0 || e.irisT > 0 || e.jigT > 0 || e.gazeT > 0 || e.quiltN > 0 || e.feastT > 0 || !!e.net || !!e.pile || !!e.bub;
 function lapStep(s, e, T, dt) {
   const h = s.hero, busy = lapBusy(e);
   if (e.lapId) { if (s.laps.some(k => k.id === e.lapId)) return; e.lapId = 0; e.lapCd = T.every; }
@@ -2312,6 +2314,7 @@ function enemySystem(s, dt) {
     if (e.chinaT > 0) { chinaHold(s, e, dt); continue; }   // Посуда к счастью: a stack of crockery on its head
     if (e.gildT > 0) { gildHold(s, e, dt); continue; }   // Змеёвка: a golden statue for a while
     if (e.yawnT > 0 || e.napT > 0) { napHold(s, e, dt); continue; }   // Сон-трава: yawning, or fast asleep
+    if (e.combT > 0) { combHold(s, e, dt); continue; }   // Гребень Яги: caught among the trees
     if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
     if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
     if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
@@ -11708,7 +11711,7 @@ function shadesRun(s, w, ws, dt) {   // Театр теней: loose, they go ro
 // Стеклянные бусы: a bead {id, c its colour, x, y, vx, vy, t s on the ground, n feet that slipped on it, d how far it has rolled};
 // one about to be knocked over: e.topT s left, e.topG how far down the row, e.topX, e.topY the way; e.downT s it lies yet, of e.downL;
 // e.beadAt: when it last fell
-const beadFit = e => swordFair(e) && !e.prop && !e.boss && (!e.state || (e.state === 'cast' && !!ENEMIES[e.type].ranged)) && !e.hurl && !e.lasso && !e.bub && !e.net && !e.pile && !(e.downT > 0) && !(e.yawnT > 0) && !(e.napT > 0) && !ENEMIES[e.type].float && !CONFIG.hero.beads.over.includes(e.type);
+const beadFit = e => swordFair(e) && !e.prop && !e.boss && (!e.state || (e.state === 'cast' && !!ENEMIES[e.type].ranged)) && !e.hurl && !e.lasso && !e.bub && !e.net && !e.pile && !(e.downT > 0) && !(e.combT > 0) && !(e.yawnT > 0) && !(e.napT > 0) && !ENEMIES[e.type].float && !CONFIG.hero.beads.over.includes(e.type);
 function beadSnap(s) {
   const C = CONFIG.hero.beads, h = s.hero, lv = s.stats.beads, n = C.n + C.nPer * (lv - 1), a0 = ++s.beadN * 0.9;
   s.beadOff = true; s.beadCd = C.every + C.everyPer * (lv - 1); s.beadRow = 0;
@@ -11793,7 +11796,7 @@ function taleAim(s, B, a0, swing) {
 function taleWolfAt(s, B) { const A = s.stats.area; B.x = s.hero.x + Math.cos(B.a) * B.d * A; B.y = s.hero.y + Math.sin(B.a) * B.d * A; }
 // Сон-трава: s.yawnW counts the yawns that ran through a crowd. A foe has e.yawnT s of its yawn left, then e.napT of e.napD asleep;
 // e.yawnW: the last one it caught, so none yawns twice at one go
-const yawnFit = o => thrallFree(o) && !o.boss && !o.ride && !o.calm && !o.den && !(o.huskTo > 0) && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.gazeT > 0) && !(o.jigT > 0) && !(o.fernT > 0) && !(o.swapT > 0) && !(o.downT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && o.toySt !== 'spin' && !ENEMIES[o.type].egg && !ENEMIES[o.type].thief && (!o.state || (o.state === 'cast' && !!ENEMIES[o.type].ranged));
+const yawnFit = o => thrallFree(o) && !o.boss && !o.ride && !o.calm && !o.den && !(o.huskTo > 0) && !(o.feastT > 0) && !(o.combT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.gazeT > 0) && !(o.jigT > 0) && !(o.fernT > 0) && !(o.swapT > 0) && !(o.downT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && o.toySt !== 'spin' && !ENEMIES[o.type].egg && !ENEMIES[o.type].thief && (!o.state || (o.state === 'cast' && !!ENEMIES[o.type].ranged));
 function napDeep(s) { const K = CONFIG.hero.yawn; return K.deep + K.deepPer * (Math.max(1, s.stats.yawn) - 1); }
 function yawnSystem(s, dt) {
   const K = CONFIG.hero.yawn, h = s.hero, lv = s.stats.yawn;
@@ -11853,6 +11856,97 @@ function napWake(s, e) {   // struck in its sleep
   addFx(s, { type: 'napwake', x: e.x, y: e.y, r: e.r, k: e.id % 3, flip: s.hero.x < e.x, t: 0, life: 0.6 });
   if (s.t - s.yawnSnd > 0.06) { s.yawnSnd = s.t; s.events.push('napwake'); }
 }
+// Гребень Яги: s.comb, the wood he has thrown {id, x0, y0 where from, x, y its middle, ux, uy the way from him to the foes, hl half its length across that way,
+// dp half its depth along it, st 'fly' | 'stand' | 'fall', t s in that, dur s it will stand, n foes caught, side which way the trees fall: 1 on along
+// u, −1 back, 0 both ways, hit they have struck, bs the strawberries left {x, y}}. A foe caught has e.combT, renewed on each step
+const combFit = o => chinaFit(o) && !(o.chinaT > 0);
+function combIn(C, x, y, pad) {   // is that place among the trees (`pad` wider)
+  const k = C.st === 'stand' ? Math.min(1, C.t / CONFIG.hero.comb.grow) : 1, dx = x - C.x, dy = y - C.y, a = (dy * C.ux - dx * C.uy) / (C.hl * k + pad), b = (dx * C.ux + dy * C.uy) / (C.dp * k + pad);
+  return a * a + b * b < 1;
+}
+function combSystem(s, dt) {
+  const K = CONFIG.hero.comb, h = s.hero, C = s.comb, lv = Math.max(1, s.stats.comb);
+  if (s.combT > 0 && (s.combT -= dt) <= 0) { s.combT = 0; s.events.push('combready'); }
+  if (!C) {
+    if (s.combT > 0 || h.hp <= 0 || s.over || h.fly || (s.shaft && s.shaft.ride)) return;
+    let n = 0, ux = 0, uy = 0;
+    forEnemiesNear(s, h.x, h.y, K.near + 20, e => {
+      if (!combFit(e)) return;
+      const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y);
+      if (d < K.near) { n++; ux += x / d / Math.max(10, d); uy += y / d / Math.max(10, d); }
+    });
+    const l = Math.hypot(ux, uy);
+    if (n < K.need || !(l > 0)) return;
+    ux /= l; uy /= l;
+    s.combT = K.every + K.everyPer * (lv - 1);
+    s.comb = { id: ++s.combN, x0: h.x, y0: h.y, x: h.x + ux * K.back, y: h.y + uy * K.back, ux, uy, hl: (K.half + K.halfPer * (lv - 1)) * s.stats.area, dp: K.deep * s.stats.area, st: 'fly', t: 0, dur: (K.stand + K.standPer * (lv - 1)) * s.stats.dur, n: 0, side: 0, hit: false, bs: [] };
+    s.events.push('combthrow');
+    return;
+  }
+  const t0 = C.t; C.t += dt;
+  if (C.st === 'fly') { if (C.t >= K.fly) { C.st = 'stand'; C.t = 0; combSow(K, C, lv); s.events.push('combgrow'); } return; }
+  if (C.st === 'stand' || !C.hit) {
+    const was = C.n;
+    forEnemiesNear(s, C.x, C.y, C.hl + 20, e => {
+      if (!(e.combT > 0 ? thrallFree(e) : combFit(e)) || !combIn(C, e.x, e.y, 2)) return;
+      if (!(e.combT > 0)) { C.n++; s.combHeld++; }
+      e.combT = 0.12;
+    });
+    if (C.n > was && s.t - s.combSnd > 0.12) { s.combSnd = s.t; s.events.push('combcatch' + C.n % 3); }
+    for (const z of s.hazards) if (flyingShot(z) && combIn(C, z.x, z.y, 0)) {   // stuck in a trunk
+      z.dead = true; s.combShots++; s.events.push('combshot' + s.combShots % 2);
+      addFx(s, { type: 'combshot', x: z.x, y: z.y, seed: s.combShots % 7, t: 0, life: 0.45 });
+    }
+    if (combIn(C, h.x, h.y, 0)) s.combHid += dt;
+    if (C.t > K.grow || C.st === 'fall') for (let i = C.bs.length - 1; i >= 0 && h.hp > 0 && h.hp < h.maxHp; i--) {   // a strawberry
+      const b = C.bs[i]; if (Math.hypot(b.x - h.x, b.y - h.y) >= K.pick) continue;
+      const hp0 = h.hp; C.bs.splice(i, 1); h.hp = Math.min(h.maxHp, h.hp + K.heal + K.healPer * (lv - 1)); s.combEat++; s.combHeal += h.hp - hp0;
+      addFx(s, { type: 'combeat', x: b.x, y: b.y, seed: s.combEat % 7, t: 0, life: 0.5 });
+      if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+      s.events.push('combeat');
+    }
+  }
+  if (C.st === 'stand') {
+    if (t0 < C.dur - K.warn && C.t >= C.dur - K.warn) s.events.push('combcreak');
+    if (C.t >= C.dur) { const b = (h.x - C.x) * C.ux + (h.y - C.y) * C.uy; C.st = 'fall'; C.t = 0; C.side = combIn(C, h.x, h.y, 0) ? 0 : b > 0 ? -1 : 1; }
+    return;
+  }
+  if (!C.hit && C.t >= K.blow) combFall(s, K, C, lv);
+  if (C.t >= K.fall) { addFx(s, { type: 'combfell', x: C.x, y: C.y, ux: C.ux, uy: C.uy, r: C.hl, r0: C.dp, dir: C.side, seed: C.id, t: 0, life: 0.9 }); s.comb = null; }
+}
+function combSow(K, C, lv) {   // strawberries along the wood, now nearer to him, now further
+  const n = Math.floor(K.berry + K.berryPer * (lv - 1));
+  for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n * 2 - 1) * 0.74 * C.hl, b = (i % 2 ? 0.4 : -0.4) * C.dp; C.bs.push({ x: C.x - C.uy * a + C.ux * b, y: C.y + C.ux * a + C.uy * b }); }
+}
+function combFall(s, K, C, lv) {   // the trees come down
+  const dmg = (K.dmg + K.dmgPer * (lv - 1)) * (1 + K.up * s.t / 60), k0 = s.kills, src = s.dmgSrc, L = [];
+  C.hit = true;
+  forEnemiesNear(s, C.x, C.y, C.hl + K.reach + 30, e => {
+    if (!swordFair(e) || e.state === 'hide' || e.state === 'sky') return;
+    const dx = e.x - C.x, dy = e.y - C.y, a = Math.abs(dy * C.ux - dx * C.uy), b = dx * C.ux + dy * C.uy, on = C.dp + K.reach + e.r;
+    if (a < C.hl + e.r && b < (C.side < 0 ? C.dp + e.r : on) && b > (C.side > 0 ? -C.dp - e.r : -on)) L.push(e);
+  });
+  s.dmgSrc = null;
+  for (const e of L) {
+    const m = C.side || ((e.x - C.x) * C.ux + (e.y - C.y) * C.uy < 0 ? -1 : 1);
+    e.combT = 0;
+    if (!e.boss && !e.prop) e.luchT = Math.max(e.luchT || 0, K.daze);
+    damageEnemy(s, e, dmg, C.ux * m, C.uy * m, K.kb);
+  }
+  s.dmgSrc = src;
+  s.combHit += L.length; s.combKills += s.kills - k0; s.combBest = Math.max(s.combBest, L.length);
+  s.events.push('combfall');
+}
+function combHold(s, e, dt) {   // creeping through the brushwood: no bites, no spells
+  const K = CONFIG.hero.comb, h = s.hero, d = Math.hypot(h.x - e.x, h.y - e.y) || 1, v = e.speed * (e.elite ? K.elite : K.creep) * dt;
+  e.combT -= dt; e.kbx = e.kby = 0;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  if (e.stepCd > 0) e.stepCd -= dt;
+  if (s.freezeT > 0 || d < e.r + h.r) return;
+  e.x += (h.x - e.x) / d * v; e.y += (h.y - e.y) / d * v;
+}
+
 // Игрушечник: s.clack, his toy {run how far he has run since the last blow, ux, uy where he is heading (smoothed), x, y where he was a step ago, side who
 // strikes next: 0 the peasant, 1 the bear, rest s till it can strike again, idle s he has been standing, at s.t of the last blow, safe till when nobody can hurt him after it}
 const clackBusy = s => { const h = s.hero; return h.hp <= 0 || h.fly || h.pullT > 0 || h.tumT > 0 || h.snareT > 0 || s.swap || (s.sail && s.sail.ride && !s.sail.end) || (s.shaft && s.shaft.ride); };
@@ -12162,7 +12256,7 @@ function gusliReek(s, w, ws, dt) {   // Дым коромыслом
 
 // Лоскутница: s.quilts, each {id, x, y the middle of where it is to lie, x0, y0 where she threw it from, t since then, n how
 // many it covered, seed}. A foe under one carries its id (e.quiltN) and is held till it comes apart
-const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && (!o.state || o.state === 'latch');
+const quiltFit = o => thrallFree(o) && !o.boss && !o.ride && !(o.feastT > 0) && !(o.combT > 0) && !(o.frogT > 0) && !(o.irisT > 0) && !(o.gildT > 0) && !(o.yawnT > 0) && !(o.napT > 0) && (!o.state || o.state === 'latch');
 function quiltSystem(s, dt) {
   const Q = CONFIG.hero.quilt, h = s.hero, end = Q.fly + Q.lie;
   for (const q of s.quilts) {
@@ -16002,6 +16096,7 @@ function loadRun(json) {
   for (const k of ['gusN', 'gusStamps', 'gusDanced', 'gusHits', 'gusKills', 'gusBest', 'gusReek']) s[k] = s[k] || 0;   // saves from before the psaltery (C310)
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
   s.yawnT = s.yawnT ?? CONFIG.hero.yawn.first; s.yawnSnd = s.yawnSnd ?? -9; s.napSnd = s.napSnd ?? -9; s.dreamAt = s.dreamAt ?? -9; for (const k of ['yawnW', 'yawnLeft', 'yawnRow', 'yawnF', 'yawnBest', 'napHits', 'napFelled', 'dreamN', 'dreams', 'dreamSaved']) s[k] = s[k] || 0;   // before Сон-трава (C330)
+  s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
   s.clack = s.clack || null; for (const k of ['clackN', 'clackFull', 'clackHits', 'clackKills', 'clackBest', 'clackTops', 'clackShots']) s[k] = s[k] || 0;   // before Игрушечник (C338)
   s.gild = s.gild || null; s.gildQ = s.gildQ || []; s.gildT = s.gildT ?? CONFIG.hero.gild.first; s.gildSnd = s.gildSnd ?? -9; for (const k of ['gildN', 'gildG', 'gildBest', 'gildBroke', 'gildHit', 'gildKills', 'gildFed', 'gildMend', 'gildNear']) s[k] = s[k] || 0;   // before Змеёвка (C329)
   s.tale = s.tale || null; for (const k of ['taleN', 'taleBites', 'taleBit', 'taleBest', 'taleBlown', 'taleLured', 'taleBonk', 'taleKills']) s[k] = s[k] || 0;   // before Сказочница (C320)

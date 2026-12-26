@@ -4744,6 +4744,42 @@ const META = {
   check('Змеёвка: двое у бока ничего, трое или рана — и она змейка (Странник остаётся собой): быстрее, никто не кусает; кого задела, тот золотой: стоит, не кусает, элита вдвое меньше, страж нет; золото мягкое, разбитая статуя ранит соседей и бьёт следующую, каждая двенадцатая с монетой, а Змеёвке от каждой по капле здоровья; позолота сходит; золотой в кольце полоза идёт за двоих; сохраняется змейкой',
     JSON.stringify(zmeyT) === '{"start":"poloz/85/3/true","need":"2.false.0/0.true.1/0.false.0","hurt":"true/true/true","slip":"true/true/true/1111/false","up":"/true/4/4/true","ev":"gildslip+gildtouch+gildup","stand":"true/true/true","off":"0000/true/gildoff","kinds":"22210","soft":true,"burst":"1/false.false/true.false/true/0/2/2/1/0/2/2","evB":"gildburst","fed":"4/2/4","load":"true/true/true//1/0/0","frames":"24,24,11,19,true"}', JSON.stringify(zmeyT));
 
+  // Гребень Яги: three foes near are not enough, a fourth makes him throw it: a wood stands in 0.6 s a little towards them and
+  // the next comb is ready in 13 s (9.8 at level five). Whoever is among the trees creeps at a tenth of its pace (an elite
+  // at a third) and does not bite, the rest walk on; a guardian is not held; shots stick in the trunks, those outside fly
+  // on; the hero walks through, and a strawberry heals him 3 (3.5 at level three) only while he is
+  // wounded. With him outside the trees fall away from him, on those caught and a little beyond, not
+  // behind; with him inside, both ways. A run loaded in the wood goes on with it, an old save starts without one
+  const combT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.hero.comb, mk = lv => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0;
+      for (let i = 1; i <= lv; i++) S.applyUpgrade(g, { kind: 'passive', id: 'comb', level: i });
+      g.combT = lv ? 0.05 : 1e9; g.stats.crit = -1; h.iframes = 1e9; return { g, h };
+    };
+    const foe = (g, type, dx, dy, sp = 0) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = sp; e.riseT = 0; return e; }, r = { err: '' };
+    let ev = []; const step = (g, n, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); ev.push(...g.events.filter(v => /^comb/.test(v))); g.events.length = 0; } try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } }, heard = () => { const q = ev.map(v => v.slice(4)).join('+'); ev = []; return q; };
+    const lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => Math.abs(lost(e) - d) <= d * 0.12 + 1, till = (g, ok) => { for (let i = 0; i < 900 && !ok(g.comb); i++) step(g, 1); }, right = g => [[30, -8], [34, 8], [24, 20], [24, -20]].map(([x, y]) => foe(g, 'slime', x, y));
+    { const { g } = mk(1); foe(g, 'slime', 30, 0); foe(g, 'slime', 30, 9); foe(g, 'slime', 30, -9); step(g, 30); const a = heard(), n = g.combN; foe(g, 'slime', 36, 0); step(g, 1); const C = g.comb, b = [C.st, C.ux > 0.95, Math.round(g.combT * 10) / 10].join('.'); step(g, 40); r.call = [a, n, b, C.st, Math.round(Math.hypot(C.x - g.hero.x, C.y - g.hero.y)), C.hl, C.dp, heard()].join('/'); }
+    { const { g } = mk(5); right(g); step(g, 5); r.five = [Math.round(g.combT * 10) / 10, g.comb.hl, Math.round(g.comb.dur * 100) / 100].join('/'); heard(); }
+    { const { g, h } = mk(1), L = right(g); step(g, 40); const a = foe(g, 'skeleton', 26, 0, 60), b = foe(g, 'skeleton', -60, 0, 60), c = foe(g, 'skeleton', 26, 10, 60), G = foe(g, 'golem', 60, -30, 30); c.elite = true; G.dmg = 0; a.dmg = c.dmg = 20; h.iframes = 0; b.dmg = 0; const p = [a, b, c, G].map(e => [e.x, e.y]), hp = h.hp; step(g, 30);
+      r.held = [[a, b, c, G].map((e, i) => Math.round(Math.hypot(e.x - p[i][0], e.y - p[i][1]))).join(), G.combT > 0].join('/'); step(g, 150); a.x = h.x + 9; a.y = h.y; step(g, 20); r.bite = [h.hp === hp, g.combHeld, g.combHid > 1].join('/'); const y = h.y; h.iframes = 1e9; step(g, 20, 0, 1); r.walk = h.y - y > 18; heard(); }
+    { const { g, h } = mk(1); right(g); step(g, 60); heard(); const shot = (x, y) => { const z = { x: h.x + x, y: h.y + y, vx: -40, vy: 0, r: 3, dmg: 9, t: 0, life: 9, dead: false, by: 'shaman' }; g.hazards.push(z); return z; }, a = shot(20, 0), b = shot(20, 80), c = shot(-60, 0); step(g, 1); r.shots = [a.dead, b.dead, c.dead, g.combShots, heard()].join('/'); }
+    const D = K.dmg * 1.0;
+    { const { g, h } = mk(1), L = right(g); till(g, C => C && C.st === 'stand'); const C = g.comb, far = foe(g, 'slime', 56, 0), back = foe(g, 'slime', -14, 0), G = foe(g, 'golem', 40, 0), out = foe(g, 'slime', 100, 0); step(g, 1); heard(); for (let i = 0; i < 900 && C.st === 'stand'; i++) { h.x = C.x - 70; step(g, 1); } const s0 = C.side; till(g, q => !q);
+      r.fall = [s0, L.map(e => +about(e, D)).join(''), lost(far), lost(back), about(G, D), lost(out), L[0].luchT > 0.3, G.luchT > 0, g.combHit, g.combBest].join('/'); r.evFall = heard(); }
+    { const { g } = mk(1), L = right(g); till(g, C => C && C.st === 'stand'); const back = foe(g, 'slime', -20, 0), x0 = back.x, x1 = L[0].x; till(g, C => !C); step(g, 10); r.both = [L.map(e => +about(e, D)).join(''), about(back, D), back.x < x0 - 4, L[0].x > x1 + 4].join('/'); heard(); }
+    { const { g, h } = mk(3); right(g); step(g, 60); const C = g.comb, n = C.bs.length, b = { ...C.bs[0] }; h.x = b.x; h.y = b.y; step(g, 3); const a = C.bs.length; h.hp = 50; step(g, 3); const c = [C.bs.length, h.hp].join(); h.hp = h.maxHp - 1; h.x = C.bs[0].x; h.y = C.bs[0].y; step(g, 3); r.berry = [n, a, c, C.bs.length, h.hp === h.maxHp, g.combEat, g.combHeal, heard()].join('/'); }
+    { const { g } = mk(0); right(g); step(g, 60); r.other = [g.combN, g.comb, heard()].join('/'); }
+    { const { g } = mk(2); right(g); step(g, 80); const q = loadRun(saveRun(g)), a = [q.comb.st, q.comb.n, q.combN].join('.'); heard(); till(q, C => !C); const b = heard(), old = JSON.parse(saveRun(g)); for (const n of Object.keys(old.s)) if (/^comb/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); r.load = [a, b, z.comb, z.combT, z.combN].join('/'); step(z, 5); }
+    r.text = combText({ comb: 1, dur: 1 }) + '/' + combText({ comb: 5, dur: 1 });
+    r.frames = [S.renderer.sprite('combtree', 3).width, S.renderer.sprite('combtree', 11).height, S.renderer.sprite('combfly', 4).width, S.renderer.sprite('combberry', 1).width, /^data:image/.test(S.renderer.iconURL('iComb', 3))].join();
+    return r;
+  });
+  check('Гребень Яги: трое врагов рядом мало, четверо — он бросает гребень, и встаёт лес; в нём враги еле ползут и не кусаются, элита чуть быстрее, стража не держит; выстрелы вязнут в стволах, герой ходит свободно, раненого лечит земляника; потом деревья падают прочь от героя, а если он внутри — в обе стороны; с уровнем чаще, шире и дольше; сохраняется вместе с лесом, старые сохранения целы',
+    JSON.stringify(combT) === '{"err":"","call":"ready/0/fly.true.13/stand/14/40/19/throw+grow+catch1","five":"9.8/56/5.8","held":"3,30,11,15/false","bite":"true/7/true","walk":true,"shots":"true/false/false/1/shot1","fall":"1/1111/21/0/true/0/true/false/6/6","evFall":"catch2+creak+fall","both":"1111/true/true/true","berry":"3/3/2,53.5/1/true/2/4.5/ready+throw+grow+catch2+eat+eat","other":"0//","load":"stand.4.1/creak+fall//5/0","text":"на 4,4 с раз в 13 с/на 5,8 с раз в 9,8 с","frames":"34,48,17,17,true"}', JSON.stringify(combT));
+
   // Игрушечник: starts with Кубарь, 15 less health. His toy strikes when he turns sharply after a run: first the peasant, who hits hard and near, then the
   // bear, who shoves all round him off and dizzies them, and so on by turns; the longer the run, the wider and harder. A short twitch, a corner or a circle
   // does not strike, with nobody about it stays wound, standing still for more than a moment unwinds it, a guardian is hurt and not dizzied; shots within the blow are knocked down; for a moment after it nobody can hurt him; a top at rest within the blow jumps up and gets the

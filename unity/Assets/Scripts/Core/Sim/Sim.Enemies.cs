@@ -43,6 +43,7 @@ namespace Twilight.Core
                 if (e.chinaT > 0) { chinaHold(s, e, dt); continue; }   // Посуда к счастью: a stack of crockery on its head
                 if (e.gildT > 0) { gildHold(s, e, dt); continue; }   // Змеёвка: a golden statue for a while
                 if (e.yawnT > 0 || e.napT > 0) { napHold(s, e, dt); continue; }   // Сон-трава: yawning, or fast asleep
+                if (e.combT > 0) { combHold(s, e, dt); continue; }   // Гребень Яги: caught among the trees
                 if (e.frogT > 0) { frogHold(s, e, dt); continue; }   // Радуга: a frog for a while
                 if (e.feastT > 0) { feastHold(s, e, dt); continue; }   // Скатерть-самобранка: at the table, or on the way to it
                 if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns

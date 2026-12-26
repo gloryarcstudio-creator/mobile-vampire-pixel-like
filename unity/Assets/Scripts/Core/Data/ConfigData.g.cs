@@ -201,6 +201,38 @@ namespace Twilight.Core
                         burst = 28.0,
                         burstK = 1.2,
                     },
+                    comb = new CfgHeroComb
+                    {
+                        first = 5.0,
+                        every = 13.0,
+                        everyPer = -0.8,
+                        need = 4.0,
+                        near = 58.0,
+                        fly = 0.3,
+                        back = 14.0,
+                        half = 40.0,
+                        halfPer = 4.0,
+                        deep = 19.0,
+                        grow = 0.3,
+                        stand = 4.4,
+                        standPer = 0.35,
+                        creep = 0.1,
+                        elite = 0.35,
+                        warn = 0.7,
+                        fall = 0.55,
+                        blow = 0.4,
+                        reach = 26.0,
+                        dmg = 20.0,
+                        dmgPer = 8.0,
+                        up = 0.12,
+                        kb = 130.0,
+                        daze = 0.9,
+                        berry = 2.0,
+                        berryPer = 0.75,
+                        heal = 3.0,
+                        healPer = 0.25,
+                        pick = 12.0,
+                    },
                     yawn = new CfgHeroYawn
                     {
                         first = 4.0,
@@ -4050,6 +4082,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "По толпе бежит зевота, и враги засыпают. Первый удар по спящему вдвое сильнее. Уснут восьмеро, и следующая рана окажется сном",
                 } },
+                { "comb", new PassiveDef
+                {
+                    name = "Гребень Яги",
+                    icon = "iComb",
+                    max = 5.0,
+                    stat = "comb",
+                    per = 1.0,
+                    text = "Когда враги наседают, брошенный гребень встаёт лесом. Они вязнут, выстрелы застревают, а тебя лечит земляника. Потом деревья валятся на толпу",
+                } },
                 { "vanka", new PassiveDef
                 {
                     name = "Ванька-встанька",
@@ -4095,6 +4136,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                comb = 0.0,
                 clack = 0.0,
                 yawn = 0.0,
                 gild = 0.0,
@@ -7795,6 +7837,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха",
+                } },
+                { "comb", new TipDef
+                {
+                    run = true,
+                    text = "Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу",
                 } },
                 { "clack", new TipDef
                 {
