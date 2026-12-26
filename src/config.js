@@ -445,7 +445,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 5], ['cloth', 5], ['fern', 5], ['salute', 5], ['sword', 5], ['seine', 5], ['mortar', 5], ['mirage', 6], ['ward', 6], ['potion', 8], ['gem', 5], ['chalk', 5], ['magnet', 5], ['scroll', 5], ['freeze', 5], ['key', 5], ['drum', 5], ['flies', 5], ['league', 5]],
+           drops: [['coin', 4], ['turnip', 5], ['cloth', 5], ['fern', 5], ['salute', 5], ['sword', 5], ['seine', 5], ['mortar', 5], ['mirage', 5], ['ward', 5], ['potion', 8], ['gem', 4], ['chalk', 5], ['magnet', 5], ['scroll', 5], ['freeze', 5], ['key', 4], ['drum', 5], ['flies', 5], ['league', 5]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -495,6 +495,20 @@ const CONFIG = {
            league: { t: 10, first: 0.25, len: 54, air: 0.38, rest: 0.13, grace: 0.12, after: 0.8, lift: 24, r: 23, grow: 1.6, squash: 0.72, dmg: 20, per: 0.08, kb: 105, daze: 0.5, seven: 7, warn: 2, gather: 1.5,
                      big: { len: 80, air: 0.62, lift: 48, r: 54, dmg: 2, kb: 210, daze: 1.2, gold: [3, 6] },
                      solo: { n: 3, per: 5, most: 7, wait: 0.35, len: 58, air: 0.36, rest: 0.1, lift: 20, r: 26, dmg: 1.2, look: 150 } },
+           // Репка: the turnip of the old tale. A seed sown behind him (`back`) swells in `grow` s into a giant turnip, and plain foes from
+           // within `call` of the end of the row run up (`rush`, or `run` × their own pace; `way` at once at most) and pull: the first by its
+           // leaves (`first` from the middle of it), each next one holding the one before (`pitch` apart), `most` in all. In the row there
+           // are no bites, no spells, and his weapons take off only `guard` of a blow. The row swings round after the hero, its end at
+           // `swing` a second. They pull and pull, and can't pull it out: with `need` or more in the row he runs up to its end
+           // (`reach`) and takes hold as the mouse did. A moment (`heave`), and out it pops: they topple one over another, `domino` s
+           // apart, each for `dmg` + `each` × its place (× the foes' health growth), dazed `daze` s, and the turnip flies over
+           // them for `air` s and comes down `over` beyond the end: `land` + `landEach` × (how many pulled) to everyone within `r` (`squash` as
+           // deep as wide; an elite takes `elite` of it, a guardian `boss`). He is safe from the grip till `safe` s after it lands.
+           // It splits: a slice for every `per` who pulled (`heal` each; none in «Без зелий»), coins (`gold` each), and for `full` in the row a chest. Nobody
+           // comes in `t` s: they have it out by themselves at `self` of the force, and there is nothing to gain
+           turnip: { t: 18, back: 20, grow: 1.4, call: 120, way: 4, rush: 75, run: 1.3, first: 19, pitch: 9, most: 10, need: 6, full: 10, guard: 0.12, swing: 42, reach: 13, beat: 0.9,
+                     heave: 0.4, air: 0.75, domino: 0.055, over: 14, dmg: 24, each: 4, daze: 1.2, kb: 120, land: 40, landEach: 6, r: 56, squash: 0.75, elite: 0.8, boss: 0.5, safe: 0.4,
+                     self: 0.5, per: 3, heal: 5, gold: [3, 5], coins: 4, lie: 1.6 },
            // Скатерть-самобранка: the tablecloth of the old tales that lays itself. It rolls out behind him (on a `rope` of slack, so it
            // follows his way in smooth bends) till `len` of it is laid or `lay` s are up; shorter than `least`, it rolls on by itself at
            // `self` a second. Every `seat` along it, `off` to either side, is a place with a dish. Any plain foe or elite within `call`
@@ -3090,6 +3104,7 @@ const TIPS = {
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
+  turnip: { run: true, text: 'Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук' },
   cloth: { run: true, text: 'Скатерть-самобранка стелется за тобой: беги там, где враги её увидят. Они усядутся есть и забудут о тебе, а потом скатерть скатает гостей в узел и вытряхнет. Раненый герой может съесть блюдо сам, пока место свободно' },
   fern: { run: true, text: 'Цвет папоротника: беги и не оглядывайся. Кого оставишь за спиной, того оплетёт папоротник и обожжёт огненный цветок. Оглянешься, и цвет погаснет, а добежишь до конца, и откроется клад' },
   salute: { run: true, text: 'Потешные огни! Беги вокруг толпы: за тобой встанут семь ракет, а потом шнур догорит сам. Враги сбегутся поглазеть, и на них посыплются искры. Соберёшь двенадцать зрителей, и прилетит Жар-птица' },
@@ -3311,6 +3326,7 @@ const ACHIEVEMENTS = {
   trample:   { name: 'Под копытами',     text: 'Пусть сумеречное стадо растопчет 120 врагов за один набег', stat: 'herdBest', goal: 120, gold: 120, maps: ['forest'] },
   quietHour: { name: 'Тихий час', text: 'Усыпи одной зевотой 20 врагов', stat: 'yawnBest', goal: 20, gold: 120 },
   sevenLeague: { name: 'Семь вёрст не крюк', text: 'Сделай 10 шагов подряд по врагам в Сапогах-скороходах', stat: 'leagueBest', goal: 10, gold: 120 },
+  bigPull: { name: 'Тянут-потянут', text: 'Вытяни репку, когда за неё держатся 8 врагов', stat: 'turBest', goal: 8, gold: 120 },
   bigFeast: { name: 'Пир на весь мир', text: 'Накорми досыта 20 врагов за одной скатертью-самобранкой', stat: 'clothBest', goal: 20, gold: 120 },
   noLook: { name: 'Без оглядки', text: 'Оплети 25 врагов одним цветком папоротника', stat: 'fernBest', goal: 25, gold: 120 },
   firebird: { name: 'Жар-птица', text: 'Собери 40 зрителей на одни потешные огни', stat: 'salBest', goal: 40, gold: 120 },

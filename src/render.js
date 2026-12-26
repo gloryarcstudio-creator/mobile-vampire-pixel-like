@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', cloth: '#ffd8cc', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -1204,6 +1204,98 @@ function createRenderer(canvas) {
     }
     const n = f.k ? 22 : hit ? 11 : 6;
     for (let i = 0; i < n; i++) { const a = hash(i, 5) * Math.PI * 2, d = R * (0.35 + 0.65 * hash(i, 9)) * e, up = Math.sin(k * Math.PI) * (f.k ? 20 : 10) * (0.4 + hash(i, 2)); l.globalAlpha = Math.min(1, (1 - k) * 2); l.fillStyle = i % 3 ? '#8a6a50' : '#d8c0a0'; const z = i % 4 ? 2 : 3; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * C.squash - up), z, z); }
+    l.globalAlpha = 1;
+  }
+
+  // Репка. On the ground: where it will come down, the place at the end of the row; `turnipBody`: it grows, sits and creaks, flies, lies split;
+  // `turnipArm`: each holds on to the one before; `turnipOver`: how many there are, and the arrow for him to come
+  const turBob = k => k.st === 'row' ? turTug(k) : k.st === 'heave' ? Math.min(1, k.t / CONFIG.props.turnip.heave * 2) : 0;
+  function turnipGround(s, X, Y) {
+    const k = s.turnip, C = CONFIG.props.turnip;
+    if (k.st === 'heave' || k.st === 'air') {
+      const x = X(k.lx), y = Y(k.ly), q = k.st === 'air' ? k.t / C.air : 0, R = C.r * PPU;
+      l.globalAlpha = k.st === 'air' ? 0.16 + 0.2 * q : 0.16; l.fillStyle = k.own ? '#ffd860' : '#e0a070'; l.beginPath(); l.ellipse(x, y, R, R * C.squash, 0, 0, Math.PI * 2); l.fill();
+      l.globalAlpha = 0.85; l.strokeStyle = k.own ? '#fff2a8' : '#e0a070'; l.lineWidth = 1; l.setLineDash([6, 4]); l.lineDashOffset = -s.t * 24; l.beginPath(); l.ellipse(x, y, R, R * C.squash, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]); l.lineDashOffset = 0;
+      l.globalAlpha = 1;
+      if (k.st === 'air') shadow(X(k.x + (k.lx - k.x) * q), Y(k.y + (k.ly - k.y) * q), 24 + 16 * Math.abs(q - 0.5) * 2);
+    }
+    if (k.st === 'air' || k.st === 'lie' && k.n > 0) {   // the hole it has left behind
+      const a = k.st === 'lie' ? Math.min(1, (C.lie - k.t) / 0.5) : 1, x = X(k.x), y = Y(k.y);
+      l.globalAlpha = 0.9 * Math.max(0, a); l.fillStyle = TUR_EARTH[2]; l.beginPath(); l.ellipse(x, y, 29, 13, 0, 0, Math.PI * 2); l.fill();
+      l.fillStyle = TUR_EARTH[3]; for (let i = 0; i < 14; i++) l.fillRect(Math.round(x + Math.cos(i * 0.45) * 27) - 1, Math.round(y + Math.sin(i * 0.45) * 12) - 1, 2 + i % 2, 2);
+      l.fillStyle = TUR_EARTH[0]; l.beginPath(); l.ellipse(x, y - 1, 22, 8.5, 0, 0, Math.PI * 2); l.fill(); l.globalAlpha = 1;
+    }
+    if (k.st !== 'row' || !k.row.length) return;
+    const D = turPlace(k, k.row.length), on = k.row.length >= C.need, x = X(k.x + Math.cos(k.a) * D), y = Y(k.y + Math.sin(k.a) * D), R = C.reach * PPU * (on ? 0.9 + 0.12 * Math.sin(s.t * 8) : 0.75);
+    l.globalAlpha = on ? 0.3 : 0.14; l.fillStyle = on ? '#b8f06a' : '#ffe07a'; l.beginPath(); l.ellipse(x, y, R, R * 0.6, 0, 0, Math.PI * 2); l.fill();
+    l.globalAlpha = on ? 1 : 0.55; l.strokeStyle = on ? '#e8ffc0' : '#ffe07a'; l.lineWidth = 1; if (!on) l.setLineDash([3, 3]); l.beginPath(); l.ellipse(x, y, R, R * 0.6, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]); l.globalAlpha = 1;
+  }
+  function turnipBody(s, k, X, Y) {
+    const C = CONFIG.props.turnip;
+    if (k.st === 'air') {
+      const q = Math.min(1, k.t / C.air), x = X(k.x + (k.lx - k.x) * q), y = Y(k.y + (k.ly - k.y) * q) - 14 - Math.sin(q * Math.PI) * 90;
+      for (let i = 3; i > 0; i--) { const u = Math.max(0, q - i * 0.05); spr('turfly', Math.floor(u * 20) % 12, X(k.x + (k.lx - k.x) * u), Y(k.y + (k.ly - k.y) * u) - 14 - Math.sin(u * Math.PI) * 90, k.lx < k.x, true, 0.1 * (4 - i) / 2); }
+      spr('turfly', Math.floor(q * 20) % 12, x, y, k.lx < k.x);
+      for (let i = 0; i < 6; i++) { const u = q - i * 0.07 - 0.04; if (u > 0) { l.fillStyle = TUR_EARTH[2 + i % 3]; l.fillRect(Math.round(X(k.x + (k.lx - k.x) * u) + (i * 7) % 11 - 5), Math.round(Y(k.y + (k.ly - k.y) * u) - 6 - Math.sin(u * Math.PI) * 84 + i * 3), 2, 2); } }   // earth off its roots
+      return;
+    }
+    if (k.st === 'lie') {
+      const a = Math.min(1, (C.lie - k.t) / 0.45);
+      if (k.n > 0) { shadow(X(k.lx), Y(k.ly) + 4, 60); spr('turhalf', 0, X(k.lx), Y(k.ly) - 10 - Math.round(Math.abs(Math.sin(Math.min(1, k.t / 0.3) * Math.PI)) * 5), false, k.t < 0.06, a); return; }
+      const q = Math.max(0, 1 - k.t / C.lie * 1.4), z = Math.floor(q * 5);   // nobody came: it shrinks back into the earth
+      spr('turbig', z, X(k.x), Y(k.y) - 11, false, false, a); spr('turleaf', (z > 3 ? 1 : 0) * 5 + 2, X(k.x), Y(k.y) - 23 - z * 4, false, false, a);
+      return;
+    }
+    const c = Math.cos(k.a), g = k.st === 'grow', q = g ? k.t / C.grow : 1, z = g ? Math.min(4, Math.floor(q * 5)) : k.st === 'heave' ? 6 : 5, tug = turBob(k), n = k.row.length;
+    const pop = g ? Math.abs(Math.sin(q * 5 * Math.PI)) * 2 : 0, x = X(k.x) + Math.round(c * tug * (k.st === 'heave' ? 3 : 1.4) + (k.st === 'heave' ? Math.sin(s.t * 70) * 1.2 : 0)), y = Y(k.y) - 11;
+    const h = [9, 16, 22, 28, 32, 33, 40][z], lz = z < 2 ? 0 : z < 4 ? 1 : 2, lean = g || !n ? 2 + Math.round(Math.sin(s.t * 1.6) * 0.8) : 2 + Math.round(c * (1.1 + tug));
+    if (k.st === 'row' && n >= C.need) { l.globalCompositeOperation = 'lighter'; glow(x, y - 8, 46, 'rgba(255,214,90,A)', 0.4 + 0.22 * Math.sin(s.t * 8)); l.globalCompositeOperation = 'source-over'; }
+    spr('turleaf', lz * 5 + Math.max(0, Math.min(4, lean)), x + (lean - 2) * 2, y + 11 - h - [9, 14, 19][lz] + Math.round(-pop - tug), false);
+    spr('turbig', z, x, y - Math.round(pop * 0.5));
+    if (tug > 0.2 || g) for (let i = 0; i < 6; i++) { const u = (s.t * 2.4 + i / 6) % 1, a = i * 1.05 + 0.4; l.fillStyle = TUR_EARTH[2 + i % 3]; l.globalAlpha = 1 - u; l.fillRect(Math.round(x + Math.cos(a) * (20 * q + u * 12)), Math.round(y + 14 + Math.sin(a) * 6 - Math.sin(u * Math.PI) * 7), 2, 2); }   // the earth crumbles
+    l.globalAlpha = 1;
+    if (tug > 0.5 && n > 1) for (let i = 0; i < 3; i++) { l.fillStyle = '#fff6c0'; const a = -Math.PI / 2 + (i - 1) * 0.7 - c * 0.5; l.fillRect(Math.round(x + Math.cos(a) * 30), Math.round(y - 8 + Math.sin(a) * 30), 2, 2); }
+  }
+  function turnipArm(s, a, sx, sy, sz) {   // both hands on the one before, or on the leaves
+    const k = s.turnip, c = Math.cos(k.a), n = Math.sin(k.a), L = (a.turI ? 9 : 12), x0 = Math.round(sx - c * 3), y0 = Math.round(sy + 1), x1 = Math.round(sx - c * L), y1 = Math.round(sy + 1 - n * L * (a.turI ? 0.8 : 1) - (a.turI ? 0 : 4));
+    const m = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= m; i++) { const x = Math.round(x0 + (x1 - x0) * i / m), y = Math.round(y0 + (y1 - y0) * i / m); l.fillStyle = '#1a0f1e'; l.fillRect(x - 1, y - 1, 3, 4); }
+    for (let i = 0; i <= m; i++) { const x = Math.round(x0 + (x1 - x0) * i / m), y = Math.round(y0 + (y1 - y0) * i / m); l.fillStyle = i > m - 2 ? '#ffe0b8' : '#c89a78'; l.fillRect(x, y, 1, 2); }
+    if (turTug(k) > 0.4) { l.fillStyle = '#cfe8ff'; const y = Math.round(sy - sz.h / 2 - 3); l.fillRect(Math.round(sx + c * 5), y, 1, 2); l.fillRect(Math.round(sx + c * 8), y + 3, 1, 2); }   // sweat
+  }
+  function turnipOver(s, X, Y) {
+    const k = s.turnip, C = CONFIG.props.turnip, n = k.row.length;
+    if (k.st === 'heave' && k.own) {   // he pulls too: lines of effort by his head
+      const x = X(s.hero.x), y = Y(s.hero.y) - 16; l.fillStyle = '#fff6c0';
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.55, r = 8 + (k.t * 40 + i * 3) % 7; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); }
+    }
+    if (k.st !== 'row') return;
+    const x = X(k.x), y = Y(k.y) - 82, on = n >= C.need, late = C.t - k.t < 4 && Math.floor(s.t * 6) % 2 === 0;
+    for (let i = 0; i < Math.max(C.need, n); i++) {   // a bead for each who pulls, of those it takes; the ones over that are gold
+      const m = Math.max(C.need, n), a = i - (m - 1) / 2, bx = Math.round(x + a * 6), by = Math.round(y + a * a * 0.4), lit = i < n;
+      l.fillStyle = '#241408'; l.fillRect(bx - 2, by - 2, 5, 5); l.fillStyle = !lit ? '#6a5a4a' : late ? '#ff7a5a' : i >= C.need ? '#ffe07a' : on ? '#b8f06a' : '#f4b830'; l.fillRect(bx - 1, by - 1, 3, 3); if (lit) { l.fillStyle = '#ffffff'; l.fillRect(bx - 1, by - 1, 1, 1); }
+    }
+    if (!on || s.over) return;
+    const D = turPlace(k, n), ax = Math.round(X(k.x + Math.cos(k.a) * D)), ay = Math.round(Y(k.y + Math.sin(k.a) * D) - 26 - Math.abs(Math.sin(s.t * 6)) * 6);
+    for (const [c, o] of [['#1c2a0c', 1], [late ? '#ff7a5a' : '#c8ff7a', 0]]) { l.fillStyle = c; l.fillRect(ax - 2 - o, ay - 9 - o, 5 + 2 * o, 8 + o); for (let i = 0; i < 6; i++) l.fillRect(ax - 5 + i - o, ay - 1 + i - (i ? 0 : o), 11 - 2 * i + 2 * o, 1 + o); }
+    l.fillStyle = '#ffffff'; l.fillRect(ax - 1, ay - 8, 1, 7);
+  }
+  function turnipFx(f, X, Y) {
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - k) * (1 - k);
+    if (f.type === 'turfall') {   // flat on the back: dust to either side, a star
+      l.globalAlpha = 0.8 * (1 - k); l.fillStyle = '#d8c0a0';
+      for (let i = 0; i < 6; i++) { const m = i % 2 ? 1 : -1, d = (4 + i * 2.2) * (0.4 + e); l.fillRect(Math.round(x + m * d), Math.round(y - i % 3 - e * 3), 2, 2); }
+      l.globalAlpha = 1 - k; l.fillStyle = '#fff2a8'; l.fillRect(Math.round(x + f.dir * 6) - 1, Math.round(y - 14 - e * 6), 3, 1); l.fillRect(Math.round(x + f.dir * 6), Math.round(y - 15 - e * 6), 1, 3); l.globalAlpha = 1;
+      return;
+    }
+    const C = CONFIG.props.turnip, R = f.r * PPU;   // it comes down: a ring, clods, juice and leaves
+    if (k < 0.35) { l.globalCompositeOperation = 'lighter'; glow(x, y - 6, 74, 'rgba(255,226,130,A)', 0.9 * (1 - k / 0.35)); l.globalCompositeOperation = 'source-over'; }
+    l.globalAlpha = 0.9 * (1 - k); l.strokeStyle = '#fff2a8'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, R * e, R * e * C.squash, 0, 0, Math.PI * 2); l.stroke();
+    l.strokeStyle = '#d89a3a'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, R * e * 0.84, R * e * 0.84 * C.squash, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < 26; i++) {
+      const a = i * 0.7 + 0.2, v = R * (0.35 + 0.65 * hash(i, 41)) * e, up = Math.sin(Math.min(1, k * 1.25) * Math.PI) * (14 + 26 * hash(i, 43)), px = Math.round(x + Math.cos(a) * v), py = Math.round(y + Math.sin(a) * v * C.squash - up), z = i % 4;
+      l.globalAlpha = Math.min(1, (1 - k) * 2.4); l.fillStyle = z === 0 ? TUR_FLESH[2] : z === 1 ? TUR_SKIN[2] : z === 2 ? TUR_LEAF[3] : TUR_EARTH[3]; l.fillRect(px, py, z === 2 ? 4 : 3, z === 2 ? 2 : 3); if (z < 2) { l.fillStyle = z ? TUR_SKIN[1] : TUR_FLESH[0]; l.fillRect(px, py + 2, 3, 1); }
+    }
     l.globalAlpha = 1;
   }
 
@@ -8697,6 +8789,11 @@ function createRenderer(canvas) {
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
+      if (p.kind === 'turnip') glow(px, py, 20, 'rgba(255,220,100,A)', 0.36 + Math.sin(s.t * 3.7) * 0.12);
+      if (p.kind === 'turslice') {   // Репка: a slice, still sweet
+        glow(px, py, 12, 'rgba(255,240,170,A)', 0.34 + Math.sin(s.t * 5 + p.x) * 0.1); shadow(px, py + 6, 8);
+        spr('turslice', 0, px, py - Math.round(Math.abs(Math.sin(s.t * 3 + p.x)) * 2)); continue;
+      }
       if (p.kind === 'cloth') glow(px, py, 20, 'rgba(255,196,170,A)', 0.36 + Math.sin(s.t * 3.5) * 0.12);
       if (p.kind === 'fern') glow(px, py - 4, 21, 'rgba(255,110,50,A)', 0.42 + Math.sin(s.t * 6) * 0.13);
       if (p.kind === 'salute') glow(px, py + 1, 20, ['rgba(255,120,100,A)', 'rgba(120,190,255,A)', 'rgba(255,214,90,A)'][Math.floor(s.t * 1.5) % 3], 0.4 + Math.sin(s.t * 9.42) * 0.12);
@@ -8717,7 +8814,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -8997,6 +9094,7 @@ function createRenderer(canvas) {
     if (s.vankaN) for (const f of s.fx) if (f.type === 'vankathump') vankaThumpFx(f, X, Y); else if (f.type === 'vankaslap') vankaSlapFx(f, X, Y);
     if (s.soloN) { soloGround(s, X, Y); for (const f of s.fx) if (f.type === 'solokick') soloKickFx(f, X, Y); }   // Гусляр
     if (s.leagueN > 0) leagueGround(s, X, Y);   // Сапоги-скороходы
+    if (s.turnip) turnipGround(s, X, Y);   // Репка
     if (s.clothN > 0) clothGround(s, X, Y);   // Скатерть-самобранка
     if (s.fernN > 0) fernGround(s, X, Y);   // Цвет папоротника
     if (s.salRows.length) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down
@@ -9971,6 +10069,7 @@ function createRenderer(canvas) {
     }
     for (const P of s.piles) if (P.st === 'mill') actors.push({ pileP: P, x: P.x, y: P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
     if (s.league && s.league.st === 'solo') actors.push({ leagueK: s.league, x: s.league.x, y: s.league.y + (s.league.up ? 14 : 0) });   // Сапоги-скороходы, by themselves
+    if (s.turnip) actors.push({ turB: s.turnip, x: s.turnip.x, y: s.turnip.st === 'air' ? 1e9 : (s.turnip.st === 'lie' ? s.turnip.ly : s.turnip.y) - CONFIG.bog.foot + 1 });   // Репка
     if (s.cloth && s.cloth.st !== 'feast') actors.push({ clothK: s.cloth, x: s.cloth.bx, y: s.cloth.by - (s.cloth.st === 'lay' ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
     for (const p of s.fernPots) actors.push({ fernP: p, x: p.x, y: p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
     if (s.seine) actors.push({ seineS: s.seine, x: s.seine.x, y: s.seine.st === 'cast' ? 1e9 : s.seine.y + s.seine.r * CONFIG.props.seine.squash + 3 });   // Невод: over those it holds
@@ -10038,7 +10137,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -10476,6 +10575,7 @@ function createRenderer(canvas) {
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
       if (a.leagueK) { leagueSolo(s, a.leagueK, X, Y); continue; }   // Сапоги-скороходы
+      if (a.turB) { turnipBody(s, a.turB, X, Y); continue; }   // Репка
       if (a.clothK) { if (a.clothK.st === 'tie') clothSack(s, a.clothK, X, Y); else clothRoll(s, a.clothK, X, Y); continue; }   // Скатерть-самобранка
       if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
       if (a.pileP) { drawPile(s, a.pileP, X, Y); continue; }   // Просыпанная соль
@@ -10597,6 +10697,7 @@ function createRenderer(canvas) {
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
         : a.jigT > 0 && a.solo === a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
         : a.jigT > 0 ? -Math.round(Math.sin(Math.PI * Math.min(1, a.jigA / a.jigD)) * 7)   // Гусли-самогуды: a hop in the round dance
+        : a.turT > 0 ? (a.turT === 2 && s.turnip ? Math.round(turTug(s.turnip) * 2) : 0)   // Репка: down on their heels at each pull
         : a.feastT > 0 ? (a.feastT === 2 ? -Math.round(Math.abs(Math.sin(s.t * 8 + a.phase * 3)) * 2) : a.feastT === 3 ? Math.round(Math.sin(s.t * 1.7 + a.phase) * 0.8) : 0)   // Скатерть-самобранка: eating, or dozing over an empty dish
         : a.gazeT > 0 ? -Math.round(Math.abs(Math.sin(s.t * 7 + a.phase)) * 2) : 0;   // Потешные огни: it hops for a better look
       if (d.latch && a.state === 'hide') {   // Лесной клещ in wait: a tuft of grass like any other, but it twitches now and then
@@ -10833,7 +10934,7 @@ function createRenderer(canvas) {
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = d.stove ? false : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = d.stove ? false : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (a.state === 'vlkcrouch' && !ice && a.stateT < d.knife.spring.crouch * 0.5) || (d.stove && !ice && (a.state === 'stovebake' || a.state === 'stovefull') && Math.floor(s.t * 24) % 2 === 0) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
       const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
@@ -10939,6 +11040,7 @@ function createRenderer(canvas) {
       else if (d.mime && a.state === 'mime' && !ice) mimeTwin(s, a, sx, sy);   // Передразница: his reflection
       else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
+      if (a.turT === 2 && s.turnip) turnipArm(s, a, sx, sy + bob - lift, sz);   // Репка
       if (a.feastT > 1 && !a.net) feastSigns(s, a, sx, sy + bob - lift, sz);   // Скатерть-самобранка
       if (waxT < DOLL.wax) waxPin(sx + jit, py, sz.h, waxT);
       if (a.gan > 0 && !ice) gooseSigns(s, a, sx + jit, py, sz, flip);   // Гуси
@@ -11905,6 +12007,11 @@ function createRenderer(canvas) {
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
         if (s.league) light(X(s.league.st === 'solo' ? s.league.x : h.x), Y(s.league.st === 'solo' ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
+        if (s.turnip) {   // Репка: gold in the dark, and brighter once there are enough of them
+          const k = s.turnip, C = CONFIG.props.turnip, up = k.st === 'air', q = Math.min(1, k.t / C.air), on = k.st === 'row' && k.row.length >= C.need;
+          light(X(up ? k.x + (k.lx - k.x) * q : k.st === 'lie' ? k.lx : k.x), Y(up ? k.y + (k.ly - k.y) * q : k.st === 'lie' ? k.ly : k.y) - 12 - (up ? Math.sin(q * Math.PI) * 90 : 0), on || up ? 62 : 46, on || up ? 0.95 : 0.75);
+          if (k.st === 'row' || k.st === 'heave') { const D = turPlace(k, k.row.length); light(X(k.x + Math.cos(k.a) * D * 0.5), Y(k.y + Math.sin(k.a) * D * 0.5), 34 + D * 0.4, 0.5); light(X(k.x + Math.cos(k.a) * D), Y(k.y + Math.sin(k.a) * D), 26, on ? 0.85 : 0.5); }
+        }
         if (s.cloth && s.cloth.st !== 'tie') { const k = s.cloth, i0 = k.st === 'roll' ? Math.floor(k.at / CONFIG.props.cloth.step) : 0; for (let i = i0; i < k.pts.length; i += 4) light(X(k.pts[i].x), Y(k.pts[i].y), 26, 0.55); }   // Скатерть-самобранка: white linen, plain to see at night
         if (s.cloth && s.cloth.st !== 'feast') light(X(s.cloth.bx), Y(s.cloth.by) - 6, 34, 0.7);
         if (s.fern) light(X(h.x) + (h.facing < 0 ? -9 : 9), Y(h.y) - 12, 78 * (1 - 0.5 * Math.min(1, s.fern.back / CONFIG.props.fern.grace)), 0.9);   // Цвет папоротника: the flower lights his way
@@ -12010,6 +12117,7 @@ function createRenderer(canvas) {
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'chinasmash') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'lgland') light(X(f.x), Y(f.y), f.r * PPU * 1.1, (f.k ? 0.95 : 0.6) * (1 - f.t / f.life));
+          else if (f.type === 'turland') light(X(f.x), Y(f.y) - 8, 90, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'clothshake') light(X(f.x), Y(f.y) - 14, 70, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'fernburst') light(X(f.x), Y(f.y) - 6, 46, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'seineburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));
@@ -12074,6 +12182,7 @@ function createRenderer(canvas) {
     if (s.smanBalls.length) drawSmanBalls(s, X, Y);   // Снеговик: his snowballs
     if (s.organ) orgAir(s, X, Y);   // Хрустальный орган: its notes
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
+    if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
     if (s.knives.length) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
@@ -12615,6 +12724,8 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'lgup' || f.type === 'lgland' || f.type === 'lgpoof') {   // Сапоги-скороходы
         leagueFx(f, X, Y);
+      } else if (f.type === 'turland' || f.type === 'turfall') {   // Репка
+        turnipFx(f, X, Y);
       } else if (f.type === 'clothbite' || f.type === 'clothshake') {   // Скатерть-самобранка
         clothFx(f, X, Y);
       } else if (f.type === 'fernlit') {   // Цвет папоротника: it lights up in his hand: leaves spring up in a ring
@@ -15098,6 +15209,7 @@ function createRenderer(canvas) {
     if (s.belt && s.belt.st === 'lie' && !s.over) edgeArrow(s.belt.x, s.belt.y, '#ffd54a', 30, WEAPONS[s.belt.w.id].icon, 1.1);   // «Дырявый пояс»: where the weapon lies
     if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);
     if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
+    if (s.turnip && s.turnip.st === 'row' && !s.over) { const k = s.turnip, D = turPlace(k, k.row.length); edgeArrow(k.x + Math.cos(k.a) * D, k.y + Math.sin(k.a) * D - 6, k.row.length >= CONFIG.props.turnip.need ? '#b8f06a' : '#ffe07a', 30, 'turslice', 1.1); }   // Репка: the end of the row
     if (!s.over) for (const k of s.knives) if (k.st === 'in') edgeArrow(k.x, k.y - 8, '#ffbe60', 30, 'vlkknife', 1.1);   // Волкодлак: where his knife is
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы

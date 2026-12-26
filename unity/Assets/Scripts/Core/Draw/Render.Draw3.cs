@@ -239,6 +239,7 @@ namespace Twilight.Core
         if (s.belt != null && s.belt.st == "lie" && !s.over) edgeArrow(s.belt.x, s.belt.y, "#ffd54a", 30, WEAPONS[s.belt.w.id].icon, 1.1);   // «Дырявый пояс»: where the weapon lies
         if (T(s.cache) && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, "#ffd54a", 30, "key", 1.1);
         if (!s.over) for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) edgeArrow(c.x, c.y - 6, "#7ff0c8", 30, "charmStone"); }   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
+        if (s.turnip != null && s.turnip.st == "row" && !s.over) { var k = s.turnip; double D = turPlace(k, k.row.Count); edgeArrow(k.x + Cos(k.a) * D, k.y + Sin(k.a) * D - 6, k.row.Count >= CONFIG.props.turnip.need ? "#b8f06a" : "#ffe07a", 30, "turslice", 1.1); }   // Репка: the end of the row
         if (!s.over) foreach (var k in s.knives) if (k.st == "in") edgeArrow(k.x, k.y - 8, "#ffbe60", 30, "vlkknife", 1.1);   // Волкодлак: where his knife is
         if (T(s.fairy) && !T(s.fairy.end) && !s.over) edgeArrow(s.fairy.x, s.fairy.y, "#b8ffc8", 24);
         if (s.place != null && !s.over) edgeArrow(s.place.x, s.place.y, "#ffe08a", 24);   // Место силы

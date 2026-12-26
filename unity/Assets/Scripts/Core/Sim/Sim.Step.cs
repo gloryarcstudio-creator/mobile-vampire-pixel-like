@@ -267,6 +267,7 @@ namespace Twilight.Core
             if (s.seine != null) seineSystem(s, dt);   // Невод
             if (s.sword != null) swordSystem(s, dt);   // Меч-кладенец
             if (s.salute != null || s.salRows.Count > 0) saluteSystem(s, dt);   // Потешные огни
+            if (s.turnip != null) turnipSystem(s, dt);   // Репка
             if (s.cloth != null) clothSystem(s, dt);   // Скатерть-самобранка
             if (s.fern != null || s.fernPots.Count > 0 || s.fernQ.Count > 0) fernSystem(s, dt);   // Цвет папоротника
             if (st.mark > 0 || !Undef(s.markId)) markSystem(s);

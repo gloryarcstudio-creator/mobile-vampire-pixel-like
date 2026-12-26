@@ -29,6 +29,7 @@ function loadSim() {
 // `toToy` (--to-toy): round the nearest wind-up elite (Заводная элита) within 130, so her spring breaks
 // `toGoose` (--to-goose): two gaggles of three (Гуси) he turns on once they are within 60, so they bolt through the crowd
 // `toDoors` (--to-doors): two pairs of three of Элита-привратница he slams, once they have stood open 1.2 s: at the nearest of the two doors
+// `toTurnip` (--to-turnip): keeps by the turnip and takes hold of the row's end: with six in it, with ten, having tugged too soon first; every fourth he keeps away from and leaves to them
 // `toKnife` (--to-knife): treads on Волкодлак's stump: one at once, the next with the wolf lying by, the next after it has got up twice; every fourth he leaves alone
 // `toSaw` (--to-saw): waits near the high end of the plank till 2, 5, 1 or 7 of them sit (in turns), then treads on it, every third time in a dash; every fourth plank he leaves alone
 // `toGrief` (--to-grief): runs its ring with Горе near (one way, then the other), lets it climb on his neck every third time and shakes it off 3 s later; one ring of five he breaks off half-way
@@ -47,7 +48,7 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -207,6 +208,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (s.apartN % 4 === 0 && w.t < 12.5) return { x: 0, y: 0 };
     if (w.got < (s.apartN % 3 ? 3 : 2)) for (const m of w.marks) if (!m.at) { const x = w.x - w.side * m.a, y = w.y + m.b, d = Math.hypot(x - h.x, y - h.y); if (d < bd) { bd = d; tx = x; ty = y; } }
     const dx = tx - h.x, dy = ty - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
+  }
+  const tu = toTurnip && !h.fly && s.turnip && (s.turnip.st === 'grow' || s.turnip.st === 'row') ? s.turnip : null;
+  if (tu) {
+    const n = tu.row.length, D = 19 + n * 9, z = tu.id % 4, go = tu.st === 'row' && (z === 0 ? n >= 6 : z === 1 ? n >= 10 || tu.t > 13 : z === 2 ? n > 1 : false);
+    const dx = tu.x + (go ? Math.cos(tu.a) * D : 0) - h.x, dy = tu.y + (go ? Math.sin(tu.a) * D : 0) - 5 - h.y, d = Math.hypot(dx, dy) || 1;
+    if (go ? d > 3 : d > 70 && z !== 3) return { x: dx / d, y: dy / d };
+    const ex = h.x - tu.x - Math.cos(tu.a) * D, ey = h.y + 5 - tu.y - Math.sin(tu.a) * D, ed = Math.hypot(ex, ey) || 1;
+    if (z === 3 && ed < 50) return { x: ex / ed, y: ey / ed };
   }
   const kn = toKnife && !h.fly ? s.knives.find(k => k.st === 'in' && k.id % 4 !== 3) : null;
   if (kn) {

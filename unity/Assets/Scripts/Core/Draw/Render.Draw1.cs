@@ -390,6 +390,8 @@ namespace Twilight.Core
           if (p.kind == "flies") glow(px, py, 18, "rgba(210,255,120,A)", 0.35 + Sin(s.t * 5) * 0.12);
           if (p.kind == "ward") glow(px, py, 18, "rgba(255,90,70,A)", 0.32 + Sin(s.t * 4) * 0.12);
           if (p.kind == "league") glow(px, py, 20, "rgba(255,130,90,A)", 0.4 + Sin(s.t * 4.5) * 0.13);
+          if (p.kind == "turnip") glow(px, py, 20, "rgba(255,220,100,A)", 0.36 + Sin(s.t * 3.7) * 0.12);
+          if (p.kind == "turslice") { drawTurSlice(s, p, px, py); continue; }   // Репка: a slice, still sweet
           if (p.kind == "cloth") glow(px, py, 20, "rgba(255,196,170,A)", 0.36 + Sin(s.t * 3.5) * 0.12);
           if (p.kind == "fern") glow(px, py - 4, 21, "rgba(255,110,50,A)", 0.42 + Sin(s.t * 6) * 0.13);
           if (p.kind == "salute") glow(px, py + 1, 20, new[] { "rgba(255,120,100,A)", "rgba(120,190,255,A)", "rgba(255,214,90,A)" }[(int)(Floor(s.t * 1.5) % 3)], 0.4 + Sin(s.t * 9.42) * 0.12);
@@ -411,7 +413,7 @@ namespace Twilight.Core
           }
           if (p.kind == "coin") { shadow(px, py + 5, 5); spr("coin", Floor(s.t * 8 + p.x), px, py); continue; }
           shadow(px, py + 8, p.big ? 15 : 12);
-          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" || p.kind == "mortar" || p.kind == "salute" || p.kind == "fern" || p.kind == "league" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : p.kind == "seine" || p.kind == "sword" || p.kind == "cloth" ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind == "sword" ? -3 : Round(Sin(s.t * 3) * 1.5)));
+          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" || p.kind == "mortar" || p.kind == "salute" || p.kind == "fern" || p.kind == "league" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : p.kind == "seine" || p.kind == "sword" || p.kind == "cloth" || p.kind == "turnip" ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind == "sword" ? -3 : Round(Sin(s.t * 3) * 1.5)));
         }
 
         }
@@ -695,6 +697,7 @@ namespace Twilight.Core
         if (T(s.vankaN)) foreach (var f in s.fx) if (f.type == "vankathump") vankaThumpFx(f, X, Y); else if (f.type == "vankaslap") vankaSlapFx(f, X, Y);
         if (T(s.soloN)) { soloGround(s, X, Y); foreach (var f in s.fx) if (f.type == "solokick") soloKickFx(f, X, Y); }   // Гусляр
         if (s.leagueN > 0) leagueGround(s, X, Y);   // Сапоги-скороходы
+        if (s.turnip != null) turnipGround(s, X, Y);   // Репка
         if (s.clothN > 0) clothGround(s, X, Y);   // Скатерть-самобранка
         if (s.fernN > 0) fernGround(s, X, Y);   // Цвет папоротника
         if (s.salRows.Count > 0) saluteGround(s, X, Y);   // Потешные огни: the cord, the rings where sparks come down

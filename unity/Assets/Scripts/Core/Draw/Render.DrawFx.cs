@@ -547,6 +547,7 @@ namespace Twilight.Core
           } else if (f.type == "chinasmash" || f.type == "chinawhole") { chinaFx(f, X, Y);   // Посуда к счастью
           } else if (f.type == "irispass" || f.type == "irisplop" || f.type == "irisback") { irisFx(f, X, Y);   // Радуга
           } else if (f.type == "lgup" || f.type == "lgland" || f.type == "lgpoof") { leagueFx(f, X, Y);   // Сапоги-скороходы
+          } else if (f.type == "turland" || f.type == "turfall") { turnipFx(f, X, Y);   // Репка
           } else if (f.type == "clothbite" || f.type == "clothshake") { clothFx(f, X, Y);   // Скатерть-самобранка
           } else if (f.type == "fernlit" || f.type == "fernout" || f.type == "fernburst") { fernFx(f, X, Y);   // Цвет папоротника
           } else if (f.type == "seineburst") {   // …and bursts: a golden ring, the torn strands and the corks fly, how many it held

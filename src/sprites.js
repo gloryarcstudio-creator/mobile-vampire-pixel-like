@@ -9053,6 +9053,92 @@ function mkCloth(f) {
   if (f) for (const [x, y] of [[16, 3], [16, 2], [16, 4], [15, 3], [17, 3]]) PF.px(p, x, y, '#ffffff');
   return p;
 }
+// Репка. `turbig`: the giant turnip in the ground with the earth heaped round it, f 0…5 how it grows, 6 half out of it as they lean back.
+// `turleaf`: its leaves, three sizes of five leans (0 left … 4 right), rooted at the bottom middle. `turfly`: the whole of it, tumbling, a
+// twelfth of a turn a frame. `turhalf`: split in two where it fell. `turslice`: a slice to eat. `turnip`: a small one, by a broken lantern
+const TUR_SKIN = ['#8a4210', '#cc7c18', '#f4b830', '#ffde68', '#fff6c0'], TUR_FLESH = ['#c8a050', '#ecd48a', '#fbf0c0', '#fffbe6'];
+const TUR_LEAF = ['#123f24', '#1f6e34', '#3a9c40', '#74cc4c', '#c4f27a'], TUR_EARTH = ['#24140e', '#472a1a', '#6e4629', '#966a40', '#b98d5a'];
+function turLeaf(p, x0, y0, L, a, curl, w) {   // one leaf L long: it sets out along `a`, bends by `curl`, w at its widest
+  let x = x0, y = y0;
+  for (let i = 0; i <= L * 2; i++) {
+    const q = i / (L * 2), b = a + curl * q * q, W = q < 0.18 ? 0.5 : w * Math.sin(Math.PI * Math.pow((q - 0.18) / 0.82, 0.75)) * (i % 7 < 2 ? 0.78 : 1) + 0.4;
+    for (let r = -W; r <= W; r += 0.6) {
+      const X = Math.round(x - Math.sin(b) * r), Y = Math.round(y + Math.cos(b) * r), up = -Math.cos(b) * r;   // (its upper side takes the light)
+      PF.px(p, X, Y, TUR_LEAF[Math.max(0, Math.min(4, (up > 0 ? 3 : 2) - (Math.abs(r) > W - 0.8 ? 1 : 0) + (q > 0.8 && up > 0 ? 1 : 0)))]);
+    }
+    x += Math.cos(b) * 0.5; y += Math.sin(b) * 0.5;
+  }
+  x = x0; y = y0;
+  for (let i = 0; i <= L * 1.7; i++) { const q = i / (L * 2), b = a + curl * q * q; PF.px(p, Math.round(x), Math.round(y), TUR_LEAF[q < 0.4 ? 4 : 3]); x += Math.cos(b) * 0.5; y += Math.sin(b) * 0.5; }   // the pale rib
+}
+function mkTurLeaf(f) {
+  const z = Math.floor(f / 5), lean = f % 5 - 2, k = [0.4, 0.7, 1][z], p = PF.create(65, 45);
+  for (const [d, l, w] of [[-1.15, 21, 3.6], [1.15, 21, 3.6], [-0.62, 26, 4.2], [0.62, 26, 4.2], [-0.2, 30, 4.4], [0.26, 28, 4.2]])
+    turLeaf(p, 32 + d * 3 * k, 42, l * k, -Math.PI / 2 + d * 0.72 + lean * 0.24, d * 0.7 + lean * 0.42, w * (0.45 + 0.55 * k));
+  return PF.outline(p);
+}
+function mkTurBig(f) {
+  const k = [0.22, 0.4, 0.58, 0.76, 0.9, 1, 1][f], p = PF.create(69, 47), rx = 24 * k, ry = 20 * k, g = 34, cy = g - 7 * k - (f === 6 ? 7 : 0), E = 27 * k + 3;
+  PF.ellipse(p, 34, g + 1, E + 2, 7.5 * k + 1.5, TUR_EARTH.slice(0, 3), { bias: -0.2 });   // the hole it sits in, and the earth it has pushed up
+  PF.ellipse(p, 34, cy, rx, ry, TUR_SKIN, { bias: 0.12 });
+  for (const [h, c] of [[0.12, 1], [-0.32, 2]]) for (let x = Math.ceil(34 - rx); x <= 34 + rx; x++) {   // rings round it
+    const q = (x - 34) / rx, y = cy + ry * h + Math.sqrt(Math.max(0, 1 - q * q)) * ry * 0.2;
+    if (Math.abs(q) < 0.9 && (x * 7 + c * 3) % 5 > 1) PF.px(p, x, Math.round(y), TUR_SKIN[q < -0.2 ? c + 1 : c]);
+  }
+  for (let y = Math.floor(cy - ry); y < cy - ry * 0.62; y++) for (let x = Math.ceil(34 - rx); x <= 34 + rx; x++) if (PF.get(p, x, y) && (y < cy - ry * 0.78 || (x + y) % 2)) PF.px(p, x, y, x < 33 ? '#c2d85a' : '#8fae3a');   // green about the crown
+  for (let x = Math.floor(34 - E - 2); x <= 34 + E + 2; x++) {   // the front edge of the hole covers its foot
+    const q = (x - 34) / (E + 2.5); if (Math.abs(q) >= 1) continue;
+    const y0 = Math.round(g + 0.5 + Math.sqrt(1 - q * q) * (6 * k + 0.5)) - ((x * 13) % 5 === 0 ? 1 : 0);
+    for (let y = y0; y < 47; y++) PF.px(p, x, y, null);
+    const h = Math.round((2.4 + 2.6 * k) * Math.sqrt(1 - q * q)) + 1;
+    for (let j = 0; j < h; j++) PF.px(p, x, y0 + j, TUR_EARTH[j === 0 ? ((x * 5) % 7 < 2 ? 4 : 3) : j < h - 1 ? ((x * 3 + j * 5) % 7 === 0 ? 3 : 2) : 1]);
+  }
+  for (let i = 0; i < 7; i++) { const a = i * 2.4 + 0.5, r = E + 3 + i % 3 * 2; if (k > 0.3) PF.ellipse(p, 34 + Math.cos(a) * r * 0.96, g + 2 + Math.sin(a) * 7.4 * k, 1.6, 1.3, TUR_EARTH.slice(1)); }   // clods
+  return PF.outline(p);
+}
+function turWhole(p, cx, cy, a, r, leaf) {   // the whole turnip, its crown towards `a`
+  const ux = Math.cos(a), uy = Math.sin(a);
+  for (const d of [-0.8, 0.8, -0.35, 0.35, 0]) turLeaf(p, cx + ux * r * 0.86 - uy * d * r * 0.2, cy + uy * r * 0.86 + ux * d * r * 0.2, leaf * (1 - Math.abs(d) * 0.25), a + d * 0.75, d * 0.6 + 0.35, leaf * 0.15);
+  for (let i = 0; i < r * 1.5; i++) { const q = i / (r * 1.5), b = a + Math.PI + Math.sin(q * 5) * 0.25, w = (1 - q) * r * 0.16; for (let j = -w; j <= w; j += 0.6) PF.px(p, Math.round(cx + Math.cos(b) * (r * 0.85 + i * 0.62) - Math.sin(b) * j), Math.round(cy + Math.sin(b) * (r * 0.85 + i * 0.62) + Math.cos(b) * j), TUR_SKIN[q > 0.6 ? 1 : j < 0 ? 3 : 2]); }   // its tail
+  PF.ellipse(p, cx, cy, r, r * 0.96, TUR_SKIN, { bias: 0.1 });
+  for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+    if (Math.hypot(x - cx, y - cy) > r - 0.3) continue;
+    const on = ((x - cx) * ux + (y - cy) * uy) / r, off = ((y - cy) * ux - (x - cx) * uy) / r;
+    if (on > 0.8 || (on > 0.64 && (x + y) % 2 === 0)) PF.px(p, x, y, x + y < cx + cy ? '#c2d85a' : '#8fae3a');
+    else for (const h of [0.3, -0.12, -0.5]) if (Math.abs(on - h - off * off * 0.16) < 0.5 / r && Math.abs(off) < 0.8 && (x * 3 + y * 5) % 4) PF.px(p, x, y, TUR_SKIN[x + y < cx + cy - r * 0.4 ? 2 : 1]);
+  }
+}
+function mkTurFly(f) { const p = PF.create(91, 91); turWhole(p, 45, 45, -Math.PI / 2 + f * Math.PI / 6, 21, 22); return PF.outline(p); }
+function mkTurHalf() {
+  const p = PF.create(75, 37);
+  for (const m of [-1, 1]) {
+    const cx = 37 + m * 17, C = (x, y, rx, ry, R, o) => PF.ellipse(p, x, y, rx, ry, R, o);
+    for (const d of [0, 0.5]) turLeaf(p, cx + m * 9, 12, 12, -Math.PI / 2 + m * (0.9 + d), m * 0.8, 2.4);
+    C(cx + m * 3, 21, 14, 13, TUR_SKIN);   // the rind behind, the cut face to us
+    C(cx - m * 1.5, 22, 11.5, 12, TUR_FLESH, { bias: 0.35 });
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; if (i % 3) PF.px(p, Math.round(cx - m * 1.5 + Math.cos(a) * 7.6), Math.round(22 + Math.sin(a) * 8.2), TUR_FLESH[0]); }
+    C(cx - m * 2, 23, 2, 3.2, TUR_FLESH.slice(0, 3));
+  }
+  return PF.outline(p);
+}
+function mkTurSlice() {
+  const p = PF.create(17, 15);
+  PF.poly(p, [[2, 5], [14, 2], [15, 7], [9, 13], [4, 11]], TUR_FLESH, { bias: 0.3 });
+  PF.line(p, 2, 6, 4, 11, TUR_SKIN[2]); PF.line(p, 4, 12, 9, 13, TUR_SKIN[1]); PF.line(p, 9, 13, 15, 8, TUR_SKIN[2]); PF.line(p, 3, 6, 5, 10, TUR_SKIN[3]);
+  PF.px(p, 8, 6, TUR_FLESH[0]); PF.px(p, 10, 8, TUR_FLESH[0]); PF.px(p, 7, 9, TUR_FLESH[0]);
+  return PF.outline(p);
+}
+function mkTurnip(f) {
+  const p = PF.create(21, 25);
+  for (const [d, l] of [[-0.9, 8], [0.9, 8], [-0.35, 10], [0.3, 10]]) turLeaf(p, 10 + d, 11, l, -Math.PI / 2 + d * 0.8, d * 0.8, 1.6);
+  PF.line(p, 10, 20, 10, 23, TUR_SKIN[2]); PF.px(p, 11, 23, TUR_SKIN[1]); PF.line(p, 11, 20, 11, 21, TUR_SKIN[1]);
+  PF.ellipse(p, 10, 15.5, 6.6, 5.4, TUR_SKIN, { bias: 0.15 });
+  for (const x of [8, 9, 10, 11, 12]) PF.px(p, x, 11, x < 11 ? '#c2d85a' : '#8fae3a');
+  PF.line(p, 7, 17, 12, 18, TUR_SKIN[1]);
+  PF.outline(p);
+  if (f) for (const [x, y] of [[7, 13], [7, 12], [7, 14], [6, 13], [8, 13]]) PF.px(p, x, y, '#ffffff');
+  return p;
+}
 // Цвет папоротника. `fern`: the plant by a broken lantern, its flower alight. `fernflower`: the flower in his hand, f flickers.
 // `fernfrond`: a leaf uncurling out of the ground, f 0 a tight fiddlehead … 5 spread; it leans right. `fernbloom`: the flower of
 // fire on a foe, f 0 a bud … 5 wide open. `fernpot`: the pot of gold that comes out of the earth (f 1: it glints)
@@ -10655,6 +10741,12 @@ const SPRITES = {
   league:    { n: 2, make: mkLeague },
   lgboot:    { n: 11, make: mkLgBoot },
   lgfoot:    { n: 11, make: mkLgFoot },
+  turnip:    { n: 2, make: mkTurnip },
+  turbig:    { n: 7, make: mkTurBig },
+  turleaf:   { n: 15, make: mkTurLeaf },
+  turfly:    { n: 12, make: mkTurFly },
+  turhalf:   { n: 1, make: mkTurHalf },
+  turslice:  { n: 1, make: mkTurSlice },
   cloth:     { n: 2, make: mkCloth },
   clothtile: { n: 72, make: mkClothTile },
   clothroll: { n: 72, make: mkClothRoll },

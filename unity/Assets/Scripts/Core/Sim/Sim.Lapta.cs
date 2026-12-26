@@ -13,7 +13,7 @@ namespace Twilight.Core
         static bool lapable(EnemyDef d) => hurlerable(d);   // Элита с лаптой: one that stands on the ground, with something to swing a bat with
         // Элита с лаптой. She throws the ball up (e.lapK s left) and bats it; the ball (s.laps) then keeps its own time, and she stands till it
         // is gone (e.lapId). Scared off, stunned or sunk before the blow she drops it; when it comes back to her so, she misses it
-        static bool lapBusy(Foe e) => e.fearT > 0 || e.lost != null || e.under || T(e.blink) || e.dazeT > 0 || e.trapT > 0 || e.gildT > 0 || e.yawnT > 0 || e.napT > 0 || e.combT > 0 || e.frogT > 0 || e.irisT > 0 || e.jigT > 0 || e.gazeT > 0 || e.quiltN > 0 || e.feastT > 0 || e.sawI > 0 || T(e.net) || e.pile > 0 || e.bub != null;
+        static bool lapBusy(Foe e) => e.fearT > 0 || e.lost != null || e.under || T(e.blink) || e.dazeT > 0 || e.trapT > 0 || e.gildT > 0 || e.yawnT > 0 || e.napT > 0 || e.combT > 0 || e.frogT > 0 || e.irisT > 0 || e.jigT > 0 || e.gazeT > 0 || e.quiltN > 0 || e.feastT > 0 || e.turT > 0 || e.sawI > 0 || T(e.net) || e.pile > 0 || e.bub != null;
         static void lapStep(Game s, Foe e, TraitDef Tr, double dt)
         {
           var h = s.hero; bool busy = lapBusy(e);

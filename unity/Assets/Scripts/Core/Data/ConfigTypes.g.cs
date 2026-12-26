@@ -1042,6 +1042,7 @@ namespace Twilight.Core
         public CfgPropsChalk chalk;
         public CfgPropsMortar mortar;
         public CfgPropsLeague league;
+        public CfgPropsTurnip turnip;
         public CfgPropsCloth cloth;
         public CfgPropsFern fern;
         public CfgPropsSeine seine;
@@ -1184,6 +1185,47 @@ namespace Twilight.Core
         public double r = double.NaN;
         public double dmg = double.NaN;
         public double look = double.NaN;
+    }
+
+    public sealed partial class CfgPropsTurnip
+    {
+        public double t = double.NaN;
+        public double back = double.NaN;
+        public double grow = double.NaN;
+        public double call = double.NaN;
+        public double way = double.NaN;
+        public double rush = double.NaN;
+        public double run = double.NaN;
+        public double first = double.NaN;
+        public double pitch = double.NaN;
+        public double most = double.NaN;
+        public double need = double.NaN;
+        public double full = double.NaN;
+        public double guard = double.NaN;
+        public double swing = double.NaN;
+        public double reach = double.NaN;
+        public double beat = double.NaN;
+        public double heave = double.NaN;
+        public double air = double.NaN;
+        public double domino = double.NaN;
+        public double over = double.NaN;
+        public double dmg = double.NaN;
+        public double each = double.NaN;
+        public double daze = double.NaN;
+        public double kb = double.NaN;
+        public double land = double.NaN;
+        public double landEach = double.NaN;
+        public double r = double.NaN;
+        public double squash = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double safe = double.NaN;
+        public double self = double.NaN;
+        public double per = double.NaN;
+        public double heal = double.NaN;
+        public double[] gold;
+        public double coins = double.NaN;
+        public double lie = double.NaN;
     }
 
     public sealed partial class CfgPropsCloth

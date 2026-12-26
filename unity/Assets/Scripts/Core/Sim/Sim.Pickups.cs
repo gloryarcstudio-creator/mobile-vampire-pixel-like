@@ -271,6 +271,8 @@ namespace Twilight.Core
               if (p.kind == "sword") swordDraw(s);   // Меч-кладенец
               if (p.kind == "salute") saluteTake(s);   // Потешные огни
               if (p.kind == "league") leagueTake(s);   // Сапоги-скороходы
+              if (p.kind == "turnip") turnipTake(s);   // Репка
+              if (p.kind == "turslice") { h.hp = Min(h.maxHp, h.hp + CONFIG.props.turnip.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.turSlices++; s.events.Add("turslice"); }
               if (p.kind == "cloth") clothTake(s);   // Скатерть-самобранка
               if (p.kind == "fern") fernTake(s);   // Цвет папоротника
               if (p.kind == "mirage") {   // Морок: a fresh flask: the old double bursts and a new one stands where he is now

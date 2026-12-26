@@ -307,6 +307,7 @@ namespace Twilight.Core
           if (glassy) { if (dmg > 1) s.events.Add("mimeting"); dmg = Max(1, Round(dmg * ENEMIES[e.type].mime.guard)); }
           bool guarded = e.gateT > 0 && T(s.dmgSrc);   // Ворота заставы: the garrison at the run, shields up
           if (guarded) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.gate.guard)); }
+          if (e.turT > 0 && T(s.dmgSrc)) dmg = Max(1, Round(dmg * CONFIG.props.turnip.guard));   // Репка: busy pulling, and of more use to him alive
           if (e.sawI > 0 && T(s.dmgSrc)) dmg = Max(1, Round(dmg * CONFIG.seesaw.guard));   // Подкидная доска: out of harm's way till it flies
           var charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
           if (charmed) {
