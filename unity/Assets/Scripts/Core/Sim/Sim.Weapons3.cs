@@ -146,6 +146,10 @@ namespace Twilight.Core
           if (ap != null && ap.st == "out") { ap.soul.lureR = CONFIG.apart.lure; ap.soul.pull = 1; ap.soul.lured = 0; (@out ??= new List<LureSpot>()).Add(ap.soul); }
           var z = s.tale;   // Сказочница's hare: they run after it
           if (z != null && z.k == "hare" && z.n > 0 && z.n < CONFIG.hero.tale.hare.beats) { z.lureR = CONFIG.hero.tale.hare.call * st.area; z.pull = 1; z.stop = CONFIG.hero.tale.hare.stop; z.lured = 0; (@out ??= new List<LureSpot>()).Add(z); }
+          var sw = s.saw;   // Подкидная доска: a free seat on its low end
+          if (sw != null && sw.st == "up" && sw.t >= CONFIG.seesaw.rise && sw.sl >= CONFIG.seesaw.still && sw.on < CONFIG.seesaw.seats) {
+            var bt = sw.bait; bt.x = sw.x + sw.side * (CONFIG.seesaw.half - 4); bt.y = sw.y - CONFIG.bog.foot; bt.lureR = CONFIG.seesaw.call; bt.lured = 0; (@out ??= new List<LureSpot>()).Add(bt);
+          }
           foreach (var P in s.piles) if (P.st == "mill" && !P.dead) { P.lureR = CONFIG.omen.salt.call; P.pull = 1; P.stop = 1; P.brawl = true; P.lured = 0; (@out ??= new List<LureSpot>()).Add(P); }   // Просыпанная соль: everyone wants to join a brawl, even the shooters
           return @out;
         }
@@ -291,6 +295,7 @@ namespace Twilight.Core
           if (!T(lures) || e.boss || T(e.state) || T(def.lob) || T(def.sap) || T(def.siege) || T(def.rank) || T(def.mime) || T(def.stove) || T(def.lens) || T(def.jet) || T(def.skate) || T(def.prowl) || T(def.hear) || T(def.gaze) || T(def.jab) || T(def.rides) || T(def.burrow) || T(def.raise) || T(def.roll) || T(def.hook) || T(def.muck) || T(def.ring) || T(def.blow) || T(def.lord) || def.thief) return null;
           LureSpot best = null; double bd = Infinity;
           for (var (l_p, i_p) = (lures, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p];
+            if (p is SawBait && (e.sawNo > s.t || !sawFit(e))) continue;   // Подкидная доска: it has only just been on it
             if (T(def.ranged) && !p.brawl) continue;   // a shooter keeps his distance from any other bait
             var dx = p.x - e.x; var dy = p.y - e.y; var d2 = dx * dx + dy * dy;
             if (d2 < bd && d2 < p.lureR * p.lureR) { bd = d2; best = p; }

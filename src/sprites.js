@@ -7094,6 +7094,57 @@ function mkSamovar(f) {
   return PF.outline(p, { color: '#141018' });
 }
 
+// Подкидная доска: the plank (drawn by the renderer in columns, each as high as its tilt puts it), three boards wide, its ends
+// painted red with a white zigzag, two battens over the log; the log it lies on, seen end-on; the golden arrow over its high
+// end; and the sign for the bestiary: two skulls on their way up
+const SAWW = ['#4a2812', '#7c4a20', '#b07636', '#d8a256', '#f4d08e'], SAWR = ['#5c1016', '#9c2024', '#d8402e', '#ff8a5a'];
+function mkSawPlank() {
+  const p = PF.create(102, 22);
+  for (let x = 1; x < 101; x++) {
+    const end = Math.min(x, 101 - x), red = end <= 13;
+    for (let y = 1; y <= 17; y++) {
+      const seam = y === 6 || y === 12, g = (x * 7 + y * 31 + (x >> 3) * 5) % 13;
+      let c = seam ? SAWW[1] : y === 1 || y === 7 || y === 13 ? SAWW[4] : g < 2 ? SAWW[2] : SAWW[3];
+      if (red) {
+        c = seam ? SAWR[0] : y === 1 || y === 7 || y === 13 ? SAWR[3] : SAWR[2];
+        const z = 6 + Math.abs((y - 1) % 8 - 4); if (end === z || end === z + 1) c = '#fff0dc';
+      }
+      PF.px(p, x, y, c);
+    }
+    for (let y = 18; y <= 20; y++) PF.px(p, x, y, red ? SAWR[y === 18 ? 1 : 0] : y === 20 ? SAWW[0] : (x * 5) % 17 < 3 ? SAWW[0] : SAWW[1]);
+  }
+  for (const x of [41, 57]) { PF.box(p, x, 1, 4, 20, SAWW.slice(0, 3)); for (const y of [3, 9, 15]) { PF.px(p, x + 1, y, '#e8e0d0'); PF.px(p, x + 2, y + 1, '#2a1a10'); } }
+  for (const x of [22, 34, 68, 80]) for (const y of [4, 10, 15]) PF.px(p, x, y, SAWW[1]);   // knots
+  return PF.outline(p, { color: '#1c0f0a' });
+}
+function mkSawLog() {
+  const p = PF.create(26, 42), B = ['#24140c', '#442a16', '#6a4626', '#94683a'], cx = 13;
+  PF.poly(p, [[3, 30], [3.6, 6], [8, 1.6], [18, 1.6], [22.4, 6], [23, 30]], B, { bias: 0.35 });
+  for (const [x, y, n] of [[6, 5, 9], [10, 3, 6], [16, 4, 10], [20, 8, 8], [8, 17, 7], [18, 18, 7]]) PF.line(p, x, y, x, y + n, B[0]);
+  PF.ellipse(p, cx, 31, 10.6, 9.6, B.slice(0, 3)); PF.ellipse(p, cx, 31, 8.8, 7.8, ['#a8743a', '#d8a860', '#f2d49a'], { bias: 0.5 });
+  for (const [rx, ry] of [[6.6, 5.8], [4, 3.5], [1.5, 1.3]]) for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; PF.px(p, cx + Math.cos(a) * rx, 31 + Math.sin(a) * ry, '#9a6430'); }
+  PF.line(p, cx, 31, cx + 6, 35, '#7a4a20');
+  for (const [x, y] of [[2, 40], [5, 41], [20, 41], [24, 39]]) PF.line(p, x, y, x + (x < cx ? -1 : 1), y - 5, '#e0b050');   // ears of rye bent under it
+  return PF.outline(p, { color: '#1c0f0a' });
+}
+function mkSawArrow() {
+  const p = PF.create(17, 17), G = ['#a85a10', '#e89a20', '#ffd050', '#fff4b8'];
+  PF.poly(p, [[6, 1], [11, 1], [11, 7], [15.6, 7], [8.5, 15.6], [1.4, 7], [6, 7]], G, { bias: 0.55 });
+  PF.line(p, 7, 2, 7, 8, G[3]);
+  return PF.outline(p, { color: '#2a1404' });
+}
+function mkSawIcon() {
+  const p = PF.create(30, 26);
+  PF.ellipse(p, 14, 20.5, 4.6, 4.4, ['#442a16', '#94683a', '#e8c080']); PF.px(p, 14, 20, '#7a4a20'); PF.px(p, 13, 21, '#7a4a20');
+  for (let x = 2; x < 28; x++) { const y = Math.round(20.5 - (x - 2) * 0.32), r = x < 6 || x > 23; PF.px(p, x, y, r ? SAWR[3] : SAWW[4]); PF.px(p, x, y + 1, r ? SAWR[2] : SAWW[3]); PF.px(p, x, y + 2, r ? SAWR[0] : SAWW[1]); }
+  for (const [x, y] of [[16, 2], [23, 4]]) {   // two skulls on their way up
+    PF.box(p, x, y, 5, 4, ['#b8b0a0', '#e8e2d4', '#fffaf0']); PF.box(p, x + 1, y + 4, 3, 1, ['#b8b0a0', '#d8d0c0', '#e8e2d4']);
+    PF.px(p, x + 1, y + 2, '#1a1008'); PF.px(p, x + 3, y + 2, '#1a1008'); PF.px(p, x + 2, y + 7, '#f0c878'); PF.px(p, x + 2, y + 8, '#c89a50');
+  }
+  PF.poly(p, [[3, 5], [7, 5], [7, 10], [9.4, 10], [5, 15], [0.8, 10], [3, 10]], ['#e89a20', '#ffd050', '#fff4b8']);   // jump here
+  return PF.outline(p, { color: '#1c0f0a' });
+}
+
 // Драконье яйцо: a dragon's egg, sea-green in rows of scales with gold flecks; frames 1–3 crack, and light comes through.
 // The nest: shards of obsidian and old bones round a bed of ash, the back half (0) and the rim before the egg (1)
 const DREGG = ['#0a2c3c', '#14586c', '#2690a0', '#5cd0c4', '#c6fff0'];
@@ -10584,6 +10635,10 @@ const SPRITES = {
   sheaf:     { n: 1, make: mkSheaf },
   rick:      { n: 3, make: mkRick },
   samovar:   { n: 4, make: mkSamovar },
+  sawPlank:  { n: 1, make: mkSawPlank },
+  sawLog:    { n: 1, make: mkSawLog },
+  sawArrow:  { n: 1, make: mkSawArrow },
+  sawIcon:   { n: 1, make: mkSawIcon },
   dregg:     { n: 4, make: mkDregg },
   dreggNest: { n: 2, make: mkDreggNest },
   drakeling: { n: 6, make: mkDrakeling },

@@ -225,6 +225,7 @@ namespace Twilight.Core
             if (s.lshade != null || s.t >= s.lshadeT) longshadeSystem(s, dt);
             if (s.rick != null || s.t >= s.rickT) rickSystem(s, dt);   // Скирда
             if (s.samovar != null || s.t >= s.samT) samovarSystem(s, dt);   // Самовар
+            if (s.saw != null || s.t >= s.sawT) sawSystem(s, dt);   // Подкидная доска
             if (s.drake != null || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
             if (s.sman != null || s.smanBalls.Count > 0 || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
             if (s.bkh != null || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан

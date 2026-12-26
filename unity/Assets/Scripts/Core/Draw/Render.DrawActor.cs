@@ -34,6 +34,7 @@ namespace Twilight.Core
         if (s.organ != null) for (int k = 0; k < 5; k++) actors.Add(new Foe { orgS = s.organ, orgK = k, x = organX(s.organ, k), y = s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
         if (s.hut != null) actors.Add(new Foe { hutS = s.hut, x = s.hut.x, y = s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+        if (s.saw != null) actors.Add(new Foe { sawS = s.saw, x = s.saw.x, y = s.saw.y - 13 });   // Подкидная доска (behind whoever sits on it)
         if (s.samovar != null) actors.Add(new Foe { samS = s.samovar, x = s.samovar.x, y = s.samovar.y - CONFIG.bog.foot });   // Самовар
         if (s.caravan != null) foreach (var c in s.caravan.camels) actors.Add(new Foe { camelS = c, x = c.x, y = c.y - CONFIG.bog.foot });   // Призрачный караван
         for (var (l_c, i_c) = (s.gyres, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead && !c.hid && !c.gone) actors.Add(new Foe { gyreS = c, x = c.x, y = c.y }); }
@@ -408,6 +409,7 @@ namespace Twilight.Core
           if (a.orgS != null) { drawOrgPipe(s, a.orgS, a.orgK, X, Y); return; }   // Хрустальный орган
           if (a.gateS != null) { drawGate(s, a.gateS, X, Y, fdt); return; }   // Ворота заставы
           if (a.hutS != null) { drawHut(s, a.hutS, X, Y); return; }   // Избушка на курьих ножках
+          if (a.sawS != null) { drawSaw(s, a.sawS, X, Y); return; }   // Подкидная доска
           if (a.samS != null) { drawSamovar(s, a.samS, X, Y); return; }   // Самовар
           if (T(a.veinS)) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
             var v = a.veinS; var C = CONFIG.vein; var sx = X(v.x); var sy = Y(v.y);
@@ -599,6 +601,7 @@ namespace Twilight.Core
           if (a.rideP == "on") { /* aboard one: the carpet casts the shadow */ }
           else if (T(a.illusion)) { /* Двоящаяся элита: a double is haze and casts no shadow — the one tell of the real one */ }
           else if (a.state == "latch" || a.state == "hide") { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
+          else if (a.sawI > 0) { /* Подкидная доска: on the plank, off the ground */ }
           else if (T(d.dive)) { var up = flyLift(a, d.dive); shadow(sx, sy + (double)sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
           else if (T(d.stove)) { double sk = a.elite ? 1.5 : 1; foreach (double o in new double[] { -7, 0, 7 }) pxEllipse(l, sx, Round(sy + (17 - (a.elite ? 8 : 0)) * sk + 2 + o * 0.6 * sk), Round(19 * sk - Abs(o) * 0.6), Round(6 * sk), "rgba(12,6,14,0.3)"); }   // Печь-погорелица: a broad one, under her feet
           else if (T(d.plague)) shadow(sx, sy + (double)sz.h / 2 - 1, a.state == "swarm" ? 9 : 11);   // Саранча: its shadow stays on the ground
@@ -622,7 +625,7 @@ namespace Twilight.Core
             l.fillStyle = "rgba(255,216,100,0.85)"; l.fillRect(Round(sx - w - 2), fy, w, 1); l.fillRect(Round(sx + 2), fy, w, 1);
           }
           var slowed = a.slowT > 0 && !ice && !a.boss; var aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
-          var fr = ice || held || a.rideP == "on" ? Floor(a.phase) : Floor(aT * (T(d.moth) ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
+          var fr = ice || held || a.sawI > 0 || a.rideP == "on" ? Floor(a.phase) : Floor(aT * (T(d.moth) ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
           double bob = ice || T(d.plague) ? 0 : d.ghost || d.@float ? Round(Sin(s.t * 3 + a.phase) * 2)
             : a.leapT > 0 ? -Round(Sin(PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
             : a.jigT > 0 && a.solo == a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
@@ -682,6 +685,7 @@ namespace Twilight.Core
             + (a.toySt == "run" && !ice ? Round(Abs(Sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits["toy"].run) : 0)   // Заводная элита: hopping along while the spring is strong
             + (a.swapFly && s.swap != null ? Round(Sin(PI * Min(1, s.swap.t / CONFIG.elite.traits["swap"].air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
             + (a.matT > 0 ? Round(Sin(PI * (1 - a.matT / CONFIG.elite.traits["matry"].air)) * 26) : a.matN > 0 && !ice && !(a.dazeT > 0) && !(a.trapT > 0) ? Round(Abs(Sin(s.t * (7 + 1.5 * (3 - a.matN)) + a.phase)) * 5) : 0)   // Элита-матрёшка: leaping out of her shell, or hopping along in it
+            + (a.sawI > 0 || a.sawFly != null ? sawFoeLift(s, a) : 0)   // Подкидная доска: sitting on it, or thrown off it
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
             + (a.net && s.seine != null ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
@@ -849,6 +853,7 @@ namespace Twilight.Core
             if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
             return;
           }
+          if (a.sawFly != null) { sawTumble(s, a, d, sx, sy, sz.h, ice, h.x < a.x); return; }   // Подкидная доска: head over heels in the sky
           if (a.rollV > 0 || (T(a.rollA) && s.giant != null && s.giant.st == "doze" && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
             rollFoe(s, a, d, sx, sy, sz.h, fr, ice, h.x < a.x);
             return;

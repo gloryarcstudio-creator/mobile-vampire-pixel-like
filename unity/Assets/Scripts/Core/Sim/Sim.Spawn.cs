@@ -241,7 +241,7 @@ namespace Twilight.Core
         internal static bool shackleable(EnemyDef d) => !(T(d.burrow) || T(d.dive) || T(d.thief) || T(d.latch) || T(d.song) || T(d.chain) || T(d.egg));   // Кандальная элита: one that walks the ground and can be dragged
         // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
         // or coming up out of it, one sunk in its shadow, a magpie or an egg)
-        internal static bool edible(Foe o) => !o.dead && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && !(o.riseT > 0) && !T(o.blink) && o.bub == null && !o.net && !(o.pile > 0)
+        internal static bool edible(Foe o) => !o.dead && !(o.sawI > 0) && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && !(o.riseT > 0) && !T(o.blink) && o.bub == null && !o.net && !(o.pile > 0)
             && !T(ENEMIES[o.type].thief) && !T(ENEMIES[o.type].egg) && !T(ENEMIES[o.type].final);
     }
 }

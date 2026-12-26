@@ -135,6 +135,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.smanN)) { s.smanN = 0; s.smanRolled = 0; s.smanUp = 0; s.smanBig = 0; s.smanLost = 0; s.smanShots = 0; s.smanYeti = 0; s.smanNudge = 0; s.smanThrows = 0; s.smanHits = 0; s.smanKills = 0; s.smanSpoilt = 0; s.smanBest = 0; }
             if (double.IsNaN(s.drakeT)) s.drakeT = MAPS[s.mapId].drake ? s.t + 30 : 1e9;   // and before the dragon's egg (C288)
             if (double.IsNaN(s.drakeN)) { s.drakeN = 0; s.drakeTaken = 0; s.drakeLost = 0; s.drakeHatched = 0; s.drakeWarm = 0; s.drakeGulps = 0; s.drakeBlows = 0; s.drakeHits = 0; s.drakeKills = 0; s.drakeBest = 0; s.drakeSips = 0; }
+            if (double.IsNaN(s.sawT)) s.sawT = MAPS[s.mapId].seesaw ? s.t + 30 : 1e9;   // and before the plank (C342)
+            if (double.IsNaN(s.sawN)) { s.sawN = 0; s.sawFlips = 0; s.sawThrown = 0; s.sawHits = 0; s.sawKills = 0; s.sawBest = 0; s.sawRich = 0; s.sawLost = 0; s.sawBored = 0; }
             if (double.IsNaN(s.samT)) s.samT = MAPS[s.mapId].samovar ? s.t + 30 : 1e9;   // and before the samovar (C284)
             if (double.IsNaN(s.samN)) { s.samN = 0; s.samCones = 0; s.samBoils = 0; s.samCold = 0; s.samHits = 0; s.samKills = 0; s.samBest = 0; s.samShots = 0; s.samTeas = 0; s.briskT = 0; }
             if (double.IsNaN(s.sundewT)) s.sundewT = MAPS[s.mapId].sundew ? s.t + 30 : 1e9;   // and before the sundew (C278)

@@ -1462,6 +1462,7 @@ namespace Twilight.Core
         if (s.bkh != null) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
         if (s.sman != null) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
         if (s.drake != null) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
+        if (s.saw != null) sawGround(s, X, Y);   // Подкидная доска: its shadow, where to tread
         if (s.samovar != null) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
         if (T(s.dw)) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
         if (s.omens.Contains("thick") && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now

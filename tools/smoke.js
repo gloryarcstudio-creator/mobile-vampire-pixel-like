@@ -133,11 +133,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, organ: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, seesaw: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, organ: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 60' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 61' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 35,Дары элиты · 1 из 25' && evCodex.cards === 35 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 36,Дары элиты · 1 из 25' && evCodex.cards === 36 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -6692,6 +6692,51 @@ const META = {
   });
   check('Драконье яйцо: греется у огня и берёт на себя половину ожога; вылупившийся дракончик дышит туда, где врагов больше, и пьёт огонь с земли',
     JSON.stringify(drkT) === '{"first":45,"up":"true:true:egg","lies":"egg","held":"held:true:1","alone":1,"lava":5,"far":1,"one":5,"three":9,"crack":"1:true","burn":"3:true:1","wake":"hatch:true","burst":"true:0:true:true:1:fly","burnt":true,"fire":"true:true:true:0:true:1","sip":"true:1:true","bye":"gone:true","gold":12,"gone":true,"cold":"lost:true:1","cold2":true,"finale":null,"forest":1000000000,"pic":"18x22,18x22,38x18,44x38"}', JSON.stringify(drkT));
+  // Подкидная доска (Закатная нива, C342): from 1:05 a plank over a log drops into the rye 42–58 up or down the field from the
+  // hero, the end nearest to him up. A skeleton 60 off walks to its low end and sits, so does a shaman, a bat and an elite do not; his
+  // weapon does it a quarter of the harm; after 8 s it gets off and does not come back for 5. Nine come: eight sit. He treads
+  // on the high end: all eight fly off and die of the fall, one that stood where they land loses half its health and more, a
+  // guardian 1.5% a blow; the crowd at his feet is thrown back, he is safe for 1 s; the ends change places. Ten thrown: a
+  // chest comes up out of the log. An elite treading there throws them too. In 38 s it falls apart. None in the finale nor in the forest
+  const sawCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.seesaw, foot = S.CONFIG.bog.foot, r = {};
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'sawT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.xpNext = 1e9; g.props.length = 0; return g; };
+    const step = (g, n, ev, v) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, v || { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y, speed = 0) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.speed = speed; e.hp = e.maxHp = 1e3; e.wob = 0; return e; };
+    const low = k => k.x + k.side * (C.half - 4), high = k => k.x - k.side * C.half;
+    const set = map => { const g = mk(map || 'field'); g.sawT = g.t; step(g, 1); const k = g.saw; g.hero.x = k.x; g.hero.y = k.y + 150; step(g, 50); return [g, k]; };
+    const g = mk('field'), h = g.hero, ev = [];
+    r.first = g.sawT; g.sawT = g.t; step(g, 1, ev);
+    const k = g.saw, dy = Math.abs(k.y - h.y - foot), was = k.side;
+    r.up = [ev.includes('sawup'), dy >= C.dist[0] - 0.5 && dy <= C.dist[1] + 0.5, Math.abs(k.x - h.x) <= C.aside, Math.abs(high(k) - h.x) < Math.abs(low(k) - h.x)].join(':');
+    h.x = k.x; h.y = k.y + 150; step(g, 50);
+    const a = foe(g, 'skeleton', low(k) + k.side * 50, k.y, 60), other = [foe(g, 'bat', low(k), k.y), foe(g, 'shaman', low(k) + 3, k.y), foe(g, 'skeleton', low(k) - 3, k.y)]; other[2].elite = true;
+    step(g, 75, ev); r.sit = [a.sawI, k.on, other.map(e => e.sawI > 0).join('/'), ev.includes('sawsit0'), Math.abs(a.x - low(k)) < 2].join(':');
+    g.dmgSrc = 'sword'; g.pureHit = true; damageEnemy(g, a, 100, 0, 0, 0); g.dmgSrc = null; r.guard = 1e3 - a.hp;
+    step(g, 60 * 8, ev); r.bored = [a.sawI, g.sawBored, ev.includes('sawbored')].join(':'); step(g, 60); r.shy = k.on;
+    for (const e of g.enemies) e.dead = true; step(g, 1); k.t = 1;
+    const nine = []; for (let i = 0; i < 9; i++) nine.push(foe(g, 'skeleton', low(k) + k.side * (4 + i), k.y + (i % 3 - 1) * 4, 60));
+    step(g, 30, ev); r.eight = [k.on, nine.filter(e => e.sawI > 0).length].join(':');
+    const ninth = nine.find(e => !(e.sawI > 0)); ninth.dead = true;
+    const under = foe(g, 'skeleton', k.x + k.side * (C.half + 6), k.y), bo = foe(g, 'troll', k.x + k.side * (C.half + 8), k.y + 6), by = foe(g, 'skeleton', high(k) - k.side * 14, k.y); bo.boss = true; under.sawNo = by.sawNo = 1e9; bo.hp = bo.maxHp = 1e4;
+    const x0 = by.x; h.iframes = 0; h.x = high(k); h.y = k.y - foot; ev.length = 0; step(g, 1, ev); h.x = k.x; h.y = k.y + 150;
+    r.slam = [ev.includes('sawthrow2'), nine.filter(e => e.sawFly && e.under).length, k.side === -was, k.thrown, h.iframes > 0.9, by.dazeT > 0.9].join(':');
+    step(g, 30); r.air = nine.filter(e => e.sawFly).length; r.push = (by.x - x0) * was < -8; step(g, 50, ev);
+    r.land = [nine.filter(e => e.dead).length, 1e3 - under.hp >= 500, 1e4 - bo.hp >= 150 && 1e4 - bo.hp <= 1200, ev.some(v => /^sawland/.test(v)), g.sawKills >= 8, g.sawBest].join(':');
+    for (const e of g.enemies) e.dead = true; step(g, 1); for (let i = 0; i < 2; i++) foe(g, 'skeleton', low(k), k.y + i * 4 - 2, 60); step(g, 5);
+    h.x = high(k); h.y = k.y - foot; ev.length = 0; step(g, 1, ev, { x: 0, y: 0 }); h.x = k.x; h.y = k.y + 150; step(g, 84, ev); r.rich = [k.st, k.thrown, ev.includes('sawrich'), g.sawRich].join(':');
+    step(g, 60); r.chest = g.pickups.filter(p => p.kind === 'chest' && Math.abs(p.x - k.x) < 1).length; step(g, 30); r.gone = g.saw === null;
+    const [g2, k2] = set(), e2 = [], s2 = foe(g2, 'skeleton', low(k2), k2.y, 60); step(g2, 5); const el = foe(g2, 'skeleton', high(k2), k2.y); el.elite = true; step(g2, 1, e2); r.elite = [!!s2.sawFly, s2.sawFly && s2.sawFly.pow === C.heavy, e2.includes('sawthrow0'), g2.hero.iframes > 0].join(':');
+    const [g3, k3] = set(), e3 = []; k3.t = C.rise + C.life - 0.02; step(g3, 3, e3); r.lost = [k3.st, e3.includes('sawgone'), g3.sawLost, k3.prize].join(':');
+    const g4 = mk('field'); g4.finale = true; g4.sawT = g4.t; step(g4, 2); r.finale = g4.saw; r.forest = mk('forest').sawT;
+    r.pic = ['sawPlank', 'sawLog', 'sawArrow', 'sawIcon'].map(n => S.renderer.sprite(n, 0).width + 'x' + S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Подкидная доска: пеший враг за 50 приходит и садится на нижний конец (шаман тоже, летучий и элита нет), оружие по нему вчетверо слабее, через 8 с он уходит; из девяти садятся восемь; герой наступает на верхний, все восемь взлетают и гибнут при падении, стоявший под ними теряет половину здоровья и больше, толпа у ног героя отброшена, а он цел 1 с, концы меняются местами; за десятерых сундук из бревна; элита на верхнем конце тоже подбрасывает; через 38 с доска разваливается; в финале и в лесу её нет',
+    sawCk.first === 65 && sawCk.up === 'true:true:true:true' && sawCk.sit === '2:2:false/true/false:true:true' && sawCk.guard === 25 && sawCk.bored === '0:2:true' && sawCk.shy === 0 && sawCk.eight === '8:8'
+      && sawCk.slam === 'true:8:true:8:true:true' && sawCk.air === 8 && sawCk.push && sawCk.land === '9:true:true:true:true:8' && sawCk.rich === 'gone:10:true:1' && sawCk.chest === 1 && sawCk.gone && sawCk.elite === 'true:true:true:false'
+      && sawCk.lost === 'gone:true:1:' && sawCk.finale === null && sawCk.forest === 1e9 && sawCk.pic === '102x22,26x42,17x17,30x26', JSON.stringify(sawCk));
   // Самовар (Закатная нива, C284): from 1:50 the mowers' samovar stands in the rye 34–48 from the hero, five pine cones 24–46
   // round it. He runs over one: it flies by itself half a second into the pipe; the fifth sets it whistling for 0.9 s, then
   // four jets of steam go round it for 8 s, 76 long: a skeleton 40 off is scalded and pushed out, one 90 off is not, a

@@ -227,7 +227,7 @@ namespace Twilight.Core
             if (a.oddF != 0 || a.apartS || a.griefS) continue;   // «Чёт и нечет»
             if (a.huskS != null) continue;   // Элита-матрёшка: her empty shells lie low
             if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
-            if (a.dead || a.prop || T(a.mound) || a.under || a.rugS != null || a.rugFlat != null || a.forkS != null || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
+            if (a.dead || a.prop || T(a.mound) || a.under || a.rugS != null || a.rugFlat != null || a.forkS != null || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.sawS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
             if (ay > sy + 30) { if (s.hut != null || s.gate != null) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -720,6 +720,7 @@ namespace Twilight.Core
             if (s.organ != null) orgLights(s, X, Y, light);   // Хрустальный орган
             if (s.gate != null) gateLights(s, X, Y, light);   // Ворота заставы
             if (s.hut != null) hutLights(s, X, Y, light);   // Избушка на курьих ножках
+            if (s.saw != null) sawLights(s, X, Y, light);   // Подкидная доска
             if (s.samovar != null && s.samovar.st != "gone") { var k = s.samovar; bool hot = k.st == "whistle" || k.st == "boil"; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); foreach (var c in k.cones) if (c.ft < 0 && k.st == "cold") light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
             if (T(s.rick) && s.rick.lit && !T(s.rick.end)) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
             if (T(s.vein) && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -964,6 +965,7 @@ namespace Twilight.Core
         if (s.hut != null) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
         if (s.bkh != null) bkhOver(s, X, Y);   // Бархан: its dust
         if (s.drake != null) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
+        if (s.saw != null) sawAirDraw(s, X, Y);   // Подкидная доска: the arrow over its high end, its chest
         if (s.samovar != null || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
         if (s.omens.Contains("cat")) { drawJinx(s, X, Y); if (s.cat != null) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
         if (s.iris != null && !s.over) irisAir(s, X, Y);   // Радуга

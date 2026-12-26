@@ -94,6 +94,7 @@ namespace Twilight.Core
         public CfgLongshade longshade;
         public CfgRick rick;
         public CfgSamovar samovar;
+        public CfgSeesaw seesaw;
         public CfgSnowman snowman;
         public CfgBarkhan barkhan;
         public CfgHut hut;
@@ -2281,6 +2282,47 @@ namespace Twilight.Core
         public double brisk = double.NaN;
         public double speed = double.NaN;
         public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgSeesaw
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double aside = double.NaN;
+        public double half = double.NaN;
+        public double up = double.NaN;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double call = double.NaN;
+        public double sit = double.NaN;
+        public double seats = double.NaN;
+        public double pitch = double.NaN;
+        public double row = double.NaN;
+        public double guard = double.NaN;
+        public double bored = double.NaN;
+        public double shy = double.NaN;
+        public double step = double.NaN;
+        public double dash = double.NaN;
+        public double heavy = double.NaN;
+        public double still = double.NaN;
+        public double air = double.NaN;
+        public double[] far;
+        public double wide = double.NaN;
+        public double foe = double.NaN;
+        public double under = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double land = double.NaN;
+        public double daze = double.NaN;
+        public double thump = double.NaN;
+        public double push = double.NaN;
+        public double stun = double.NaN;
+        public double safe = double.NaN;
+        public double need = double.NaN;
+        public double show = double.NaN;
+        public double fade = double.NaN;
+        public double coin = double.NaN;
     }
 
     public sealed partial class CfgSnowman
@@ -5042,6 +5084,7 @@ namespace Twilight.Core
         public bool longshade;
         public bool rick;
         public bool samovar;
+        public bool seesaw;
     }
 
     public sealed partial class MapDefLook

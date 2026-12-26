@@ -907,6 +907,20 @@ const CONFIG = {
   // run's seed. Not in the finale
   samovar: { first: 110, every: 150, dist: [34, 48], squash: 0.75, rise: 0.6, life: 45, cones: 5, ring: [24, 46], take: 10, fly: 0.5, whistle: 0.9,
              boil: 8, jets: 4, len: 76, w: 9, spin: 1.1, tick: 0.25, dmg: 10, elite: 0.6, boss: 0.2, kb: 90, tea: 12, cup: 15, heal: 35, brisk: 8, speed: 1.2, fade: 1 },
+  // Закатная нива: Подкидная доска. Every `every` s (from `first`) a plank laid over a log drops into the rye `dist` up or down
+  // the field from the hero, up to `aside` to a side: `half` from the log to either end, its far end down, the near one `up`
+  // in the air. Common walkers (casters too) within `call` of the low end come and sit on it (from `sit` away; `seats` of them two abreast,
+  // `pitch` apart along it and `row` across), and bite nobody; blows of the hero's weapons are worth `guard` on them. One who
+  // has sat `bored` s gets off and won't come back for `shy` s. The hero's feet within `step` of the high end slam it down
+  // (`dash` × as hard in a dash; an elite or a guardian treading there does it too, `heavy` ×): all who sit fly off over
+  // their end for `air` s and come down `far` beyond it, spread `wide`: the fall costs one `foe` of its health, and
+  // whoever is within `land` of the spot `under`, `elite` or `boss`; they lie dazed `daze` s. The hero's own stamp throws common foes and elites within `thump` of his end back (`push`), stuns them
+  // for `stun` s and keeps him safe for `safe` s. The ends change places, and
+  // after `still` s the plank is ready again. `need` thrown: the log splits and a chest comes up out of it (`show` s); after
+  // `life` s it falls apart by itself. Not in the finale
+  seesaw: { first: 65, every: 150, dist: [42, 58], aside: 22, half: 29, up: 15, rise: 0.7, life: 38, call: 75, sit: 8, seats: 8, pitch: 6.5, row: 7,
+            guard: 0.25, bored: 8, shy: 5, step: 9, dash: 1.5, heavy: 1.25, still: 0.45, air: 1, far: [-14, 26], wide: 44, foe: 1, under: 0.5, elite: 0.06,
+            boss: 0.015, land: 16, daze: 0.9, thump: 46, push: 200, stun: 1, safe: 1, need: 10, show: 0.9, fade: 1.2, coin: 12 },
   // Снежный перевал: Снеговик. Every `every` s (from `first`) a ball of snow lies `dist` from the hero (ahead of him if he
   // walks). Walking into it he rolls it before him: it follows his way (turning by `steer` rad a second), slowing him by up to
   // `heavy`, and grows by the way it goes: full size (`r` [min, max]) after `full`, `bank` × as fast over a snowbank, `gale` ×
@@ -2712,7 +2726,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'drake', 'snowman', 'barkhan', 'hut'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'snowman', 'barkhan', 'hut'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
@@ -2771,10 +2785,10 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Прыгни на поднятый конец доски, и враги с другого улетят в небо. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу.',
     cost: 650, unlockAt: 960,
     roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust', 'goose'], from: { wraith: 160, troll: 240 },
-    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true,
+    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true, seesaw: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
               ['sheaf', 0], ['stone', 0], ['fence', 0], ['bones', 0], ['stump', 0], ['ryeTuft', 1]], preview: ['vole', 'rook', 'sheafman'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -3190,6 +3204,7 @@ const TIPS = {
   snowman: { run: true, text: 'Снежный ком! Иди прямо на него и кати перед собой: он растёт и гасит выстрелы. Оставь его в покое, и он встанет снеговиком. Чем больше ком, тем сильнее снеговик' },
   drake: { run: true, text: 'Драконье яйцо! Подбери его и постой у лавы или горящей земли: там оно греется впятеро быстрее. Пока несёшь его, огонь на земле жжёт тебя вдвое слабее' },
   samovar: { run: true, text: 'Самовар косарей! Пробеги по пяти шишкам вокруг: каждая сама летит в трубу. Закипит и восемь секунд будет хлестать врагов паром и сбивать их выстрелы, а потом подойди и выпей чаю' },
+  seesaw: { run: true, text: 'Доска через бревно! Враги сбегаются посидеть на нижнем конце и тебя не трогают. Когда их наберётся побольше, прыгни на верхний: все полетят в небо и свалятся на головы остальным' },
   rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
   plough: { run: true, text: 'Призрачная соха! Возьмись за неё: 12 секунд она пашет за тобой борозду. Обойди толпу и пересеки борозду: кольцо вспыхнет и сожжёт всех внутри' },
   pendulum: { run: true, text: 'Маятник! Секира качается поперёк твоего пути. Перебегай черту, когда она у края, или проскочи рывком, а толпа за тобой пусть лезет под лезвие' },
@@ -3301,6 +3316,7 @@ const ACHIEVEMENTS = {
   drakes:    { name: 'Драконья нянька', text: 'Высиди трёх дракончиков за один забег', stat: 'drakeHatched', goal: 3, gold: 150, maps: ['ash'] },
   gooseRun:  { name: 'Гусиный переполох', text: 'Спугни гусей так, чтобы за один раз они сшибли 15 врагов', stat: 'gooseBest', goal: 15, gold: 150, maps: ['field'] },
   samTea:    { name: 'Чаепитие',        text: 'Трижды выпей чаю из самовара косарей за один забег', stat: 'samTeas', goal: 3, gold: 150, maps: ['field'] },
+  sawSky:    { name: 'Выше ржи',        text: 'Подбрось с доски восьмерых одним прыжком', stat: 'sawBest', goal: 8, gold: 150, maps: ['field'] },
   wispChains: { name: 'За огоньком',   text: 'Пройди за болотными огнями до конца три раза за один забег', stat: 'wispChains', goal: 3, gold: 150, maps: ['marsh'] },
   funnelFeast: { name: 'Пасть пустыни', text: 'Пусть воронка проглотит 50 врагов разом', stat: 'funnelBest', goal: 50,   gold: 150, maps: ['dunes'] },
   sailRam:    { name: 'Лихой кормчий', text: 'Протарань песчаной ладьёй 30 врагов за одну поездку', stat: 'sailBest', goal: 30, gold: 150, maps: ['dunes'] },

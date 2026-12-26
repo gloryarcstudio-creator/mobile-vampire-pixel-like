@@ -25,6 +25,7 @@ namespace Twilight.Core
         internal CombWood combC; internal double combI;   // Гребень Яги: a tree of that wood
         internal Vanka vankaS;   // Ванька-встанька
         internal Samovar samS;   // Самовар
+        internal Seesaw sawS;   // Подкидная доска
         internal Organ orgS; internal int orgK;   // Хрустальный орган: a pipe of it
         internal Gate gateS;   // Ворота заставы
         internal Hut hutS;   // Избушка на курьих ножках

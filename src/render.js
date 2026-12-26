@@ -5458,6 +5458,95 @@ function createRenderer(canvas) {
     });
     l.globalAlpha = 1;
   }
+  // Подкидная доска. `SAW_MID` render pixels its middle lies over the rye, `SAW_PEAK` how high it throws. Its tilt: 1 with the
+  // right end up, −1 with the left; slammed, it swings over in `SAW_SWING` s and shivers after
+  const SAW_MID = 14, SAW_PEAK = 116, SAW_SWING = 0.12;
+  function sawTilt(k) {
+    const to = -k.side, q = k.flips ? k.sl / SAW_SWING : 9;
+    if (q < 1) return to * (2 * q * q - 1);
+    const late = k.flips ? k.sl - SAW_SWING : k.t - CONFIG.seesaw.rise;
+    return late < 0 ? to : to * (1 - Math.abs(Math.sin(late * 22)) * 0.2 * Math.exp(-late * 7));
+  }
+  function sawDrop(k) { const q = Math.min(1, k.t / CONFIG.seesaw.rise); return Math.round((1 - q * q) * 150); }   // still on its way down from the sky
+  function sawLift(k, dx) {   // how high the plank is `dx` from its middle
+    const flat = k.st === 'gone' ? Math.max(0, 1 - k.stT / 0.16) : 1;
+    return SAW_MID * flat * (1 + sawTilt(k) * Math.max(-1, Math.min(1, dx / CONFIG.seesaw.half))) + sawDrop(k);
+  }
+  function sawFoeLift(s, a) {   // a foe on it, or flying off it
+    if (a.sawFly) { const H = a.sawFly, q = Math.min(1, H.t / H.air); return Math.round(SAW_MID * 1.4 * (1 - q) + SAW_PEAK * (0.45 + 0.4 * H.pow + 1.5 * (H.air / CONFIG.seesaw.air - 1)) * 4 * q * (1 - q)); }
+    if (!s.saw) return 0;
+    return Math.round(sawLift(s.saw, a.x - s.saw.x) + Math.abs(Math.sin(s.t * 6 + a.phase)) * 1.5);
+  }
+  function sawTumble(s, a, d, sx, sy, sz, ice, flip) {   // head over heels in the air, a little bigger at the top
+    const H = a.sawFly, q = Math.min(1, H.t / H.air), fs = SP[d.sprite][0], img = ice ? icy(flip ? fs.f : fs.n) : flip ? fs.f : fs.n, z = 1 + 0.3 * Math.sin(Math.PI * q), y = Math.round(sy - sawFoeLift(s, a));
+    if (q < 0.45) {   // the wind of it
+      l.fillStyle = '#fff4d0';
+      for (let i = -1; i <= 1; i++) { l.globalAlpha = 0.5 * (1 - q / 0.45); l.fillRect(Math.round(sx + i * 5), y + Math.round(sz.h * 0.6) + (i ? 4 : 0), 1, 12); }
+      l.globalAlpha = 1;
+    }
+    l.save(); l.translate(Math.round(sx), y); l.rotate(Math.round(H.spin * q * 8) * Math.PI / 4); l.scale(z, z); l.drawImage(img, -Math.floor(fs.w / 2), -Math.floor(fs.h / 2)); l.restore();
+  }
+  function sawGround(s, X, Y) {   // its shadow, and the bent rye it lies in
+    const k = s.saw, C = CONFIG.seesaw, cx = X(k.x), cy = Y(k.y), al = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.fade) : 1, far = sawDrop(k) / 150, hw = C.half * PPU * (1 - far * 0.5);
+    if (cx < -90 || cx > W + 90 || cy < -60 || cy > H + 60) return;
+    l.fillStyle = `rgba(20,8,24,${(0.34 * al * (1 - far * 0.6)).toFixed(3)})`;
+    l.fillRect(Math.round(cx - hw), Math.round(cy - 6), Math.round(hw * 2), 15); l.fillRect(Math.round(cx - hw + 3), Math.round(cy - 8), Math.round(hw * 2 - 6), 19);
+    if (k.st === 'up' && k.t >= C.rise && k.sl >= C.still && !s.over) {   // where to tread: a ring under the high end, the brighter the more of them sit
+      const x = Math.round(cx - k.side * C.half * PPU), a = k.on ? 0.55 + 0.35 * Math.sin(s.t * 8) : 0.3, R = C.step * PPU + (k.on ? Math.sin(s.t * 8) * 1.5 : 0);
+      l.globalAlpha = a; l.strokeStyle = k.on ? '#ffe070' : '#e8d8b0'; l.lineWidth = 2; l.setLineDash([5, 4]); l.lineDashOffset = -s.t * 14; l.beginPath(); l.ellipse(x, Math.round(cy), R, R * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]); l.globalAlpha = 1;
+    }
+  }
+  function drawSaw(s, k, X, Y) {
+    const C = CONFIG.seesaw, cx = Math.round(X(k.x)), cy = Math.round(Y(k.y)), P = SP.sawPlank[0], gone = k.st === 'gone', q = gone ? Math.min(1, k.stT / C.fade) : 0, al = gone ? Math.min(1, (1 - q) * 2) : 1, half = P.w / 2, up = sawDrop(k);
+    if (cx < -80 || cx > W + 80 || cy < -60 - up || cy > H + 80) return;
+    const late = !gone && k.t > C.rise + C.life - 5 && Math.floor(s.t * 6) % 2 === 0, split = gone ? Math.round(9 * Math.min(1, k.stT / 0.25)) : 0;
+    l.globalAlpha = al * (late ? 0.65 : 1);
+    if (!gone) spr('sawLog', 0, cx, cy - 6 - up, false, false, late ? 0.65 : 1);
+    else for (const m of [-1, 1]) { l.save(); l.beginPath(); l.rect(m < 0 ? cx - 40 : cx + split, cy - 40, 40 - (m < 0 ? split : 0), 70); l.clip(); spr('sawLog', 0, cx + m * split, cy - 6, false, false, al); l.restore(); }
+    l.globalAlpha = al * (late ? 0.65 : 1);
+    for (let i = 0; i < P.w; i += 2) {
+      const dx = (i + 1 - half) / PPU, m = i + 1 < half ? -1 : 1;
+      l.drawImage(P.n, i, 0, 2, P.h, Math.round(cx - half) + i + m * split, cy - 9 - Math.round(sawLift(k, dx)), 2, P.h);
+    }
+    l.globalAlpha = 1;
+  }
+  function sawAirDraw(s, X, Y) {   // the arrow over its high end; the chest out of the split log
+    const k = s.saw, C = CONFIG.seesaw, cx = Math.round(X(k.x)), cy = Math.round(Y(k.y));
+    if (k.st === 'up' && k.t >= C.rise && k.sl >= C.still && !s.over) {
+      const x = Math.round(cx - k.side * (C.half - 5) * PPU), n = k.on / C.seats, y = cy - 48 + Math.round(Math.sin(s.t * (5 + 4 * n)) * (2 + 3 * n)), a = k.on ? 1 : 0.55;
+      if (k.on) { l.globalCompositeOperation = 'lighter'; glow(x, y, 14 + Math.round(10 * n), 'rgba(255,200,70,A)', 0.35 + 0.35 * n); l.globalCompositeOperation = 'source-over'; }
+      spr('sawArrow', 0, x, y, false, k.on >= C.seats && Math.floor(s.t * 8) % 2 === 0, a);
+    }
+    if (k.prize) {   // the chest comes up in a shaft of light
+      const q = Math.min(1, k.stT / C.show), e = 1 - (1 - q) * (1 - q), py = Math.round(cy - 5), top = Math.round(54 * e);
+      l.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 3; j++) for (let m = 0; m < top; m += 3) { l.fillStyle = `rgba(255,210,110,${(0.2 * e * (1 - m / 54)).toFixed(3)})`; l.fillRect(cx - 4 - j * 4, py + 4 - m, 8 + j * 8, 3); }
+      glow(cx, py, 22, 'rgba(255,210,110,A)', 0.5 * e); l.globalCompositeOperation = 'source-over';
+      l.save(); l.beginPath(); l.rect(cx - 16, py - 30, 32, 38); l.clip(); spr('chest', 0, cx, py + (1 - e) * 15); l.restore();
+    }
+  }
+  function sawFx(f, X, Y) {
+    const t = f.t / f.life, e = 1 - (1 - t) * (1 - t), cx = X(f.x), cy = Y(f.y);
+    if (f.type === 'sawslam') {   // dust out from under the end that came down, chips, two short strokes
+      l.globalAlpha = 0.6 * (1 - t); l.strokeStyle = '#fff0c8'; l.lineWidth = 2; l.beginPath(); l.ellipse(cx, cy + 3, 8 + 26 * e, (8 + 26 * e) * 0.5, 0, 0, Math.PI * 2); l.stroke();
+      const n = 6 + Math.min(8, f.n);
+      for (let i = 0; i < n; i++) { const a = Math.PI * 2 * (i + hash(i, f.seed)) / n, d = (10 + 22 * hash(i + 9, f.seed)) * e, z = 2 + Math.round(3 * (1 - t)); l.globalAlpha = 0.75 * (1 - t); l.fillStyle = i % 3 ? '#d8b878' : '#a8804a'; l.fillRect(Math.round(cx + Math.cos(a) * d - z / 2), Math.round(cy + 3 + Math.sin(a) * d * 0.5 - 14 * Math.sin(Math.PI * t) * hash(i + 3, f.seed)), z, z); }
+      if (f.n) for (let i = 0; i < f.n * 2; i++) {   // straws off the other end, after those who flew
+        const x = cx + f.dir * CONFIG.seesaw.half * 2 * PPU + (hash(i + 30, f.seed) - 0.5) * 40, v = 70 + 90 * hash(i + 40, f.seed), y = cy - v * t + 60 * t * t;
+        l.globalAlpha = 1 - t; l.fillStyle = i % 2 ? '#ffe090' : '#e0a848'; l.fillRect(Math.round(x), Math.round(y), 1, 4);
+      }
+    } else if (f.type === 'sawland') {   // clods and straw where one comes down; a white star if on somebody
+      const R = CONFIG.seesaw.land * PPU;
+      l.globalAlpha = 0.5 * (1 - t); pxEllipse(l, Math.round(cx), Math.round(cy), Math.round(R * (0.4 + 0.6 * e)), Math.round(R * 0.6 * (0.4 + 0.6 * e)), '#c8a468');
+      l.globalAlpha = 0.9 * (1 - t); l.strokeStyle = '#fff0c8'; l.lineWidth = 1; l.beginPath(); l.ellipse(cx, cy, R * (0.4 + 0.6 * e), R * 0.6 * (0.4 + 0.6 * e), 0, 0, Math.PI * 2); l.stroke();
+      for (let i = 0; i < 7; i++) { const a = Math.PI * 2 * (i + hash(i, f.seed)) / 7, d = R * 1.1 * e; l.globalAlpha = 1 - t; l.fillStyle = i % 2 ? '#f0c060' : '#6a4a2a'; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - 9 * Math.sin(Math.PI * t)), 2, 2); }
+      if (f.n && t < 0.45) { const r = 5 + 9 * t; l.globalAlpha = 1 - t / 0.45; l.fillStyle = '#ffffff'; for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) l.fillRect(Math.round(cx + ux * r), Math.round(cy - 6 + uy * r), 2, 2); }
+    } else {   // it comes apart: chips every way, gold among them if there is a chest in the log
+      if (f.n && t < 0.5) { l.globalCompositeOperation = 'lighter'; glow(cx, cy - 6, 40, 'rgba(255,210,110,A)', 0.8 * (1 - t * 2)); l.globalCompositeOperation = 'source-over'; }
+      for (let i = 0; i < 20; i++) { const a = Math.PI * 2 * hash(i, f.seed), v = 30 + 70 * hash(i + 20, f.seed), x = cx + Math.cos(a) * v * e, y = cy - 8 + Math.sin(a) * v * 0.5 * e - 34 * Math.sin(Math.PI * Math.min(1, t * 1.3)) * hash(i + 40, f.seed); l.globalAlpha = Math.min(1, 2 * (1 - t)); l.fillStyle = f.n && i % 2 ? '#ffe070' : i % 3 ? '#b07636' : '#4a2812'; l.fillRect(Math.round(x), Math.round(y), 2 + i % 3, 2); }
+    }
+    l.globalAlpha = 1;
+  }
   // …the samovar itself: it comes up out of the rye, trembles at the boil, its firebox glows the brighter the more cones it has had
   function drawSamovar(s, k, X, Y) {
     const C = CONFIG.samovar, sx = Math.round(X(k.x)), sy = Math.round(Y(k.y));
@@ -9547,6 +9636,7 @@ function createRenderer(canvas) {
     if (s.bkh) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
     if (s.sman) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
     if (s.drake) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
+    if (s.saw) sawGround(s, X, Y);   // Подкидная доска: its shadow, where to tread
     if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
     if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
     if (s.omens.includes('thick') && !s.over) thickGround(s, X, Y);   // В гуще: where the foes count, and how many do now
@@ -9739,6 +9829,7 @@ function createRenderer(canvas) {
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+    if (s.saw) actors.push({ sawS: s.saw, x: s.saw.x, y: s.saw.y - 13 });   // Подкидная доска (behind whoever sits on it)
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
     for (const c of s.gyres) if (!c.dead && !c.hid && !c.gone) actors.push({ gyreS: c, x: c.x, y: c.y });
@@ -10152,6 +10243,7 @@ function createRenderer(canvas) {
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
+      if (a.sawS) { drawSaw(s, a.sawS, X, Y); continue; }   // Подкидная доска
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
         const v = a.veinS, C = CONFIG.vein, sx = X(v.x), sy = Y(v.y);
@@ -10354,6 +10446,7 @@ function createRenderer(canvas) {
       if (a.rideP === 'on') { /* aboard one: the carpet casts the shadow */ }
       else if (a.illusion) { /* Двоящаяся элита: a double is haze and casts no shadow — the one tell of the real one */ }
       else if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
+      else if (a.sawI > 0) { /* Подкидная доска: on the plank, off the ground */ }
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (d.stove) { const k = a.elite ? 1.5 : 1; for (const o of [-7, 0, 7]) pxEllipse(l, sx, Math.round(sy + (17 - (a.elite ? 8 : 0)) * k + 2 + o * 0.6 * k), Math.round(19 * k - Math.abs(o) * 0.6), Math.round(6 * k), 'rgba(12,6,14,0.3)'); }   // Печь-погорелица: a broad one, under her feet
       else if (d.plague) shadow(sx, sy + sz.h / 2 - 1, a.state === 'swarm' ? 9 : 11);   // Саранча: its shadow stays on the ground
@@ -10377,7 +10470,7 @@ function createRenderer(canvas) {
         l.fillStyle = 'rgba(255,216,100,0.85)'; l.fillRect(Math.round(sx - w - 2), fy, w, 1); l.fillRect(Math.round(sx + 2), fy, w, 1);
       }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
-      const fr = ice || held || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
+      const fr = ice || held || a.sawI > 0 || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
       const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
         : a.jigT > 0 && a.solo === a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
@@ -10437,6 +10530,7 @@ function createRenderer(canvas) {
         + (a.toySt === 'run' && !ice ? Math.round(Math.abs(Math.sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits.toy.run) : 0)   // Заводная элита: hopping along while the spring is strong
         + (a.swapFly && s.swap ? Math.round(Math.sin(Math.PI * Math.min(1, s.swap.t / CONFIG.elite.traits.swap.air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
         + (a.matT > 0 ? Math.round(Math.sin(Math.PI * (1 - a.matT / CONFIG.elite.traits.matry.air)) * 26) : a.matN > 0 && !ice && !(a.dazeT > 0) && !(a.trapT > 0) ? Math.round(Math.abs(Math.sin(s.t * (7 + 1.5 * (3 - a.matN)) + a.phase)) * 5) : 0)   // Элита-матрёшка: leaping out of her shell, or hopping along in it
+        + (a.sawI > 0 || a.sawFly ? sawFoeLift(s, a) : 0)   // Подкидная доска: sitting on it, or thrown off it
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
         + (a.net && s.seine ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
@@ -10604,6 +10698,7 @@ function createRenderer(canvas) {
         if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
         continue;
       }
+      if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
         rollFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x);
         continue;
@@ -11128,7 +11223,7 @@ function createRenderer(canvas) {
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
-        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) { if (s.hut || s.gate) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -11609,6 +11704,7 @@ function createRenderer(canvas) {
         if (s.organ) { const o = s.organ; for (let k = 0; k < 5; k++) light(X(organX(o, k)), Y(o.y) - ORGAN.tall[k] * 0.5, 34, orgUp(o, k) * (0.4 + 0.5 * Math.max(orgSong(s, o, k), orgCue(o, k)))); for (const z of o.notes) light(X(organX(o, z.k)), Y(z.y) - 6, z.i === o.tune.length - 1 ? 30 : 22, 0.8); }   // Хрустальный орган: its pipes and notes glow
         if (s.gate) { const k = s.gate, q = gateUp(k), x = X(k.x), y = Y(k.y + CONFIG.gate.deep); light(x, y - 24, 62 * q, 0.5 * q); if (q >= 1) for (const e of [-1, 1]) light(x + e * 36, y - 74, 54, 0.8); }   // Ворота заставы: the torches on its tower
         if (s.hut) { const k = s.hut, P = hutPose(s, k), ca = Math.cos(k.a), sa = Math.sin(k.a), x = X(k.x), y = Y(k.y) - P.z; light(x, y - 14, 40, 0.55); light(x + ca * 20, y - 6 + sa * 11, k.st === 'sit' ? 58 : 26, k.st === 'sit' ? 0.95 : 0.7); for (const p of k.air) light(X(p.x), Y(p.y), 12, 0.5); }   // Избушка на курьих ножках: its windows and its oven
+        if (s.saw) { const k = s.saw, dx = k.side * CONFIG.seesaw.half * PPU; light(X(k.x), Y(k.y) - 14, 46, 0.55); if (k.st === 'up') light(X(k.x) - dx, Y(k.y) - 26, 24 + 2 * k.on, 0.5 + 0.05 * k.on); if (k.prize) light(X(k.x), Y(k.y) - 8, 50, 0.9); }   // Подкидная доска
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
         if (s.vein && !s.vein.dead) light(X(s.vein.x), Y(s.vein.y) - 10, 30 + 12 * s.vein.left / CONFIG.vein.n, 0.55 * Math.min(1, s.vein.t / CONFIG.vein.rise));   // Самоцветная жила: its crystals glow in the dark
@@ -11854,6 +11950,7 @@ function createRenderer(canvas) {
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
     if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
+    if (s.saw) sawAirDraw(s, X, Y);   // Подкидная доска: the arrow over its high end, its chest
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
     if (s.iris && !s.over) irisAir(s, X, Y);   // Радуга
@@ -13340,7 +13437,8 @@ function createRenderer(canvas) {
         for (let i = 0; i < 12; i++) { const p = Math.max(0, Math.min(1, k * 1.7 - i * 0.06)), x = x0 + (x1 - x0) * p + Math.sin(p * 8 + i) * 3 * (1 - p), y = y0 + (y1 - y0) * p - Math.sin(p * Math.PI) * 8; if (p >= 1) continue; l.globalAlpha = 0.95; l.fillStyle = i % 3 === 0 ? '#fff2b0' : i % 3 === 1 ? '#ffb040' : '#ff7a24'; l.fillRect(Math.round(x), Math.round(y), 2, 2); }
         l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Math.round(x0), Math.round(y0), 8, 4, '#1a1216');
         l.globalAlpha = 1;
-      } else if (f.type === 'samfuel') {   // Самовар: a cone goes down the pipe: sparks shoot up out of it
+      } else if (f.type === 'sawslam' || f.type === 'sawland' || f.type === 'sawend') sawFx(f, X, Y);   // Подкидная доска
+      else if (f.type === 'samfuel') {   // Самовар: a cone goes down the pipe: sparks shoot up out of it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 52;
         l.globalCompositeOperation = 'lighter'; glow(cx, cy + 2, 14, 'rgba(255,170,60,A)', 0.7 * (1 - k)); l.globalCompositeOperation = 'source-over';
         for (let i = 0; i < 12; i++) { const v = 30 + 50 * hash(i, f.seed), t = f.t, x = cx + (hash(i + 20, f.seed) - 0.5) * 60 * t, y = cy - v * t + 60 * t * t; l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#ffb040' : '#fff0b0'; l.fillRect(Math.round(x), Math.round(y), 1, i % 2 ? 2 : 1); }
@@ -14879,6 +14977,7 @@ function createRenderer(canvas) {
     if (s.organ && s.organ.st !== 'fall' && !s.over) edgeArrow(s.organ.x, s.organ.y + CONFIG.organ.len * 0.5, '#9fd8ff', 28);   // the crystal organ's strings off screen
     if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
+    if (s.saw && s.saw.st === 'up' && !s.over) edgeArrow(s.saw.x - s.saw.side * CONFIG.seesaw.half, s.saw.y - 8, '#ffcf6a', 24);   // Подкидная доска: its high end off screen
     if (s.bkh && s.bkh.st === 'up' && !s.over) edgeArrow(s.bkh.x, s.bkh.y, '#ffe0a0', 24);   // Бархан off screen
     if (s.sman && s.sman.st === 'ball' && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, '#dff0ff', 24);   // the ball of snow off screen
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen

@@ -501,6 +501,9 @@ namespace Twilight.Core
         public double plagueN = double.NaN, plagueT = double.NaN, locNext = double.NaN, locLots = double.NaN, locStirs = double.NaN, locBreaks = double.NaN, locFlights = double.NaN, locHits = double.NaN, locBest = double.NaN, locFelled = double.NaN, locSwept = double.NaN, locHunts = double.NaN, locPecked = double.NaN;
         public Drake drake;
         public double drakeN = double.NaN, drakeTaken = double.NaN, drakeLost = double.NaN, drakeHatched = double.NaN, drakeWarm = double.NaN, drakeGulps = double.NaN, drakeBlows = double.NaN, drakeHits = double.NaN, drakeKills = double.NaN, drakeBest = double.NaN, drakeSips = double.NaN;
+        public double sawT = double.NaN;   // Подкидная доска (C342): the next, the one now, how many fell, times it was slammed, foes thrown, foes they came down on, felled, most thrown at once, chests, those that fell apart, foes who got tired of sitting
+        public Seesaw saw;
+        public double sawN = double.NaN, sawFlips = double.NaN, sawThrown = double.NaN, sawHits = double.NaN, sawKills = double.NaN, sawBest = double.NaN, sawRich = double.NaN, sawLost = double.NaN, sawBored = double.NaN;
         public double samT = double.NaN;   // Самовар (C284): the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
         public Samovar samovar;
         public double samN = double.NaN, samCones = double.NaN, samBoils = double.NaN, samCold = double.NaN, samHits = double.NaN, samKills = double.NaN, samBest = double.NaN, samShots = double.NaN, samTeas = double.NaN, briskT = double.NaN;
@@ -1254,6 +1257,8 @@ namespace Twilight.Core
         public double hurlId = double.NaN;
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
+        public double sawI = double.NaN, sawW = double.NaN, sawAt = double.NaN, sawNo = double.NaN;   // Подкидная доска: its seat + 1, how long it has sat, when it last did, till when it won't come back
+        public SawFly sawFly;                              // …thrown off it: in the air
         public double backCd = double.NaN;                 // Возвратная элита: the next step back, turning its glass, its own clock
         public double backT = double.NaN;
         public double rwClock = double.NaN;
@@ -1744,6 +1749,19 @@ namespace Twilight.Core
         public string st;
         public double stT = double.NaN, heat = double.NaN, fires = double.NaN, part = double.NaN, face = double.NaN, aim = double.NaN, a = double.NaN, blow = double.NaN, cd = double.NaN, tick = double.NaN, sip = double.NaN, hits = double.NaN, kills = double.NaN, seed = double.NaN;
     }
+    // s.saw (Подкидная доска): `st` up, gone; `side` which end is down (1 the right one), `sl` s since it was last slammed, `pow` how hard, `was` how many
+    // flew then; `seat` the ids of those who sit; `on` how many; `bait` what draws them. e.sawFly: from where to where, how long, how hard, how many eighths it turns
+    public sealed partial class Seesaw
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
+        public string st, prize;
+        public double stT = double.NaN, side = double.NaN, sl = double.NaN, pow = double.NaN;
+        public List<double> seat;
+        public double on = double.NaN, was = double.NaN, thrown = double.NaN, kills = double.NaN, flips = double.NaN, seed = double.NaN;
+        public SawBait bait;
+    }
+    public sealed partial class SawBait : LureSpot { public bool saw; }
+    public sealed partial class SawFly { public double t = double.NaN, air = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, pow = double.NaN, spin = double.NaN; }
     // s.samovar (Самовар): `st` cold, whistle, boil, tea, gone; `a` the bearing of its first jet; `cones` round it
     public sealed partial class Samovar
     {

@@ -32,6 +32,7 @@ namespace Twilight.Core
                 if (e.matT > 0 && !(s.freezeT > 0)) { matryLeap(s, e, dt); continue; }   // Элита-матрёшка: leaping out of her shell
                 if (e.dorT > 0 && !(s.freezeT > 0)) { doorPass(s, e, dt); continue; }   // Элита-привратница: between her two doors
                 if (T(e.illusion)) { twinHold(s, e, dt); continue; }   // Двоящаяся элита: a double goes where its elite puts it
+                if (e.sawFly != null) { sawAir(s, e, dt); continue; }   // Подкидная доска: thrown off it, high over the rye
                 if (e.hurl != null) { hurlFly(s, e, dt); continue; }   // Элита-метательница: held up over its head, or flying at the hero
                 if (e.lasso != null) { lassoFly(s, e, dt); continue; }   // Аркан: caught in the hero's noose, or flying back into the crowd
                 if (e.bub != null) { bubbleHold(s, e, dt); continue; }   // Зачарованные пузыри: caught in a bubble
@@ -49,6 +50,7 @@ namespace Twilight.Core
                 if (e.fernT > 0) { fernHold(s, e, dt); continue; }   // Цвет папоротника: caught by the ferns
                 if (e.gazeT > 0) { gazeHold(e, dt); continue; }   // Потешные огни: staring at the sky
                 if (e.jigT > 0) { jigHold(e, dt); continue; }   // Гусли-самогуды: dancing
+                if (e.sawI > 0) { sawSit(s, e, dt); continue; }   // Подкидная доска: sitting on its low end
                 if (s.freezeT > 0 && !e.boss)
                 {   // Ледяная печать: no steps, no casts, no bites; knockback still slides them
                     if (e.state == "latch") e.state = null;   // a frozen tick lets go
